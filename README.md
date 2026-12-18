@@ -39,3 +39,14 @@ python -I tools/fetch_refs.py research                                 # 参考�
 ## 版权说明
 
 本仓库只记录对公开页面的观察与分析结论，不包含 Anthropic 的字体、Logo、插画或截图。站点使用开源字体与原创插画。
+
+### 分享卡片（Open Graph）
+
+每个页面的 1200×630 分享图在 `public/og/<key>.jpg`，由 `src/pages/og/` 模板渲染。内容变动后重新生成：
+
+```bash
+python -I tools/og.py   # OG=1 构建 → 截图到 public/og/ → 清掉 dist/og
+npm run build
+```
+
+手绘墨线 tile（`src/assets/tiles/`）由 `tools/art/make_tiles.py` 生成，依赖本机安装的 resources-card-illustration skill。

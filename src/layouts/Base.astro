@@ -8,6 +8,8 @@ import "../styles/tokens.css";
 import "../styles/base.css";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { langFromUrl, t, alternate } from "../i18n/ui";
 
 interface Props {
@@ -15,12 +17,24 @@ interface Props {
   description?: string;
   /** Theme of the block directly under the header at load, so it never flashes. */
   headerTheme?: "ivory" | "slate";
+  /** Open Graph type. */
+  type?: "website" | "article";
+  /** Pages that exist in one language only (404) or shouldn't be indexed. */
+  noindex?: boolean;
 }
-const { title, description = "", headerTheme = "ivory" } = Astro.props;
+const { title, description = "", headerTheme = "ivory", type = "website", noindex = false } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
 const htmlLang = lang === "zh" ? "zh-CN" : "en";
+
+// Share card rendered by tools/og.py: "/en/work/novalab/" → /og/en-work-novalab.jpg, else the language's home card.
+const key = Astro.url.pathname.replace(/^\/|\/$/g, "").replace(/\//g, "-") || "index";
+const card = existsSync(join(process.cwd(), "public", "og", `${key}.jpg`)) ? key : lang === "en" ? "en" : "index";
+const site = Astro.site!;
+const self = new URL(Astro.url.pathname, site);
+const ogImage = new URL(`/og/${card}.jpg`, site);
+const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
 ---
 
 <!doctype html>
@@ -35,8 +49,28 @@ const htmlLang = lang === "zh" ? "zh-CN" : "en";
     <Font cssVariable="--font-hanken" preload={[{ style: "normal" }]} />
     <Font cssVariable="--font-newsreader" preload={[{ style: "normal" }]} />
     <Font cssVariable="--font-jetbrains" />
-    <link rel="alternate" hreflang={alt.lang === "zh" ? "zh-CN" : "en"} href={new URL(alt.href, Astro.site)} />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="canonical" href={self} />
+    {
+      noindex ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <link rel="alternate" hreflang={hreflang(lang)} href={self} />
+          <link rel="alternate" hreflang={hreflang(alt.lang)} href={new URL(alt.href, site)} />
+          <link rel="alternate" hreflang="x-default" href={new URL(lang === "zh" ? Astro.url.pathname : alt.href, site)} />
+        </>
+      )
+    }
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content="Lee Dongxu" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={self} />
+    <meta property="og:locale" content={lang === "zh" ? "zh_CN" : "en_US"} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <a class="skip-link" href="#main">{tr("skip")}</a>

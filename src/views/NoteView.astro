@@ -9,11 +9,12 @@ interface Props {
   paras: string[];
   links: { label: string; href: string; primary?: boolean }[];
   label?: string;
+  noindex?: boolean;
 }
-const { title, h1, paras, links, label } = Astro.props;
+const { title, h1, paras, links, label, noindex = false } = Astro.props;
 ---
 
-<Base title={title} description={paras[0]}>
+<Base title={title} description={paras[0]} noindex={noindex}>
   <section class="container note">
     {label && <p class="t-label">{label}</p>}
     <h1 class="t-headline-2">{h1}</h1>

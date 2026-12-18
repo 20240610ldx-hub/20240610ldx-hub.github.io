@@ -1,0 +1,170 @@
+---
+/**
+ * 1200×630 share cards, one per page. Built only when OG=1 (see tools/og.py), screenshotted into
+ * public/og/<key>.jpg, and never deployed as pages. <key> mirrors the page path: "/en/work/novalab/" → "en-work-novalab".
+ */
+import { Font } from "astro:assets";
+import "@fontsource-variable/noto-sans-sc/wght.css";
+import "@fontsource-variable/noto-serif-sc/wght.css";
+import "../../styles/tokens.css";
+import "../../styles/base.css";
+import WorkArt from "../../components/WorkArt.astro";
+import GridArt from "../../components/GridArt.astro";
+import Tile from "../../components/Tile.astro";
+import { STAGES, featured, type Work } from "../../data/works";
+import { artFor } from "../../lib/art";
+import { tiles } from "../../lib/tiles";
+import { articles, slugOf } from "../../lib/writing";
+import { phrases } from "../../lib/text";
+import type { Lang } from "../../i18n/ui";
+
+type Art = { kind: "work"; work: Work } | { kind: "tile"; name: string; tone: "peach" | "cactus" | "heather" | "gray" } | { kind: "cycle" };
+type Card = { key: string; lang: Lang; title: string; sub: string; art: Art };
+
+export async function getStaticPaths() {
+  if (!process.env.OG) return [];
+  const cards: Card[] = [];
+  for (const lang of ["zh", "en"] as const) {
+    const p = (path: string) => (lang === "en" ? `en-${path}` : path).replace(/-$/, "") || "index";
+    const zh = lang === "zh";
+    cards.push({
+      key: lang === "en" ? "en" : "index",
+      lang,
+      title: zh ? "我用 AI 做情报工作。" : "I build AI for intelligence work.",
+      sub: zh ? "采集信号、核验来源、形成判断——并让每个结论都能回到它的出处。" : "Collecting signals, checking sources, forming judgments — each traceable to where it came from.",
+      art: { kind: "cycle" },
+    });
+    cards.push({
+      key: p("work"),
+      lang,
+      title: zh ? "作品" : "Work",
+      sub: zh ? "按情报周期排列：采集、核验、判断、呈现。" : "Arranged along the intelligence cycle: collect, verify, judge, present.",
+      art: { kind: "cycle" },
+    });
+    for (const w of featured) cards.push({ key: p(`work-${w.slug}`), lang, title: w.title[lang], sub: w.summary[lang], art: { kind: "work", work: w } });
+    cards.push({
+      key: p("writing"),
+      lang,
+      title: zh ? "写作" : "Writing",
+      sub: zh ? "做东西时想清楚的事，和没想清楚的事。" : "Things I worked out while building — and things I haven't yet.",
+      art: { kind: "tile", name: "measured-layout", tone: "heather" },
+    });
+    for (const a of await articles(lang))
+      cards.push({ key: p(`writing-${slugOf(a)}`), lang, title: a.data.title, sub: a.data.description, art: { kind: "tile", name: a.data.cover, tone: a.data.tone } });
+    cards.push({
+      key: p("about"),
+      lang,
+      title: "Lee Dongxu",
+      sub: zh ? "情报工程师，在武汉。让每个结论都能回到它的出处。" : "Intelligence engineer in Wuhan. Every conclusion traceable to its source.",
+      art: { kind: "tile", name: "traced-claim", tone: "peach" },
+    });
+  }
+  return cards.map((c) => ({ params: { key: c.key }, props: c }));
+}
+
+const { lang, title, sub, art } = Astro.props as Card;
+const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
+---
+
+<!doctype html>
+<html lang={lang === "zh" ? "zh-CN" : "en"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <Font cssVariable="--font-hanken" preload={[{ style: "normal" }]} />
+    <Font cssVariable="--font-newsreader" preload={[{ style: "normal" }]} />
+    <Font cssVariable="--font-jetbrains" />
+  </head>
+  <body>
+    <div class="card">
+      <div class="text">
+        <p class="t-label who">Lee Dongxu · {role}</p>
+        <div class="words">
+          <h1>{(lang === "zh" ? phrases(title) : [title]).map((ph) => <span class="ph">{ph}</span>)}</h1>
+          <p class="serif">{sub}</p>
+        </div>
+        <p class="t-label url">20240610ldx-hub.github.io</p>
+      </div>
+      <div class="art">
+        {art.kind === "work" && <WorkArt work={art.work} lang={lang} ratio="1/1" />}
+        {art.kind === "tile" && <Tile svg={tiles[art.name]} tone={art.tone} />}
+        {
+          art.kind === "cycle" && (
+            <div class="cycle">
+              {STAGES.map((s) => {
+                const a = artFor(s.id, `stage-${s.id}`, "1/1");
+                return <GridArt field={a.field} shapes={a.shapes} cell={44} />;
+              })}
+            </div>
+          )
+        }
+      </div>
+    </div>
+  </body>
+</html>
+
+<style>
+  :global(html),
+  :global(body) {
+    margin: 0;
+    background: var(--bg-1);
+  }
+  .card {
+    width: 1200px;
+    height: 630px;
+    box-sizing: border-box;
+    padding: 64px;
+    display: grid;
+    grid-template-columns: 1fr 430px;
+    gap: 64px;
+    overflow: hidden;
+  }
+  .text {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-width: 0;
+  }
+  .who,
+  .url {
+    font-size: 16px;
+  }
+  .words {
+    align-self: center;
+    display: grid;
+    gap: 24px;
+  }
+  h1 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 56px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .words p {
+    font-family: var(--font-serif);
+    font-size: 26px;
+    line-height: 1.5;
+    color: var(--fg-2);
+    text-wrap: pretty;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .art {
+    align-self: center;
+  }
+  .cycle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+</style>
