@@ -1,6 +1,7 @@
 ---
 /**
- * Home: statement → selected work (lead + grid) → the intelligence cycle → how I work.
+ * Home: statement → feature (kaleidoscope) → latest three → selected work → the intelligence
+ * cycle → how I work.
  * One view, two languages; pages/index.astro and pages/en/index.astro only pick the language.
  */
 import Base from "../layouts/Base.astro";
@@ -12,12 +13,11 @@ import WorkArt from "../components/WorkArt.astro";
 import { STAGES, WORKS, featured, byStage, hasPage } from "../data/works";
 import { artFor } from "../lib/art";
 import { phrases } from "../lib/text";
-import Tile from "../components/Tile.astro";
 import Kaleidoscope from "../components/Kaleidoscope.astro";
 import { Picture } from "astro:assets";
 import { scrollPanels } from "../lib/collage";
-import { articles, slugOf } from "../lib/writing";
-import { tiles } from "../lib/tiles";
+import { articles, slugOf, minutes, relatedWork } from "../lib/writing";
+import { site } from "../site.config";
 import { localize, t, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -29,7 +29,10 @@ const href = (slug: string) => localize(`/work/${slug}`, lang);
 const stageName = (id: string) => STAGES.find((s) => s.id === id)!.name[lang];
 const [lead, ...rest] = featured;
 const archiveCount = WORKS.length - featured.length;
-const latest = (await articles(lang)).slice(0, 3);
+const LEAD_POST = "mind-distill-factory-retrospective";
+const posts = await articles(lang);
+const ordered = [...posts.filter((a) => slugOf(a) === LEAD_POST), ...posts.filter((a) => slugOf(a) !== LEAD_POST)];
+const newestWork = [...featured].sort((a, b) => b.period.localeCompare(a.period))[0];
 
 const copy = {
   zh: {
@@ -41,8 +44,16 @@ const copy = {
     cycleLabel: "一条主线",
     cycleTitle: "英文里，intelligence 既是智能，也是情报。",
     cycleBody: "我做的东西，几乎都落在同一个循环里：采集、核验、判断、呈现。这是情报工作的老循环；我用 AI 把每一步做得更快，也更经得起追问。",
-    writingLabel: "写作",
-    allWriting: "全部写作",
+    latestLabel: "最新",
+    related: "相关作品",
+    length: "篇幅",
+    source: "源码",
+    stage: "所属阶段",
+    stack: "技术栈",
+    readPost: "阅读全文",
+    seeWork: "看作品",
+    workKind: "作品",
+    mins: (m: number) => `约 ${m} 分钟`,
     howLabel: "怎么工作",
     howTitle: "做完不算完，验过才算。",
     featureLabel: "复盘",
@@ -65,8 +76,16 @@ const copy = {
     cycleLabel: "One thread",
     cycleTitle: "Intelligence means two things. I work where they meet.",
     cycleBody: "Almost everything I build sits on one loop: collect, verify, judge, present. It is the old cycle of intelligence work. I use AI to make each step faster — and easier to question.",
-    writingLabel: "Writing",
-    allWriting: "All writing",
+    latestLabel: "Latest",
+    related: "About",
+    length: "Length",
+    source: "Source",
+    stage: "Stage",
+    stack: "Stack",
+    readPost: "Read the piece",
+    seeWork: "See the work",
+    workKind: "Work",
+    mins: (m: number) => `${m} min read`,
     howLabel: "How I work",
     howTitle: "Done means verified.",
     featureLabel: "A retrospective",
@@ -81,6 +100,42 @@ const copy = {
     ],
   },
 }[lang];
+
+// The latest three, as the reference's announcement cards: two pieces of writing and the newest work.
+type Row = { label: string; value: string; href?: string; external?: boolean };
+type LatestCard = { category: string; date?: Date; when?: string; title: string; dek: string; href: string; cta: string; rows: Row[] };
+const postCard = (a: (typeof posts)[number]): LatestCard => {
+  const work = relatedWork[slugOf(a)] ? WORKS.find((w) => w.slug === relatedWork[slugOf(a)]) : undefined;
+  return {
+    category: a.data.category,
+    date: a.data.date,
+    title: a.data.title,
+    dek: a.data.description,
+    href: localize(`/writing/${slugOf(a)}`, lang),
+    cta: copy.readPost,
+    rows: [
+      work
+        ? { label: copy.related, value: work.title[lang], href: href(work.slug) }
+        : { label: copy.source, value: "GitHub", href: `${site.github}/20240610ldx-hub.github.io`, external: true },
+      { label: copy.length, value: copy.mins(minutes(a, lang)) },
+    ],
+  };
+};
+const cards: LatestCard[] = [
+  ...ordered.slice(0, 2).map(postCard),
+  {
+    category: copy.workKind,
+    when: newestWork.period,
+    title: newestWork.title[lang],
+    dek: newestWork.summary[lang],
+    href: href(newestWork.slug),
+    cta: copy.seeWork,
+    rows: [
+      { label: copy.stage, value: stageName(newestWork.stage), href: `${localize("/work", lang)}#${newestWork.stage}` },
+      { label: copy.stack, value: newestWork.stack.join(" · ") },
+    ],
+  },
+];
 
 const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 ---
@@ -109,6 +164,43 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
         <Button href={localize("/writing/mind-distill-factory-retrospective", lang)} arrow="right">{copy.featureCta}</Button>
       </div>
     </Kaleidoscope>
+  </section>
+
+  <!-- ───────── Latest: three cards ───────── -->
+  <section class="container latest" aria-label={copy.latestLabel}>
+    <ul class="latest-grid" role="list">
+      {
+        cards.map((c) => (
+          <li class="lcard">
+            <TopicMeta category={c.category} date={c.date} when={c.when} lang={lang} />
+            <h2 class="lcard-title">
+              <a href={c.href}>{c.title}</a>
+            </h2>
+            <p class="t-body-4 secondary lcard-dek">{c.dek}</p>
+            <dl class="lcard-rows t-caption">
+              {c.rows.map((r) => (
+                <div class="lcard-row">
+                  <dt>{r.label}</dt>
+                  <dd>
+                    {r.href ? (
+                      <a href={r.href} {...(r.external ? { rel: "noopener", target: "_blank" } : {})}>
+                        {r.value}
+                        <span aria-hidden="true">{r.external ? "↗" : "→"}</span>
+                      </a>
+                    ) : (
+                      r.value
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <a class="lcard-cta" href={c.href} tabindex="-1" aria-hidden="true">
+              {c.cta} <span>→</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
   <!-- ───────── Selected work ───────── -->
@@ -205,32 +297,6 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     </div>
   </div>
 
-  <!-- ───────── Latest writing ───────── -->
-  {
-    latest.length > 0 && (
-      <section class="container writing" aria-labelledby="writing-h">
-        <header class="section-head">
-          <h2 id="writing-h" class="t-label">{copy.writingLabel}</h2>
-          <Button href={localize("/writing", lang)} variant="tertiary" size="sm" arrow="right">{copy.allWriting}</Button>
-        </header>
-        <ul class="posts grid" role="list">
-          {latest.map((a) => (
-            <li>
-              <a class="post" href={localize(`/writing/${slugOf(a)}`, lang)}>
-                <span class="post-art"><Tile svg={tiles[a.data.cover]} tone={a.data.tone} /></span>
-                <span class="post-text">
-                  <TopicMeta category={a.data.category} date={a.data.date} lang={lang} />
-                  <span class="post-title t-subhead-3">{a.data.title}</span>
-                  <span class="t-body-4 secondary">{a.data.description}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
-
   <!-- ───────── How I work ───────── -->
   <section class="how" data-theme="slate" aria-labelledby="how-h">
     <div class="container">
@@ -258,17 +324,22 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   .hero {
     padding-block: var(--page-top) var(--section-md);
   }
+  /* After the reference: the statement runs the full width of the container. */
   .statement {
-    max-width: 24em;
-  }
-  :global(:lang(en)) .statement {
-    max-width: 28em;
+    max-width: 32em;
+    text-wrap: pretty;
   }
   .statement .serif {
     font-weight: 400;
   }
   .ph {
     display: inline-block;
+  }
+  /* On a phone a phrase can be wider than the line: let the characters wrap freely there. */
+  @media (max-width: 767px) {
+    .ph {
+      display: inline;
+    }
   }
   /* Entrance, after the reference's "words-in": each phrase inks in from the hairline grey. */
   @media (prefers-reduced-motion: no-preference) {
@@ -606,33 +677,85 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     transform: translateX(3px);
   }
 
-  /* ───────── Latest writing ───────── */
-  .writing {
-    padding-bottom: calc(var(--section-lg) * 1.5);
+  /* ───────── Latest: the reference's announcement cards ───────── */
+  .latest {
+    padding-block: var(--space-48) var(--section-md);
   }
-  .posts {
+  .latest-grid {
     list-style: none;
     padding: 0;
-    row-gap: var(--space-32);
-  }
-  .posts > li {
-    grid-column: 1 / -1;
-  }
-  .post {
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: var(--space-24);
-    align-items: start;
+    gap: var(--grid-gutter);
   }
-  .post-text {
+  .lcard {
     display: grid;
-    gap: var(--space-8);
+    grid-template-rows: auto auto 1fr auto auto;
+    gap: var(--space-12);
+    padding: var(--space-24) var(--space-24) var(--space-16);
+    border-radius: var(--radius-card);
+    background: var(--bg-2);
   }
-  .post-title {
+  .lcard-title {
+    margin-top: var(--space-4);
+    font-family: var(--font-sans);
+    font-size: 20px;
+    line-height: 1.3;
+    font-weight: var(--weight-semibold, 600);
+    text-wrap: balance;
+  }
+  .lcard-title a {
     transition: color var(--dur-base) var(--ease-out);
   }
-  .post:hover .post-title {
+  .lcard-title a:hover {
     color: var(--fg-2);
+  }
+  .lcard-dek {
+    max-width: 30em;
+    text-wrap: pretty;
+  }
+  .lcard-rows {
+    margin-top: var(--space-24);
+  }
+  .lcard-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-16);
+    min-height: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .lcard-row dt {
+    color: var(--fg-1);
+  }
+  .lcard-row dd {
+    margin: 0;
+    color: var(--fg-2);
+    text-align: right;
+  }
+  .lcard-row a {
+    display: inline-flex;
+    gap: var(--space-8);
+    align-items: center;
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .lcard-row a:hover {
+    color: var(--fg-1);
+  }
+  .lcard-cta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-8);
+    height: 32px;
+    margin-top: var(--space-4);
+    border-radius: var(--radius-control);
+    background: var(--bg-3);
+    font-size: var(--fs-body-4);
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+  .lcard:has(a:hover) .lcard-cta,
+  .lcard-cta:hover {
+    background: color-mix(in srgb, var(--bg-3) 70%, var(--fg-1) 8%);
   }
 
   /* ───────── How I work ───────── */
@@ -671,12 +794,6 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 
   /* ───────── ≥768: two columns ───────── */
   @media (min-width: 768px) {
-    .posts > li {
-      grid-column: span 6;
-    }
-    .post {
-      grid-template-columns: 128px minmax(0, 1fr);
-    }
     .cards > li {
       grid-column: span 6;
     }
@@ -687,6 +804,9 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 
   /* ───────── ≥1024: the full layout ───────── */
   @media (min-width: 1024px) {
+    .latest-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     .lead-art {
       grid-column: 1 / span 7;
     }

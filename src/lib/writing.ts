@@ -18,3 +18,6 @@ export function minutes(a: Article, lang: Lang) {
   const n = lang === "zh" ? (text.match(/[\u4e00-\u9fff]/g) ?? []).length / 400 : text.split(/\s+/).length / 230;
   return Math.max(1, Math.round(n));
 }
+
+/** Articles that are about one work: article slug → work slug. */
+export const relatedWork: Record<string, string> = { "mind-distill-factory-retrospective": "mind-distill-factory" };

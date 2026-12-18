@@ -8,7 +8,7 @@ import TopicMeta from "../components/TopicMeta.astro";
 import Tile from "../components/Tile.astro";
 import Button from "../components/Button.astro";
 import CollageArt from "../components/CollageArt.astro";
-import { articles, slugOf, minutes, type Article } from "../lib/writing";
+import { articles, slugOf, minutes, relatedWork, type Article } from "../lib/writing";
 import { tiles } from "../lib/tiles";
 import { collages } from "../lib/collage";
 import { phrases } from "../lib/text";
@@ -22,8 +22,6 @@ const all = await articles(lang);
 
 /** The story that leads the page; falls back to the newest. */
 const LEAD = "mind-distill-factory-retrospective";
-/** Articles that share a collage with a work. */
-const art: Record<string, string> = { "mind-distill-factory-retrospective": "mind-distill-factory" };
 
 const lead = all.find((a) => slugOf(a) === LEAD) ?? all[0];
 const others = all.filter((a) => a !== lead);
@@ -61,7 +59,7 @@ const copy = {
 const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 const href = (a: Article) => localize(`/writing/${slugOf(a)}`, lang);
 const newest = all[0]?.data.date ?? new Date();
-const leadArt = lead && art[slugOf(lead)] ? collages[art[slugOf(lead)]] : undefined;
+const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(lead)]] : undefined;
 ---
 
 <Base title={copy.title} description={copy.lede}>

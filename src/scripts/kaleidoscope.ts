@@ -2,9 +2,10 @@
  * Kaleidoscope (WebGL2), written for this site.
  *
  * Optics: the plane is folded by three mirrors into one equilateral triangle, so any texture
- * becomes an endless kaleidoscope. Each mirror cell is treated as a piece of cut glass: a bevel
- * that blurs and splits colour near its edges, a dark seam, a glint that slides along the edge as
- * the barrel turns, and a hair of per-piece misregistration.
+ * becomes an endless kaleidoscope. The mirrors must disappear: each triangle shows only a small
+ * window of the texture (one or two big shapes), so its reflections join into whole rosettes, and
+ * the glass is kept to a hairline: a faint seam, a thin bevel that splits colour, a glint that
+ * slides along the edge as the barrel turns. No per-piece tone or offset: those read as tiles.
  *
  * Film: one clock drives everything.
  *   0 s      a feathered peephole on ink black; the first scene is already moving
@@ -39,7 +40,7 @@ uniform sampler2D uTexA, uTexB;
 uniform vec4 uViewA, uViewB; // window into each texture: centre.xy, zoom, turn
 uniform float uGrow;      // < 0: scene A only; 0..1: B grows over A
 uniform vec2 uFront;      // direction of the growth front
-uniform float uMode;      // how B grows: 0 a front, 1 from each piece's centre, 2 in from the seams, 3 bright parts first
+uniform float uMode;      // how B grows: 0 a front, 1 bright parts first
 out vec4 outColor;
 
 const float H = 0.8660254;
@@ -99,41 +100,38 @@ void main() {
 
   // the glass piece
   vec3 id = piece(u);
-  float r1 = hash(id + 0.17), r2 = hash(id + 3.71), r3 = hash(id + 7.13);
+  float r1 = hash(id + 0.17), r2 = hash(id + 3.71);
   float e0 = tri.y, e1 = -dot(tri, N1), e2 = -dot(tri - A, N2);
   float d = min(e0, min(e1, e2));                 // to the nearest mirror, triangle units
   float dpx = d * uCell;
   float along = e0 == d ? tri.x : (e1 == d ? dot(tri, vec2(0.5, H)) : dot(tri - A, vec2(-0.5, H)));
-  float bevelW = (6.0 + 10.0 * r2) * uPx;
+  float bevelW = (2.5 + 3.0 * r2) * uPx;
   float bevel = 1.0 - smoothstep(0.0, bevelW, dpx);
-  bevel *= bevel * (1.0 - calm);
-  vec2 slip = (vec2(r1, r2) - 0.5) * 0.018 * (1.0 - calm);
-  vec2 split = vec2(0.7, -0.45) * (0.004 + 0.02 * bevel);
+  bevel *= bevel * 0.6 * (1.0 - calm);
+  vec2 split = vec2(0.7, -0.45) * (0.0015 + 0.006 * bevel);
   float far = smoothstep(0.55, 1.0, length(q) / uRim);
-  float lod = 2.4 * bevel + 2.2 * far + 0.6 * calm;
+  float lod = 1.2 * bevel + 2.2 * far + 0.6 * calm;
 
   float grown = 0.0;
   if (uGrow >= 0.0) {
     vec3 probe = textureLod(uTexB, window(uViewB, tri), 4.0).rgb;
     vec2 rp = rot(uStir) * (tri - MID);
-    float w = uMode < 0.5 ? 2.0 * dot(rp, uFront)
-            : uMode < 1.5 ? 3.4 * length(rp) - 1.0
-            : uMode < 2.5 ? 6.0 * d - 1.0
-            : 0.0;
-    w += (0.5 - lum(probe)) * (uMode > 2.5 ? 2.6 : 0.8);
+    // a front across the folded picture, bent by brightness; or the bright parts first.
+    // (Growing from each piece's centre or seams drew the triangles; those modes are gone.)
+    float w = uMode < 0.5 ? 2.0 * dot(rp, uFront) : 0.0;
+    w += (0.5 - lum(probe)) * (uMode > 0.5 ? 2.6 : 0.8);
     float edge = mix(-1.7, 1.7, uGrow);
     grown = 1.0 - smoothstep(edge - 0.04, edge + 0.04, w);
   }
   vec3 col = vec3(0.0);
-  if (grown < 1.0) col = look(uTexA, uViewA, tri + slip, split, lod);
-  if (grown > 0.0) col = mix(col, look(uTexB, uViewB, tri + slip, split, lod), grown);
+  if (grown < 1.0) col = look(uTexA, uViewA, tri, split, lod);
+  if (grown > 0.0) col = mix(col, look(uTexB, uViewB, tri, split, lod), grown);
 
-  // cut glass: each piece a touch lighter or darker, a dark seam, a glint running along the edge
-  col *= 0.9 + 0.2 * r3 * (1.0 - calm);
-  col *= mix(0.5, 1.0, smoothstep(0.4 * uPx, 1.6 * uPx, dpx));
+  // cut glass, kept to a hairline: a faint seam, and a glint running along the edge
+  col *= 1.0 - 0.12 * (1.0 - smoothstep(0.3 * uPx, 1.3 * uPx, dpx)) * (1.0 - calm);
   float run = 0.5 + 0.42 * sin(uTurn * 2.6 + r1 * 6.2832 + uClock * 0.15);
-  float glint = exp(-pow((dpx - 1.6 * uPx) / (1.1 * uPx), 2.0)) * exp(-pow((along - run) / 0.06, 2.0));
-  col += vec3(1.0, 0.95, 0.86) * glint * (0.25 + 0.35 * r2) * (1.0 - calm);
+  float glint = exp(-pow((dpx - 1.2 * uPx) / (0.9 * uPx), 2.0)) * exp(-pow((along - run) / 0.05, 2.0));
+  col += vec3(1.0, 0.95, 0.86) * glint * (0.12 + 0.2 * r2) * (1.0 - calm);
 
   // tone: a little more colour, shadows lifted to ink blue, highlights rolled off like print
   col = max(vec3(0.0), mix(vec3(lum(col)), col, 1.12));
@@ -167,8 +165,8 @@ interface Scene {
   spin: 1 | -1;
   /** Size of the glass, relative to the base. */
   cell: number;
-  /** How this scene grows over the last one (see uMode). */
-  mode: 0 | 1 | 2 | 3;
+  /** How this scene grows over the last one: 0 a front, 1 bright parts first. */
+  mode: 0 | 1;
 }
 
 /**
@@ -177,19 +175,19 @@ interface Scene {
  * 5 kingfisher feathers · 6 peach-blossom cells · 7 violet silk.
  */
 const SCENES: Scene[] = [
-  { tex: 0, center: [0.42, 0.4], zoom: 0.62, turn: 1.9, drift: 4.0, spin: -1, cell: 1.0, mode: 0 },
-  { tex: 0, center: [0.62, 0.58], zoom: 0.5, turn: 3.2, drift: 1.6, spin: 1, cell: 0.92, mode: 1 },
-  { tex: 0, center: [0.3, 0.7], zoom: 0.75, turn: 4.6, drift: 0.4, spin: -1, cell: 1.08, mode: 0 },
-  { tex: 1, center: [0.5, 0.45], zoom: 0.55, turn: 0.8, drift: 2.2, spin: 1, cell: 1.25, mode: 0 },
-  { tex: 5, center: [0.4, 0.55], zoom: 0.6, turn: 2.4, drift: 3.3, spin: -1, cell: 0.85, mode: 1 },
-  { tex: 2, center: [0.55, 0.4], zoom: 0.9, turn: 5.1, drift: 0.9, spin: 1, cell: 1.1, mode: 2 },
-  { tex: 4, center: [0.45, 0.5], zoom: 0.7, turn: 1.4, drift: 2.6, spin: -1, cell: 1.35, mode: 3 },
-  { tex: 6, center: [0.6, 0.35], zoom: 0.5, turn: 3.7, drift: 1.1, spin: 1, cell: 0.9, mode: 0 },
-  { tex: 3, center: [0.5, 0.5], zoom: 0.8, turn: 0.3, drift: 3.9, spin: -1, cell: 0.75, mode: 1 },
-  { tex: 7, center: [0.35, 0.6], zoom: 0.66, turn: 2.9, drift: 1.2, spin: 1, cell: 1.2, mode: 2 },
-  { tex: 0, center: [0.7, 0.3], zoom: 0.45, turn: 1.1, drift: 2.8, spin: -1, cell: 0.8, mode: 3 },
-  { tex: 5, center: [0.66, 0.62], zoom: 0.8, turn: 4.0, drift: 3.6, spin: 1, cell: 1.3, mode: 0 },
-  { tex: 1, center: [0.3, 0.3], zoom: 0.42, turn: 2.0, drift: 0.6, spin: -1, cell: 0.82, mode: 2 },
+  { tex: 0, center: [0.42, 0.4], zoom: 0.211, turn: 1.9, drift: 4.0, spin: -1, cell: 1.0, mode: 0 },
+  { tex: 0, center: [0.62, 0.58], zoom: 0.17, turn: 3.2, drift: 1.6, spin: 1, cell: 0.92, mode: 1 },
+  { tex: 0, center: [0.3, 0.7], zoom: 0.255, turn: 4.6, drift: 0.4, spin: -1, cell: 1.08, mode: 0 },
+  { tex: 1, center: [0.5, 0.45], zoom: 0.187, turn: 0.8, drift: 2.2, spin: 1, cell: 1.25, mode: 0 },
+  { tex: 5, center: [0.4, 0.55], zoom: 0.204, turn: 2.4, drift: 3.3, spin: -1, cell: 0.85, mode: 1 },
+  { tex: 2, center: [0.55, 0.4], zoom: 0.306, turn: 5.1, drift: 0.9, spin: 1, cell: 1.1, mode: 1 },
+  { tex: 4, center: [0.45, 0.5], zoom: 0.238, turn: 1.4, drift: 2.6, spin: -1, cell: 1.35, mode: 1 },
+  { tex: 6, center: [0.6, 0.35], zoom: 0.17, turn: 3.7, drift: 1.1, spin: 1, cell: 0.9, mode: 0 },
+  { tex: 3, center: [0.5, 0.5], zoom: 0.272, turn: 0.3, drift: 3.9, spin: -1, cell: 0.75, mode: 1 },
+  { tex: 7, center: [0.35, 0.6], zoom: 0.224, turn: 2.9, drift: 1.2, spin: 1, cell: 1.2, mode: 1 },
+  { tex: 0, center: [0.7, 0.3], zoom: 0.153, turn: 1.1, drift: 2.8, spin: -1, cell: 0.8, mode: 1 },
+  { tex: 5, center: [0.66, 0.62], zoom: 0.272, turn: 4.0, drift: 3.6, spin: 1, cell: 1.3, mode: 0 },
+  { tex: 1, center: [0.3, 0.3], zoom: 0.143, turn: 2.0, drift: 0.6, spin: -1, cell: 0.82, mode: 1 },
 ];
 const INTRO = 3; // scenes 0..2 play while the peephole opens (all on the first texture)
 
@@ -379,8 +377,8 @@ export async function mountKaleidoscope(root: HTMLElement) {
   };
 
   const view = (s: Scene, t: number): [number, number, number, number] => [
-    s.center[0] + 0.05 * Math.cos(s.drift + t * 0.07),
-    s.center[1] + 0.05 * Math.sin(s.drift * 1.3 + t * 0.05),
+    s.center[0] + 0.025 * Math.cos(s.drift + t * 0.07),
+    s.center[1] + 0.025 * Math.sin(s.drift * 1.3 + t * 0.05),
     s.zoom,
     s.turn + s.spin * 0.015 * t,
   ];
