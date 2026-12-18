@@ -277,11 +277,15 @@ export async function mountKaleidoscope(root: HTMLElement) {
     return loc.get(n)!;
   };
 
-  // Textures: the first starts the film; the rest load behind it. Scenes whose texture is
-  // missing or broken drop out of the playlist; the film waits at the door of one still loading.
+  // Textures: the first starts the film; the rest download once the page has settled and go to
+  // the GPU only when their scene comes up (an upload is a long task; none crowd the page load).
+  // Scenes whose texture is broken drop out of the playlist; the film waits at the door of one
+  // still downloading.
   const textures: (WebGLTexture | null)[] = sources.map(() => null);
+  const images: (HTMLImageElement | null)[] = sources.map(() => null);
   const broken = new Set<number>();
   const upload = (i: number, img: HTMLImageElement) => {
+    if (textures[i]) return;
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
@@ -296,22 +300,30 @@ export async function mountKaleidoscope(root: HTMLElement) {
   } catch {
     return fail();
   }
-  (async () => {
+  setTimeout(async () => {
     for (let i = 1; i < sources.length; i++) {
       try {
-        upload(i, await loadImage(sources[i]));
+        images[i] = await loadImage(sources[i]);
       } catch {
         broken.add(i);
       }
     }
-  })();
+  }, 2500);
   const loop = () => SCENES.slice(INTRO).filter((s) => s.tex < sources.length && !broken.has(s.tex));
   const sceneAt = (i: number) => {
     if (i < INTRO) return SCENES[i];
     const rest = loop();
     return rest.length ? rest[(i - INTRO) % rest.length] : SCENES[INTRO - 1];
   };
-  const ready = (i: number) => textures[sceneAt(i).tex] != null;
+  const ready = (i: number) => {
+    const t = sceneAt(i).tex;
+    return textures[t] != null || images[t] != null;
+  };
+  const bind = (unit: number, t: number) => {
+    if (!textures[t] && images[t]) upload(t, images[t]!);
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, textures[t]);
+  };
 
   gl.uniform1i(u("uTexA"), 0);
   gl.uniform1i(u("uTexB"), 1);
@@ -385,10 +397,8 @@ export async function mountKaleidoscope(root: HTMLElement) {
     const grow = take > 0 && clock < at + take ? clamp01((clock - at) / take) : -1;
     const sa = sceneAt(grow < 0 ? i : i - 1), sb = sceneAt(i);
 
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, textures[sa.tex]);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, textures[sb.tex]);
+    bind(0, sa.tex);
+    bind(1, sb.tex);
     gl.uniform4f(u("uViewA"), ...view(sa, clock));
     gl.uniform4f(u("uViewB"), ...view(sb, clock));
     gl.uniform1f(u("uGrow"), grow < 0 ? -1 : 0.7 * grow + 0.3 * smooth(grow));
@@ -437,6 +447,9 @@ export async function mountKaleidoscope(root: HTMLElement) {
       let n = 0;
       while (slot(n).at <= clock) n++;
       if (!ready(n)) next = Math.min(next, slot(n).at - 0.01);
+      // hand the next scene's texture to the GPU a little ahead, not in the frame it appears
+      const t = sceneAt(n).tex;
+      if (slot(n).at - clock < 1.5 && images[t] && !textures[t]) upload(t, images[t]!);
       clock = Math.max(clock, next);
       if (clock >= WORDS_AT) showWords();
       busy ||= play > 0 || performance.now() - calmSince < 1000;
