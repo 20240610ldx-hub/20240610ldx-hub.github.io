@@ -1,0 +1,431 @@
+---
+/**
+ * Hero lab: every candidate opening, full width, wearing the same title block as the home feature,
+ * so they can be judged side by side. Not linked from the site, not indexed.
+ */
+import { getImage } from "astro:assets";
+import Base from "../../layouts/Base.astro";
+import Button from "../../components/Button.astro";
+import claimmap from "../../assets/collage/claimmap.jpg";
+import distill from "../../assets/collage/mind-distill-factory.jpg";
+import novalab from "../../assets/collage/novalab.jpg";
+import procurement from "../../assets/collage/procurement-intelligence.jpg";
+
+type Tone = "light" | "dark";
+const demos: { id: string; n: string; name: string; tone: Tone; place?: "low"; note: string; hint: string }[] = [
+  { id: "ink", n: "01", name: "水墨晕染", tone: "light", note: "墨团是生成的「墨样张」（四种浓淡的墨、一块石青、一块朱砂）；代码让每一团像墨一样落下：从落点向外洇开，浓处先到、淡处后到，边缘顺着纸纤维抢先一步，旧墨慢慢淡去。", hint: "点击画面滴墨" },
+  { id: "caisson", n: "02", name: "藻井旋转", tone: "dark", note: "仰望一座藻井：回纹方框、八角斗心、十六瓣莲，青绿退晕叠朱砂。缓缓自转，滚动时推近，可拖动并带惯性。", hint: "拖动旋转 · 滚动推近" },
+  { id: "stars", n: "03", name: "星图旋转", tone: "dark", note: "星图是生成的拓片：内外规、偏心的黄道、二十八宿分野线、虚构的星官连线，个别朱砂星。代码让它绕极缓转，滚动时多转一些、略微推近，拖动带惯性。", hint: "拖动转动天球" },
+  { id: "lattice", n: "04", name: "花窗光影", tone: "light", note: "窗格和竹枝是生成的剪影模版；代码把它们当成真正的遮挡物投在粉墙上：低角度的太阳把日影拉斜，离窗台越远影子越虚，窗外竹叶在风里摇。日影随时间和滚动缓缓移动。", hint: "滚动让日影移动" },
+  { id: "collage", n: "05", name: "拼贴纵深视差", tone: "light", note: "把作品封面的剪片、色块、方格纸和墨线叠成一个浅舞台，每层按各自深度随鼠标和滚动错动。", hint: "移动鼠标 · 上下滚动" },
+  { id: "seal", n: "06", name: "墨点聚散成印", tone: "light", place: "low", note: "两千多个墨点在纸上漂，聚拢时由墨转朱，落成一方 DL 印，停驻片刻再散开。", hint: "移动鼠标拨开墨点" },
+  { id: "moire", n: "07", name: "莫尔纹", tone: "light", note: "两层细环网版，一层石青、一层朱砂，叠印在纸上。网本身几乎不动，交叠处却扫出大片干涉波纹。", hint: "移动鼠标错动第二层网" },
+];
+
+// Collage cuts: [source, x0, y0, w, h] as fractions of a 3:2 cover.
+const src = async (img: ImageMetadata) => (await getImage({ src: img, width: 1200, format: "webp", quality: 78 })).src;
+const cuts = {
+  pine: { src: await src(claimmap), x: 0, y: 0, w: 0.56, h: 1 },
+  ding: { src: await src(distill), x: 0.33, y: 0, w: 0.34, h: 1 },
+  sphere: { src: await src(novalab), x: 0, y: 0, w: 0.4, h: 1 },
+  abacus: { src: await src(procurement), x: 0, y: 0.02, w: 1, h: 0.62 },
+};
+const cut = (c: (typeof cuts)[keyof typeof cuts]) =>
+  `aspect-ratio:${((c.w * 3) / (c.h * 2)).toFixed(4)};--iw:${(100 / c.w).toFixed(3)}%;--ih:${(100 / c.h).toFixed(3)}%;--ix:${((-100 * c.x) / c.w).toFixed(3)}%;--iy:${((-100 * c.y) / c.h).toFixed(3)}%`;
+---
+
+<Base title="首屏方案样张 · Dongxu Lee" description="首页首屏的候选方案" noindex>
+  <section class="container intro">
+    <p class="t-label">Lab / 首屏方案</p>
+    <h1 class="t-headline-3">首屏方案样张</h1>
+    <p class="t-body-1 serif secondary lead">
+      七个候选，统一套用首页精选区的标题版式，方便并排比较。水墨、星图、花窗的底图由图像模型生成，代码只负责让它们动起来；拼贴用的是作品封面。现用的万花筒和「展卷」在首页。每块只在进入视口时运行，离开即暂停；系统开启「减少动态效果」时显示静帧。
+    </p>
+    <ol class="toc" role="list">
+      {demos.map((d) => <li><a href={`#${d.id}`}><span class="n">{d.n}</span>{d.name}</a></li>)}
+      <li><a href="/#cycle"><span class="n">08</span>展卷（首页）</a></li>
+    </ol>
+  </section>
+
+  {
+    demos.map((d) => (
+      <section class="demo" id={d.id} data-demo={d.id} data-tone={d.tone} data-theme={d.tone === "dark" ? "slate" : "ivory"} aria-label={`方案 ${d.n} · ${d.name}`}>
+        <div class="stage">
+          {d.id === "collage" ? (
+            <div class="collage" aria-hidden="true">
+              <span class="paper grid-paper" data-depth="-0.7" />
+              <span class="paper band green" data-depth="-0.5" />
+              <span class="disc blue" data-depth="-0.35">
+                <i />
+                <i />
+              </span>
+              <span class="cut pine" data-depth="0.1" style={cut(cuts.pine)}>
+                <img src={cuts.pine.src} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span class="cut sphere" data-depth="0.25" style={cut(cuts.sphere)}>
+                <img src={cuts.sphere.src} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span class="paper plaque" data-depth="0" />
+              <span class="cut ding" data-depth="0.45" style={cut(cuts.ding)}>
+                <img src={cuts.ding.src} alt="" loading="lazy" decoding="async" />
+              </span>
+              <span class="cut abacus" data-depth="0.6" style={cut(cuts.abacus)}>
+                <img src={cuts.abacus.src} alt="" loading="lazy" decoding="async" />
+              </span>
+              <svg class="stair" data-depth="0.35" viewBox="0 0 300 200" preserveAspectRatio="none">
+                <path d="M0 4 H60 V52 H120 V100 H180 V148 H240 V196 H300" fill="none" stroke="#141413" stroke-width="3.2" vector-effect="non-scaling-stroke" />
+              </svg>
+              <span class="disc red" data-depth="0.8" />
+              <span class="disc sun" data-depth="1" />
+              <span class="ticks" data-depth="0.9">
+                {Array.from({ length: 9 }, (_, i) => <i class:list={{ big: i % 4 === 1 }} />)}
+              </span>
+            </div>
+          ) : (
+            <canvas aria-hidden="true" />
+          )}
+          <div class:list={["copy", d.place]}>
+            <p class="label">复盘</p>
+            <h2 class="title">思维蒸馏工厂</h2>
+            <span class="rule" aria-hidden="true" />
+            <Button href="/writing/mind-distill-factory-retrospective" arrow="right">
+              阅读复盘
+            </Button>
+          </div>
+        </div>
+        <div class="container caption">
+          <p class="t-label">
+            方案 {d.n} · {d.name}
+          </p>
+          <p class="t-body-3 serif secondary">{d.note}</p>
+          <p class="t-label hint">{d.hint}</p>
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="container outro">
+    <p class="t-label">方案 08 · 展卷</p>
+    <p class="t-body-2 serif secondary">已在首页「情报周期」一节：滚动时横向展开长卷，四个阶段依次经过，底部细线记录进度。</p>
+    <Button href="/#cycle" variant="secondary" arrow="right">去首页看展卷</Button>
+  </section>
+</Base>
+
+<script>
+  type Mount = (canvas: HTMLCanvasElement | null, host: HTMLElement) => void;
+  const loaders: Record<string, () => Promise<{ mount: Mount }>> = {
+    ink: () => import("../../scripts/lab/ink"),
+    caisson: () => import("../../scripts/lab/caisson"),
+    stars: () => import("../../scripts/lab/stars"),
+    lattice: () => import("../../scripts/lab/lattice"),
+    collage: () => import("../../scripts/lab/collage"),
+    seal: () => import("../../scripts/lab/seal"),
+    moire: () => import("../../scripts/lab/moire"),
+  };
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        const host = e.target as HTMLElement;
+        const stage = host.querySelector<HTMLElement>(".stage")!;
+        loaders[host.dataset.demo!]?.()
+          .then((m) => m.mount(stage.querySelector("canvas"), stage))
+          .then(() => host.classList.add("is-live"))
+          .catch((err) => {
+            console.error(err);
+            host.classList.add("is-broken");
+          });
+      }
+    },
+    { rootMargin: "40% 0px" },
+  );
+  document.querySelectorAll<HTMLElement>("[data-demo]").forEach((el) => io.observe(el));
+</script>
+
+<style>
+  .intro {
+    padding-block: var(--page-top) var(--section-sm);
+  }
+  .intro h1 {
+    margin-top: var(--space-16);
+  }
+  .lead {
+    max-width: 38em;
+    margin-top: var(--space-24);
+  }
+  .toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8) var(--space-24);
+    margin-top: var(--space-32);
+    padding: 0;
+    list-style: none;
+  }
+  .toc a {
+    display: inline-flex;
+    gap: var(--space-8);
+    align-items: baseline;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 15px;
+  }
+  .toc a:hover {
+    color: var(--clay, #c8452d);
+  }
+  .toc .n {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* ───────── Demo block ───────── */
+  .demo {
+    scroll-margin-top: 0;
+  }
+  .stage {
+    position: relative;
+    height: clamp(520px, 86svh, 960px);
+    overflow: hidden;
+    isolation: isolate;
+    background: #f3eee2;
+  }
+  .demo[data-tone="dark"] .stage {
+    background: #0b0b0c;
+  }
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: pan-y;
+  }
+  .copy {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    text-align: center;
+    pointer-events: none;
+    color: #faf9f5;
+    text-shadow: 0 1px 28px rgb(6 8 24 / 0.5);
+  }
+  .copy.low {
+    place-content: end center;
+    padding-bottom: clamp(40px, 9svh, 96px);
+  }
+  .copy :global(a) {
+    pointer-events: auto;
+    text-shadow: none;
+  }
+  .demo[data-tone="light"] .copy {
+    color: #141413;
+    text-shadow: 0 0 22px rgb(243 238 226 / 0.9), 0 0 4px rgb(243 238 226 / 0.7);
+  }
+  .label {
+    font-family: var(--font-serif);
+    font-size: clamp(14px, 1.2vw, 18px);
+    letter-spacing: 0.5em;
+    margin-right: -0.5em;
+  }
+  .title {
+    margin-top: var(--space-24);
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(34px, 4.1vw, 62px);
+    line-height: 1.12;
+    letter-spacing: 0.32em;
+    margin-right: -0.32em;
+  }
+  .rule {
+    width: clamp(64px, 6vw, 96px);
+    height: 1.5px;
+    margin-block: var(--space-32);
+    background: currentColor;
+    opacity: 0.85;
+  }
+  .caption {
+    display: grid;
+    grid-template-columns: minmax(10em, 1fr) minmax(0, 3fr) auto;
+    gap: var(--space-24);
+    align-items: baseline;
+    padding-block: var(--space-24) var(--section-sm);
+  }
+  .caption .hint {
+    color: var(--text-secondary);
+  }
+  @media (max-width: 767px) {
+    .caption {
+      grid-template-columns: 1fr;
+      gap: var(--space-8);
+    }
+  }
+  .demo.is-broken .stage::after {
+    content: "此设备无法运行该方案（需要 WebGL2）";
+    position: absolute;
+    inset: auto 0 24px;
+    text-align: center;
+    font-size: 13px;
+    color: #8a8780;
+  }
+  .outro {
+    display: grid;
+    gap: var(--space-16);
+    justify-items: start;
+    padding-block: var(--section-sm) var(--section-lg);
+  }
+
+  /* ───────── 05 · Collage ───────── */
+  .collage {
+    position: absolute;
+    inset: -4%;
+    background: #efe9dc;
+  }
+  .collage > * {
+    position: absolute;
+    display: block;
+    will-change: transform;
+  }
+  .paper {
+    box-shadow: 0 1px 0 rgb(20 20 19 / 0.04);
+  }
+  .grid-paper {
+    left: 7%;
+    top: 9%;
+    width: 46%;
+    height: 72%;
+    background-color: #f6f1e6;
+    background-image:
+      linear-gradient(rgb(70 110 160 / 0.22) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(70 110 160 / 0.22) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .band.green {
+    left: 60%;
+    top: -2%;
+    width: 11%;
+    height: 104%;
+    background: #3f8f6c;
+  }
+  .disc {
+    border-radius: 50%;
+  }
+  .disc.blue {
+    right: -8%;
+    top: 34%;
+    width: 52vh;
+    aspect-ratio: 1;
+    background: #2c5f93;
+    overflow: hidden;
+  }
+  .disc.blue i {
+    position: absolute;
+    inset: 16%;
+    border: 1.5px solid rgb(250 249 245 / 0.85);
+    border-radius: 50%;
+  }
+  .disc.blue i + i {
+    inset: 30%;
+  }
+  .cut {
+    overflow: hidden;
+    box-shadow: 0 10px 30px -18px rgb(20 20 19 / 0.45);
+  }
+  .cut img {
+    position: absolute;
+    left: var(--ix);
+    top: var(--iy);
+    width: var(--iw);
+    height: var(--ih);
+    max-width: none;
+  }
+  .pine {
+    left: 11%;
+    top: 16%;
+    width: 24%;
+  }
+  .sphere {
+    left: 63%;
+    top: 10%;
+    width: 19%;
+  }
+  .plaque {
+    left: 34%;
+    top: 30%;
+    width: 32%;
+    height: 40%;
+    background: #f6f1e6;
+  }
+  .ding {
+    left: 21%;
+    top: 46%;
+    width: 11%;
+  }
+  .abacus {
+    left: 58%;
+    top: 64%;
+    width: 26%;
+  }
+  .stair {
+    left: 2%;
+    top: 50%;
+    width: 18%;
+    height: 34%;
+    overflow: visible;
+  }
+  .disc.red {
+    left: 30%;
+    top: 12%;
+    width: 13vh;
+    aspect-ratio: 1;
+    background: #c8452d;
+  }
+  .disc.sun {
+    left: 80%;
+    top: 20%;
+    width: 11vh;
+    aspect-ratio: 1;
+    background: #e8b52a;
+  }
+  .ticks {
+    left: 34%;
+    top: 80%;
+    width: 32%;
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ticks i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #8a8780;
+  }
+  .ticks i.big {
+    width: 22px;
+    height: 22px;
+    background: #c8452d;
+  }
+  @media (max-width: 767px) {
+    .pine {
+      width: 38%;
+    }
+    .sphere {
+      width: 30%;
+    }
+    .ding {
+      width: 18%;
+    }
+    .abacus {
+      width: 44%;
+      left: 50%;
+    }
+    .plaque {
+      left: 12%;
+      width: 76%;
+    }
+  }
+</style>

@@ -122,7 +122,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
       <a class="lead-art" href={href(lead.slug)} tabindex="-1" aria-hidden="true"><WorkArt work={lead} lang={lang} ratio="3/2" sizes="(min-width: 1024px) 58vw, 100vw" /></a>
       <div class="lead-text">
         <TopicMeta category={stageName(lead.stage)} when={lead.period} lang={lang} />
-        <h3 class="t-subhead-2"><a href={href(lead.slug)}>{lead.title[lang]}</a></h3>
+        <h3 class="t-subhead-1"><a href={href(lead.slug)}>{lead.title[lang]}</a></h3>
         <p class="t-body-2 serif secondary">{lead.summary[lang]}</p>
         <Button href={href(lead.slug)} variant="secondary" size="sm" arrow="right" aria-label={`${tr("work.read")}: ${lead.title[lang]}`}>{tr("work.read")}</Button>
       </div>
@@ -150,7 +150,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   </section>
 
   <!-- ───────── The intelligence cycle ───────── -->
-  <section class="container cycle" aria-labelledby="cycle-h">
+  <section class="container cycle" id="cycle" aria-labelledby="cycle-h">
     <div class="cycle-intro grid">
       <p class="t-label cycle-label">{copy.cycleLabel}</p>
       <div class="cycle-copy">

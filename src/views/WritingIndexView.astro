@@ -1,10 +1,16 @@
 ---
-/** /writing: headline → one row per article (tile · meta · title · dek) → what's being written next. */
+/**
+ * /writing as a front page: a nameplate with the issue line, one lead story with a big picture,
+ * a right-hand column of briefs and the "in progress" box, then an archive once there's more.
+ */
 import Base from "../layouts/Base.astro";
 import TopicMeta from "../components/TopicMeta.astro";
 import Tile from "../components/Tile.astro";
-import { articles, slugOf } from "../lib/writing";
+import Button from "../components/Button.astro";
+import CollageArt from "../components/CollageArt.astro";
+import { articles, slugOf, minutes, type Article } from "../lib/writing";
 import { tiles } from "../lib/tiles";
+import { collages } from "../lib/collage";
 import { phrases } from "../lib/text";
 import { localize, type Lang } from "../i18n/ui";
 
@@ -12,70 +18,167 @@ interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-const list = await articles(lang);
+const all = await articles(lang);
+
+/** The story that leads the page; falls back to the newest. */
+const LEAD = "mind-distill-factory-retrospective";
+/** Articles that share a collage with a work. */
+const art: Record<string, string> = { "mind-distill-factory-retrospective": "mind-distill-factory" };
+
+const lead = all.find((a) => slugOf(a) === LEAD) ?? all[0];
+const others = all.filter((a) => a !== lead);
+const briefs = others.slice(0, 3);
+const archive = others.slice(3);
 
 const copy = {
   zh: {
     title: "写作 · Dongxu Lee",
     h1: "写作",
     lede: "做东西时想清楚的事，和没想清楚的事。",
+    more: "同期",
     nextLabel: "在写",
     next: ["一个采购情报系统，怎样学会区分“没有”和“没采到”"],
+    archive: "更早",
+    read: "阅读全文",
+    count: (n: number, k: number) => `已发 ${n} 篇 · 在写 ${k} 篇`,
+    mins: (m: number) => `约 ${m} 分钟`,
+    issue: (d: Date) => `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月`,
   },
   en: {
     title: "Writing · Dongxu Lee",
     h1: "Writing",
     lede: "Things I worked out while building — and things I haven't yet.",
+    more: "Also in this issue",
     nextLabel: "In progress",
     next: ["How a procurement intelligence system learned to tell “nothing new” from “couldn't fetch”"],
+    archive: "Earlier",
+    read: "Read the piece",
+    count: (n: number, k: number) => `${n} published · ${k} in progress`,
+    mins: (m: number) => `${m} min read`,
+    issue: (d: Date) => d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
   },
 }[lang];
 const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
+const href = (a: Article) => localize(`/writing/${slugOf(a)}`, lang);
+const newest = all[0]?.data.date ?? new Date();
+const leadArt = lead && art[slugOf(lead)] ? collages[art[slugOf(lead)]] : undefined;
 ---
 
 <Base title={copy.title} description={copy.lede}>
-  <header class="container head">
-    <h1 class="t-headline-2">{copy.h1}</h1>
+  <header class="container masthead">
+    <div class="issue t-caption">
+      <span>{copy.issue(newest)}</span>
+      <span>{copy.count(all.length, copy.next.length)}</span>
+    </div>
+    <h1 class="t-headline-1 nameplate">{copy.h1}</h1>
     <p class="t-subhead-3 serif lede">{display(copy.lede).map((ph) => <span class="ph">{ph}</span>)}</p>
   </header>
 
-  <section class="container" aria-label={copy.h1}>
-    <ol class="list" role="list">
+  <section class="container front grid" aria-label={copy.h1}>
+    {
+      lead && (
+        <article class="lead">
+          <a class="lead-art" href={href(lead)} tabindex="-1" aria-hidden="true">
+            {leadArt ? (
+              <CollageArt src={leadArt} ratio="3/2" sizes="(min-width: 1024px) 62vw, 100vw" eager />
+            ) : (
+              <Tile svg={tiles[lead.data.cover]} tone={lead.data.tone} />
+            )}
+          </a>
+          <div class="lead-text">
+            <TopicMeta category={lead.data.category} date={lead.data.date} lang={lang} />
+            <h2 class="t-headline-3 lead-title">
+              <a href={href(lead)}>{lead.data.title}</a>
+            </h2>
+            <p class="t-body-1 serif secondary lead-dek">{lead.data.description}</p>
+            <div class="lead-foot">
+              <Button href={href(lead)} variant="secondary" size="sm" arrow="right">
+                {copy.read}
+              </Button>
+              <span class="t-caption mins">{copy.mins(minutes(lead, lang))}</span>
+            </div>
+          </div>
+        </article>
+      )
+    }
+
+    <aside class="rail" aria-labelledby="more-h">
       {
-        list.map((a) => {
-          const href = localize(`/writing/${slugOf(a)}`, lang);
-          return (
-            <li class="item grid">
-              <a class="item-art" href={href} tabindex="-1" aria-hidden="true">
-                <Tile svg={tiles[a.data.cover]} tone={a.data.tone} />
-              </a>
-              <div class="item-text">
-                <TopicMeta category={a.data.category} date={a.data.date} lang={lang} />
-                <h2 class="t-subhead-2">
-                  <a href={href}>{a.data.title}</a>
-                </h2>
-                <p class="t-body-2 serif secondary">{a.data.description}</p>
-              </div>
-            </li>
-          );
-        })
+        briefs.length > 0 && (
+          <>
+            <h2 id="more-h" class="t-label rail-label">
+              {copy.more}
+            </h2>
+            <ol class="briefs" role="list">
+              {briefs.map((a) => (
+                <li class="brief">
+                  <a class="brief-art" href={href(a)} tabindex="-1" aria-hidden="true">
+                    <Tile svg={tiles[a.data.cover]} tone={a.data.tone} />
+                  </a>
+                  <div class="brief-text">
+                    <TopicMeta category={a.data.category} date={a.data.date} lang={lang} />
+                    <h3 class="t-subhead-3">
+                      <a href={href(a)}>{a.data.title}</a>
+                    </h3>
+                    <p class="t-body-3 serif secondary">{a.data.description}</p>
+                    <span class="t-caption mins">{copy.mins(minutes(a, lang))}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </>
+        )
       }
-    </ol>
+      <section class="next" aria-labelledby="next-h">
+        <h2 id="next-h" class="t-label">{copy.nextLabel}</h2>
+        <ul class="next-list t-body-3 serif" role="list">
+          {copy.next.map((n) => <li>{n}</li>)}
+        </ul>
+      </section>
+    </aside>
   </section>
 
-  <section class="container next grid" aria-labelledby="next-h">
-    <h2 id="next-h" class="t-label next-label">{copy.nextLabel}</h2>
-    <ul class="next-list t-body-3" role="list">
-      {copy.next.map((n) => <li>{n}</li>)}
-    </ul>
-  </section>
+  {
+    archive.length > 0 && (
+      <section class="container archive" aria-labelledby="archive-h">
+        <h2 id="archive-h" class="t-label">
+          {copy.archive}
+        </h2>
+        <ol class="rows" role="list">
+          {archive.map((a) => (
+            <li class="row grid">
+              <span class="t-caption row-meta">
+                <TopicMeta category={a.data.category} date={a.data.date} lang={lang} />
+              </span>
+              <h3 class="t-subhead-3 row-title">
+                <a href={href(a)}>{a.data.title}</a>
+              </h3>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
 </Base>
 
 <style>
-  .head {
-    padding-block: var(--page-top) var(--section-lg);
+  /* ───────── Nameplate ───────── */
+  .masthead {
+    padding-block: var(--page-top) var(--section-sm);
     display: grid;
     gap: var(--space-24);
+  }
+  .issue {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-16);
+    padding-top: var(--space-12);
+    border-top: 2px solid var(--fg-1, currentColor);
+    color: var(--fg-2);
+  }
+  .nameplate {
+    padding-bottom: var(--space-24);
+    border-bottom: var(--hairline) solid var(--line);
   }
   .lede {
     max-width: 30em;
@@ -85,75 +188,140 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   .ph {
     display: inline-block;
   }
-
-  .list {
-    list-style: none;
-    padding: 0;
-  }
-  .item {
-    row-gap: var(--space-24);
-    padding-block: var(--space-24) var(--space-48);
-    background: linear-gradient(var(--line), var(--line)) no-repeat top / 100% 1px;
-  }
-  .item-art {
-    grid-column: 1 / span 2;
-  }
-  .item-text {
-    grid-column: 1 / -1;
-    display: grid;
-    gap: var(--space-16);
-    align-content: start;
-  }
-  .item-text h2 a {
+  a {
     transition: color var(--dur-base) var(--ease-out);
   }
-  .item-text h2 a:hover {
+  h2 a:hover,
+  h3 a:hover {
     color: var(--fg-2);
   }
-  .item-text p {
+
+  /* ───────── Front ───────── */
+  .front {
+    row-gap: var(--section-sm);
+    padding-bottom: var(--section-lg);
+  }
+  .lead,
+  .rail {
+    grid-column: 1 / -1;
+  }
+  .lead {
+    display: grid;
+    gap: var(--space-32);
+    align-content: start;
+  }
+  .lead-art {
+    display: block;
+    border-radius: var(--radius-media, 8px);
+    overflow: hidden;
+  }
+  .lead-text {
+    display: grid;
+    gap: var(--space-16);
+  }
+  .lead-title {
+    max-width: 16em;
+    text-wrap: balance;
+  }
+  .lead-dek {
     max-width: 34em;
     text-wrap: pretty;
   }
-
-  .next {
-    padding-block: var(--space-12) calc(var(--section-lg) * 1.5);
-    row-gap: var(--space-16);
-    background: linear-gradient(var(--line), var(--line)) no-repeat top / calc(100% - 2 * var(--grid-margin)) 1px;
+  .lead-foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    margin-top: var(--space-8);
   }
-  .next-label,
-  .next-list {
-    grid-column: 1 / -1;
+  .mins {
+    color: var(--fg-3);
+  }
+
+  /* ───────── Rail ───────── */
+  .rail {
+    display: grid;
+    gap: var(--space-32);
+    align-content: start;
+  }
+  .rail-label {
+    padding-bottom: var(--space-12);
+    border-bottom: var(--hairline) solid var(--line);
+  }
+  .briefs {
+    list-style: none;
+    padding: 0;
+    display: grid;
+  }
+  .brief {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: var(--space-16);
+    padding-block: var(--space-16) var(--space-24);
+  }
+  .brief + .brief {
+    border-top: var(--hairline) solid var(--line);
+  }
+  .brief-text {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .brief-text p {
+    text-wrap: pretty;
+  }
+  .next {
+    display: grid;
+    gap: var(--space-12);
+    padding: var(--space-24);
+    border-radius: var(--radius-card, 16px);
+    background: var(--bg-2, #f0eee6);
   }
   .next-list {
     list-style: none;
     padding: 0;
-    color: var(--fg-3);
+    color: var(--fg-2);
   }
-  .next-list li {
-    padding-block: var(--space-8);
-    border-bottom: 1px solid var(--line);
+  .next-list li + li {
+    margin-top: var(--space-12);
+    padding-top: var(--space-12);
+    border-top: var(--hairline) solid var(--line);
   }
 
-  @media (min-width: 768px) {
-    .item-art {
-      grid-column: 1 / span 3;
-    }
-    .item-text {
-      grid-column: 5 / -1;
-    }
+  /* ───────── Archive ───────── */
+  .archive {
+    padding-bottom: var(--section-lg);
   }
+  .rows {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-16);
+  }
+  .row {
+    padding-block: var(--space-16);
+    border-top: var(--hairline) solid var(--line);
+    align-items: baseline;
+  }
+  .row-meta,
+  .row-title {
+    grid-column: 1 / -1;
+  }
+
   @media (min-width: 1024px) {
-    .item-art {
-      grid-column: 1 / span 2;
+    .lead {
+      grid-column: 1 / span 8;
     }
-    .item-text {
-      grid-column: 4 / span 7;
+    .lead-text {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .next-label {
+    .rail {
+      grid-column: 9 / -1;
+      padding-left: var(--grid-gutter);
+      border-left: var(--hairline) solid var(--line);
+    }
+    .row-meta {
       grid-column: 1 / span 3;
     }
-    .next-list {
-      grid-column: 4 / span 7;
+    .row-title {
+      grid-column: 4 / -1;
     }
   }
 </style>

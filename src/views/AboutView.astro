@@ -27,7 +27,9 @@ const copy = {
     timelineLabel: "经历",
     principlesLabel: "原则",
     contactLabel: "联系",
-    contact: "写信给我，或者在 GitHub 上看看我在做什么。",
+    contact: "需要一套能回到出处的情报系统，或者想聊聊 AI 怎样做得可信——写信给我，或者在 GitHub 上看看我在做什么。",
+    ctaTitle: "让每个结论都能回到它的出处。",
+    write: "写信给我",
     seeWork: "看作品",
   },
   en: {
@@ -39,7 +41,9 @@ const copy = {
     timelineLabel: "Timeline",
     principlesLabel: "Principles",
     contactLabel: "Contact",
-    contact: "Write to me, or see what I'm working on at GitHub.",
+    contact: "If you need intelligence work that traces back to its sources, or want to talk about making AI trustworthy, write to me, or see what I'm working on at GitHub.",
+    ctaTitle: "Every conclusion, traceable to its source.",
+    write: "Write to me",
     seeWork: "See the work",
   },
 }[lang];
@@ -126,13 +130,21 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     </ol>
   </section>
 
-  <section class="container band grid last" aria-labelledby="contact-h">
-    <h2 id="contact-h" class="t-label band-label">{copy.contactLabel}</h2>
-    <div class="contact">
-      <p class="t-subhead-3 serif">{copy.contact}</p>
-      <div class="contact-links">
-        {site.email && <Button href={`mailto:${site.email}`} variant="secondary" arrow="right">{site.email}</Button>}
-        <Button href={site.github} variant="tertiary" arrow="external" rel="me">github.com/20240610ldx-hub</Button>
+  <!-- ───────── Call to action: a dark band that runs on into the footer ───────── -->
+  <section class="cta" data-theme="slate" aria-labelledby="contact-h">
+    <div class="container grid cta-grid">
+      <div class="cta-text">
+        <h2 id="contact-h" class="t-label">{copy.contactLabel}</h2>
+        <p class="t-headline-3 serif cta-title">{display(copy.ctaTitle).map((ph) => <span class="ph">{ph}</span>)}</p>
+        <p class="t-body-2 serif secondary cta-body">{copy.contact}</p>
+        <div class="contact-links">
+          {site.email && <Button href={`mailto:${site.email}`} arrow="right">{copy.write}</Button>}
+          <Button href={site.github} variant="tertiary" arrow="external" rel="me">GitHub</Button>
+        </div>
+        {site.email && <p class="t-caption mail">{site.email}</p>}
+      </div>
+      <div class="cta-mark" aria-hidden="true">
+        <span class="seal"><span>D</span><span>L</span></span>
       </div>
     </div>
   </section>
@@ -180,13 +192,9 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     row-gap: var(--space-24);
     background: linear-gradient(var(--line), var(--line)) no-repeat top / calc(100% - 2 * var(--grid-margin)) 1px;
   }
-  .band.last {
-    padding-bottom: calc(var(--section-lg) * 1.5);
-  }
   .band-label,
   .timeline,
-  .principles,
-  .contact {
+  .principles {
     grid-column: 1 / -1;
   }
 
@@ -248,19 +256,63 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     max-width: 30em;
   }
 
-  .contact {
+  /* ───────── Call to action ───────── */
+  .cta {
+    padding-block: var(--section-lg) var(--section-sm);
+    background: var(--bg-1);
+    color: var(--fg-1);
+  }
+  .cta-grid {
+    row-gap: var(--section-sm);
+    align-items: center;
+  }
+  .cta-text,
+  .cta-mark {
+    grid-column: 1 / -1;
+  }
+  .cta-text {
     display: grid;
     gap: var(--space-24);
     justify-items: start;
   }
-  .contact p {
-    max-width: 24em;
+  .cta-title {
+    max-width: 14em;
     font-weight: 400;
+    text-wrap: balance;
+  }
+  .cta-body {
+    max-width: 30em;
+    text-wrap: pretty;
   }
   .contact-links {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+  .mail {
+    color: var(--fg-3);
+    font-family: var(--font-mono);
+  }
+  /* The site mark, large: the same cinnabar seal the header folds into. */
+  .cta-mark {
+    display: grid;
+    place-items: center start;
+  }
+  .seal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(120px, 16vw, 220px);
+    aspect-ratio: 1;
+    border-radius: 5%;
+    background: #c8452d;
+    color: #faf9f5;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: clamp(44px, 6vw, 84px);
+    letter-spacing: 0.02em;
+    box-shadow: inset 0 0 0 clamp(6px, 0.7vw, 10px) #c8452d, inset 0 0 0 clamp(7.5px, 0.85vw, 12px) rgb(250 249 245 / 0.85);
   }
 
   @media (min-width: 768px) {
@@ -285,9 +337,15 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
       grid-column: 1 / span 3;
     }
     .timeline,
-    .principles,
-    .contact {
+    .principles {
       grid-column: 4 / -1;
+    }
+    .cta-text {
+      grid-column: 1 / span 8;
+    }
+    .cta-mark {
+      grid-column: 9 / -1;
+      justify-items: center;
     }
   }
 </style>
