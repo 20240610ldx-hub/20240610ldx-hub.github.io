@@ -20,14 +20,14 @@ const copy = {
     h1: "写作",
     lede: "做东西时想清楚的事，和没想清楚的事。",
     nextLabel: "在写",
-    next: ["思维蒸馏工厂复盘：把一个人的判断方式做成工具，难在哪里", "一个采购情报系统，怎样学会区分“没有”和“没采到”"],
+    next: ["一个采购情报系统，怎样学会区分“没有”和“没采到”"],
   },
   en: {
     title: "Writing · Lee Dongxu",
     h1: "Writing",
     lede: "Things I worked out while building — and things I haven't yet.",
     nextLabel: "In progress",
-    next: ["Mind Distill Factory, in retrospect: what's hard about turning someone's judgment into a tool", "How a procurement intelligence system learned to tell “nothing new” from “couldn't fetch”"],
+    next: ["How a procurement intelligence system learned to tell “nothing new” from “couldn't fetch”"],
   },
 }[lang];
 const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);

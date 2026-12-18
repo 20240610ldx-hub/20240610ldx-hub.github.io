@@ -46,6 +46,26 @@ def measured_layout(seed=23):
     return asset(accent=[hero, col_a, col_b], ink=[*ruler, *text, *col_text])
 
 
-for name, fn in (("traced-claim", traced_claim), ("measured-layout", measured_layout)):
+def distilled(seed=41):
+    """Retrospective: distillation as a funnel. Paper pages (the sources) tumble into an ink funnel;
+    one paper drop (the Skill) falls from the spout. Paper stays out of register with the ink."""
+    pen = Brush(seed, width=23)
+    page_a = cut([(150, 116), (420, 84), (452, 384), (178, 414)], seed=seed)
+    page_b = cut([(470, 72), (742, 96), (716, 372), (446, 350)], seed=seed + 1)
+    page_c = cut([(640, 190), (880, 236), (840, 452), (604, 410)], seed=seed + 2)
+    lines = [
+        pen.line([(212, 188), (380, 170)], amp=2),
+        pen.line([(222, 266), (350, 252)], amp=2),
+        pen.line([(530, 156), (680, 170)], amp=2),
+        pen.line([(522, 232), (640, 242)], amp=2),
+    ]
+    rim, _ = pen.ring(500, 470, 330, 54, start=2.8)
+    left = pen.line([(176, 482), (452, 760), (456, 852)], amp=1.5)
+    right = pen.line([(824, 482), (548, 760), (544, 852)], amp=1.5)
+    drop = offset(disc(500, 898, 40, seed=seed + 3), 14, 0)
+    return asset(accent=[page_a, page_b, page_c, drop], ink=[*lines, rim, left, right])
+
+
+for name, fn in (("traced-claim", traced_claim), ("measured-layout", measured_layout), ("distilled", distilled)):
     (OUT / f"{name}.svg").write_text(to_svg(fn()), encoding="utf-8")
     print("wrote", OUT / f"{name}.svg")
