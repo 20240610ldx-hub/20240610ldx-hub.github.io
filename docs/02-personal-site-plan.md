@@ -98,6 +98,7 @@ codex exec -i <refs> "<prompt contract>" → src/assets/art/<slug>.png
 | 2026-12-17 | **Astro 静态站** | GitHub Actions `withastro/action` 部署 |
 | 2026-12-17 | **根域名用户站** | 仓库 `20240610ldx-hub.github.io`，地址 `https://20240610ldx-hub.github.io/` |
 | 2026-12-18 | **字体定稿**：Hanken Grotesk / Newsreader / JetBrains Mono，中文思源宋体（正文）+ 思源黑体（标题） | 拉丁字体走 Astro 字体 API（自动生成 `size-adjust` 度量校准回退）；中文走 unicode-range 分片；中文弯引号/破折号用 Noto latin 分片专用标点字体 |
+| 2026-12-18 | **定位：情报工程师**——用 AI 做情报工作，让判断可追溯；作品按情报周期（采集 / 核验 / 判断 / 呈现）组织 | 首页宣言、作品页分组、插画家族分配都以此为纲 |
 | 2026-12-18 | **头部主题切换**：头部中线判定、只认通栏区块、嵌套取最内层、±6px 滞后 | `src/scripts/header-theme.ts`，测试见 `tests/` |
 
 **生图管线实测（2026-12-17）**：`codex exec -i <3 张网格几何参考>` 一次出图成功，风格吻合度高；网格线过于规整、叠层略乱，需在提示词契约里约束。codex 的 Windows 沙箱无法写入本工作区（路径含空格），图会落到 `%TEMP%`，由脚本复制回来。
