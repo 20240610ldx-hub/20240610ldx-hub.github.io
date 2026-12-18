@@ -1,26 +1,26 @@
 ---
 /**
- * Kaleidoscope feature block: a WebGL2 three-mirror kaleidoscope over two textures, with a static
- * poster underneath (shown until the canvas is ready, and instead of it without WebGL2).
+ * Kaleidoscope feature block (see scripts/kaleidoscope.ts for the film and the optics).
  *
- * Motion: a slow drift and cross-fade over time; scrolling turns the barrel (scroll parallax).
- * Reduced motion: one still frame, no drift, no turning. A pause button controls the animation.
+ * Layout, after the reference's "grow" hero: the figure is laid out full-bleed and screen-tall,
+ * then clipped back to the container (and to a shorter height) while it rests. As it rises to
+ * the top of the viewport, --grow runs 0 → 1 and the clip opens until it fills the page; once
+ * grown it lends the header its dark theme.
+ *
+ * Without JavaScript or a capable GPU the poster (a still frame) stands in, words visible.
  */
 interface Props {
-  /** Two square textures in /public (e.g. /fx/kaleido/a.webp). */
-  textures: [string, string];
+  /** Square textures in /public; the first one opens the film, the rest load behind it. */
+  textures: string[];
   /** Still frame shown before WebGL starts and without it. */
   poster: string;
   pauseLabel: string;
   playLabel: string;
-  /** Height/width on wide screens and on phones. */
-  ratio?: string;
-  ratioMobile?: string;
 }
-const { textures, poster, pauseLabel, playLabel, ratio = "1265 / 720", ratioMobile = "4 / 5" } = Astro.props;
+const { textures, poster, pauseLabel, playLabel } = Astro.props;
 ---
 
-<figure class="kaleido" data-kaleido data-tex-a={textures[0]} data-tex-b={textures[1]} style={`--ratio:${ratio};--ratio-m:${ratioMobile};--poster:url(${poster})`}>
+<figure class="kaleido" data-kaleido data-textures={textures.join(",")} style={`--poster:url(${poster})`}>
   <canvas aria-hidden="true"></canvas>
   <div class="content"><slot /></div>
   <button class="pause" type="button" aria-pressed="false" data-pause={pauseLabel} data-play={playLabel} aria-label={pauseLabel}>
@@ -28,22 +28,33 @@ const { textures, poster, pauseLabel, playLabel, ratio = "1265 / 720", ratioMobi
     <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5l7.5 4.5L4 11.5z" fill="currentColor" /></svg>
   </button>
 </figure>
+<!-- Arm before first paint, so the poster never flashes ahead of the peephole; the module undoes it on failure. -->
+<script is:inline>document.currentScript.previousElementSibling.classList.add("is-arming");</script>
 
 <style>
   .kaleido {
+    /* the resting inset: the page container on the sides, a section gap at the bottom */
+    --rest-x: max(var(--grid-margin), calc((100% - var(--grid-max)) / 2 + var(--grid-margin)));
+    --rest-b: var(--section-lg);
+    --g: var(--grow, 0);
+    --open: calc(1 - var(--g));
     position: relative;
     margin: 0;
-    aspect-ratio: var(--ratio-m);
-    border-radius: var(--radius-media);
+    height: clamp(520px, min(100svh, 125vw), 1100px);
     overflow: hidden;
     isolation: isolate;
     color: #faf9f5;
     background: #0c1230 var(--poster) center / cover no-repeat;
+    clip-path: inset(0 calc(var(--rest-x) * var(--open)) calc(var(--rest-b) * var(--open)) round calc(var(--radius-media) * var(--open)));
   }
   @media (min-width: 768px) {
     .kaleido {
-      aspect-ratio: var(--ratio);
+      height: clamp(560px, min(100svh, 64vw), 1100px);
     }
+  }
+  /* While the film starts, the poster gives way to ink black: the peephole opens out of it. */
+  .kaleido.is-arming {
+    background: #08090c;
   }
   canvas {
     position: absolute;
@@ -51,10 +62,15 @@ const { textures, poster, pauseLabel, playLabel, ratio = "1265 / 720", ratioMobi
     width: 100%;
     height: 100%;
     opacity: 0;
-    transition: opacity 900ms var(--ease-out);
+    transition: opacity 600ms var(--ease-out);
+    cursor: grab;
+    touch-action: pan-y;
   }
   .kaleido.is-live canvas {
     opacity: 1;
+  }
+  .kaleido.is-grabbing canvas {
+    cursor: grabbing;
   }
   .content {
     position: relative;
@@ -62,14 +78,30 @@ const { textures, poster, pauseLabel, playLabel, ratio = "1265 / 720", ratioMobi
     height: 100%;
     display: grid;
     place-items: center;
-    padding: var(--space-32);
+    padding: var(--space-32) var(--rest-x);
+    padding-bottom: calc(var(--space-32) + var(--rest-b) * var(--open));
     text-align: center;
+    pointer-events: none; /* drag the glass through the words */
+  }
+  .content :global(a),
+  .content :global(button) {
+    pointer-events: auto;
+  }
+  /* the words arrive a second into the film */
+  .kaleido.is-arming:not(.has-words) .content > :global(*) {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .kaleido.is-arming .content > :global(*) {
+    transition:
+      opacity 1200ms var(--ease-out),
+      transform 1200ms var(--ease-out);
   }
   .pause {
     position: absolute;
     z-index: 2;
-    right: var(--space-16);
-    bottom: var(--space-16);
+    right: calc(var(--rest-x) * var(--open) + var(--space-16));
+    bottom: calc(var(--rest-b) * var(--open) + var(--space-16));
     width: 36px;
     height: 36px;
     display: grid;
@@ -105,5 +137,9 @@ const { textures, poster, pauseLabel, playLabel, ratio = "1265 / 720", ratioMobi
 
 <script>
   import { mountKaleidoscope } from "../scripts/kaleidoscope";
-  document.querySelectorAll<HTMLElement>("[data-kaleido]").forEach(mountKaleidoscope);
+  import { trackGrow } from "../scripts/grow";
+  document.querySelectorAll<HTMLElement>("[data-kaleido]").forEach((el) => {
+    trackGrow(el);
+    mountKaleidoscope(el);
+  });
 </script>

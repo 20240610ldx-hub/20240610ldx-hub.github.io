@@ -1,6 +1,7 @@
 /** Site identity. Only what the owner has agreed to publish (see private/content-strategy.md). */
 export const site = {
-  wordmark: "LDX",
+  /** Header wordmark; it collapses on scroll to the seal (the first letter of each word). */
+  wordmark: "DONGXU LEE",
   name: { zh: "Lee Dongxu", en: "Lee Dongxu" },
   city: { zh: "武汉", en: "Wuhan" },
   /** Public contact address chosen by the owner (2026-12-18). Empty hides it everywhere. */

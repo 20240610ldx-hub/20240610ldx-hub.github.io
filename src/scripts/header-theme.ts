@@ -1,7 +1,8 @@
 /**
  * Sticky header behaviour, modelled on anthropic.com:
  *   1. the header adopts the theme (ivory / slate) of the block passing beneath it;
- *   2. it slides away while you read downward and returns as soon as you scroll up.
+ *   2. it slides away while you read downward and returns as soon as you scroll up;
+ *   3. once the page leaves the top, the wordmark folds into the seal (SiteHeader.astro).
  */
 
 export type Theme = "ivory" | "slate";
@@ -55,6 +56,15 @@ export function initHeader(): void {
   let lastY = window.scrollY;
   let queued = false;
 
+  // The folding letters need their natural widths to animate to and from.
+  const measure = () =>
+    header.querySelectorAll<HTMLElement>(".wordmark .fold").forEach((el) => {
+      el.style.removeProperty("--w");
+      el.style.setProperty("--w", `${el.scrollWidth}px`);
+    });
+  measure();
+  document.fonts?.ready.then(measure);
+
   const update = () => {
     queued = false;
     const vw = document.documentElement.clientWidth;
@@ -69,6 +79,8 @@ export function initHeader(): void {
 
     // Hide while reading downward; reveal on any deliberate upward scroll.
     const y = window.scrollY;
+    if (y > 40) header.dataset.collapsed = "";
+    else delete header.dataset.collapsed;
     const menuOpen = document.querySelector("#site-menu:popover-open");
     if (y > lastY && y > h * 3 && !menuOpen && !header.contains(document.activeElement)) {
       header.dataset.hidden = "";

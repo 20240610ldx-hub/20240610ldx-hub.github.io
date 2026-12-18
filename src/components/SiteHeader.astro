@@ -18,6 +18,8 @@ const nav = [
   { key: "nav.about", href: localize("/about", lang) },
 ] as const;
 const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+// "DONGXU LEE" → [["D", "ONGXU"], ["L", "EE"]]: the kept initial and the letters that fold away.
+const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
 ---
 
 <header class="site-header" data-theme={theme} data-site-header>
@@ -26,8 +28,22 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
       {nav.map((n) => <Pill href={n.href} active={isActive(n.href)}>{tr(n.key)}</Pill>)}
     </nav>
 
-    <a class="wordmark" href={localize("/", lang)} aria-label={site.name[lang]}>
-      {site.wordmark}
+    <a class="wordmark" href={localize("/", lang)} aria-label="Dongxu Lee">
+      <span class="wm" aria-hidden="true">
+        {
+          words.map(([k, rest], wi) => (
+            <>
+              {wi > 0 && <span class="fold gap" />}
+              <span class="keep">{k}</span>
+              <span class="fold">
+                {[...rest].map((ch, i) => (
+                  <span class="ch" style={`--i:${i}`}>{ch}</span>
+                ))}
+              </span>
+            </>
+          ))
+        }
+      </span>
     </a>
 
     <div class="tools">
@@ -98,10 +114,70 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
   .wordmark {
     font-family: var(--font-sans);
     font-weight: var(--weight-bold);
-    font-size: 22px;
-    letter-spacing: 0.16em;
+    font-size: 21px;
+    letter-spacing: 0.14em;
     line-height: 1;
-    padding-left: 0.16em; /* optically re-centre the tracked word */
+    white-space: nowrap;
+  }
+  /*
+   * Wordmark → seal. Scrolled, the letters after each initial fold away (their measured width,
+   * --w, runs to 0 while they fade, last letter first) and the two initials close up inside a
+   * cinnabar seal: the personal mark, as ANTHROP\C folds to A\ on the reference.
+   */
+  .wm {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 0 6px 0.14em; /* the left pad optically re-centres the tracked word */
+    border-radius: 3px;
+    transition:
+      background-color 360ms var(--ease-out) 0ms,
+      color 360ms var(--ease-out) 0ms,
+      padding 633ms var(--ease-out),
+      letter-spacing 633ms var(--ease-out);
+  }
+  .fold {
+    display: inline-flex;
+    overflow: hidden;
+    max-width: var(--w, 10em);
+    transition: max-width 633ms var(--ease-out);
+  }
+  .gap {
+    width: 0.42em;
+  }
+  .ch {
+    transition: opacity 280ms var(--ease-out) calc(var(--i) * 30ms);
+  }
+  .wordmark .keep {
+    display: inline-block;
+  }
+  .site-header[data-collapsed] .fold {
+    max-width: 0;
+  }
+  .site-header[data-collapsed] .gap {
+    max-width: 0.06em;
+  }
+  .site-header[data-collapsed] .ch {
+    opacity: 0;
+    transition-delay: calc((5 - var(--i)) * 30ms);
+  }
+  .site-header[data-collapsed] .wm {
+    padding: 6px 5px 6px 7px;
+    letter-spacing: 0.04em;
+    background: #c8452d;
+    color: #faf9f5;
+    transition:
+      background-color 360ms var(--ease-out) 260ms,
+      color 360ms var(--ease-out) 260ms,
+      padding 633ms var(--ease-out),
+      letter-spacing 633ms var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wm,
+    .fold,
+    .ch,
+    .site-header[data-collapsed] .wm {
+      transition: none;
+    }
   }
   .bar > .wordmark {
     grid-column: 1;

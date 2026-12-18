@@ -27,6 +27,7 @@ tmp/
 research/screens/
 research/data/
 research/assets/ref/
+research/kaleido-src/
 
 # astro
 .astro/

@@ -52,6 +52,9 @@ const { src, ratio, alt = "", sizes = "(min-width: 1024px) 50vw, 100vw", eager =
       .collage :global(img) {
         scale: 1.1;
         animation: drift linear both;
+      }
+      /* own rule, so the minifier cannot fold the timeline into the shorthand */
+      .collage :global(picture > img) {
         animation-timeline: view();
       }
     }
