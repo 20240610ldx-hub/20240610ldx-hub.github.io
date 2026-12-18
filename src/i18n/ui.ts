@@ -30,6 +30,12 @@ export const ui = {
     "work.private": "未公开",
     "work.contents": "目录",
     "work.read": "阅读",
+    "writing.back": "写作",
+    "writing.published": "发布",
+    "writing.category": "类别",
+    "writing.length": "篇幅",
+    "writing.minutes": "分钟",
+    "writing.other": "English",
   },
   en: {
     "skip": "Skip to main content",
@@ -58,6 +64,12 @@ export const ui = {
     "work.private": "Not public",
     "work.contents": "Contents",
     "work.read": "Read",
+    "writing.back": "Writing",
+    "writing.published": "Published",
+    "writing.category": "Category",
+    "writing.length": "Length",
+    "writing.minutes": "min read",
+    "writing.other": "中文",
   },
 } as const;
 

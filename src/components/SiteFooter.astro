@@ -34,7 +34,8 @@ const links = [
       <p class="copy">© {year} {site.name[lang]} · {tr("footer.rights")}</p>
       <p class="colophon">{tr("footer.colophon")}</p>
       <ul class="contact" role="list">
-        <li><a class="ext" href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li class="city">{site.city[lang]}</li>
+        {site.email && <li><a class="ext" href={`mailto:${site.email}`}>{site.email}</a></li>}
         <li><a class="ext" href={site.github} rel="me">GitHub ↗</a></li>
       </ul>
     </div>
@@ -91,6 +92,9 @@ const links = [
     padding: 0;
     display: flex;
     gap: var(--space-24);
+  }
+  .city {
+    color: var(--fg-3);
   }
   .ext {
     color: var(--fg-2);

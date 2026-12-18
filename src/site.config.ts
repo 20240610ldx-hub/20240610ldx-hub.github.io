@@ -1,7 +1,9 @@
-/** Site identity. Placeholders until the owner supplies real copy (see docs/02-personal-site-plan.md §10). */
+/** Site identity. Only what the owner has agreed to publish (see private/content-strategy.md). */
 export const site = {
   wordmark: "LDX",
   name: { zh: "Lee Dongxu", en: "Lee Dongxu" },
-  email: "hello@example.com",
+  city: { zh: "武汉", en: "Wuhan" },
+  /** Left empty until the owner chooses a public address; the footer hides it while empty. */
+  email: "",
   github: "https://github.com/20240610ldx-hub",
-};
+} as const;

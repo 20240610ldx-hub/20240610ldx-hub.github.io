@@ -331,3 +331,28 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Tables in running text: mono head, hairline rows (like the index tables) ---------- */
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+.prose th {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caption);
+  color: var(--fg-3);
+  text-align: left;
+}
+.prose :is(th, td) {
+  padding: var(--space-8) var(--space-12) var(--space-8) 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: baseline;
+}
+/* Justified Chinese lists stretch badly around long Latin words; lists set ragged. */
+.prose:lang(zh) li { text-align: start; }

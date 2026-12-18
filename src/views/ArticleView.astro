@@ -1,0 +1,140 @@
+---
+/** An article: back link → meta → title → dek → three columns (contents · text · tile + facts). */
+import { render } from "astro:content";
+import Base from "../layouts/Base.astro";
+import TopicMeta from "../components/TopicMeta.astro";
+import Tile from "../components/Tile.astro";
+import Toc from "../components/Toc.astro";
+import MetaList from "../components/MetaList.astro";
+import { minutes, type Article } from "../lib/writing";
+import { tiles } from "../lib/tiles";
+import { formatDate } from "../lib/text";
+import { localize, t, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  article: Article;
+}
+const { lang, article } = Astro.props;
+const tr = t(lang);
+const { Content, headings } = await render(article);
+const toc = headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, text: h.text }));
+const d = article.data;
+const facts = [
+  { label: tr("writing.published"), value: formatDate(d.date, lang) },
+  { label: tr("writing.category"), value: d.category },
+  { label: tr("writing.length"), value: `${minutes(article, lang)} ${tr("writing.minutes")}` },
+];
+---
+
+<Base title={`${d.title} · Lee Dongxu`} description={d.description}>
+  <article>
+    <header class="container head grid">
+      <div class="head-text">
+        <a class="back t-caption" href={localize("/writing", lang)}><span aria-hidden="true">←</span> {tr("writing.back")}</a>
+        <TopicMeta category={d.category} date={d.date} lang={lang} />
+        <h1 class="t-subhead-1">{d.title}</h1>
+        <p class="t-body-1 serif dek">{d.description}</p>
+      </div>
+      <div class="head-art">
+        <Tile svg={tiles[d.cover]} tone={d.tone} label={d.coverLabel} />
+      </div>
+    </header>
+
+    <div class="container body grid">
+      <aside class="toc-col">
+        <div class="sticky"><Toc label={tr("work.contents")} items={toc} /></div>
+      </aside>
+      <div class="prose"><Content /></div>
+      <aside class="facts-col" aria-label={lang === "zh" ? "文章信息" : "Article facts"}>
+        <MetaList rows={facts} />
+      </aside>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .head {
+    padding-block: var(--page-top) var(--section-lg);
+    row-gap: var(--space-32);
+  }
+  .head-text {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-16);
+    justify-items: start;
+    align-content: start;
+  }
+  .back {
+    color: var(--fg-3);
+    margin-bottom: var(--space-16);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .back:hover {
+    color: var(--fg-1);
+  }
+  .head h1 {
+    max-width: 18em;
+  }
+  .dek {
+    max-width: 32em;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .head-art {
+    grid-column: 1 / span 2;
+  }
+
+  .body {
+    row-gap: var(--space-32);
+    padding-bottom: calc(var(--section-lg) * 1.5);
+  }
+  .toc-col {
+    display: none;
+  }
+  .prose,
+  .facts-col {
+    grid-column: 1 / -1;
+  }
+  .facts-col {
+    grid-row: 1;
+  }
+  .prose :global(h2) {
+    scroll-margin-top: var(--header-h);
+  }
+  .prose > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  @media (min-width: 768px) {
+    .head-art {
+      grid-column: 1 / span 3;
+    }
+  }
+  @media (min-width: 1024px) {
+    .head-text {
+      grid-column: 1 / span 9;
+    }
+    .head-art {
+      grid-column: 11 / span 2;
+      grid-row: 1;
+      align-self: end;
+    }
+    .toc-col {
+      display: block;
+      grid-column: 1 / span 3;
+    }
+    .sticky {
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-16));
+    }
+    .prose {
+      grid-column: 4 / span 6;
+      grid-row: 1;
+    }
+    .facts-col {
+      grid-column: 10 / span 3;
+      grid-row: 1;
+    }
+  }
+</style>

@@ -12,6 +12,9 @@ import WorkArt from "../components/WorkArt.astro";
 import { STAGES, WORKS, featured, byStage, hasPage } from "../data/works";
 import { artFor } from "../lib/art";
 import { phrases } from "../lib/text";
+import Tile from "../components/Tile.astro";
+import { articles, slugOf } from "../lib/writing";
+import { tiles } from "../lib/tiles";
 import { localize, t, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -23,6 +26,7 @@ const href = (slug: string) => localize(`/work/${slug}`, lang);
 const stageName = (id: string) => STAGES.find((s) => s.id === id)!.name[lang];
 const [lead, ...rest] = featured;
 const archiveCount = WORKS.length - featured.length;
+const latest = (await articles(lang)).slice(0, 3);
 
 const copy = {
   zh: {
@@ -36,6 +40,8 @@ const copy = {
     cycleLabel: "一条主线",
     cycleTitle: "英文里，intelligence 既是智能，也是情报。",
     cycleBody: "我做的东西，几乎都落在同一个循环里：采集、核验、判断、呈现。这是情报工作的老循环；我用 AI 把每一步做得更快，也更经得起追问。",
+    writingLabel: "写作",
+    allWriting: "全部写作",
     howLabel: "怎么工作",
     howTitle: "做完不算完，验过才算。",
     how: [
@@ -55,6 +61,8 @@ const copy = {
     cycleLabel: "One thread",
     cycleTitle: "Intelligence means two things. I work where they meet.",
     cycleBody: "Almost everything I build sits on one loop: collect, verify, judge, present. It is the old cycle of intelligence work. I use AI to make each step faster — and easier to question.",
+    writingLabel: "Writing",
+    allWriting: "All writing",
     howLabel: "How I work",
     howTitle: "Done means verified.",
     how: [
@@ -158,6 +166,32 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
       }
     </ol>
   </section>
+
+  <!-- ───────── Latest writing ───────── -->
+  {
+    latest.length > 0 && (
+      <section class="container writing" aria-labelledby="writing-h">
+        <header class="section-head">
+          <h2 id="writing-h" class="t-label">{copy.writingLabel}</h2>
+          <Button href={localize("/writing", lang)} variant="tertiary" size="sm" arrow="right">{copy.allWriting}</Button>
+        </header>
+        <ul class="posts grid" role="list">
+          {latest.map((a) => (
+            <li>
+              <a class="post" href={localize(`/writing/${slugOf(a)}`, lang)}>
+                <span class="post-art"><Tile svg={tiles[a.data.cover]} tone={a.data.tone} /></span>
+                <span class="post-text">
+                  <TopicMeta category={a.data.category} date={a.data.date} lang={lang} />
+                  <span class="post-title t-subhead-3">{a.data.title}</span>
+                  <span class="t-body-4 secondary">{a.data.description}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
 
   <!-- ───────── How I work ───────── -->
   <section class="how" data-theme="slate" aria-labelledby="how-h">
@@ -296,6 +330,10 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   .cycle {
     padding-block: var(--section-lg) calc(var(--section-lg) * 1.5);
   }
+  /* The cycle is followed by the writing row; tighten the gap between them. */
+  .cycle:has(+ .writing) {
+    padding-bottom: var(--section-lg);
+  }
   .cycle-intro {
     padding-top: var(--space-12);
     border-top: 1px solid var(--line);
@@ -371,6 +409,35 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     transform: translateX(3px);
   }
 
+  /* ───────── Latest writing ───────── */
+  .writing {
+    padding-bottom: calc(var(--section-lg) * 1.5);
+  }
+  .posts {
+    list-style: none;
+    padding: 0;
+    row-gap: var(--space-32);
+  }
+  .posts > li {
+    grid-column: 1 / -1;
+  }
+  .post {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--space-24);
+    align-items: start;
+  }
+  .post-text {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .post-title {
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .post:hover .post-title {
+    color: var(--fg-2);
+  }
+
   /* ───────── How I work ───────── */
   /* The slate footer follows directly: close the band with a hairline so the two don't merge. */
   .how {
@@ -407,6 +474,12 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 
   /* ───────── ≥768: two columns ───────── */
   @media (min-width: 768px) {
+    .posts > li {
+      grid-column: span 6;
+    }
+    .post {
+      grid-template-columns: 128px minmax(0, 1fr);
+    }
     .cards > li,
     .stage {
       grid-column: span 6;

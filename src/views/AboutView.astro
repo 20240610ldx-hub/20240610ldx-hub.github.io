@@ -1,0 +1,285 @@
+---
+/**
+ * About: split hero (who, where, what) with the hand-ink tile → timeline → principles → contact.
+ * Public facts only: English name, city, anonymised internship (see private/content-strategy.md).
+ */
+import Base from "../layouts/Base.astro";
+import Button from "../components/Button.astro";
+import Tile from "../components/Tile.astro";
+import tracedClaim from "../assets/tiles/traced-claim.svg?raw";
+import { site } from "../site.config";
+import { phrases } from "../lib/text";
+import { localize, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const work = (slug: string) => localize(`/work/${slug}`, lang);
+
+const copy = {
+  zh: {
+    title: "关于 · Lee Dongxu",
+    label: "关于",
+    lede: `情报工程师，在${site.city.zh}。我用 AI 做情报工作：采集、核验、判断、呈现——并让每个结论都能回到它的出处。`,
+    body: "我在意的从来不是“AI 能做什么”，而是“AI 给出的结论凭什么可信”。所以我做的东西都带着出处，也都写明了自己的边界。",
+    art: "一张结论卡片，用一根墨线连回原文里被圈出的那一行",
+    timelineLabel: "经历",
+    principlesLabel: "原则",
+    contactLabel: "联系",
+    contact: "目前最好的联系方式是 GitHub：开 issue，或者看看我在做什么。",
+    seeWork: "看作品",
+  },
+  en: {
+    title: "About · Lee Dongxu",
+    label: "About",
+    lede: `Intelligence engineer, based in ${site.city.en}. I build AI for intelligence work — collecting, verifying, judging, presenting — and make every conclusion traceable to its source.`,
+    body: "What I care about has never been what AI can do, but why anyone should trust what it concludes. So everything I build carries its sources, and states its limits.",
+    art: "A conclusion card tied by an ink thread back to the circled line of its source",
+    timelineLabel: "Timeline",
+    principlesLabel: "Principles",
+    contactLabel: "Contact",
+    contact: "The best way to reach me for now is GitHub — open an issue, or see what I'm working on.",
+    seeWork: "See the work",
+  },
+}[lang];
+
+const timeline: { when: string; zh: string; en: string; href?: string }[] = [
+  { when: "2026.12", zh: "多平台舆情采集底座；这个网站。", en: "Multi-platform opinion collection; this site.", href: work("opinion-collection") },
+  { when: "2026.11", zh: "溯源 ClaimMap，软件创新大赛参赛作品。", en: "ClaimMap, a software innovation competition entry.", href: work("claimmap") },
+  { when: "2026.10", zh: "NovaLab、Pilaude 与插画 Skill；整理 Stanford CS329Z（AI Agent 工程）的中文教程。", en: "NovaLab, Pilaude and the illustration Skills; a Chinese edition of Stanford's CS329Z on engineering AI agents.", href: work("novalab") },
+  { when: "2026.08", zh: "在一家 AI 公司实习，做政企采购情报系统等内部系统。", en: "Internship at an AI company, building a procurement intelligence system and other internal tools.", href: work("procurement-intelligence") },
+  { when: "2026.07", zh: "观星 StellarView。", en: "StellarView.", href: work("stellarview") },
+  { when: "2026.05", zh: "思维蒸馏工厂；第一批思想家 Skill 公开。", en: "Mind Distill Factory; the first thinker Skills go public.", href: work("mind-distill-factory") },
+  { when: "2026.04", zh: "Prisma 与 ToBeDone：用多 Agent 做深度研究。", en: "Prisma and ToBeDone: deep research with multiple agents." },
+  { when: "2026.03", zh: "开始在 GitHub 上公开做东西。", en: "Started building in public on GitHub." },
+];
+
+const principles = {
+  zh: [
+    { t: "出处先于结论", b: "一个回不到出处的结论，只是一个说法。我做的系统，都把原文链接、引文或运行状态放在结论旁边。" },
+    { t: "让失败看得见", b: "最危险的失败是安静的：采集崩了，日报却写“今天很平静”。我宁可让系统多报一次错，也不让它把“没采到”当成“没有”。" },
+    { t: "写下边界", b: "每个工具都该说清自己不做什么。所以我的每个作品页，都有一节“它不做什么”。" },
+    { t: "慢慢做，做扎实", b: "先写规格再动手，做完逐项核验。快是 Agent 的事，扎实是我的事。" },
+  ],
+  en: [
+    { t: "Sources before conclusions", b: "A conclusion that can't be traced to its source is just a claim. Everything I build keeps the link, the citation or the runtime state next to the answer." },
+    { t: "Make failure visible", b: "The most dangerous failures are quiet: the crawler dies and the report says it was a calm day. I'd rather a system raise one alarm too many than mistake “couldn't fetch” for “nothing there”." },
+    { t: "Write down the limits", b: "Every tool should say what it won't do. That's why each of my project pages has a section that says exactly that." },
+    { t: "Make it slowly, make it hold", b: "Spec first; verify item by item when done. Speed is the agents' job. Making it hold is mine." },
+  ],
+}[lang];
+
+const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
+---
+
+<Base title={copy.title} description={copy.lede}>
+  <section class="container hero grid">
+    <div class="hero-text">
+      <p class="t-label">{copy.label}</p>
+      <h1 class="t-headline-2">{site.name[lang]}</h1>
+      <p class="t-subhead-3 serif lede">{display(copy.lede).map((ph) => <span class="ph">{ph}</span>)}</p>
+      <p class="t-body-2 serif secondary body">{copy.body}</p>
+      <div class="actions">
+        <Button href={localize("/work", lang)} arrow="right">{copy.seeWork}</Button>
+        <Button href={site.github} variant="tertiary" arrow="external" rel="me">GitHub</Button>
+      </div>
+    </div>
+    <div class="hero-art">
+      <Tile svg={tracedClaim} tone="peach" label={copy.art} />
+    </div>
+  </section>
+
+  <section class="container band grid" aria-labelledby="timeline-h">
+    <h2 id="timeline-h" class="t-label band-label">{copy.timelineLabel}</h2>
+    <ol class="timeline" role="list">
+      {
+        timeline.map((row) => (
+          <li>
+            <span class="when">{row.when}</span>
+            {row.href ? (
+              <a href={row.href}>
+                {row[lang]}
+                <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            ) : (
+              <span class="what">{row[lang]}</span>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="container band grid" aria-labelledby="principles-h">
+    <h2 id="principles-h" class="t-label band-label">{copy.principlesLabel}</h2>
+    <ol class="principles" role="list">
+      {
+        principles.map((p, i) => (
+          <li>
+            <p class="t-label">{String(i + 1).padStart(2, "0")}</p>
+            <h3 class="t-subhead-3">{p.t}</h3>
+            <p class="t-body-3 serif secondary">{p.b}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="container band grid last" aria-labelledby="contact-h">
+    <h2 id="contact-h" class="t-label band-label">{copy.contactLabel}</h2>
+    <div class="contact">
+      <p class="t-subhead-3 serif">{copy.contact}</p>
+      <Button href={site.github} variant="secondary" arrow="external" rel="me">github.com/20240610ldx-hub</Button>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding-block: var(--page-top) var(--section-lg);
+    row-gap: var(--space-48);
+  }
+  .hero-text,
+  .hero-art {
+    grid-column: 1 / -1;
+  }
+  .hero-text {
+    display: grid;
+    gap: var(--space-24);
+    align-content: start;
+    justify-items: start;
+  }
+  .lede {
+    max-width: 22em;
+    font-weight: 400;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .body {
+    max-width: 32em;
+    text-wrap: pretty;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+  .hero-art {
+    max-width: 360px;
+  }
+
+  /* A hairline over the content box only: a border would run across the container's side padding. */
+  .band {
+    padding-block: var(--space-12) var(--section-lg);
+    row-gap: var(--space-24);
+    background: linear-gradient(var(--line), var(--line)) no-repeat top / calc(100% - 2 * var(--grid-margin)) 1px;
+  }
+  .band.last {
+    padding-bottom: calc(var(--section-lg) * 1.5);
+  }
+  .band-label,
+  .timeline,
+  .principles,
+  .contact {
+    grid-column: 1 / -1;
+  }
+
+  .timeline {
+    list-style: none;
+    padding: 0;
+  }
+  .timeline li {
+    display: grid;
+    grid-template-columns: 6em 1fr;
+    gap: var(--space-16);
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+  }
+  .when {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .timeline li:first-child :is(a, .what) {
+    padding-top: 0;
+  }
+  .timeline :is(a, .what) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-16);
+    padding-block: var(--space-12);
+    font-size: var(--fs-body-3);
+    line-height: var(--lh-body-3);
+  }
+  .timeline a {
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .timeline a:hover {
+    color: var(--fg-2);
+  }
+  .timeline .arrow {
+    color: var(--fg-3);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .timeline a:hover .arrow {
+    transform: translateX(3px);
+  }
+
+  .principles {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-48) var(--grid-gutter);
+  }
+  .principles li {
+    display: grid;
+    gap: var(--space-12);
+    align-content: start;
+  }
+  .principles p.serif {
+    text-wrap: pretty;
+    max-width: 30em;
+  }
+
+  .contact {
+    display: grid;
+    gap: var(--space-24);
+    justify-items: start;
+  }
+  .contact p {
+    max-width: 24em;
+    font-weight: 400;
+  }
+
+  @media (min-width: 768px) {
+    .principles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .hero-art {
+      grid-column: 1 / span 6;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero-text {
+      grid-column: 1 / span 7;
+    }
+    .hero-art {
+      grid-column: 9 / span 4;
+      max-width: none;
+      align-self: start;
+    }
+    .band-label {
+      grid-column: 1 / span 3;
+    }
+    .timeline,
+    .principles,
+    .contact {
+      grid-column: 4 / -1;
+    }
+  }
+</style>
