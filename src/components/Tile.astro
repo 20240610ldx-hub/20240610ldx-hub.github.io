@@ -32,6 +32,13 @@ const { svg, tone = "peach", label } = Astro.props;
   .tile.cactus { --tile-bg: #bcd1ca; }
   .tile.heather { --tile-bg: #cbcadb; }
   .tile.gray { --tile-bg: #dedcd1; }
+  /* Dark: the saturated tile values; ink and paper stay as drawn. */
+  @media (prefers-color-scheme: dark) {
+    .tile { --tile-bg: #d97757; }
+    .tile.cactus { --tile-bg: #629987; }
+    .tile.heather { --tile-bg: #827dbd; }
+    .tile.gray { --tile-bg: #87867f; }
+  }
   .tile :global(svg) {
     width: 100%;
     height: 100%;

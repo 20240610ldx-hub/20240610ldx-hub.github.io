@@ -25,7 +25,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         b = p.chromium.launch(channel="msedge")
-        pg = b.new_page(viewport={"width": 1200, "height": 630}, device_scale_factor=1)
+        pg = b.new_page(viewport={"width": 1200, "height": 630}, device_scale_factor=1, color_scheme="light")
         pg.route(f"{ORIGIN}/**", serve)
         for key in keys:
             pg.goto(f"{ORIGIN}/og/{key}/", wait_until="networkidle")

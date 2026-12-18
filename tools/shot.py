@@ -1,7 +1,7 @@
 """Full-resolution screenshots of the built site without running a server:
 Playwright intercepts http://site.test/* and answers from dist/.
 
-Usage: python -I tools/shot.py <path> <out.jpg> [width=1440] [--fold]
+Usage: python -I tools/shot.py <path> <out.jpg> [width=1440] [--fold] [--dark]
   e.g. python -I tools/shot.py /styleguide/ .scratch/sg-d.jpg 1440
 """
 import mimetypes
@@ -30,9 +30,11 @@ def main():
     path, out = "/" + sys.argv[1].lstrip("/"), sys.argv[2]
     width = int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 1440
     fold = "--fold" in sys.argv
+    scheme = "dark" if "--dark" in sys.argv else "light"
     with sync_playwright() as p:
         b = p.chromium.launch(channel="msedge")
-        pg = b.new_page(viewport={"width": width, "height": 900}, device_scale_factor=1)
+        # Reduced motion: screenshots show the settled page, not an entrance mid-flight.
+        pg = b.new_page(viewport={"width": width, "height": 900}, device_scale_factor=1, color_scheme=scheme, reduced_motion="reduce")
         pg.route(f"{ORIGIN}/**", serve)
         pg.goto(ORIGIN + path, wait_until="networkidle")
         pg.evaluate("document.fonts.ready")

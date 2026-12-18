@@ -44,7 +44,9 @@ const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
-    <meta name="theme-color" content="#faf9f5" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <Font cssVariable="--font-hanken" preload={[{ style: "normal" }]} />
     <Font cssVariable="--font-newsreader" preload={[{ style: "normal" }]} />

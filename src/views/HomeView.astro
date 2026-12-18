@@ -80,7 +80,13 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   <!-- ───────── Statement ───────── -->
   <section class="container hero">
     <h1 class="t-subhead-1 statement">
-      <b>{copy.fact}</b>{lang === "en" && " "}<span class="serif">{display(copy.why).map((ph) => <span class="ph">{ph}</span>)}</span>
+      <b class="ink" style="--i:0">{copy.fact}</b>{lang === "en" && " "}<span class="serif">
+        {
+          lang === "zh"
+            ? phrases(copy.why).map((ph, i) => <span class="ph ink" style={`--i:${i + 1}`}>{ph}</span>)
+            : copy.why.split(" ").map((w, i) => <><span class="ink" style={`--i:${Math.floor(i / 3) + 1}`}>{w}</span>{" "}</>)
+        }
+      </span>
     </h1>
     <div class="actions">
       <Button href={localize("/work", lang)} arrow="right">{copy.seeWork}</Button>
@@ -231,6 +237,18 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   }
   .ph {
     display: inline-block;
+  }
+  /* Entrance, after the reference's "words-in": each phrase inks in from the hairline grey. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ink {
+      animation: ink-in 900ms var(--ease-out-quart) both;
+      animation-delay: calc(120ms + var(--i) * 90ms);
+    }
+  }
+  @keyframes ink-in {
+    from {
+      color: var(--line);
+    }
   }
   .actions {
     display: flex;

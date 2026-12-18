@@ -223,3 +223,44 @@
   --focus-ring: var(--sky-interactive);
   color-scheme: dark;
 }
+
+/* ---------- 10. Dark mode (follows the system) ----------
+   The page takes the slate values; slate bands and the footer sink one step further (gray-1000),
+   so a band still reads as a band. Illustrations keep their own colours. */
+@media (prefers-color-scheme: dark) {
+  :root,
+  [data-theme="ivory"] {
+    --fg-1: var(--gray-050);
+    --fg-2: var(--gray-400);
+    --fg-3: var(--gray-500);
+    --bg-1: var(--gray-950);
+    --bg-2: var(--gray-850);
+    --bg-3: var(--gray-750);
+    --line: var(--gray-700);
+    --line-faint: var(--gray-850);
+    --line-strong: var(--gray-050);
+
+    --pill-bg: var(--gray-850);
+    --pill-line: var(--gray-750);
+    --pill-bg-active: var(--gray-750);
+    --pill-line-active: var(--gray-650);
+    --pill-fg: var(--gray-250);
+
+    --btn-primary-bg: var(--gray-050);
+    --btn-primary-fg: var(--gray-950);
+    --btn-primary-bg-hover: var(--gray-250);
+    --btn-tertiary-bg: var(--gray-850);
+    --btn-tertiary-line: var(--gray-700);
+    --btn-tertiary-fg: var(--gray-400);
+    --btn-tertiary-bg-hover: var(--gray-750);
+
+    --focus-ring: var(--sky-interactive);
+    color-scheme: dark;
+  }
+  [data-theme="slate"] {
+    --bg-1: var(--gray-1000);
+    --bg-2: var(--gray-900);
+    --line: var(--gray-750);
+    --pill-bg: var(--gray-900);
+  }
+}
