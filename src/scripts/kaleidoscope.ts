@@ -41,6 +41,7 @@ uniform vec4 uViewA, uViewB; // window into each texture: centre.xy, zoom, turn
 uniform float uGrow;      // < 0: scene A only; 0..1: B grows over A
 uniform vec2 uFront;      // direction of the growth front
 uniform float uMode;      // how B grows: 0 a front, 1 bright parts first
+uniform vec4 uAccentA, uAccentB; // each scene's spot ink (rgb) and how much of it (a)
 out vec4 outColor;
 
 const float H = 0.8660254;
@@ -75,6 +76,43 @@ vec2 fold(vec2 p) {
 // Which glass piece (mirror cell) an unfolded point is in: one integer per family of mirror lines.
 vec3 piece(vec2 p) {
   return floor(vec3(p.y, dot(p, N1), dot(p, N2)) / H);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = hash(vec3(i, 1.0)), b = hash(vec3(i + vec2(1, 0), 1.0));
+  float c = hash(vec3(i + vec2(0, 1), 1.0)), d = hash(vec3(i + vec2(1, 1), 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// Print: split the picture into four plates and print them again in our own inks on rice paper,
+// then print the lighter half of the picture in the scene's spot ink, like a second plate. Mixed back with part of
+// the original, each scene comes out as two strong colours with the texture still underneath.
+const vec3 PAPER = vec3(0.962, 0.946, 0.905);
+const vec3 INK_C = vec3(0.02, 0.5, 0.86);   // azurite
+const vec3 INK_M = vec3(0.9, 0.14, 0.4);    // rouge
+const vec3 INK_Y = vec3(1.0, 0.8, 0.1);     // gamboge
+const vec3 INK_K = vec3(0.15, 0.14, 0.16);  // ink
+vec3 printed(vec3 x, vec4 spot, vec2 at) {
+  x = clamp(x, 0.0, 1.0);
+  float hi = max(x.r, max(x.g, x.b)), lo = min(x.r, min(x.g, x.b));
+  float l = dot(x, vec3(0.3, 0.55, 0.15));
+  float k = pow(1.0 - hi, 1.7) * 0.85;
+  vec3 cmy = clamp((1.0 - x - 0.8 * k) * 1.08, 0.0, 1.0);
+  cmy *= 0.9 + 0.14 * vnoise(at * 0.02); // ink lies a little unevenly
+  vec3 o = PAPER;
+  o *= mix(vec3(1.0), INK_C, cmy.x);
+  o *= mix(vec3(1.0), INK_M, cmy.y);
+  o *= mix(vec3(1.0), INK_Y, cmy.z);
+  o *= mix(vec3(1.0), INK_K, k);
+  vec3 own = clamp(mix(vec3(l), x, 1.1), 0.0, 1.0);
+  o = mix(o, own, 0.45);
+  // the second plate, printed last so it stays clean: the lighter half of the picture takes the
+  // spot ink, shaded by the picture underneath
+  float lift = smoothstep(0.36, 0.62, l);
+  vec3 spotted = spot.rgb * (0.5 + 0.62 * l);
+  return mix(o, spotted, lift * spot.a);
 }
 
 vec2 window(vec4 view, vec2 tri) {
@@ -118,10 +156,10 @@ void main() {
     vec2 rp = rot(uStir) * (tri - MID);
     // a front across the folded picture, bent by brightness; or the bright parts first.
     // (Growing from each piece's centre or seams drew the triangles; those modes are gone.)
-    float w = uMode < 0.5 ? 2.0 * dot(rp, uFront) : 0.0;
-    w += (0.5 - lum(probe)) * (uMode > 0.5 ? 2.6 : 0.8);
-    float edge = mix(-1.7, 1.7, uGrow);
-    grown = 1.0 - smoothstep(edge - 0.04, edge + 0.04, w);
+    float w = (uMode < 0.5 ? 2.0 : 0.7) * dot(rp, uFront);
+    w += (0.5 - lum(probe)) * (uMode > 0.5 ? 1.8 : 0.8);
+    float edge = mix(-1.8, 1.8, uGrow);
+    grown = 1.0 - smoothstep(edge - 0.12, edge + 0.12, w);
   }
   vec3 col = vec3(0.0);
   if (grown < 1.0) col = look(uTexA, uViewA, tri, split, lod);
@@ -132,6 +170,8 @@ void main() {
   float run = 0.5 + 0.42 * sin(uTurn * 2.6 + r1 * 6.2832 + uClock * 0.15);
   float glint = exp(-pow((dpx - 1.2 * uPx) / (0.9 * uPx), 2.0)) * exp(-pow((along - run) / 0.05, 2.0));
   col += vec3(1.0, 0.95, 0.86) * glint * (0.12 + 0.2 * r2) * (1.0 - calm);
+
+  col = printed(col, mix(uAccentA, uAccentB, grown), gl_FragCoord.xy / uPx);
 
   // tone: a little more colour, shadows lifted to ink blue, highlights rolled off like print
   col = max(vec3(0.0), mix(vec3(lum(col)), col, 1.12));
@@ -175,19 +215,30 @@ interface Scene {
  * 5 kingfisher feathers · 6 peach-blossom cells · 7 violet silk.
  */
 const SCENES: Scene[] = [
-  { tex: 0, center: [0.42, 0.4], zoom: 0.211, turn: 1.9, drift: 4.0, spin: -1, cell: 1.0, mode: 0 },
-  { tex: 0, center: [0.62, 0.58], zoom: 0.17, turn: 3.2, drift: 1.6, spin: 1, cell: 0.92, mode: 1 },
-  { tex: 0, center: [0.3, 0.7], zoom: 0.255, turn: 4.6, drift: 0.4, spin: -1, cell: 1.08, mode: 0 },
-  { tex: 1, center: [0.5, 0.45], zoom: 0.187, turn: 0.8, drift: 2.2, spin: 1, cell: 1.25, mode: 0 },
-  { tex: 5, center: [0.4, 0.55], zoom: 0.204, turn: 2.4, drift: 3.3, spin: -1, cell: 0.85, mode: 1 },
-  { tex: 2, center: [0.55, 0.4], zoom: 0.306, turn: 5.1, drift: 0.9, spin: 1, cell: 1.1, mode: 1 },
-  { tex: 4, center: [0.45, 0.5], zoom: 0.238, turn: 1.4, drift: 2.6, spin: -1, cell: 1.35, mode: 1 },
-  { tex: 6, center: [0.6, 0.35], zoom: 0.17, turn: 3.7, drift: 1.1, spin: 1, cell: 0.9, mode: 0 },
-  { tex: 3, center: [0.5, 0.5], zoom: 0.272, turn: 0.3, drift: 3.9, spin: -1, cell: 0.75, mode: 1 },
-  { tex: 7, center: [0.35, 0.6], zoom: 0.224, turn: 2.9, drift: 1.2, spin: 1, cell: 1.2, mode: 1 },
-  { tex: 0, center: [0.7, 0.3], zoom: 0.153, turn: 1.1, drift: 2.8, spin: -1, cell: 0.8, mode: 1 },
-  { tex: 5, center: [0.66, 0.62], zoom: 0.272, turn: 4.0, drift: 3.6, spin: 1, cell: 1.3, mode: 0 },
-  { tex: 1, center: [0.3, 0.3], zoom: 0.143, turn: 2.0, drift: 0.6, spin: -1, cell: 0.82, mode: 1 },
+  { tex: 0, center: [0.42, 0.4], zoom: 0.369, turn: 1.9, drift: 4.0, spin: -1, cell: 1.0, mode: 0 },
+  { tex: 0, center: [0.62, 0.58], zoom: 0.298, turn: 3.2, drift: 1.6, spin: 1, cell: 0.92, mode: 1 },
+  { tex: 0, center: [0.3, 0.7], zoom: 0.446, turn: 4.6, drift: 0.4, spin: -1, cell: 1.08, mode: 0 },
+  { tex: 1, center: [0.5, 0.45], zoom: 0.327, turn: 0.8, drift: 2.2, spin: 1, cell: 1.25, mode: 0 },
+  { tex: 5, center: [0.4, 0.55], zoom: 0.357, turn: 2.4, drift: 3.3, spin: -1, cell: 0.85, mode: 1 },
+  { tex: 2, center: [0.55, 0.4], zoom: 0.34, turn: 5.1, drift: 0.9, spin: 1, cell: 1.1, mode: 1 },
+  { tex: 4, center: [0.45, 0.5], zoom: 0.416, turn: 1.4, drift: 2.6, spin: -1, cell: 1.35, mode: 1 },
+  { tex: 6, center: [0.6, 0.35], zoom: 0.298, turn: 3.7, drift: 1.1, spin: 1, cell: 0.9, mode: 0 },
+  { tex: 3, center: [0.5, 0.5], zoom: 0.476, turn: 0.3, drift: 3.9, spin: -1, cell: 0.75, mode: 1 },
+  { tex: 7, center: [0.35, 0.6], zoom: 0.392, turn: 2.9, drift: 1.2, spin: 1, cell: 1.2, mode: 1 },
+  { tex: 0, center: [0.7, 0.3], zoom: 0.268, turn: 1.1, drift: 2.8, spin: -1, cell: 0.8, mode: 1 },
+  { tex: 5, center: [0.66, 0.62], zoom: 0.476, turn: 4.0, drift: 3.6, spin: 1, cell: 1.3, mode: 0 },
+  { tex: 1, center: [0.3, 0.3], zoom: 0.25, turn: 2.0, drift: 0.6, spin: -1, cell: 0.82, mode: 1 },
+];
+/** Each texture's spot ink for the print pass: rgb, amount. Two strong colours per scene. */
+const ACCENTS: [number, number, number, number][] = [
+  [1.0, 0.72, 0.14, 0.8], // 0 blue leaves → gamboge
+  [0.96, 0.5, 0.32, 0.7], // 1 green cells → coral
+  [0.98, 0.84, 0.46, 0.3], // 2 cinnabar scales → pale gold
+  [1.0, 0.8, 0.3, 0.4], // 3 plum on ink → gold
+  [0.98, 0.56, 0.46, 0.7], // 4 indigo silk → coral pink
+  [1.0, 0.78, 0.2, 0.4], // 5 kingfisher feathers (already blue and orange)
+  [0.36, 0.72, 0.56, 0.6], // 6 peach cells → malachite
+  [1.0, 0.74, 0.2, 0.7], // 7 violet silk → gamboge
 ];
 const INTRO = 3; // scenes 0..2 play while the peephole opens (all on the first texture)
 
@@ -377,8 +428,8 @@ export async function mountKaleidoscope(root: HTMLElement) {
   };
 
   const view = (s: Scene, t: number): [number, number, number, number] => [
-    s.center[0] + 0.025 * Math.cos(s.drift + t * 0.07),
-    s.center[1] + 0.025 * Math.sin(s.drift * 1.3 + t * 0.05),
+    s.center[0] + 0.04 * Math.cos(s.drift + t * 0.07),
+    s.center[1] + 0.04 * Math.sin(s.drift * 1.3 + t * 0.05),
     s.zoom,
     s.turn + s.spin * 0.015 * t,
   ];
@@ -403,8 +454,10 @@ export async function mountKaleidoscope(root: HTMLElement) {
     const fa = 2.6 + 2.2 * i;
     gl.uniform2f(u("uFront"), Math.cos(fa), Math.sin(fa));
     gl.uniform1f(u("uMode"), sb.mode);
+    gl.uniform4f(u("uAccentA"), ...ACCENTS[sa.tex]);
+    gl.uniform4f(u("uAccentB"), ...ACCENTS[sb.tex]);
 
-    const base = (VH > VW ? Math.min(0.8 * VH, 1.5 * VW) : VH) * 0.42;
+    const base = (VH > VW ? Math.min(0.8 * VH, 1.5 * VW) : VH) * 0.36;
     gl.uniform1f(u("uCell"), base * mix(sa.cell, sb.cell, grow < 0 ? 1 : smooth(grow)));
 
     // the peephole opens on a log scale, so it seems to open at an even pace
