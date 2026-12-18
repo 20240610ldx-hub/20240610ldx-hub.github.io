@@ -54,7 +54,7 @@ export async function getStaticPaths() {
     cards.push({
       key: p("about"),
       lang,
-      title: "Lee Dongxu",
+      title: "Dongxu Lee",
       sub: zh ? "情报工程师，在武汉。让每个结论都能回到它的出处。" : "Intelligence engineer in Wuhan. Every conclusion traceable to its source.",
       art: { kind: "tile", name: "traced-claim", tone: "peach" },
     });
@@ -78,7 +78,7 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
   <body>
     <div class="card">
       <div class="text">
-        <p class="t-label who">Lee Dongxu · {role}</p>
+        <p class="t-label who">Dongxu Lee · {role}</p>
         <div class="words">
           <h1>{(lang === "zh" ? phrases(title) : [title]).map((ph) => <span class="ph">{ph}</span>)}</h1>
           <p class="serif">{sub}</p>

@@ -19,14 +19,14 @@ const stageName = (id: string) => STAGES.find((s) => s.id === id)!.name[lang];
 
 const copy = {
   zh: {
-    title: "作品 · Lee Dongxu",
+    title: "作品 · Dongxu Lee",
     h1: "作品",
     lede: "按情报周期排列：采集、核验、判断、呈现。前六个有完整的说明，其余收在档案里。",
     count: (n: number) => `${n} 个项目`,
     index: "全部项目",
   },
   en: {
-    title: "Work · Lee Dongxu",
+    title: "Work · Dongxu Lee",
     h1: "Work",
     lede: "Arranged along the intelligence cycle: collect, verify, judge, present. The first six have full write-ups; the rest are in the archive.",
     count: (n: number) => `${n} ${n === 1 ? "project" : "projects"}`,

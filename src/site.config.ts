@@ -2,7 +2,7 @@
 export const site = {
   /** Header wordmark; it collapses on scroll to the seal (the first letter of each word). */
   wordmark: "DONGXU LEE",
-  name: { zh: "Lee Dongxu", en: "Lee Dongxu" },
+  name: { zh: "Dongxu Lee", en: "Dongxu Lee" },
   city: { zh: "武汉", en: "Wuhan" },
   /** Public contact address chosen by the owner (2026-12-18). Empty hides it everywhere. */
   email: "20240610ldx@gmail.com",
