@@ -86,7 +86,7 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
         <p class="t-label url">20240610ldx-hub.github.io</p>
       </div>
       <div class="art">
-        {art.kind === "work" && <WorkArt work={art.work} lang={lang} ratio="1/1" />}
+        {art.kind === "work" && <WorkArt work={art.work} lang={lang} ratio="1/1" grid />}
         {art.kind === "tile" && <Tile svg={tiles[art.name]} tone={art.tone} />}
         {
           art.kind === "cycle" && (

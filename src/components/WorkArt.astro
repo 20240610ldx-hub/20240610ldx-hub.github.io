@@ -1,7 +1,9 @@
 ---
-/** A work's seeded cover: stage motif + slug variation. */
+/** A work's cover: its collage when it has one, otherwise the seeded grid (stage motif + slug variation). */
 import GridArt from "./GridArt.astro";
+import CollageArt from "./CollageArt.astro";
 import { artFor, type Ratio } from "../lib/art";
+import { collages } from "../lib/collage";
 import { byStage, type Work } from "../data/works";
 import type { Lang } from "../i18n/ui";
 
@@ -11,10 +13,21 @@ interface Props {
   ratio?: Ratio;
   /** Decorative when the title sits right next to it (cards); described when it stands alone. */
   decorative?: boolean;
+  /** Force the vector grid (share cards render it without the image pipeline). */
+  grid?: boolean;
+  sizes?: string;
+  eager?: boolean;
 }
-const { work, lang, ratio = "1/1", decorative = true } = Astro.props;
+const { work, lang, ratio = "1/1", decorative = true, grid = false, sizes, eager } = Astro.props;
 // Siblings in a stage take consecutive variants, so two works in one stage never share a composition.
 const art = artFor(work.stage, work.slug, ratio, byStage(work.stage).indexOf(work));
+const collage = grid ? undefined : collages[work.slug];
 ---
 
-<GridArt field={art.field} shapes={art.shapes} ratio={ratio} label={decorative ? "" : art.label[lang]} />
+{
+  collage ? (
+    <CollageArt src={collage} ratio={ratio} alt={decorative ? "" : (work.coverLabel?.[lang] ?? "")} sizes={sizes} eager={eager} />
+  ) : (
+    <GridArt field={art.field} shapes={art.shapes} ratio={ratio} label={decorative ? "" : art.label[lang]} />
+  )
+}

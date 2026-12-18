@@ -74,7 +74,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
         featured.map((w) => (
           <li>
             <Card href={localize(`/work/${w.slug}`, lang)} title={w.title[lang]} excerpt={w.summary[lang]} category={stageName(w.stage)} when={w.period} lang={lang}>
-              <WorkArt slot="art" work={w} lang={lang} ratio="4/3" />
+              <WorkArt slot="art" work={w} lang={lang} ratio="4/3" sizes="(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw" />
             </Card>
           </li>
         ))

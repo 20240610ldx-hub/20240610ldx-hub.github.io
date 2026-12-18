@@ -1,0 +1,109 @@
+---
+/**
+ * Kaleidoscope feature block: a WebGL2 three-mirror kaleidoscope over two textures, with a static
+ * poster underneath (shown until the canvas is ready, and instead of it without WebGL2).
+ *
+ * Motion: a slow drift and cross-fade over time; scrolling turns the barrel (scroll parallax).
+ * Reduced motion: one still frame, no drift, no turning. A pause button controls the animation.
+ */
+interface Props {
+  /** Two square textures in /public (e.g. /fx/kaleido/a.webp). */
+  textures: [string, string];
+  /** Still frame shown before WebGL starts and without it. */
+  poster: string;
+  pauseLabel: string;
+  playLabel: string;
+  /** Height/width on wide screens and on phones. */
+  ratio?: string;
+  ratioMobile?: string;
+}
+const { textures, poster, pauseLabel, playLabel, ratio = "1265 / 720", ratioMobile = "4 / 5" } = Astro.props;
+---
+
+<figure class="kaleido" data-kaleido data-tex-a={textures[0]} data-tex-b={textures[1]} style={`--ratio:${ratio};--ratio-m:${ratioMobile};--poster:url(${poster})`}>
+  <canvas aria-hidden="true"></canvas>
+  <div class="content"><slot /></div>
+  <button class="pause" type="button" aria-pressed="false" data-pause={pauseLabel} data-play={playLabel} aria-label={pauseLabel}>
+    <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9M10 2.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+    <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5l7.5 4.5L4 11.5z" fill="currentColor" /></svg>
+  </button>
+</figure>
+
+<style>
+  .kaleido {
+    position: relative;
+    margin: 0;
+    aspect-ratio: var(--ratio-m);
+    border-radius: var(--radius-media);
+    overflow: hidden;
+    isolation: isolate;
+    color: #faf9f5;
+    background: #0c1230 var(--poster) center / cover no-repeat;
+  }
+  @media (min-width: 768px) {
+    .kaleido {
+      aspect-ratio: var(--ratio);
+    }
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 900ms var(--ease-out);
+  }
+  .kaleido.is-live canvas {
+    opacity: 1;
+  }
+  .content {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    padding: var(--space-32);
+    text-align: center;
+  }
+  .pause {
+    position: absolute;
+    z-index: 2;
+    right: var(--space-16);
+    bottom: var(--space-16);
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgb(250 249 245 / 0.22);
+    border-radius: var(--radius-control);
+    background: rgb(20 20 19 / 0.55);
+    color: #faf9f5;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .pause:hover {
+    background: rgb(20 20 19 / 0.8);
+  }
+  .pause:focus-visible {
+    outline: 2px solid var(--sky-interactive);
+    outline-offset: 2px;
+  }
+  .i-play,
+  .pause[aria-pressed="true"] .i-pause {
+    display: none;
+  }
+  .pause[aria-pressed="true"] .i-play {
+    display: block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pause {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { mountKaleidoscope } from "../scripts/kaleidoscope";
+  document.querySelectorAll<HTMLElement>("[data-kaleido]").forEach(mountKaleidoscope);
+</script>

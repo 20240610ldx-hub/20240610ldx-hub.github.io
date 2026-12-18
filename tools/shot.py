@@ -38,6 +38,10 @@ def main():
         pg.route(f"{ORIGIN}/**", serve)
         pg.goto(ORIGIN + path, wait_until="networkidle")
         pg.evaluate("document.fonts.ready")
+        if not fold:
+            # Walk the page once so lazy images load, then return to the top.
+            pg.evaluate("""async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } scrollTo(0, 0); }""")
+            pg.wait_for_load_state("networkidle")
         pg.wait_for_timeout(600)
         pg.screenshot(path=out, full_page=not fold, type="jpeg", quality=82)
         fams = pg.evaluate("[...new Set([...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family))]")

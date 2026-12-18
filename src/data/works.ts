@@ -33,6 +33,8 @@ export interface Work {
   links?: { label: L; href: string }[];
   lede?: L;
   sections?: Section[];
+  /** What the collage cover shows (alt text where the cover stands alone). */
+  coverLabel?: L;
 }
 
 export const STAGES: { id: Stage; n: string; name: L; desc: L }[] = [
@@ -83,6 +85,7 @@ export const WORKS: Work[] = [
     slug: "mind-distill-factory",
     stage: "judge",
     featured: 1,
+    coverLabel: { zh: "一部翻开的线装书、一只冒着热气的青铜甗，三滴墨落在坐标纸上", en: "An open thread-bound book and a steaming bronze vessel; three ink drops fall onto graph paper" },
     period: "2026.05 — 08",
     visibility: "public",
     title: { zh: "思维蒸馏工厂", en: "Mind Distill Factory" },
@@ -159,6 +162,7 @@ export const WORKS: Work[] = [
     slug: "procurement-intelligence",
     stage: "collect",
     featured: 2,
+    coverLabel: { zh: "算盘、罗盘与一叠账页；坐标纸上散落的墨点里，只有三个被朱砂圈出", en: "An abacus, a compass and a stack of ledger sheets; of the ink dots on graph paper, only three are circled in red" },
     period: "2026",
     visibility: "private",
     title: { zh: "政企采购情报系统", en: "Public Procurement Intelligence" },
@@ -232,6 +236,7 @@ export const WORKS: Work[] = [
     slug: "novalab",
     stage: "verify",
     featured: 3,
+    coverLabel: { zh: "一架浑仪、一排算筹，坐标纸上一条阶梯线自左上流向右下", en: "An armillary sphere and a row of counting rods; a stepped line runs down a sheet of graph paper" },
     period: "2026.10",
     visibility: "public",
     title: { zh: "NovaLab", en: "NovaLab" },
@@ -283,6 +288,7 @@ export const WORKS: Work[] = [
     slug: "claimmap",
     stage: "verify",
     featured: 4,
+    coverLabel: { zh: "一棵古松，枝间别着几张空白纸签，朱红丝线把纸签连回树干", en: "An old pine with blank slips pinned among its branches, red threads tying each slip back to the trunk" },
     period: "2026.11",
     visibility: "private",
     title: { zh: "溯源 ClaimMap", en: "ClaimMap" },
@@ -342,6 +348,7 @@ export const WORKS: Work[] = [
     slug: "stellarview",
     stage: "present",
     featured: 5,
+    coverLabel: { zh: "星图拓片、一支铜制窥管，几道同心弧线向远处展开", en: "A star-map rubbing and a brass sighting tube; concentric arcs open out into the distance" },
     period: "2026.07",
     visibility: "private",
     title: { zh: "观星 StellarView", en: "StellarView" },
@@ -392,6 +399,7 @@ export const WORKS: Work[] = [
     slug: "opinion-collection",
     stage: "collect",
     featured: 6,
+    coverLabel: { zh: "一卷竹简、一格格空白活字，彩色圆点流进一张表格", en: "A roll of bamboo slips and rows of blank movable type; coloured dots flow into a grid" },
     period: "2026.12",
     visibility: "private",
     title: { zh: "多平台舆情采集底座", en: "Multi-platform Opinion Collection" },

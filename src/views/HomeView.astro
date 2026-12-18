@@ -13,6 +13,7 @@ import { STAGES, WORKS, featured, byStage, hasPage } from "../data/works";
 import { artFor } from "../lib/art";
 import { phrases } from "../lib/text";
 import Tile from "../components/Tile.astro";
+import Kaleidoscope from "../components/Kaleidoscope.astro";
 import { articles, slugOf } from "../lib/writing";
 import { tiles } from "../lib/tiles";
 import { localize, t, type Lang } from "../i18n/ui";
@@ -44,6 +45,11 @@ const copy = {
     allWriting: "全部写作",
     howLabel: "怎么工作",
     howTitle: "做完不算完，验过才算。",
+    featureLabel: "新文章 · 复盘",
+    featureTitle: "思维蒸馏工厂",
+    featureCta: "阅读全文",
+    pause: "暂停动画",
+    play: "播放动画",
     how: [
       { t: "先写清楚，再动手", b: "动手之前，先把意图、规格和验收标准写下来。写不清楚的需求，往往是还没想清楚的问题。" },
       { t: "让 Agent 干活，自己守住判断", b: "我用 Claude Code 与 Codex 编排多个 Agent 并行工作；架构取舍、系统边界和最后一道验收，留给自己。" },
@@ -65,6 +71,11 @@ const copy = {
     allWriting: "All writing",
     howLabel: "How I work",
     howTitle: "Done means verified.",
+    featureLabel: "New essay · Retrospective",
+    featureTitle: "Mind Distill Factory",
+    featureCta: "Read the essay",
+    pause: "Pause animation",
+    play: "Play animation",
     how: [
       { t: "Write it down first", b: "Before building, I write down the intent, the spec and how it will be checked. A requirement that can't be written clearly is usually a question not yet thought through." },
       { t: "Agents do the work; I keep the judgment", b: "I orchestrate Claude Code and Codex agents in parallel. Trade-offs, boundaries and the final check stay with me." },
@@ -94,6 +105,18 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     </div>
   </section>
 
+  <!-- ───────── Feature: kaleidoscope ───────── -->
+  <section class="container feature">
+    <Kaleidoscope textures={["/fx/kaleido/a.webp", "/fx/kaleido/b.webp"]} poster="/fx/kaleido/poster.webp" pauseLabel={copy.pause} playLabel={copy.play}>
+      <div class="feature-text" data-theme="slate">
+        <p class="feature-label">{copy.featureLabel}</p>
+        <h2 class="feature-title">{copy.featureTitle}</h2>
+        <span class="feature-rule" aria-hidden="true"></span>
+        <Button href={localize("/writing/mind-distill-factory-retrospective", lang)} arrow="right">{copy.featureCta}</Button>
+      </div>
+    </Kaleidoscope>
+  </section>
+
   <!-- ───────── Selected work ───────── -->
   <section class="container selected" aria-labelledby="selected-h">
     <header class="section-head">
@@ -102,7 +125,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     </header>
 
     <article class="lead grid">
-      <a class="lead-art" href={href(lead.slug)} tabindex="-1" aria-hidden="true"><WorkArt work={lead} lang={lang} ratio="3/2" /></a>
+      <a class="lead-art" href={href(lead.slug)} tabindex="-1" aria-hidden="true"><WorkArt work={lead} lang={lang} ratio="3/2" sizes="(min-width: 1024px) 58vw, 100vw" /></a>
       <div class="lead-text">
         <TopicMeta category={stageName(lead.stage)} when={lead.period} lang={lang} />
         <h3 class="t-subhead-2"><a href={href(lead.slug)}>{lead.title[lang]}</a></h3>
@@ -116,7 +139,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
         rest.map((w) => (
           <li>
             <Card href={href(w.slug)} title={w.title[lang]} excerpt={w.summary[lang]} category={stageName(w.stage)} when={w.period} lang={lang}>
-              <WorkArt slot="art" work={w} lang={lang} ratio="4/3" />
+              <WorkArt slot="art" work={w} lang={lang} ratio="4/3" sizes="(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw" />
             </Card>
           </li>
         ))
@@ -249,6 +272,45 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     from {
       color: var(--line);
     }
+  }
+  /* ───────── Feature ───────── */
+  .feature {
+    padding-bottom: var(--section-lg);
+  }
+  .feature-text {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-16);
+    background: none;
+    color: #faf9f5;
+    text-shadow: 0 1px 24px rgb(8 12 40 / 0.45);
+  }
+  .feature-label {
+    font-family: var(--font-serif);
+    font-size: var(--fs-body-4);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .feature-title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(32px, 5.2vw, 68px);
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .feature-title:lang(zh) {
+    letter-spacing: 0.24em;
+    margin-right: -0.24em;
+  }
+  .feature-rule {
+    width: 48px;
+    height: 1px;
+    margin-block: var(--space-4) var(--space-8);
+    background: currentColor;
+    opacity: 0.7;
   }
   .actions {
     display: flex;
