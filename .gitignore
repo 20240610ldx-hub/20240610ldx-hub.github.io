@@ -27,3 +27,6 @@ tmp/
 research/screens/
 research/data/
 research/assets/ref/
+
+# astro
+.astro/

@@ -84,7 +84,7 @@ codex exec -i <refs> "<prompt contract>" → src/assets/art/<slug>.png
 | 阶段 | 交付 | 状态 |
 |---|---|---|
 | M0 研究 | 建仓、16 页采集、令牌抽取、参考图库、本方案 | ✅ 本轮 |
-| M1 设计系统 | `tokens.css`、字体样张对比页、组件样张页 `/styleguide` | |
+| M1 设计系统 | `tokens.css`、字体样张对比页、组件样张页 `/styleguide` | 🟡 已搭好；待定：字体终选、头部主题切换规则 |
 | M2 骨架上线 | Astro 搭建、头部/页脚/首页、GitHub Pages 首次部署 | |
 | M3 内容 | 关于页、3–5 个作品页、1–2 篇文章 | |
 | M4 插画 | SVG 封面生成器、首页与文章生图 | |

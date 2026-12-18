@@ -1,0 +1,36 @@
+---
+/** Label / value rows separated by hairlines (Published · Category · Topics). */
+interface Props {
+  rows: { label: string; value: string | string[] }[];
+}
+const { rows } = Astro.props;
+---
+
+<dl class="meta-list t-caption">
+  {
+    rows.map((r) => (
+      <div class="row">
+        <dt>{r.label}</dt>
+        <dd>{Array.isArray(r.value) ? r.value.map((v) => <span>{v}</span>) : r.value}</dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: minmax(64px, 2fr) 3fr;
+    gap: var(--space-16);
+    padding-block: var(--space-8) var(--space-12);
+    border-top: 1px solid var(--line);
+  }
+  dt {
+    color: var(--fg-1);
+  }
+  dd {
+    color: var(--fg-3);
+    display: grid;
+    gap: var(--space-4);
+  }
+</style>

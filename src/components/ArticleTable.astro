@@ -1,0 +1,86 @@
+---
+/** Dense index view ("All news" table): mono head, hairline rows, fading description. */
+interface Row {
+  href: string;
+  title: string;
+  description: string;
+  category: string;
+  date: string;
+}
+interface Props {
+  rows: Row[];
+  head: [string, string, string, string];
+}
+const { rows, head } = Astro.props;
+---
+
+<div class="table" role="table">
+  <div class="tr head t-label" role="row">
+    {head.map((h) => <span role="columnheader">{h}</span>)}
+  </div>
+  {
+    rows.map((r) => (
+      <a class="tr row t-caption" href={r.href} role="row">
+        <span class="title" role="cell">{r.title}</span>
+        <span class="desc" role="cell">{r.description}</span>
+        <span class="cat" role="cell">{r.category}</span>
+        <span class="date" role="cell">{r.date}</span>
+      </a>
+    ))
+  }
+</div>
+
+<style>
+  .tr {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4) var(--space-16);
+    padding-block: var(--space-8);
+    border-bottom: 1px solid var(--line);
+  }
+  .head {
+    display: none;
+  }
+  .row {
+    padding-block: var(--space-12);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .row:hover {
+    background: var(--bg-2);
+  }
+  .title {
+    font-weight: var(--weight-semibold);
+    color: var(--fg-1);
+  }
+  .desc,
+  .cat,
+  .date {
+    color: var(--fg-3);
+  }
+  .desc {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .tr {
+      grid-template-columns: 4fr 4fr 2fr 2fr;
+      align-items: center;
+    }
+    .head {
+      display: grid;
+      padding-block: var(--space-12);
+    }
+    .row {
+      padding-block: var(--space-8);
+    }
+    .title,
+    .desc {
+      white-space: nowrap;
+      overflow: hidden;
+      mask-image: linear-gradient(to right, #000 85%, transparent);
+    }
+    .desc {
+      display: block;
+      color: var(--fg-2);
+    }
+  }
+</style>

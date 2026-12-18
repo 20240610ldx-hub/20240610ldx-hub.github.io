@@ -1,0 +1,583 @@
+---
+import Base from "../../layouts/Base.astro";
+import Button from "../../components/Button.astro";
+import Pill from "../../components/Pill.astro";
+import TopicMeta from "../../components/TopicMeta.astro";
+import Card from "../../components/Card.astro";
+import GridArt from "../../components/GridArt.astro";
+import MetaList from "../../components/MetaList.astro";
+import Toc from "../../components/Toc.astro";
+import ArticleTable from "../../components/ArticleTable.astro";
+
+const grays = ["000", "050", "100", "150", "200", "250", "300", "350", "400", "450", "500", "550", "600", "650", "700", "750", "800", "850", "900", "950", "1000"];
+const accents = ["clay", "oat", "olive", "cactus", "sky", "heather", "fig", "coral"];
+const ramp = [
+  { cls: "t-headline-1", name: "headline-1", spec: "48 → 80 · 1.12 · Sans 700", en: "Make it slowly.", zh: "慢慢做，做扎实。" },
+  { cls: "t-headline-2", name: "headline-2", spec: "40 → 71 · 1.14", en: "Tools that hold.", zh: "经得起用的工具" },
+  { cls: "t-headline-3", name: "headline-3", spec: "32 → 61 · 1.16", en: "Notes from the workshop", zh: "工坊笔记" },
+  { cls: "t-subhead-1", name: "subhead-1", spec: "30 → 48 · 1.20", en: "Building intelligence for real decisions", zh: "为真实决策构建情报系统" },
+  { cls: "t-subhead-2", name: "subhead-2", spec: "25 → 36 · 1.20 · 文章 H1", en: "How a bidding radar learned to read policy", zh: "一个招投标雷达如何学会读政策" },
+  { cls: "t-subhead-3", name: "subhead-3", spec: "22 → 28 · 1.25 · 文章 H2", en: "What the data could not say", zh: "数据说不出的部分" },
+  { cls: "t-body-1 serif", name: "body-1 serif", spec: "20 → 22 · 1.45 · 导语", en: "Every system I build starts as a question someone keeps asking by hand.", zh: "我做的每个系统，都始于一个有人反复手工回答的问题。" },
+  { cls: "t-body-3 serif", name: "body-3 serif", spec: "16 → 17 · 1.53 · 正文", en: "The first version was a spreadsheet and a habit. The second was a crawler, a ranking rule and a morning brief that nobody had to remember to open.", zh: "第一版只是一张表格和一个习惯。第二版变成了爬虫、排序规则，以及一份不需要任何人记得去打开的晨报。" },
+  { cls: "t-body-4", name: "body-4", spec: "14 → 15 · 1.50 · 卡片摘要", en: "A field report on turning public procurement data into sales actions.", zh: "把公开采购数据转化为销售动作的一份实地报告。" },
+  { cls: "t-caption", name: "caption", spec: "13 · 1.54 · 标签/日期", en: "Announcements · Dec 17, 2026", zh: "随笔 · 2026年12月17日" },
+  { cls: "t-label", name: "label (mono)", spec: "13 · uppercase · 计数/序号", en: "12 projects · 01 / 05", zh: "12 projects · 01 / 05" },
+];
+const spaces = [4, 8, 12, 16, 24, 32, 48, 64, 80, 96, 128];
+const easings = [
+  { name: "--ease-standard", v: "cubic-bezier(.65,0,.35,1)" },
+  { name: "--ease-out", v: "cubic-bezier(.2,.7,.2,1)" },
+  { name: "--ease-out-quart", v: "cubic-bezier(.165,.84,.44,1)" },
+  { name: "--ease-material", v: "cubic-bezier(.4,0,.2,1)" },
+];
+const d = (s: string) => new Date(s);
+const toc = [
+  { id: "sg-color", text: "色彩 Color" },
+  { id: "sg-type", text: "字体与字阶 Type" },
+  { id: "sg-grid", text: "栅格与间距 Grid" },
+  { id: "sg-components", text: "组件 Components" },
+  { id: "sg-prose", text: "长文 Long-form" },
+  { id: "sg-slate", text: "暗色区块 Slate" },
+  { id: "sg-motion", text: "动效 Motion" },
+];
+---
+
+<Base title="设计系统 · Styleguide" description="个人站设计系统样张">
+  <!-- Split hero: bold sans fact on the left, serif thought on the right -->
+  <section class="container hero grid" data-theme="ivory">
+    <h1 class="t-headline-1 hero-title">设计系统</h1>
+    <div class="hero-side">
+      <p class="t-body-1 serif">
+        这一页是整站的单一事实来源：每个颜色、字号、间距和曲线都来自对 anthropic.com 的拆解，再为中文和个人表达改造。组件在这里先长好，页面只做组装。
+      </p>
+      <div class="actions">
+        <Button href="/styleguide/fonts" arrow="right">字体样张</Button>
+        <Button href="#sg-components" variant="tertiary" arrow="down">看组件</Button>
+      </div>
+    </div>
+  </section>
+
+  <div class="container sg-layout grid">
+    <aside class="sg-toc"><Toc items={toc} label="样式指南目录" /></aside>
+
+    <div class="sg-main">
+      <!-- ================= Color ================= -->
+      <section id="sg-color" class="sg-section">
+        <p class="t-label">01 · Color</p>
+        <h2 class="t-subhead-2">界面只用暖灰，色彩交给插画</h2>
+        <p class="t-body-3 serif secondary lede">21 级灰阶全部偏暖（R &gt; G &gt; B）。界面层面不出现彩色；强调色只服务插画、标签与数据。</p>
+
+        <div class="swatches gray">
+          {grays.map((g) => (
+            <div class="sw">
+              <div class="chip" style={`background:var(--gray-${g})`}></div>
+              <span class="t-label">{g}</span>
+            </div>
+          ))}
+        </div>
+
+        <div class="theme-pair">
+          {["ivory", "slate"].map((th) => (
+            <div class="theme-demo" data-theme={th}>
+              <p class="t-label">data-theme="{th}"</p>
+              <p class="t-subhead-3">fg-1 主文字</p>
+              <p class="t-body-4 secondary">fg-2 次级文字：卡片摘要与说明</p>
+              <p class="t-caption muted">fg-3 三级：日期 · 标签 · 元信息</p>
+              <div class="bgs">
+                <span style="background:var(--bg-1)">bg-1</span>
+                <span style="background:var(--bg-2)">bg-2</span>
+                <span style="background:var(--bg-3)">bg-3</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div class="swatches accents">
+          {accents.map((a) => (
+            <div class="sw">
+              <div class="chip lg" style={`background:var(--${a})`}></div>
+              <span class="t-caption">{a}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- ================= Type ================= -->
+      <section id="sg-type" class="sg-section">
+        <p class="t-label">02 · Type</p>
+        <h2 class="t-subhead-2">两种声音：<span class="serif" style="font-weight:400">无衬线讲事实，衬线讲思想</span></h2>
+        <p class="t-body-3 serif secondary lede">字号在 390 → 1920px 之间线性插值。拖动窗口宽度可以看到连续变化。中文行距单独放宽。</p>
+        <div class="ramp">
+          {ramp.map((r) => (
+            <div class="ramp-row rule-top">
+              <div class="ramp-spec">
+                <p class="t-caption">{r.name}</p>
+                <p class="t-label">{r.spec}</p>
+              </div>
+              <div class="ramp-samples">
+                <p class:list={[r.cls]} lang="en">{r.en}</p>
+                <p class:list={[r.cls]} lang="zh-CN">{r.zh}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- ================= Grid ================= -->
+      <section id="sg-grid" class="sg-section">
+        <p class="t-label">03 · Grid &amp; Space</p>
+        <h2 class="t-subhead-2">12 列 · 16px 槽 · 80px 页边距</h2>
+        <p class="t-body-3 serif secondary lede">移动端 4 列 / 24px 边距，768px 起 12 列 / 48px，1280px 起 80px。阅读栏最宽 720px。</p>
+        <div class="grid-demo grid" aria-hidden="true">
+          {Array.from({ length: 12 }, (_, i) => <div><span class="t-label">{i + 1}</span></div>)}
+        </div>
+        <div class="spaces">
+          {spaces.map((s) => (
+            <div class="space-row">
+              <span class="t-label">{s}</span>
+              <span class="bar" style={`width:${s}px`}></span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- ================= Components ================= -->
+      <section id="sg-components" class="sg-section">
+        <p class="t-label">04 · Components</p>
+        <h2 class="t-subhead-2">胶囊用于“去哪里”，按钮用于“做什么”</h2>
+
+        <div class="demo-row">
+          <Pill href="#" active>作品</Pill>
+          <Pill href="#">写作</Pill>
+          <Pill href="#" caret>关于</Pill>
+          <Pill href="#">English</Pill>
+        </div>
+        <div class="demo-row">
+          <Button href="#" arrow="right">查看作品</Button>
+          <Button href="#" variant="secondary">联系我</Button>
+          <Button href="#" variant="tertiary" arrow="down">下载简历</Button>
+          <Button href="#" size="sm" variant="tertiary" arrow="external">GitHub</Button>
+        </div>
+        <div class="demo-row">
+          <TopicMeta category="工程" date={d("2026-12-17")} />
+          <TopicMeta category="Research" date={d("2026-11-02")} lang="en" />
+        </div>
+
+        <div class="cards grid">
+          <div class="c-sm">
+            <Card href="#" title="磐隐商机情报系统" excerpt="把重庆本地的政府采购、政策与产业规划，转化为销售团队每天早上能执行的动作。" category="作品" date={d("2026-09-10")}>
+              <GridArt slot="art" field="#7f9a6e" label="几个网格圆向一个网格方块汇聚" shapes={[
+                { kind: "circle", cx: 330, cy: 300, r: 170, fill: "#e8604c" },
+                { kind: "circle", cx: 520, cy: 360, r: 120, fill: "#f2c14e" },
+                { kind: "rect", x: 420, y: 430, w: 380, h: 380, fill: "#2f6fd1" },
+              ]} />
+            </Card>
+          </div>
+          <div class="c-lg">
+            <Card size="lg" href="#" title="一个招投标雷达如何学会读政策" excerpt="采集、判定、分发三层之间，真正难的不是模型，而是决定什么值得被一个销售在早上八点看见。" category="写作" date={d("2026-11-28")}>
+              <GridArt slot="art" field="#c46686" ratio="16/9" label="两个半圆隔着缝隙相对" shapes={[
+                { kind: "half", cx: 470, cy: 281, r: 200, fill: "#3f9e5a", side: "left" },
+                { kind: "half", cx: 530, cy: 281, r: 200, fill: "#6a9bcc", side: "right" },
+              ]} />
+            </Card>
+          </div>
+          <div class="c-sm">
+            <Card href="#" title="辽宁县级人口预测" excerpt="用两次普查数据推演 2026—2030 的县域人口与迁移。" category="研究" date={d("2026-08-03")}>
+              <GridArt slot="art" field="#e3dacc" label="倾斜的红色网格方块压在蓝色方块上" shapes={[
+                { kind: "rect", x: 230, y: 230, w: 480, h: 480, fill: "#2f6fd1" },
+                { kind: "rect", x: 290, y: 290, w: 480, h: 480, fill: "#e8604c", rotate: -8 },
+              ]} />
+            </Card>
+          </div>
+        </div>
+
+        <div class="split grid">
+          <div class="meta-demo">
+            <MetaList rows={[
+              { label: "时间", value: "2026.03 — 至今" },
+              { label: "角色", value: "产品 · 架构 · 全栈" },
+              { label: "技术", value: ["Python", "FastAPI", "Claude Agent SDK"] },
+              { label: "状态", value: "运行中" },
+            ]} />
+          </div>
+          <div class="table-demo">
+            <ArticleTable
+              head={["Title", "Description", "Category", "Date"]}
+              rows={[
+                { href: "#", title: "一个招投标雷达如何学会读政策", description: "采集、判定、分发三层之间真正难的部分", category: "写作", date: "2026-11-28" },
+                { href: "#", title: "研究 anthropic.com 的 16 个页面", description: "令牌、字阶、栅格与四个插画家族", category: "笔记", date: "2026-12-17" },
+                { href: "#", title: "Why I keep a morning brief", description: "On building tools nobody has to remember to open", category: "Essay", date: "2026-10-02" },
+              ]}
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Prose ================= -->
+      <section id="sg-prose" class="sg-section">
+        <p class="t-label">05 · Long-form</p>
+        <h2 class="t-subhead-2">长文：<span class="serif" style="font-weight:400">720px 阅读栏</span></h2>
+        <div class="prose-pair">
+          <article class="prose" lang="zh-CN">
+            <p>第一版只是一张 Excel 表格和一个习惯：每天早上打开十几个政府网站，把新出现的 AI 采购公告抄下来。它能用，但它依赖一个人记得去做。</p>
+            <h2>把习惯变成系统</h2>
+            <p>第二版拆成了三层：<strong>采集</strong>负责把公告归一成统一结构；<strong>判定</strong>决定一条线索值不值得被看见；<strong>分发</strong>把结论送到销售的手机上。中间最难的是判定层——它需要知道公司卖什么，也需要知道什么时候该保持沉默<sup><a href="#fn1">1</a></sup>。</p>
+            <ul>
+              <li>政府采购公告：按预算、品类、地域打分；</li>
+              <li>政策文件：抽取与 AI 本地部署相关的条款；</li>
+              <li>产业规划：只在出现具体项目名时才提醒。</li>
+            </ul>
+            <blockquote>好的情报系统，大部分时间都在说“今天没有值得你看的东西”。</blockquote>
+            <p>判定规则写在 <code>rules.yaml</code> 里，而不是藏在提示词中，这样销售也能读懂、也能反驳。</p>
+          </article>
+          <article class="prose" lang="en">
+            <p>The first version was a spreadsheet and a habit: every morning, open a dozen government sites and copy down any new AI procurement notice. It worked, but it depended on someone remembering.</p>
+            <h2>Turning a habit into a system</h2>
+            <p>The second version split into three layers: <strong>collection</strong> normalises notices, <strong>judgement</strong> decides whether a lead deserves attention, and <strong>distribution</strong> puts the verdict on a salesperson's phone. Judgement is the hard part — it has to know what the company sells, and when to stay quiet<sup><a href="#fn1">1</a></sup>.</p>
+            <pre><code>score = budget_weight * fit(category) * locality(region)</code></pre>
+            <p>Rules live in <a href="#">a readable YAML file</a> rather than inside a prompt, so the people using it can read — and argue with — every decision.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= Slate band (tests header theme switching) ================= -->
+  <section id="sg-slate" class="slate-band" data-theme="slate">
+    <div class="container grid">
+      <div class="slate-copy">
+        <p class="t-label">06 · Slate</p>
+        <h2 class="t-subhead-1">区块级主题：<span class="serif" style="font-weight:400">同一套组件，换一张纸</span></h2>
+        <p class="t-body-3 serif secondary">滚动经过这里时，头部应该换上同样的深色——这正是留给你实现的那段逻辑。</p>
+        <div class="actions">
+          <Button href="#" arrow="right">主按钮</Button>
+          <Button href="#" variant="secondary">次按钮</Button>
+          <Button href="#" variant="tertiary">三级</Button>
+        </div>
+      </div>
+      <div class="slate-art">
+        <GridArt field="#30302e" ratio="4/3" label="深色底上叠在一起的三个网格圆" shapes={[
+          { kind: "circle", cx: 380, cy: 375, r: 190, fill: "#d97757" },
+          { kind: "circle", cx: 560, cy: 375, r: 190, fill: "#6a9bcc" },
+          { kind: "circle", cx: 470, cy: 520, r: 120, fill: "#bcd1ca" },
+        ]} />
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Motion ================= -->
+  <section id="sg-motion" class="container section-lg">
+    <p class="t-label">07 · Motion</p>
+    <h2 class="t-subhead-2">150–300ms，只动颜色、透明度和箭头</h2>
+    <p class="t-body-3 serif secondary lede">悬停下方区域，比较四条曲线。所有动画都尊重“减少动态效果”系统设置。</p>
+    <div class="easings">
+      {easings.map((e) => (
+        <div class="ease-row rule-top">
+          <span class="t-caption">{e.name}</span>
+          <span class="t-label">{e.v}</span>
+          <div class="track"><span class="dot" style={`transition-timing-function:${e.v}`}></span></div>
+        </div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding-top: var(--page-top);
+    padding-bottom: var(--section-lg);
+    row-gap: var(--space-24);
+  }
+  .hero-title,
+  .hero-side {
+    grid-column: 1 / -1;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    margin-top: var(--space-24);
+  }
+  .sg-layout {
+    align-items: start;
+  }
+  .sg-toc {
+    display: none;
+  }
+  .sg-main {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .sg-section {
+    padding-block: var(--section-md);
+    border-top: 1px solid var(--line);
+  }
+  .sg-section > h2 {
+    margin-top: var(--space-12);
+  }
+  .lede {
+    max-width: 40em;
+    margin-top: var(--space-12);
+  }
+  @media (min-width: 768px) {
+    .hero-title {
+      grid-column: 1 / span 6;
+    }
+    .hero-side {
+      grid-column: 7 / -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .sg-toc {
+      display: block;
+      grid-column: 1 / span 2;
+      position: sticky;
+      top: calc(var(--header-h) + var(--space-24));
+      padding-top: var(--section-md);
+    }
+    .sg-main {
+      grid-column: 4 / -1;
+    }
+  }
+
+  /* color */
+  .swatches {
+    display: grid;
+    gap: var(--space-8);
+    margin-top: var(--space-32);
+  }
+  .swatches.gray {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .swatches.accents {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  @media (min-width: 768px) {
+    .swatches.gray {
+      grid-template-columns: repeat(21, 1fr);
+    }
+    .swatches.accents {
+      grid-template-columns: repeat(8, 1fr);
+    }
+  }
+  .sw {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .chip {
+    aspect-ratio: 1 / 2;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgb(20 20 19 / 0.06);
+  }
+  .chip.lg {
+    aspect-ratio: 4 / 3;
+  }
+  .theme-pair {
+    display: grid;
+    gap: var(--space-16);
+    margin-top: var(--space-32);
+  }
+  @media (min-width: 768px) {
+    .theme-pair {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .theme-demo {
+    display: grid;
+    gap: var(--space-8);
+    padding: var(--space-24);
+    border-radius: var(--radius-card);
+    border: 1px solid var(--line);
+  }
+  .bgs {
+    display: flex;
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+  .bgs span {
+    flex: 1;
+    padding: var(--space-12);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: var(--fs-caption-2);
+    color: var(--fg-3);
+  }
+
+  /* type */
+  .ramp {
+    margin-top: var(--space-32);
+  }
+  .ramp-row {
+    display: grid;
+    gap: var(--space-12);
+    padding-block: var(--space-24);
+  }
+  .ramp-samples {
+    display: grid;
+    gap: var(--space-8);
+    min-width: 0;
+  }
+  @media (min-width: 1024px) {
+    .ramp-row {
+      grid-template-columns: 180px 1fr;
+      gap: var(--space-24);
+    }
+  }
+
+  /* grid */
+  .grid-demo {
+    margin-top: var(--space-32);
+    height: 120px;
+  }
+  .grid-demo > div {
+    background: color-mix(in srgb, var(--clay) 14%, transparent);
+    border-inline: 1px solid color-mix(in srgb, var(--clay) 35%, transparent);
+    display: grid;
+    place-items: end center;
+    padding-bottom: var(--space-8);
+  }
+  .grid-demo > div:nth-child(n + 5) {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .grid-demo > div:nth-child(n + 5) {
+      display: grid;
+    }
+  }
+  .spaces {
+    margin-top: var(--space-32);
+    display: grid;
+    gap: var(--space-8);
+  }
+  .space-row {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    align-items: center;
+  }
+  .bar {
+    height: 10px;
+    background: var(--fg-1);
+    border-radius: 1px;
+  }
+
+  /* components */
+  .demo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8) var(--space-24);
+    margin-top: var(--space-24);
+  }
+  .cards {
+    --grid-columns: 3;
+    margin-top: var(--space-48);
+    row-gap: var(--space-48);
+  }
+  .c-sm,
+  .c-lg {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 768px) {
+    .cards {
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+    }
+    .c-sm {
+      grid-column: span 3;
+    }
+    .c-lg {
+      grid-column: span 6;
+    }
+    .cards > :nth-child(3) {
+      grid-column: 1 / span 3;
+    }
+  }
+  .split {
+    margin-top: var(--space-64);
+    row-gap: var(--space-48);
+  }
+  .meta-demo,
+  .table-demo {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  @media (min-width: 768px) {
+    .split {
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+    }
+    .meta-demo {
+      grid-column: 1 / span 3;
+    }
+    .table-demo {
+      grid-column: 4 / -1;
+    }
+  }
+
+  /* prose */
+  .prose-pair {
+    display: grid;
+    gap: var(--space-64);
+    margin-top: var(--space-32);
+  }
+
+  /* slate band */
+  .slate-band {
+    padding-block: var(--section-lg);
+  }
+  .slate-band .grid {
+    row-gap: var(--space-48);
+    align-items: center;
+  }
+  .slate-copy,
+  .slate-art {
+    grid-column: 1 / -1;
+  }
+  .slate-copy > * + * {
+    margin-top: var(--space-16);
+  }
+  @media (min-width: 768px) {
+    .slate-copy {
+      grid-column: 1 / span 5;
+    }
+    .slate-art {
+      grid-column: 7 / -1;
+    }
+  }
+
+  /* motion */
+  .easings {
+    margin-top: var(--space-32);
+  }
+  .ease-row {
+    display: grid;
+    gap: var(--space-8);
+    padding-block: var(--space-16);
+  }
+  @media (min-width: 768px) {
+    .ease-row {
+      grid-template-columns: 180px 260px 1fr;
+      align-items: center;
+    }
+  }
+  .track {
+    height: 24px;
+    position: relative;
+    border-radius: var(--radius-pill);
+    background: var(--bg-2);
+  }
+  .dot {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--fg-1);
+    transition-property: left;
+    transition-duration: 900ms;
+  }
+  .easings:hover .dot {
+    left: calc(100% - 20px);
+  }
+</style>

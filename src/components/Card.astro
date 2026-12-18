@@ -1,0 +1,62 @@
+---
+/** Editorial card: art → bold title → quiet excerpt. No border, no shadow, no fill. */
+import TopicMeta from "./TopicMeta.astro";
+interface Props {
+  href: string;
+  title: string;
+  excerpt?: string;
+  category?: string;
+  date?: Date;
+  lang?: "zh" | "en";
+  size?: "sm" | "lg";
+}
+const { href, title, excerpt, category, date, lang = "zh", size = "sm" } = Astro.props;
+---
+
+<article class:list={["card", size]}>
+  <TopicMeta category={category} date={date} lang={lang} />
+  <a class="hit" href={href}>
+    <div class="art"><slot name="art" /></div>
+    <h3 class:list={[size === "lg" ? "t-subhead-2" : "title"]}>{title}</h3>
+  </a>
+  {excerpt && <p class:list={["excerpt", size === "lg" ? "t-body-3 serif" : "t-body-4"]}>{excerpt}</p>}
+</article>
+
+<style>
+  .card {
+    display: grid;
+    gap: var(--space-12);
+    align-content: start;
+  }
+  .hit {
+    display: grid;
+    gap: var(--space-16);
+  }
+  .art {
+    overflow: hidden;
+    border-radius: var(--radius-media);
+  }
+  .art :global(> *) {
+    transition: transform var(--dur-reveal) var(--ease-out-quart);
+  }
+  .hit:hover .art :global(> *) {
+    transform: scale(1.03);
+  }
+  .title {
+    font-size: clamp(19px, calc(19px + 3 * (100vw - 390px) / 1530), 22px);
+    line-height: 1.25;
+    font-weight: var(--weight-bold);
+    font-variation-settings: "opsz" var(--opsz-display);
+    text-wrap: balance;
+  }
+  h3 {
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .hit:hover h3 {
+    color: var(--fg-2);
+  }
+  .excerpt {
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+</style>

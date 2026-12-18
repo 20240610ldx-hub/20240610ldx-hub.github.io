@@ -1,0 +1,52 @@
+---
+/** Long-form table of contents: mono indices + hairlines. */
+interface Props {
+  items: { id: string; text: string }[];
+  label?: string;
+}
+const { items, label = "Contents" } = Astro.props;
+---
+
+<nav class="toc t-caption" aria-label={label}>
+  <ol role="list">
+    {
+      items.map((it, i) => (
+        <li>
+          <a href={`#${it.id}`}>
+            <span class="n">{String(i + 1).padStart(2, "0")}</span>
+            <span>{it.text}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  ol {
+    list-style: none;
+    padding: 0;
+  }
+  li {
+    border-top: 1px solid var(--line);
+  }
+  li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  a {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: var(--space-8);
+    padding-block: var(--space-8);
+    color: var(--fg-2);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  a:hover,
+  a[aria-current="true"] {
+    color: var(--fg-1);
+  }
+  .n {
+    font-family: var(--font-mono);
+    color: var(--fg-3);
+  }
+</style>

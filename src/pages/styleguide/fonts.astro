@@ -1,0 +1,357 @@
+---
+// Every open-licence candidate, loaded on this page only.
+import "@fontsource-variable/instrument-sans/wdth.css";
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/source-serif-4/opsz.css";
+import "@fontsource-variable/source-serif-4/opsz-italic.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/lxgw-wenkai/index.css";
+import "@fontsource/lxgw-wenkai/500.css";
+
+import Base from "../../layouts/Base.astro";
+
+const groups = [
+  {
+    key: "sans",
+    label: "拉丁无衬线 · 标题与界面",
+    options: [
+      { id: "hanken", name: "Hanken Grotesk", stack: '"Hanken Grotesk Variable"' },
+      { id: "instrument", name: "Instrument Sans", stack: '"Instrument Sans Variable"' },
+      { id: "geist", name: "Geist", stack: '"Geist Variable"' },
+    ],
+  },
+  {
+    key: "serif",
+    label: "拉丁衬线 · 正文与导语",
+    options: [
+      { id: "newsreader", name: "Newsreader", stack: '"Newsreader Variable"' },
+      { id: "sourceserif", name: "Source Serif 4", stack: '"Source Serif 4 Variable"' },
+    ],
+  },
+  {
+    key: "mono",
+    label: "等宽 · 序号与标签",
+    options: [
+      { id: "jetbrains", name: "JetBrains Mono", stack: '"JetBrains Mono Variable"' },
+      { id: "plex", name: "IBM Plex Mono", stack: '"IBM Plex Mono"' },
+    ],
+  },
+  {
+    key: "cjk",
+    label: "中文正文",
+    options: [
+      { id: "songti", name: "思源宋体 Noto Serif SC", stack: '"Noto Serif SC Variable"' },
+      { id: "heiti", name: "思源黑体 Noto Sans SC", stack: '"Noto Sans SC Variable"' },
+      { id: "wenkai", name: "霞鹜文楷 LXGW WenKai", stack: '"LXGW WenKai"' },
+    ],
+  },
+] as const;
+const headline = "Building intelligence for real decisions";
+---
+
+<Base title="字体样张 · Fonts" description="开源字体候选对比">
+  <section class="container intro">
+    <p class="t-label">Styleguide / Fonts</p>
+    <h1 class="t-headline-3">字体样张</h1>
+    <p class="t-body-1 serif lede">
+      官方的 Anthropic Sans / Serif / Mono 是专有字体，公开站点不能分发。这里并排比较开源替代：切换上方选项，下面所有样张实时更换。选定后写进令牌，改用 Astro 字体 API 生成度量校准的回退字体。
+    </p>
+  </section>
+
+  <form class="controls container" id="font-controls" aria-label="字体选择">
+    {
+      groups.map((g) => (
+        <fieldset class="rule-top">
+          <legend class="t-caption">{g.label}</legend>
+          <div class="opts">
+            {g.options.map((o, i) => (
+              <label class="opt">
+                <input type="radio" name={g.key} value={o.stack} checked={i === 0} />
+                <span style={`font-family:${o.stack}`}>{o.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ))
+    }
+  </form>
+
+  <section class="container specimen" id="specimen">
+    <div class="spec-block rule-top">
+      <p class="t-label">Hero statement · 首页宣言</p>
+      <p class="hero-stmt" lang="en">
+        <b>I build intelligence systems for real decisions.</b>{" "}
+        <span class="s">Tools that read the noise of public data so a small team can act on what matters each morning.</span>
+      </p>
+      <p class="hero-stmt" lang="zh-CN">
+        <b>我为真实决策构建情报系统。</b>
+        <span class="s cjk">让工具读完公开数据里的噪音，小团队每天早上只需要对真正重要的事做出行动。</span>
+      </p>
+    </div>
+
+    <div class="spec-block rule-top two">
+      <div>
+        <p class="t-label">Article title · 文章标题</p>
+        <h2 class="title-combo" lang="en"><b>Economic notes, December:</b><span class="s">Undercurrents</span></h2>
+        <h2 class="title-combo" lang="zh-CN"><b>十二月经济笔记：</b><span class="s cjk">暗流</span></h2>
+      </div>
+      <div>
+        <p class="t-label">Card · 卡片</p>
+        <p class="card-meta">Engineering · Dec 17, 2026 · 02 / 05</p>
+        <h3 class="card-title">How a bidding radar learned to read policy</h3>
+        <p class="card-ex">A field report on turning procurement data into sales actions, $100 million in budgets and 3,755 notices later.</p>
+      </div>
+    </div>
+
+    <div class="spec-block rule-top two">
+      <div class="body-en" lang="en">
+        <p class="t-label">Body · English</p>
+        <p>The first version was a spreadsheet and a habit: every morning, open a dozen government sites and copy down any new notice. It worked — but it depended on someone <em>remembering</em>. Numbers matter here: 2012–2026, 51%, 9.4×, 0123456789.</p>
+      </div>
+      <div class="body-zh" lang="zh-CN">
+        <p class="t-label">Body · 中文</p>
+        <p>第一版只是一张表格和一个习惯：每天早上打开十几个政府网站，把新出现的 AI 采购公告抄下来。它能用，但它依赖一个人“记得”去做。判定层最难——它要知道公司卖什么，也要知道什么时候该保持沉默。2026 年共处理 3,755 条公告。</p>
+      </div>
+    </div>
+
+    <div class="spec-block rule-top">
+      <p class="t-label">Mono · 等宽</p>
+      <p class="mono-line">225 ARTICLES · 01 / 05 · TITLE DESCRIPTION CATEGORY DATE · score = fit(category) * 0.82</p>
+    </div>
+
+    <div class="spec-block rule-top">
+      <p class="t-label">Waterfall · 字号瀑布（无衬线粗体 / 衬线常规）</p>
+      {
+        [80, 61, 48, 36, 28, 22, 17, 13].map((s) => (
+          <div class="wf">
+            <span class="n">{s}</span>
+            <p style={`font-size:${s}px`}><b>Quiet systems</b> <span class="s">that hold their shape</span></p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container compare">
+    <p class="t-label">Side by side · 同句并排</p>
+    {
+      groups.slice(0, 2).map((g) => (
+        <div class="cmp-group">
+          {g.options.map((o) => (
+            <div class="cmp rule-top">
+              <span class="t-caption muted">{o.name}</span>
+              <p style={`font-family:${o.stack};font-weight:${g.key === "sans" ? 700 : 400};font-variation-settings:"opsz" 48`}>{headline}</p>
+            </div>
+          ))}
+        </div>
+      ))
+    }
+  </section>
+</Base>
+
+<script>
+  const form = document.getElementById("font-controls") as HTMLFormElement;
+  const spec = document.getElementById("specimen") as HTMLElement;
+  const apply = () => {
+    const data = new FormData(form);
+    for (const key of ["sans", "serif", "mono", "cjk"]) {
+      spec.style.setProperty(`--pick-${key}`, String(data.get(key)));
+    }
+  };
+  form.addEventListener("change", apply);
+  apply();
+</script>
+
+<style>
+  .intro {
+    padding-top: var(--page-top);
+    display: grid;
+    gap: var(--space-16);
+  }
+  .lede {
+    max-width: 36em;
+  }
+  .controls {
+    display: grid;
+    gap: 0 var(--grid-gutter);
+    margin-top: var(--section-md);
+  }
+  @media (min-width: 1024px) {
+    .controls {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  fieldset {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: var(--space-12) 0 var(--space-16);
+    margin: 0;
+    min-width: 0;
+  }
+  legend {
+    float: left;
+    width: 100%;
+    color: var(--fg-3);
+    margin-bottom: var(--space-8);
+  }
+  .opts {
+    clear: both;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+  .opt input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .opt span {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--pill-line);
+    background: var(--pill-bg);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease-in-out;
+  }
+  .opt input:checked + span {
+    background: var(--fg-1);
+    color: var(--bg-1);
+    border-color: var(--fg-1);
+  }
+  .opt input:focus-visible + span {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* specimen picks up the chosen stacks */
+  .specimen {
+    --pick-sans: "Hanken Grotesk Variable";
+    --pick-serif: "Newsreader Variable";
+    --pick-mono: "JetBrains Mono Variable";
+    --pick-cjk: "Noto Serif SC Variable";
+    --sans: var(--pick-sans), "Noto Sans SC Variable", sans-serif;
+    --serif: var(--pick-serif), var(--pick-cjk), serif;
+    --serif-zh: "Punct SC Serif", var(--pick-serif), var(--pick-cjk), serif;
+    margin-top: var(--section-md);
+  }
+  .spec-block {
+    padding-block: var(--space-32);
+    display: grid;
+    gap: var(--space-16);
+  }
+  .spec-block.two {
+    gap: var(--space-48);
+  }
+  @media (min-width: 1024px) {
+    .spec-block.two {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .specimen b {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-variation-settings: "opsz" 48;
+  }
+  .specimen .s {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-variation-settings: "opsz" 48;
+  }
+  .hero-stmt {
+    font-size: var(--fs-subhead-1);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    max-width: 30em;
+    text-wrap: pretty;
+  }
+  .specimen .s:lang(zh) {
+    font-family: var(--serif-zh);
+  }
+  .hero-stmt:lang(zh) {
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+  .title-combo {
+    font-size: var(--fs-subhead-2);
+    line-height: 1.2;
+    display: grid;
+    margin-top: var(--space-12);
+  }
+  .card-meta {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--fg-3);
+    margin-top: var(--space-12);
+  }
+  .card-title {
+    font-family: var(--sans);
+    font-size: 22px;
+    line-height: 1.25;
+    margin-top: var(--space-8);
+  }
+  .card-ex {
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--fg-2);
+    margin-top: var(--space-8);
+  }
+  .body-en p:last-child,
+  .body-zh p:last-child {
+    font-family: var(--serif);
+    font-variation-settings: "opsz" 16;
+    font-size: var(--fs-body-3);
+    margin-top: var(--space-12);
+  }
+  .body-en p:last-child {
+    line-height: 1.53;
+  }
+  .body-zh p:last-child {
+    font-family: "Punct SC Serif", var(--pick-serif), var(--pick-cjk), serif;
+    line-height: 1.85;
+    letter-spacing: 0.02em;
+    text-align: justify;
+  }
+  .mono-line {
+    font-family: var(--pick-mono), monospace;
+    font-size: 13px;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+  .wf {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    align-items: baseline;
+  }
+  .wf p {
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, #000 90%, transparent);
+  }
+  .wf .n {
+    font-family: var(--pick-mono), monospace;
+    font-size: 11px;
+    color: var(--fg-3);
+  }
+  .compare {
+    padding-block: var(--section-lg);
+  }
+  .cmp-group {
+    margin-top: var(--space-24);
+  }
+  .cmp {
+    display: grid;
+    gap: var(--space-8);
+    padding-block: var(--space-16);
+  }
+  .cmp p {
+    font-size: var(--fs-subhead-1);
+    line-height: 1.15;
+  }
+</style>

@@ -1,0 +1,332 @@
+/* ==========================================================================
+   Base: reset, typography roles, grid, prose, Chinese typesetting
+   ========================================================================== */
+
+/* ---------- CJK punctuation faces ----------
+   Latin fonts draw “ ” — … as narrow proportional glyphs, which look wrong in Chinese.
+   These faces cover only those code points with Noto SC's full-width glyphs and sit
+   first in the zh stacks (see tokens.css), so Latin letters still use the Latin face. */
+@font-face {
+  font-family: "Punct SC Serif";
+  src: url("../../node_modules/@fontsource-variable/noto-serif-sc/files/noto-serif-sc-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+2018-2019, U+201C-201D, U+2014, U+2026;
+}
+@font-face {
+  font-family: "Punct SC Sans";
+  src: url("../../node_modules/@fontsource-variable/noto-sans-sc/files/noto-sans-sc-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+2018-2019, U+201C-201D, U+2014, U+2026;
+}
+
+/* ---------- Reset ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  margin: 0;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + var(--space-16));
+}
+body {
+  min-height: 100dvh;
+  background: var(--bg-1);
+  color: var(--fg-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body-3);
+  line-height: var(--lh-body-3);
+  font-feature-settings: "pnum" on, "lnum" on, "liga" on;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+img,
+picture,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+::selection {
+  background: color-mix(in srgb, var(--clay) 28%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Themed blocks paint their own background */
+[data-theme] {
+  background: var(--bg-1);
+  color: var(--fg-1);
+}
+
+/* ---------- Typography roles ----------
+   Sans (bold) states facts; Serif (regular) carries thought. */
+.t-headline-1,
+.t-headline-2,
+.t-headline-3,
+.t-subhead-1,
+.t-subhead-2,
+.t-subhead-3 {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-bold);
+  font-variation-settings: "opsz" var(--opsz-display);
+  text-wrap: balance;
+}
+.t-headline-1 { font-size: var(--fs-headline-1); line-height: var(--lh-headline-1); letter-spacing: var(--tracking-tight); }
+.t-headline-2 { font-size: var(--fs-headline-2); line-height: var(--lh-headline-2); letter-spacing: var(--tracking-tight); }
+.t-headline-3 { font-size: var(--fs-headline-3); line-height: var(--lh-headline-3); letter-spacing: var(--tracking-tight); }
+.t-subhead-1 { font-size: var(--fs-subhead-1); line-height: var(--lh-subhead); letter-spacing: var(--tracking-tight); }
+.t-subhead-2 { font-size: var(--fs-subhead-2); line-height: var(--lh-subhead); }
+.t-subhead-3 { font-size: var(--fs-subhead-3); line-height: var(--lh-subhead-3); }
+
+.t-body-1 { font-size: var(--fs-body-1); line-height: var(--lh-body-1); }
+.t-body-2 { font-size: var(--fs-body-2); line-height: var(--lh-body-2); }
+.t-body-3 { font-size: var(--fs-body-3); line-height: var(--lh-body-3); }
+.t-body-4 { font-size: var(--fs-body-4); line-height: var(--lh-body-2); }
+.t-caption {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: var(--tracking-caption);
+}
+.t-caption-2 {
+  font-size: var(--fs-caption-2);
+  line-height: 1.5;
+  letter-spacing: 0.018em;
+}
+/* Mono labels: counts, indices, table heads — "225 ARTICLES", "01 / 05" */
+.t-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  letter-spacing: var(--tracking-caption);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+/* Serif modifier: any role can switch voice. Serif headlines drop to regular. */
+.serif {
+  font-family: var(--font-serif);
+  font-variation-settings: "opsz" var(--opsz-text);
+}
+:is(.t-headline-1, .t-headline-2, .t-headline-3, .t-subhead-1, .t-subhead-2, .t-subhead-3).serif {
+  font-weight: var(--weight-regular);
+  font-variation-settings: "opsz" var(--opsz-display);
+}
+.muted { color: var(--fg-3); }
+.secondary { color: var(--fg-2); }
+
+/* ---------- Layout: page container + 12-col grid ---------- */
+.container {
+  width: 100%;
+  max-width: var(--grid-max);
+  margin-inline: auto;
+  padding-inline: var(--grid-margin);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+}
+.reading {
+  max-width: var(--reading-max);
+}
+.section-sm { padding-block: var(--section-sm); }
+.section-md { padding-block: var(--section-md); }
+.section-lg { padding-block: var(--section-lg); }
+
+/* Hairline grouping instead of boxes */
+.rule-top { border-top: var(--hairline) solid var(--line); }
+.rule-bottom { border-bottom: var(--hairline) solid var(--line); }
+
+/* ---------- Links in running text ---------- */
+.link,
+.prose a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: currentColor;
+  transition: color var(--dur-base) var(--ease-out),
+    text-decoration-color var(--dur-base) var(--ease-out);
+}
+.link:hover,
+.prose a:hover {
+  color: var(--fg-3);
+}
+
+/* ---------- Prose (long-form reading column) ---------- */
+.prose {
+  font-family: var(--font-serif);
+  font-variation-settings: "opsz" var(--opsz-text);
+  font-size: var(--fs-body-3);
+  line-height: var(--lh-body-3);
+  text-wrap: pretty;
+  max-width: var(--reading-max);
+}
+.prose > * + * { margin-top: var(--gap-body-3); }
+.prose h2 {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-bold);
+  font-variation-settings: "opsz" var(--opsz-display);
+  font-size: var(--fs-subhead-3);
+  line-height: var(--lh-subhead-3);
+  margin-top: var(--space-48);
+  text-wrap: balance;
+}
+.prose h3 {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-bold);
+  font-size: var(--fs-body-2);
+  line-height: var(--lh-body-2);
+  margin-top: var(--space-32);
+}
+.prose h2 + *,
+.prose h3 + * { margin-top: var(--space-16); }
+.prose strong { font-weight: var(--weight-semibold); }
+.prose ul,
+.prose ol { padding-left: 1.25em; }
+.prose li + li { margin-top: var(--space-12); }
+.prose li::marker { color: var(--fg-3); }
+.prose blockquote {
+  border-left: 2px solid var(--line-strong);
+  padding-left: var(--space-24);
+  font-size: var(--fs-body-1);
+  line-height: var(--lh-body-1);
+}
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--bg-2);
+  border-radius: 3px;
+  padding: 0.1em 0.3em;
+}
+.prose pre {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  background: var(--gray-950);
+  color: var(--gray-150);
+  border-radius: var(--radius-control);
+  padding: var(--space-16) var(--space-24);
+  overflow-x: auto;
+}
+.prose pre code { background: none; padding: 0; font-size: inherit; }
+.prose sup {
+  line-height: 0; /* footnote markers must not open up the line box */
+}
+.prose sup a {
+  font-family: var(--font-sans);
+  font-size: 0.65em;
+  text-decoration: none;
+  padding-inline: 0.15em;
+}
+.prose figure img { border-radius: var(--radius-media); }
+.prose figcaption {
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--fg-3);
+  margin-top: var(--space-12);
+}
+
+/* ---------- Chinese typesetting ----------
+   CJK needs more leading, light tracking, auto spacing between Han and Latin,
+   and punctuation trimming. Headlines stay tighter than body. */
+:lang(zh) {
+  --font-sans: "Punct SC Sans", var(--font-sans-latin), var(--font-sans-cjk);
+  --font-serif: "Punct SC Serif", var(--font-serif-latin), var(--font-serif-cjk);
+  --lh-body-1: 1.7;
+  --lh-body-2: 1.75;
+  --lh-body-3: 1.85;
+  --lh-subhead: 1.3;
+  --lh-subhead-3: 1.35;
+  --lh-headline-1: 1.18;
+  --lh-headline-2: 1.2;
+  --lh-headline-3: 1.22;
+  text-autospace: normal;
+  text-spacing-trim: space-first;
+  line-break: strict;
+}
+/* Custom properties inherit through the DOM, so an English island inside a Chinese
+   page must restore the Latin values explicitly. */
+:lang(en) {
+  --font-sans: var(--font-sans-latin), var(--font-sans-cjk);
+  --font-serif: var(--font-serif-latin), var(--font-serif-cjk);
+  --lh-body-1: 1.45;
+  --lh-body-2: 1.5;
+  --lh-body-3: 1.53;
+  --lh-subhead: 1.2;
+  --lh-subhead-3: 1.25;
+  --lh-headline-1: 1.12;
+  --lh-headline-2: 1.14;
+  --lh-headline-3: 1.16;
+}
+.prose:lang(zh) {
+  letter-spacing: 0.02em;
+  text-align: justify;
+  hanging-punctuation: allow-end;
+}
+:lang(zh) :is(.t-headline-1, .t-headline-2, .t-headline-3, .t-subhead-1) {
+  letter-spacing: 0;
+}
+
+/* ---------- Utilities ---------- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link {
+  position: fixed;
+  top: var(--space-8);
+  left: var(--space-8);
+  z-index: 100;
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-control);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  font-size: var(--fs-caption);
+  transform: translateY(-200%);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.skip-link:focus-visible { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

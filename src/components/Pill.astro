@@ -1,0 +1,55 @@
+---
+/** Navigation pill: "where to go". Actions use <Button> (8px corners) instead —
+ *  the shape itself separates navigation from doing. */
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"a"> {
+  href: string;
+  active?: boolean;
+  caret?: boolean;
+}
+const { href, active = false, caret = false, ...rest } = Astro.props;
+---
+
+<a class:list={["pill", { caret }]} href={href} aria-current={active ? "page" : undefined} {...rest}>
+  <slot />
+  {
+    caret && (
+      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+      </svg>
+    )
+  }
+</a>
+
+<style>
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: 28px;
+    padding: 0 var(--space-16);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--pill-line);
+    background: var(--pill-bg);
+    color: var(--pill-fg);
+    font-family: var(--font-sans);
+    font-size: var(--fs-caption);
+    letter-spacing: var(--tracking-caption);
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      border-color var(--dur-fast) ease-in-out,
+      background-color var(--dur-fast) ease-in-out,
+      color var(--dur-fast) ease-in-out;
+  }
+  .pill.caret {
+    padding-right: var(--space-12);
+  }
+  .pill:hover,
+  .pill[aria-current="page"] {
+    background: var(--pill-bg-active);
+    border-color: var(--pill-line-active);
+    color: var(--fg-1);
+  }
+</style>

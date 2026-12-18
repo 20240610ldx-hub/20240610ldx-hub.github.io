@@ -1,0 +1,121 @@
+---
+import { site } from "../site.config";
+import { langFromUrl, t, localize } from "../i18n/ui";
+
+const lang = langFromUrl(Astro.url);
+const tr = t(lang);
+const year = new Date().getFullYear();
+const links = [
+  { label: tr("nav.work"), href: localize("/work", lang) },
+  { label: tr("nav.writing"), href: localize("/writing", lang) },
+  { label: tr("nav.about"), href: localize("/about", lang) },
+];
+---
+
+<footer class="site-footer" data-theme="slate">
+  <div class="container">
+    <div class="grid top">
+      <p class="signoff t-subhead-1 serif">{tr("footer.signoff")}</p>
+      <nav class="links" aria-label={lang === "zh" ? "页脚导航" : "Footer"}>
+        {
+          links.map((l) => (
+            <a class="row" href={l.href}>
+              <span>{l.label}</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+          ))
+        }
+      </nav>
+    </div>
+
+    <div class="grid bottom t-caption">
+      <p class="copy">© {year} {site.name[lang]} · {tr("footer.rights")}</p>
+      <p class="colophon">{tr("footer.colophon")}</p>
+      <ul class="contact" role="list">
+        <li><a class="ext" href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li><a class="ext" href={site.github} rel="me">GitHub ↗</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--section-lg) var(--space-48);
+  }
+  .top {
+    row-gap: var(--space-48);
+  }
+  .signoff {
+    grid-column: 1 / -1;
+    max-width: 14em;
+  }
+  .links {
+    grid-column: 1 / -1;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-block: var(--space-12);
+    border-top: 1px solid var(--line);
+    color: var(--fg-3);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .row:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .row svg {
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .row:hover {
+    color: var(--fg-1);
+  }
+  .row:hover svg {
+    transform: translateX(4px);
+  }
+  .bottom {
+    margin-top: var(--section-lg);
+    row-gap: var(--space-16);
+    color: var(--fg-3);
+  }
+  .copy,
+  .colophon,
+  .contact {
+    grid-column: 1 / -1;
+  }
+  .contact {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    gap: var(--space-24);
+  }
+  .ext {
+    color: var(--fg-2);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .ext:hover {
+    color: var(--fg-1);
+  }
+  @media (min-width: 768px) {
+    .signoff {
+      grid-column: 1 / span 5;
+    }
+    .links {
+      grid-column: 7 / -1;
+      align-self: end;
+    }
+    .copy {
+      grid-column: 1 / span 4;
+    }
+    .colophon {
+      grid-column: 5 / span 4;
+    }
+    .contact {
+      grid-column: 9 / -1;
+      justify-content: flex-end;
+    }
+  }
+</style>

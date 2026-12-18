@@ -1,0 +1,47 @@
+---
+/** "[···]  Category  Date" — the quiet metadata line that opens every card. */
+interface Props {
+  category?: string;
+  date?: Date;
+  lang?: "zh" | "en";
+}
+const { category, date, lang = "zh" } = Astro.props;
+// Content dates are calendar dates ("2026-12-17" parses as UTC midnight): format in UTC
+// so the build machine's timezone can never shift them by a day.
+const fmt = (d: Date) =>
+  lang === "zh"
+    ? `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`
+    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+---
+
+<div class="meta t-caption">
+  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  {category && <span>{category}</span>}
+  {date && <time datetime={date.toISOString().slice(0, 10)}>{fmt(date)}</time>}
+</div>
+
+<style>
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    color: var(--fg-3);
+  }
+  .dots {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 36px;
+    height: 18px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-3);
+    border: 1px solid var(--pill-line-active);
+  }
+  .dots i {
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: var(--fg-2);
+  }
+</style>

@@ -1,0 +1,96 @@
+---
+/** Action button: "do something". 8px corners (pills are reserved for navigation). */
+import type { HTMLAttributes } from "astro/types";
+
+type Variant = "primary" | "secondary" | "tertiary";
+interface Props extends Omit<HTMLAttributes<"a">, "href"> {
+  href?: string;
+  variant?: Variant;
+  size?: "md" | "sm";
+  arrow?: "right" | "down" | "external" | false;
+}
+const { href, variant = "primary", size = "md", arrow = false, class: cls, ...rest } = Astro.props;
+const Tag = href ? "a" : "button";
+const paths = {
+  right: "M2 6h8M7 3l3 3-3 3",
+  down: "M6 2v8M3 7l3 3 3-3",
+  external: "M4 2h6v6M10 2L3 9",
+};
+---
+
+<Tag class:list={["btn", variant, size, cls]} href={href} {...rest}>
+  <span><slot /></span>
+  {
+    arrow && (
+      <svg class:list={["icon", arrow]} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+        <path d={paths[arrow]} fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    )
+  }
+</Tag>
+
+<style>
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    font-family: var(--font-sans);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out);
+  }
+  .md {
+    height: 36px;
+    padding: 0 var(--space-16);
+    font-size: var(--fs-body-4);
+  }
+  .sm {
+    height: 28px;
+    padding: 0 var(--space-12);
+    font-size: var(--fs-caption);
+    font-weight: var(--weight-regular);
+  }
+  .primary {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+  }
+  .primary:hover {
+    background: var(--btn-primary-bg-hover);
+  }
+  .secondary {
+    border-color: var(--line-strong);
+    color: var(--fg-1);
+  }
+  .secondary:hover {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .tertiary {
+    background: var(--btn-tertiary-bg);
+    border-color: var(--btn-tertiary-line);
+    color: var(--btn-tertiary-fg);
+  }
+  .tertiary:hover {
+    background: var(--btn-tertiary-bg-hover);
+    color: var(--fg-1);
+  }
+  .icon {
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .btn:hover .right {
+    transform: translateX(3px);
+  }
+  .btn:hover .down {
+    transform: translateY(2px);
+  }
+  .btn:hover .external {
+    transform: translate(2px, -2px);
+  }
+</style>

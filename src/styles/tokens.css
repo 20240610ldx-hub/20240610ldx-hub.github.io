@@ -1,0 +1,232 @@
+/* ==========================================================================
+   Design tokens
+   Derived from the anthropic.com study (docs/research/01-anthropic-design-study.md).
+   Rule: components never hard-code a colour, size or curve — always a token.
+   ========================================================================== */
+
+:root {
+  /* ---------- 1. Primitive colour: 21-step warm grey ---------- */
+  --gray-000: #ffffff;
+  --gray-050: #faf9f5; /* ivory paper */
+  --gray-100: #f5f4ed;
+  --gray-150: #f0eee6;
+  --gray-200: #e8e6dc;
+  --gray-250: #dedcd1;
+  --gray-300: #d1cfc5;
+  --gray-350: #c2c0b6;
+  --gray-400: #b0aea5;
+  --gray-450: #9c9a92;
+  --gray-500: #87867f;
+  --gray-550: #73726c;
+  --gray-600: #5e5d59;
+  --gray-650: #4d4c48;
+  --gray-700: #3d3d3a;
+  --gray-750: #30302e;
+  --gray-800: #262624;
+  --gray-850: #1f1e1d;
+  --gray-900: #1a1918;
+  --gray-950: #141413; /* ink */
+  --gray-1000: #0f0f0e;
+
+  /* ---------- 2. Primitive colour: illustration accents ----------
+     The interface itself stays grey; these belong to artwork, tags and data. */
+  --clay: #d97757;
+  --clay-interactive: #c6613f;
+  --oat: #e3dacc;
+  --olive: #788c5d;
+  --cactus: #bcd1ca;
+  --sky: #6a9bcc;
+  --sky-interactive: #90c3f6;
+  --heather: #cbcadb;
+  --fig: #c46686;
+  --coral: #ebcece;
+  --focus: #2c84db;
+  --error: #bf4d43;
+
+  /* ---------- 3. Typography: families ----------
+     Latin face first; CJK falls through per glyph to the SC face.
+     zh pages prepend a punctuation-only face (base.css → :lang(zh)). */
+  --font-sans-latin: "Hanken Grotesk Variable";
+  --font-sans-cjk:
+    "Noto Sans SC Variable", system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif-latin: "Newsreader Variable";
+  --font-serif-cjk:
+    "Noto Serif SC Variable", Georgia, "Songti SC", "Source Han Serif SC", SimSun, serif;
+  --font-sans: var(--font-sans-latin), var(--font-sans-cjk);
+  --font-serif: var(--font-serif-latin), var(--font-serif-cjk);
+  --font-mono:
+    "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas,
+    "Noto Sans SC Variable", monospace;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Optical size: display cuts for headlines, text cuts for reading */
+  --opsz-display: 48;
+  --opsz-text: 16;
+
+  /* ---------- 4. Typography: fluid scale ----------
+     Linear interpolation between 390px and 1920px viewports:
+     size = min + (max - min) * (100vw - 390px) / 1530px            */
+  --fs-headline-1: clamp(48px, calc(48px + 32 * (100vw - 390px) / 1530), 80px);
+  --fs-headline-2: clamp(40px, calc(40px + 31 * (100vw - 390px) / 1530), 71px);
+  --fs-headline-3: clamp(32px, calc(32px + 29 * (100vw - 390px) / 1530), 61px);
+  --fs-subhead-1: clamp(30px, calc(30px + 18 * (100vw - 390px) / 1530), 48px);
+  --fs-subhead-2: clamp(25px, calc(25px + 11 * (100vw - 390px) / 1530), 36px);
+  --fs-subhead-3: clamp(22px, calc(22px + 6 * (100vw - 390px) / 1530), 28px);
+  --fs-body-1: clamp(20px, calc(20px + 2 * (100vw - 390px) / 1530), 22px);
+  --fs-body-2: clamp(18px, calc(18px + 2 * (100vw - 390px) / 1530), 20px);
+  --fs-body-3: clamp(16px, calc(16px + 1 * (100vw - 390px) / 1530), 17px);
+  --fs-body-4: clamp(14px, calc(14px + 1 * (100vw - 390px) / 1530), 15px);
+  --fs-caption: 13px;
+  --fs-caption-2: 11px;
+
+  --lh-headline-1: 1.12;
+  --lh-headline-2: 1.14;
+  --lh-headline-3: 1.16;
+  --lh-subhead: 1.2;
+  --lh-subhead-3: 1.25;
+  --lh-body-1: 1.45;
+  --lh-body-2: 1.5;
+  --lh-body-3: 1.53;
+  --lh-caption: 1.54;
+
+  --tracking-tight: -0.01em;
+  --tracking-caption: 0.01em;
+  --tracking-caps: 0.12em;
+
+  /* Paragraph rhythm follows the text size */
+  --gap-body-1: 28px;
+  --gap-body-2: 24px;
+  --gap-body-3: 20px;
+
+  /* ---------- 5. Space: 4-based, sparser as it grows ---------- */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  --space-128: 128px;
+  --space-200: 200px;
+
+  /* ---------- 6. Grid & sections (mobile first, overridden below) ---------- */
+  --grid-columns: 4;
+  --grid-margin: 24px;
+  --grid-gutter: 16px;
+  --grid-max: 1920px;
+  --reading-max: 720px;
+  --page-top: 48px;
+  --section-sm: 24px;
+  --section-md: 32px;
+  --section-lg: 48px;
+  --header-h: 64px;
+
+  /* ---------- 7. Shape ---------- */
+  --radius-media: 4px;
+  --radius-control: 8px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --hairline: 1px;
+
+  /* ---------- 8. Motion ---------- */
+  --ease-standard: cubic-bezier(0.65, 0, 0.35, 1); /* symmetric, line drawing */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1); /* general exit */
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1); /* reveals */
+  --ease-material: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --dur-reveal: 600ms;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --grid-columns: 12;
+    --grid-margin: 48px;
+    --page-top: 64px;
+    --section-sm: 32px;
+    --section-md: 48px;
+    --section-lg: 64px;
+    --header-h: 72px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --grid-margin: 80px;
+    --page-top: 80px;
+    --section-sm: 48px;
+    --section-md: 64px;
+    --section-lg: 96px;
+    --header-h: 84px;
+  }
+}
+
+/* ---------- 9. Semantic themes (block level, like the reference) ---------- */
+:root,
+[data-theme="ivory"] {
+  --fg-1: var(--gray-950);
+  --fg-2: var(--gray-750);
+  --fg-3: var(--gray-600);
+  --bg-1: var(--gray-050);
+  --bg-2: var(--gray-150);
+  --bg-3: var(--gray-200);
+  --line: var(--gray-300);
+  --line-faint: var(--gray-150);
+  --line-strong: var(--gray-950);
+
+  --pill-bg: var(--gray-100);
+  --pill-line: var(--gray-200);
+  --pill-bg-active: var(--gray-200);
+  --pill-line-active: var(--gray-250);
+  --pill-fg: var(--gray-700);
+
+  --btn-primary-bg: var(--gray-950);
+  --btn-primary-fg: var(--gray-050);
+  --btn-primary-bg-hover: var(--gray-700);
+  --btn-tertiary-bg: var(--gray-150);
+  --btn-tertiary-line: var(--gray-300);
+  --btn-tertiary-fg: var(--gray-600);
+  --btn-tertiary-bg-hover: var(--gray-200);
+
+  --focus-ring: var(--focus);
+  color-scheme: light;
+}
+
+[data-theme="slate"] {
+  --fg-1: var(--gray-050);
+  --fg-2: var(--gray-400);
+  --fg-3: var(--gray-500);
+  --bg-1: var(--gray-950);
+  --bg-2: var(--gray-850);
+  --bg-3: var(--gray-750);
+  --line: var(--gray-700);
+  --line-faint: var(--gray-850);
+  --line-strong: var(--gray-050);
+
+  --pill-bg: var(--gray-850);
+  --pill-line: var(--gray-750);
+  --pill-bg-active: var(--gray-750);
+  --pill-line-active: var(--gray-650);
+  --pill-fg: var(--gray-250);
+
+  --btn-primary-bg: var(--gray-050);
+  --btn-primary-fg: var(--gray-950);
+  --btn-primary-bg-hover: var(--gray-250);
+  --btn-tertiary-bg: var(--gray-850);
+  --btn-tertiary-line: var(--gray-700);
+  --btn-tertiary-fg: var(--gray-400);
+  --btn-tertiary-bg-hover: var(--gray-750);
+
+  --focus-ring: var(--sky-interactive);
+  color-scheme: dark;
+}

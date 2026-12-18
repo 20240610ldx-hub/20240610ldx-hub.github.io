@@ -1,0 +1,34 @@
+---
+import Base from "../../layouts/Base.astro";
+import Button from "../../components/Button.astro";
+---
+
+<Base title="Personal site (in progress)" description="Personal site, in progress.">
+  <section class="container home">
+    <p class="t-subhead-1 statement">
+      <b>An identity statement goes here.</b>{" "}
+      <span class="serif">The second half, set in serif, explains why the work matters and who it is for.</span>
+    </p>
+    <div class="actions">
+      <Button href="/styleguide" arrow="right">Design system</Button>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .home {
+    padding-block: var(--page-top) var(--section-lg);
+    min-height: 60vh;
+  }
+  .statement {
+    max-width: 24em;
+  }
+  .statement .serif {
+    font-weight: 400;
+  }
+  .actions {
+    display: flex;
+    gap: var(--space-8);
+    margin-top: var(--space-32);
+  }
+</style>
