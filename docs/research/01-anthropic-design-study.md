@@ -235,7 +235,7 @@
 
 ### C. 手绘墨线 Hand-drawn Ink — 价值观、原则、旧版新闻
 - 构成：满版柔和色底（cactus/heather/oat/coral…）+ 不规则象牙白承载形 + 近黑粗手绘线（手、地球、房子、灯泡）。
-- 已有现成工具：`~/.codex/skills/anthropic-art`（磐隐项目沉淀，三张官方 SVG 作参考）。
+- 已有现成工具：`~/.codex/skills/anthropic-art`（三张官方 SVG 作参考）。
 
 ### D. 版画印章 Block Stamp — 团队页（可解释性）
 - 平涂底色（cactus、olive、oat、clay、sky、lilac）上用**黑色方块印章**排出棋盘、十字、菱形阵列；或用单线手绘的方框组成像素化图形。

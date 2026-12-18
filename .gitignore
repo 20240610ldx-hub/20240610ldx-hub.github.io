@@ -30,3 +30,6 @@ research/assets/ref/
 
 # astro
 .astro/
+
+# Private planning notes (personal details, unpublished drafts) — never pushed to this public repo
+private/
