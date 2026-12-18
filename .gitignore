@@ -1,0 +1,29 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# deps / build
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+_site/
+dist/
+
+# local scratch
+.scratch/
+tmp/
+*.log
+
+# secrets
+.env
+.env.*
+.claude/settings.local.json
+
+# Reference captures of third-party sites: local study material only, never published
+research/screens/
+research/data/
+research/assets/ref/
