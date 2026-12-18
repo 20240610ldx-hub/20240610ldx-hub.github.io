@@ -84,8 +84,8 @@ codex exec -i <refs> "<prompt contract>" → src/assets/art/<slug>.png
 | 阶段 | 交付 | 状态 |
 |---|---|---|
 | M0 研究 | 建仓、16 页采集、令牌抽取、参考图库、本方案 | ✅ 本轮 |
-| M1 设计系统 | `tokens.css`、字体样张对比页、组件样张页 `/styleguide` | 🟡 已搭好；待定：字体终选、头部主题切换规则 |
-| M2 骨架上线 | Astro 搭建、头部/页脚/首页、GitHub Pages 首次部署 | |
+| M1 设计系统 | `tokens.css`、字体样张对比页、组件样张页 `/styleguide` | ✅ 已上线 https://20240610ldx-hub.github.io/styleguide/ |
+| M2 骨架上线 | Astro 搭建、头部/页脚/首页、GitHub Pages 首次部署 | 🟡 骨架与部署已完成；首页待内容 |
 | M3 内容 | 关于页、3–5 个作品页、1–2 篇文章 | |
 | M4 插画 | SVG 封面生成器、首页与文章生图 | |
 | M5 打磨 | 动效、暗色、移动端、无障碍、Lighthouse、OG 分享图 | |
@@ -98,6 +98,8 @@ codex exec -i <refs> "<prompt contract>" → src/assets/art/<slug>.png
 | 2026-12-17 | **视觉方案 C（按内容分族）** | 需要：SVG 网格几何生成器 + 拼贴/墨线两份生图提示词契约 |
 | 2026-12-17 | **Astro 静态站** | GitHub Actions `withastro/action` 部署 |
 | 2026-12-17 | **根域名用户站** | 仓库 `20240610ldx-hub.github.io`，地址 `https://20240610ldx-hub.github.io/` |
+| 2026-12-18 | **字体定稿**：Hanken Grotesk / Newsreader / JetBrains Mono，中文思源宋体（正文）+ 思源黑体（标题） | 拉丁字体走 Astro 字体 API（自动生成 `size-adjust` 度量校准回退）；中文走 unicode-range 分片；中文弯引号/破折号用 Noto latin 分片专用标点字体 |
+| 2026-12-18 | **头部主题切换**：头部中线判定、只认通栏区块、嵌套取最内层、±6px 滞后 | `src/scripts/header-theme.ts`，测试见 `tests/` |
 
 **生图管线实测（2026-12-17）**：`codex exec -i <3 张网格几何参考>` 一次出图成功，风格吻合度高；网格线过于规整、叠层略乱，需在提示词契约里约束。codex 的 Windows 沙箱无法写入本工作区（路径含空格），图会落到 `%TEMP%`，由脚本复制回来。
 

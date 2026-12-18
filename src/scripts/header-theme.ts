@@ -11,28 +11,42 @@ export interface Band {
   theme: Theme;
   top: number;
   bottom: number;
+  /** Spans the full header width (a section), as opposed to a card or panel inside one. */
+  fullBleed: boolean;
 }
+
+/** Pages without a themed block underneath show the ivory paper. */
+const PAGE_THEME: Theme = "ivory";
+/** Boundaries closer than this to the decision line don't flip the header (no flicker). */
+const HYSTERESIS_PX = 6;
 
 /**
  * Decide which theme the header should wear right now.
  *
- * @param bands         every `main [data-theme]` block, in document order (nested ones included)
- * @param headerHeight  current header height in px (64 / 72 / 84 depending on breakpoint)
- * @param current       the theme the header is wearing now
- * @returns             the theme to wear
+ * Rules (decided 2026-12-18):
+ *   - the decision line is the header's vertical middle — it flips once half covered;
+ *   - only full-bleed bands count, so a dark card inside an ivory section never flips it;
+ *     among nested full-bleed bands the innermost (last in document order) wins;
+ *   - hysteresis: flip only when the new theme covers the line ±6px, so a boundary
+ *     resting on the line (or the page background next to it) can't make it flicker.
  *
- * TODO(owner): implement the switching rule. Questions that change how it feels:
- *   - Which line decides? The header's bottom edge (switches the moment a dark block
- *     touches it), its vertical middle (switches when half covered), or the top edge?
- *   - Nested bands: a small slate card inside an ivory section shouldn't flip the
- *     whole header — prefer the band that covers the full header width? the innermost?
- *   - Flicker: when a boundary sits right on the decision line, add a few px of
- *     hysteresis (keep `current` unless the other theme clearly wins)?
- * Until implemented the header simply keeps its initial theme.
+ * @param bands         themed blocks in document order (nested ones included)
+ * @param headerHeight  current header height in px (64 / 72 / 84 by breakpoint)
+ * @param current       the theme the header is wearing now
  */
 export function resolveHeaderTheme(bands: Band[], headerHeight: number, current: Theme): Theme {
-  return current;
+  const sections = bands.filter((b) => b.fullBleed);
+  const themeAt = (y: number): Theme => sections.filter((b) => b.top <= y && b.bottom > y).at(-1)?.theme ?? PAGE_THEME;
+
+  const line = headerHeight / 2;
+  const next = themeAt(line);
+  if (next === current) return current;
+  // Switch only when the new theme owns the whole band ±HYSTERESIS_PX around the line.
+  return themeAt(line - HYSTERESIS_PX) === next && themeAt(line + HYSTERESIS_PX) === next ? next : current;
 }
+
+/** Themed blocks the header can sit over: everything in <main> plus the site footer. */
+const BAND_SELECTOR = "main [data-theme], footer[data-theme]";
 
 export function initHeader(): void {
   const header = document.querySelector<HTMLElement>("[data-site-header]");
@@ -43,9 +57,10 @@ export function initHeader(): void {
 
   const update = () => {
     queued = false;
-    const bands: Band[] = [...document.querySelectorAll<HTMLElement>("main [data-theme]")].map((el) => {
+    const vw = document.documentElement.clientWidth;
+    const bands: Band[] = [...document.querySelectorAll<HTMLElement>(BAND_SELECTOR)].map((el) => {
       const r = el.getBoundingClientRect();
-      return { theme: el.dataset.theme as Theme, top: r.top, bottom: r.bottom };
+      return { theme: el.dataset.theme as Theme, top: r.top, bottom: r.bottom, fullBleed: r.left <= 1 && r.right >= vw - 1 };
     });
     const h = header.offsetHeight;
     const current = (header.dataset.theme as Theme) || "ivory";

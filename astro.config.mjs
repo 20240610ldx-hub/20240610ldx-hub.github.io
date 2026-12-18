@@ -1,6 +1,17 @@
 // @ts-check
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+
+/** Self-hosted OFL files from the installed @fontsource-variable packages (latin subset). */
+const fs = (/** @type {string} */ pkg, /** @type {string} */ file) => `@fontsource-variable/${pkg}/files/${file}`;
+
+// Final type choice (2026-12-17): Hanken Grotesk · Newsreader · JetBrains Mono; Noto SC for Chinese.
+// Latin faces go through Astro's font API so it can generate metric-matched fallbacks
+// (size-adjust / ascent-override) — the same zero-layout-shift trick anthropic.com uses.
+// CJK faces stay on @fontsource unicode-range chunks (see Base.astro): CJK glyphs share the
+// em-square, so their fallback shift is negligible, and chunking keeps downloads small.
+const cjkSans = ["Noto Sans SC Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "sans-serif"];
+const cjkSerif = ["Noto Serif SC Variable", "Songti SC", "Source Han Serif SC", "SimSun", "serif"];
 
 export default defineConfig({
   site: "https://20240610ldx-hub.github.io",
@@ -13,4 +24,39 @@ export default defineConfig({
   integrations: [sitemap()],
   build: { format: "directory" },
   devToolbar: { enabled: false },
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: "Hanken Grotesk",
+      cssVariable: "--font-hanken",
+      fallbacks: cjkSans,
+      options: {
+        variants: [
+          { src: [fs("hanken-grotesk", "hanken-grotesk-latin-wght-normal.woff2")], weight: "100 900", style: "normal" },
+          { src: [fs("hanken-grotesk", "hanken-grotesk-latin-wght-italic.woff2")], weight: "100 900", style: "italic" },
+        ],
+      },
+    },
+    {
+      provider: fontProviders.local(),
+      name: "Newsreader",
+      cssVariable: "--font-newsreader",
+      fallbacks: cjkSerif,
+      options: {
+        variants: [
+          { src: [fs("newsreader", "newsreader-latin-opsz-normal.woff2")], weight: "200 800", style: "normal" },
+          { src: [fs("newsreader", "newsreader-latin-opsz-italic.woff2")], weight: "200 800", style: "italic" },
+        ],
+      },
+    },
+    {
+      provider: fontProviders.local(),
+      name: "JetBrains Mono",
+      cssVariable: "--font-jetbrains",
+      fallbacks: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+      options: {
+        variants: [{ src: [fs("jetbrains-mono", "jetbrains-mono-latin-wght-normal.woff2")], weight: "100 800", style: "normal" }],
+      },
+    },
+  ],
 });

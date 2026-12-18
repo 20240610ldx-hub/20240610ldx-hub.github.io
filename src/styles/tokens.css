@@ -44,20 +44,13 @@
   --error: #bf4d43;
 
   /* ---------- 3. Typography: families ----------
-     Latin face first; CJK falls through per glyph to the SC face.
-     zh pages prepend a punctuation-only face (base.css → :lang(zh)). */
-  --font-sans-latin: "Hanken Grotesk Variable";
-  --font-sans-cjk:
-    "Noto Sans SC Variable", system-ui, -apple-system, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-serif-latin: "Newsreader Variable";
-  --font-serif-cjk:
-    "Noto Serif SC Variable", Georgia, "Songti SC", "Source Han Serif SC", SimSun, serif;
-  --font-sans: var(--font-sans-latin), var(--font-sans-cjk);
-  --font-serif: var(--font-serif-latin), var(--font-serif-cjk);
-  --font-mono:
-    "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas,
-    "Noto Sans SC Variable", monospace;
+     --font-hanken / --font-newsreader / --font-jetbrains are emitted by <Font> (astro.config.mjs):
+     each is "Latin face, metric-matched fallback, CJK faces…, generic". Latin glyphs come from
+     the Latin face; Han characters fall through to Noto SC. zh pages prepend a
+     punctuation-only face (base.css → :lang(zh)). */
+  --font-sans: var(--font-hanken);
+  --font-serif: var(--font-newsreader);
+  --font-mono: var(--font-jetbrains);
 
   --weight-regular: 400;
   --weight-medium: 500;

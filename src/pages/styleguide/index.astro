@@ -348,17 +348,20 @@ const toc = [
     margin-top: var(--space-32);
   }
   .swatches.gray {
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
   .swatches.accents {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   @media (min-width: 768px) {
-    .swatches.gray {
-      grid-template-columns: repeat(21, 1fr);
-    }
     .swatches.accents {
-      grid-template-columns: repeat(8, 1fr);
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+  }
+  /* 21 steps in one row only once each cell can hold its "1000" label */
+  @media (min-width: 1280px) {
+    .swatches.gray {
+      grid-template-columns: repeat(21, minmax(0, 1fr));
     }
   }
   .sw {

@@ -1,5 +1,9 @@
 ---
-// Every open-licence candidate, loaded on this page only.
+// Every open-licence candidate, loaded on this page only (the site itself loads the
+// chosen faces through Astro's font API under different family names).
+import "@fontsource-variable/hanken-grotesk/wght.css";
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource-variable/instrument-sans/wdth.css";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/source-serif-4/opsz.css";
@@ -55,7 +59,7 @@ const headline = "Building intelligence for real decisions";
     <p class="t-label">Styleguide / Fonts</p>
     <h1 class="t-headline-3">字体样张</h1>
     <p class="t-body-1 serif lede">
-      官方的 Anthropic Sans / Serif / Mono 是专有字体，公开站点不能分发。这里并排比较开源替代：切换上方选项，下面所有样张实时更换。选定后写进令牌，改用 Astro 字体 API 生成度量校准的回退字体。
+      官方的 Anthropic Sans / Serif / Mono 是专有字体，公开站点不能分发。这里并排比较开源替代，切换上方选项即可实时对照。2026 年 12 月 17 日定稿为每组第一项：Hanken Grotesk、Newsreader、JetBrains Mono，中文正文思源宋体；拉丁字体经 Astro 字体 API 加载并生成度量校准的回退字体。
     </p>
   </section>
 

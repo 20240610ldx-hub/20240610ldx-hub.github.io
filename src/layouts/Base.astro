@@ -1,10 +1,7 @@
 ---
-// Provisional font set (decided on /styleguide/fonts, then moved to Astro's fonts API
-// so fallbacks get metric-matched like the reference site's size-adjust trick).
-import "@fontsource-variable/hanken-grotesk/wght.css";
-import "@fontsource-variable/newsreader/opsz.css";
-import "@fontsource-variable/newsreader/opsz-italic.css";
-import "@fontsource-variable/jetbrains-mono/wght.css";
+// Latin faces come from Astro's font API (astro.config.mjs) with metric-matched fallbacks;
+// CJK faces load as unicode-range chunks so a page only fetches the glyphs it uses.
+import { Font } from "astro:assets";
 import "@fontsource-variable/noto-sans-sc/wght.css";
 import "@fontsource-variable/noto-serif-sc/wght.css";
 import "../styles/tokens.css";
@@ -35,6 +32,9 @@ const htmlLang = lang === "zh" ? "zh-CN" : "en";
     {description && <meta name="description" content={description} />}
     <meta name="theme-color" content="#faf9f5" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Font cssVariable="--font-hanken" preload={[{ style: "normal" }]} />
+    <Font cssVariable="--font-newsreader" preload={[{ style: "normal" }]} />
+    <Font cssVariable="--font-jetbrains" />
     <link rel="alternate" hreflang={alt.lang === "zh" ? "zh-CN" : "en"} href={new URL(alt.href, Astro.site)} />
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
   </head>
