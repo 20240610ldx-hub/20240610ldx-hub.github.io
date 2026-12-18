@@ -7,14 +7,15 @@ interface Props {
   excerpt?: string;
   category?: string;
   date?: Date;
+  when?: string;
   lang?: "zh" | "en";
   size?: "sm" | "lg";
 }
-const { href, title, excerpt, category, date, lang = "zh", size = "sm" } = Astro.props;
+const { href, title, excerpt, category, date, when, lang = "zh", size = "sm" } = Astro.props;
 ---
 
 <article class:list={["card", size]}>
-  <TopicMeta category={category} date={date} lang={lang} />
+  <TopicMeta category={category} date={date} when={when} lang={lang} />
   <a class="hit" href={href}>
     <div class="art"><slot name="art" /></div>
     <h3 class:list={[size === "lg" ? "t-subhead-2" : "title"]}>{title}</h3>

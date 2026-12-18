@@ -1,0 +1,20 @@
+---
+/** A work's seeded cover: stage motif + slug variation. */
+import GridArt from "./GridArt.astro";
+import { artFor, type Ratio } from "../lib/art";
+import { byStage, type Work } from "../data/works";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  work: Work;
+  lang: Lang;
+  ratio?: Ratio;
+  /** Decorative when the title sits right next to it (cards); described when it stands alone. */
+  decorative?: boolean;
+}
+const { work, lang, ratio = "1/1", decorative = true } = Astro.props;
+// Siblings in a stage take consecutive variants, so two works in one stage never share a composition.
+const art = artFor(work.stage, work.slug, ratio, byStage(work.stage).indexOf(work));
+---
+
+<GridArt field={art.field} shapes={art.shapes} ratio={ratio} label={decorative ? "" : art.label[lang]} />

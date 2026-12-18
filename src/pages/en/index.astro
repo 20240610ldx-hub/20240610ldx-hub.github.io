@@ -1,34 +1,5 @@
 ---
-import Base from "../../layouts/Base.astro";
-import Button from "../../components/Button.astro";
+import HomeView from "../../views/HomeView.astro";
 ---
 
-<Base title="Lee Dongxu · Intelligence engineer" description="I build AI for intelligence work: collecting signals from public data, checking them against their sources, and turning them into judgments that can always be traced back.">
-  <section class="container home">
-    <p class="t-subhead-1 statement">
-      <b>I build AI for intelligence work.</b>{" "}
-      <span class="serif">Collecting signals from public data, checking them against their sources, and turning them into judgments that can always be traced back.</span>
-    </p>
-    <div class="actions">
-      <Button href="/styleguide" arrow="right">Design system</Button>
-    </div>
-  </section>
-</Base>
-
-<style>
-  .home {
-    padding-block: var(--page-top) var(--section-lg);
-    min-height: 60vh;
-  }
-  .statement {
-    max-width: 28em;
-  }
-  .statement .serif {
-    font-weight: 400;
-  }
-  .actions {
-    display: flex;
-    gap: var(--space-8);
-    margin-top: var(--space-32);
-  }
-</style>
+<HomeView lang="en" />

@@ -3,9 +3,11 @@
 interface Props {
   category?: string;
   date?: Date;
+  /** Free-text period ("2026.05 — 08") for things without a single date. */
+  when?: string;
   lang?: "zh" | "en";
 }
-const { category, date, lang = "zh" } = Astro.props;
+const { category, date, when, lang = "zh" } = Astro.props;
 // Content dates are calendar dates ("2026-12-17" parses as UTC midnight): format in UTC
 // so the build machine's timezone can never shift them by a day.
 const fmt = (d: Date) =>
@@ -18,6 +20,7 @@ const fmt = (d: Date) =>
   <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
   {category && <span>{category}</span>}
   {date && <time datetime={date.toISOString().slice(0, 10)}>{fmt(date)}</time>}
+  {!date && when && <span class="when">{when}</span>}
 </div>
 
 <style>
@@ -26,6 +29,9 @@ const fmt = (d: Date) =>
     align-items: center;
     gap: var(--space-16);
     color: var(--fg-3);
+  }
+  .when {
+    font-variant-numeric: tabular-nums;
   }
   .dots {
     display: inline-flex;

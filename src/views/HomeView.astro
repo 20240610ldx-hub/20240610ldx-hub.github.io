@@ -1,0 +1,443 @@
+---
+/**
+ * Home: statement → selected work (lead + grid) → the intelligence cycle → how I work.
+ * One view, two languages; pages/index.astro and pages/en/index.astro only pick the language.
+ */
+import Base from "../layouts/Base.astro";
+import Button from "../components/Button.astro";
+import Card from "../components/Card.astro";
+import TopicMeta from "../components/TopicMeta.astro";
+import GridArt from "../components/GridArt.astro";
+import WorkArt from "../components/WorkArt.astro";
+import { STAGES, WORKS, featured, byStage, hasPage } from "../data/works";
+import { artFor } from "../lib/art";
+import { phrases } from "../lib/text";
+import { localize, t, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const tr = t(lang);
+const href = (slug: string) => localize(`/work/${slug}`, lang);
+const stageName = (id: string) => STAGES.find((s) => s.id === id)!.name[lang];
+const [lead, ...rest] = featured;
+const archiveCount = WORKS.length - featured.length;
+
+const copy = {
+  zh: {
+    title: "Lee Dongxu · 情报工程师",
+    fact: "我用 AI 做情报工作。",
+    why: "从公开数据里采集信号、核验来源、形成判断——并让每个结论都能回到它的出处。",
+    seeWork: "看作品",
+    about: "关于我",
+    moreTitle: `另有 ${archiveCount} 个项目`,
+    moreSub: "采集脚本、研究工作流、界面与插画工具，都在档案里。",
+    cycleLabel: "一条主线",
+    cycleTitle: "英文里，intelligence 既是智能，也是情报。",
+    cycleBody: "我做的东西，几乎都落在同一个循环里：采集、核验、判断、呈现。这是情报工作的老循环；我用 AI 把每一步做得更快，也更经得起追问。",
+    howLabel: "怎么工作",
+    howTitle: "做完不算完，验过才算。",
+    how: [
+      { t: "先写清楚，再动手", b: "动手之前，先把意图、规格和验收标准写下来。写不清楚的需求，往往是还没想清楚的问题。" },
+      { t: "让 Agent 干活，自己守住判断", b: "我用 Claude Code 与 Codex 编排多个 Agent 并行工作；架构取舍、系统边界和最后一道验收，留给自己。" },
+      { t: "核验到像素，也核验到出处", b: "界面对照参考逐像素测量，数据回到原始页面核对，结论附上来源。" },
+    ],
+  },
+  en: {
+    title: "Lee Dongxu · Intelligence engineer",
+    fact: "I build AI for intelligence work.",
+    why: "Collecting signals from public data, checking them against their sources, and turning them into judgments that can always be traced back.",
+    seeWork: "See the work",
+    about: "About",
+    moreTitle: `${archiveCount} more projects`,
+    moreSub: "Collectors, research workflows, interfaces and illustration tools — all in the archive.",
+    cycleLabel: "One thread",
+    cycleTitle: "Intelligence means two things. I work where they meet.",
+    cycleBody: "Almost everything I build sits on one loop: collect, verify, judge, present. It is the old cycle of intelligence work. I use AI to make each step faster — and easier to question.",
+    howLabel: "How I work",
+    howTitle: "Done means verified.",
+    how: [
+      { t: "Write it down first", b: "Before building, I write down the intent, the spec and how it will be checked. A requirement that can't be written clearly is usually a question not yet thought through." },
+      { t: "Agents do the work; I keep the judgment", b: "I orchestrate Claude Code and Codex agents in parallel. Trade-offs, boundaries and the final check stay with me." },
+      { t: "Check down to the pixel and the source", b: "Interfaces are measured against their references pixel by pixel; data is checked against the page it came from; conclusions carry their sources." },
+    ],
+  },
+}[lang];
+
+const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
+---
+
+<Base title={copy.title} description={`${copy.fact} ${copy.why}`}>
+  <!-- ───────── Statement ───────── -->
+  <section class="container hero">
+    <h1 class="t-subhead-1 statement">
+      <b>{copy.fact}</b>{lang === "en" && " "}<span class="serif">{display(copy.why).map((ph) => <span class="ph">{ph}</span>)}</span>
+    </h1>
+    <div class="actions">
+      <Button href={localize("/work", lang)} arrow="right">{copy.seeWork}</Button>
+      <Button href={localize("/about", lang)} variant="tertiary">{copy.about}</Button>
+    </div>
+  </section>
+
+  <!-- ───────── Selected work ───────── -->
+  <section class="container selected" aria-labelledby="selected-h">
+    <header class="section-head">
+      <h2 id="selected-h" class="t-label">{tr("work.selected")}</h2>
+      <Button href={localize("/work", lang)} variant="tertiary" size="sm" arrow="right">{tr("work.all")}</Button>
+    </header>
+
+    <article class="lead grid">
+      <a class="lead-art" href={href(lead.slug)} tabindex="-1" aria-hidden="true"><WorkArt work={lead} lang={lang} ratio="3/2" /></a>
+      <div class="lead-text">
+        <TopicMeta category={stageName(lead.stage)} when={lead.period} lang={lang} />
+        <h3 class="t-subhead-2"><a href={href(lead.slug)}>{lead.title[lang]}</a></h3>
+        <p class="t-body-2 serif secondary">{lead.summary[lang]}</p>
+        <Button href={href(lead.slug)} variant="secondary" size="sm" arrow="right" aria-label={`${tr("work.read")}: ${lead.title[lang]}`}>{tr("work.read")}</Button>
+      </div>
+    </article>
+
+    <ul class="cards grid" role="list">
+      {
+        rest.map((w) => (
+          <li>
+            <Card href={href(w.slug)} title={w.title[lang]} excerpt={w.summary[lang]} category={stageName(w.stage)} when={w.period} lang={lang}>
+              <WorkArt slot="art" work={w} lang={lang} ratio="4/3" />
+            </Card>
+          </li>
+        ))
+      }
+      <li>
+        <a class="more" href={localize("/work", lang)}>
+          <span class="t-label">{tr("work.archive")}</span>
+          <span class="more-title t-subhead-3">{copy.moreTitle}</span>
+          <span class="t-body-4 secondary">{copy.moreSub}</span>
+          <svg class="more-arrow" width="20" height="20" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </a>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ───────── The intelligence cycle ───────── -->
+  <section class="container cycle" aria-labelledby="cycle-h">
+    <div class="cycle-intro grid">
+      <p class="t-label cycle-label">{copy.cycleLabel}</p>
+      <div class="cycle-copy">
+        <h2 id="cycle-h" class="t-subhead-2">{display(copy.cycleTitle).map((ph) => <span class="ph">{ph}</span>)}</h2>
+        <p class="t-body-2 serif secondary">{copy.cycleBody}</p>
+      </div>
+    </div>
+
+    <ol class="stages grid" role="list">
+      {
+        STAGES.map((s) => {
+          const art = artFor(s.id, `stage-${s.id}`, "2/1");
+          return (
+            <li class="stage">
+              <div class="stage-art"><GridArt field={art.field} shapes={art.shapes} ratio="2/1" cell={40} /></div>
+              <p class="stage-n t-label">{s.n}</p>
+              <h3 class="t-subhead-3">
+                {s.name[lang]}
+                {lang === "zh" && <span class="stage-en t-label" lang="en">{s.name.en}</span>}
+              </h3>
+              <p class="t-body-4 secondary stage-desc">{s.desc[lang]}</p>
+              <ul class="stage-works t-caption" role="list">
+                {byStage(s.id).map((w) => (
+                  <li>
+                    {hasPage(w) ? (
+                      <a href={href(w.slug)}>{w.title[lang]}<span class="arrow" aria-hidden="true">→</span></a>
+                    ) : (
+                      <span>{w.title[lang]}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </section>
+
+  <!-- ───────── How I work ───────── -->
+  <section class="how" data-theme="slate" aria-labelledby="how-h">
+    <div class="container">
+      <div class="grid how-head">
+        <p class="t-label how-label">{copy.howLabel}</p>
+        <h2 id="how-h" class="t-subhead-1 serif how-title">{copy.howTitle}</h2>
+      </div>
+      <ol class="grid how-list" role="list">
+        {
+          copy.how.map((p, i) => (
+            <li>
+              <p class="t-label">{String(i + 1).padStart(2, "0")}</p>
+              <h3 class="t-subhead-3">{p.t}</h3>
+              <p class="t-body-3 serif secondary">{p.b}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ───────── Statement ───────── */
+  .hero {
+    padding-block: var(--page-top) var(--section-lg);
+  }
+  .statement {
+    max-width: 24em;
+  }
+  :global(:lang(en)) .statement {
+    max-width: 28em;
+  }
+  .statement .serif {
+    font-weight: 400;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    margin-top: var(--space-32);
+  }
+
+  /* ───────── Section heads ───────── */
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    padding-block: var(--space-12);
+    border-top: 1px solid var(--line);
+    margin-bottom: var(--space-32);
+  }
+
+  /* ───────── Selected work ───────── */
+  .selected {
+    padding-block: var(--space-32) var(--section-lg);
+  }
+  .lead {
+    row-gap: var(--space-24);
+    margin-bottom: var(--space-64);
+  }
+  .lead-art {
+    grid-column: 1 / -1;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+  }
+  .lead-art :global(svg) {
+    transition: transform var(--dur-reveal) var(--ease-out-quart);
+  }
+  .lead:has(a:hover) .lead-art :global(svg) {
+    transform: scale(1.02);
+  }
+  .lead-text {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-16);
+    align-content: start;
+    justify-items: start;
+  }
+  .lead-text h3 a {
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .lead-text h3 a:hover {
+    color: var(--fg-2);
+  }
+  .lead-text p {
+    text-wrap: pretty;
+  }
+
+  .cards {
+    list-style: none;
+    padding: 0;
+    row-gap: var(--space-48);
+  }
+  .cards > li {
+    grid-column: span 4;
+  }
+  .more {
+    display: grid;
+    align-content: end;
+    gap: var(--space-8);
+    aspect-ratio: 4 / 3;
+    padding: var(--space-24);
+    border-radius: var(--radius-media);
+    background: var(--bg-2);
+    position: relative;
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+  .more:hover {
+    background: var(--bg-3);
+  }
+  .more .t-label {
+    position: absolute;
+    top: var(--space-24);
+    left: var(--space-24);
+  }
+  .more-arrow {
+    position: absolute;
+    top: var(--space-24);
+    right: var(--space-24);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .more:hover .more-arrow {
+    transform: translateX(3px);
+  }
+  .more-title {
+    max-width: 12em;
+  }
+
+  /* ───────── Cycle ───────── */
+  .cycle {
+    padding-block: var(--section-lg) calc(var(--section-lg) * 1.5);
+  }
+  .cycle-intro {
+    padding-top: var(--space-12);
+    border-top: 1px solid var(--line);
+    row-gap: var(--space-16);
+    margin-bottom: var(--space-48);
+  }
+  .cycle-label,
+  .cycle-copy {
+    grid-column: 1 / -1;
+  }
+  .cycle-copy {
+    display: grid;
+    gap: var(--space-16);
+    max-width: 40em;
+  }
+  .stages {
+    list-style: none;
+    padding: 0;
+    row-gap: var(--space-48);
+  }
+  .stage {
+    grid-column: span 4;
+    display: grid;
+    align-content: start;
+    gap: var(--space-12);
+  }
+  .stage-art {
+    margin-bottom: var(--space-8);
+  }
+  .stage h3 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-12);
+  }
+  .stage-en {
+    font-weight: 400;
+  }
+  .stage-desc {
+    text-wrap: pretty;
+  }
+  .stage-works {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-8);
+  }
+  .stage-works li {
+    border-top: 1px solid var(--line);
+  }
+  .stage-works li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .stage-works :is(a, span) {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-8);
+    padding-block: var(--space-8);
+  }
+  .stage-works span {
+    color: var(--fg-3);
+  }
+  .stage-works a {
+    color: var(--fg-1);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .stage-works a:hover {
+    color: var(--fg-2);
+  }
+  .stage-works .arrow {
+    color: var(--fg-3);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .stage-works a:hover .arrow {
+    transform: translateX(3px);
+  }
+
+  /* ───────── How I work ───────── */
+  /* The slate footer follows directly: close the band with a hairline so the two don't merge. */
+  .how {
+    padding-top: calc(var(--section-lg) * 1.5);
+  }
+  .how .how-list {
+    padding-bottom: calc(var(--section-lg) * 1.5);
+    border-bottom: 1px solid var(--line);
+  }
+  .how-head {
+    row-gap: var(--space-16);
+    margin-bottom: var(--space-48);
+  }
+  .how-label,
+  .how-title {
+    grid-column: 1 / -1;
+  }
+  .how-list {
+    list-style: none;
+    padding: 0;
+    row-gap: var(--space-48);
+  }
+  .how-list li {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-12);
+    align-content: start;
+    padding-top: var(--space-12);
+    border-top: 1px solid var(--line);
+  }
+  .how-list p.serif {
+    text-wrap: pretty;
+  }
+
+  /* ───────── ≥768: two columns ───────── */
+  @media (min-width: 768px) {
+    .cards > li,
+    .stage {
+      grid-column: span 6;
+    }
+    .how-list li {
+      grid-column: span 4;
+    }
+  }
+
+  /* ───────── ≥1024: the full layout ───────── */
+  @media (min-width: 1024px) {
+    .lead-art {
+      grid-column: 1 / span 7;
+    }
+    .lead-text {
+      grid-column: 9 / span 4;
+      align-self: end;
+    }
+    .cards > li {
+      grid-column: span 4;
+    }
+    .stage {
+      grid-column: span 3;
+    }
+    .cycle-label,
+    .how-label {
+      grid-column: 1 / span 3;
+    }
+    .cycle-copy,
+    .how-title {
+      grid-column: 4 / span 9;
+    }
+  }
+</style>

@@ -1,0 +1,553 @@
+/**
+ * Works, grouped by the intelligence cycle: collect → verify → judge → present.
+ * Every user-facing string is bilingual. Featured works get a detail page; archive works link out or nowhere.
+ *
+ * Privacy rules (see private/content-strategy.md): internship and client work is anonymised —
+ * no company, client, city or real data. Private repositories are never linked.
+ */
+import type { Lang } from "../i18n/ui";
+
+export type L = Record<Lang, string>;
+/** A body block: a paragraph, or a bullet list. */
+export type Block = string | string[];
+export type Stage = "collect" | "verify" | "judge" | "present";
+
+export interface Section {
+  id: string;
+  title: L;
+  body: Record<Lang, Block[]>;
+}
+
+export interface Work {
+  slug: string;
+  stage: Stage;
+  /** Position in the featured set (1 = first). Featured works get a detail page. */
+  featured?: number;
+  period: string;
+  visibility: "public" | "private";
+  title: L;
+  summary: L;
+  role?: L;
+  context?: L;
+  stack: string[];
+  links?: { label: L; href: string }[];
+  lede?: L;
+  sections?: Section[];
+}
+
+export const STAGES: { id: Stage; n: string; name: L; desc: L }[] = [
+  {
+    id: "collect",
+    n: "01",
+    name: { zh: "采集", en: "Collect" },
+    desc: {
+      zh: "把散在公开渠道里的信号收进来：稳定、去重，每一条都能回到原始页面。",
+      en: "Bring in signals scattered across public sources — reliably, without duplicates, each traceable to the page it came from.",
+    },
+  },
+  {
+    id: "verify",
+    n: "02",
+    name: { zh: "核验", en: "Verify" },
+    desc: {
+      zh: "让每个结论都能对照原文：引文、数据和运行状态，都经得起回查。",
+      en: "Make every claim checkable against its source — citations, data and runtime state alike.",
+    },
+  },
+  {
+    id: "judge",
+    n: "03",
+    name: { zh: "判断", en: "Judge" },
+    desc: {
+      zh: "把判断做成可检查的流程：标准写在明处，失效的边界也写在明处。",
+      en: "Turn judgment into a process you can inspect, with the criteria stated — and the limits stated too.",
+    },
+  },
+  {
+    id: "present",
+    n: "04",
+    name: { zh: "呈现", en: "Present" },
+    desc: {
+      zh: "把结论交到人手里。排版、交互和画面，决定一条情报会不会被读到。",
+      en: "Hand the conclusion to a person. Typography, interaction and image decide whether it gets read.",
+    },
+  },
+];
+
+const gh = (repo: string) => `https://github.com/20240610ldx-hub/${repo}`;
+const SOURCE: L = { zh: "源代码", en: "Source code" };
+
+export const WORKS: Work[] = [
+  // ───────────────────────────── Featured ─────────────────────────────
+  {
+    slug: "mind-distill-factory",
+    stage: "judge",
+    featured: 1,
+    period: "2026.05 — 08",
+    visibility: "public",
+    title: { zh: "思维蒸馏工厂", en: "Mind Distill Factory" },
+    summary: {
+      zh: "把思想家的材料、判断习惯与失效边界，蒸馏成可安装、可检验的 Codex Skill。",
+      en: "Distils a thinker's sources, habits of judgment and blind spots into Codex Skills you can install and test.",
+    },
+    role: { zh: "设计与实现", en: "Design and build" },
+    stack: ["Codex Skills", "Python", "Source annotation", "Evaluation"],
+    links: [
+      { label: SOURCE, href: gh("Mind-Distill-Factory") },
+      { label: { zh: "案例：mao-chiang-wisdom-skills", en: "Case: mao-chiang-wisdom-skills" }, href: gh("mao-chiang-wisdom-skills") },
+    ],
+    lede: {
+      zh: "历史人物的判断方式，能不能做成一件工具？可以——前提是它说得出每条原则的出处，也说得出自己会在哪里失灵。",
+      en: "Can a historical figure's way of judging be made into a tool? It can — provided it can cite where each principle comes from, and say where it breaks down.",
+    },
+    sections: [
+      {
+        id: "problem",
+        title: { zh: "问题", en: "The problem" },
+        body: {
+          zh: ["让大模型“扮演”某位思想家很容易，得到的往往是一堆语录的拼贴：听上去很像，推理却是模型自己的；出了错，也无从追查。"],
+          en: ["Asking a model to play a thinker is easy. What you usually get is a collage of quotations: it sounds right, the reasoning is the model's own, and when it goes wrong there is nothing to trace."],
+        },
+      },
+      {
+        id: "approach",
+        title: { zh: "做法", en: "The approach" },
+        body: {
+          zh: [
+            "工厂把蒸馏拆成七个阶段，产出由校验脚本把关。每个 Skill 都包含同样六个模块：",
+            [
+              "过滤链式的决策框架：先排除什么，再权衡什么",
+              "带出处的原则：每一条都能回到原始文献",
+              "推理模式：旧经验怎样迁移到新问题上",
+              "表达基因：用八个维度描述语气与措辞",
+              "盲区：这个人物在历史上反复犯过的错",
+              "来源档案：用了哪些材料，没用哪些",
+            ],
+          ],
+          en: [
+            "The factory splits distillation into seven stages, with a validation script guarding the output. Every Skill carries the same six modules:",
+            [
+              "A filter-chain decision framework: what to rule out first, what to weigh after",
+              "Principles with citations, each traceable to a primary source",
+              "Reasoning patterns: how old experience carries over to new problems",
+              "Expression DNA: eight dimensions of tone and phrasing",
+              "Blind spots: the mistakes this figure made again and again",
+              "Provenance: which materials were used, and which were not",
+            ],
+          ],
+        },
+      },
+      {
+        id: "limits",
+        title: { zh: "它不做什么", en: "What it won't do" },
+        body: {
+          zh: ["它不替人做决定。Skill 给出的，是某种思路放到眼前问题上的推演，并标出它可能出错的地方；采不采纳，由使用者判断。"],
+          en: ["It does not decide for you. A Skill shows how one way of thinking would play out on your problem and marks where it is likely to be wrong. Whether to act on it is your call."],
+        },
+      },
+      {
+        id: "result",
+        title: { zh: "结果", en: "Where it stands" },
+        body: {
+          zh: ["工厂已经产出苏轼、张居正、林肯、张学良等人物的 Skill。其中一组近现代政治人物的 Skill 以 mao-chiang-wisdom-skills 公开，在 GitHub 上获得两百余颗星。"],
+          en: ["The factory has produced Skills for Su Shi, Zhang Juzheng, Abraham Lincoln, Zhang Xueliang and others. One set, covering two modern Chinese political leaders, is public as mao-chiang-wisdom-skills and has passed 200 stars on GitHub."],
+        },
+      },
+    ],
+  },
+  {
+    slug: "procurement-intelligence",
+    stage: "collect",
+    featured: 2,
+    period: "2026",
+    visibility: "private",
+    title: { zh: "政企采购情报系统", en: "Public Procurement Intelligence" },
+    summary: {
+      zh: "每天清晨读完公开的采购与政策公告，只把值得跟进的线索送到销售手里。",
+      en: "Reads the day's public procurement and policy notices before dawn, and hands sales only the leads worth following.",
+    },
+    role: { zh: "实习 · 架构与实现", en: "Internship · architecture and build" },
+    context: { zh: "某 AI 公司内部系统", en: "Internal system at an AI company" },
+    stack: ["Python", "Scheduled collection", "Local LLM serving", "Rules + model grading"],
+    lede: {
+      zh: "这是我在一家 AI 公司实习时做的系统。需求文档写得很完整，但我读完认为其中有三处会让系统悄悄失效——后来大部分设计，都来自对这三处的修正。",
+      en: "I built this during an internship at an AI company. The requirements were thorough, but I found three places where they would let the system fail quietly. Most of the design came from fixing those three.",
+    },
+    sections: [
+      {
+        id: "problem",
+        title: { zh: "三个问题", en: "Three problems" },
+        body: {
+          zh: [
+            [
+              "静默失败。原规则要求没有商机时输出“今日无重大商机”。可爬虫崩溃、IP 被封、网站改版，也都会表现成“今天很平静”。",
+              "晚一个身位。只盯招标公告。但采购意向依法会提前约 30 天公开，等招标文件挂出，技术参数往往已经定了；中标结果也没有纳入。",
+              "召回与精确搞反。原文追求“少而准”。可误报的代价是销售多看两分钟，漏报的代价可能是一个大项目；而且真实的标题很少直接写“智能体”。",
+            ],
+          ],
+          en: [
+            [
+              "Silent failure. The spec said to report “no major leads today” when nothing matched. A crashed crawler, a blocked IP or a redesigned site would all look like a quiet day.",
+              "One step late. It watched only tender notices. Procurement intentions are published about 30 days earlier by law; by the time a tender appears, the technical requirements are often fixed. Award results were not watched at all.",
+              "Recall and precision reversed. The spec asked for fewer, more accurate items. But a false positive costs a salesperson two minutes, while a miss can cost a large project — and real titles rarely say “AI agent” outright.",
+            ],
+          ],
+        },
+      },
+      {
+        id: "approach",
+        title: { zh: "做法", en: "The approach" },
+        body: {
+          zh: [
+            "系统分四层：采集、归一化、判定、分发。",
+            [
+              "采集层把“没有新公告”和“没采到”分开记录。任何一个来源失联，都会写进日报，而不是被当成空结果。",
+              "监控范围向前延到采购意向，向后延到中标结果：在参数写定之前进场，也能复盘最后是谁中标。",
+              "判定层偏向召回，宁可多送一条；由本地部署的大模型分级，并写下理由。每条线索都附原公告链接。",
+              "每天 06:00 批量运行，结果送到销售日常使用的消息渠道。",
+            ],
+          ],
+          en: [
+            "Four layers: collection, normalisation, judgment, distribution.",
+            [
+              "Collection records “no new notices” separately from “could not fetch”. A source that goes dark shows up in the daily report instead of passing as an empty result.",
+              "Coverage moves earlier, to procurement intentions, and later, to award results — arrive before the requirements are written, and review who won.",
+              "Judgment leans toward recall: better one lead too many. A locally deployed model grades each lead and writes down why. Every lead links to the original notice.",
+              "The batch runs at 06:00 every day and lands in the messaging channel sales already use.",
+            ],
+          ],
+        },
+      },
+      {
+        id: "limits",
+        title: { zh: "它不做什么", en: "What it won't do" },
+        body: {
+          zh: ["它只处理公开发布的采购与政策信息，不替销售做跟进决定。出于保密，这里不展示单位名称、地区与真实数据。"],
+          en: ["It reads only publicly published procurement and policy notices, and it does not decide what sales should pursue. Out of confidentiality, organisations, regions and real data are left out of this page."],
+        },
+      },
+    ],
+  },
+  {
+    slug: "novalab",
+    stage: "verify",
+    featured: 3,
+    period: "2026.10",
+    visibility: "public",
+    title: { zh: "NovaLab", en: "NovaLab" },
+    summary: {
+      zh: "本地优先的反应式科研笔记本：改了上游，下游自动标为过期；原始数据永不离开本机。",
+      en: "A local-first reactive notebook: change something upstream and everything downstream is marked stale. Raw data never leaves the machine.",
+    },
+    role: { zh: "设计与实现", en: "Design and build" },
+    stack: ["Tauri", "React 19", "TypeScript", "Python kernel", "MCP"],
+    links: [{ label: SOURCE, href: gh("novalab") }],
+    lede: {
+      zh: "笔记本最常见的错，是屏幕上的输出和内存里的变量早就对不上了。NovaLab 要保证的是：你看到的每一个结果，都和当前状态一致。",
+      en: "The most common notebook bug is an output that no longer matches what is in memory. NovaLab guarantees that every result on screen is consistent with the current state.",
+    },
+    sections: [
+      {
+        id: "approach",
+        title: { zh: "做法", en: "The approach" },
+        body: {
+          zh: [
+            [
+              "反应式内核：从每个单元的语法树里提取定义与引用，建成依赖图。改动一个单元，下游即标为过期，可以级联重跑、只做标记，或者先问一句。",
+              "Agent 修错闭环：报错被自动捕获，生成修复建议，以行内的红绿 diff 呈现；按 Tab 采纳并重跑。Agent 的改动永远先暂存，不直接写入。",
+              "隐私硬边界：发给模型的只有代码、报错、依赖图、变量结构和极小的数据预览。预览在桥接层被硬截断在 4KB——靠代码，而不是靠提示词自觉；界面上看得到每一次外发。",
+              "模型解耦：可以接任意云端或本地模型；用离线模型时，可以完全断网运行。",
+            ],
+          ],
+          en: [
+            [
+              "A reactive kernel: definitions and references are extracted from each cell's syntax tree into a dependency graph. Edit one cell and everything downstream is marked stale — rerun the cascade, only mark it, or ask first.",
+              "An agent fix loop: a traceback becomes a suggested fix shown as an inline diff. Tab accepts and reruns. Agent edits are always staged, never written directly.",
+              "A hard privacy boundary: only code, tracebacks, the graph, variable schemas and a tiny preview ever leave the process. Previews are cut at 4 KB in the bridge — by code, not by asking the model nicely — and every outbound call is visible in the UI.",
+              "Any model: cloud or local providers. With an offline model it runs with the network unplugged.",
+            ],
+          ],
+        },
+      },
+      {
+        id: "limits",
+        title: { zh: "它不做什么", en: "What it won't do" },
+        body: {
+          zh: ["它不是协作平台，也不托管数据。一个标签页就是一个 .py 文件和一个内核进程；文件就是全部，可以转换为 marimo 格式，也能导出 .ipynb。"],
+          en: ["It is not a collaboration platform and hosts no data. One tab is one .py file and one kernel process. The file is the whole story; it converts to marimo and exports to .ipynb."],
+        },
+      },
+    ],
+  },
+  {
+    slug: "claimmap",
+    stage: "verify",
+    featured: 4,
+    period: "2026.11",
+    visibility: "private",
+    title: { zh: "溯源 ClaimMap", en: "ClaimMap" },
+    summary: {
+      zh: "面向大学生的文献研究与写作工具：每个专题长成一棵三维红杉，每篇论文是一片叶子，写到哪里，就能回到哪里的原文。",
+      en: "A literature research and writing tool for students. Each topic grows into a 3D redwood, each paper is a leaf, and every paragraph you write can go back to its sources.",
+    },
+    role: { zh: "设计与实现", en: "Design and build" },
+    context: { zh: "软件创新大赛参赛作品", en: "Software innovation competition entry" },
+    stack: ["Python", "React", "three.js", "Vite", "Playwright"],
+    lede: {
+      zh: "写论文时最先丢掉的，是“这句话出自哪里”。溯源把相关度、引用关系和原文片段一直摆在眼前，写到哪一段，就召回哪一段的出处。",
+      en: "The first thing lost when writing a paper is where a sentence came from. ClaimMap keeps relevance, citations and source passages in view, and recalls the right sources for the paragraph you are writing.",
+    },
+    sections: [
+      {
+        id: "approach",
+        title: { zh: "做法", en: "The approach" },
+        body: {
+          zh: [
+            [
+              "叶子的颜色从淡黄到绯红，表示与研究问题的相关程度。点开一片叶子，是这篇文献的“标本页”：摘要、相关性说明、原文片段、引用与被引。",
+              "“脉络”模式把最初的检索、研究分支与文章之间的关系，画成树干里的金色丝线。",
+              "二维的“文脉”视图提供径向谱系与时间轴；没有注明年份的文献单独列入“年份待核”，不猜。",
+              "写作时按当前段落召回原文片段，插入引注，导出 Markdown 参考文献；支持 DOI 查源与 PDF 导入。",
+            ],
+          ],
+          en: [
+            [
+              "Leaf colour runs from pale yellow to crimson, by relevance to the research question. Open a leaf for the paper's specimen page: abstract, why it matters, source passages, what it cites and what cites it.",
+              "Trace mode draws the path from the first search through each branch of the research to every paper as golden threads inside the trunk.",
+              "A 2D view offers a radial lineage and a timeline. Papers without a known year get their own column — “year unverified” — rather than a guess.",
+              "While you write, passages are recalled for the current paragraph; citations insert inline and export as a Markdown bibliography. DOI lookup and PDF import are built in.",
+            ],
+          ],
+        },
+      },
+      {
+        id: "craft",
+        title: { zh: "画面", en: "The picture" },
+        body: {
+          zh: ["默认是墨线漫画画风，致敬 Moebius 的清晰线条。草原、金合欢、远处的乞力马扎罗都是真实几何，远景按距离与海拔混入天空的颜色。"],
+          en: ["The default style is inked comic line, a nod to Moebius's ligne claire. The savanna, the acacias and Kilimanjaro on the horizon are real geometry, with distance and altitude blended into the sky."],
+        },
+      },
+      {
+        id: "limits",
+        title: { zh: "它不做什么", en: "What it won't do" },
+        body: {
+          zh: ["AI 只负责解释相关性、核对论断和辅助写作，用的是你自己配置的模型服务。哪篇文献重要、论点怎么立，仍由写作者决定。"],
+          en: ["AI explains relevance, checks claims and helps with drafting, using a model service you configure. Which papers matter and what the argument is remain the writer's decisions."],
+        },
+      },
+    ],
+  },
+  {
+    slug: "stellarview",
+    stage: "present",
+    featured: 5,
+    period: "2026.07",
+    visibility: "private",
+    title: { zh: "观星 StellarView", en: "StellarView" },
+    summary: {
+      zh: "Stellarium 是望远镜，观星是说书人：从头顶的星空一镜到底，推到宇宙微波背景。",
+      en: "Stellarium is a telescope; StellarView is a storyteller. One continuous zoom from the sky overhead to the cosmic microwave background.",
+    },
+    role: { zh: "设计与实现", en: "Design and build" },
+    stack: ["React 19", "TypeScript", "three.js", "Vite", "Electron", "Vitest"],
+    lede: {
+      zh: "一座离线的桌面天文馆。它想回答的不只是“那颗星在哪里”，还有“一千年前的人，在那里看见了什么”。",
+      en: "An offline desktop planetarium. It answers not only where a star is, but what people saw there a thousand years ago.",
+    },
+    sections: [
+      {
+        id: "approach",
+        title: { zh: "做法", en: "The approach" },
+        body: {
+          zh: [
+            [
+              "多尺度旅程：头顶星空、邻近恒星、银河系、本星系群、宇宙网、宇宙微波背景，一镜到底的三维缩放。",
+              "双星名体系：中国的三垣二十八宿与希腊星座并行，可以切换，可以点选查档。",
+              "时光机：带岁差修正的历史回放——“那一年，北极星还不是这一颗”；SN 1054 等历史客星叠加在真实星位上，附史料原文。",
+              "节气与农历：二十四节气、七十二候、定朔定气的农历，都由天文推算得出。",
+            ],
+          ],
+          en: [
+            [
+              "A multi-scale journey: the sky overhead, nearby stars, the Milky Way, the Local Group, the cosmic web and the microwave background, in one continuous 3D zoom.",
+              "Two sky cultures: the Chinese enclosures and lunar mansions alongside the Greek constellations — switchable, each with its own record.",
+              "A time machine: historical playback with precession, so you can see the year the pole star was a different star. Guest stars such as SN 1054 sit at their true positions with the historical records.",
+              "Solar terms and the lunar calendar: the 24 terms, the 72 pentads and the calendar itself are all computed astronomically.",
+            ],
+          ],
+        },
+      },
+      {
+        id: "verify",
+        title: { zh: "怎么确认它是对的", en: "How it stays right" },
+        body: {
+          zh: ["星历、岁差、黄经与定朔都在项目内实现，没有依赖重型天文库；76 个测试文件守着这些推算。"],
+          en: ["Ephemerides, precession, ecliptic longitude and new-moon timing are implemented in the project without a heavy astronomy library, and 76 test files guard the calculations."],
+        },
+      },
+    ],
+  },
+  {
+    slug: "opinion-collection",
+    stage: "collect",
+    featured: 6,
+    period: "2026.12",
+    visibility: "private",
+    title: { zh: "多平台舆情采集底座", en: "Multi-platform Opinion Collection" },
+    summary: {
+      zh: "九个内容平台、41 个车系，汇成一张表：统一结构、全局去重，登录状态有人值守。",
+      en: "Nine platforms and 41 car models in one table: a shared schema, global deduplication, and sessions that are watched over.",
+    },
+    role: { zh: "设计与实现", en: "Design and build" },
+    context: { zh: "为一份舆情数据需求自建", en: "Built for an opinion-data requirement" },
+    stack: ["Python", "Playwright", "SQLite"],
+    lede: {
+      zh: "难的不是“抓下来”，而是九个平台的数据能不能放进同一张表，并且长期、稳定、低频地跑下去。",
+      en: "The hard part is not fetching. It is getting nine platforms into one table, and keeping it running — steadily, slowly, for a long time.",
+    },
+    sections: [
+      {
+        id: "approach",
+        title: { zh: "做法", en: "The approach" },
+        body: {
+          zh: [
+            [
+              "统一的数据结构：主帖 27 列（其中 13 列必采），评论 11 列；时间统一到东八区，IP 属地清洗到省级。",
+              "全局去重：以“帖子 ID + 平台”为主键写入 SQLite，导出 UTF-8 CSV。",
+              "统一调度：一条命令跑全部平台或全部车系，支持循环与演练模式。",
+              "状态运维：批量探活、到期预警与续期，失效即告警，而不是悄悄采回一堆空结果。",
+            ],
+          ],
+          en: [
+            [
+              "One schema: 27 columns per post (13 required) and 11 per comment, times normalised to UTC+8, IP locations cleaned to province level.",
+              "Global deduplication: post ID plus platform is the primary key in SQLite, exported as UTF-8 CSV.",
+              "One scheduler: a single command runs every platform or every car model, with cycle and dry-run modes.",
+              "Session upkeep: batch health checks, expiry warnings and renewal. A broken session raises an alert instead of quietly returning empty results.",
+            ],
+          ],
+        },
+      },
+      {
+        id: "limits",
+        title: { zh: "它不做什么", en: "What it won't do" },
+        body: {
+          zh: ["它只负责把数据稳定地收进来，不做情感分析或结论。采集频率刻意压低；需求方与具体数据不在此展开。"],
+          en: ["It only brings data in, steadily; it does no sentiment analysis and draws no conclusions. Request rates are kept deliberately low. The requester and the data stay off this page."],
+        },
+      },
+    ],
+  },
+
+  // ───────────────────────────── Archive ─────────────────────────────
+  {
+    slug: "dialog-transcribe",
+    stage: "collect",
+    period: "2026.06",
+    visibility: "public",
+    title: { zh: "dialog-transcribe", en: "dialog-transcribe" },
+    summary: {
+      zh: "中文多人对话视频 → 结构化笔录与摘要。WhisperX 转写并区分说话人，本地大模型做角色映射与摘要。",
+      en: "Chinese multi-speaker video into structured transcripts and summaries. WhisperX with speaker diarisation; a local LLM maps voices to roles and summarises.",
+    },
+    stack: ["WhisperX", "pyannote", "Local LLM"],
+    links: [{ label: SOURCE, href: gh("dialog-transcribe") }],
+  },
+  {
+    slug: "meeting-memory",
+    stage: "collect",
+    period: "2026.11 — 12",
+    visibility: "private",
+    title: { zh: "iOS 会议外脑", en: "iOS Meeting Memory" },
+    summary: {
+      zh: "为客户做的 iOS AI 助手：会议录音离线转写，存进个人知识库，配套网关与转写服务端。",
+      en: "An iOS AI assistant built for a client: meetings transcribed offline into a personal knowledge base, with its own gateway and speech server.",
+    },
+    context: { zh: "客户项目", en: "Client project" },
+    stack: ["SwiftUI", "FastAPI", "Offline ASR"],
+  },
+  {
+    slug: "free-stockdb",
+    stage: "collect",
+    period: "2026.10",
+    visibility: "public",
+    title: { zh: "free-stockdb", en: "free-stockdb" },
+    summary: {
+      zh: "A 股日 K、分钟 K 与 ETF 分钟数据的本地量化引擎：增量同步、本地缓存、复权、回测与指标计算。",
+      en: "A local quant data engine for China A-share daily and minute bars and ETF minute data: incremental sync, caching, price adjustment, backtests and indicators.",
+    },
+    stack: ["Python"],
+    links: [{ label: SOURCE, href: gh("free-stockdb") }],
+  },
+  {
+    slug: "prisma-research-flow",
+    stage: "judge",
+    period: "2026.04",
+    visibility: "public",
+    title: { zh: "Prisma 研究流", en: "Prisma Research Flow" },
+    summary: {
+      zh: "Claude Code 原生的多 Agent 研究引擎：论点先行、正反对抗，把研究问题写成带表格与情景推演的智库式报告。",
+      en: "A Claude Code-native multi-agent research engine: thesis-driven and adversarial, it turns a question into a think-tank report with tables and scenarios.",
+    },
+    stack: ["Claude Code", "Multi-agent", "Hooks"],
+    links: [{ label: SOURCE, href: gh("Prisma-research-flow-V1") }],
+  },
+  {
+    slug: "tobedone",
+    stage: "judge",
+    period: "2026.04",
+    visibility: "public",
+    title: { zh: "ToBeDone", en: "ToBeDone" },
+    summary: {
+      zh: "完全用自然语言搭起来的多 Agent 深度研究工作流，零代码产出研究报告。",
+      en: "A multi-agent deep-research workflow built entirely in natural language — research reports with zero code.",
+    },
+    stack: ["Multi-agent", "Prompting"],
+    links: [{ label: SOURCE, href: gh("ToBeDone") }],
+  },
+  {
+    slug: "pilaude",
+    stage: "present",
+    period: "2026.10",
+    visibility: "public",
+    title: { zh: "Pilaude", en: "Pilaude" },
+    summary: {
+      zh: "Windows 优先的本地 Pi Agent 桌面工作区，界面经过逐项测量与校对。",
+      en: "A Windows-first desktop workspace for the local Pi agent, with an interface measured and checked item by item.",
+    },
+    stack: ["React", "TypeScript", "Desktop"],
+    links: [{ label: SOURCE, href: gh("pilaude") }],
+  },
+  {
+    slug: "illustration-skills",
+    stage: "present",
+    period: "2026.07 — 10",
+    visibility: "public",
+    title: { zh: "插画 Skill", en: "Illustration Skills" },
+    summary: {
+      zh: "给 Claude Code 与 Codex 用的插画 Skill：明暗双主题的极简手绘墨线，以及满版的社论插画。",
+      en: "Illustration Skills for Claude Code and Codex: minimal hand-drawn ink for light and dark themes, and full-bleed editorial art.",
+    },
+    stack: ["Agent Skills", "SVG", "Image generation"],
+    links: [{ label: SOURCE, href: gh("ink-illustration-skill") }],
+  },
+  {
+    slug: "this-site",
+    stage: "present",
+    period: "2026.12",
+    visibility: "public",
+    title: { zh: "本站", en: "This site" },
+    summary: {
+      zh: "从 anthropic.com 的版式研究出发、为中英双语重新校准的设计系统，用 Astro 构建。",
+      en: "A design system that starts from a study of anthropic.com and is re-tuned for Chinese and English, built with Astro.",
+    },
+    stack: ["Astro", "CSS", "SVG"],
+    links: [{ label: SOURCE, href: gh("20240610ldx-hub.github.io") }],
+  },
+];
+
+export const featured = WORKS.filter((w) => w.featured).sort((a, b) => a.featured! - b.featured!);
+export const byStage = (stage: Stage) => WORKS.filter((w) => w.stage === stage).sort((a, b) => (a.featured ?? 99) - (b.featured ?? 99));
+export const stageOf = (id: Stage) => STAGES.find((s) => s.id === id)!;
+export const hasPage = (w: Work) => Boolean(w.featured && w.sections?.length);

@@ -1,0 +1,54 @@
+---
+/** A short, honest page: headline, a paragraph or two, a few ways onward. Used for pages still being written and 404. */
+import Base from "../layouts/Base.astro";
+import Button from "../components/Button.astro";
+
+interface Props {
+  title: string;
+  h1: string;
+  paras: string[];
+  links: { label: string; href: string; primary?: boolean }[];
+  label?: string;
+}
+const { title, h1, paras, links, label } = Astro.props;
+---
+
+<Base title={title} description={paras[0]}>
+  <section class="container note">
+    {label && <p class="t-label">{label}</p>}
+    <h1 class="t-headline-2">{h1}</h1>
+    <div class="paras">
+      {paras.map((p) => <p class="t-subhead-3 serif">{p}</p>)}
+    </div>
+    <div class="actions">
+      {links.map((l) => <Button href={l.href} variant={l.primary ? "primary" : "tertiary"} arrow={l.primary ? "right" : false}>{l.label}</Button>)}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .note {
+    padding-block: var(--page-top) calc(var(--section-lg) * 2);
+    min-height: 60vh;
+    display: grid;
+    gap: var(--space-24);
+    align-content: start;
+    justify-items: start;
+  }
+  .paras {
+    display: grid;
+    gap: var(--space-16);
+    max-width: 30em;
+  }
+  .paras p {
+    font-weight: 400;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    margin-top: var(--space-16);
+  }
+</style>

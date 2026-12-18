@@ -2,24 +2,20 @@
 /**
  * Gridded-geometry artwork (the "engineering" illustration family), drawn in SVG.
  * Flat field → primitive shapes → hand-wobbled graph-paper lines → multiply overlaps → paper grain.
- * M4 turns this into a seeded generator; for now shapes are passed in explicitly.
+ * Shapes come from src/lib/art.ts (seeded per work) or are passed in by hand.
  */
-export type Shape =
-  | { kind: "circle"; cx: number; cy: number; r: number; fill: string }
-  | { kind: "rect"; x: number; y: number; w: number; h: number; fill: string; rotate?: number }
-  | { kind: "half"; cx: number; cy: number; r: number; fill: string; side: "left" | "right" };
+import { heightFor, W, type Ratio, type Shape } from "../lib/art";
+export type { Shape };
 
 interface Props {
   field: string;
   shapes: Shape[];
   cell?: number;
   label?: string;
-  ratio?: "1/1" | "16/9" | "4/3";
+  ratio?: Ratio;
 }
 const { field, shapes, cell = 22, label = "", ratio = "1/1" } = Astro.props;
-const [rw, rh] = ratio.split("/").map(Number);
-const W = 1000;
-const H = Math.round((W * rh) / rw);
+const H = heightFor(ratio);
 const id = `ga${Math.abs([...JSON.stringify(shapes)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)).toString(36)}`;
 
 function d(s: Shape) {
