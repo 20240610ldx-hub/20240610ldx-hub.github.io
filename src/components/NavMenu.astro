@@ -1,0 +1,190 @@
+---
+/**
+ * Header dropdown, after the reference's nav menus: the pill trigger turns solid and its chevron
+ * flips while open; the panel is a white card (16px corners, 10px inset, hairline border, soft
+ * shadow) of one or more columns of 28px rows, scaling in from the trigger in 150ms.
+ * Behaviour lives in scripts/nav-menu.ts (click, hover, keyboard, outside click, Escape).
+ */
+interface Item {
+  label: string;
+  href: string;
+}
+interface Column {
+  heading?: string;
+  items: Item[];
+}
+interface Props {
+  id: string;
+  label: string;
+  columns: Column[];
+  active?: boolean;
+  /** Column width in px (rows wrap beyond it). */
+  colWidth?: number;
+}
+const { id, label, columns, active = false, colWidth = 180 } = Astro.props;
+---
+
+<div class="dd" data-dd>
+  <button class="trigger" type="button" aria-expanded="false" aria-controls={id} aria-haspopup="true" data-active={active || undefined}>
+    {label}
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+      <path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+  </button>
+  <div class="pop" id={id} style={`--cols:${columns.length};--colw:${colWidth}px`}>
+    {
+      columns.map((c) => (
+        <div class="col">
+          {c.heading && <p class="head">{c.heading}</p>}
+          {c.items.map((it) => (
+            <a class="item" href={it.href}>
+              {it.label}
+            </a>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .dd {
+    position: relative;
+    --dd-duration: 150ms;
+  }
+  .trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    height: 28px;
+    padding: 0 var(--space-12) 0 var(--space-16);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--pill-line);
+    background: var(--pill-bg);
+    color: var(--pill-fg);
+    font-family: var(--font-sans);
+    font-size: var(--fs-caption);
+    letter-spacing: var(--tracking-caption);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      border-color var(--dd-duration) ease-in-out,
+      background-color var(--dd-duration) ease-in-out,
+      color var(--dd-duration) ease-in-out;
+  }
+  .trigger:hover,
+  .trigger[data-active] {
+    background: var(--pill-bg-active);
+    border-color: var(--pill-line-active);
+    color: var(--fg-1);
+  }
+  .trigger svg {
+    transition: transform var(--dd-duration) ease-out;
+  }
+  /* open: the pill turns into a solid (primary) button */
+  .trigger[aria-expanded="true"] {
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+  }
+  .trigger[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .trigger:focus-visible {
+    outline: 2px solid var(--sky-interactive);
+    outline-offset: 2px;
+  }
+
+  .pop {
+    --dd-bg: #fff;
+    --dd-line: var(--gray-250);
+    --dd-head: var(--gray-450);
+    --dd-hover: var(--gray-100);
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + 8px);
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    column-gap: var(--space-8);
+    width: calc(var(--cols) * var(--colw) + (var(--cols) - 1) * var(--space-8) + 22px);
+    padding: 10px;
+    border: 1px solid var(--dd-line);
+    border-radius: var(--space-16);
+    background: var(--dd-bg);
+    box-shadow: 0 4px 24px rgb(0 0 0 / 0.05);
+    transform-origin: 24px top;
+    opacity: 0;
+    scale: 0.9;
+    visibility: hidden;
+    transition:
+      opacity var(--dd-duration) ease,
+      scale var(--dd-duration) ease,
+      visibility 0s linear var(--dd-duration);
+  }
+  .dd[data-open] .pop {
+    opacity: 1;
+    scale: 1;
+    visibility: visible;
+    transition:
+      opacity var(--dd-duration) ease,
+      scale var(--dd-duration) ease,
+      visibility 0s;
+  }
+  :global([data-theme="slate"]) .pop {
+    --dd-bg: var(--gray-900);
+    --dd-line: var(--gray-750);
+    --dd-head: var(--gray-500);
+    --dd-hover: var(--gray-800);
+  }
+  @media (prefers-color-scheme: dark) {
+    .pop {
+      --dd-bg: var(--gray-900);
+      --dd-line: var(--gray-750);
+      --dd-head: var(--gray-500);
+      --dd-hover: var(--gray-800);
+    }
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .head,
+  .item {
+    min-height: 28px;
+    padding: var(--space-4) var(--space-16);
+    display: flex;
+    align-items: center;
+    font-family: var(--font-sans);
+    font-size: var(--fs-body-4);
+    line-height: 1.35;
+  }
+  .head {
+    color: var(--dd-head);
+    user-select: none;
+  }
+  .item {
+    border-radius: var(--space-8);
+    color: var(--fg-1);
+    transition: background-color 0.2s;
+  }
+  .item:hover,
+  .item:focus-visible {
+    background: var(--dd-hover);
+    outline: none;
+  }
+  .item:focus-visible:not(:hover) {
+    outline: 2px solid var(--sky-interactive);
+    outline-offset: -2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pop,
+    .dd[data-open] .pop,
+    .trigger svg {
+      transition: none;
+    }
+  }
+</style>

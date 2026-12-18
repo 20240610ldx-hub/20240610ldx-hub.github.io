@@ -82,7 +82,8 @@ export function initHeader(): void {
     if (y > 40) header.dataset.collapsed = "";
     else delete header.dataset.collapsed;
     const menuOpen = document.querySelector("#site-menu:popover-open");
-    if (y > lastY && y > h * 3 && !menuOpen && !header.contains(document.activeElement)) {
+    const dropdownOpen = header.querySelector("[data-dd][data-open]");
+    if (y > lastY && y > h * 3 && !menuOpen && !dropdownOpen && !header.contains(document.activeElement)) {
       header.dataset.hidden = "";
     } else if (y < lastY - 4 || y < h) {
       delete header.dataset.hidden;
