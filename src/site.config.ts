@@ -3,7 +3,7 @@ export const site = {
   wordmark: "LDX",
   name: { zh: "Lee Dongxu", en: "Lee Dongxu" },
   city: { zh: "武汉", en: "Wuhan" },
-  /** Left empty until the owner chooses a public address; the footer hides it while empty. */
-  email: "",
+  /** Public contact address chosen by the owner (2026-12-18). Empty hides it everywhere. */
+  email: "20240610ldx@gmail.com",
   github: "https://github.com/20240610ldx-hub",
 } as const;

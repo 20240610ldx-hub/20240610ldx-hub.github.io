@@ -27,7 +27,7 @@ const copy = {
     timelineLabel: "经历",
     principlesLabel: "原则",
     contactLabel: "联系",
-    contact: "目前最好的联系方式是 GitHub：开 issue，或者看看我在做什么。",
+    contact: "写信给我，或者在 GitHub 上看看我在做什么。",
     seeWork: "看作品",
   },
   en: {
@@ -39,7 +39,7 @@ const copy = {
     timelineLabel: "Timeline",
     principlesLabel: "Principles",
     contactLabel: "Contact",
-    contact: "The best way to reach me for now is GitHub — open an issue, or see what I'm working on.",
+    contact: "Write to me, or see what I'm working on at GitHub.",
     seeWork: "See the work",
   },
 }[lang];
@@ -130,7 +130,10 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     <h2 id="contact-h" class="t-label band-label">{copy.contactLabel}</h2>
     <div class="contact">
       <p class="t-subhead-3 serif">{copy.contact}</p>
-      <Button href={site.github} variant="secondary" arrow="external" rel="me">github.com/20240610ldx-hub</Button>
+      <div class="contact-links">
+        {site.email && <Button href={`mailto:${site.email}`} variant="secondary" arrow="right">{site.email}</Button>}
+        <Button href={site.github} variant="tertiary" arrow="external" rel="me">github.com/20240610ldx-hub</Button>
+      </div>
     </div>
   </section>
 </Base>
@@ -253,6 +256,11 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   .contact p {
     max-width: 24em;
     font-weight: 400;
+  }
+  .contact-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
   }
 
   @media (min-width: 768px) {
