@@ -7,6 +7,7 @@
  */
 import Base from "../layouts/Base.astro";
 import PostIndex from "../components/PostIndex.astro";
+import FeatureCarousel from "../components/FeatureCarousel.astro";
 import { STAGES, byStage } from "../data/works";
 import { posts } from "../lib/posts";
 import { phrases } from "../lib/text";
@@ -17,6 +18,7 @@ interface Props {
 }
 const { lang } = Astro.props;
 const works = (await posts(lang)).filter((p) => p.kind === "work");
+const featuredWorks = works.filter((p) => p.rank < 99).sort((a, b) => a.rank - b.rank);
 
 const copy = {
   zh: {
@@ -47,6 +49,8 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   <header class="container head">
     <h1 class="t-subhead-1 statement">{display(copy.h1).map((ph) => <span class="ph">{ph}</span>)}</h1>
   </header>
+
+  <FeatureCarousel posts={featuredWorks} lang={lang} label={lang === "zh" ? "精选项目" : "Featured work"} />
 
   <nav class="container stages" aria-label={lang === "zh" ? "按阶段筛选" : "Filter by stage"}>
     <ul class="strip" role="list">
@@ -86,7 +90,11 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 
 <style>
   .head {
-    padding-block: var(--page-top) var(--section-md);
+    padding-block: var(--page-top) calc(var(--section-lg) * 1.25);
+  }
+  /* the featured band, then the stages with room to breathe */
+  .stages {
+    padding-top: var(--section-lg);
   }
   .statement {
     max-width: 24em;

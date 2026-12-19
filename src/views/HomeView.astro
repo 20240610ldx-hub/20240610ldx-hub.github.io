@@ -282,7 +282,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   </div>
 
   <!-- ───────── How I work ───────── -->
-  <section class="how" data-theme="slate" aria-labelledby="how-h">
+  <section class="how" data-theme="ivory" aria-labelledby="how-h">
     <div class="container">
       <div class="grid how-head">
         <p class="t-label how-label">{copy.howLabel}</p>
@@ -698,13 +698,12 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   }
 
   /* ───────── How I work ───────── */
-  /* The slate footer follows directly: close the band with a hairline so the two don't merge. */
+  /* Light, like the reference's last band: the dark footer under it then reads as its own block. */
   .how {
     padding-top: calc(var(--section-lg) * 1.5);
   }
   .how .how-list {
     padding-bottom: calc(var(--section-lg) * 1.5);
-    border-bottom: 1px solid var(--line);
   }
   .how-head {
     row-gap: var(--space-16);
