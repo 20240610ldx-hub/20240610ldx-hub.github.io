@@ -3,6 +3,7 @@ import { site } from "../site.config";
 import { langFromUrl, t, localize, alternate } from "../i18n/ui";
 import Pill from "./Pill.astro";
 import NavMenu from "./NavMenu.astro";
+import SiteMenu from "./SiteMenu.astro";
 import { STAGES, featured } from "../data/works";
 import { articles, slugOf } from "../lib/writing";
 
@@ -15,11 +16,6 @@ const tr = t(lang);
 const alt = alternate(Astro.url);
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 
-const nav = [
-  { key: "nav.work", href: localize("/work", lang) },
-  { key: "nav.writing", href: localize("/writing", lang) },
-  { key: "nav.about", href: localize("/about", lang) },
-] as const;
 const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 const zh = lang === "zh";
 const workHref = localize("/work", lang);
@@ -28,7 +24,7 @@ const menus = {
   work: [
     {
       heading: zh ? "按情报周期" : "By stage",
-      items: [{ label: zh ? "总览" : "Overview", href: workHref }, ...STAGES.map((s) => ({ label: s.name[lang], href: `${workHref}#${s.id}` }))],
+      items: [{ label: zh ? "总览" : "Overview", href: workHref }, ...STAGES.map((s) => ({ label: s.name[lang], href: `${workHref}?group=${s.id}#work-index` }))],
     },
     { heading: zh ? "精选" : "Featured", items: featured.map((w) => ({ label: w.title[lang], href: localize(`/work/${w.slug}`, lang) })) },
   ],
@@ -41,11 +37,23 @@ const menus = {
     },
   ],
 };
+const searchHref = localize("/search", lang);
+// On the search page the right wing turns into the search field (after the reference).
+const onSearch = isActive(searchHref);
+const contact = [
+  {
+    items: [
+      ...(site.email ? [{ label: zh ? "写信给我" : "Email me", href: `mailto:${site.email}` }] : []),
+      { label: "GitHub", href: site.github, external: true },
+      { label: zh ? "关于我" : "About me", href: localize("/about", lang) },
+    ],
+  },
+];
 // "DONGXU LEE" → [["D", "ONGXU"], ["L", "EE"]]: the kept initial and the letters that fold away.
 const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
 ---
 
-<header class="site-header" data-theme={theme} data-site-header>
+<header class="site-header" data-theme={theme} data-site-header data-onsearch={onSearch || undefined}>
   <div class="container bar">
     <nav class="primary" aria-label={lang === "zh" ? "主导航" : "Primary"}>
       <NavMenu id="dd-work" label={tr("nav.work")} columns={menus.work} active={isActive(workHref)} colWidth={zh ? 176 : 190} />
@@ -72,38 +80,50 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
     </a>
 
     <div class="tools">
-      <Pill href={alt.href} lang={alt.lang === "zh" ? "zh-CN" : "en"} hreflang={alt.lang}>
-        {tr("nav.lang")}
-      </Pill>
-      <button class="menu-btn" popovertarget="site-menu" aria-label={tr("nav.menu")}>
+      {
+        onSearch ? (
+          <form class="hsearch" role="search" action={searchHref} data-hsearch>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.2" />
+              <path d="M10.4 10.4l3.1 3.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+            </svg>
+            <label class="visually-hidden" for="site-q">{zh ? "检索全站" : "Search the site"}</label>
+            <input id="site-q" name="q" type="search" placeholder={zh ? "输入关键词…" : "Enter search…"} autocomplete="off" />
+          </form>
+        ) : (
+          <div class="wing">
+            <NavMenu id="dd-contact" label={zh ? "联系" : "Contact"} columns={contact} align="right" colWidth={zh ? 150 : 160} />
+            <Pill href={alt.href} lang={alt.lang === "zh" ? "zh-CN" : "en"} hreflang={alt.lang}>
+              {tr("nav.lang")}
+            </Pill>
+          </div>
+        )
+      }
+      {
+        onSearch ? (
+          <a class="icon-btn solid" href={localize("/", lang)} data-search-close aria-label={zh ? "关闭检索" : "Close search"}>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+            </svg>
+          </a>
+        ) : (
+          <a class="icon-btn" href={searchHref} aria-label={zh ? "检索" : "Search"}>
+            <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.15" />
+              <path d="M10.4 10.4l3.1 3.1" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" />
+            </svg>
+          </a>
+        )
+      }
+      <button class="icon-btn" type="button" popovertarget="site-menu" aria-label={tr("nav.menu")}>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2 4.5h12M2 8h12M2 11.5h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+          <path d="M2 4.5h12M2 8h12M2 11.5h7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
         </svg>
       </button>
     </div>
   </div>
 
-  <!-- Mobile / overflow menu: native popover, no JS required -->
-  <div id="site-menu" class="menu" popover data-theme="ivory">
-    <div class="menu-head container">
-      <span class="wordmark">{site.wordmark}</span>
-      <button class="menu-btn" popovertarget="site-menu" popovertargetaction="hide" aria-label="Close">
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-        </svg>
-      </button>
-    </div>
-    <nav class="container menu-nav" aria-label={lang === "zh" ? "菜单" : "Menu"}>
-      {
-        nav.map((n, i) => (
-          <a class="menu-link rule-top" href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>
-            <span class="t-label">{String(i + 1).padStart(2, "0")}</span>
-            <span class="t-subhead-2">{tr(n.key)}</span>
-          </a>
-        ))
-      }
-    </nav>
-  </div>
+  <SiteMenu />
 </header>
 
 <script>
@@ -111,6 +131,13 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
   import { initNavMenus } from "../scripts/nav-menu";
   initHeader();
   initNavMenus();
+  // Closing search goes back where you came from, when that was this site.
+  document.querySelector<HTMLAnchorElement>("[data-search-close]")?.addEventListener("click", (e) => {
+    if (document.referrer.startsWith(location.origin) && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  });
 </script>
 
 <style>
@@ -217,20 +244,83 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
     align-items: center;
     gap: var(--space-8);
   }
-  .menu-btn {
+  .wing {
+    display: none;
+    align-items: center;
+    gap: var(--space-8);
+  }
+  .icon-btn {
     width: 28px;
     height: 28px;
     display: grid;
     place-items: center;
     border-radius: var(--radius-control);
-    border: 1px solid var(--pill-line);
+    border: 1px solid transparent;
     color: var(--fg-1);
-    transition: background-color var(--dur-base) var(--ease-out);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
   }
-  .menu-btn:hover {
+  .icon-btn:hover {
     background: var(--pill-bg-active);
+    border-color: var(--pill-line-active);
+  }
+  .icon-btn.solid {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+  }
+  .icon-btn.solid:hover {
+    background: var(--btn-primary-bg-hover);
+  }
+  /* the search page: the right wing becomes the field */
+  .hsearch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    width: clamp(180px, 26vw, 364px);
+    height: 36px;
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--pill-line-active);
+    background: var(--bg-1);
+    color: var(--fg-3);
+  }
+  .hsearch:focus-within {
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 1px var(--focus-ring);
+  }
+  .hsearch input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: var(--fg-1);
+    font: inherit;
+    font-size: var(--fs-body-4);
+    outline: none;
+  }
+  .hsearch input::placeholder {
+    color: var(--fg-3);
+  }
+  .hsearch input::-webkit-search-cancel-button {
+    display: none;
   }
 
+  /* narrow screens on the search page: the field takes the whole bar */
+  @media (max-width: 767px) {
+    .site-header[data-onsearch] .bar > .wordmark {
+      display: none;
+    }
+    .site-header[data-onsearch] .tools {
+      grid-column: 1 / -1;
+      justify-self: stretch;
+    }
+    .site-header[data-onsearch] .hsearch {
+      flex: 1;
+      width: auto;
+    }
+  }
   @media (min-width: 1024px) {
     .primary {
       display: flex;
@@ -239,53 +329,10 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
       grid-column: 2;
       justify-self: center;
     }
-    .tools .menu-btn {
-      display: none;
+    .wing {
+      display: flex;
+      margin-right: var(--space-4);
     }
   }
 
-  /* ---- Popover menu ---- */
-  .menu {
-    inset: 0;
-    width: 100%;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    border: 0;
-    padding: 0;
-    opacity: 0;
-    transition:
-      opacity var(--dur-slow) var(--ease-out),
-      display var(--dur-slow) allow-discrete,
-      overlay var(--dur-slow) allow-discrete;
-  }
-  .menu:popover-open {
-    opacity: 1;
-  }
-  @starting-style {
-    .menu:popover-open {
-      opacity: 0;
-    }
-  }
-  .menu-head {
-    height: var(--header-h);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .menu-nav {
-    display: grid;
-    margin-top: var(--space-32);
-  }
-  .menu-link {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-16);
-    padding-block: var(--space-16);
-  }
-  .menu-link[aria-current="page"] .t-subhead-2 {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.2em;
-  }
 </style>

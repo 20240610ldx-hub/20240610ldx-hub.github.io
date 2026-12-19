@@ -1,0 +1,389 @@
+---
+/**
+ * The full-screen menu, after the reference: a dark sheet split in two. Left, a column of the
+ * latest pieces with their pictures (scrolls on its own); right, the site in large type — sections
+ * with children unfold in place — then quieter accordion rows for contact, language and the
+ * site itself. Native popover: opens from the header's menu button, Escape or × closes it.
+ */
+import { site } from "../site.config";
+import { langFromUrl, localize, alternate, t } from "../i18n/ui";
+import PostCover from "./PostCover.astro";
+import { posts } from "../lib/posts";
+import { STAGES } from "../data/works";
+
+const lang = langFromUrl(Astro.url);
+const tr = t(lang);
+const zh = lang === "zh";
+const alt = alternate(Astro.url);
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const home = localize("/", lang).replace(/\/$/, "") || "/";
+const all = await posts(lang);
+const feed = all.filter((p) => p.href && !p.external && (p.kind === "article" || p.rank < 99)).slice(0, 6);
+const articles = all.filter((p) => p.kind === "article");
+const featured = all.filter((p) => p.kind === "work" && p.rank < 99).sort((a, b) => a.rank - b.rank);
+const workHref = localize("/work", lang);
+const writingHref = localize("/writing", lang);
+const current = (href: string) => {
+  const h = href.replace(/\/$/, "") || "/";
+  return h === home ? path === home : path === h || path.startsWith(`${h}/`);
+};
+
+type Link = { label: string; href: string; external?: boolean };
+const big: { label: string; href: string; children?: Link[] }[] = [
+  { label: zh ? "首页" : "Home", href: localize("/", lang) },
+  {
+    label: tr("nav.work"),
+    href: workHref,
+    children: [
+      { label: zh ? "全部作品" : "All work", href: workHref },
+      ...STAGES.map((s) => ({ label: `${s.n} ${s.name[lang]}`, href: `${workHref}?group=${s.id}#work-index` })),
+      ...featured.map((p) => ({ label: p.title, href: p.href! })),
+    ],
+  },
+  {
+    label: tr("nav.writing"),
+    href: writingHref,
+    children: [{ label: zh ? "全部写作" : "All writing", href: writingHref }, ...articles.map((p) => ({ label: p.title, href: p.href! }))],
+  },
+  { label: tr("nav.about"), href: localize("/about", lang) },
+  { label: zh ? "检索" : "Search", href: localize("/search", lang) },
+];
+const rows: { label: string; links: Link[] }[] = [
+  {
+    label: zh ? "联系" : "Contact",
+    links: [...(site.email ? [{ label: site.email, href: `mailto:${site.email}` }] : []), { label: "GitHub", href: site.github, external: true }],
+  },
+  {
+    label: zh ? "语言" : "Language",
+    links: [
+      { label: "中文", href: lang === "zh" ? Astro.url.pathname : alt.href },
+      { label: "English", href: lang === "en" ? Astro.url.pathname : alt.href },
+    ],
+  },
+  {
+    label: zh ? "本站" : "This site",
+    links: [
+      { label: zh ? "首屏方案实验室" : "Hero lab", href: "/lab/" },
+      { label: zh ? "源代码" : "Source code", href: `${site.github}/20240610ldx-hub.github.io`, external: true },
+    ],
+  },
+];
+const chevron = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+---
+
+<div id="site-menu" class="menu" popover data-theme="slate" aria-label={zh ? "菜单" : "Menu"}>
+  <button class="close" type="button" popovertarget="site-menu" popovertargetaction="hide" aria-label={zh ? "关闭菜单" : "Close menu"}>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+    </svg>
+  </button>
+
+  <div class="sheet container">
+    <aside class="feed" aria-label={zh ? "最新" : "Latest"}>
+      <ul role="list">
+        {
+          feed.map((p) => (
+            <li>
+              <a class="fi" href={p.href}>
+                <span class="fi-meta">
+                  <span>{p.category}</span>
+                  <span>{p.when}</span>
+                </span>
+                <span class="fi-art" data-shape="square">
+                  <PostCover post={p} sizes="320px" />
+                </span>
+                <span class="fi-t">{p.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </aside>
+
+    <nav class="main" aria-label={zh ? "全站" : "Site"}>
+      <ul class="big" role="list">
+        {
+          big.map((b) =>
+            b.children ? (
+              <li>
+                <details name="site-menu-big">
+                  <summary class:list={["big-link", { on: current(b.href) }]}>
+                    <span>{b.label}</span>
+                    <Fragment set:html={chevron} />
+                  </summary>
+                  <ul class="sub" role="list">
+                    {b.children.map((c) => (
+                      <li>
+                        <a href={c.href}>{c.label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ) : (
+              <li>
+                <a class:list={["big-link", { on: current(b.href) }]} href={b.href} aria-current={current(b.href) ? "page" : undefined}>
+                  {b.label}
+                </a>
+              </li>
+            ),
+          )
+        }
+      </ul>
+
+      <div class="rows">
+        {
+          rows.map((r) => (
+            <details name="site-menu-rows" class="row">
+              <summary>
+                <span>{r.label}</span>
+                <Fragment set:html={chevron} />
+              </summary>
+              <ul role="list">
+                {r.links.map((l) => (
+                  <li>
+                    <a href={l.href} rel={l.external ? "noopener" : undefined}>
+                      {l.label}
+                      {l.external && <span aria-hidden="true"> ↗</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))
+        }
+      </div>
+    </nav>
+  </div>
+</div>
+
+<style>
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: var(--bg-1);
+    color: var(--fg-1);
+    opacity: 0;
+    transition:
+      opacity 150ms var(--ease-out),
+      display 150ms allow-discrete,
+      overlay 150ms allow-discrete;
+  }
+  .menu:popover-open {
+    opacity: 1;
+  }
+  @starting-style {
+    .menu:popover-open {
+      opacity: 0;
+    }
+  }
+  :global(html:has(#site-menu:popover-open)) {
+    overflow: hidden;
+  }
+  .close {
+    position: absolute;
+    z-index: 2;
+    top: calc((var(--header-h) - 32px) / 2);
+    right: var(--grid-margin);
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+    color: var(--fg-1);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .close:hover {
+    background: var(--bg-3);
+  }
+  .sheet {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* ── left: the latest pieces, scrolling on their own ── */
+  .feed {
+    display: none;
+    height: 100dvh;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-block: var(--header-h) var(--space-64);
+    mask-image: linear-gradient(180deg, transparent, #000 var(--header-h), #000 calc(100% - 64px), transparent);
+  }
+  .feed ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-64);
+    max-width: 320px;
+  }
+  .fi {
+    display: grid;
+    gap: var(--space-12);
+  }
+  .fi-meta {
+    display: flex;
+    gap: var(--space-16);
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .fi-art {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+  }
+  .fi-art :global(.pc) {
+    transition: transform var(--dur-reveal) var(--ease-out-quart);
+  }
+  .fi:hover .fi-art :global(.pc) {
+    transform: scale(1.03);
+  }
+  .fi-t {
+    font-size: 17px;
+    line-height: 1.35;
+    font-weight: var(--weight-bold);
+    text-wrap: balance;
+  }
+
+  /* ── right: the site in large type ── */
+  .main {
+    height: 100dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-64);
+    padding-block: calc(var(--header-h) + var(--space-48)) var(--space-48);
+  }
+  .big {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-8);
+  }
+  .big-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-12);
+    font-size: clamp(30px, calc(30px + 8 * (100vw - 390px) / 1530), 38px);
+    line-height: 1.3;
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.005em;
+    color: var(--fg-3);
+    cursor: pointer;
+    list-style: none;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .big-link::-webkit-details-marker {
+    display: none;
+  }
+  .big-link:hover,
+  .big-link.on,
+  details[open] > .big-link {
+    color: var(--fg-1);
+  }
+  .big-link :global(svg),
+  .row summary :global(svg) {
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .big-link :global(svg) {
+    width: 18px;
+    height: 18px;
+    margin-top: 4px;
+  }
+  details[open] > summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  .sub {
+    list-style: none;
+    padding: var(--space-8) 0 var(--space-16) 2px;
+    display: grid;
+    gap: 2px;
+  }
+  .sub a {
+    display: inline-block;
+    padding-block: 4px;
+    font-size: var(--fs-body-3);
+    color: var(--fg-2);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .sub a:hover {
+    color: var(--fg-1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    details[open] > .sub,
+    .row[open] > ul {
+      animation: unfold 240ms var(--ease-out);
+    }
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  .rows {
+    border-bottom: 1px solid var(--line);
+  }
+  .row {
+    border-top: 1px solid var(--line);
+  }
+  .row summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+    font-size: var(--fs-body-4);
+    color: var(--fg-2);
+    cursor: pointer;
+    list-style: none;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .row summary::-webkit-details-marker {
+    display: none;
+  }
+  .row summary:hover,
+  .row[open] summary {
+    color: var(--fg-1);
+  }
+  .row ul {
+    list-style: none;
+    padding: 0 0 var(--space-16);
+    display: grid;
+    gap: var(--space-8);
+  }
+  .row a {
+    font-size: var(--fs-body-4);
+    color: var(--fg-2);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .row a:hover {
+    color: var(--fg-1);
+  }
+
+  @media (min-width: 1024px) {
+    .sheet {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+    }
+    .feed {
+      display: block;
+      grid-column: 1 / span 4;
+    }
+    .main {
+      grid-column: 7 / -1;
+    }
+  }
+</style>

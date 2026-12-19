@@ -4,7 +4,7 @@
  * Flat field → primitive shapes → hand-wobbled graph-paper lines → multiply overlaps → paper grain.
  * Shapes come from src/lib/art.ts (seeded per work) or are passed in by hand.
  */
-import { heightFor, W, type Ratio, type Shape } from "../lib/art";
+import { heightFor, shapePath as d, W, type Ratio, type Shape } from "../lib/art";
 export type { Shape };
 
 interface Props {
@@ -13,22 +13,20 @@ interface Props {
   cell?: number;
   label?: string;
   ratio?: Ratio;
+  /** Fill the parent box, cropping to it, instead of keeping the ratio. */
+  fill?: boolean;
 }
-const { field, shapes, cell = 22, label = "", ratio = "1/1" } = Astro.props;
+const { field, shapes, cell = 22, label = "", ratio = "1/1", fill = false } = Astro.props;
 const H = heightFor(ratio);
 const id = `ga${Math.abs([...JSON.stringify(shapes)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)).toString(36)}`;
 
-function d(s: Shape) {
-  if (s.kind === "circle") return `M${s.cx - s.r},${s.cy}a${s.r},${s.r} 0 1,0 ${s.r * 2},0a${s.r},${s.r} 0 1,0 ${-s.r * 2},0Z`;
-  if (s.kind === "half") {
-    const sweep = s.side === "left" ? 0 : 1;
-    return `M${s.cx},${s.cy - s.r}A${s.r},${s.r} 0 0,${sweep} ${s.cx},${s.cy + s.r}Z`;
-  }
-  return `M${s.x},${s.y}h${s.w}v${s.h}h${-s.w}Z`;
-}
 ---
 
-<svg class="grid-art" viewBox={`0 0 ${W} ${H}`} style={`aspect-ratio:${ratio}`} role={label ? "img" : "presentation"} aria-label={label || undefined}>
+<svg
+  class:list={["grid-art", { fill }]}
+  viewBox={`0 0 ${W} ${H}`}
+  style={fill ? undefined : `aspect-ratio:${ratio}`}
+  preserveAspectRatio={fill ? "xMidYMid slice" : undefined} role={label ? "img" : "presentation"} aria-label={label || undefined}>
   <defs>
     <pattern id={`${id}-p`} width={cell} height={cell} patternUnits="userSpaceOnUse">
       <path d={`M${cell} 0V${cell}M0 ${cell}H${cell}`} fill="none" stroke="#141413" stroke-width="2.2" />
@@ -69,5 +67,9 @@ function d(s: Shape) {
     height: auto;
     border-radius: var(--radius-media);
     background: var(--bg-2);
+  }
+  .grid-art.fill {
+    display: block;
+    height: 100%;
   }
 </style>

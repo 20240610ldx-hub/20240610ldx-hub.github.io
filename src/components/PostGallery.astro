@@ -1,0 +1,168 @@
+---
+/**
+ * Gallery view of posts (lib/gallery.ts has the slot table). Each item: the [···] meta line,
+ * the picture, a bold title and — on large and small slots — the summary.
+ */
+import TopicMeta from "./TopicMeta.astro";
+import PostCover from "./PostCover.astro";
+import { slotFor } from "../lib/gallery";
+import type { Post } from "../lib/posts";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  posts: Post[];
+  lang: Lang;
+  /** Load the first picture eagerly (when the gallery opens the page). */
+  eager?: boolean;
+  heading?: "h2" | "h3";
+  class?: string;
+}
+const { posts, lang, eager = false, heading: H = "h3", class: cls } = Astro.props;
+const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack ?? [])].join(" ").toLowerCase();
+---
+
+<ol class:list={["gallery", cls]} role="list" data-list="gallery">
+  {
+    posts.map((p, i) => {
+      const s = slotFor(i);
+      return (
+        <li class="gi" data-key={p.key} data-group={p.group} data-time={p.time} data-rank={p.rank} data-title={p.title} data-text={searchText(p)} data-slot={s.id} data-size={s.size} data-shape={s.shape} data-alone={i % 2 === 0 && i === posts.length - 1 ? "" : undefined}>
+          <TopicMeta rel={p.key} title={p.title} category={p.category} date={p.date} when={p.date ? undefined : p.when} lang={lang} />
+          {p.href ? (
+            <a class="gi-art" href={p.href} tabindex="-1" aria-hidden="true" rel={p.external ? "noopener" : undefined}>
+              <PostCover post={p} eager={eager && i === 0} sizes="(min-width: 1024px) 60vw, 100vw" />
+            </a>
+          ) : (
+            <div class="gi-art">
+              <PostCover post={p} sizes="(min-width: 1024px) 60vw, 100vw" />
+            </div>
+          )}
+          <H class="gi-title">
+            {p.href ? (
+              <a href={p.href} rel={p.external ? "noopener" : undefined}>
+                {p.title}
+                {p.external && <span class="ext" aria-hidden="true">↗</span>}
+              </a>
+            ) : (
+              p.title
+            )}
+          </H>
+          <p class="gi-dek">{p.dek}</p>
+        </li>
+      );
+    })
+  }
+</ol>
+
+<style>
+  .gallery {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+    column-gap: var(--grid-gutter);
+    row-gap: var(--space-64);
+  }
+  .gi {
+    grid-column: 1 / -1;
+    display: grid;
+    align-content: start;
+    gap: var(--space-12);
+  }
+  .gi[hidden] {
+    display: none;
+  }
+  .gi-art {
+    display: block;
+    aspect-ratio: 16 / 9;
+    margin-top: 2px;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+  }
+  .gi[data-shape="square"] .gi-art {
+    aspect-ratio: 1;
+  }
+  .gi-art :global(.pc) {
+    transition: transform var(--dur-reveal) var(--ease-out-quart);
+  }
+  .gi:has(a:hover) .gi-art :global(.pc) {
+    transform: scale(1.03);
+  }
+  .gi-title {
+    margin-top: var(--space-4);
+    font-size: clamp(17px, calc(17px + 3 * (100vw - 390px) / 1530), 20px);
+    line-height: 1.3;
+    font-weight: var(--weight-bold);
+    font-variation-settings: "opsz" var(--opsz-display);
+    text-wrap: balance;
+  }
+  .gi-title a {
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .gi-title a:hover {
+    color: var(--fg-2);
+  }
+  .ext {
+    margin-left: 0.3em;
+    font-weight: var(--weight-regular);
+    color: var(--fg-3);
+  }
+  .gi-dek {
+    max-width: 36em;
+    font-size: var(--fs-body-4);
+    line-height: 1.6;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 768px) {
+    .gallery {
+      row-gap: var(--space-96);
+    }
+    .gi[data-slot="a1"] { grid-column: 1 / 9; }
+    .gi[data-slot="a2"] { grid-column: 9 / 13; align-self: center; }
+    .gi[data-slot="b1"] { grid-column: 1 / 5; align-self: end; }
+    .gi[data-slot="b2"] { grid-column: 5 / 13; }
+    .gi[data-slot="c1"] { grid-column: 1 / 8; }
+    .gi[data-slot="c2"] { grid-column: 8 / 13; align-self: start; margin-top: var(--space-48); }
+    .gi[data-size="m"] .gi-dek {
+      display: none;
+    }
+  }
+  @media (min-width: 1024px) {
+    .gi[data-slot="a2"] { grid-column: 10 / 13; }
+    .gi[data-slot="b1"] { grid-column: 1 / 4; }
+    .gi[data-slot="c1"] { grid-column: 1 / 7; }
+    .gi[data-slot="c2"] { grid-column: 10 / 13; margin-top: var(--space-96); }
+  }
+  /* a lone last item doesn't hang on one side */
+  @media (min-width: 768px) {
+    .gi[data-alone] {
+      grid-column: 3 / 11;
+    }
+  }
+
+  /* reveal: rise and fade in as each piece enters the viewport */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .gi {
+        animation: rise linear both;
+      }
+      /* own rule, so the minifier cannot fold timeline and range into the shorthand */
+      .gallery > .gi {
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 24px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+</style>

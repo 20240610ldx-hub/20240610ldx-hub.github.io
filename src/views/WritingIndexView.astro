@@ -1,13 +1,16 @@
 ---
 /**
  * /writing as a front page: a nameplate with the issue line, one lead story with a big picture,
- * a right-hand column of briefs and the "in progress" box, then an archive once there's more.
+ * a right-hand column of briefs and the "in progress" box, then every article in one index with
+ * gallery, table and grid views (PostIndex, after the reference's research index).
  */
 import Base from "../layouts/Base.astro";
 import TopicMeta from "../components/TopicMeta.astro";
 import Tile from "../components/Tile.astro";
 import Button from "../components/Button.astro";
 import CollageArt from "../components/CollageArt.astro";
+import PostIndex from "../components/PostIndex.astro";
+import { posts } from "../lib/posts";
 import { articles, slugOf, minutes, relatedWork, type Article } from "../lib/writing";
 import { tiles } from "../lib/tiles";
 import { collages } from "../lib/collage";
@@ -26,7 +29,8 @@ const LEAD = "mind-distill-factory-retrospective";
 const lead = all.find((a) => slugOf(a) === LEAD) ?? all[0];
 const others = all.filter((a) => a !== lead);
 const briefs = others.slice(0, 3);
-const archive = others.slice(3);
+const listed = (await posts(lang)).filter((p) => p.kind === "article");
+const categories = [...new Set(listed.map((p) => p.group))];
 
 const copy = {
   zh: {
@@ -36,7 +40,10 @@ const copy = {
     more: "同期",
     nextLabel: "在写",
     next: ["一个采购情报系统，怎样学会区分“没有”和“没采到”"],
-    archive: "更早",
+    all: "全部文章",
+    noun: "篇文章",
+    category: "类别",
+    date: "日期",
     read: "阅读全文",
     count: (n: number, k: number) => `已发 ${n} 篇 · 在写 ${k} 篇`,
     mins: (m: number) => `约 ${m} 分钟`,
@@ -49,7 +56,10 @@ const copy = {
     more: "Also in this issue",
     nextLabel: "In progress",
     next: ["How a procurement intelligence system learned to tell “nothing new” from “couldn't fetch”"],
-    archive: "Earlier",
+    all: "Every article",
+    noun: "articles",
+    category: "Category",
+    date: "Date",
     read: "Read the piece",
     count: (n: number, k: number) => `${n} published · ${k} in progress`,
     mins: (m: number) => `${m} min read`,
@@ -84,7 +94,7 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
             )}
           </a>
           <div class="lead-text">
-            <TopicMeta category={lead.data.category} date={lead.data.date} lang={lang} />
+            <TopicMeta rel={`a:${slugOf(lead)}`} title={lead.data.title} category={lead.data.category} date={lead.data.date} lang={lang} />
             <h2 class="t-headline-3 lead-title">
               <a href={href(lead)}>{lead.data.title}</a>
             </h2>
@@ -114,7 +124,7 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
                     <Tile svg={tiles[a.data.cover]} tone={a.data.tone} />
                   </a>
                   <div class="brief-text">
-                    <TopicMeta category={a.data.category} date={a.data.date} lang={lang} />
+                    <TopicMeta rel={`a:${slugOf(a)}`} title={a.data.title} category={a.data.category} date={a.data.date} lang={lang} />
                     <h3 class="t-subhead-3">
                       <a href={href(a)}>{a.data.title}</a>
                     </h3>
@@ -136,27 +146,18 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
     </aside>
   </section>
 
-  {
-    archive.length > 0 && (
-      <section class="container archive" aria-labelledby="archive-h">
-        <h2 id="archive-h" class="t-label">
-          {copy.archive}
-        </h2>
-        <ol class="rows" role="list">
-          {archive.map((a) => (
-            <li class="row grid">
-              <span class="t-caption row-meta">
-                <TopicMeta category={a.data.category} date={a.data.date} lang={lang} />
-              </span>
-              <h3 class="t-subhead-3 row-title">
-                <a href={href(a)}>{a.data.title}</a>
-              </h3>
-            </li>
-          ))}
-        </ol>
-      </section>
-    )
-  }
+  <div class="container index">
+    <PostIndex
+      id="writing-index"
+      lang={lang}
+      posts={listed}
+      noun={copy.noun}
+      groups={categories.map((c) => ({ id: c, label: c }))}
+      groupLabel={copy.category}
+      dateLabel={copy.date}
+      label={copy.all}
+    />
+  </div>
 </Base>
 
 <style>
@@ -240,6 +241,7 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
     display: grid;
     gap: var(--space-32);
     align-content: start;
+    container: rail / inline-size;
   }
   .rail-label {
     padding-bottom: var(--space-12);
@@ -266,6 +268,20 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
   .brief-text p {
     text-wrap: pretty;
   }
+  .brief h3 {
+    font-size: 20px;
+    line-height: 1.3;
+  }
+  /* a narrow rail (laptop widths, phones) stacks the thumbnail so the text gets the full measure */
+  @container rail (max-width: 420px) {
+    .brief {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-12);
+    }
+    .brief-art {
+      width: 72px;
+    }
+  }
   .next {
     display: grid;
     gap: var(--space-12);
@@ -284,23 +300,8 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
     border-top: var(--hairline) solid var(--line);
   }
 
-  /* ───────── Archive ───────── */
-  .archive {
-    padding-bottom: var(--section-lg);
-  }
-  .rows {
-    list-style: none;
-    padding: 0;
-    margin-top: var(--space-16);
-  }
-  .row {
-    padding-block: var(--space-16);
-    border-top: var(--hairline) solid var(--line);
-    align-items: baseline;
-  }
-  .row-meta,
-  .row-title {
-    grid-column: 1 / -1;
+  .index {
+    padding-block: var(--section-lg);
   }
 
   @media (min-width: 1024px) {
@@ -314,12 +315,6 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
       grid-column: 9 / -1;
       padding-left: var(--grid-gutter);
       border-left: var(--hairline) solid var(--line);
-    }
-    .row-meta {
-      grid-column: 1 / span 3;
-    }
-    .row-title {
-      grid-column: 4 / -1;
     }
   }
 </style>

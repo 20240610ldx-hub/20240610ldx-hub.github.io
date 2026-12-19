@@ -14,11 +14,13 @@ interface Props {
   sizes?: string;
   /** Load eagerly (above the fold). */
   eager?: boolean;
+  /** Fill the parent box instead of keeping a ratio (the parent sets the shape). */
+  fill?: boolean;
 }
-const { src, ratio, alt = "", sizes = "(min-width: 1024px) 50vw, 100vw", eager = false } = Astro.props;
+const { src, ratio, alt = "", sizes = "(min-width: 1024px) 50vw, 100vw", eager = false, fill = false } = Astro.props;
 ---
 
-<div class="collage" style={`aspect-ratio:${ratio.replace("/", " / ")}`}>
+<div class:list={["collage", { fill }]} style={fill ? undefined : `aspect-ratio:${ratio.replace("/", " / ")}`}>
   <Picture
     src={src}
     alt={alt}
@@ -36,6 +38,9 @@ const { src, ratio, alt = "", sizes = "(min-width: 1024px) 50vw, 100vw", eager =
     overflow: hidden;
     border-radius: var(--radius-media);
     background: #f3eee2;
+  }
+  .collage.fill {
+    height: 100%;
   }
   .collage :global(picture) {
     display: block;

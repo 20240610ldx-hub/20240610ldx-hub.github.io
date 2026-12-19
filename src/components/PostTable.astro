@@ -1,0 +1,220 @@
+---
+/**
+ * Table view of posts, after the reference: mono caps headers, one 62px row per post with the
+ * title, a one-line summary that fades out, the group, a thumbnail, the date and the [···] pill.
+ */
+import { thumbOf, type Post } from "../lib/posts";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  posts: Post[];
+  lang: Lang;
+  /** Column header for the group: "Stage" for works, "Category" for articles. */
+  groupLabel: string;
+  dateLabel: string;
+}
+const { posts, lang, groupLabel, dateLabel } = Astro.props;
+const zh = lang === "zh";
+const head = zh ? { title: "标题", dek: "摘要", img: "图像", rel: "相关" } : { title: "Title", dek: "Description", img: "Images", rel: "Related" };
+const rows = await Promise.all(posts.map(async (p) => ({ p, thumb: await thumbOf(p, 96) })));
+const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack ?? [])].join(" ").toLowerCase();
+---
+
+<div class="tablewrap" data-list="table">
+  <table class="ptable">
+    <thead>
+      <tr>
+        <th scope="col" class="c-title">{head.title}</th>
+        <th scope="col" class="c-dek">{head.dek}</th>
+        <th scope="col" class="c-group">{groupLabel}</th>
+        <th scope="col" class="c-img">{head.img}</th>
+        <th scope="col" class="c-date">{dateLabel}</th>
+        <th scope="col" class="c-rel">
+          <span class="visually-hidden">{head.rel}</span>
+          <svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true">
+            <path d="M4 7.5L10 4.5M12 4.5L17.5 7" stroke="currentColor" stroke-width="1" />
+            <circle cx="3" cy="8" r="2.2" fill="currentColor" />
+            <circle cx="11" cy="4" r="2.2" fill="currentColor" />
+            <circle cx="19" cy="7.5" r="2.2" fill="currentColor" />
+          </svg>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map(({ p, thumb }) => (
+          <tr data-key={p.key} data-group={p.group} data-time={p.time} data-rank={p.rank} data-title={p.title} data-text={searchText(p)}>
+            <th scope="row" class="c-title">
+              {p.href ? (
+                <a href={p.href} rel={p.external ? "noopener" : undefined}>
+                  {p.title}
+                  {p.external && <span class="ext"> ↗</span>}
+                </a>
+              ) : (
+                <span>{p.title}</span>
+              )}
+            </th>
+            <td class="c-dek">
+              <span class="fade">{p.dek}</span>
+            </td>
+            <td class="c-group">{p.category}</td>
+            <td class="c-img">
+              <img src={thumb} alt="" width="30" height="30" loading="lazy" decoding="async" />
+            </td>
+            <td class="c-date">{p.when}</td>
+            <td class="c-rel">
+              <button class="dots" type="button" data-rel={p.key} aria-haspopup="dialog" aria-expanded="false" aria-label={zh ? `与“${p.title}”相关` : `Related to ${p.title}`}>
+                <span aria-hidden="true">···</span>
+              </button>
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .tablewrap {
+    width: 100%;
+  }
+  .ptable {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  th,
+  td {
+    height: 62px;
+    padding: 0 var(--space-16) 0 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: middle;
+    font-weight: var(--weight-regular);
+  }
+  thead th {
+    height: 48px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-caption);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fg-1);
+  }
+  tbody tr[hidden] {
+    display: none;
+  }
+  tbody th a,
+  tbody th span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .c-title {
+    width: 30%;
+    font-size: var(--fs-body-4);
+  }
+  tbody .c-title {
+    font-weight: var(--weight-semibold);
+  }
+  tbody .c-title a {
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  tbody tr:hover .c-title a {
+    color: var(--fg-2);
+  }
+  .ext {
+    font-weight: var(--weight-regular);
+    color: var(--fg-3);
+  }
+  .c-dek {
+    width: 26%;
+    font-size: var(--fs-body-4);
+    color: var(--fg-2);
+  }
+  .fade {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    mask-image: linear-gradient(90deg, #000 82%, transparent);
+  }
+  .c-group {
+    width: 14%;
+    font-size: var(--fs-body-4);
+  }
+  .c-img {
+    width: 12%;
+  }
+  .c-img img {
+    display: block;
+    width: 30px;
+    height: 30px;
+    border-radius: 3px;
+    object-fit: cover;
+    background: var(--bg-2);
+  }
+  .c-date {
+    width: 12%;
+    font-size: var(--fs-body-4);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .c-rel {
+    width: 52px;
+    padding-right: 0;
+    text-align: right;
+    color: var(--fg-1);
+  }
+  .dots {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 18px;
+    padding: 0 0 3px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-3);
+    border: 1px solid var(--pill-line-active);
+    color: var(--fg-2);
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.05em;
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      color var(--dur-fast) ease-in-out;
+  }
+  .dots:hover,
+  .dots[aria-expanded="true"] {
+    background: var(--fg-1);
+    border-color: var(--fg-1);
+    color: var(--bg-1);
+  }
+  /* narrow screens: title, date and the pill */
+  @media (max-width: 767px) {
+    .c-dek,
+    .c-group,
+    .c-img {
+      display: none;
+    }
+    .c-title {
+      width: auto;
+    }
+    .c-date {
+      width: 96px;
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .c-dek,
+    .c-img {
+      display: none;
+    }
+    .c-title {
+      width: 50%;
+    }
+    .c-group {
+      width: 20%;
+    }
+    .c-date {
+      width: 22%;
+    }
+  }
+</style>

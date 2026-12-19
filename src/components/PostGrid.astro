@@ -1,0 +1,96 @@
+---
+/** Grid view of posts: four even columns of meta line, square picture and title. */
+import TopicMeta from "./TopicMeta.astro";
+import PostCover from "./PostCover.astro";
+import type { Post } from "../lib/posts";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  posts: Post[];
+  lang: Lang;
+}
+const { posts, lang } = Astro.props;
+const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack ?? [])].join(" ").toLowerCase();
+---
+
+<ol class="pgrid" role="list" data-list="grid">
+  {
+    posts.map((p) => (
+      <li class="gc" data-key={p.key} data-group={p.group} data-time={p.time} data-rank={p.rank} data-title={p.title} data-text={searchText(p)} data-shape="square">
+        <TopicMeta rel={p.key} title={p.title} category={p.category} date={p.date} when={p.date ? undefined : p.when} lang={lang} />
+        {p.href ? (
+          <a class="gc-art" href={p.href} tabindex="-1" aria-hidden="true" rel={p.external ? "noopener" : undefined}>
+            <PostCover post={p} sizes="(min-width: 1024px) 23vw, (min-width: 640px) 50vw, 100vw" />
+          </a>
+        ) : (
+          <div class="gc-art">
+            <PostCover post={p} sizes="(min-width: 1024px) 23vw, (min-width: 640px) 50vw, 100vw" />
+          </div>
+        )}
+        <h3 class="gc-title">
+          {p.href ? (
+            <a href={p.href} rel={p.external ? "noopener" : undefined}>
+              {p.title}
+            </a>
+          ) : (
+            p.title
+          )}
+        </h3>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .pgrid {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: var(--space-48) var(--grid-gutter);
+  }
+  @media (min-width: 640px) {
+    .pgrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .pgrid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      row-gap: var(--space-64);
+    }
+  }
+  .gc {
+    display: grid;
+    align-content: start;
+    gap: var(--space-12);
+  }
+  .gc[hidden] {
+    display: none;
+  }
+  .gc-art {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+  }
+  .gc-art :global(.pc) {
+    transition: transform var(--dur-reveal) var(--ease-out-quart);
+  }
+  .gc:has(a:hover) .gc-art :global(.pc) {
+    transform: scale(1.03);
+  }
+  .gc-title {
+    margin-top: var(--space-8);
+    font-size: clamp(16px, calc(16px + 2 * (100vw - 390px) / 1530), 18px);
+    line-height: 1.35;
+    font-weight: var(--weight-bold);
+    text-wrap: balance;
+  }
+  .gc-title a {
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .gc-title a:hover {
+    color: var(--fg-2);
+  }
+</style>

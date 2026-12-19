@@ -8,6 +8,7 @@ import "../styles/tokens.css";
 import "../styles/base.css";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import RelatedPopover from "../components/RelatedPopover.astro";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { langFromUrl, t, alternate } from "../i18n/ui";
@@ -81,5 +82,6 @@ const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
       <slot />
     </main>
     <SiteFooter />
+    <RelatedPopover lang={lang} />
   </body>
 </html>

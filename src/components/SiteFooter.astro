@@ -1,43 +1,156 @@
 ---
+/**
+ * Footer, after the reference: dark band; the wordmark top-left with the copyright and icons
+ * at the foot of the same column; the site as accordion rows in the middle (open, a row puts
+ * its name on the left and its links down the right); a short statement and contact links on
+ * the right.
+ */
 import { site } from "../site.config";
 import { langFromUrl, t, localize } from "../i18n/ui";
+import { STAGES } from "../data/works";
+import { posts } from "../lib/posts";
 
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
+const zh = lang === "zh";
 const year = new Date().getFullYear();
-const links = [
-  { label: tr("nav.work"), href: localize("/work", lang) },
-  { label: tr("nav.writing"), href: localize("/writing", lang) },
-  { label: tr("nav.about"), href: localize("/about", lang) },
+const all = await posts(lang);
+const workHref = localize("/work", lang);
+const writingHref = localize("/writing", lang);
+
+type Link = { label: string; href: string; external?: boolean };
+const sections: { label: string; links: Link[] }[] = [
+  {
+    label: tr("nav.work"),
+    links: [
+      { label: zh ? "全部作品" : "All work", href: workHref },
+      ...STAGES.map((s) => ({ label: s.name[lang], href: `${workHref}?group=${s.id}#work-index` })),
+      ...all.filter((p) => p.kind === "work" && p.rank < 99).sort((a, b) => a.rank - b.rank).map((p) => ({ label: p.title, href: p.href! })),
+    ],
+  },
+  {
+    label: tr("nav.writing"),
+    links: [{ label: zh ? "全部写作" : "All writing", href: writingHref }, ...all.filter((p) => p.kind === "article").map((p) => ({ label: p.title, href: p.href! }))],
+  },
+  {
+    label: tr("nav.about"),
+    links: [
+      { label: zh ? "关于我" : "About me", href: localize("/about", lang) },
+      { label: zh ? "检索全站" : "Search the site", href: localize("/search", lang) },
+    ],
+  },
+  {
+    label: zh ? "本站" : "This site",
+    links: [
+      { label: zh ? "首屏方案实验室" : "Hero lab", href: "/lab/" },
+      { label: zh ? "源代码" : "Source code", href: `${site.github}/20240610ldx-hub.github.io`, external: true },
+      { label: zh ? "English" : "中文", href: zh ? "/en/" : "/" },
+    ],
+  },
 ];
+const copy = zh
+  ? {
+      whatH: "我在做什么",
+      what: "机器给出的判断，凭什么可信？我做的系统都在回答这个问题：把公开信号收进来，核验、判断，再交到人手里，每个结论都能回到它的出处。",
+      contactH: "联系",
+    }
+  : {
+      whatH: "What I do",
+      what: "Why should anyone trust a machine's judgment? Everything I build is an answer: bring public signals in, verify them, judge, and hand the result to a person — with every conclusion traceable to its source.",
+      contactH: "Get in touch",
+    };
+const chevron = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 ---
 
 <footer class="site-footer" data-theme="slate">
-  <div class="container">
-    <div class="grid top">
-      <p class="signoff t-subhead-1 serif">{tr("footer.signoff")}</p>
-      <nav class="links" aria-label={lang === "zh" ? "页脚导航" : "Footer"}>
-        {
-          links.map((l) => (
-            <a class="row" href={l.href}>
-              <span>{l.label}</span>
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                <path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </a>
-          ))
-        }
-      </nav>
+  <div class="container grid fgrid">
+    <div class="brand">
+      <a class="wordmark" href={localize("/", lang)} aria-label="Dongxu Lee">{site.wordmark}</a>
+      <p class="signoff serif">{tr("footer.signoff")}</p>
     </div>
 
-    <div class="grid bottom t-caption">
-      <p class="copy">© {year} {site.name[lang]} · {tr("footer.rights")}</p>
-      <p class="colophon">{tr("footer.colophon")}</p>
-      <ul class="contact" role="list">
-        <li class="city">{site.city[lang]}</li>
-        {site.email && <li><a class="ext" href={`mailto:${site.email}`}>{site.email}</a></li>}
-        <li><a class="ext" href={site.github} rel="me">GitHub ↗</a></li>
+    <nav class="acc" aria-label={zh ? "页脚导航" : "Footer"}>
+      {
+        sections.map((s) => (
+          <details class="fa" name="footer-nav">
+            <summary>
+              <span class="lab-open" aria-hidden="true">
+                {s.label}
+              </span>
+              <span class="lab">
+                <span>{s.label}</span>
+                <Fragment set:html={chevron} />
+              </span>
+            </summary>
+            <ul class="fa-links" role="list">
+              {s.links.map((l) => (
+                <li>
+                  <a href={l.href} rel={l.external ? "noopener" : undefined}>
+                    {l.label}
+                    {l.external && <span aria-hidden="true"> ↗</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))
+      }
+    </nav>
+
+    <div class="side">
+      <section>
+        <h2 class="side-h">{copy.whatH}</h2>
+        <p class="side-p">{copy.what}</p>
+      </section>
+      <section>
+        <h2 class="side-h">{copy.contactH}</h2>
+        <ul class="side-links" role="list">
+          {
+            site.email && (
+              <li>
+                <a href={`mailto:${site.email}`}>
+                  {site.email} <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            )
+          }
+          <li>
+            <a href={site.github} rel="me noopener">
+              GitHub <span aria-hidden="true">↗</span>
+            </a>
+          </li>
+          <li class="city">{site.city[lang]}</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="foot">
+      <p class="copy">© {year} {site.name[lang]}</p>
+      <ul class="icons" role="list">
+        <li>
+          <a href={site.github} rel="me noopener" aria-label="GitHub">
+            <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+          </a>
+        </li>
+        {
+          site.email && (
+            <li>
+              <a href={`mailto:${site.email}`} aria-label={zh ? "写信给我" : "Email"}>
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                  <rect x="2.5" y="4.5" width="15" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" />
+                  <path d="M3 5.5l7 5.5 7-5.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+                </svg>
+              </a>
+            </li>
+          )
+        }
       </ul>
+      <p class="colophon">{tr("footer.colophon")}</p>
     </div>
   </div>
 </footer>
@@ -46,80 +159,204 @@ const links = [
   .site-footer {
     padding-block: var(--section-lg) var(--space-48);
   }
-  .top {
+  .fgrid {
     row-gap: var(--space-48);
   }
+  .brand,
+  .acc,
+  .side,
+  .foot {
+    grid-column: 1 / -1;
+  }
+  .wordmark {
+    font-family: var(--font-sans);
+    font-weight: var(--weight-bold);
+    font-size: 21px;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    white-space: nowrap;
+  }
   .signoff {
-    grid-column: 1 / -1;
-    max-width: 14em;
-  }
-  .links {
-    grid-column: 1 / -1;
-  }
-  .row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-block: var(--space-12);
-    border-top: 1px solid var(--line);
+    margin-top: var(--space-16);
+    font-size: var(--fs-body-3);
     color: var(--fg-3);
-    transition: color var(--dur-fast) var(--ease-out);
   }
-  .row:last-child {
+
+  /* ── accordion ── */
+  .fa {
+    border-top: 1px solid var(--line);
+  }
+  .fa:last-child {
     border-bottom: 1px solid var(--line);
   }
-  .row svg {
-    transition: transform var(--dur-base) var(--ease-out);
+  .fa summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--grid-gutter);
+    align-items: center;
+    min-height: 60px;
+    cursor: pointer;
+    list-style: none;
   }
-  .row:hover {
+  .fa summary::-webkit-details-marker {
+    display: none;
+  }
+  .lab {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--fs-body-4);
+    color: var(--fg-2);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .lab-open {
+    display: none;
+    font-size: var(--fs-body-4);
+    font-weight: var(--weight-semibold);
     color: var(--fg-1);
   }
-  .row:hover svg {
-    transform: translateX(4px);
+  .fa summary:hover .lab {
+    color: var(--fg-1);
   }
-  .bottom {
-    margin-top: var(--section-lg);
-    row-gap: var(--space-16);
-    color: var(--fg-3);
+  .lab :global(svg) {
+    transition: transform var(--dur-base) var(--ease-out);
   }
-  .copy,
-  .colophon,
-  .contact {
-    grid-column: 1 / -1;
+  .fa[open] .lab-open {
+    display: block;
   }
-  .contact {
+  .fa[open] .lab {
+    grid-column: 2;
+    color: var(--fg-1);
+  }
+  .fa[open] .lab > span {
+    visibility: hidden;
+  }
+  .fa[open] .lab :global(svg) {
+    transform: rotate(180deg);
+  }
+  .fa-links {
+    list-style: none;
+    margin: 0 0 0 calc(50% + var(--grid-gutter) / 2);
+    padding: 0;
+  }
+  .fa-links li {
+    border-top: 1px solid var(--line);
+  }
+  .fa-links a {
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    font-size: var(--fs-body-4);
+    color: var(--fg-2);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .fa-links a:hover {
+    color: var(--fg-1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .fa[open] .fa-links {
+      animation: unfold 260ms var(--ease-out);
+    }
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  /* ── right column ── */
+  .side {
+    display: grid;
+    gap: var(--space-32);
+    align-content: start;
+  }
+  .side-h {
+    font-size: var(--fs-body-4);
+    font-weight: var(--weight-semibold);
+    color: var(--fg-1);
+  }
+  .side-p {
+    margin-top: var(--space-8);
+    font-size: var(--fs-body-4);
+    line-height: 1.6;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .side-links {
     list-style: none;
     padding: 0;
-    display: flex;
-    gap: var(--space-24);
+    margin-top: var(--space-8);
+    display: grid;
+    gap: var(--space-8);
+    font-size: var(--fs-body-4);
+  }
+  .side-links a {
+    color: var(--fg-1);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .side-links a:hover {
+    color: var(--fg-2);
+  }
+  .side-links span {
+    color: var(--fg-3);
   }
   .city {
     color: var(--fg-3);
   }
-  .ext {
+
+  /* ── foot ── */
+  .foot {
+    display: grid;
+    gap: var(--space-16);
+    align-content: end;
+  }
+  .copy,
+  .colophon {
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .icons {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    gap: var(--space-16);
+  }
+  .icons a {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
     color: var(--fg-2);
     transition: color var(--dur-fast) var(--ease-out);
   }
-  .ext:hover {
+  .icons a:hover {
     color: var(--fg-1);
   }
-  @media (min-width: 768px) {
-    .signoff {
-      grid-column: 1 / span 5;
+
+  @media (min-width: 1024px) {
+    .fgrid {
+      grid-template-rows: auto 1fr;
+      row-gap: var(--space-64);
+      min-height: 480px;
     }
-    .links {
-      grid-column: 7 / -1;
-      align-self: end;
+    .brand {
+      grid-column: 1 / span 3;
+      grid-row: 1;
     }
-    .copy {
-      grid-column: 1 / span 4;
+    .foot {
+      grid-column: 1 / span 3;
+      grid-row: 2;
     }
-    .colophon {
-      grid-column: 5 / span 4;
+    .acc {
+      grid-column: 4 / span 6;
+      grid-row: 1 / span 2;
     }
-    .contact {
-      grid-column: 9 / -1;
-      justify-content: flex-end;
+    .side {
+      grid-column: 10 / span 3;
+      grid-row: 1 / span 2;
+      padding-left: var(--space-16);
     }
   }
 </style>

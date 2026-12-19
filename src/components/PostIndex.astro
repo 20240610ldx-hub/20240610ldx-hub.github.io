@@ -1,0 +1,359 @@
+---
+/**
+ * An index of posts in three views, after the reference's research index:
+ *   [N  ITEMS]
+ *   [Filter ⌄]                         [Most recent ⌄] [Gallery view ⌄] [Enter search…  ⌕]
+ *   gallery (default) | table | grid
+ * All three are rendered; the toolbar (scripts/post-index.ts) filters, sorts, searches and
+ * switches between them, and keeps the choice in the URL (?view=table&group=collect&q=…).
+ * Without JavaScript the gallery shows everything.
+ */
+import PostGallery from "./PostGallery.astro";
+import PostTable from "./PostTable.astro";
+import PostGrid from "./PostGrid.astro";
+import type { Post } from "../lib/posts";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  id: string;
+  lang: Lang;
+  posts: Post[];
+  /** What the count counts: "个项目" / "projects". */
+  noun: string;
+  groups: { id: string; label: string }[];
+  groupLabel: string;
+  dateLabel: string;
+  /** Accessible name of the whole index. */
+  label: string;
+  /** "featured" puts the editor's order first (works); "recent" is newest first. */
+  defaultSort?: "featured" | "recent";
+}
+const { id, lang, posts: given, noun, groups, groupLabel, dateLabel, label, defaultSort = "recent" } = Astro.props;
+const byRecent = (a: Post, b: Post) => b.time - a.time;
+const posts = [...given].sort(defaultSort === "featured" ? (a, b) => a.rank - b.rank || byRecent(a, b) : byRecent);
+const zh = lang === "zh";
+const copy = zh
+  ? {
+      filter: "筛选",
+      all: "全部",
+      sort: [
+        ["featured", "精选"],
+        ["recent", "最新"],
+        ["oldest", "最早"],
+        ["title", "按标题"],
+      ],
+      view: [
+        ["gallery", "画廊", "画廊视图"],
+        ["table", "表格", "表格视图"],
+        ["grid", "网格", "网格视图"],
+      ],
+      search: "输入关键词…",
+      empty: "没有符合条件的内容。",
+      clear: "清除筛选",
+    }
+  : {
+      filter: "Filter",
+      all: "All",
+      sort: [
+        ["featured", "Featured"],
+        ["recent", "Most recent"],
+        ["oldest", "Oldest"],
+        ["title", "Title"],
+      ],
+      view: [
+        ["gallery", "Gallery", "Gallery view"],
+        ["table", "Table", "Table view"],
+        ["grid", "Grid", "Grid view"],
+      ],
+      search: "Enter search…",
+      empty: "Nothing matches.",
+      clear: "Clear filters",
+    };
+// the featured order only means something where there is one
+const sorts = copy.sort.filter(([v]) => v !== "featured" || defaultSort === "featured");
+const chevron = `<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+---
+
+<section class="pi" id={id} data-pi data-view="gallery" data-sort={defaultSort} aria-label={label}>
+  <p class="pi-count">
+    <span class="n" data-count>{posts.length}</span>
+    <span class="lab">{noun}</span>
+  </p>
+
+  <div class="pi-bar" role="toolbar" aria-label={zh ? "视图与筛选" : "View and filters"}>
+    <div class="sel" data-sel="group">
+      <button class="sel-btn" type="button" aria-haspopup="listbox" aria-expanded="false" data-label={copy.filter}>
+        <span class="sel-v">{copy.filter}</span>
+        <Fragment set:html={chevron} />
+      </button>
+      <ul class="sel-list" role="listbox" aria-label={copy.filter} hidden>
+        <li role="option" data-v="" aria-selected="true">{copy.all}</li>
+        {
+          groups.map((g) => (
+            <li role="option" data-v={g.id} aria-selected="false">
+              {g.label}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="pi-right">
+      <div class="sel" data-sel="sort">
+        <button class="sel-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="sel-v">{sorts.find(([v]) => v === defaultSort)![1]}</span>
+          <Fragment set:html={chevron} />
+        </button>
+        <ul class="sel-list" role="listbox" aria-label={zh ? "排序" : "Sort"} hidden>
+          {
+            sorts.map(([v, text]) => (
+              <li role="option" data-v={v} data-btn={text} aria-selected={String(v === defaultSort)}>
+                {text}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="sel" data-sel="view">
+        <button class="sel-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="sel-v">{copy.view[0][2]}</span>
+          <Fragment set:html={chevron} />
+        </button>
+        <ul class="sel-list" role="listbox" aria-label={zh ? "视图" : "View"} hidden>
+          {
+            copy.view.map(([v, label, btn], i) => (
+              <li role="option" data-v={v} data-btn={btn} aria-selected={String(i === 0)}>
+                {label}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <label class="pi-search">
+        <span class="visually-hidden">{zh ? "在列表中搜索" : "Search this list"}</span>
+        <input type="search" placeholder={copy.search} autocomplete="off" data-q />
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.2" />
+          <path d="M10.4 10.4l3.1 3.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+        </svg>
+      </label>
+    </div>
+  </div>
+
+  <div class="pi-views">
+    <div class="pv" data-pv="gallery">
+      <PostGallery posts={posts} lang={lang} />
+    </div>
+    <div class="pv" data-pv="table">
+      <PostTable posts={posts} lang={lang} groupLabel={groupLabel} dateLabel={dateLabel} />
+    </div>
+    <div class="pv" data-pv="grid">
+      <PostGrid posts={posts} lang={lang} />
+    </div>
+    <p class="pi-empty" data-empty hidden>
+      {copy.empty}
+      <button type="button" data-clear>{copy.clear}</button>
+    </p>
+  </div>
+</section>
+
+<script>
+  import { initPostIndex } from "../scripts/post-index";
+  for (const root of document.querySelectorAll<HTMLElement>("[data-pi]")) initPostIndex(root);
+</script>
+
+<style>
+  .pi {
+    scroll-margin-top: calc(var(--header-h) + var(--space-16));
+  }
+  .pi-count {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-12);
+    padding-bottom: var(--space-24);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: var(--fs-caption);
+    letter-spacing: 0.01em;
+  }
+  .pi-count .lab {
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+  .pi-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    padding-block: var(--space-24) var(--space-48);
+  }
+  .pi-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+  }
+  .sel {
+    position: relative;
+  }
+  .sel-btn,
+  .pi-search {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    height: 28px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--pill-line);
+    background: var(--pill-bg);
+    color: var(--pill-fg);
+    font-size: var(--fs-caption);
+  }
+  .sel-btn {
+    padding: 0 var(--space-12) 0 var(--space-16);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      border-color var(--dur-fast) ease-in-out;
+  }
+  .sel-btn:hover {
+    background: var(--pill-bg-active);
+    border-color: var(--pill-line-active);
+  }
+  .sel-btn[aria-expanded="true"] {
+    background: var(--fg-1);
+    border-color: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .sel-btn :global(svg) {
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .sel-btn[aria-expanded="true"] :global(svg) {
+    transform: rotate(180deg);
+  }
+  .sel-btn[data-on] {
+    border-color: var(--fg-3);
+    color: var(--fg-1);
+  }
+  .sel-list {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 100%;
+    margin: 0;
+    padding: var(--space-8);
+    list-style: none;
+    border-radius: 12px;
+    border: 1px solid var(--gray-250);
+    background: var(--gray-000);
+    color: var(--gray-950);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.07);
+    transform-origin: top left;
+    animation: pop 150ms var(--ease-out);
+  }
+  .pi-right .sel-list {
+    left: auto;
+    right: 0;
+    transform-origin: top right;
+  }
+  @media (prefers-color-scheme: dark) {
+    .sel-list {
+      border-color: var(--gray-750);
+      background: var(--gray-850);
+      color: var(--gray-050);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+  .sel-list [role="option"] {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-control);
+    font-size: var(--fs-caption);
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+  }
+  .sel-list [role="option"]:hover,
+  .sel-list [role="option"][data-active] {
+    background: var(--gray-100);
+  }
+  .sel-list [role="option"][aria-selected="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--focus);
+  }
+  @media (prefers-color-scheme: dark) {
+    .sel-list [role="option"]:hover,
+    .sel-list [role="option"][data-active] {
+      background: var(--gray-750);
+    }
+  }
+  .pi-search {
+    width: 273px;
+    max-width: 100%;
+    padding: 0 var(--space-8) 0 var(--space-12);
+    color: var(--fg-3);
+  }
+  .pi-search:focus-within {
+    border-color: var(--fg-3);
+  }
+  .pi-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: var(--fg-1);
+    font: inherit;
+    outline: none;
+  }
+  .pi-search input::placeholder {
+    color: var(--fg-3);
+  }
+  .pi-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .pv {
+    display: none;
+  }
+  .pi[data-view="gallery"] .pv[data-pv="gallery"],
+  .pi[data-view="table"] .pv[data-pv="table"],
+  .pi[data-view="grid"] .pv[data-pv="grid"] {
+    display: block;
+    animation: fadein 300ms var(--ease-out);
+  }
+  @keyframes fadein {
+    from {
+      opacity: 0;
+    }
+  }
+  .pi-empty {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+    padding-block: var(--space-48);
+    color: var(--fg-3);
+  }
+  .pi-empty[hidden] {
+    display: none;
+  }
+  .pi-empty button {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    color: var(--fg-1);
+  }
+  @media (max-width: 639px) {
+    .pi-right {
+      width: 100%;
+    }
+    .pi-search {
+      width: 100%;
+    }
+  }
+</style>

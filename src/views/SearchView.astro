@@ -1,0 +1,364 @@
+---
+/**
+ * /search, after the reference: every searchable piece of the site as a dot in a sunflower spiral —
+ * here each dot is one paragraph, showing a crop of its post's picture — and a column that offers
+ * a few starting words. Typing in the header field (or ?q=) gathers the matching paragraphs into a
+ * looser spiral, fades the rest, and lists the posts they belong to with the matching passage.
+ * The index is embedded (it is small); scripts/search.ts does the rest in the browser.
+ */
+import Base from "../layouts/Base.astro";
+import { posts, thumbOf, TONE } from "../lib/posts";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const all = await posts(lang);
+const index = await Promise.all(
+  all.map(async (p) => ({
+    k: p.key,
+    t: p.title,
+    d: p.dek,
+    c: p.category,
+    w: p.when,
+    h: p.href ?? "",
+    x: p.external,
+    th: await thumbOf(p, 128),
+    tone: p.cover.kind === "tile" ? TONE[p.cover.tone] : p.cover.kind === "grid" ? "#e3dacc" : "#d9d3c4",
+    s: p.sections.map((s) => [s.h, s.paras] as const),
+  })),
+);
+const json = JSON.stringify(index).replace(/</g, "\\u003c");
+const copy = zh
+  ? {
+      title: "检索 · Dongxu Lee",
+      h1: "检索",
+      try: "可以试试",
+      words: ["情报", "核验", "溯源", "Agent", "排版", "Skill"],
+      searching: "正在检索",
+      results: (n: number) => `${n} 条结果`,
+      hits: (n: number) => `${n} 处`,
+      none: "没有找到。换个词试试，或者看看下面这些。",
+      clear: "清除",
+      read: "阅读",
+      open: "打开",
+      closed: "未公开",
+      dots: (n: number) => `全站 ${n} 段文字`,
+    }
+  : {
+      title: "Search · Dongxu Lee",
+      h1: "Search",
+      try: "Try",
+      words: ["intelligence", "verify", "source", "agent", "layout", "skill"],
+      searching: "Searching for",
+      results: (n: number) => `${n} ${n === 1 ? "result" : "results"}`,
+      hits: (n: number) => `${n} ${n === 1 ? "passage" : "passages"}`,
+      none: "Nothing found. Try another word, or one of these.",
+      clear: "Clear",
+      read: "Read",
+      open: "Open",
+      closed: "Not public",
+      dots: (n: number) => `${n} passages across the site`,
+    };
+const total = index.reduce((n, d) => n + 1 + d.s.reduce((m, [, ps]) => m + ps.length, 0), 0);
+---
+
+<Base title={copy.title} description={copy.dots(total)}>
+  <h1 class="visually-hidden">{copy.h1}</h1>
+  <div class="container search" data-search data-lang={lang} data-copy={JSON.stringify({ ...copy, results: undefined, hits: undefined, dots: undefined })}>
+    <div class="stage" aria-hidden="true">
+      <div class="spiral" data-spiral></div>
+      <p class="caption t-caption">{copy.dots(total)}</p>
+    </div>
+
+    <div class="panel">
+      <section class="idle" data-idle>
+        <h2 class="p-h">{copy.try}</h2>
+        <ul class="chips" role="list">
+          {
+            copy.words.map((w) => (
+              <li>
+                <a class="chip" href={`?q=${encodeURIComponent(w)}`} data-word={w}>
+                  {w}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="active" data-active hidden aria-live="polite">
+        <p class="t-caption p-label">{copy.searching}</p>
+        <p class="query" data-query></p>
+        <p class="count">
+          <span data-count></span>
+          <button type="button" class="reset" data-reset aria-label={copy.clear}>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M5 3L2.5 5.5 5 8M2.5 5.5h6a3 3 0 010 6H6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </p>
+        <ol class="results" role="list" data-results></ol>
+        <p class="none" data-none hidden>{copy.none}</p>
+      </section>
+    </div>
+  </div>
+  <script type="application/json" id="search-index" set:html={json} />
+</Base>
+
+<script>
+  import { initSearch } from "../scripts/search";
+  initSearch();
+</script>
+
+<style>
+  .search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-48);
+    padding-block: var(--space-24) var(--section-lg);
+    min-height: calc(100svh - var(--header-h));
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-16);
+  }
+  .spiral {
+    position: relative;
+    width: min(100%, 72svh, 720px);
+    aspect-ratio: 1;
+  }
+  .caption {
+    color: var(--fg-3);
+  }
+  .spiral :global(.dot) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--w);
+    height: var(--h);
+    margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+    background-color: var(--tone);
+    background-size: 300% 300%;
+    background-repeat: no-repeat;
+    transform: translate(var(--x), var(--y)) scale(var(--k, 1));
+    opacity: var(--o, 1);
+    transition:
+      transform 700ms var(--ease-out-quart),
+      opacity 500ms var(--ease-out),
+      width 700ms var(--ease-out-quart),
+      height 700ms var(--ease-out-quart),
+      margin 700ms var(--ease-out-quart);
+    transition-delay: var(--delay, 0ms);
+  }
+  .spiral :global(.dot.hot) {
+    z-index: 2;
+    outline: 2px solid var(--fg-1);
+    outline-offset: 2px;
+  }
+  .spiral[data-mode="idle"] :global(.dot) {
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spiral :global(.dot) {
+      transition: none;
+    }
+  }
+
+  .panel {
+    align-self: center;
+  }
+  .p-h {
+    font-size: 20px;
+    font-weight: var(--weight-bold);
+  }
+  .chips {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    margin-top: var(--space-24);
+  }
+  @media (min-width: 1024px) {
+    .chips {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 var(--space-16);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--pill-line);
+    background: var(--pill-bg);
+    color: var(--pill-fg);
+    font-size: var(--fs-body-4);
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      border-color var(--dur-fast) ease-in-out;
+  }
+  .chip:hover {
+    background: var(--pill-bg-active);
+    border-color: var(--pill-line-active);
+    color: var(--fg-1);
+  }
+  .active[hidden],
+  .idle[hidden] {
+    display: none;
+  }
+  .p-label {
+    color: var(--fg-3);
+  }
+  .query {
+    margin-top: var(--space-8);
+    font-size: clamp(30px, calc(30px + 10 * (100vw - 390px) / 1530), 40px);
+    line-height: 1.15;
+    font-weight: var(--weight-bold);
+    overflow-wrap: anywhere;
+  }
+  .count {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    margin-top: var(--space-32);
+    padding-bottom: var(--space-16);
+    font-family: var(--font-mono);
+    font-size: var(--fs-caption);
+    text-transform: uppercase;
+    color: var(--fg-2);
+  }
+  .reset {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-control);
+    color: var(--fg-2);
+  }
+  .reset:hover {
+    background: var(--bg-2);
+    color: var(--fg-1);
+  }
+  .results {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-8);
+    max-height: min(56svh, 560px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .results :global(.rc) {
+    position: relative;
+    border-radius: 12px;
+    background: var(--bg-2);
+    border: 1px solid var(--line-faint);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .results :global(.rc:hover) {
+    background: var(--bg-3);
+  }
+  .results :global(summary) {
+    display: grid;
+    gap: var(--space-8);
+    padding: var(--space-16) var(--space-16) var(--space-16);
+    cursor: pointer;
+    list-style: none;
+  }
+  .results :global(summary::-webkit-details-marker) {
+    display: none;
+  }
+  .results :global(.rc-meta) {
+    display: flex;
+    gap: var(--space-16);
+    padding-right: 48px;
+    font-size: var(--fs-caption-2);
+    color: var(--fg-3);
+  }
+  .results :global(.rc-t) {
+    font-size: var(--fs-body-4);
+    line-height: 1.45;
+    font-weight: var(--weight-medium);
+  }
+  .results :global(.rc .dots) {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 18px;
+    padding: 0 0 3px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-3);
+    border: 1px solid var(--pill-line-active);
+    color: var(--fg-2);
+    font-size: 11px;
+    line-height: 1;
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      color var(--dur-fast) ease-in-out;
+  }
+  .results :global(.rc .dots:hover),
+  .results :global(.rc .dots[aria-expanded="true"]) {
+    background: var(--fg-1);
+    border-color: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .results :global(.rc-body) {
+    display: grid;
+    gap: var(--space-12);
+    justify-items: start;
+    padding: 0 var(--space-16) var(--space-16);
+  }
+  .results :global(.rc-snip) {
+    font-size: var(--fs-caption);
+    line-height: 1.6;
+    color: var(--fg-2);
+  }
+  .results :global(mark) {
+    background: color-mix(in srgb, var(--clay) 28%, transparent);
+    color: inherit;
+    border-radius: 2px;
+  }
+  .results :global(.rc-go) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    height: 28px;
+    padding: 0 var(--space-12);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--line);
+    background: var(--bg-1);
+    font-size: var(--fs-caption);
+  }
+  .results :global(.rc-go:hover) {
+    background: var(--bg-3);
+  }
+  .none {
+    margin-top: var(--space-16);
+    color: var(--fg-2);
+  }
+
+  @media (min-width: 1024px) {
+    .search {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+      align-items: center;
+    }
+    .stage {
+      grid-column: 1 / span 8;
+    }
+    .panel {
+      grid-column: 10 / -1;
+    }
+  }
+</style>

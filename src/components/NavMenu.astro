@@ -8,6 +8,7 @@
 interface Item {
   label: string;
   href: string;
+  external?: boolean;
 }
 interface Column {
   heading?: string;
@@ -20,11 +21,13 @@ interface Props {
   active?: boolean;
   /** Column width in px (rows wrap beyond it). */
   colWidth?: number;
+  /** Which edge of the trigger the panel lines up with (right for the header's right wing). */
+  align?: "left" | "right";
 }
-const { id, label, columns, active = false, colWidth = 180 } = Astro.props;
+const { id, label, columns, active = false, colWidth = 180, align = "left" } = Astro.props;
 ---
 
-<div class="dd" data-dd>
+<div class:list={["dd", align]} data-dd>
   <button class="trigger" type="button" aria-expanded="false" aria-controls={id} aria-haspopup="true" data-active={active || undefined}>
     {label}
     <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -37,8 +40,9 @@ const { id, label, columns, active = false, colWidth = 180 } = Astro.props;
         <div class="col">
           {c.heading && <p class="head">{c.heading}</p>}
           {c.items.map((it) => (
-            <a class="item" href={it.href}>
+            <a class="item" href={it.href} rel={it.external ? "noopener" : undefined}>
               {it.label}
+              {it.external && <span class="ext" aria-hidden="true">↗</span>}
             </a>
           ))}
         </div>
@@ -122,6 +126,16 @@ const { id, label, columns, active = false, colWidth = 180 } = Astro.props;
       opacity var(--dd-duration) ease,
       scale var(--dd-duration) ease,
       visibility 0s linear var(--dd-duration);
+  }
+  .dd.right .pop {
+    left: auto;
+    right: 0;
+    transform-origin: calc(100% - 24px) top;
+  }
+  .ext {
+    margin-left: auto;
+    padding-left: var(--space-16);
+    color: var(--dd-head);
   }
   .dd[data-open] .pop {
     opacity: 1;

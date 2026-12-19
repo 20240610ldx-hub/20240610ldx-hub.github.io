@@ -1,23 +1,53 @@
 ---
-/** "[···]  Category  Date" — the quiet metadata line that opens every card. */
+/**
+ * "[···]  Category  Date" — the quiet metadata line that opens every card. Given a post key, the
+ * pill is a button that opens the related-posts popover (RelatedPopover.astro); without one it is
+ * decoration.
+ */
 interface Props {
   category?: string;
   date?: Date;
   /** Free-text period ("2026.05 — 08") for things without a single date. */
   when?: string;
   lang?: "zh" | "en";
+  /** Post key ("a:slug" / "w:slug"): makes the pill open that post's related posts. */
+  rel?: string;
+  /** Title of the post, for the pill's accessible name. */
+  title?: string;
 }
-const { category, date, when, lang = "zh" } = Astro.props;
+const { category, date, when, lang = "zh", rel, title } = Astro.props;
 // Content dates are calendar dates ("2026-12-17" parses as UTC midnight): format in UTC
 // so the build machine's timezone can never shift them by a day.
 const fmt = (d: Date) =>
   lang === "zh"
     ? `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`
     : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const label = lang === "zh" ? `与“${title ?? ""}”相关` : `Related to ${title ?? "this"}`;
 ---
 
 <div class="meta t-caption">
-  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  {
+    rel ? (
+      <button class="dots rel" type="button" data-rel={rel} aria-haspopup="dialog" aria-expanded="false" aria-label={label}>
+        <span class="d" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <svg class="x" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
+          <path d="M1 1l6 6M7 1L1 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+        </svg>
+      </button>
+    ) : (
+      <span class="dots" aria-hidden="true">
+        <span class="d">
+          <i />
+          <i />
+          <i />
+        </span>
+      </span>
+    )
+  }
   {category && <span>{category}</span>}
   {date && <time datetime={date.toISOString().slice(0, 10)}>{fmt(date)}</time>}
   {!date && when && <span class="when">{when}</span>}
@@ -29,25 +59,70 @@ const fmt = (d: Date) =>
     align-items: center;
     gap: var(--space-16);
     color: var(--fg-3);
+    min-height: 20px;
   }
   .when {
     font-variant-numeric: tabular-nums;
   }
   .dots {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
+    position: relative;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
     width: 36px;
     height: 18px;
+    padding: 0;
     border-radius: var(--radius-pill);
     background: var(--bg-3);
     border: 1px solid var(--pill-line-active);
+    color: var(--fg-2);
   }
-  .dots i {
+  .d {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .d i {
     width: 2px;
     height: 2px;
     border-radius: 50%;
-    background: var(--fg-2);
+    background: currentColor;
+  }
+  .rel {
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      border-color var(--dur-fast) ease-in-out,
+      color var(--dur-fast) ease-in-out;
+  }
+  .rel:hover {
+    background: var(--pill-line-active);
+    color: var(--fg-1);
+  }
+  .rel .x {
+    position: absolute;
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.6);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-base) var(--ease-out);
+  }
+  .rel .d {
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-base) var(--ease-out);
+  }
+  /* open: the pill goes solid ink and the dots turn into a close mark */
+  .rel[aria-expanded="true"] {
+    background: var(--fg-1);
+    border-color: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .rel[aria-expanded="true"] .d {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  .rel[aria-expanded="true"] .x {
+    opacity: 1;
+    transform: none;
   }
 </style>

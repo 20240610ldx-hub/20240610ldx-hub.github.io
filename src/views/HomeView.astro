@@ -6,10 +6,10 @@
  */
 import Base from "../layouts/Base.astro";
 import Button from "../components/Button.astro";
-import Card from "../components/Card.astro";
 import TopicMeta from "../components/TopicMeta.astro";
 import GridArt from "../components/GridArt.astro";
-import WorkArt from "../components/WorkArt.astro";
+import PostGallery from "../components/PostGallery.astro";
+import { posts as allPosts } from "../lib/posts";
 import { STAGES, WORKS, featured, byStage, hasPage } from "../data/works";
 import { artFor } from "../lib/art";
 import { phrases } from "../lib/text";
@@ -27,7 +27,7 @@ const { lang } = Astro.props;
 const tr = t(lang);
 const href = (slug: string) => localize(`/work/${slug}`, lang);
 const stageName = (id: string) => STAGES.find((s) => s.id === id)!.name[lang];
-const [lead, ...rest] = featured;
+const featuredPosts = (await allPosts(lang)).filter((p) => p.kind === "work" && p.rank < 99).sort((a, b) => a.rank - b.rank);
 const archiveCount = WORKS.length - featured.length;
 const LEAD_POST = "mind-distill-factory-retrospective";
 const posts = await articles(lang);
@@ -103,10 +103,11 @@ const copy = {
 
 // The latest three, as the reference's announcement cards: two pieces of writing and the newest work.
 type Row = { label: string; value: string; href?: string; external?: boolean };
-type LatestCard = { category: string; date?: Date; when?: string; title: string; dek: string; href: string; cta: string; rows: Row[] };
+type LatestCard = { key: string; category: string; date?: Date; when?: string; title: string; dek: string; href: string; cta: string; rows: Row[] };
 const postCard = (a: (typeof posts)[number]): LatestCard => {
   const work = relatedWork[slugOf(a)] ? WORKS.find((w) => w.slug === relatedWork[slugOf(a)]) : undefined;
   return {
+    key: `a:${slugOf(a)}`,
     category: a.data.category,
     date: a.data.date,
     title: a.data.title,
@@ -124,6 +125,7 @@ const postCard = (a: (typeof posts)[number]): LatestCard => {
 const cards: LatestCard[] = [
   ...ordered.slice(0, 2).map(postCard),
   {
+    key: `w:${newestWork.slug}`,
     category: copy.workKind,
     when: newestWork.period,
     title: newestWork.title[lang],
@@ -131,7 +133,7 @@ const cards: LatestCard[] = [
     href: href(newestWork.slug),
     cta: copy.seeWork,
     rows: [
-      { label: copy.stage, value: stageName(newestWork.stage), href: `${localize("/work", lang)}#${newestWork.stage}` },
+      { label: copy.stage, value: stageName(newestWork.stage), href: `${localize("/work", lang)}?group=${newestWork.stage}#work-index` },
       { label: copy.stack, value: newestWork.stack.join(" · ") },
     ],
   },
@@ -172,7 +174,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
       {
         cards.map((c) => (
           <li class="lcard">
-            <TopicMeta category={c.category} date={c.date} when={c.when} lang={lang} />
+            <TopicMeta rel={c.key} title={c.title} category={c.category} date={c.date} when={c.when} lang={lang} />
             <h2 class="lcard-title">
               <a href={c.href}>{c.title}</a>
             </h2>
@@ -210,35 +212,14 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
       <Button href={localize("/work", lang)} variant="tertiary" size="sm" arrow="right">{tr("work.all")}</Button>
     </header>
 
-    <article class="lead grid">
-      <a class="lead-art" href={href(lead.slug)} tabindex="-1" aria-hidden="true"><WorkArt work={lead} lang={lang} ratio="3/2" sizes="(min-width: 1024px) 58vw, 100vw" /></a>
-      <div class="lead-text">
-        <TopicMeta category={stageName(lead.stage)} when={lead.period} lang={lang} />
-        <h3 class="t-subhead-1"><a href={href(lead.slug)}>{lead.title[lang]}</a></h3>
-        <p class="t-body-2 serif secondary">{lead.summary[lang]}</p>
-        <Button href={href(lead.slug)} variant="secondary" size="sm" arrow="right" aria-label={`${tr("work.read")}: ${lead.title[lang]}`}>{tr("work.read")}</Button>
-      </div>
-    </article>
+    <PostGallery posts={featuredPosts} lang={lang} heading="h3" />
 
-    <ul class="cards grid" role="list">
-      {
-        rest.map((w) => (
-          <li>
-            <Card href={href(w.slug)} title={w.title[lang]} excerpt={w.summary[lang]} category={stageName(w.stage)} when={w.period} lang={lang}>
-              <WorkArt slot="art" work={w} lang={lang} ratio="4/3" sizes="(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw" />
-            </Card>
-          </li>
-        ))
-      }
-      <li>
-        <a class="more" href={localize("/work", lang)}>
-          <span class="t-label">{tr("work.archive")}</span>
-          <span class="more-title t-subhead-3">{copy.moreTitle}</span>
-          <span class="t-body-4 secondary">{copy.moreSub}</span>
-          <svg class="more-arrow" width="20" height="20" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </a>
-      </li>
-    </ul>
+    <a class="more" href={localize("/work", lang)}>
+      <span class="t-label">{tr("work.archive")}</span>
+      <span class="more-title">{copy.moreTitle}</span>
+      <span class="more-sub">{copy.moreSub}</span>
+      <svg class="more-arrow" width="16" height="16" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </a>
   </section>
 
   <!-- ───────── The intelligence cycle ───────── -->
@@ -411,76 +392,37 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   .selected {
     padding-block: var(--space-32) var(--section-lg);
   }
-  .lead {
-    row-gap: var(--space-24);
-    margin-bottom: var(--space-64);
-  }
-  .lead-art {
-    grid-column: 1 / -1;
-    overflow: hidden;
-    border-radius: var(--radius-media);
-  }
-  .lead-art :global(svg) {
-    transition: transform var(--dur-reveal) var(--ease-out-quart);
-  }
-  .lead:has(a:hover) .lead-art :global(svg) {
-    transform: scale(1.02);
-  }
-  .lead-text {
-    grid-column: 1 / -1;
-    display: grid;
-    gap: var(--space-16);
-    align-content: start;
-    justify-items: start;
-  }
-  .lead-text h3 a {
-    transition: color var(--dur-base) var(--ease-out);
-  }
-  .lead-text h3 a:hover {
-    color: var(--fg-2);
-  }
-  .lead-text p {
-    text-wrap: pretty;
-  }
-
-  .cards {
-    list-style: none;
-    padding: 0;
-    row-gap: var(--space-48);
-  }
-  .cards > li {
-    grid-column: span 4;
-  }
+  /* the archive, as one quiet row under the gallery */
   .more {
     display: grid;
-    align-content: end;
-    gap: var(--space-8);
-    aspect-ratio: 4 / 3;
-    padding: var(--space-24);
-    border-radius: var(--radius-media);
-    background: var(--bg-2);
-    position: relative;
-    transition: background-color var(--dur-base) var(--ease-out);
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: var(--space-8) var(--space-24);
+    margin-top: var(--section-md);
+    padding-block: var(--space-24);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
   }
-  .more:hover {
-    background: var(--bg-3);
+  .more-title {
+    font-size: var(--fs-body-3);
+    font-weight: var(--weight-semibold);
   }
-  .more .t-label {
-    position: absolute;
-    top: var(--space-24);
-    left: var(--space-24);
+  .more-sub {
+    grid-column: 2;
+    font-size: var(--fs-body-4);
+    color: var(--fg-2);
   }
   .more-arrow {
-    position: absolute;
-    top: var(--space-24);
-    right: var(--space-24);
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
     transition: transform var(--dur-base) var(--ease-out);
   }
   .more:hover .more-arrow {
-    transform: translateX(3px);
+    transform: translateX(4px);
   }
-  .more-title {
-    max-width: 12em;
+  .more:hover .more-title {
+    color: var(--fg-2);
   }
 
   /* ───────── Cycle ───────── */
@@ -794,9 +736,6 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 
   /* ───────── ≥768: two columns ───────── */
   @media (min-width: 768px) {
-    .cards > li {
-      grid-column: span 6;
-    }
     .how-list li {
       grid-column: span 4;
     }
@@ -806,16 +745,6 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   @media (min-width: 1024px) {
     .latest-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .lead-art {
-      grid-column: 1 / span 7;
-    }
-    .lead-text {
-      grid-column: 9 / span 4;
-      align-self: end;
-    }
-    .cards > li {
-      grid-column: span 4;
     }
     .cycle-label,
     .how-label {

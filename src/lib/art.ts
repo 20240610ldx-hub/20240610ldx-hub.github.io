@@ -228,3 +228,25 @@ export function artFor(stage: Stage, seed: string, ratio: Ratio = "1/1", variant
   const m = motifs[stage];
   return { field: m.field, label: m.label, ratio, shapes: m.draw(frame, rand).map(round) };
 }
+
+/** SVG path data for one shape (shared by GridArt and the flat thumbnails). */
+export function shapePath(s: Shape) {
+  if (s.kind === "circle") return `M${s.cx - s.r},${s.cy}a${s.r},${s.r} 0 1,0 ${s.r * 2},0a${s.r},${s.r} 0 1,0 ${-s.r * 2},0Z`;
+  if (s.kind === "half") {
+    const sweep = s.side === "left" ? 0 : 1;
+    return `M${s.cx},${s.cy - s.r}A${s.r},${s.r} 0 0,${sweep} ${s.cx},${s.cy + s.r}Z`;
+  }
+  return `M${s.x},${s.y}h${s.w}v${s.h}h${-s.w}Z`;
+}
+
+/** A flat rendering of grid art (field, shapes, a coarse grid; no grain), for thumbnails. */
+export function gridSvg(art: { field: string; shapes: Shape[] }, ratio: Ratio = "1/1") {
+  const H = heightFor(ratio);
+  const shapes = art.shapes
+    .map((s) => {
+      const t = s.kind === "rect" && s.rotate ? ` transform="rotate(${s.rotate} ${s.x + s.w / 2} ${s.y + s.h / 2})"` : "";
+      return `<path d="${shapePath(s)}" fill="${s.fill}"${t} style="mix-blend-mode:multiply"/>`;
+    })
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${art.field}"/><g style="isolation:isolate">${shapes}</g></svg>`;
+}

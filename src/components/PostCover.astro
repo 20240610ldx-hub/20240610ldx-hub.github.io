@@ -1,0 +1,102 @@
+---
+/**
+ * A post's picture, filling whatever box its parent gives it (the parent sets the shape, so a
+ * gallery can re-shape a slot after filtering without re-rendering):
+ *   collage → the raster, cropped;   tile → the hand-ink drawing centred on its tone;
+ *   grid    → the seeded grid art, drawn twice (wide and square) and shown by the frame's shape.
+ */
+import CollageArt from "./CollageArt.astro";
+import GridArt from "./GridArt.astro";
+import { artFor } from "../lib/art";
+import { tiles } from "../lib/tiles";
+import type { Post } from "../lib/posts";
+
+interface Props {
+  post: Post;
+  sizes?: string;
+  eager?: boolean;
+  /** Describe the picture (when no title sits next to it). */
+  described?: boolean;
+}
+const { post, sizes, eager = false, described = false } = Astro.props;
+const c = post.cover;
+const alt = described ? post.coverLabel : "";
+const wide = c.kind === "grid" ? artFor(c.stage, c.slug, "16/9", c.variant) : undefined;
+const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : undefined;
+---
+
+<div class:list={["pc", c.kind, c.kind === "tile" && c.tone]}>
+  {c.kind === "collage" && <CollageArt src={c.src} ratio="1/1" fill alt={alt} sizes={sizes} eager={eager} />}
+  {
+    c.kind === "tile" && (
+      <div class="ink" role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : "true"}>
+        <Fragment set:html={tiles[c.name]} />
+      </div>
+    )
+  }
+  {
+    wide && square && (
+      <>
+        <div class="ga wide">
+          <GridArt field={wide.field} shapes={wide.shapes} ratio="16/9" fill label={described ? wide.label.zh : ""} />
+        </div>
+        <div class="ga square">
+          <GridArt field={square.field} shapes={square.shapes} ratio="1/1" fill />
+        </div>
+      </>
+    )
+  }
+</div>
+
+<style>
+  .pc {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+    background: var(--bg-2);
+  }
+  /* tile: the drawing at 82% of the short side, on the tile's own tone */
+  .pc.tile {
+    --tile-bg: #ebc9b7;
+    display: grid;
+    place-items: center;
+    background: var(--tile-bg);
+  }
+  .pc.cactus { --tile-bg: #bcd1ca; }
+  .pc.heather { --tile-bg: #cbcadb; }
+  .pc.gray { --tile-bg: #dedcd1; }
+  @media (prefers-color-scheme: dark) {
+    .pc.tile { --tile-bg: #d97757; }
+    .pc.cactus { --tile-bg: #629987; }
+    .pc.heather { --tile-bg: #827dbd; }
+    .pc.gray { --tile-bg: #87867f; }
+  }
+  .ink {
+    height: 82%;
+    aspect-ratio: 1;
+    max-width: 82%;
+  }
+  .ink :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .ga {
+    position: absolute;
+    inset: 0;
+  }
+  .ga :global(svg) {
+    width: 100%;
+  }
+  /* the frame says which composition fits: [data-shape="square"] on any ancestor */
+  .ga.square {
+    display: none;
+  }
+  :global([data-shape="square"]) .ga.square {
+    display: block;
+  }
+  :global([data-shape="square"]) .ga.wide {
+    display: none;
+  }
+</style>

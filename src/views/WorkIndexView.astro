@@ -1,307 +1,168 @@
 ---
 /**
- * /work: headline → stage jump links → selected work (6 cards) → the full index, one band per stage.
- * Featured rows open their write-up; public archive rows open the repository; private ones don't link.
+ * /work, after the reference's research page: a statement → the four stages of the
+ * intelligence cycle as a strip (each filters the index) → every project in one index with
+ * gallery, table and grid views. Featured rows open their write-up; public archive rows open the
+ * repository; private ones don't link.
  */
 import Base from "../layouts/Base.astro";
-import Card from "../components/Card.astro";
-import WorkArt from "../components/WorkArt.astro";
-import { STAGES, WORKS, featured, byStage, hasPage, type Work } from "../data/works";
+import PostIndex from "../components/PostIndex.astro";
+import { STAGES, byStage } from "../data/works";
+import { posts } from "../lib/posts";
 import { phrases } from "../lib/text";
-import { localize, t, type Lang } from "../i18n/ui";
+import type { Lang } from "../i18n/ui";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-const tr = t(lang);
-const stageName = (id: string) => STAGES.find((s) => s.id === id)!.name[lang];
+const works = (await posts(lang)).filter((p) => p.kind === "work");
 
 const copy = {
   zh: {
     title: "作品 · Dongxu Lee",
-    h1: "作品",
+    h1: "我做的东西，沿着情报周期排开：先把信号收进来，再核验、判断，最后交到人手里。",
     lede: "按情报周期排列：采集、核验、判断、呈现。前六个有完整的说明，其余收在档案里。",
     count: (n: number) => `${n} 个项目`,
-    index: "全部项目",
+    noun: "个项目",
+    stage: "阶段",
+    when: "时间",
+    all: "全部项目",
   },
   en: {
     title: "Work · Dongxu Lee",
-    h1: "Work",
+    h1: "What I build runs along the intelligence cycle: bring the signals in, verify them, judge, then hand the result to a person.",
     lede: "Arranged along the intelligence cycle: collect, verify, judge, present. The first six have full write-ups; the rest are in the archive.",
     count: (n: number) => `${n} ${n === 1 ? "project" : "projects"}`,
-    index: "Every project",
+    noun: "projects",
+    stage: "Stage",
+    when: "When",
+    all: "Every project",
   },
 }[lang];
-
-type Row = { work: Work; href?: string; external: boolean };
-const rowFor = (w: Work): Row => {
-  if (hasPage(w)) return { work: w, href: localize(`/work/${w.slug}`, lang), external: false };
-  const pub = w.visibility === "public" && w.links?.[0];
-  return { work: w, href: pub ? pub.href : undefined, external: Boolean(pub) };
-};
 const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 ---
 
 <Base title={copy.title} description={copy.lede}>
   <header class="container head">
-    <h1 class="t-headline-2">{copy.h1}</h1>
-    <p class="t-subhead-3 serif lede">{display(copy.lede).map((ph) => <span class="ph">{ph}</span>)}</p>
-    <nav class="jump" aria-label={lang === "zh" ? "按阶段跳转" : "Jump to a stage"}>
-      <ul role="list">
-        {
-          STAGES.map((s) => (
-            <li>
-              <a class="jump-pill t-caption" href={`#${s.id}`}>
-                <span class="n">{s.n}</span>
-                {s.name[lang]}
-                <span class="c">{byStage(s.id).length}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+    <h1 class="t-subhead-1 statement">{display(copy.h1).map((ph) => <span class="ph">{ph}</span>)}</h1>
   </header>
 
-  <section class="container selected" aria-labelledby="selected-h">
-    <header class="section-head">
-      <h2 id="selected-h" class="t-label">{tr("work.selected")}</h2>
-      <span class="t-label">{copy.count(featured.length)}</span>
-    </header>
-    <ul class="cards grid" role="list">
+  <nav class="container stages" aria-label={lang === "zh" ? "按阶段筛选" : "Filter by stage"}>
+    <ul class="strip" role="list">
       {
-        featured.map((w) => (
+        STAGES.map((s) => (
           <li>
-            <Card href={localize(`/work/${w.slug}`, lang)} title={w.title[lang]} excerpt={w.summary[lang]} category={stageName(w.stage)} when={w.period} lang={lang}>
-              <WorkArt slot="art" work={w} lang={lang} ratio="4/3" sizes="(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw" />
-            </Card>
+            <a class="stage" href={`?group=${s.id}#work-index`} data-pi-group={s.id}>
+              <span class="s-top">
+                <span class="s-n">{s.n}</span>
+                <span class="s-name">
+                  <span class="t-subhead-3">{s.name[lang]}</span>
+                  <span class="s-count">{copy.count(byStage(s.id).length)}</span>
+                </span>
+              </span>
+              <span class="s-desc">{s.desc[lang]}</span>
+            </a>
           </li>
         ))
       }
     </ul>
-  </section>
+  </nav>
 
-  <section class="container index" aria-labelledby="index-h">
-    <header class="section-head">
-      <h2 id="index-h" class="t-label">{copy.index}</h2>
-      <span class="t-label">{copy.count(WORKS.length)}</span>
-    </header>
-
-    {
-      STAGES.map((s) => (
-        <section class="stage grid" id={s.id} aria-labelledby={`${s.id}-h`}>
-          <div class="stage-head">
-            <p class="t-label">{s.n}</p>
-            <h3 id={`${s.id}-h`} class="t-subhead-3">
-              {s.name[lang]}
-              {lang === "zh" && <span class="stage-en t-label" lang="en">{s.name.en}</span>}
-            </h3>
-            <p class="t-body-4 secondary">{s.desc[lang]}</p>
-          </div>
-          <ul class="rows" role="list">
-            {byStage(s.id).map(rowFor).map(({ work: w, href, external }) => {
-              const Tag = href ? "a" : "div";
-              return (
-                <li>
-                  <Tag class:list={["row", { "is-link": href }]} href={href}>
-                    <span class="r-title">{w.title[lang]}</span>
-                    <span class="r-summary">{w.summary[lang]}</span>
-                    <span class="r-when">{w.period}</span>
-                    <span class="r-access">{w.visibility === "public" ? tr("work.public") : tr("work.private")}</span>
-                    <span class="r-arrow" aria-hidden="true">{href ? (external ? "↗" : "→") : ""}</span>
-                  </Tag>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))
-    }
-  </section>
+  <div class="container index">
+    <PostIndex
+      id="work-index"
+      lang={lang}
+      posts={works}
+      noun={copy.noun}
+      groups={STAGES.map((s) => ({ id: s.id, label: s.name[lang] }))}
+      groupLabel={copy.stage}
+      dateLabel={copy.when}
+      label={copy.all}
+      defaultSort="featured"
+    />
+  </div>
 </Base>
 
 <style>
   .head {
-    padding-block: var(--page-top) var(--section-lg);
-    display: grid;
-    gap: var(--space-24);
+    padding-block: var(--page-top) var(--section-md);
   }
-  .lede {
-    max-width: 30em;
-    font-weight: 400;
-    color: var(--fg-2);
+  .statement {
+    max-width: 24em;
+    font-weight: var(--weight-bold);
+    text-wrap: pretty;
+  }
+  :lang(zh) .statement {
+    max-width: 20em;
   }
   .ph {
     display: inline-block;
   }
-  .jump ul {
+  .strip {
     list-style: none;
     padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0 var(--grid-gutter);
   }
-  .jump-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-8);
-    height: 32px;
-    padding-inline: var(--space-12);
-    border: 1px solid var(--pill-line);
-    border-radius: var(--radius-pill);
-    color: var(--fg-1);
-    transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  @media (min-width: 640px) {
+    .strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
-  .jump-pill:hover {
-    background: var(--bg-2);
-    border-color: var(--pill-line-active);
-  }
-  .jump-pill :is(.n, .c) {
-    font-family: var(--font-mono);
-    color: var(--fg-3);
-  }
-
-  .section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-16);
-    padding-block: var(--space-12);
-    border-top: 1px solid var(--line);
-    margin-bottom: var(--space-32);
-  }
-
-  .selected {
-    padding-bottom: var(--section-lg);
-  }
-  .cards {
-    list-style: none;
-    padding: 0;
-    row-gap: var(--space-48);
-  }
-  .cards > li {
-    grid-column: 1 / -1;
-  }
-
-  .index {
-    padding-bottom: calc(var(--section-lg) * 1.5);
+  @media (min-width: 1024px) {
+    .strip {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
   .stage {
-    row-gap: var(--space-16);
-    padding-block: var(--space-24) var(--space-48);
-    scroll-margin-top: var(--header-h);
-  }
-  .stage + .stage {
-    border-top: 1px solid var(--line);
-  }
-  .stage-head,
-  .rows {
-    grid-column: 1 / -1;
-  }
-  .stage-head {
     display: grid;
-    gap: var(--space-8);
-    align-content: start;
+    gap: var(--space-16);
+    height: 100%;
+    padding-block: var(--space-24) var(--space-32);
+    border-top: 1px solid var(--line);
+    transition: border-color var(--dur-base) var(--ease-out);
   }
-  .stage-head h3 {
+  .stage:hover {
+    border-top-color: var(--fg-1);
+  }
+  .s-top {
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: var(--space-12);
   }
-  .stage-en {
-    font-weight: 400;
-  }
-  .stage-head p.secondary {
-    max-width: 24em;
-    text-wrap: pretty;
-  }
-
-  .rows {
-    list-style: none;
-    padding: 0;
-  }
-  .rows li + li {
-    border-top: 1px solid var(--line);
-  }
-  .row {
+  .s-n {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--space-4) var(--space-16);
-    padding-block: var(--space-12);
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--fg-1);
+    color: var(--bg-1);
+    font-family: var(--font-mono);
     font-size: var(--fs-caption);
-    line-height: var(--lh-caption);
   }
-  .r-title {
-    font-weight: var(--weight-semibold);
-    color: var(--fg-1);
+  .s-name {
+    display: grid;
+    gap: 2px;
   }
-  .r-summary {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .s-name .t-subhead-3 {
+    font-size: 20px;
+    font-weight: var(--weight-bold);
+  }
+  .s-count {
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .s-desc {
+    font-size: var(--fs-body-4);
+    line-height: 1.6;
     color: var(--fg-2);
     text-wrap: pretty;
   }
-  .r-when,
-  .r-access {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--fg-3);
-    font-variant-numeric: tabular-nums;
-  }
-  .r-access,
-  .r-arrow {
-    display: none;
-  }
-  .row.is-link {
-    transition: background-color var(--dur-fast) var(--ease-out);
-  }
-  .row.is-link:hover {
-    background: var(--bg-2);
-  }
-  .row.is-link:hover .r-arrow {
-    transform: translateX(2px);
-  }
-  .r-arrow {
-    color: var(--fg-3);
-    transition: transform var(--dur-base) var(--ease-out);
-  }
-
-  @media (min-width: 768px) {
-    .cards > li {
-      grid-column: span 6;
-    }
-    .row {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) 7.5em 4.5em 1em;
-      align-items: baseline;
-      padding-inline: var(--space-8);
-      margin-inline: calc(-1 * var(--space-8));
-    }
-    .r-summary {
-      grid-column: auto;
-      grid-row: auto;
-    }
-    .r-access,
-    .r-arrow {
-      display: block;
-    }
-    .r-arrow {
-      text-align: right;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .cards > li {
-      grid-column: span 4;
-    }
-    .stage-head {
-      grid-column: 1 / span 3;
-      position: sticky;
-      top: calc(var(--header-h) + var(--space-16));
-      align-self: start;
-    }
-    .rows {
-      grid-column: 4 / -1;
-    }
+  .index {
+    padding-block: var(--section-lg) var(--section-lg);
   }
 </style>

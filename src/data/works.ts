@@ -451,6 +451,7 @@ export const WORKS: Work[] = [
   // ───────────────────────────── Archive ─────────────────────────────
   {
     slug: "dialog-transcribe",
+    coverLabel: { zh: "木架上悬着一大一小两口编钟，下方展开一条写满短横的账纸", en: "Two bronze chime bells on a wooden frame; below, a ledger strip of short ink dashes unrolls" },
     stage: "collect",
     period: "2026.06",
     visibility: "public",
@@ -464,6 +465,7 @@ export const WORKS: Work[] = [
   },
   {
     slug: "meeting-memory",
+    coverLabel: { zh: "一面铜锣的声纹在坐标纸上荡开，流进一只装满纸条的文书匣", en: "Ripples from a bronze gong spread across graph paper into a document box of folded slips" },
     stage: "collect",
     period: "2026.11 — 12",
     visibility: "private",
@@ -477,6 +479,7 @@ export const WORKS: Work[] = [
   },
   {
     slug: "free-stockdb",
+    coverLabel: { zh: "坐标纸上一排高低不一的朱红与石绿长条，旁边叠着几枚方孔钱", en: "A row of cinnabar and malachite bars of different heights on graph paper, beside a stack of square-holed coins" },
     stage: "collect",
     period: "2026.10",
     visibility: "public",
@@ -490,6 +493,7 @@ export const WORKS: Work[] = [
   },
   {
     slug: "prisma-research-flow",
+    coverLabel: { zh: "一只三棱镜把一束光分成蓝、绿、黄三道色带，旁边是半局围棋", en: "A prism splits one beam into blue, green and yellow bands, beside a go board mid-game" },
     stage: "judge",
     period: "2026.04",
     visibility: "public",
@@ -503,6 +507,7 @@ export const WORKS: Work[] = [
   },
   {
     slug: "tobedone",
+    coverLabel: { zh: "砚台边搁着一支笔，墨线从砚中流出、分岔成几个墨点；旁边半开一册经折装", en: "A brush rests on an inkstone; an ink line runs out and branches into dots; an accordion book lies half open" },
     stage: "judge",
     period: "2026.04",
     visibility: "public",
@@ -516,6 +521,7 @@ export const WORKS: Work[] = [
   },
   {
     slug: "pilaude",
+    coverLabel: { zh: "书案前立着一扇窗格，案上横一把铜尺，窗后升起一轮石青色的圆", en: "A lattice window behind a scholar's desk with a bronze ruler across it; an azurite disc rises behind the window" },
     stage: "present",
     period: "2026.10",
     visibility: "public",
@@ -529,6 +535,7 @@ export const WORKS: Work[] = [
   },
   {
     slug: "illustration-skills",
+    coverLabel: { zh: "竹笔筒里插着三支笔，旁边一笔画成的墨圈，两块错版的色纸", en: "Three brushes in a bamboo pot, a single-stroke ink circle, and two cut-paper shapes printed out of register" },
     stage: "present",
     period: "2026.07 — 10",
     visibility: "public",
@@ -542,6 +549,7 @@ export const WORKS: Work[] = [
   },
   {
     slug: "this-site",
+    coverLabel: { zh: "一方雕版、一盘字面磨平的活字，一把尺，朱红与石青两条并立如版面的两栏", en: "A carved printing block, a tray of blank movable type, a ruler, and a cinnabar and an azurite bar standing like two columns" },
     stage: "present",
     period: "2026.12",
     visibility: "public",

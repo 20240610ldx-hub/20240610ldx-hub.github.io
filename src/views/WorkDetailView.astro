@@ -38,7 +38,7 @@ const sep = lang === "zh" ? " · " : " · ";
   <article>
     <header class="container head">
       <a class="back t-caption" href={localize("/work", lang)}><span aria-hidden="true">←</span> {tr("work.back")}</a>
-      <TopicMeta category={stage.name[lang]} when={work.period} lang={lang} />
+      <TopicMeta rel={`w:${work.slug}`} title={work.title[lang]} category={stage.name[lang]} when={work.period} lang={lang} />
       <h1 class="t-headline-2">{work.title[lang]}</h1>
       {work.lede && <p class="t-subhead-3 serif lede">{work.lede[lang]}</p>}
     </header>
