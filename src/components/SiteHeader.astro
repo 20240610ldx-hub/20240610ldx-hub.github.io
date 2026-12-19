@@ -122,23 +122,23 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
         data-to-dark={zh ? "切换到深色" : "Switch to dark"}
         data-to-light={zh ? "切换到浅色" : "Switch to light"}
         aria-label={zh ? "切换到深色" : "Switch to dark"}
-        title={zh ? "切换到深色" : "Switch to dark"}
+        data-tooltip={zh ? "切换到深色" : "Switch to dark"}
       >
         <Fragment set:html={icon("moon")} />
         <Fragment set:html={icon("sun")} />
       </button>
       {
         onSearch ? (
-          <a class="icon-btn solid" href={localize("/", lang)} data-search-close aria-label={zh ? "关闭检索" : "Close search"}>
+          <a class="icon-btn solid" href={localize("/", lang)} data-search-close aria-label={zh ? "关闭检索" : "Close search"} data-tooltip={zh ? "关闭检索" : "Close search"}>
             <Fragment set:html={icon("close")} />
           </a>
         ) : (
-          <a class="icon-btn" href={searchHref} aria-label={zh ? "检索" : "Search"}>
+          <a class="icon-btn" href={searchHref} aria-label={zh ? "检索" : "Search"} data-tooltip={zh ? "检索" : "Search"}>
             <Fragment set:html={icon("search")} />
           </a>
         )
       }
-      <button class="icon-btn" type="button" popovertarget="site-menu" aria-label={tr("nav.menu")}>
+      <button class="icon-btn" type="button" popovertarget="site-menu" aria-label={tr("nav.menu")} data-tooltip={zh ? "菜单" : "Menu"}>
         <Fragment set:html={icon("menu")} />
       </button>
     </div>

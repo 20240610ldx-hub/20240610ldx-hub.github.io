@@ -95,7 +95,7 @@ const total = index.reduce((n, d) => n + 1 + d.s.reduce((m, [, ps]) => m + ps.le
         <p class="query" data-query></p>
         <p class="count">
           <span data-count></span>
-          <button type="button" class="reset" data-reset aria-label={copy.clear}>
+          <button type="button" class="reset" data-reset aria-label={copy.clear} data-tooltip={copy.clear}>
             <Fragment set:html={icon("return")} />
           </button>
         </p>

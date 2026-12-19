@@ -179,6 +179,10 @@
   --line-soft: var(--gray-250); /* list hairlines: contents, facts, section list */
   --fg-4: var(--gray-500); /* the rows you are not pointing at */
   --bg-hover: var(--gray-100);
+  /* hint bubble (scripts/tooltip.ts): near-black on light, a raised warm grey on dark */
+  --tip-bg: #0b0b0b;
+  --tip-fg: #ffffff;
+  --tip-shadow: 0 1px 2px rgb(11 11 11 / 0.06), 0 2px 8px rgb(11 11 11 / 0.08);
 
   --pill-bg: var(--gray-100);
   --pill-line: var(--gray-200);
@@ -288,6 +292,9 @@ html[data-mode="dark"] [data-theme="ivory"] {
   --line-soft: #33322f;
   --fg-4: #6f6d67;
   --bg-hover: var(--dk-raise);
+  --tip-bg: #383835;
+  --tip-fg: #f0efec;
+  --tip-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 2px rgb(11 11 11 / 0.06), 0 2px 8px rgb(0 0 0 / 0.24);
 
   --pill-bg: var(--dk-raise);
   --pill-line: var(--dk-line);

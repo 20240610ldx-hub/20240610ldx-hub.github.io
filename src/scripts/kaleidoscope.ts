@@ -584,6 +584,7 @@ export async function mountKaleidoscope(root: HTMLElement) {
     paused = !paused;
     button.setAttribute("aria-pressed", String(paused));
     button.setAttribute("aria-label", paused ? button.dataset.play! : button.dataset.pause!);
+    button.dataset.tooltip = button.getAttribute("aria-label")!;
     kick();
   });
 

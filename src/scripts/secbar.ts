@@ -16,7 +16,7 @@ export function initSectionBar() {
   const targets = ids.map((id) => document.getElementById(id));
   const toc = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")];
 
-  const sideToc = document.querySelector<HTMLElement>(".toc-col .toc");
+  const sideToc = document.querySelector<HTMLElement>(".report-toc .toc");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let isOpen = false;
   let anim: Animation | null = null;

@@ -29,7 +29,7 @@ const label = lang === "zh" ? `与“${title ?? ""}”相关` : `Related to ${ti
 <div class="meta t-caption">
   {
     rel ? (
-      <button class="dots rel" type="button" data-rel={rel} aria-haspopup="dialog" aria-expanded="false" aria-label={label}>
+      <button class="dots rel" type="button" data-rel={rel} aria-haspopup="dialog" aria-expanded="false" aria-label={label} data-tooltip={lang === "zh" ? "相关内容" : "Related"}>
         <span class="d" aria-hidden="true">
           <i />
           <i />

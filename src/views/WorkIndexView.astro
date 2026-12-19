@@ -50,8 +50,6 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     <h1 class="t-subhead-1 statement">{display(copy.h1).map((ph) => <span class="ph">{ph}</span>)}</h1>
   </header>
 
-  <FeatureCarousel posts={featuredWorks} lang={lang} label={lang === "zh" ? "精选项目" : "Featured work"} />
-
   <nav class="container stages" aria-label={lang === "zh" ? "按阶段筛选" : "Filter by stage"}>
     <ul class="strip" role="list">
       {
@@ -73,6 +71,8 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     </ul>
   </nav>
 
+  <FeatureCarousel posts={featuredWorks} lang={lang} label={lang === "zh" ? "精选项目" : "Featured work"} />
+
   <div class="container index">
     <PostIndex
       id="work-index"
@@ -89,16 +89,17 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 </Base>
 
 <style>
+  /* Measured on the reference's /research: statement 48 under the header, stage cards 64
+     under it, the featured band 96 below the cards, the index 72 below the band. */
   .head {
-    padding-block: var(--page-top) calc(var(--section-lg) * 1.25);
+    padding-top: clamp(32px, calc(var(--page-top) - 32px), 48px);
   }
-  /* the featured band, then the stages with room to breathe */
   .stages {
-    padding-top: var(--section-lg);
+    padding-block: var(--space-64) var(--space-96);
   }
   .statement {
     max-width: 24em;
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-semibold);
     text-wrap: pretty;
   }
   :lang(zh) .statement {
@@ -126,10 +127,11 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   }
   .stage {
     display: grid;
-    gap: var(--space-16);
+    align-content: start;
+    gap: var(--space-12);
     height: 100%;
-    padding-block: var(--space-24) var(--space-32);
-    border-top: 1px solid var(--line);
+    padding-top: var(--space-24);
+    border-top: 1px solid var(--line-soft);
     transition: border-color var(--dur-base) var(--ease-out);
   }
   .stage:hover {
@@ -138,7 +140,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   .s-top {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-12);
+    gap: var(--space-16);
   }
   .s-n {
     display: grid;
@@ -157,7 +159,8 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     gap: 2px;
   }
   .s-name .t-subhead-3 {
-    font-size: 20px;
+    font-size: var(--fs-body-1);
+    line-height: 1.25;
     font-weight: var(--weight-bold);
   }
   .s-count {
@@ -165,12 +168,16 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     color: var(--fg-3);
   }
   .s-desc {
-    font-size: var(--fs-body-4);
-    line-height: 1.6;
-    color: var(--fg-2);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    letter-spacing: var(--tracking-caption);
+    color: var(--fg-3);
     text-wrap: pretty;
   }
+  .s-desc:lang(zh) {
+    line-height: 1.7;
+  }
   .index {
-    padding-block: var(--section-lg) var(--section-lg);
+    padding-block: 72px var(--section-lg);
   }
 </style>

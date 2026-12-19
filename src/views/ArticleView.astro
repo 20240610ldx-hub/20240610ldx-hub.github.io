@@ -1,21 +1,17 @@
 ---
 /**
- * An article, laid out like the reference's research report page (measured, not guessed):
- *   centred two-voice title → "Read the PDF" → on ≥1440px three columns on the 12-column grid:
- *   contents (cols 1–2) · hero, byline, text (cols 4–9, text ≤720px) · facts + related (11–12).
- *   Below 1440 the hero spans cols 2–11 and the text cols 4–9; the section bar is the contents.
- *   Rhythm: 80 above the title, 32 to the button, 64 to the hero, 64 to the byline, 64 to the text.
+ * An article on the shared report layout (components/ReportPage.astro): two-voice title,
+ * "Read the PDF", hero, byline, text; contents and facts flank it on wide screens.
+ * Below: the print stylesheet for the PDF edition (tools/pdf.py).
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
 import TopicMeta from "../components/TopicMeta.astro";
-import { phrases } from "../lib/text";
 import PostCover from "../components/PostCover.astro";
 import Button from "../components/Button.astro";
-import Toc from "../components/Toc.astro";
-import SectionBar from "../components/SectionBar.astro";
+import ReportPage from "../components/ReportPage.astro";
 import RelatedPanel from "../components/RelatedPanel.astro";
 import MetaList from "../components/MetaList.astro";
 import { minutes, slugOf, type Article } from "../lib/writing";
@@ -42,12 +38,6 @@ const facts = [
 const pdf = `/pdf/${lang}/${slug}.pdf`;
 const hasPdf = existsSync(join(process.cwd(), "public", pdf));
 const cover = { cover: { kind: "tile", name: d.cover, tone: d.tone }, coverLabel: d.coverLabel } as unknown as Post;
-// Two voices, as on the reference: up to the first "，" / "：" / ": " in bold sans, the rest in
-// serif at the same size. A title without such a break stays one bold line.
-const cut = d.title.search(/[，：]|: /);
-const lead = cut < 0 ? d.title : d.title.slice(0, cut + 1);
-const rest = cut < 0 ? "" : d.title.slice(cut + 1).trim();
-const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
 ---
 
 <Base title={`${d.title} · Dongxu Lee`} description={d.description} type="article">
@@ -67,194 +57,29 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
         <span>Dongxu Lee</span>
       </div>
     </div>
-    <SectionBar items={toc} label={tr("work.contents")} autohide />
-    <header class="container head">
-      <h1 class:list={["title", { zh: lang === "zh" }]}>
-        <span class="lead">{words(lead).map((ph) => <span class="ph">{ph}</span>)}</span>
-        {rest && <span class="rest">{words(rest).map((ph) => <span class="ph">{ph}</span>)}</span>}
-      </h1>
+    <ReportPage title={d.title} lang={lang} toc={toc} tocLabel={tr("work.contents")} factsLabel={lang === "zh" ? "文章信息" : "Article facts"}>
       {
         hasPdf && (
-          <Button class="pdf-btn" href={pdf} variant="tertiary" size="md">
+          <Button slot="actions" class="pdf-btn" href={pdf} variant="tertiary" size="md">
             {lang === "zh" ? "阅读 PDF" : "Read the PDF"}
           </Button>
         )
       }
-    </header>
-
-    <div class="container body grid">
-      <aside class="toc-col">
-        <Toc label={tr("work.contents")} items={toc} />
-      </aside>
-
-      <div class="main">
-        <figure class="hero">
-          <PostCover post={cover} described eager />
-        </figure>
-        <div class="col">
-          <p class="byline">Dongxu Lee</p>
-          <div class="topic">
-            <TopicMeta rel={`a:${slug}`} title={d.title} category={d.category} date={d.date} lang={lang} />
-          </div>
-          <div class="prose"><Content /></div>
-        </div>
+      <PostCover slot="hero" post={cover} described eager />
+      <p class="byline">Dongxu Lee</p>
+      <div class="topic">
+        <TopicMeta rel={`a:${slug}`} title={d.title} category={d.category} date={d.date} lang={lang} />
       </div>
-
-      <aside class="facts-col" aria-label={lang === "zh" ? "文章信息" : "Article facts"}>
+      <div class="prose"><Content /></div>
+      <Fragment slot="facts">
         <MetaList rows={facts} />
         <div class="rail"><RelatedPanel relKey={`a:${slug}`} lang={lang} /></div>
-      </aside>
-    </div>
+      </Fragment>
+    </ReportPage>
   </article>
 </Base>
 
 <style>
-  /* ---------- title block: centred, two voices ---------- */
-  .head {
-    display: grid;
-    justify-items: center;
-    text-align: center;
-    padding-block: var(--page-top) var(--space-32);
-  }
-  .title {
-    display: grid;
-    max-width: 20em;
-    font-size: clamp(25px, calc(22.9px + 0.654vw), 36px);
-    line-height: 1.14;
-    letter-spacing: -0.005em;
-  }
-  .title.zh {
-    line-height: 1.3;
-    letter-spacing: 0;
-  }
-  .lead,
-  .rest {
-    text-wrap: balance;
-  }
-  .lead {
-    font-family: var(--font-sans);
-    font-weight: var(--weight-bold);
-    font-variation-settings: "opsz" var(--opsz-display);
-  }
-  .rest {
-    font-family: var(--font-serif);
-    font-weight: 400;
-  }
-  /* Chinese titles break between phrases, never inside a word */
-  .ph {
-    display: inline-block;
-  }
-  .head :global(.pdf-btn) {
-    margin-top: var(--space-32);
-    font-size: var(--fs-body-3);
-  }
-  /* phone: the button spans the column, as on the reference */
-  @media (max-width: 767px) {
-    .head {
-      justify-items: stretch;
-    }
-    .title {
-      justify-self: center;
-    }
-  }
-
-  /* ---------- body ---------- */
-  .body {
-    padding-bottom: calc(var(--section-lg) * 1.5);
-  }
-  .toc-col,
-  .facts-col {
-    display: none;
-  }
-  .main {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: subgrid;
-    align-content: start;
-    min-width: 0;
-  }
-  .hero {
-    grid-column: 1 / -1;
-    aspect-ratio: 16 / 9;
-    margin: 0;
-  }
-  .col {
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-  .byline {
-    margin-top: var(--space-32);
-    font-family: var(--font-sans);
-    font-size: var(--fs-caption);
-    line-height: var(--lh-caption);
-    font-style: italic;
-    color: var(--fg-3);
-  }
-  .topic {
-    margin-top: var(--space-8);
-  }
-  .prose {
-    margin-top: var(--space-64);
-  }
-  .prose > :global(:first-child) {
-    margin-top: 0;
-  }
-  .rail {
-    display: none;
-  }
-
-  /* tablet: hero across cols 2–11, text a little narrower; the 32px phone gaps open to 64 */
-  @media (min-width: 768px) {
-    .head {
-      padding-bottom: var(--space-64);
-    }
-    .byline {
-      margin-top: var(--space-64);
-    }
-    .main {
-      grid-column: 2 / span 10;
-    }
-    .col {
-      grid-column: 2 / span 8;
-    }
-  }
-  /* desktop: text on cols 4–9 under a cols 2–11 hero (1280: 918 / 544 on the reference) */
-  @media (min-width: 1024px) {
-    .col {
-      grid-column: 3 / span 6;
-    }
-  }
-  /* wide: contents · hero + text · facts, all starting at the hero's top edge */
-  @media (min-width: 1440px) {
-    .toc-col {
-      display: block;
-      grid-column: 1 / span 2;
-    }
-    .main {
-      grid-column: 4 / span 6;
-    }
-    .col {
-      grid-column: 1 / -1;
-      width: 100%;
-      max-width: var(--reading-max);
-      justify-self: center;
-    }
-    .facts-col {
-      display: block;
-      grid-column: 11 / span 2;
-    }
-    /* the facts column carries date and category on wide screens */
-    .topic {
-      display: none;
-    }
-    .rail {
-      display: block;
-      position: sticky;
-      top: calc(var(--header-h) + 53px + var(--space-32));
-      margin-top: var(--space-64);
-    }
-  }
-
   /* ---------- print: the PDF edition ----------
      A4, a tinted title card on page one, two text columns, figures across
      both with the caption beside the picture. Page footer (title · page) comes from tools/pdf.py. */
@@ -277,10 +102,10 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
     :global(dialog),
     :global(.secbar),
     :global(.relpop),
-    .head,
-    .toc-col,
-    .facts-col,
-    .hero,
+    :global(.report-head),
+    :global(.report-toc),
+    :global(.report-facts),
+    :global(.report-hero),
     .byline,
     .topic {
       display: none !important;
@@ -340,16 +165,17 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
       font-family: var(--font-sans);
       font-size: 8pt;
     }
-    .container,
-    .body {
+    /* .article in front outranks the layout's own scoped rules */
+    .article :global(.report-body) {
       display: block;
       padding: 0;
       max-width: none;
     }
-    .main {
+    .article :global(:is(.report-main, .report-col)) {
       display: block;
+      max-width: none;
     }
-    .prose {
+    :global(.report-col) .prose {
       margin: 0;
       column-count: 2;
       column-gap: 8mm;

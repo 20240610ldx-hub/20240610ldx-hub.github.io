@@ -72,7 +72,7 @@ export function initSearch() {
       el.tabIndex = -1;
       if (f.doc.x) (el as HTMLAnchorElement).rel = "noopener";
     }
-    el.title = f.doc.t;
+    el.dataset.tooltip = f.doc.t;
     el.dataset.key = f.doc.k;
     el.style.setProperty("--tone", f.doc.tone);
     el.style.backgroundImage = `url("${f.doc.th}")`;

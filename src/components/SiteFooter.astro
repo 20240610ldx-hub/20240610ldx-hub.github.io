@@ -129,7 +129,7 @@ const chevron = icon("chevron-down");
       <p class="copy">© {year} {site.name[lang]}</p>
       <ul class="icons" role="list">
         <li>
-          <a href={site.github} rel="me noopener" aria-label="GitHub">
+          <a href={site.github} rel="me noopener" aria-label="GitHub" data-tooltip="GitHub">
             <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true">
               <path
                 fill="currentColor"
@@ -141,7 +141,7 @@ const chevron = icon("chevron-down");
         {
           site.email && (
             <li>
-              <a href={`mailto:${site.email}`} aria-label={zh ? "写信给我" : "Email"}>
+              <a href={`mailto:${site.email}`} aria-label={zh ? "写信给我" : "Email"} data-tooltip={site.email}>
                 <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                   <rect x="2.5" y="4.5" width="15" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3" />
                   <path d="M3 5.5l7 5.5 7-5.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />

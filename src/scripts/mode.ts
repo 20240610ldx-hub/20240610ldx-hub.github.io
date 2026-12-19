@@ -17,7 +17,7 @@ export function initMode() {
     for (const b of document.querySelectorAll<HTMLElement>("[data-mode-toggle]")) {
       const label = (dark ? b.dataset.toLight : b.dataset.toDark) ?? "";
       b.setAttribute("aria-label", label);
-      b.title = label;
+      b.dataset.tooltip = label;
     }
     meta?.setAttribute("content", dark ? "#21201e" : "#faf9f5");
   };

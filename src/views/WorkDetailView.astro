@@ -1,14 +1,14 @@
 ---
 /**
- * /work/[slug]: back link → meta line → title → lede → wide cover →
- * three columns (contents · write-up · facts) → next work.
+ * /work/[slug] on the shared report layout (components/ReportPage.astro), like an article:
+ * centred title → the project's links → hero → meta line, lede and write-up; contents and
+ * facts flank it on wide screens → next work.
  */
 import Base from "../layouts/Base.astro";
 import TopicMeta from "../components/TopicMeta.astro";
 import WorkArt from "../components/WorkArt.astro";
 import MetaList from "../components/MetaList.astro";
-import Toc from "../components/Toc.astro";
-import SectionBar from "../components/SectionBar.astro";
+import ReportPage from "../components/ReportPage.astro";
 import RelatedPanel from "../components/RelatedPanel.astro";
 import Button from "../components/Button.astro";
 import { icon } from "../lib/icons";
@@ -39,24 +39,30 @@ const sep = lang === "zh" ? " · " : " · ";
 
 <Base title={`${work.title[lang]}${sep}Dongxu Lee`} description={work.summary[lang]}>
   <article>
-    <SectionBar items={sections.map((s) => ({ id: s.id, text: s.title[lang] }))} label={tr("work.contents")} />
-    <header class="container head">
-      <a class="back t-caption" href={localize("/work", lang)}><Fragment set:html={icon("arrow-left")} />{tr("work.back")}</a>
-      <TopicMeta rel={`w:${work.slug}`} title={work.title[lang]} category={stage.name[lang]} when={work.period} lang={lang} />
-      <h1 class="t-headline-2">{work.title[lang]}</h1>
-      {work.lede && <p class="t-subhead-3 serif lede">{work.lede[lang]}</p>}
-    </header>
-
-    <div class="container cover">
-      <WorkArt work={work} lang={lang} ratio="2/1" decorative={false} sizes="(min-width: 1440px) 1280px, 100vw" eager />
-    </div>
-
-    <div class="container body grid">
-      <aside class="toc-col">
-        <Toc label={tr("work.contents")} items={sections.map((s) => ({ id: s.id, text: s.title[lang] }))} />
-      </aside>
-
+    <ReportPage
+      title={work.title[lang]}
+      lang={lang}
+      toc={sections.map((s) => ({ id: s.id, text: s.title[lang] }))}
+      tocLabel={tr("work.contents")}
+      factsLabel={lang === "zh" ? "项目信息" : "Project facts"}
+    >
+      {
+        work.links?.length && (
+          <div slot="actions" class="actions">
+            {work.links.map((l) => (
+              <Button href={l.href} variant="tertiary" size="md" arrow="external">
+                {l.label[lang]}
+              </Button>
+            ))}
+          </div>
+        )
+      }
+      <WorkArt slot="hero" work={work} lang={lang} ratio="16/9" decorative={false} sizes="(min-width: 1440px) 872px, (min-width: 768px) 84vw, 100vw" eager />
+      <div class="topic">
+        <TopicMeta rel={`w:${work.slug}`} title={work.title[lang]} category={stage.name[lang]} when={work.period} lang={lang} />
+      </div>
       <div class="prose">
+        {work.lede && <p>{work.lede[lang]}</p>}
         {
           sections.map((s) => (
             <section id={s.id} aria-labelledby={`${s.id}-h`}>
@@ -76,23 +82,11 @@ const sep = lang === "zh" ? " · " : " · ";
           ))
         }
       </div>
-
-      <aside class="facts-col" aria-label={lang === "zh" ? "项目信息" : "Project facts"}>
+      <Fragment slot="facts">
         <MetaList rows={facts} />
-        {
-          work.links?.length && (
-            <ul class="links" role="list">
-              {work.links.map((l) => (
-                <li>
-                  <Button href={l.href} variant="tertiary" size="sm" arrow="external">{l.label[lang]}</Button>
-                </li>
-              ))}
-            </ul>
-          )
-        }
         <div class="rail"><RelatedPanel relKey={`w:${work.slug}`} lang={lang} /></div>
-      </aside>
-    </div>
+      </Fragment>
+    </ReportPage>
   </article>
 
   <nav class="container next" aria-label={tr("work.next")}>
@@ -105,70 +99,26 @@ const sep = lang === "zh" ? " · " : " · ";
 </Base>
 
 <style>
-  .head {
-    padding-block: var(--page-top) var(--section-md);
-    display: grid;
-    gap: var(--space-16);
-    justify-items: start;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-8);
   }
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-4);
-    color: var(--fg-3);
-    margin-bottom: var(--space-16);
-    transition: color var(--dur-fast) var(--ease-out);
+  @media (max-width: 767px) {
+    .actions > :global(*) {
+      flex: 1 1 auto;
+    }
   }
-  .back:hover {
-    color: var(--fg-1);
-  }
-  .head h1 {
-    max-width: 14em;
-  }
-  .lede {
-    max-width: 30em;
-    font-weight: 400;
-    color: var(--fg-2);
-    text-wrap: pretty;
-  }
-
-  .cover {
-    margin-bottom: var(--section-lg);
-  }
-
-  .body {
-    row-gap: var(--space-48);
-    padding-bottom: calc(var(--section-lg) * 1.5);
-  }
-  .toc-col {
-    display: none;
-  }
-  .prose,
-  .facts-col {
-    grid-column: 1 / -1;
-  }
-  .facts-col {
-    grid-row: 1;
-    display: grid;
-    gap: var(--space-16);
-    align-content: start;
-  }
-  .prose section + section {
+  /* the write-up comes in sections; keep the reference's 48 between them */
+  .prose section {
     margin-top: var(--space-48);
   }
-  .prose h2:first-child {
+  .prose > :first-child {
     margin-top: 0;
   }
-  /* the related graph rides along in the right rail on wide screens; phones have the pill */
-  .rail {
-    display: none;
-  }
-  .links {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    justify-items: start;
-    gap: var(--space-4);
+  .prose section > :global(h2) {
+    margin-top: 0;
   }
 
   .next {
@@ -198,24 +148,4 @@ const sep = lang === "zh" ? " · " : " · ";
     color: var(--fg-1);
   }
 
-  @media (min-width: 1024px) {
-    .toc-col {
-      display: block;
-      grid-column: 1 / span 3;
-    }
-    .rail {
-      display: block;
-      position: sticky;
-      top: calc(var(--header-h) + 52px + var(--space-32));
-      margin-top: var(--space-48);
-    }
-    .prose {
-      grid-column: 4 / span 6;
-      grid-row: 1;
-    }
-    .facts-col {
-      grid-column: 10 / span 3;
-      grid-row: 1;
-    }
-  }
 </style>

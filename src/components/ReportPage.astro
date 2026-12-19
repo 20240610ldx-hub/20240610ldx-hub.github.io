@@ -1,0 +1,206 @@
+---
+/**
+ * The reference's long-form page, shared by articles and project pages (measured at 375 /
+ * 1280 / 1440 / 2000, not guessed):
+ *
+ *   centred two-voice title → optional actions (slot "actions", e.g. the PDF button) →
+ *   ≥1440: contents cols 1–2 · hero cols 4–9 with the text ≤720px centred under it · facts 11–12,
+ *          all three starting at the hero's top edge; the section bar waits under the header
+ *          until the side contents has scrolled away.
+ *   1024–1439: hero cols 2–11, text cols 4–9; 768–1023: text cols 3–10; phones: full width.
+ *   Rhythm: page-top above the title, 32 to the actions, 64 to the hero (32 on phones).
+ *
+ * The title speaks in two voices, as on the reference: up to the first "，" / "：" / ": " in bold
+ * sans, the rest in serif at the same size; a title without such a break stays one bold line.
+ *
+ * Slotted content is styled from here with :global(), since it carries the caller's scope:
+ *   .byline / .topic / .prose  the text column     .rail  the sticky related panel in the facts
+ */
+import Toc from "./Toc.astro";
+import SectionBar from "./SectionBar.astro";
+import { phrases } from "../lib/text";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  title: string;
+  lang: Lang;
+  toc: { id: string; text: string }[];
+  tocLabel: string;
+  factsLabel: string;
+}
+const { title, lang, toc, tocLabel, factsLabel } = Astro.props;
+const cut = title.search(/[，：]|: /);
+const lead = cut < 0 ? title : title.slice(0, cut + 1);
+const rest = cut < 0 ? "" : title.slice(cut + 1).trim();
+const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
+---
+
+<SectionBar items={toc} label={tocLabel} autohide />
+<header class="container report-head">
+  <h1 class="title">
+    <span class="lead">{words(lead).map((ph) => <span class="ph">{ph}</span>)}</span>
+    {rest && <span class="rest">{words(rest).map((ph) => <span class="ph">{ph}</span>)}</span>}
+  </h1>
+  <slot name="actions" />
+</header>
+
+<div class="container report-body grid">
+  <aside class="report-toc">
+    {toc.length > 1 && <Toc label={tocLabel} items={toc} />}
+  </aside>
+  <div class="report-main">
+    <figure class="report-hero"><slot name="hero" /></figure>
+    <div class="report-col"><slot /></div>
+  </div>
+  <aside class="report-facts" aria-label={factsLabel}>
+    <slot name="facts" />
+  </aside>
+</div>
+
+<style>
+  /* ---------- title block: centred, two voices ---------- */
+  .report-head {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    padding-block: var(--page-top) var(--space-32);
+  }
+  .report-head :global(.title) {
+    display: grid;
+    max-width: 20em;
+    font-size: clamp(25px, calc(22.9px + 0.654vw), 36px);
+    line-height: 1.14;
+    letter-spacing: -0.005em;
+  }
+  .report-head :global(.title:lang(zh)) {
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .report-head :global(:is(.lead, .rest)) {
+    text-wrap: balance;
+  }
+  .report-head :global(.lead) {
+    font-family: var(--font-sans);
+    font-weight: var(--weight-bold);
+    font-variation-settings: "opsz" var(--opsz-display);
+  }
+  .report-head :global(.rest) {
+    font-family: var(--font-serif);
+    font-weight: 400;
+  }
+  /* Chinese titles break between phrases, never inside a word */
+  .report-head :global(.ph) {
+    display: inline-block;
+  }
+  .report-head > :global(:not(h1)) {
+    margin-top: var(--space-32);
+  }
+  .report-head :global(.btn) {
+    font-size: var(--fs-body-3);
+  }
+  /* phone: the button spans the column, as on the reference */
+  @media (max-width: 767px) {
+    .report-head {
+      justify-items: stretch;
+    }
+    .report-head :global(.title) {
+      justify-self: center;
+    }
+  }
+
+  /* ---------- body ---------- */
+  .report-body {
+    padding-bottom: calc(var(--section-lg) * 1.5);
+  }
+  .report-toc,
+  .report-facts {
+    display: none;
+  }
+  .report-main {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-content: start;
+    min-width: 0;
+  }
+  .report-hero {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+    margin: 0;
+  }
+  .report-col {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .report-col :global(.byline) {
+    font-family: var(--font-sans);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    font-style: italic;
+    color: var(--fg-3);
+  }
+  .report-col > :global(:first-child) {
+    margin-top: var(--space-32);
+  }
+  .report-col :global(.topic:not(:first-child)) {
+    margin-top: var(--space-8);
+  }
+  .report-col :global(.prose) {
+    margin-top: var(--space-64);
+  }
+  .report-col :global(.prose > :first-child) {
+    margin-top: 0;
+  }
+  .report-facts :global(.rail) {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .report-head {
+      padding-bottom: var(--space-64);
+    }
+    .report-col > :global(:first-child) {
+      margin-top: var(--space-64);
+    }
+    .report-main {
+      grid-column: 2 / span 10;
+    }
+    .report-col {
+      grid-column: 2 / span 8;
+    }
+  }
+  @media (min-width: 1024px) {
+    .report-col {
+      grid-column: 3 / span 6;
+    }
+  }
+  @media (min-width: 1440px) {
+    .report-toc {
+      display: block;
+      grid-column: 1 / span 2;
+    }
+    .report-main {
+      grid-column: 4 / span 6;
+    }
+    .report-col {
+      grid-column: 1 / -1;
+      width: 100%;
+      max-width: var(--reading-max);
+      justify-self: center;
+    }
+    .report-facts {
+      display: block;
+      grid-column: 11 / span 2;
+    }
+    /* the facts column carries the meta line on wide screens */
+    .report-col :global(.topic) {
+      display: none;
+    }
+    .report-facts :global(.rail) {
+      display: block;
+      position: sticky;
+      top: calc(var(--header-h) + 53px + var(--space-32));
+      margin-top: var(--space-64);
+    }
+  }
+</style>

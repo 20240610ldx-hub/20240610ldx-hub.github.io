@@ -64,7 +64,7 @@ const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack
             </td>
             <td class="c-date">{p.when}</td>
             <td class="c-rel">
-              <button class="dots" type="button" data-rel={p.key} aria-haspopup="dialog" aria-expanded="false" aria-label={zh ? `与“${p.title}”相关` : `Related to ${p.title}`}>
+              <button class="dots" type="button" data-rel={p.key} aria-haspopup="dialog" aria-expanded="false" aria-label={zh ? `与“${p.title}”相关` : `Related to ${p.title}`} data-tooltip={zh ? "相关内容" : "Related"}>
                 <span aria-hidden="true">···</span>
               </button>
             </td>

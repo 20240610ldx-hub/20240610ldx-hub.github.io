@@ -45,11 +45,11 @@ const two = (i: number) => String(i).padStart(2, "0");
   {
     n > 1 && (
       <div class="pager">
-        <button class="pb" type="button" data-prev aria-label={zh ? "上一个" : "Previous slide"} set:html={icon("arrow-left")} />
+        <button class="pb" type="button" data-prev aria-label={zh ? "上一个" : "Previous slide"} data-tooltip={zh ? "上一个" : "Previous"} set:html={icon("arrow-left")} />
         <span class="pc" aria-live="polite">
           <span data-cur>01</span> / {two(n)}
         </span>
-        <button class="pb" type="button" data-next aria-label={zh ? "下一个" : "Next slide"} set:html={icon("arrow-right")} />
+        <button class="pb" type="button" data-next aria-label={zh ? "下一个" : "Next slide"} data-tooltip={zh ? "下一个" : "Next"} set:html={icon("arrow-right")} />
       </div>
     )
   }
