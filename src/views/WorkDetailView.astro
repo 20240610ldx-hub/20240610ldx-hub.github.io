@@ -8,6 +8,8 @@ import TopicMeta from "../components/TopicMeta.astro";
 import WorkArt from "../components/WorkArt.astro";
 import MetaList from "../components/MetaList.astro";
 import Toc from "../components/Toc.astro";
+import SectionBar from "../components/SectionBar.astro";
+import RelatedPanel from "../components/RelatedPanel.astro";
 import Button from "../components/Button.astro";
 import { icon } from "../lib/icons";
 import { STAGES, featured, type Work } from "../data/works";
@@ -37,6 +39,7 @@ const sep = lang === "zh" ? " · " : " · ";
 
 <Base title={`${work.title[lang]}${sep}Dongxu Lee`} description={work.summary[lang]}>
   <article>
+    <SectionBar items={sections.map((s) => ({ id: s.id, text: s.title[lang] }))} label={tr("work.contents")} />
     <header class="container head">
       <a class="back t-caption" href={localize("/work", lang)}><Fragment set:html={icon("arrow-left")} />{tr("work.back")}</a>
       <TopicMeta rel={`w:${work.slug}`} title={work.title[lang]} category={stage.name[lang]} when={work.period} lang={lang} />
@@ -50,9 +53,7 @@ const sep = lang === "zh" ? " · " : " · ";
 
     <div class="container body grid">
       <aside class="toc-col">
-        <div class="sticky">
-          <Toc label={tr("work.contents")} items={sections.map((s) => ({ id: s.id, text: s.title[lang] }))} />
-        </div>
+        <Toc label={tr("work.contents")} items={sections.map((s) => ({ id: s.id, text: s.title[lang] }))} />
       </aside>
 
       <div class="prose">
@@ -89,6 +90,7 @@ const sep = lang === "zh" ? " · " : " · ";
             </ul>
           )
         }
+        <div class="rail"><RelatedPanel relKey={`w:${work.slug}`} lang={lang} /></div>
       </aside>
     </div>
   </article>
@@ -151,14 +153,15 @@ const sep = lang === "zh" ? " · " : " · ";
     gap: var(--space-16);
     align-content: start;
   }
-  .prose section {
-    scroll-margin-top: var(--header-h);
-  }
   .prose section + section {
     margin-top: var(--space-48);
   }
   .prose h2:first-child {
     margin-top: 0;
+  }
+  /* the related graph rides along in the right rail on wide screens; phones have the pill */
+  .rail {
+    display: none;
   }
   .links {
     list-style: none;
@@ -200,9 +203,11 @@ const sep = lang === "zh" ? " · " : " · ";
       display: block;
       grid-column: 1 / span 3;
     }
-    .sticky {
+    .rail {
+      display: block;
       position: sticky;
-      top: calc(var(--header-h) + var(--space-16));
+      top: calc(var(--header-h) + 52px + var(--space-32));
+      margin-top: var(--space-48);
     }
     .prose {
       grid-column: 4 / span 6;

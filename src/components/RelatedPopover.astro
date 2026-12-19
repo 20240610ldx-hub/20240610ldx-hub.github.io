@@ -67,7 +67,8 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   initRelated();
 </script>
 
-<style>
+<style is:global>
+  /* rp-* classes are shared with the inline panel (RelatedPanel.astro), hence global */
   .relpop {
     position: fixed;
     inset: auto;
@@ -100,7 +101,7 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   .relpop:focus {
     outline: none;
   }
-  :global(html[data-mode="dark"]) .relpop {
+  html[data-mode="dark"] .relpop {
     border-color: var(--dk-line-2);
     background: var(--dk-pop);
     color: var(--dk-fg-1);
@@ -128,7 +129,7 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   .rp-close:hover {
     background: var(--gray-100);
   }
-  :global(html[data-mode="dark"]) .rp-close:hover {
+  html[data-mode="dark"] .rp-close:hover {
     background: var(--dk-press);
   }
   .rp-why {
@@ -137,14 +138,14 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
     line-height: var(--lh-caption);
     color: var(--gray-600);
   }
-  .rp-why :global(b) {
+  .rp-why b {
     font-weight: var(--weight-semibold);
     color: var(--gray-800);
   }
-  :global(html[data-mode="dark"]) .rp-why {
+  html[data-mode="dark"] .rp-why {
     color: var(--dk-fg-2);
   }
-  :global(html[data-mode="dark"]) .rp-why :global(b) {
+  html[data-mode="dark"] .rp-why b {
     color: var(--dk-fg-1);
   }
   .rp-graph {
@@ -154,52 +155,52 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
     margin-block: var(--space-12) var(--space-8);
     overflow: visible;
   }
-  .rp-graph :global(line) {
+  .rp-graph line {
     stroke: currentColor;
     stroke-width: 1;
     opacity: 0.85;
   }
-  .rp-graph :global(.node) {
+  .rp-graph .node {
     cursor: pointer;
     outline: none;
   }
-  .rp-graph :global(.node .pic) {
+  .rp-graph .node .pic {
     transition: transform var(--dur-base) var(--ease-out);
     transform-box: fill-box;
     transform-origin: center;
   }
-  .rp-graph :global(.node:hover .pic),
-  .rp-graph :global(.node:focus-visible .pic) {
+  .rp-graph .node:hover .pic,
+  .rp-graph .node:focus-visible .pic {
     transform: scale(1.12);
   }
-  .rp-graph :global(.ring) {
+  .rp-graph .ring {
     fill: none;
     stroke: currentColor;
     stroke-width: 1;
     opacity: 0;
     transition: opacity var(--dur-fast) var(--ease-out);
   }
-  .rp-graph :global(.node[aria-pressed="true"] .ring) {
+  .rp-graph .node[aria-pressed="true"] .ring {
     opacity: 1;
   }
-  .rp-graph :global(.node:focus-visible .ring) {
+  .rp-graph .node:focus-visible .ring {
     opacity: 1;
     stroke: var(--focus);
     stroke-width: 2;
   }
-  .rp-graph :global(.edge) {
+  .rp-graph .edge {
     fill: none;
     stroke: rgb(0 0 0 / 0.12);
   }
-  .rp-graph :global(.self) {
+  .rp-graph .self {
     fill: currentColor;
   }
-  .rp-graph :global(.halo) {
+  .rp-graph .halo {
     fill: none;
     stroke: currentColor;
     stroke-opacity: 0.25;
   }
-  .rp-slot :global(.rp-card) {
+  .rp-slot .rp-card {
     display: grid;
     gap: var(--space-8);
     min-height: 112px;
@@ -209,33 +210,33 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
     border: 1px solid var(--gray-150);
     transition: background-color var(--dur-fast) var(--ease-out);
   }
-  .rp-slot :global(a.rp-card:hover) {
+  .rp-slot a.rp-card:hover {
     background: var(--gray-150);
   }
-  :global(html[data-mode="dark"]) .rp-slot :global(.rp-card) {
+  html[data-mode="dark"] .rp-slot .rp-card {
     background: var(--dk-raise);
     border-color: var(--dk-line-2);
   }
-  :global(html[data-mode="dark"]) .rp-slot :global(a.rp-card:hover) {
+  html[data-mode="dark"] .rp-slot a.rp-card:hover {
     background: var(--dk-press);
   }
-  .rp-slot :global(.rp-meta) {
+  .rp-slot .rp-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 2px var(--space-16);
     font-size: var(--fs-caption-2);
     color: var(--gray-600);
   }
-  :global(html[data-mode="dark"]) .rp-slot :global(.rp-meta) {
+  html[data-mode="dark"] .rp-slot .rp-meta {
     color: var(--dk-fg-2);
   }
-  .rp-slot :global(.rp-t) {
+  .rp-slot .rp-t {
     font-size: 15px;
     line-height: 1.4;
     font-weight: var(--weight-medium);
     text-wrap: pretty;
   }
-  .rp-slot :global(.rp-none) {
+  .rp-slot .rp-none {
     font-size: var(--fs-caption);
     color: var(--gray-600);
   }
@@ -265,14 +266,28 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
     pointer-events: none;
     opacity: 0.5;
   }
-  :global(html[data-mode="dark"]) .rp-more {
+  html[data-mode="dark"] .rp-more {
     border-color: var(--dk-line-2);
     background: var(--dk-raise);
     color: var(--dk-fg-1);
   }
-  :global(html[data-mode="dark"]) .rp-more:hover {
+  html[data-mode="dark"] .rp-more:hover {
     background: var(--dk-line-2);
     box-shadow: 0 0 0 1px var(--dk-line-2);
     color: var(--dk-fg-1);
+  }
+
+  /* inline: the same card without its chrome, in an article's right rail */
+  .relpanel {
+    color: var(--fg-1);
+  }
+  .relpanel .rp-title {
+    font-size: var(--fs-body-4);
+  }
+  .relpanel .rp-why {
+    margin-top: var(--space-8);
+  }
+  .relpanel:not([data-ready]) {
+    visibility: hidden;
   }
 </style>

@@ -1,0 +1,29 @@
+---
+/**
+ * The related-posts graph, inline: after the reference's article pages, it sits in the right
+ * rail under the facts and stays in view while you read. Same parts and styles as the popover
+ * (RelatedPopover.astro); scripts/related.ts draws it from the page's shared data.
+ */
+import { icon } from "../lib/icons";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  /** "a:<slug>" for an article, "w:<slug>" for a work */
+  relKey: string;
+  lang: Lang;
+}
+const { relKey, lang } = Astro.props;
+const zh = lang === "zh";
+const id = `relpanel-${relKey.replace(/[^a-z0-9-]/gi, "-")}`;
+---
+
+<section class="relpanel" data-rel-inline={relKey} aria-labelledby={id}>
+  <h2 id={id} class="rp-title">{zh ? "相关内容" : "Related"}</h2>
+  <p class="rp-why"></p>
+  <svg class="rp-graph" viewBox="0 0 280 105" role="group" aria-label={zh ? "相关内容" : "Related"}></svg>
+  <div class="rp-slot"></div>
+  <a class="rp-more" href="#">
+    <span>{zh ? "查看" : "View"}</span>
+    <Fragment set:html={icon("arrow-right")} />
+  </a>
+</section>

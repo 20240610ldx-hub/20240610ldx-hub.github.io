@@ -7,6 +7,8 @@ import { phrases } from "../lib/text";
 import { icon } from "../lib/icons";
 import Tile from "../components/Tile.astro";
 import Toc from "../components/Toc.astro";
+import SectionBar from "../components/SectionBar.astro";
+import RelatedPanel from "../components/RelatedPanel.astro";
 import MetaList from "../components/MetaList.astro";
 import { minutes, slugOf, type Article } from "../lib/writing";
 import { tiles } from "../lib/tiles";
@@ -31,6 +33,7 @@ const facts = [
 
 <Base title={`${d.title} · Dongxu Lee`} description={d.description} type="article">
   <article>
+    <SectionBar items={toc} label={tr("work.contents")} />
     <header class="container head grid">
       <div class="head-text">
         <a class="back t-caption" href={localize("/writing", lang)}><Fragment set:html={icon("arrow-left")} />{tr("writing.back")}</a>
@@ -45,11 +48,12 @@ const facts = [
 
     <div class="container body grid">
       <aside class="toc-col">
-        <div class="sticky"><Toc label={tr("work.contents")} items={toc} /></div>
+        <Toc label={tr("work.contents")} items={toc} />
       </aside>
       <div class="prose"><Content /></div>
       <aside class="facts-col" aria-label={lang === "zh" ? "文章信息" : "Article facts"}>
         <MetaList rows={facts} />
+        <div class="rail"><RelatedPanel relKey={`a:${slugOf(article)}`} lang={lang} /></div>
       </aside>
     </div>
   </article>
@@ -108,8 +112,9 @@ const facts = [
   .facts-col {
     grid-row: 1;
   }
-  .prose :global(h2) {
-    scroll-margin-top: var(--header-h);
+  /* the related graph rides along in the right rail on wide screens; phones have the pill */
+  .rail {
+    display: none;
   }
   .prose > :global(:first-child) {
     margin-top: 0;
@@ -133,10 +138,6 @@ const facts = [
       display: block;
       grid-column: 1 / span 3;
     }
-    .sticky {
-      position: sticky;
-      top: calc(var(--header-h) + var(--space-16));
-    }
     .prose {
       grid-column: 4 / span 6;
       grid-row: 1;
@@ -144,6 +145,12 @@ const facts = [
     .facts-col {
       grid-column: 10 / span 3;
       grid-row: 1;
+    }
+    .rail {
+      display: block;
+      position: sticky;
+      top: calc(var(--header-h) + 52px + var(--space-32));
+      margin-top: var(--space-64);
     }
   }
 </style>

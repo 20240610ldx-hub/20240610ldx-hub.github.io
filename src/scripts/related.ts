@@ -40,20 +40,15 @@ export function layout(sims: number[], key = "") {
   }));
 }
 
-export function initRelated() {
-  const pop = document.getElementById("rel-pop");
-  const raw = document.getElementById("rel-data");
-  if (!pop || !raw || !("showPopover" in pop)) return;
-  const data: Data = JSON.parse(raw.textContent || "{}");
-  const copy: Copy = JSON.parse(pop.dataset.copy || "{}");
-  const why = pop.querySelector<HTMLElement>(".rp-why")!;
-  const svg = pop.querySelector<SVGSVGElement>(".rp-graph")!;
-  const slot = pop.querySelector<HTMLElement>(".rp-slot")!;
-  const more = pop.querySelector<HTMLAnchorElement>(".rp-more")!;
-
-  let trigger: HTMLButtonElement | null = null;
-  let closedBy: HTMLButtonElement | null = null;
-  let closedAt = 0;
+/**
+ * One graph + card + link, drawn into `root` (the popover, or an inline panel in a right rail).
+ * `prefix` keeps clip-path ids unique when several are on a page.
+ */
+function mountGraph(root: HTMLElement, data: Data, copy: Copy, prefix: string) {
+  const why = root.querySelector<HTMLElement>(".rp-why")!;
+  const svg = root.querySelector<SVGSVGElement>(".rp-graph")!;
+  const slot = root.querySelector<HTMLElement>(".rp-slot")!;
+  const more = root.querySelector<HTMLAnchorElement>(".rp-more")!;
   let nodes: SVGGElement[] = [];
 
   const select = (key: string, sim: number) => {
@@ -112,7 +107,7 @@ export function initRelated() {
       const g = el("g", { class: "node", transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`, tabindex: 0, role: "button", "aria-label": c.title, "aria-pressed": "false" }) as SVGGElement;
       g.dataset.key = k;
       g.dataset.sim = String(sim);
-      const id = `rp-clip-${i}`;
+      const id = `${prefix}-clip-${i}`;
       const clip = el("clipPath", { id });
       clip.append(el("circle", { r: R }));
       defs.append(clip);
@@ -135,6 +130,53 @@ export function initRelated() {
     }
   };
 
+  const pick = (g: SVGGElement) => select(g.dataset.key!, Number(g.dataset.sim));
+  svg.addEventListener("click", (e) => {
+    const g = (e.target as Element).closest<SVGGElement>(".node");
+    if (g) pick(g);
+  });
+  svg.addEventListener("focusin", (e) => {
+    const g = (e.target as Element).closest<SVGGElement>(".node");
+    if (g) pick(g);
+  });
+  svg.addEventListener("keydown", (e) => {
+    const g = (e.target as Element).closest<SVGGElement>(".node");
+    if (!g) return;
+    const byX = [...nodes].sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x);
+    const i = byX.indexOf(g);
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      byX[(i + (e.key === "ArrowRight" ? 1 : byX.length - 1)) % byX.length]?.focus();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const c = data.cards[g.dataset.key!];
+      if (g.getAttribute("aria-pressed") === "true" && c?.href) location.href = c.href;
+      else pick(g);
+    }
+  });
+
+  return { render };
+}
+
+export function initRelated() {
+  const pop = document.getElementById("rel-pop");
+  const raw = document.getElementById("rel-data");
+  if (!pop || !raw) return;
+  const data: Data = JSON.parse(raw.textContent || "{}");
+  const copy: Copy = JSON.parse(pop.dataset.copy || "{}");
+
+  // inline panels (article and project right rails) draw once, straight away
+  document.querySelectorAll<HTMLElement>("[data-rel-inline]").forEach((root, i) => {
+    mountGraph(root, data, copy, `ri${i}`).render(root.dataset.relInline!);
+    root.dataset.ready = "";
+  });
+
+  if (!("showPopover" in pop)) return;
+  const graph = mountGraph(pop, data, copy, "rp");
+  let trigger: HTMLButtonElement | null = null;
+  let closedBy: HTMLButtonElement | null = null;
+  let closedAt = 0;
+
   const place = () => {
     if (!trigger || !pop.matches(":popover-open")) return;
     const r = trigger.getBoundingClientRect();
@@ -156,7 +198,7 @@ export function initRelated() {
   const open = (btn: HTMLButtonElement) => {
     if (trigger && trigger !== btn) trigger.setAttribute("aria-expanded", "false");
     trigger = btn;
-    render(btn.dataset.rel!);
+    graph.render(btn.dataset.rel!);
     pop.showPopover();
     btn.setAttribute("aria-expanded", "true");
     place();
@@ -192,29 +234,4 @@ export function initRelated() {
   });
 
   pop.querySelector("[data-rel-close]")!.addEventListener("click", () => pop.hidePopover());
-
-  const pick = (g: SVGGElement) => select(g.dataset.key!, Number(g.dataset.sim));
-  svg.addEventListener("click", (e) => {
-    const g = (e.target as Element).closest<SVGGElement>(".node");
-    if (g) pick(g);
-  });
-  svg.addEventListener("focusin", (e) => {
-    const g = (e.target as Element).closest<SVGGElement>(".node");
-    if (g) pick(g);
-  });
-  svg.addEventListener("keydown", (e) => {
-    const g = (e.target as Element).closest<SVGGElement>(".node");
-    if (!g) return;
-    const byX = [...nodes].sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x);
-    const i = byX.indexOf(g);
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-      e.preventDefault();
-      byX[(i + (e.key === "ArrowRight" ? 1 : byX.length - 1)) % byX.length]?.focus();
-    } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      const c = data.cards[g.dataset.key!];
-      if (g.getAttribute("aria-pressed") === "true" && c?.href) location.href = c.href;
-      else pick(g);
-    }
-  });
 }
