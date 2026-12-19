@@ -23,31 +23,39 @@ const { items, label = "Contents" } = Astro.props;
 </nav>
 
 <style>
+  /* the reference's contents list: hairline above each row, 12px rows, number then title;
+     pointing at one row lifts it and quiets the rest */
   ol {
     list-style: none;
     padding: 0;
   }
   li {
-    border-top: 1px solid var(--line);
-  }
-  li:last-child {
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid var(--line-soft);
   }
   a {
-    display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: var(--space-8);
-    padding-block: var(--space-8);
-    color: var(--fg-2);
-    text-wrap: pretty; /* no lone character on a second line */
-    transition: color var(--dur-fast) var(--ease-out);
-  }
-  a:hover,
-  a[aria-current="true"] {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-16);
+    padding-block: var(--space-12);
     color: var(--fg-1);
+    text-wrap: pretty; /* no lone character on a second line */
+    transition: background-color 0.2s var(--ease-out);
+  }
+  a > span {
+    transition: color 0.2s var(--ease-out);
   }
   .n {
+    flex: none;
+    min-width: 3ch;
     font-family: var(--font-mono);
     color: var(--fg-3);
+  }
+  @media (hover: hover) {
+    a:hover {
+      background-color: var(--bg-hover);
+    }
+    ol:has(a:hover) a:not(:hover) > span {
+      color: var(--fg-4);
+    }
   }
 </style>

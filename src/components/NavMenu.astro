@@ -53,6 +53,10 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
 <style>
   .dd {
     position: relative;
+    /* a flex box, not a line box: otherwise the body line-height (31px) drops the 28px
+       trigger 2.5px below the plain pills beside it */
+    display: flex;
+    align-items: center;
     --dd-duration: 150ms;
   }
   .trigger {

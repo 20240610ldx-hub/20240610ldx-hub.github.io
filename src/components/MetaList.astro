@@ -20,10 +20,10 @@ const { rows } = Astro.props;
 <style>
   .row {
     display: grid;
-    grid-template-columns: minmax(64px, 2fr) 3fr;
+    grid-template-columns: minmax(0, 0.65fr) minmax(0, 1fr); /* the reference is ~0.85 : 1; a Chinese date needs the room */
     gap: var(--space-16);
-    padding-block: var(--space-8) var(--space-12);
-    border-top: 1px solid var(--line);
+    padding-block: var(--space-12);
+    border-top: 1px solid var(--line-soft);
   }
   dt {
     color: var(--fg-1);
@@ -31,6 +31,5 @@ const { rows } = Astro.props;
   dd {
     color: var(--fg-3);
     display: grid;
-    gap: var(--space-4);
   }
 </style>

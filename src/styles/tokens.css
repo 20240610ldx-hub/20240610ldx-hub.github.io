@@ -176,6 +176,9 @@
   --line: var(--gray-300);
   --line-faint: var(--gray-150);
   --line-strong: var(--gray-950);
+  --line-soft: var(--gray-250); /* list hairlines: contents, facts, section list */
+  --fg-4: var(--gray-500); /* the rows you are not pointing at */
+  --bg-hover: var(--gray-100);
 
   --pill-bg: var(--gray-100);
   --pill-line: var(--gray-200);
@@ -208,6 +211,9 @@
   --line: var(--gray-700);
   --line-faint: var(--gray-850);
   --line-strong: var(--gray-050);
+  --line-soft: var(--gray-750);
+  --fg-4: var(--gray-600);
+  --bg-hover: var(--gray-850);
 
   --pill-bg: var(--gray-850);
   --pill-line: var(--gray-750);
@@ -279,6 +285,9 @@ html[data-mode="dark"] [data-theme="ivory"] {
   --line: var(--dk-line);
   --line-faint: var(--dk-raise);
   --line-strong: var(--dk-fg-1);
+  --line-soft: #33322f;
+  --fg-4: #6f6d67;
+  --bg-hover: var(--dk-raise);
 
   --pill-bg: var(--dk-raise);
   --pill-line: var(--dk-line);
@@ -311,6 +320,8 @@ html[data-mode="dark"] [data-theme="slate"] {
   --bg-3: var(--dk-raise);
   --line: #302f2c;
   --line-faint: var(--dk-band-2);
+  --line-soft: #2a2926;
+  --bg-hover: var(--dk-band-2);
   --pill-bg: var(--dk-band-2);
   --pill-line: #302f2c;
   --pill-bg-active: var(--dk-raise);

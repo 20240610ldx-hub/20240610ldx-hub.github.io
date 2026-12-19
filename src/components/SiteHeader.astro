@@ -52,6 +52,24 @@ const contact = [
 ];
 // "DONGXU LEE" → [["D", "ONGXU"], ["L", "EE"]]: the kept initial and the letters that fold away.
 const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
+
+// When the letters reappear, each may only fade in once the widening clip has uncovered it, or a
+// half-cut glyph flashes by ("DONGX\ LEE"). The clip runs --ease-out (0.2, 0.7, 0.2, 1) over FOLD
+// ms; revealAt(f) is the time it reaches fraction f of the word. A glyph ends ~0.85 of the way
+// across its own slot (the rest is letter-spacing).
+const FOLD = 633;
+const bez = (t: number, a: number, b: number) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3;
+const revealAt = (f: number) => {
+  let lo = 0;
+  let hi = 1;
+  for (let k = 0; k < 40; k++) {
+    const m = (lo + hi) / 2;
+    if (bez(m, 0.7, 1) < f) lo = m;
+    else hi = m;
+  }
+  return Math.round(bez(hi, 0.2, 0.2) * FOLD);
+};
+const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / n)}ms;--out:${(n - 1 - i) * 20}ms`;
 ---
 
 <header class="site-header" data-theme={theme} data-site-header data-onsearch={onSearch || undefined}>
@@ -71,7 +89,7 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
               <span class="keep">{k}</span>
               <span class="fold">
                 {[...rest].map((ch, i) => (
-                  <span class="ch" style={`--i:${i}`}>{ch}</span>
+                  <span class="ch" style={timing(i, rest.length)}>{ch}</span>
                 ))}
               </span>
             </>
@@ -152,12 +170,8 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
     z-index: 50;
     height: var(--header-h);
     transition:
-      transform var(--dur-slow) var(--ease-out),
       background-color var(--dur-slow) var(--ease-out),
       color var(--dur-slow) var(--ease-out);
-  }
-  .site-header[data-hidden] {
-    transform: translateY(-100%);
   }
   .bar {
     height: 100%;
@@ -168,11 +182,12 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
   }
   .primary {
     display: none;
+    align-items: center;
     gap: var(--space-8);
   }
   .wordmark {
     font-family: var(--font-sans);
-    font-weight: var(--weight-bold);
+    font-weight: 800;
     font-size: 21px;
     letter-spacing: 0.14em;
     line-height: 1;
@@ -203,21 +218,24 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
   .gap {
     width: 0.42em;
   }
+  /* opening: the clip moves at once; each letter fades in when the clip has passed it (--in) */
   .ch {
-    transition: opacity 280ms var(--ease-out) calc(var(--i) * 30ms);
+    transition: opacity 200ms var(--ease-out) var(--in, 0ms);
   }
   .wordmark .keep {
     display: inline-block;
   }
+  /* folding: letters fade out last-first (--out) before the clip starts moving (150ms) */
   .site-header[data-collapsed] .fold {
     max-width: 0;
+    transition-delay: 150ms;
   }
   .site-header[data-collapsed] .gap {
     max-width: 0.06em;
   }
   .site-header[data-collapsed] .ch {
     opacity: 0;
-    transition-delay: calc((5 - var(--i)) * 30ms);
+    transition: opacity 150ms var(--ease-out) var(--out, 0ms);
   }
   .site-header[data-collapsed] .wm {
     padding: 6px 5px 6px 7px;
@@ -225,10 +243,10 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
     background: #c8452d;
     color: #faf9f5;
     transition:
-      background-color 360ms var(--ease-out) 260ms,
-      color 360ms var(--ease-out) 260ms,
-      padding 633ms var(--ease-out),
-      letter-spacing 633ms var(--ease-out);
+      background-color 360ms var(--ease-out) 410ms,
+      color 360ms var(--ease-out) 410ms,
+      padding 633ms var(--ease-out) 150ms,
+      letter-spacing 633ms var(--ease-out) 150ms;
   }
   @media (prefers-reduced-motion: reduce) {
     .wm,

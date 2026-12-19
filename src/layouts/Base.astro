@@ -88,5 +88,9 @@ const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
     </main>
     <SiteFooter />
     <RelatedPopover lang={lang} />
+    <script>
+      import { initAnchorScroll } from "../scripts/anchor-scroll";
+      initAnchorScroll();
+    </script>
   </body>
 </html>

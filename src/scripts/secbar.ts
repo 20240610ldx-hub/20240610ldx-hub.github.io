@@ -1,6 +1,8 @@
 /**
  * Section bar (SectionBar.astro): names the section under the bar as you scroll, marks it in
- * the side contents too, and opens / closes the full list.
+ * the side contents too, and opens / closes the full list (the panel grows from 0 to its
+ * height in 0.5 s, cubic-bezier(0.4, 0, 0.2, 1), as on the reference). With data-autohide it
+ * stays tucked under the header on wide screens until the side contents has scrolled off.
  */
 export function initSectionBar() {
   const bar = document.querySelector<HTMLElement>("[data-secbar]");
@@ -14,17 +16,35 @@ export function initSectionBar() {
   const targets = ids.map((id) => document.getElementById(id));
   const toc = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")];
 
+  const sideToc = document.querySelector<HTMLElement>(".toc-col .toc");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let isOpen = false;
+  let anim: Animation | null = null;
+
   const setOpen = (open: boolean) => {
+    if (open === isOpen) return;
+    isOpen = open;
     toggle.setAttribute("aria-expanded", String(open));
-    list.hidden = !open;
+    anim?.cancel();
+    if (open) list.hidden = false;
+    if (still.matches) {
+      list.hidden = !open;
+      return;
+    }
+    const h = `${list.scrollHeight}px`;
+    anim = list.animate({ height: open ? ["0px", h] : [h, "0px"] }, { duration: 500, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+    anim.onfinish = () => {
+      anim = null;
+      if (!isOpen) list.hidden = true;
+    };
   };
-  toggle.addEventListener("click", () => setOpen(list.hidden));
+  toggle.addEventListener("click", () => setOpen(!isOpen));
   for (const a of links) a.addEventListener("click", () => setOpen(false));
   document.addEventListener("click", (e) => {
-    if (!list.hidden && !bar.contains(e.target as Node)) setOpen(false);
+    if (isOpen && !bar.contains(e.target as Node)) setOpen(false);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !list.hidden) {
+    if (e.key === "Escape" && isOpen) {
       setOpen(false);
       toggle.focus();
     }
@@ -44,6 +64,13 @@ export function initSectionBar() {
   let raf = 0;
   const spy = () => {
     raf = 0;
+    if (bar.hasAttribute("data-autohide")) {
+      // a hidden side contents (narrow screens) has no box: then the bar simply stays
+      const r = sideToc?.getBoundingClientRect();
+      const shown = !r || r.height === 0 || r.bottom < 0;
+      bar.toggleAttribute("data-shown", shown);
+      if (!shown) setOpen(false);
+    }
     const line = bar.getBoundingClientRect().bottom + 32;
     let i = 0;
     targets.forEach((t, k) => {
@@ -51,12 +78,10 @@ export function initSectionBar() {
     });
     if (i !== current) show(i);
   };
-  addEventListener(
-    "scroll",
-    () => {
-      if (!raf) raf = requestAnimationFrame(spy);
-    },
-    { passive: true },
-  );
+  const queue = () => {
+    if (!raf) raf = requestAnimationFrame(spy);
+  };
+  addEventListener("scroll", queue, { passive: true });
+  addEventListener("resize", queue);
   spy();
 }

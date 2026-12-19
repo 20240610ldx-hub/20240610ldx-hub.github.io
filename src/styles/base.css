@@ -208,7 +208,7 @@ a {
   line-height: var(--lh-body-2);
   margin-top: var(--space-32);
 }
-.prose h2 + *,
+.prose h2 + * { margin-top: var(--space-24); }
 .prose h3 + * { margin-top: var(--space-16); }
 .prose strong { font-weight: var(--weight-semibold); }
 .prose ul,

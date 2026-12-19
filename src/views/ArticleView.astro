@@ -1,8 +1,10 @@
 ---
 /**
- * An article, laid out like a research report page:
- *   centred title → serif standfirst → "Read the PDF" → three columns
- *   (contents · hero, byline, text · facts + related graph).
+ * An article, laid out like the reference's research report page (measured, not guessed):
+ *   centred two-voice title → "Read the PDF" → on ≥1440px three columns on the 12-column grid:
+ *   contents (cols 1–2) · hero, byline, text (cols 4–9, text ≤720px) · facts + related (11–12).
+ *   Below 1440 the hero spans cols 2–11 and the text cols 4–9; the section bar is the contents.
+ *   Rhythm: 80 above the title, 32 to the button, 64 to the hero, 64 to the byline, 64 to the text.
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -40,7 +42,12 @@ const facts = [
 const pdf = `/pdf/${lang}/${slug}.pdf`;
 const hasPdf = existsSync(join(process.cwd(), "public", pdf));
 const cover = { cover: { kind: "tile", name: d.cover, tone: d.tone }, coverLabel: d.coverLabel } as unknown as Post;
-const title = lang === "zh" ? phrases(d.title) : [d.title];
+// Two voices, as on the reference: up to the first "，" / "：" / ": " in bold sans, the rest in
+// serif at the same size. A title without such a break stays one bold line.
+const cut = d.title.search(/[，：]|: /);
+const lead = cut < 0 ? d.title : d.title.slice(0, cut + 1);
+const rest = cut < 0 ? "" : d.title.slice(cut + 1).trim();
+const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
 ---
 
 <Base title={`${d.title} · Dongxu Lee`} description={d.description} type="article">
@@ -60,10 +67,12 @@ const title = lang === "zh" ? phrases(d.title) : [d.title];
         <span>Dongxu Lee</span>
       </div>
     </div>
-    <SectionBar items={toc} label={tr("work.contents")} />
+    <SectionBar items={toc} label={tr("work.contents")} autohide />
     <header class="container head">
-      <h1 class="title">{title.map((ph) => <span class="ph">{ph}</span>)}</h1>
-      <p class="dek serif">{d.description}</p>
+      <h1 class:list={["title", { zh: lang === "zh" }]}>
+        <span class="lead">{words(lead).map((ph) => <span class="ph">{ph}</span>)}</span>
+        {rest && <span class="rest">{words(rest).map((ph) => <span class="ph">{ph}</span>)}</span>}
+      </h1>
       {
         hasPdf && (
           <Button class="pdf-btn" href={pdf} variant="tertiary" size="md">
@@ -82,11 +91,13 @@ const title = lang === "zh" ? phrases(d.title) : [d.title];
         <figure class="hero">
           <PostCover post={cover} described eager />
         </figure>
-        <p class="byline">Dongxu Lee</p>
-        <div class="topic">
-          <TopicMeta rel={`a:${slug}`} title={d.title} category={d.category} date={d.date} lang={lang} />
+        <div class="col">
+          <p class="byline">Dongxu Lee</p>
+          <div class="topic">
+            <TopicMeta rel={`a:${slug}`} title={d.title} category={d.category} date={d.date} lang={lang} />
+          </div>
+          <div class="prose"><Content /></div>
         </div>
-        <div class="prose"><Content /></div>
       </div>
 
       <aside class="facts-col" aria-label={lang === "zh" ? "文章信息" : "Article facts"}>
@@ -98,41 +109,57 @@ const title = lang === "zh" ? phrases(d.title) : [d.title];
 </Base>
 
 <style>
-  /* ---------- title block: centred, like the report page ---------- */
+  /* ---------- title block: centred, two voices ---------- */
   .head {
     display: grid;
     justify-items: center;
     text-align: center;
-    gap: var(--space-16);
-    padding-block: var(--page-top) var(--space-64);
+    padding-block: var(--page-top) var(--space-32);
   }
   .title {
-    max-width: 17em;
+    display: grid;
+    max-width: 20em;
+    font-size: clamp(25px, calc(22.9px + 0.654vw), 36px);
+    line-height: 1.14;
+    letter-spacing: -0.005em;
+  }
+  .title.zh {
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .lead,
+  .rest {
+    text-wrap: balance;
+  }
+  .lead {
     font-family: var(--font-sans);
     font-weight: var(--weight-bold);
-    font-size: clamp(26px, 1.4rem + 1.2vw, 34px);
-    line-height: var(--lh-subhead);
-    letter-spacing: -0.01em;
-    text-wrap: balance;
+    font-variation-settings: "opsz" var(--opsz-display);
+  }
+  .rest {
+    font-family: var(--font-serif);
+    font-weight: 400;
   }
   /* Chinese titles break between phrases, never inside a word */
   .ph {
     display: inline-block;
   }
-  .dek {
-    max-width: 30em;
-    font-size: var(--fs-body-1);
-    line-height: var(--lh-body-1);
-    color: var(--fg-2);
-    text-wrap: balance;
-  }
   .head :global(.pdf-btn) {
-    margin-top: var(--space-16);
+    margin-top: var(--space-32);
+    font-size: var(--fs-body-3);
+  }
+  /* phone: the button spans the column, as on the reference */
+  @media (max-width: 767px) {
+    .head {
+      justify-items: stretch;
+    }
+    .title {
+      justify-self: center;
+    }
   }
 
   /* ---------- body ---------- */
   .body {
-    row-gap: var(--space-32);
     padding-bottom: calc(var(--section-lg) * 1.5);
   }
   .toc-col,
@@ -141,18 +168,27 @@ const title = lang === "zh" ? phrases(d.title) : [d.title];
   }
   .main {
     grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-content: start;
     min-width: 0;
   }
   .hero {
+    grid-column: 1 / -1;
     aspect-ratio: 16 / 9;
     margin: 0;
   }
+  .col {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
   .byline {
-    margin-top: var(--space-16);
+    margin-top: var(--space-32);
     font-family: var(--font-sans);
     font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
     font-style: italic;
-    color: var(--fg-2);
+    color: var(--fg-3);
   }
   .topic {
     margin-top: var(--space-8);
@@ -167,28 +203,45 @@ const title = lang === "zh" ? phrases(d.title) : [d.title];
     display: none;
   }
 
+  /* tablet: hero across cols 2–11, text a little narrower; the 32px phone gaps open to 64 */
   @media (min-width: 768px) {
+    .head {
+      padding-bottom: var(--space-64);
+    }
+    .byline {
+      margin-top: var(--space-64);
+    }
     .main {
       grid-column: 2 / span 10;
     }
-  }
-  /* wide: the reference's 200 · 624 · 200 columns, the spare width going to the two gutters */
-  @media (min-width: 1024px) {
-    .body {
-      grid-template-columns: minmax(150px, 200px) minmax(0, 624px) minmax(170px, 200px);
-      justify-content: space-between;
-      column-gap: var(--space-32);
+    .col {
+      grid-column: 2 / span 8;
     }
+  }
+  /* desktop: text on cols 4–9 under a cols 2–11 hero (1280: 918 / 544 on the reference) */
+  @media (min-width: 1024px) {
+    .col {
+      grid-column: 3 / span 6;
+    }
+  }
+  /* wide: contents · hero + text · facts, all starting at the hero's top edge */
+  @media (min-width: 1440px) {
     .toc-col {
       display: block;
-      grid-column: 1;
+      grid-column: 1 / span 2;
     }
     .main {
-      grid-column: 2;
+      grid-column: 4 / span 6;
+    }
+    .col {
+      grid-column: 1 / -1;
+      width: 100%;
+      max-width: var(--reading-max);
+      justify-self: center;
     }
     .facts-col {
       display: block;
-      grid-column: 3;
+      grid-column: 11 / span 2;
     }
     /* the facts column carries date and category on wide screens */
     .topic {
@@ -197,7 +250,7 @@ const title = lang === "zh" ? phrases(d.title) : [d.title];
     .rail {
       display: block;
       position: sticky;
-      top: calc(var(--header-h) + 52px + var(--space-32));
+      top: calc(var(--header-h) + 53px + var(--space-32));
       margin-top: var(--space-64);
     }
   }
