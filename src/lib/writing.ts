@@ -20,4 +20,7 @@ export function minutes(a: Article, lang: Lang) {
 }
 
 /** Articles that are about one work: article slug → work slug. */
-export const relatedWork: Record<string, string> = { "mind-distill-factory-retrospective": "mind-distill-factory" };
+export const relatedWork: Record<string, string> = {
+  "mind-distill-factory-retrospective": "mind-distill-factory",
+  "procurement-intelligence-retrospective": "procurement-intelligence",
+};

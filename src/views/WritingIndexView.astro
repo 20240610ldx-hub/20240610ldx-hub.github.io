@@ -39,13 +39,13 @@ const copy = {
     lede: "做东西时想清楚的事，和没想清楚的事。",
     more: "同期",
     nextLabel: "在写",
-    next: ["一个采购情报系统，怎样学会区分“没有”和“没采到”"],
+    next: [] as string[],
     all: "全部文章",
     noun: "篇文章",
     category: "类别",
     date: "日期",
     read: "阅读全文",
-    count: (n: number, k: number) => `已发 ${n} 篇 · 在写 ${k} 篇`,
+    count: (n: number, k: number) => (k ? `已发 ${n} 篇 · 在写 ${k} 篇` : `已发 ${n} 篇`),
     mins: (m: number) => `约 ${m} 分钟`,
     issue: (d: Date) => `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月`,
   },
@@ -55,13 +55,13 @@ const copy = {
     lede: "Things I worked out while building — and things I haven't yet.",
     more: "Also in this issue",
     nextLabel: "In progress",
-    next: ["How a procurement intelligence system learned to tell “nothing new” from “couldn't fetch”"],
+    next: [] as string[],
     all: "Every article",
     noun: "articles",
     category: "Category",
     date: "Date",
     read: "Read the piece",
-    count: (n: number, k: number) => `${n} published · ${k} in progress`,
+    count: (n: number, k: number) => (k ? `${n} published · ${k} in progress` : `${n} published`),
     mins: (m: number) => `${m} min read`,
     issue: (d: Date) => d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }),
   },
@@ -126,7 +126,11 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
                   <div class="brief-text">
                     <TopicMeta rel={`a:${slugOf(a)}`} title={a.data.title} category={a.data.category} date={a.data.date} lang={lang} />
                     <h3 class="t-subhead-3">
-                      <a href={href(a)}>{a.data.title}</a>
+                      <a href={href(a)}>
+                        {display(a.data.title).map((ph) => (
+                          <span class="ph">{ph}</span>
+                        ))}
+                      </a>
                     </h3>
                     <p class="t-body-3 serif secondary">{a.data.description}</p>
                     <span class="t-caption mins">{copy.mins(minutes(a, lang))}</span>
@@ -137,12 +141,16 @@ const leadArt = lead && relatedWork[slugOf(lead)] ? collages[relatedWork[slugOf(
           </>
         )
       }
-      <section class="next" aria-labelledby="next-h">
-        <h2 id="next-h" class="t-label">{copy.nextLabel}</h2>
-        <ul class="next-list t-body-3 serif" role="list">
-          {copy.next.map((n) => <li>{n}</li>)}
-        </ul>
-      </section>
+      {
+        copy.next.length > 0 && (
+          <section class="next" aria-labelledby="next-h">
+            <h2 id="next-h" class="t-label">{copy.nextLabel}</h2>
+            <ul class="next-list t-body-3 serif" role="list">
+              {copy.next.map((n) => <li>{n}</li>)}
+            </ul>
+          </section>
+        )
+      }
     </aside>
   </section>
 
