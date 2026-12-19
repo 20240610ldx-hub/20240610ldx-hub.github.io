@@ -1,6 +1,9 @@
 ---
 /**
- * About: split hero (who, where, what) with the hand-ink tile → timeline → principles → contact.
+ * About, after the reference's /company (measured at 375 / 768 / 1024 / 1440):
+ * split hero (bold statement | serif paragraph + button) → four principles in a row →
+ * a grey band (what I care about + the hand-ink tile) → two split sections, a rule over each
+ * (timeline, contact) → a centred slate sign-off.
  * Public facts only: English name, city, anonymised internship (see private/content-strategy.md).
  */
 import Base from "../layouts/Base.astro";
@@ -17,34 +20,43 @@ interface Props {
 }
 const { lang } = Astro.props;
 const work = (slug: string) => localize(`/work/${slug}`, lang);
+const ghHandle = site.github.replace(/^https?:\/\/github\.com\//, "");
 
 const copy = {
   zh: {
     title: "关于 · Dongxu Lee",
-    label: "关于",
-    lede: `情报工程师，在${site.city.zh}。我用 AI 做情报工作：采集、核验、判断、呈现——并让每个结论都能回到它的出处。`,
-    body: "我在意的从来不是“AI 能做什么”，而是“AI 给出的结论凭什么可信”。所以我做的东西都带着出处，也都写明了自己的边界。",
-    art: "一张结论卡片，用一根墨线连回原文里被圈出的那一行",
-    timelineLabel: "经历",
+    h1: `${site.name.zh}，情报工程师，在${site.city.zh}。`,
+    lede: "我用 AI 做情报工作：采集、核验、判断、呈现——并让每个结论都能回到它的出处。",
     principlesLabel: "原则",
-    contactLabel: "联系",
+    careTitle: "我在意的",
+    care: "我在意的从来不是“AI 能做什么”，而是“AI 给出的结论凭什么可信”。所以我做的东西都带着出处，也都写明了自己的边界。",
+    artTitle: "回到出处",
+    art: "一张结论卡片，用一根墨线连回原文里被圈出的那一行。",
+    timelineTitle: "经历",
+    timelineIntro: "做过的东西，按时间排开。有作品页的，可以点进去看。",
+    contactTitle: "联系",
     contact: "需要一套能回到出处的情报系统，或者想聊聊 AI 怎样做得可信——写信给我，或者在 GitHub 上看看我在做什么。",
+    mailTitle: "写信",
+    elsewhereTitle: "在别处",
     ctaTitle: "让每个结论都能回到它的出处。",
-    write: "写信给我",
     seeWork: "看作品",
   },
   en: {
     title: "About · Dongxu Lee",
-    label: "About",
-    lede: `Intelligence engineer, based in ${site.city.en}. I build AI for intelligence work — collecting, verifying, judging, presenting — and make every conclusion traceable to its source.`,
-    body: "What I care about has never been what AI can do, but why anyone should trust what it concludes. So everything I build carries its sources, and states its limits.",
-    art: "A conclusion card tied by an ink thread back to the circled line of its source",
-    timelineLabel: "Timeline",
+    h1: `${site.name.en}, intelligence engineer, based in ${site.city.en}.`,
+    lede: "I build AI for intelligence work — collecting, verifying, judging, presenting — and make every conclusion traceable to its source.",
     principlesLabel: "Principles",
-    contactLabel: "Contact",
+    careTitle: "What I care about",
+    care: "What I care about has never been what AI can do, but why anyone should trust what it concludes. So everything I build carries its sources, and states its limits.",
+    artTitle: "Back to the source",
+    art: "A conclusion card tied by an ink thread back to the circled line of its source.",
+    timelineTitle: "Timeline",
+    timelineIntro: "What I've built, in order. The ones with a write-up link to it.",
+    contactTitle: "Contact",
     contact: "If you need intelligence work that traces back to its sources, or want to talk about making AI trustworthy, write to me, or see what I'm working on at GitHub.",
+    mailTitle: "Write",
+    elsewhereTitle: "Elsewhere",
     ctaTitle: "Every conclusion, traceable to its source.",
-    write: "Write to me",
     seeWork: "See the work",
   },
 }[lang];
@@ -78,276 +90,431 @@ const principles = {
 const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 ---
 
-<Base title={copy.title} description={copy.lede}>
-  <section class="container hero grid">
-    <div class="hero-text">
-      <p class="t-label">{copy.label}</p>
-      <h1 class="t-headline-2">{site.name[lang]}</h1>
-      <p class="t-subhead-3 serif lede">{display(copy.lede).map((ph) => <span class="ph">{ph}</span>)}</p>
-      <p class="t-body-2 serif secondary body">{copy.body}</p>
-      <div class="actions">
-        <Button href={localize("/work", lang)} arrow="right">{copy.seeWork}</Button>
-        <Button href={site.github} variant="tertiary" arrow="external" rel="me">GitHub</Button>
+<Base title={copy.title} description={`${copy.h1}${lang === "zh" ? "" : " "}${copy.lede}`}>
+  <div class="about">
+    <!-- ───────── Hero: the statement left, the paragraph and one button right ───────── -->
+    <section class="container grid hero">
+      <h1 class="h1">{display(copy.h1).map((ph) => <span class="ph">{ph}</span>)}</h1>
+      <div class="hero-side">
+        <p class="lede serif">{copy.lede}</p>
+        <Button href={localize("/work", lang)}>{copy.seeWork}</Button>
       </div>
-    </div>
-    <div class="hero-art">
-      <Tile svg={tracedClaim} tone="peach" label={copy.art} />
-    </div>
-  </section>
+    </section>
 
-  <section class="container band grid" aria-labelledby="timeline-h">
-    <h2 id="timeline-h" class="t-label band-label">{copy.timelineLabel}</h2>
-    <ol class="timeline" role="list">
-      {
-        timeline.map((row) => (
-          <li>
-            <span class="when">{row.when}</span>
-            {row.href ? (
-              <a href={row.href}>
-                {row[lang]}
-                <Fragment set:html={icon("arrow-right", { cls: "arrow" })} />
-              </a>
-            ) : (
-              <span class="what">{row[lang]}</span>
-            )}
-          </li>
-        ))
-      }
-    </ol>
-  </section>
+    <!-- ───────── Principles: a mono label, four short items under hairlines ───────── -->
+    <section class="container sec principles" aria-labelledby="principles-h">
+      <h2 id="principles-h" class="t-label label">{copy.principlesLabel}</h2>
+      <ol class="p-list grid" role="list">
+        {
+          principles.map((p) => (
+            <li>
+              <h3>{p.t}</h3>
+              <p>{p.b}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
 
-  <section class="container band grid" aria-labelledby="principles-h">
-    <h2 id="principles-h" class="t-label band-label">{copy.principlesLabel}</h2>
-    <ol class="principles" role="list">
-      {
-        principles.map((p, i) => (
-          <li>
-            <p class="t-label">{String(i + 1).padStart(2, "0")}</p>
-            <h3 class="t-subhead-3">{p.t}</h3>
-            <p class="t-body-3 serif secondary">{p.b}</p>
-          </li>
-        ))
-      }
-    </ol>
-  </section>
-
-  <!-- ───────── Call to action: a dark band that runs on into the footer ───────── -->
-  <section class="cta" data-theme="slate" aria-labelledby="contact-h">
-    <div class="container grid cta-grid">
-      <div class="cta-text">
-        <h2 id="contact-h" class="t-label">{copy.contactLabel}</h2>
-        <p class="t-headline-3 serif cta-title">{display(copy.ctaTitle).map((ph) => <span class="ph">{ph}</span>)}</p>
-        <p class="t-body-2 serif secondary cta-body">{copy.contact}</p>
-        <div class="contact-links">
-          {site.email && <Button href={`mailto:${site.email}`} arrow="right">{copy.write}</Button>}
-          <Button href={site.github} variant="tertiary" arrow="external" rel="me">GitHub</Button>
+    <!-- ───────── Band: what I care about, with the hand-ink tile and its caption ───────── -->
+    <section class="container sec" aria-labelledby="care-h">
+      <div class="panel grid">
+        <div class="panel-text">
+          <h2 id="care-h">{copy.careTitle}</h2>
+          <p>{copy.care}</p>
         </div>
-        {site.email && <p class="t-caption mail">{site.email}</p>}
+        <div class="panel-art">
+          <Tile svg={tracedClaim} tone="peach" />
+        </div>
+        <div class="panel-cap">
+          <h3>{copy.artTitle}</h3>
+          <p>{copy.art}</p>
+        </div>
       </div>
-      <div class="cta-mark" aria-hidden="true">
-        <span class="seal"><span>D</span><span>L</span></span>
+    </section>
+
+    <!-- ───────── Timeline: title and intro left, the dated list right ───────── -->
+    <section class="container sec" aria-labelledby="timeline-h">
+      <div class="split grid">
+        <div class="split-head">
+          <h2 id="timeline-h">{copy.timelineTitle}</h2>
+          <p>{copy.timelineIntro}</p>
+        </div>
+        <ol class="timeline" role="list">
+          {
+            timeline.map((row) => (
+              <li>
+                <span class="when">{row.when}</span>
+                {row.href ? (
+                  <a href={row.href}>
+                    {row[lang]}
+                    <Fragment set:html={icon("arrow-right", { cls: "arrow" })} />
+                  </a>
+                ) : (
+                  <span class="what">{row[lang]}</span>
+                )}
+              </li>
+            ))
+          }
+        </ol>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- ───────── Contact: title and paragraph left, two short lists right ───────── -->
+    <section class="container sec" aria-labelledby="contact-h">
+      <div class="split grid">
+        <div class="split-head">
+          <h2 id="contact-h">{copy.contactTitle}</h2>
+          <p>{copy.contact}</p>
+        </div>
+        <div class="lists">
+          {
+            site.email && (
+              <div>
+                <h3>{copy.mailTitle}</h3>
+                <ul role="list">
+                  <li>
+                    <a href={`mailto:${site.email}`}>{site.email}</a>
+                  </li>
+                </ul>
+              </div>
+            )
+          }
+          <div>
+            <h3>{copy.elsewhereTitle}</h3>
+            <ul role="list">
+              <li>
+                <a href={site.github} rel="me">
+                  GitHub · {ghHandle}
+                  <Fragment set:html={icon("arrow-up-right", { cls: "arrow", size: 12 })} />
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── Sign-off: a centred line and one button on slate ───────── -->
+    <section class="cta" data-theme="slate">
+      <div class="container cta-in">
+        <p class="cta-title">{display(copy.ctaTitle).map((ph) => <span class="ph">{ph}</span>)}</p>
+        <Button href={localize("/work", lang)} variant="secondary" size="lg">{copy.seeWork}</Button>
+      </div>
+    </section>
+  </div>
 </Base>
 
 <style>
-  .hero {
-    padding-block: var(--page-top) var(--section-lg);
-    row-gap: var(--space-48);
+  .about {
+    --pad: 32px; /* section padding: 32 on phones, 48 from 768 */
+    --rule: var(--gray-350);
+    --panel-fg: var(--gray-700);
   }
-  .hero-text,
-  .hero-art {
-    grid-column: 1 / -1;
-  }
-  .hero-text {
-    display: grid;
-    gap: var(--space-24);
-    align-content: start;
-    justify-items: start;
-  }
-  .lede {
-    max-width: 22em;
-    font-weight: 400;
+  :global(html[data-mode="dark"]) .about {
+    --rule: var(--line);
+    --panel-fg: var(--fg-2);
   }
   .ph {
     display: inline-block;
   }
-  .body {
-    max-width: 32em;
-    text-wrap: pretty;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8);
-    margin-top: var(--space-8);
-  }
-  .hero-art {
-    max-width: 360px;
+  .about :where(ol, ul) {
+    list-style: none;
+    padding: 0;
   }
 
-  /* A hairline over the content box only: a border would run across the container's side padding. */
-  .band {
-    padding-block: var(--space-12) var(--section-lg);
+  /* ───────── Hero ───────── */
+  .hero {
+    padding-block: var(--page-top) var(--pad);
     row-gap: var(--space-24);
-    background: linear-gradient(var(--line), var(--line)) no-repeat top / calc(100% - 2 * var(--grid-margin)) 1px;
   }
-  .band-label,
-  .timeline,
-  .principles {
+  .h1,
+  .hero-side {
     grid-column: 1 / -1;
+  }
+  .h1 {
+    font-size: var(--fs-headline-3);
+    line-height: 1.16;
+    font-weight: var(--weight-bold);
+    text-wrap: balance;
+  }
+  .h1:lang(zh) {
+    line-height: 1.25;
+  }
+  .hero-side {
+    display: grid;
+    gap: var(--space-16);
+    justify-items: start;
+  }
+  .lede {
+    font-size: var(--fs-body-1);
+    line-height: var(--lh-body-1);
+    text-wrap: pretty;
+  }
+  .lede:lang(zh) {
+    line-height: 1.7;
+  }
+  .hero-side :global(.btn) {
+    font-size: var(--fs-body-3);
+  }
+
+  /* ───────── Sections ───────── */
+  .sec {
+    padding-block: var(--pad);
+  }
+
+  /* Principles: label, 8px, then items under soft hairlines; 15→17px bold titles, 8px, 14.7px gray */
+  .label {
+    font-weight: var(--weight-regular);
+    color: var(--fg-2);
+  }
+  .p-list {
+    margin-top: var(--space-8);
+    row-gap: var(--space-32);
+  }
+  .p-list li {
+    grid-column: 1 / -1;
+    padding-top: var(--space-16);
+    border-top: 1px solid var(--line-soft);
+  }
+  .p-list h3 {
+    font-size: clamp(15px, calc(15px + 2 * (100vw - 390px) / 1530), 17px);
+    line-height: 1.3;
+    font-weight: var(--weight-bold);
+  }
+  .p-list p {
+    margin-top: var(--space-8);
+    font-size: var(--fs-body-4);
+    line-height: 1.5;
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  .p-list p:lang(zh) {
+    line-height: 1.7;
+  }
+
+  /* Band: a grey panel on the content box, 24 inside on phones, 64 × 32 from 768 */
+  .panel {
+    padding: var(--space-24);
+    row-gap: var(--space-24);
+    background: var(--bg-2);
+  }
+  .panel-text,
+  .panel-art,
+  .panel-cap {
+    grid-column: 1 / -1;
+  }
+  .panel h2,
+  .panel h3 {
+    font-size: var(--fs-body-1);
+    line-height: 1.25;
+    font-weight: var(--weight-bold);
+  }
+  .panel p {
+    font-size: var(--fs-body-4);
+    line-height: 1.5;
+    color: var(--panel-fg);
+    text-wrap: pretty;
+  }
+  .panel p:lang(zh) {
+    line-height: 1.7;
+  }
+  .panel-text p {
+    margin-top: var(--space-12);
+  }
+  .panel-cap p {
+    margin-top: var(--space-8);
+  }
+
+  /* Split sections: a rule on the content box, 48 (32) down to a 26px title, then the body */
+  .split {
+    padding-top: var(--pad);
+    border-top: 1px solid var(--rule);
+    row-gap: var(--space-24);
+  }
+  .split-head,
+  .timeline,
+  .lists {
+    grid-column: 1 / -1;
+  }
+  .split-head h2 {
+    font-size: var(--fs-subhead-3);
+    line-height: 1.2;
+    font-weight: var(--weight-bold);
+  }
+  .split-head p {
+    margin-top: var(--space-12);
+    max-width: 34em;
+    font-size: var(--fs-body-3);
+    line-height: var(--lh-body-3);
+    text-wrap: pretty;
+  }
+  .split-head p:lang(zh) {
+    line-height: 1.75;
   }
 
   .timeline {
-    list-style: none;
-    padding: 0;
+    display: grid;
+    gap: var(--space-12);
   }
   .timeline li {
     display: grid;
-    grid-template-columns: 6em 1fr;
-    gap: var(--space-16);
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-24);
     align-items: baseline;
-    border-bottom: 1px solid var(--line);
   }
   .when {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: var(--fs-caption);
     color: var(--fg-3);
     font-variant-numeric: tabular-nums;
   }
-  .timeline li:first-child :is(a, .what) {
-    padding-top: 0;
-  }
   .timeline :is(a, .what) {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-16);
-    padding-block: var(--space-12);
     font-size: var(--fs-body-3);
     line-height: var(--lh-body-3);
-  }
-  .timeline a {
-    transition: color var(--dur-fast) var(--ease-out);
-  }
-  .timeline a:hover {
     color: var(--fg-2);
+    text-wrap: pretty;
   }
-  .timeline :global(.arrow) {
-    margin-left: var(--space-4);
-    color: var(--fg-3);
+  .timeline a,
+  .lists a {
     transition: color var(--dur-fast) var(--ease-out);
   }
-  .timeline a:hover :global(.arrow) {
+  .timeline a:hover,
+  .lists a:hover {
     color: var(--fg-1);
   }
-
-  .principles {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: var(--space-48) var(--grid-gutter);
-  }
-  .principles li {
-    display: grid;
-    gap: var(--space-12);
-    align-content: start;
-  }
-  .principles p.serif {
-    text-wrap: pretty;
-    max-width: 30em;
+  .about :global(.arrow) {
+    margin-left: var(--space-4);
+    vertical-align: -0.1em;
+    color: var(--fg-3);
   }
 
-  /* ───────── Call to action ───────── */
-  .cta {
-    padding-block: var(--section-lg) var(--section-sm);
-    background: var(--bg-1);
-    color: var(--fg-1);
-  }
-  .cta-grid {
-    row-gap: var(--section-sm);
-    align-items: center;
-  }
-  .cta-text,
-  .cta-mark {
-    grid-column: 1 / -1;
-  }
-  .cta-text {
+  .lists {
     display: grid;
-    gap: var(--space-24);
-    justify-items: start;
+    gap: var(--space-24) var(--grid-gutter);
   }
-  .cta-title {
-    max-width: 14em;
-    font-weight: 400;
-    text-wrap: balance;
+  .lists h3 {
+    font-size: var(--fs-body-1);
+    line-height: 1.25;
+    font-weight: var(--weight-bold);
   }
-  .cta-body {
-    max-width: 30em;
-    text-wrap: pretty;
-  }
-  .contact-links {
-    display: flex;
-    flex-wrap: wrap;
+  .lists ul {
+    display: grid;
     gap: var(--space-8);
     margin-top: var(--space-8);
   }
-  .mail {
-    color: var(--fg-3);
-    font-family: var(--font-mono);
+  .lists a {
+    font-size: var(--fs-body-3);
+    line-height: var(--lh-body-3);
+    color: var(--fg-2);
+    overflow-wrap: anywhere;
   }
-  /* The site mark, large: the same cinnabar seal the header folds into. */
-  .cta-mark {
+
+  /* ───────── Sign-off ───────── */
+  .cta {
+    padding-block: 64px;
+    background: var(--bg-1);
+    color: var(--fg-1);
+  }
+  .cta-in {
     display: grid;
-    place-items: center start;
+    justify-items: center;
+    gap: var(--space-32);
+    text-align: center;
   }
-  .seal {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: clamp(120px, 16vw, 220px);
-    aspect-ratio: 1;
-    border-radius: 5%;
-    background: #c8452d;
-    color: #faf9f5;
-    font-family: var(--font-sans);
-    font-weight: 700;
-    font-size: clamp(44px, 6vw, 84px);
-    letter-spacing: 0.02em;
-    box-shadow: inset 0 0 0 clamp(6px, 0.7vw, 10px) #c8452d, inset 0 0 0 clamp(7.5px, 0.85vw, 12px) rgb(250 249 245 / 0.85);
+  .cta-title {
+    font-size: var(--fs-subhead-2);
+    line-height: 1.2;
+    font-weight: var(--weight-bold);
+    text-wrap: balance;
+  }
+  .cta :global(.btn) {
+    font-size: var(--fs-body-2);
+  }
+
+  @media (max-width: 767px) {
+    .hero-side :global(.btn),
+    .cta :global(.btn) {
+      width: 100%;
+    }
+    .cta-in {
+      justify-items: stretch;
+      text-align: left;
+    }
   }
 
   @media (min-width: 768px) {
-    .principles {
+    .about {
+      --pad: 48px;
+    }
+    .h1 {
+      grid-column: 1 / span 6;
+      line-height: 1.14;
+    }
+    .hero-side {
+      grid-column: 7 / span 6;
+    }
+    .p-list li {
+      grid-column: span 6;
+    }
+    /* the panel's columns stay on the page grid: only its outer items take the 32px inset */
+    .panel {
+      padding: 64px 0;
+      row-gap: var(--space-32);
+    }
+    .panel-text {
+      padding-inline: 32px;
+    }
+    .panel-art {
+      grid-column: 1 / span 4;
+      padding-left: 32px;
+    }
+    .panel-cap {
+      grid-column: 5 / -1;
+      align-self: end;
+      padding-right: 32px;
+    }
+    .lists {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .hero-art {
-      grid-column: 1 / span 6;
+    .split-head {
+      grid-column: 1 / span 7;
+    }
+    .cta-title {
+      line-height: 1.14;
     }
   }
 
   @media (min-width: 1024px) {
-    .hero-text {
-      grid-column: 1 / span 7;
-    }
-    .hero-art {
-      grid-column: 9 / span 4;
-      max-width: none;
-      align-self: start;
-    }
-    .band-label {
+    .panel-text {
       grid-column: 1 / span 3;
+      padding-right: 0;
+    }
+    .panel-art {
+      grid-column: 5 / span 4;
+      padding-left: 0;
+    }
+    .panel-cap {
+      grid-column: 9 / -1;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .h1 {
+      line-height: 1.08;
+    }
+    .p-list li {
+      grid-column: span 3;
+    }
+    .split-head {
+      grid-column: 1 / span 4;
     }
     .timeline,
-    .principles {
-      grid-column: 4 / -1;
+    .lists {
+      grid-column: 6 / -1;
     }
-    .cta-text {
-      grid-column: 1 / span 8;
-    }
-    .cta-mark {
-      grid-column: 9 / -1;
-      justify-items: center;
+    .cta {
+      padding-block: 96px;
     }
   }
 </style>
