@@ -18,7 +18,12 @@ Measuring catches what looking misses. The home statement measures 40.8px — a 
 
 ## Seven principles
 
-**Paper, not screen.** The background is `#FAF9F5`, not white. Apart from pure white, all 21 greys are warm: red is always above green, and green above blue. The whole site looks printed on faintly yellow paper.
+**Paper, not screen.** The background is `#FAF9F5`, not white. Apart from pure white, all 21 greys are warm: green always sits above blue, and red never drops below green. The whole site looks printed on faintly yellow paper.
+
+<figure>
+  <img src="/figures/learning-layout-from-anthropic/greys-en.png" width="1600" height="980" loading="lazy" alt="Line chart: the x-axis runs through 21 greys from white to near-black; the y-axis shows red minus green and green minus blue. Green minus blue peaks near 10 levels in the light greys and shrinks as they darken; red minus green stays between 0 and 2. Neither line goes below zero." />
+  <figcaption><strong>Channel gaps across the 21 greys</strong>From pure white (000) to near-black (1000), with each grey shown as a chip under the axis; the y-axis is the gap between neighbouring channels. Neither line dips below zero, so no step is a cool grey. Drawing this is how I noticed that red and green are equal in several dark steps: “red always above green” was my first impression, and the data says “never below”. Values from the site’s CSS variables.</figcaption>
+</figure>
 
 **Two voices.** Sans-serif states facts; serif carries ideas. The home statement opens with a bold sans-serif claim and switches to a regular serif for the explanation — two typefaces in one sentence.
 

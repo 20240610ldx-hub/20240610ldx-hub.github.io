@@ -248,13 +248,68 @@ a {
   text-decoration: none;
   padding-inline: 0.15em;
 }
-.prose figure img { border-radius: var(--radius-media); }
+/* Figures (report style): the picture at column width, then a caption with a numbered label in
+   its own narrow column, a bold title line and a grey note. Numbering comes from a counter, so
+   markdown only writes <figure><img><figcaption><strong>Title</strong> note</figcaption></figure>. */
+.prose { counter-reset: fig; --fig-label: "图"; }
+.prose:lang(en) { --fig-label: "Figure"; }
+.prose figure {
+  counter-increment: fig;
+  margin-block: var(--space-48);
+}
+.prose figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-media);
+}
 .prose figcaption {
+  position: relative;
   font-family: var(--font-sans);
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
-  color: var(--fg-3);
-  margin-top: var(--space-12);
+  color: var(--fg-2);
+  margin-top: var(--space-16);
+  text-align: start;
+  letter-spacing: 0;
+}
+.prose figcaption::before {
+  content: var(--fig-label) " " counter(fig);
+  display: block;
+  margin-bottom: var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-1);
+}
+.prose figcaption strong {
+  display: block;
+  font-weight: var(--weight-bold);
+  color: var(--fg-1);
+}
+@media (min-width: 768px) {
+  .prose figcaption { padding-left: 88px; }
+  .prose figcaption::before { position: absolute; left: 0; top: 0.15em; margin: 0; }
+}
+/* In dark mode the plates stay light (they are printed figures), just a touch dimmer. */
+html[data-mode="dark"] .prose figure img { filter: brightness(0.93); }
+
+/* Footnotes (GFM): small sans notes under a hairline at the end of the text. */
+.prose [data-footnotes] {
+  margin-top: var(--space-64);
+  padding-top: var(--space-24);
+  border-top: 1px solid var(--line);
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--fg-2);
+  text-align: start;
+}
+.prose [data-footnotes] ol { padding-left: 1.4em; }
+.prose [data-footnotes] li + li { margin-top: var(--space-8); }
+.prose [data-footnotes] > h2 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
 
 /* ---------- Chinese typesetting ----------

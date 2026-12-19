@@ -1,5 +1,5 @@
 ---
-title: What's hard about turning someone's judgment into a tool
+title: What’s hard about turning someone’s judgment into a tool
 description: A retrospective on the Mind Distill Factory. After twenty-odd thinker Skills, its most valuable output was a loop that turns every defect into a rule.
 date: 2026-12-18
 category: Retrospective
@@ -65,6 +65,11 @@ The interesting part is that “I can't answer that” can itself belong to the 
 ## Turning defects into rules
 
 Every round of testing fixes two layers: the Skill at hand, which treats the symptom, and the template and pipeline, which treat the cause. To keep one case's accident from contaminating the template, there's a promotion rule: **a fix becomes a template default only after it has worked on at least two different Skills**.
+
+<figure>
+  <img src="/figures/mind-distill-factory-retrospective/loop-en.png" width="1600" height="1120" loading="lazy" alt="Loop diagram: real conversations expose a defect, the clause is found, rewritten as an action, verified on two Skills, written into the template, then back to testing. In the middle: every round fixes two layers, the Skill at hand and the template and pipeline." />
+  <figcaption><strong>The loop that turns defects into rules</strong>Schematic. Every kind of defect goes once round the loop: exposed in real conversation, traced to a specific clause, rewritten as an action the model can carry out without reasoning. Only a fix that works on two different Skills (the orange step) goes into the template and becomes the next figure’s starting point.</figcaption>
+</figure>
 
 A few other habits proved durable. Stages connect through data files, not through whoever runs them — the worker can be a subagent, the orchestrator itself or another company's model, and the pipeline stays the same. Long jobs always get interrupted, so every stage writes to disk and can resume from where it stopped. Quality may be downgraded, but never silently: an untraced downgrade is a debt that comes due later.
 

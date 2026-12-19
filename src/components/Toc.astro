@@ -39,6 +39,7 @@ const { items, label = "Contents" } = Astro.props;
     gap: var(--space-8);
     padding-block: var(--space-8);
     color: var(--fg-2);
+    text-wrap: pretty; /* no lone character on a second line */
     transition: color var(--dur-fast) var(--ease-out);
   }
   a:hover,

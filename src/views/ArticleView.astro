@@ -1,19 +1,25 @@
 ---
-/** An article: back link → meta → title → dek → three columns (contents · text · tile + facts). */
+/**
+ * An article, laid out like a research report page:
+ *   centred title → serif standfirst → "Read the PDF" → three columns
+ *   (contents · hero, byline, text · facts + related graph).
+ */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
 import TopicMeta from "../components/TopicMeta.astro";
 import { phrases } from "../lib/text";
-import { icon } from "../lib/icons";
-import Tile from "../components/Tile.astro";
+import PostCover from "../components/PostCover.astro";
+import Button from "../components/Button.astro";
 import Toc from "../components/Toc.astro";
 import SectionBar from "../components/SectionBar.astro";
 import RelatedPanel from "../components/RelatedPanel.astro";
 import MetaList from "../components/MetaList.astro";
 import { minutes, slugOf, type Article } from "../lib/writing";
-import { tiles } from "../lib/tiles";
+import type { Post } from "../lib/posts";
 import { formatDate } from "../lib/text";
-import { localize, t, type Lang } from "../i18n/ui";
+import { t, type Lang } from "../i18n/ui";
 
 interface Props {
   lang: Lang;
@@ -24,133 +30,317 @@ const tr = t(lang);
 const { Content, headings } = await render(article);
 const toc = headings.filter((h) => h.depth === 2).map((h) => ({ id: h.slug, text: h.text }));
 const d = article.data;
+const slug = slugOf(article);
 const facts = [
   { label: tr("writing.published"), value: formatDate(d.date, lang) },
   { label: tr("writing.category"), value: d.category },
   { label: tr("writing.length"), value: `${minutes(article, lang)} ${tr("writing.minutes")}` },
 ];
+// The PDF is printed from the built page (tools/pdf.py); the button appears once it exists.
+const pdf = `/pdf/${lang}/${slug}.pdf`;
+const hasPdf = existsSync(join(process.cwd(), "public", pdf));
+const cover = { cover: { kind: "tile", name: d.cover, tone: d.tone }, coverLabel: d.coverLabel } as unknown as Post;
+const title = lang === "zh" ? phrases(d.title) : [d.title];
 ---
 
 <Base title={`${d.title} · Dongxu Lee`} description={d.description} type="article">
-  <article>
+  <article class="article">
+    {/* print only: the PDF's tinted title band (tools/pdf.py prints this page) */}
+    <div class:list={["print-head", d.tone]} aria-hidden="true">
+      <p class="ph-mark">Dongxu Lee</p>
+      <div class="ph-main">
+        <div>
+          <p class="ph-title">{d.title}</p>
+          <p class="ph-dek">{d.description}</p>
+        </div>
+        <div class="ph-art"><PostCover post={cover} /></div>
+      </div>
+      <div class="ph-foot">
+        <span>{lang === "zh" ? `发布于 ${formatDate(d.date, lang)} · ${d.category}` : `Published ${formatDate(d.date, lang)} · ${d.category}`}</span>
+        <span>Dongxu Lee</span>
+      </div>
+    </div>
     <SectionBar items={toc} label={tr("work.contents")} />
-    <header class="container head grid">
-      <div class="head-text">
-        <a class="back t-caption" href={localize("/writing", lang)}><Fragment set:html={icon("arrow-left")} />{tr("writing.back")}</a>
-        <TopicMeta rel={`a:${slugOf(article)}`} title={d.title} category={d.category} date={d.date} lang={lang} />
-        <h1 class="t-subhead-1">{(lang === "zh" ? phrases(d.title) : [d.title]).map((ph) => <span class="ph">{ph}</span>)}</h1>
-        <p class="t-body-1 serif dek">{d.description}</p>
-      </div>
-      <div class="head-art">
-        <Tile svg={tiles[d.cover]} tone={d.tone} label={d.coverLabel} />
-      </div>
+    <header class="container head">
+      <h1 class="title">{title.map((ph) => <span class="ph">{ph}</span>)}</h1>
+      <p class="dek serif">{d.description}</p>
+      {
+        hasPdf && (
+          <Button class="pdf-btn" href={pdf} variant="tertiary" size="md">
+            {lang === "zh" ? "阅读 PDF" : "Read the PDF"}
+          </Button>
+        )
+      }
     </header>
 
     <div class="container body grid">
       <aside class="toc-col">
         <Toc label={tr("work.contents")} items={toc} />
       </aside>
-      <div class="prose"><Content /></div>
+
+      <div class="main">
+        <figure class="hero">
+          <PostCover post={cover} described eager />
+        </figure>
+        <p class="byline">Dongxu Lee</p>
+        <div class="topic">
+          <TopicMeta rel={`a:${slug}`} title={d.title} category={d.category} date={d.date} lang={lang} />
+        </div>
+        <div class="prose"><Content /></div>
+      </div>
+
       <aside class="facts-col" aria-label={lang === "zh" ? "文章信息" : "Article facts"}>
         <MetaList rows={facts} />
-        <div class="rail"><RelatedPanel relKey={`a:${slugOf(article)}`} lang={lang} /></div>
+        <div class="rail"><RelatedPanel relKey={`a:${slug}`} lang={lang} /></div>
       </aside>
     </div>
   </article>
 </Base>
 
 <style>
+  /* ---------- title block: centred, like the report page ---------- */
   .head {
-    padding-block: var(--page-top) var(--section-lg);
-    row-gap: var(--space-32);
-  }
-  .head-text {
-    grid-column: 1 / -1;
     display: grid;
+    justify-items: center;
+    text-align: center;
     gap: var(--space-16);
-    justify-items: start;
-    align-content: start;
+    padding-block: var(--page-top) var(--space-64);
+  }
+  .title {
+    max-width: 17em;
+    font-family: var(--font-sans);
+    font-weight: var(--weight-bold);
+    font-size: clamp(26px, 1.4rem + 1.2vw, 34px);
+    line-height: var(--lh-subhead);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
   }
   /* Chinese titles break between phrases, never inside a word */
   .ph {
     display: inline-block;
   }
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-4);
-    color: var(--fg-3);
-    margin-bottom: var(--space-16);
-    transition: color var(--dur-fast) var(--ease-out);
-  }
-  .back:hover {
-    color: var(--fg-1);
-  }
-  .head h1 {
-    max-width: 18em;
-  }
   .dek {
-    max-width: 32em;
+    max-width: 30em;
+    font-size: var(--fs-body-1);
+    line-height: var(--lh-body-1);
     color: var(--fg-2);
-    text-wrap: pretty;
+    text-wrap: balance;
   }
-  .head-art {
-    grid-column: 1 / span 2;
+  .head :global(.pdf-btn) {
+    margin-top: var(--space-16);
   }
 
+  /* ---------- body ---------- */
   .body {
     row-gap: var(--space-32);
     padding-bottom: calc(var(--section-lg) * 1.5);
   }
-  .toc-col {
+  .toc-col,
+  .facts-col {
     display: none;
   }
-  .prose,
-  .facts-col {
+  .main {
     grid-column: 1 / -1;
+    min-width: 0;
   }
-  .facts-col {
-    grid-row: 1;
+  .hero {
+    aspect-ratio: 16 / 9;
+    margin: 0;
   }
-  /* the related graph rides along in the right rail on wide screens; phones have the pill */
-  .rail {
-    display: none;
+  .byline {
+    margin-top: var(--space-16);
+    font-family: var(--font-sans);
+    font-size: var(--fs-caption);
+    font-style: italic;
+    color: var(--fg-2);
+  }
+  .topic {
+    margin-top: var(--space-8);
+  }
+  .prose {
+    margin-top: var(--space-64);
   }
   .prose > :global(:first-child) {
     margin-top: 0;
   }
+  .rail {
+    display: none;
+  }
 
   @media (min-width: 768px) {
-    .head-art {
-      grid-column: 1 / span 3;
+    .main {
+      grid-column: 2 / span 10;
     }
   }
+  /* wide: the reference's 200 · 624 · 200 columns, the spare width going to the two gutters */
   @media (min-width: 1024px) {
-    .head-text {
-      grid-column: 1 / span 9;
-    }
-    .head-art {
-      grid-column: 11 / span 2;
-      grid-row: 1;
-      align-self: end;
+    .body {
+      grid-template-columns: minmax(150px, 200px) minmax(0, 624px) minmax(170px, 200px);
+      justify-content: space-between;
+      column-gap: var(--space-32);
     }
     .toc-col {
       display: block;
-      grid-column: 1 / span 3;
+      grid-column: 1;
     }
-    .prose {
-      grid-column: 4 / span 6;
-      grid-row: 1;
+    .main {
+      grid-column: 2;
     }
     .facts-col {
-      grid-column: 10 / span 3;
-      grid-row: 1;
+      display: block;
+      grid-column: 3;
+    }
+    /* the facts column carries date and category on wide screens */
+    .topic {
+      display: none;
     }
     .rail {
       display: block;
       position: sticky;
       top: calc(var(--header-h) + 52px + var(--space-32));
       margin-top: var(--space-64);
+    }
+  }
+
+  /* ---------- print: the PDF edition ----------
+     A4, a tinted title card on page one, two text columns, figures across
+     both with the caption beside the picture. Page footer (title · page) comes from tools/pdf.py. */
+  .print-head {
+    display: none;
+  }
+  @media print {
+    @page {
+      size: A4;
+      margin: 16mm 16mm 18mm;
+    }
+    :global(html),
+    :global(body) {
+      background: #fff !important;
+    }
+    :global(.site-header),
+    :global(.site-footer),
+    :global(.skip-link),
+    :global(.site-menu),
+    :global(dialog),
+    :global(.secbar),
+    :global(.relpop),
+    .head,
+    .toc-col,
+    .facts-col,
+    .hero,
+    .byline,
+    .topic {
+      display: none !important;
+    }
+    .print-head {
+      display: block;
+      margin: 0 0 9mm;
+      padding: 9mm 10mm 6mm;
+      border-radius: 3mm;
+      background: var(--tone, #ebc9b7);
+      color: #141413;
+      break-after: avoid;
+    }
+    .print-head.peach { --tone: #ebc9b7; }
+    .print-head.cactus { --tone: #bcd1ca; }
+    .print-head.heather { --tone: #cbcadb; }
+    .print-head.gray { --tone: #dedcd1; }
+    .ph-mark {
+      font-family: var(--font-sans);
+      font-size: 8pt;
+      font-weight: var(--weight-bold);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .ph-main {
+      display: grid;
+      grid-template-columns: 1fr 42mm;
+      gap: 10mm;
+      align-items: end;
+      margin-top: 10mm;
+    }
+    .ph-title {
+      font-family: var(--font-serif);
+      font-size: 22pt;
+      line-height: 1.22;
+      text-wrap: balance;
+    }
+    .ph-dek {
+      margin-top: 4mm;
+      font-family: var(--font-serif);
+      font-size: 10.5pt;
+      line-height: 1.55;
+      color: #3d3d3a;
+    }
+    .ph-art {
+      aspect-ratio: 1;
+    }
+    .ph-art :global(.pc) {
+      background: transparent;
+    }
+    .ph-foot {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8mm;
+      padding-top: 2.5mm;
+      border-top: 0.5pt solid rgb(20 20 19 / 0.35);
+      font-family: var(--font-sans);
+      font-size: 8pt;
+    }
+    .container,
+    .body {
+      display: block;
+      padding: 0;
+      max-width: none;
+    }
+    .main {
+      display: block;
+    }
+    .prose {
+      margin: 0;
+      column-count: 2;
+      column-gap: 8mm;
+      font-size: 9.5pt;
+      line-height: 1.75;
+      color: #141413;
+      orphans: 3;
+      widows: 3;
+    }
+    .prose :global(h2) {
+      font-size: 12pt;
+      margin-top: 6mm;
+      break-after: avoid;
+    }
+    .prose :global(h2:first-child) {
+      margin-top: 0;
+    }
+    .prose :global(:is(figure, table, [data-footnotes])) {
+      column-span: all;
+      break-inside: avoid;
+    }
+    .prose :global(figure) {
+      display: grid;
+      grid-template-columns: 1.7fr 1fr;
+      gap: 6mm;
+      align-items: end;
+      margin-block: 5mm;
+    }
+    .prose :global(figcaption) {
+      margin: 0;
+      padding: 0;
+      font-size: 7.5pt;
+      line-height: 1.55;
+    }
+    .prose :global(figcaption::before) {
+      position: static;
+      margin-bottom: 1.5mm;
+      font-size: 7pt;
+    }
+    .prose :global(img) {
+      filter: none !important;
+    }
+    .prose :global(a) {
+      color: inherit;
     }
   }
 </style>

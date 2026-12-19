@@ -1,5 +1,5 @@
 ---
-title: "How a procurement intelligence system learned to tell “nothing new” from “couldn't fetch”"
+title: "How a procurement intelligence system learned to tell “nothing new” from “couldn’t fetch”"
 description: "Design notes from a procurement intelligence system: an empty result is a claim that needs evidence, and a monitor must report its own blind spots."
 date: 2026-12-18
 category: Retrospective
@@ -27,6 +27,11 @@ Silent failure does not only happen when code breaks. It also happens when you w
 The original spec watched only tender notices. On paper that looks tidy: tender documents are formal, concrete and easy to classify. Yet the rules require government buyers to publish their procurement intentions about 30 days before purchasing begins, and by the time a tender notice appears, the technical requirements are often already fixed. Watching only tenders leaves every log green while putting the team one step late to every project whose real decisions were made a month ago.
 
 The other end of the timeline was missing as well: award results were not watched at all. Without them, there is no way to see who won in the end, or to review whether the early signals meant anything. So we stretched coverage in both directions — earlier to procurement intentions, to arrive before requirements are locked in, and later to award results, so every lead has a way to be reviewed.
+
+<figure>
+  <img src="/figures/procurement-intelligence-retrospective/window-en.png" width="1600" height="819" loading="lazy" alt="Schematic timeline: procurement intentions are published about 30 days before the tender notice, and award results after it. The original plan covered only the days around the tender notice; the revised one runs from intentions to awards." />
+  <figcaption><strong>Moving the watch window</strong>Schematic. Procurement intentions must be published about 30 days before purchasing begins, while the specifications are still open; when awards are announced varies by project, so its position here is illustrative. The original plan sampled only around the tender notice; the revised one follows a project from intention to award.</figcaption>
+</figure>
 
 ## When a miss and a false alarm don't cost the same
 
