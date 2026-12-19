@@ -6,6 +6,7 @@
  */
 import Base from "../layouts/Base.astro";
 import Button from "../components/Button.astro";
+import { icon } from "../lib/icons";
 import TopicMeta from "../components/TopicMeta.astro";
 import GridArt from "../components/GridArt.astro";
 import PostGallery from "../components/PostGallery.astro";
@@ -186,8 +187,8 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
                   <dd>
                     {r.href ? (
                       <a href={r.href} {...(r.external ? { rel: "noopener", target: "_blank" } : {})}>
-                        {r.value}
-                        <span aria-hidden="true">{r.external ? "↗" : "→"}</span>
+                        <span class="rv">{r.value}</span>
+                        <Fragment set:html={icon(r.external ? "arrow-up-right" : "arrow-right", { size: r.external ? 10 : 16 })} />
                       </a>
                     ) : (
                       r.value
@@ -196,9 +197,11 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
                 </div>
               ))}
             </dl>
-            <a class="lcard-cta" href={c.href} tabindex="-1" aria-hidden="true">
-              {c.cta} <span>→</span>
-            </a>
+            <div class="lcard-cta">
+              <Button href={c.href} variant="secondary" block arrow="right" tabindex="-1" aria-hidden="true">
+                {c.cta}
+              </Button>
+            </div>
           </li>
         ))
       }
@@ -218,7 +221,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
       <span class="t-label">{tr("work.archive")}</span>
       <span class="more-title">{copy.moreTitle}</span>
       <span class="more-sub">{copy.moreSub}</span>
-      <svg class="more-arrow" width="16" height="16" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <Fragment set:html={icon("arrow-right", { size: 20, cls: "more-arrow" })} />
     </a>
   </section>
 
@@ -261,7 +264,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
                     {byStage(s.id).map((w) => (
                       <li>
                         {hasPage(w) ? (
-                          <a href={href(w.slug)}>{w.title[lang]}<span class="arrow" aria-hidden="true">→</span></a>
+                          <a href={href(w.slug)}>{w.title[lang]}<Fragment set:html={icon("arrow-right", { cls: "arrow" })} /></a>
                         ) : (
                           <span>{w.title[lang]}</span>
                         )}
@@ -412,14 +415,15 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     font-size: var(--fs-body-4);
     color: var(--fg-2);
   }
-  .more-arrow {
+  .more :global(.more-arrow) {
     grid-column: 3;
     grid-row: 1 / span 2;
     align-self: center;
-    transition: transform var(--dur-base) var(--ease-out);
+    color: var(--fg-3);
+    transition: color var(--dur-fast) var(--ease-out);
   }
-  .more:hover .more-arrow {
-    transform: translateX(4px);
+  .more:hover :global(.more-arrow) {
+    color: var(--fg-1);
   }
   .more:hover .more-title {
     color: var(--fg-2);
@@ -611,12 +615,9 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   .stage-works a:hover {
     color: var(--fg-2);
   }
-  .stage-works .arrow {
+  .stage-works :global(.arrow) {
+    margin-left: var(--space-4);
     color: var(--fg-3);
-    transition: transform var(--dur-base) var(--ease-out);
-  }
-  .stage-works a:hover .arrow {
-    transform: translateX(3px);
   }
 
   /* ───────── Latest: the reference's announcement cards ───────── */
@@ -674,30 +675,26 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     color: var(--fg-2);
     text-align: right;
   }
+  /* row links after the reference: quiet text, a 16px icon 8px off, underline on hover */
   .lcard-row a {
     display: inline-flex;
     gap: var(--space-8);
     align-items: center;
-    transition: color var(--dur-base) var(--ease-out);
+    color: var(--fg-3);
+    transition: color 0.2s;
+  }
+  .lcard-row a :global(.ico-arrow-up-right) {
+    margin-inline: 3px;
   }
   .lcard-row a:hover {
     color: var(--fg-1);
   }
-  .lcard-cta {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-8);
-    height: 32px;
-    margin-top: var(--space-4);
-    border-radius: var(--radius-control);
-    background: var(--bg-3);
-    font-size: var(--fs-body-4);
-    transition: background-color var(--dur-base) var(--ease-out);
+  .lcard-row a:hover .rv {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
-  .lcard:has(a:hover) .lcard-cta,
-  .lcard-cta:hover {
-    background: color-mix(in srgb, var(--bg-3) 70%, var(--fg-1) 8%);
+  .lcard-cta {
+    margin-top: var(--space-4);
   }
 
   /* ───────── How I work ───────── */

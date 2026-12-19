@@ -34,6 +34,7 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + var(--space-16));
+  background: var(--bg-1);
 }
 body {
   min-height: 100dvh;
@@ -356,3 +357,51 @@ a {
 }
 /* Justified Chinese lists stretch badly around long Latin words; lists set ragged. */
 .prose:lang(zh) li { text-align: start; }
+
+/* ---------- Light / dark switch (scripts/mode.ts) ----------
+   The old page holds still; the new one opens as a circle from the toggle, edge blurred at
+   first. Element transitions pause for the moment so nothing fades in twice. */
+html[data-mode-switch] *,
+html[data-mode-switch] *::before,
+html[data-mode-switch] *::after {
+  transition: none !important;
+}
+html[data-mode-switch]::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-mode-switch]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: mode-reveal 700ms var(--ease-material);
+}
+@keyframes mode-reveal {
+  from {
+    clip-path: circle(0 at var(--mode-origin, 100% 0));
+    filter: blur(8px);
+  }
+  to {
+    clip-path: circle(150vmax at var(--mode-origin, 100% 0));
+    filter: blur(0);
+  }
+}
+
+/* ---------- Icons (lib/icons.ts) ----------
+   Icons sit on the text's centre line and never move on hover; only their colour changes.
+   The ↗ after an outbound link is 10px, 5px off the word, a step quieter than the text. */
+.ico {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.ext {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  color: var(--fg-3);
+  line-height: 1;
+  vertical-align: 0.08em;
+  transition: color 0.1s ease-out;
+}
+a:hover > .ext {
+  color: currentColor;
+}

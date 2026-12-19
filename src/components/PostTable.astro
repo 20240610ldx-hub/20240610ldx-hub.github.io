@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /**
  * Table view of posts, after the reference: mono caps headers, one 62px row per post with the
  * title, a one-line summary that fades out, the group, a thumbnail, the date and the [···] pill.
@@ -48,7 +49,7 @@ const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack
               {p.href ? (
                 <a href={p.href} rel={p.external ? "noopener" : undefined}>
                   {p.title}
-                  {p.external && <span class="ext"> ↗</span>}
+                  {p.external && <span class="ext" set:html={icon("arrow-up-right")} />}
                 </a>
               ) : (
                 <span>{p.title}</span>

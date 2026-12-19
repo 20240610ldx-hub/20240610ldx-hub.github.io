@@ -4,6 +4,7 @@
  * picture. A query gathers the matching paragraphs into a looser, larger spiral, fades the rest,
  * and lists the posts they belong to — title matches first, then by how many passages match.
  */
+import { icon } from "../lib/icons";
 type Doc = { k: string; t: string; d: string; c: string; w: string; h: string; x: boolean; th: string; tone: string; s: [string, string[]][] };
 type Frag = { doc: Doc; text: string; low: string; el: HTMLElement; home: { x: number; y: number; w: number; h: number } };
 
@@ -143,7 +144,7 @@ export function initSearch() {
     list.innerHTML = ranked
       .map(([doc, r]) => {
         const n = zh ? `${r.n} 处` : `${r.n} ${r.n === 1 ? "passage" : "passages"}`;
-        const go = doc.h ? `<a class="rc-go" href="${esc(doc.h)}"${doc.x ? ' rel="noopener"' : ""}>${doc.x ? copy.open : copy.read} <span aria-hidden="true">${doc.x ? "↗" : "→"}</span></a>` : `<span class="rc-snip">${copy.closed}</span>`;
+        const go = doc.h ? `<a class="rc-go" href="${esc(doc.h)}"${doc.x ? ' rel="noopener"' : ""}><span>${doc.x ? copy.open : copy.read}</span>${doc.x ? icon("arrow-up-right") : icon("arrow-right")}</a>` : `<span class="rc-snip">${copy.closed}</span>`;
         const pill = `<button class="dots" type="button" data-rel="${esc(doc.k)}" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(zh ? `与“${doc.t}”相关` : `Related to ${doc.t}`)}"><span aria-hidden="true">···</span></button>`;
         return `<li class="rc" data-key="${esc(doc.k)}"><details><summary><span class="rc-meta"><span>${esc(doc.c)}</span><span>${esc(doc.w)}</span><span>${n}</span></span><span class="rc-t">${esc(doc.t)}</span></summary><div class="rc-body"><p class="rc-snip">${snippet(r.first ?? doc.d, terms)}</p>${go}</div></details>${pill}</li>`;
       })

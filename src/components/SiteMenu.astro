@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /**
  * The full-screen menu, after the reference: a dark sheet split in two. Left, a column of the
  * latest pieces with their pictures (scrolls on its own); right, the site in large type — sections
@@ -68,14 +69,12 @@ const rows: { label: string; links: Link[] }[] = [
     ],
   },
 ];
-const chevron = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const chevron = icon("chevron-down");
 ---
 
 <div id="site-menu" class="menu" popover data-theme="slate" aria-label={zh ? "菜单" : "Menu"}>
   <button class="close" type="button" popovertarget="site-menu" popovertargetaction="hide" aria-label={zh ? "关闭菜单" : "Close menu"}>
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-    </svg>
+    <Fragment set:html={icon("close")} />
   </button>
 
   <div class="sheet container">
@@ -144,7 +143,7 @@ const chevron = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="tr
                   <li>
                     <a href={l.href} rel={l.external ? "noopener" : undefined}>
                       {l.label}
-                      {l.external && <span aria-hidden="true"> ↗</span>}
+                      {l.external && <span class="ext" set:html={icon("arrow-up-right")} />}
                     </a>
                   </li>
                 ))}

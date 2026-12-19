@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /** Navigation pill: "where to go". Actions use <Button> (8px corners) instead —
  *  the shape itself separates navigation from doing. */
 import type { HTMLAttributes } from "astro/types";
@@ -15,9 +16,7 @@ const { href, active = false, caret = false, ...rest } = Astro.props;
   <slot />
   {
     caret && (
-      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-        <path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-      </svg>
+      <Fragment set:html={icon("chevron-down")} />
     )
   }
 </a>

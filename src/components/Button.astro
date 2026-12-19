@@ -1,96 +1,126 @@
 ---
-/** Action button: "do something". 8px corners (pills are reserved for navigation). */
+/**
+ * Action button, after the reference's button system:
+ *   sizes   sm 28px · md 36px · lg 44px, corners 8 / 10 / 12, side padding 16 / 24 / 32
+ *   icon    16px (20px at lg), 4px from the label; the icon side gets less padding (12 / 20 / 28)
+ *   hover   the fill takes the border colour and a 1px ring of the same colour grows outside;
+ *           primary keeps its fill and only grows the ring. Nothing slides.
+ *   focus   2px ring, 4px off the edge.
+ */
 import type { HTMLAttributes } from "astro/types";
+import { icon, type IconName } from "../lib/icons";
 
 type Variant = "primary" | "secondary" | "tertiary";
 interface Props extends Omit<HTMLAttributes<"a">, "href"> {
   href?: string;
   variant?: Variant;
-  size?: "md" | "sm";
+  size?: "sm" | "md" | "lg";
   arrow?: "right" | "down" | "external" | false;
+  /** stretch to the container (the reference's full-width "Read announcement" button) */
+  block?: boolean;
 }
-const { href, variant = "primary", size = "md", arrow = false, class: cls, ...rest } = Astro.props;
+const { href, variant = "primary", size = "md", arrow = false, block = false, class: cls, ...rest } = Astro.props;
 const Tag = href ? "a" : "button";
-const paths = {
-  right: "M2 6h8M7 3l3 3-3 3",
-  down: "M6 2v8M3 7l3 3 3-3",
-  external: "M4 2h6v6M10 2L3 9",
-};
+const names: Record<string, IconName> = { right: "arrow-right", down: "download", external: "arrow-up-right" };
+const px = size === "lg" ? 20 : 16;
+const glyph = arrow ? icon(names[arrow], { size: arrow === "external" ? Math.round(px * 0.7) : px }) : "";
 ---
 
-<Tag class:list={["btn", variant, size, cls]} href={href} {...rest}>
-  <span><slot /></span>
-  {
-    arrow && (
-      <svg class:list={["icon", arrow]} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-        <path d={paths[arrow]} fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    )
-  }
+<Tag class:list={["btn", variant, size, { trail: !!arrow, block }, cls]} href={href} {...rest}>
+  <span class="label"><slot /></span>
+  {arrow && <span class:list={["bi", arrow]} set:html={glyph} />}
 </Tag>
 
 <style>
   .btn {
+    --h: 36px;
+    --px: var(--space-24);
+    --pr: var(--px);
+    --r: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-8);
-    border-radius: var(--radius-control);
-    border: 1px solid transparent;
+    height: var(--h);
+    padding: 0 var(--pr) 0 var(--px);
+    border-radius: var(--r);
+    border: 1px solid var(--b-line);
+    background: var(--b-bg);
+    color: var(--b-fg);
     font-family: var(--font-sans);
-    font-weight: var(--weight-medium);
+    font-size: var(--fs-body-4);
+    font-weight: var(--weight-regular);
     line-height: 1;
     white-space: nowrap;
+    cursor: pointer;
     transition:
-      background-color var(--dur-base) var(--ease-out),
-      color var(--dur-base) var(--ease-out),
-      border-color var(--dur-base) var(--ease-out);
-  }
-  .md {
-    height: 36px;
-    padding: 0 var(--space-16);
-    font-size: var(--fs-body-4);
+      background-color var(--dur-fast) ease-in-out,
+      box-shadow var(--dur-fast) ease-in-out,
+      color var(--dur-fast) ease-in-out;
   }
   .sm {
-    height: 28px;
-    padding: 0 var(--space-12);
+    --h: 28px;
+    --px: var(--space-16);
+    --r: 8px;
     font-size: var(--fs-caption);
-    font-weight: var(--weight-regular);
+    letter-spacing: 0.01em;
   }
+  .lg {
+    --h: 44px;
+    --px: var(--space-32);
+    --r: 12px;
+    font-size: var(--fs-body-3);
+  }
+  .trail {
+    gap: var(--space-4);
+    --pr: calc(var(--px) - 4px);
+  }
+  .sm.trail {
+    --pr: var(--space-12);
+  }
+  .block {
+    display: flex;
+    width: 100%;
+  }
+  .bi {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .lg .bi {
+    width: 20px;
+    height: 20px;
+  }
+  .bi :global(svg) {
+    display: block;
+  }
+
   .primary {
-    background: var(--btn-primary-bg);
-    color: var(--btn-primary-fg);
-  }
-  .primary:hover {
-    background: var(--btn-primary-bg-hover);
+    --b-bg: var(--btn-primary-bg);
+    --b-fg: var(--btn-primary-fg);
+    --b-line: var(--btn-primary-bg);
   }
   .secondary {
-    border-color: var(--line-strong);
-    color: var(--fg-1);
-  }
-  .secondary:hover {
-    background: var(--fg-1);
-    color: var(--bg-1);
+    --b-bg: var(--btn-secondary-bg);
+    --b-fg: var(--btn-secondary-fg);
+    --b-line: var(--btn-secondary-line);
   }
   .tertiary {
-    background: var(--btn-tertiary-bg);
-    border-color: var(--btn-tertiary-line);
-    color: var(--btn-tertiary-fg);
+    --b-bg: var(--btn-tertiary-bg);
+    --b-fg: var(--btn-tertiary-fg);
+    --b-line: var(--btn-tertiary-line);
   }
-  .tertiary:hover {
-    background: var(--btn-tertiary-bg-hover);
+  .btn:hover {
+    box-shadow: 0 0 0 1px var(--b-line);
+  }
+  .btn:not(.primary):hover {
+    background: var(--b-line);
     color: var(--fg-1);
   }
-  .icon {
-    transition: transform var(--dur-base) var(--ease-out);
-  }
-  .btn:hover .right {
-    transform: translateX(3px);
-  }
-  .btn:hover .down {
-    transform: translateY(2px);
-  }
-  .btn:hover .external {
-    transform: translate(2px, -2px);
+  .btn:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
   }
 </style>

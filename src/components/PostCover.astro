@@ -67,11 +67,13 @@ const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : u
   .pc.cactus { --tile-bg: #bcd1ca; }
   .pc.heather { --tile-bg: #cbcadb; }
   .pc.gray { --tile-bg: #dedcd1; }
-  @media (prefers-color-scheme: dark) {
-    .pc.tile { --tile-bg: #d97757; }
-    .pc.cactus { --tile-bg: #629987; }
-    .pc.heather { --tile-bg: #827dbd; }
-    .pc.gray { --tile-bg: #87867f; }
+  :global(html[data-mode="dark"]) .pc.tile { --tile-bg: #d97757;
+  }
+  :global(html[data-mode="dark"]) .pc.cactus { --tile-bg: #629987;
+  }
+  :global(html[data-mode="dark"]) .pc.heather { --tile-bg: #827dbd;
+  }
+  :global(html[data-mode="dark"]) .pc.gray { --tile-bg: #87867f;
   }
   .ink {
     height: 82%;

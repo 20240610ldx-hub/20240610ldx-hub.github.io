@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /**
  * Gallery view of posts (lib/gallery.ts has the slot table). Each item: the [···] meta line,
  * the picture, a bold title and — on large and small slots — the summary.
@@ -41,7 +42,7 @@ const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack
             {p.href ? (
               <a href={p.href} rel={p.external ? "noopener" : undefined}>
                 {p.title}
-                {p.external && <span class="ext" aria-hidden="true">↗</span>}
+                {p.external && <span class="ext" set:html={icon("arrow-up-right")} />}
               </a>
             ) : (
               p.title

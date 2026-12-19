@@ -4,6 +4,7 @@
  * Public facts only: English name, city, anonymised internship (see private/content-strategy.md).
  */
 import Base from "../layouts/Base.astro";
+import { icon } from "../lib/icons";
 import Button from "../components/Button.astro";
 import Tile from "../components/Tile.astro";
 import tracedClaim from "../assets/tiles/traced-claim.svg?raw";
@@ -104,7 +105,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
             {row.href ? (
               <a href={row.href}>
                 {row[lang]}
-                <span class="arrow" aria-hidden="true">→</span>
+                <Fragment set:html={icon("arrow-right", { cls: "arrow" })} />
               </a>
             ) : (
               <span class="what">{row[lang]}</span>
@@ -232,12 +233,13 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   .timeline a:hover {
     color: var(--fg-2);
   }
-  .timeline .arrow {
+  .timeline :global(.arrow) {
+    margin-left: var(--space-4);
     color: var(--fg-3);
-    transition: transform var(--dur-base) var(--ease-out);
+    transition: color var(--dur-fast) var(--ease-out);
   }
-  .timeline a:hover .arrow {
-    transform: translateX(3px);
+  .timeline a:hover :global(.arrow) {
+    color: var(--fg-1);
   }
 
   .principles {

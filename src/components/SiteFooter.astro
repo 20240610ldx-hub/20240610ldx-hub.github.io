@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /**
  * Footer, after the reference: dark band; the wordmark top-left with the copyright and icons
  * at the foot of the same column; the site as accordion rows in the middle (open, a row puts
@@ -59,7 +60,7 @@ const copy = zh
       what: "Why should anyone trust a machine's judgment? Everything I build is an answer: bring public signals in, verify them, judge, and hand the result to a person — with every conclusion traceable to its source.",
       contactH: "Get in touch",
     };
-const chevron = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const chevron = icon("chevron-down");
 ---
 
 <footer class="site-footer" data-theme="slate">
@@ -87,7 +88,7 @@ const chevron = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="tr
                 <li>
                   <a href={l.href} rel={l.external ? "noopener" : undefined}>
                     {l.label}
-                    {l.external && <span aria-hidden="true"> ↗</span>}
+                    {l.external && <span class="ext" set:html={icon("arrow-up-right")} />}
                   </a>
                 </li>
               ))}
@@ -109,14 +110,14 @@ const chevron = `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="tr
             site.email && (
               <li>
                 <a href={`mailto:${site.email}`}>
-                  {site.email} <span aria-hidden="true">↗</span>
+                  {site.email}<span class="ext" set:html={icon("arrow-up-right")} />
                 </a>
               </li>
             )
           }
           <li>
             <a href={site.github} rel="me noopener">
-              GitHub <span aria-hidden="true">↗</span>
+              GitHub<span class="ext" set:html={icon("arrow-up-right")} />
             </a>
           </li>
           <li class="city">{site.city[lang]}</li>

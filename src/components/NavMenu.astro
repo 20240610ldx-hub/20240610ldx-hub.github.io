@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /**
  * Header dropdown, after the reference's nav menus: the pill trigger turns solid and its chevron
  * flips while open; the panel is a white card (16px corners, 10px inset, hairline border, soft
@@ -30,9 +31,7 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
 <div class:list={["dd", align]} data-dd>
   <button class="trigger" type="button" aria-expanded="false" aria-controls={id} aria-haspopup="true" data-active={active || undefined}>
     {label}
-    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-      <path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
+    <Fragment set:html={icon("chevron-down")} />
   </button>
   <div class="pop" id={id} style={`--cols:${columns.length};--colw:${colWidth}px`}>
     {
@@ -42,7 +41,7 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
           {c.items.map((it) => (
             <a class="item" href={it.href} rel={it.external ? "noopener" : undefined}>
               {it.label}
-              {it.external && <span class="ext" aria-hidden="true">↗</span>}
+              {it.external && <span class="ext" set:html={icon("arrow-up-right")} />}
             </a>
           ))}
         </div>
@@ -83,7 +82,7 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
     border-color: var(--pill-line-active);
     color: var(--fg-1);
   }
-  .trigger svg {
+  .trigger :global(svg) {
     transition: transform var(--dd-duration) ease-out;
   }
   /* open: the pill turns into a solid (primary) button */
@@ -92,7 +91,7 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
     border-color: var(--btn-primary-bg);
     color: var(--btn-primary-fg);
   }
-  .trigger[aria-expanded="true"] svg {
+  .trigger[aria-expanded="true"] :global(svg) {
     transform: rotate(180deg);
   }
   .trigger:focus-visible {
@@ -152,13 +151,11 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
     --dd-head: var(--gray-500);
     --dd-hover: var(--gray-800);
   }
-  @media (prefers-color-scheme: dark) {
-    .pop {
-      --dd-bg: var(--gray-900);
-      --dd-line: var(--gray-750);
-      --dd-head: var(--gray-500);
-      --dd-hover: var(--gray-800);
-    }
+  :global(html[data-mode="dark"]) .pop {
+    --dd-bg: var(--dk-pop);
+    --dd-line: var(--dk-line-2);
+    --dd-head: var(--dk-fg-3);
+    --dd-hover: var(--dk-press);
   }
   .col {
     display: flex;
@@ -197,7 +194,7 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
   @media (prefers-reduced-motion: reduce) {
     .pop,
     .dd[data-open] .pop,
-    .trigger svg {
+    .trigger :global(svg) {
       transition: none;
     }
   }

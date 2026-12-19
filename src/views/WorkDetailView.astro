@@ -9,6 +9,7 @@ import WorkArt from "../components/WorkArt.astro";
 import MetaList from "../components/MetaList.astro";
 import Toc from "../components/Toc.astro";
 import Button from "../components/Button.astro";
+import { icon } from "../lib/icons";
 import { STAGES, featured, type Work } from "../data/works";
 import { localize, t, type Lang } from "../i18n/ui";
 
@@ -37,7 +38,7 @@ const sep = lang === "zh" ? " · " : " · ";
 <Base title={`${work.title[lang]}${sep}Dongxu Lee`} description={work.summary[lang]}>
   <article>
     <header class="container head">
-      <a class="back t-caption" href={localize("/work", lang)}><span aria-hidden="true">←</span> {tr("work.back")}</a>
+      <a class="back t-caption" href={localize("/work", lang)}><Fragment set:html={icon("arrow-left")} />{tr("work.back")}</a>
       <TopicMeta rel={`w:${work.slug}`} title={work.title[lang]} category={stage.name[lang]} when={work.period} lang={lang} />
       <h1 class="t-headline-2">{work.title[lang]}</h1>
       {work.lede && <p class="t-subhead-3 serif lede">{work.lede[lang]}</p>}
@@ -95,7 +96,7 @@ const sep = lang === "zh" ? " · " : " · ";
   <nav class="container next" aria-label={tr("work.next")}>
     <a class="next-link" href={localize(`/work/${next.slug}`, lang)}>
       <span class="t-label">{tr("work.next")}</span>
-      <span class="next-title t-subhead-2">{next.title[lang]}<span class="arrow" aria-hidden="true">→</span></span>
+      <span class="next-title t-subhead-2">{next.title[lang]}<Fragment set:html={icon("arrow-right", { size: 28, cls: "arrow" })} /></span>
       <span class="t-body-4 secondary">{next.summary[lang]}</span>
     </a>
   </nav>
@@ -109,6 +110,9 @@ const sep = lang === "zh" ? " · " : " · ";
     justify-items: start;
   }
   .back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
     color: var(--fg-3);
     margin-bottom: var(--space-16);
     transition: color var(--dur-fast) var(--ease-out);
@@ -182,11 +186,13 @@ const sep = lang === "zh" ? " · " : " · ";
   .next-link > .secondary {
     max-width: 36em;
   }
-  .next .arrow {
-    transition: transform var(--dur-base) var(--ease-out);
+  .next :global(.arrow) {
+    align-self: center;
+    color: var(--fg-3);
+    transition: color var(--dur-fast) var(--ease-out);
   }
-  .next-link:hover .arrow {
-    transform: translateX(6px);
+  .next-link:hover :global(.arrow) {
+    color: var(--fg-1);
   }
 
   @media (min-width: 1024px) {

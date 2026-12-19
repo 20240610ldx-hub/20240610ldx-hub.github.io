@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /**
  * /search, after the reference: every searchable piece of the site as a dot in a sunflower spiral —
  * here each dot is one paragraph, showing a crop of its post's picture — and a column that offers
@@ -95,9 +96,7 @@ const total = index.reduce((n, d) => n + 1 + d.s.reduce((m, [, ps]) => m + ps.le
         <p class="count">
           <span data-count></span>
           <button type="button" class="reset" data-reset aria-label={copy.clear}>
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-              <path d="M5 3L2.5 5.5 5 8M2.5 5.5h6a3 3 0 010 6H6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <Fragment set:html={icon("return")} />
           </button>
         </p>
         <ol class="results" role="list" data-results></ol>
@@ -329,19 +328,30 @@ const total = index.reduce((n, d) => n + 1 + d.s.reduce((m, [, ps]) => m + ps.le
     color: inherit;
     border-radius: 2px;
   }
+  /* the reference's small tertiary button with a trailing icon */
   .results :global(.rc-go) {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-8);
+    gap: var(--space-4);
     height: 28px;
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-control);
-    border: 1px solid var(--line);
-    background: var(--bg-1);
+    padding: 0 var(--space-12) 0 var(--space-16);
+    border-radius: 8px;
+    border: 1px solid var(--btn-tertiary-line);
+    background: var(--btn-tertiary-bg);
+    color: var(--btn-tertiary-fg);
     font-size: var(--fs-caption);
+    letter-spacing: 0.01em;
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      box-shadow var(--dur-fast) ease-in-out;
+  }
+  .results :global(.rc-go .ico-arrow-up-right) {
+    margin-inline: 3px;
   }
   .results :global(.rc-go:hover) {
-    background: var(--bg-3);
+    background: var(--btn-tertiary-line);
+    box-shadow: 0 0 0 1px var(--btn-tertiary-line);
+    color: var(--fg-1);
   }
   .none {
     margin-top: var(--space-16);

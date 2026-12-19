@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /**
  * An index of posts in three views, after the reference's research index:
  *   [N  ITEMS]
@@ -71,7 +72,7 @@ const copy = zh
     };
 // the featured order only means something where there is one
 const sorts = copy.sort.filter(([v]) => v !== "featured" || defaultSort === "featured");
-const chevron = `<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const chevron = icon("chevron-down");
 ---
 
 <section class="pi" id={id} data-pi data-view="gallery" data-sort={defaultSort} aria-label={label}>
@@ -132,10 +133,7 @@ const chevron = `<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="tr
       <label class="pi-search">
         <span class="visually-hidden">{zh ? "在列表中搜索" : "Search this list"}</span>
         <input type="search" placeholder={copy.search} autocomplete="off" data-q />
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.2" />
-          <path d="M10.4 10.4l3.1 3.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-        </svg>
+        <Fragment set:html={icon("search", { size: 16 })} />
       </label>
     </div>
   </div>
@@ -257,12 +255,10 @@ const chevron = `<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="tr
     right: 0;
     transform-origin: top right;
   }
-  @media (prefers-color-scheme: dark) {
-    .sel-list {
-      border-color: var(--gray-750);
-      background: var(--gray-850);
-      color: var(--gray-050);
-    }
+  :global(html[data-mode="dark"]) .sel-list {
+    border-color: var(--dk-line-2);
+    background: var(--dk-pop);
+    color: var(--dk-fg-1);
   }
   @keyframes pop {
     from {
@@ -288,11 +284,9 @@ const chevron = `<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="tr
   .sel-list [role="option"][aria-selected="true"] {
     box-shadow: inset 0 0 0 1.5px var(--focus);
   }
-  @media (prefers-color-scheme: dark) {
-    .sel-list [role="option"]:hover,
-    .sel-list [role="option"][data-active] {
-      background: var(--gray-750);
-    }
+  :global(html[data-mode="dark"]) .sel-list [role="option"]:hover,
+  :global(html[data-mode="dark"]) .sel-list [role="option"][data-active] {
+    background: var(--dk-press);
   }
   .pi-search {
     width: 273px;

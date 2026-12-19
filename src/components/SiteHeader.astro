@@ -4,6 +4,7 @@ import { langFromUrl, t, localize, alternate } from "../i18n/ui";
 import Pill from "./Pill.astro";
 import NavMenu from "./NavMenu.astro";
 import SiteMenu from "./SiteMenu.astro";
+import { icon } from "../lib/icons";
 import { STAGES, featured } from "../data/works";
 import { articles, slugOf } from "../lib/writing";
 
@@ -83,10 +84,7 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
       {
         onSearch ? (
           <form class="hsearch" role="search" action={searchHref} data-hsearch>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.2" />
-              <path d="M10.4 10.4l3.1 3.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-            </svg>
+            <Fragment set:html={icon("search", { size: 16 })} />
             <label class="visually-hidden" for="site-q">{zh ? "检索全站" : "Search the site"}</label>
             <input id="site-q" name="q" type="search" placeholder={zh ? "输入关键词…" : "Enter search…"} autocomplete="off" />
           </form>
@@ -99,26 +97,31 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
           </div>
         )
       }
+      <button
+        class="icon-btn mode"
+        type="button"
+        data-mode-toggle
+        data-to-dark={zh ? "切换到深色" : "Switch to dark"}
+        data-to-light={zh ? "切换到浅色" : "Switch to light"}
+        aria-label={zh ? "切换到深色" : "Switch to dark"}
+        title={zh ? "切换到深色" : "Switch to dark"}
+      >
+        <Fragment set:html={icon("moon")} />
+        <Fragment set:html={icon("sun")} />
+      </button>
       {
         onSearch ? (
           <a class="icon-btn solid" href={localize("/", lang)} data-search-close aria-label={zh ? "关闭检索" : "Close search"}>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-            </svg>
+            <Fragment set:html={icon("close")} />
           </a>
         ) : (
           <a class="icon-btn" href={searchHref} aria-label={zh ? "检索" : "Search"}>
-            <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.15" />
-              <path d="M10.4 10.4l3.1 3.1" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" />
-            </svg>
+            <Fragment set:html={icon("search")} />
           </a>
         )
       }
       <button class="icon-btn" type="button" popovertarget="site-menu" aria-label={tr("nav.menu")}>
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2 4.5h12M2 8h12M2 11.5h7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-        </svg>
+        <Fragment set:html={icon("menu")} />
       </button>
     </div>
   </div>
@@ -129,7 +132,9 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
 <script>
   import { initHeader } from "../scripts/header-theme";
   import { initNavMenus } from "../scripts/nav-menu";
+  import { initMode } from "../scripts/mode";
   initHeader();
+  initMode();
   initNavMenus();
   // Closing search goes back where you came from, when that was this site.
   document.querySelector<HTMLAnchorElement>("[data-search-close]")?.addEventListener("click", (e) => {
@@ -264,6 +269,40 @@ const words = site.wordmark.split(" ").map((w) => [w[0], w.slice(1)] as const);
   .icon-btn:hover {
     background: var(--pill-bg-active);
     border-color: var(--pill-line-active);
+  }
+  /* light/dark: the moon offers dark, the sun offers light */
+  .mode :global(.ico-sun),
+  :global(html[data-mode="dark"]) .mode :global(.ico-moon) {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .mode :global(.ico-sun) {
+    display: block;
+  }
+  .mode :global(svg) {
+    transform-box: view-box;
+    transform-origin: 10px 10px;
+  }
+  .mode :global(.rays) {
+    transform-box: view-box;
+    transform-origin: 10px 10px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mode:is(:hover, :focus-visible) :global(.rays) {
+      animation: rays 520ms var(--ease-out-quart);
+    }
+    .mode:is(:hover, :focus-visible) :global(.ico-moon) {
+      animation: tilt 560ms var(--ease-out-quart);
+    }
+  }
+  @keyframes rays {
+    0%, 100% { transform: scale(1) rotate(0); }
+    44% { transform: scale(1.18) rotate(12deg); }
+    72% { transform: scale(0.97) rotate(-2deg); }
+  }
+  @keyframes tilt {
+    0%, 100% { transform: rotate(0); }
+    40% { transform: rotate(-18deg); }
+    70% { transform: rotate(5deg); }
   }
   .icon-btn.solid {
     background: var(--btn-primary-bg);

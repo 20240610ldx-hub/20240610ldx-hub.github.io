@@ -36,6 +36,9 @@ def main():
         # Reduced motion: screenshots show the settled page, not an entrance mid-flight.
         pg = b.new_page(viewport={"width": width, "height": 900}, device_scale_factor=1, color_scheme=scheme, reduced_motion="reduce")
         pg.route(f"{ORIGIN}/**", serve)
+        if scheme == "dark":
+            # The site ignores the system scheme; dark is the reader's choice, kept in localStorage.
+            pg.add_init_script("try { localStorage.setItem('mode', 'dark') } catch (e) {}")
         pg.goto(ORIGIN + path, wait_until="networkidle")
         pg.evaluate("document.fonts.ready")
         if not fold:

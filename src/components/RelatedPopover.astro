@@ -1,4 +1,5 @@
 ---
+import { icon } from "../lib/icons";
 /**
  * The one "related posts" popover a page needs; every [···] pill (TopicMeta with `rel`) opens it.
  * After the reference: a white card with a short note, a small graph of neighbours drawn as
@@ -48,9 +49,7 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   <div class="rp-head">
     <h3 id="rel-h" class="rp-title">{copy.title}</h3>
     <button class="rp-close" type="button" aria-label={copy.close} data-rel-close>
-      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-        <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-      </svg>
+      <Fragment set:html={icon("close")} />
     </button>
   </div>
   <p class="rp-why"></p>
@@ -58,9 +57,7 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   <div class="rp-slot"></div>
   <a class="rp-more" href="#">
     <span>{copy.view}</span>
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-      <path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
+    <Fragment set:html={icon("arrow-right")} />
   </a>
 </div>
 <script type="application/json" id="rel-data" set:html={json} />
@@ -103,12 +100,10 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   .relpop:focus {
     outline: none;
   }
-  @media (prefers-color-scheme: dark) {
-    .relpop {
-      border-color: var(--gray-750);
-      background: var(--gray-850);
-      color: var(--gray-050);
-    }
+  :global(html[data-mode="dark"]) .relpop {
+    border-color: var(--dk-line-2);
+    background: var(--dk-pop);
+    color: var(--dk-fg-1);
   }
   .rp-head {
     display: flex;
@@ -133,10 +128,8 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   .rp-close:hover {
     background: var(--gray-100);
   }
-  @media (prefers-color-scheme: dark) {
-    .rp-close:hover {
-      background: var(--gray-750);
-    }
+  :global(html[data-mode="dark"]) .rp-close:hover {
+    background: var(--dk-press);
   }
   .rp-why {
     margin-top: var(--space-12);
@@ -148,13 +141,11 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
     font-weight: var(--weight-semibold);
     color: var(--gray-800);
   }
-  @media (prefers-color-scheme: dark) {
-    .rp-why {
-      color: var(--gray-400);
-    }
-    .rp-why :global(b) {
-      color: var(--gray-150);
-    }
+  :global(html[data-mode="dark"]) .rp-why {
+    color: var(--dk-fg-2);
+  }
+  :global(html[data-mode="dark"]) .rp-why :global(b) {
+    color: var(--dk-fg-1);
   }
   .rp-graph {
     display: block;
@@ -221,14 +212,12 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   .rp-slot :global(a.rp-card:hover) {
     background: var(--gray-150);
   }
-  @media (prefers-color-scheme: dark) {
-    .rp-slot :global(.rp-card) {
-      background: var(--gray-800);
-      border-color: var(--gray-750);
-    }
-    .rp-slot :global(a.rp-card:hover) {
-      background: var(--gray-750);
-    }
+  :global(html[data-mode="dark"]) .rp-slot :global(.rp-card) {
+    background: var(--dk-raise);
+    border-color: var(--dk-line-2);
+  }
+  :global(html[data-mode="dark"]) .rp-slot :global(a.rp-card:hover) {
+    background: var(--dk-press);
   }
   .rp-slot :global(.rp-meta) {
     display: flex;
@@ -237,10 +226,8 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
     font-size: var(--fs-caption-2);
     color: var(--gray-600);
   }
-  @media (prefers-color-scheme: dark) {
-    .rp-slot :global(.rp-meta) {
-      color: var(--gray-400);
-    }
+  :global(html[data-mode="dark"]) .rp-slot :global(.rp-meta) {
+    color: var(--dk-fg-2);
   }
   .rp-slot :global(.rp-t) {
     font-size: 15px;
@@ -255,30 +242,37 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
   .rp-more {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-8);
+    gap: var(--space-4);
     height: 28px;
     margin-top: var(--space-12);
-    padding: 0 var(--space-12);
-    border-radius: var(--radius-control);
-    border: 1px solid var(--gray-250);
-    background: var(--gray-050);
+    padding: 0 var(--space-12) 0 var(--space-16);
+    border-radius: 8px;
+    border: 1px solid var(--gray-200);
+    background: var(--gray-100);
+    color: var(--gray-700);
     font-size: var(--fs-caption);
-    transition: background-color var(--dur-fast) var(--ease-out);
+    letter-spacing: 0.01em;
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      box-shadow var(--dur-fast) ease-in-out;
   }
   .rp-more:hover {
-    background: var(--gray-150);
+    background: var(--gray-200);
+    box-shadow: 0 0 0 1px var(--gray-200);
+    color: var(--gray-950);
   }
   .rp-more[aria-disabled="true"] {
     pointer-events: none;
     opacity: 0.5;
   }
-  @media (prefers-color-scheme: dark) {
-    .rp-more {
-      border-color: var(--gray-700);
-      background: var(--gray-800);
-    }
-    .rp-more:hover {
-      background: var(--gray-750);
-    }
+  :global(html[data-mode="dark"]) .rp-more {
+    border-color: var(--dk-line-2);
+    background: var(--dk-raise);
+    color: var(--dk-fg-1);
+  }
+  :global(html[data-mode="dark"]) .rp-more:hover {
+    background: var(--dk-line-2);
+    box-shadow: 0 0 0 1px var(--dk-line-2);
+    color: var(--dk-fg-1);
   }
 </style>

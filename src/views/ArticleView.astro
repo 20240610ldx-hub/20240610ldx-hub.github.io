@@ -3,6 +3,7 @@
 import { render } from "astro:content";
 import Base from "../layouts/Base.astro";
 import TopicMeta from "../components/TopicMeta.astro";
+import { icon } from "../lib/icons";
 import Tile from "../components/Tile.astro";
 import Toc from "../components/Toc.astro";
 import MetaList from "../components/MetaList.astro";
@@ -31,7 +32,7 @@ const facts = [
   <article>
     <header class="container head grid">
       <div class="head-text">
-        <a class="back t-caption" href={localize("/writing", lang)}><span aria-hidden="true">←</span> {tr("writing.back")}</a>
+        <a class="back t-caption" href={localize("/writing", lang)}><Fragment set:html={icon("arrow-left")} />{tr("writing.back")}</a>
         <TopicMeta rel={`a:${slugOf(article)}`} title={d.title} category={d.category} date={d.date} lang={lang} />
         <h1 class="t-subhead-1">{d.title}</h1>
         <p class="t-body-1 serif dek">{d.description}</p>
@@ -66,6 +67,9 @@ const facts = [
     align-content: start;
   }
   .back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
     color: var(--fg-3);
     margin-bottom: var(--space-16);
     transition: color var(--dur-fast) var(--ease-out);
