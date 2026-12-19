@@ -10,7 +10,7 @@ import { site } from "../site.config";
 import { langFromUrl, localize, alternate, t } from "../i18n/ui";
 import PostCover from "./PostCover.astro";
 import { posts } from "../lib/posts";
-import { STAGES } from "../data/works";
+import { STAGES, stagePath } from "../data/works";
 
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
@@ -37,7 +37,7 @@ const big: { label: string; href: string; children?: Link[] }[] = [
     href: workHref,
     children: [
       { label: zh ? "全部作品" : "All work", href: workHref },
-      ...STAGES.map((s) => ({ label: `${s.n} ${s.name[lang]}`, href: `${workHref}?group=${s.id}#work-index` })),
+      ...STAGES.map((s) => ({ label: `${s.n} ${s.name[lang]}`, href: localize(stagePath(s.id), lang) })),
       ...featured.map((p) => ({ label: p.title, href: p.href! })),
     ],
   },

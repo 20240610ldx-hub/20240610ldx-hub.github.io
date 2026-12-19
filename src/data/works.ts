@@ -566,4 +566,6 @@ export const WORKS: Work[] = [
 export const featured = WORKS.filter((w) => w.featured).sort((a, b) => a.featured! - b.featured!);
 export const byStage = (stage: Stage) => WORKS.filter((w) => w.stage === stage).sort((a, b) => (a.featured ?? 99) - (b.featured ?? 99));
 export const stageOf = (id: Stage) => STAGES.find((s) => s.id === id)!;
+/** A stage's own page (unlocalised): /work/stage/collect */
+export const stagePath = (id: Stage) => `/work/stage/${id}`;
 export const hasPage = (w: Work) => Boolean(w.featured && w.sections?.length);

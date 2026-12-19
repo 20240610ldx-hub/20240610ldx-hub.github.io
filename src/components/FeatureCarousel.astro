@@ -79,9 +79,13 @@ const two = (i: number) => String(i).padStart(2, "0");
       opacity 500ms var(--ease-out),
       visibility 500ms;
   }
+  /* the incoming slide is visible at once (so focus can move into it); the outgoing one fades */
   .slide[data-active] {
     opacity: 1;
     visibility: visible;
+    transition:
+      opacity 500ms var(--ease-out),
+      visibility 0s;
   }
   .art {
     display: block;

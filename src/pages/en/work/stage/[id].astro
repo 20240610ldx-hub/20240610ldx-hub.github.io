@@ -1,0 +1,11 @@
+---
+import StageView from "../../../../views/StageView.astro";
+import { STAGES, type Stage } from "../../../../data/works";
+
+export function getStaticPaths() {
+  return STAGES.map((s) => ({ params: { id: s.id } }));
+}
+const { id } = Astro.params as { id: Stage };
+---
+
+<StageView lang="en" id={id} />

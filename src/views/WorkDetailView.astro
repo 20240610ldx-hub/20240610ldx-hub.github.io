@@ -12,7 +12,7 @@ import ReportPage from "../components/ReportPage.astro";
 import RelatedPanel from "../components/RelatedPanel.astro";
 import Button from "../components/Button.astro";
 import { icon } from "../lib/icons";
-import { STAGES, featured, type Work } from "../data/works";
+import { STAGES, featured, stagePath, type Work } from "../data/works";
 import { localize, t, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -59,7 +59,7 @@ const sep = lang === "zh" ? " · " : " · ";
       }
       <WorkArt slot="hero" work={work} lang={lang} ratio="16/9" decorative={false} sizes="(min-width: 1440px) 872px, (min-width: 768px) 84vw, 100vw" eager />
       <div class="topic">
-        <TopicMeta rel={`w:${work.slug}`} title={work.title[lang]} category={stage.name[lang]} when={work.period} lang={lang} />
+        <TopicMeta rel={`w:${work.slug}`} title={work.title[lang]} category={stage.name[lang]} categoryHref={localize(stagePath(work.stage), lang)} when={work.period} lang={lang} />
       </div>
       <div class="prose">
         {work.lede && <p>{work.lede[lang]}</p>}

@@ -1,0 +1,249 @@
+---
+/**
+ * /work/stage/[id], after the reference's research team pages (measured at 375 and 1440):
+ * a statement (the stage's name in bold sans with its number as a mark, then its description in
+ * serif) → the four stages as a link list beside two short facts → the stage's featured work in an
+ * inset carousel → every project of the stage in the usual index.
+ * Everything here is derived from data/works.ts; nothing is written for these pages alone.
+ */
+import Base from "../layouts/Base.astro";
+import InsetCarousel from "../components/InsetCarousel.astro";
+import PostIndex from "../components/PostIndex.astro";
+import { icon } from "../lib/icons";
+import { STAGES, byStage, stagePath, type Stage } from "../data/works";
+import { posts } from "../lib/posts";
+import { localize, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  id: Stage;
+}
+const { lang, id } = Astro.props;
+const zh = lang === "zh";
+const stage = STAGES.find((s) => s.id === id)!;
+const works = (await posts(lang)).filter((p) => p.kind === "work" && p.group === id);
+const featuredWorks = works.filter((p) => p.rank < 99).sort((a, b) => a.rank - b.rank);
+const n = works.length;
+const f = featuredWorks.length;
+const stack = [...new Set(byStage(id).flatMap((w) => w.stack))];
+
+const copy = zh
+  ? {
+      title: `${stage.name.zh} · 作品 · Dongxu Lee`,
+      stagesLabel: "情报周期的四个阶段",
+      here: "本页",
+      count: (k: number) => `${k} 个项目`,
+      worksTitle: "项目",
+      works: n === f ? `这个阶段有 ${n} 个项目，都有完整的说明。` : `这个阶段有 ${n} 个项目：${f} 个有完整的说明，${n - f} 个收在档案里。`,
+      stackTitle: "技术栈",
+      featured: `${stage.name.zh}阶段的精选项目`,
+      more: "查看项目",
+      all: "全部项目",
+      noun: "个项目",
+      stageCol: "阶段",
+      when: "时间",
+    }
+  : {
+      title: `${stage.name.en} · Work · Dongxu Lee`,
+      stagesLabel: "The four stages of the intelligence cycle",
+      here: "This page",
+      count: (k: number) => `${k} ${k === 1 ? "project" : "projects"}`,
+      worksTitle: "Projects",
+      works: n === f ? `${n} projects in this stage, each with a full write-up.` : `${n} projects in this stage: ${f} with a full write-up, ${n - f} in the archive.`,
+      stackTitle: "Stack",
+      featured: `Featured work in ${stage.name.en}`,
+      more: "View project",
+      all: "Every project",
+      noun: "projects",
+      stageCol: "Stage",
+      when: "When",
+    };
+---
+
+<Base title={copy.title} description={stage.desc[lang]}>
+  <section class="container head">
+    <h1 class="statement">
+      <span class="lead">{stage.name[lang]}</span>
+      <span class="mark" aria-hidden="true">{stage.n}</span>
+      <span class="desc serif">{stage.desc[lang]}</span>
+    </h1>
+  </section>
+
+  <section class="container grid info">
+    <dl class="stages" aria-label={copy.stagesLabel}>
+      {
+        STAGES.map((s) => (
+          <div class="row">
+            <dt>
+              <span class="n">{s.n}</span>
+              {s.name[lang]}
+            </dt>
+            <dd>
+              {s.id === id ? (
+                <span class="here" aria-current="page">
+                  {copy.here}
+                </span>
+              ) : (
+                <a href={localize(stagePath(s.id), lang)}>
+                  {copy.count(byStage(s.id).length)}
+                  <Fragment set:html={icon("arrow-right", { size: 12 })} />
+                </a>
+              )}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <div class="fact">
+      <h2>{copy.worksTitle}</h2>
+      <p>{copy.works}</p>
+    </div>
+    <div class="fact">
+      <h2>{copy.stackTitle}</h2>
+      <p>{stack.join(" · ")}</p>
+    </div>
+  </section>
+
+  {featuredWorks.length > 0 && <InsetCarousel posts={featuredWorks} lang={lang} label={copy.featured} more={copy.more} />}
+
+  <div class="container index">
+    <PostIndex
+      id="stage-index"
+      lang={lang}
+      posts={works}
+      noun={copy.noun}
+      groups={[{ id, label: stage.name[lang] }]}
+      groupLabel={copy.stageCol}
+      dateLabel={copy.when}
+      label={copy.all}
+      title={copy.all}
+      defaultSort="featured"
+    />
+  </div>
+</Base>
+
+<style>
+  /* Sections: 32 apart on phones, 48 from 768 (the hero starts 24 under the header on phones). */
+  .head {
+    padding-block: var(--space-24) var(--space-32);
+  }
+  .info {
+    padding-block: var(--space-32);
+    row-gap: var(--space-48);
+  }
+  .index {
+    padding-block: var(--space-48);
+  }
+
+  /* The statement: 25 → 48px; the name bold sans, a dark mark with the stage number, then serif */
+  .statement {
+    font-size: clamp(25px, calc(25px + 23 * (100vw - 390px) / 1530), 48px);
+    line-height: 1.3;
+    font-weight: var(--weight-regular);
+    text-wrap: pretty;
+  }
+  .statement:lang(zh) {
+    line-height: 1.45;
+  }
+  .lead {
+    font-family: var(--font-sans);
+    font-weight: var(--weight-semibold);
+  }
+  /* the mark: a dark 1em square (in the statement's size) holding the stage number */
+  .mark {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5em;
+    height: 2.5em;
+    margin-inline: 0.3em 0.45em;
+    vertical-align: -0.3em;
+    border-radius: 0.5em;
+    background: var(--fg-1);
+    color: var(--bg-1);
+    font-family: var(--font-mono);
+    font-size: 0.4em;
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+
+  /* Info: the four stages as label | link rows under soft hairlines, then two short facts */
+  .stages,
+  .fact {
+    grid-column: 1 / -1;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-16);
+    padding-block: var(--space-12);
+    border-top: 1px solid var(--line-soft);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+  }
+  .row:last-child {
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .n {
+    display: inline-block;
+    min-width: 3ch;
+    font-family: var(--font-mono);
+    color: var(--fg-3);
+  }
+  dd a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  dd a:hover {
+    color: var(--fg-2);
+  }
+  .here {
+    color: var(--fg-3);
+  }
+  .fact h2 {
+    font-size: var(--fs-body-1);
+    line-height: 1.25;
+    font-weight: var(--weight-bold);
+  }
+  .fact p {
+    margin-top: var(--space-12);
+    font-size: var(--fs-body-3);
+    line-height: var(--lh-body-3);
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .fact p:lang(zh) {
+    line-height: 1.75;
+  }
+
+  @media (min-width: 768px) {
+    .head,
+    .info {
+      padding-block: var(--space-48);
+    }
+    .statement {
+      line-height: 1.25;
+    }
+    .fact {
+      grid-column: span 6;
+    }
+  }
+  @media (min-width: 1024px) {
+    .stages {
+      grid-column: 1 / span 3;
+    }
+    .fact {
+      grid-column: span 4;
+    }
+    .stages + .fact {
+      grid-column: 5 / span 4;
+    }
+  }
+  @media (min-width: 1280px) {
+    .index {
+      padding-block: var(--space-48) 64px;
+    }
+  }
+</style>

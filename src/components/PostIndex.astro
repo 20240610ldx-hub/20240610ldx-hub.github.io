@@ -91,6 +91,8 @@ const copy = zh
       empty: "Nothing matches.",
       clear: "Clear filters",
     };
+// one group (a stage page) leaves nothing to filter: no segmented control, no Filter menu
+const filterable = groups.length > 1;
 // the featured order only means something where there is one
 const sorts = copy.sort.filter(([v]) => v !== "featured" || defaultSort === "featured");
 const chevron = icon("chevron-down");
@@ -101,16 +103,18 @@ const chevron = icon("chevron-down");
     title && (
       <div class="pi-head">
         <h2 class="pi-title">{title}</h2>
-        <div class="seg" role="group" aria-label={copy.filter}>
-          <button type="button" data-seg="" aria-pressed="true">
-            {copy.all}
-          </button>
-          {groups.map((g) => (
-            <button type="button" data-seg={g.id} aria-pressed="false">
-              {g.label}
+        {filterable && (
+          <div class="seg" role="group" aria-label={copy.filter}>
+            <button type="button" data-seg="" aria-pressed="true">
+              {copy.all}
             </button>
-          ))}
-        </div>
+            {groups.map((g) => (
+              <button type="button" data-seg={g.id} aria-pressed="false">
+                {g.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     )
   }
@@ -120,22 +124,24 @@ const chevron = icon("chevron-down");
   </p>
 
   <div class="pi-bar" role="toolbar" aria-label={zh ? "视图与筛选" : "View and filters"}>
-    <div class="sel" data-sel="group">
-      <button class="sel-btn" type="button" aria-haspopup="listbox" aria-expanded="false" data-label={copy.filter}>
-        <span class="sel-v">{copy.filter}</span>
-        <Fragment set:html={chevron} />
-      </button>
-      <ul class="sel-list" role="listbox" aria-label={copy.filter} hidden>
-        <li role="option" data-v="" aria-selected="true">{copy.all}</li>
-        {
-          groups.map((g) => (
-            <li role="option" data-v={g.id} aria-selected="false">
-              {g.label}
-            </li>
-          ))
-        }
-      </ul>
-    </div>
+    {filterable && (
+      <div class="sel" data-sel="group">
+        <button class="sel-btn" type="button" aria-haspopup="listbox" aria-expanded="false" data-label={copy.filter}>
+          <span class="sel-v">{copy.filter}</span>
+          <Fragment set:html={chevron} />
+        </button>
+        <ul class="sel-list" role="listbox" aria-label={copy.filter} hidden>
+          <li role="option" data-v="" aria-selected="true">{copy.all}</li>
+          {
+            groups.map((g) => (
+              <li role="option" data-v={g.id} aria-selected="false">
+                {g.label}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    )}
 
     <div class="pi-right">
       <div class="sel" data-sel="sort">
@@ -270,6 +276,7 @@ const chevron = icon("chevron-down");
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-8);
+    margin-left: auto; /* stays right when there is no Filter menu */
   }
   .sel {
     position: relative;

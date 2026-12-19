@@ -11,7 +11,7 @@ import TopicMeta from "../components/TopicMeta.astro";
 import GridArt from "../components/GridArt.astro";
 import PostGallery from "../components/PostGallery.astro";
 import { posts as allPosts } from "../lib/posts";
-import { STAGES, WORKS, featured, byStage, hasPage } from "../data/works";
+import { STAGES, WORKS, featured, byStage, hasPage, stagePath } from "../data/works";
 import { artFor } from "../lib/art";
 import { phrases } from "../lib/text";
 import Kaleidoscope from "../components/Kaleidoscope.astro";
@@ -134,7 +134,7 @@ const cards: LatestCard[] = [
     href: href(newestWork.slug),
     cta: copy.seeWork,
     rows: [
-      { label: copy.stage, value: stageName(newestWork.stage), href: `${localize("/work", lang)}?group=${newestWork.stage}#work-index` },
+      { label: copy.stage, value: stageName(newestWork.stage), href: localize(stagePath(newestWork.stage), lang) },
       { label: copy.stack, value: newestWork.stack.join(" · ") },
     ],
   },

@@ -5,7 +5,7 @@ import Pill from "./Pill.astro";
 import NavMenu from "./NavMenu.astro";
 import SiteMenu from "./SiteMenu.astro";
 import { icon } from "../lib/icons";
-import { STAGES, featured } from "../data/works";
+import { STAGES, featured, stagePath } from "../data/works";
 import { articles, slugOf } from "../lib/writing";
 
 interface Props {
@@ -25,7 +25,7 @@ const menus = {
   work: [
     {
       heading: zh ? "按情报周期" : "By stage",
-      items: [{ label: zh ? "总览" : "Overview", href: workHref }, ...STAGES.map((s) => ({ label: s.name[lang], href: `${workHref}?group=${s.id}#work-index` }))],
+      items: [{ label: zh ? "总览" : "Overview", href: workHref }, ...STAGES.map((s) => ({ label: s.name[lang], href: localize(stagePath(s.id), lang) }))],
     },
     { heading: zh ? "精选" : "Featured", items: featured.map((w) => ({ label: w.title[lang], href: localize(`/work/${w.slug}`, lang) })) },
   ],

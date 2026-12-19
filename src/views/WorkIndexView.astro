@@ -1,17 +1,17 @@
 ---
 /**
  * /work, after the reference's research page: a statement → the four stages of the
- * intelligence cycle as a strip (each filters the index) → every project in one index with
+ * intelligence cycle as a strip (each opens its stage page, views/StageView.astro) → every project in one index with
  * gallery, table and grid views. Featured rows open their write-up; public archive rows open the
  * repository; private ones don't link.
  */
 import Base from "../layouts/Base.astro";
 import PostIndex from "../components/PostIndex.astro";
 import FeatureCarousel from "../components/FeatureCarousel.astro";
-import { STAGES, byStage } from "../data/works";
+import { STAGES, byStage, stagePath } from "../data/works";
 import { posts } from "../lib/posts";
 import { phrases } from "../lib/text";
-import type { Lang } from "../i18n/ui";
+import { localize, type Lang } from "../i18n/ui";
 
 interface Props {
   lang: Lang;
@@ -50,12 +50,12 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     <h1 class="t-subhead-1 statement">{display(copy.h1).map((ph) => <span class="ph">{ph}</span>)}</h1>
   </header>
 
-  <nav class="container stages" aria-label={lang === "zh" ? "按阶段筛选" : "Filter by stage"}>
+  <nav class="container stages" aria-label={lang === "zh" ? "情报周期的四个阶段" : "The four stages of the intelligence cycle"}>
     <ul class="strip" role="list">
       {
         STAGES.map((s) => (
           <li>
-            <a class="stage" href={`?group=${s.id}#work-index`} data-pi-group={s.id}>
+            <a class="stage" href={localize(stagePath(s.id), lang)}>
               <span class="s-top">
                 <span class="s-n">{s.n}</span>
                 <span class="s-name">

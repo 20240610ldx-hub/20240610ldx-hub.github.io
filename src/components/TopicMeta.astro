@@ -15,8 +15,10 @@ interface Props {
   rel?: string;
   /** Title of the post, for the pill's accessible name. */
   title?: string;
+  /** Where the category leads (a work's stage page), as on the reference's team links. */
+  categoryHref?: string;
 }
-const { category, date, when, lang = "zh", rel, title } = Astro.props;
+const { category, date, when, lang = "zh", rel, title, categoryHref } = Astro.props;
 // Content dates are calendar dates ("2026-12-17" parses as UTC midnight): format in UTC
 // so the build machine's timezone can never shift them by a day.
 const fmt = (d: Date) =>
@@ -47,7 +49,7 @@ const label = lang === "zh" ? `与“${title ?? ""}”相关` : `Related to ${ti
       </span>
     )
   }
-  {category && <span>{category}</span>}
+  {category && (categoryHref ? <a class="cat" href={categoryHref}>{category}</a> : <span>{category}</span>)}
   {date && <time datetime={date.toISOString().slice(0, 10)}>{fmt(date)}</time>}
   {!date && when && <span class="when">{when}</span>}
 </div>
@@ -62,6 +64,12 @@ const label = lang === "zh" ? `与“${title ?? ""}”相关` : `Related to ${ti
   }
   .when {
     font-variant-numeric: tabular-nums;
+  }
+  .cat {
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .cat:hover {
+    color: var(--fg-1);
   }
   .dots {
     position: relative;
