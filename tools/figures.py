@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HELPER = Path(os.environ.get("IVORYPLOT", Path.home() / ".claude/skills/figure-charts/scripts"))
 sys.path.insert(0, str(HELPER))
 import ivoryplot as ip  # noqa: E402
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
+from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
 OUT = ROOT / "public" / "figures"
 W = 8.0  # inches; saved at 200 dpi → 1600 px
@@ -68,6 +68,66 @@ def window(lang):
     ax.text(4.4, 1, "只盯招标公告" if zh else "tender notices only", ha="left", va="center",
             fontsize=10.5, color=f["muted"])
     save(fig, "procurement-intelligence-retrospective", "window", lang)
+
+
+def receipt(lang):
+    """The coverage receipt: one bare sentence (as the spec had it) against the same conclusion
+    with four lines of coverage. Schematic: the source count and the filtered count are illustrative."""
+    zh = lang == "zh"
+    ip.use("index", lang=lang)
+    f = ip.FAM["index"]
+    orange = ip.series()[0]
+    ink, muted = ip.A["ink"], f["muted"]
+    fig, ax = ip.figure("“没有”附上一张回执" if zh else "A receipt for “nothing”",
+                        size=(W, 4.6), margins={"left": 0.25, "right": 0.25, "bottom": 0.25, "top": 0.2})
+    ax.axis("off")
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 5.6)
+
+    def card(x, y, w, h):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.14",
+                                    fc="white", ec=f["legend_edge"], lw=0.9, zorder=2))
+
+    head = "06:00 · 采购情报日报" if zh else "06:00 · Procurement daily"
+    ax.text(1.95, 5.3, "需求原文的写法" if zh else "As the spec had it", ha="center", fontsize=11,
+            fontweight="bold", color=muted)
+    card(0.25, 2.75, 3.4, 2.2)
+    ax.text(0.5, 4.62, head, fontsize=9, color=muted, va="center")
+    ax.text(0.5, 3.95, "今日无重大商机。" if zh else "No major leads today.", fontsize=12.5,
+            fontweight="bold", color=ink, va="center")
+    ax.text(1.95, 2.35, "爬虫崩溃、IP 被封、网站改版，\n收到的也是这一句" if zh
+            else "A crashed crawler, a blocked IP\nor a redesigned site reads the same",
+            ha="center", va="top", fontsize=9.5, color=muted, linespacing=1.5)
+
+    ax.text(6.8, 5.3, "附上回执（设想）" if zh else "With a receipt (proposed)", ha="center", fontsize=11,
+            fontweight="bold", color=muted)
+    card(4.05, 0.3, 5.7, 4.65)
+    ax.text(4.3, 4.62, head, fontsize=9, color=muted, va="center")
+    ax.text(4.3, 4.08, "已查 11 个来源中的 10 个，没有发现重大商机" if zh
+            else "Checked 10 of 11 sources; no major leads", fontsize=11.5, fontweight="bold",
+            color=ink, va="center")
+    ax.plot([4.3, 9.5], [3.68, 3.68], color=ip.N["slate-250"], lw=0.8, zorder=3)
+    rows = [
+        ("看了哪里", "10 个正常返回，1 个失联", False),
+        ("时间窗口", "昨日 06:00 至今日 06:00 发布的公告", False),
+        ("哪里没看到", "某省公共资源交易平台：连续两次超时", True),
+        ("替你拦下了", "37 条，多为设备维保类；抽样 3 条附原文", False),
+    ] if zh else [
+        ("Looked at", "10 sources answered, 1 went dark", False),
+        ("Window", "published 06:00 yesterday to 06:00 today", False),
+        ("Didn’t see", "a provincial platform: timed out twice", True),
+        ("Held back", "37 items, mostly maintenance; 3 samples linked", False),
+    ]
+    y = 3.25
+    for label, value, flag in rows:
+        ax.text(4.3, y, label, fontsize=9.5, fontweight="bold", color=muted, va="center")
+        ax.text(5.65, y, value, fontsize=10 if zh else 9.5, color=ink, va="center")
+        if flag:
+            ax.add_patch(Circle((9.42, y), 0.07, color=orange, zorder=4))
+        y -= 0.62
+    ax.text(4.3, 0.62, "盲区写在结论旁边，而不是藏进日志" if zh else "The blind spots sit next to the conclusion, not in a log",
+            fontsize=9.5, color=orange, fontweight="bold", va="center")
+    save(fig, "procurement-intelligence-retrospective", "receipt", lang)
 
 
 # --------------------------------------------------------------------------- layout
@@ -150,7 +210,7 @@ def loop(lang):
     save(fig, "mind-distill-factory-retrospective", "loop", lang)
 
 
-FIGS = {"window": window, "greys": greys, "loop": loop}
+FIGS = {"window": window, "receipt": receipt, "greys": greys, "loop": loop}
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(FIGS)
