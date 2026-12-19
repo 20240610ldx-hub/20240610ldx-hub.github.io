@@ -23,8 +23,6 @@ const zh = lang === "zh";
 const stage = STAGES.find((s) => s.id === id)!;
 const works = (await posts(lang)).filter((p) => p.kind === "work" && p.group === id);
 const featuredWorks = works.filter((p) => p.rank < 99).sort((a, b) => a.rank - b.rank);
-const n = works.length;
-const f = featuredWorks.length;
 const stack = [...new Set(byStage(id).flatMap((w) => w.stack))];
 
 const copy = zh
@@ -33,8 +31,7 @@ const copy = zh
       stagesLabel: "情报周期的四个阶段",
       here: "本页",
       count: (k: number) => `${k} 个项目`,
-      worksTitle: "项目",
-      works: n === f ? `这个阶段有 ${n} 个项目，都有完整的说明。` : `这个阶段有 ${n} 个项目：${f} 个有完整的说明，${n - f} 个收在档案里。`,
+      aimTitle: "目标",
       stackTitle: "技术栈",
       featured: `${stage.name.zh}阶段的精选项目`,
       more: "查看项目",
@@ -48,8 +45,7 @@ const copy = zh
       stagesLabel: "The four stages of the intelligence cycle",
       here: "This page",
       count: (k: number) => `${k} ${k === 1 ? "project" : "projects"}`,
-      worksTitle: "Projects",
-      works: n === f ? `${n} projects in this stage, each with a full write-up.` : `${n} projects in this stage: ${f} with a full write-up, ${n - f} in the archive.`,
+      aimTitle: "The aim",
       stackTitle: "Stack",
       featured: `Featured work in ${stage.name.en}`,
       more: "View project",
@@ -95,8 +91,8 @@ const copy = zh
       }
     </dl>
     <div class="fact">
-      <h2>{copy.worksTitle}</h2>
-      <p>{copy.works}</p>
+      <h2>{copy.aimTitle}</h2>
+      <p>{stage.aim[lang]}</p>
     </div>
     <div class="fact">
       <h2>{copy.stackTitle}</h2>

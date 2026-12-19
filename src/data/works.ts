@@ -37,7 +37,7 @@ export interface Work {
   coverLabel?: L;
 }
 
-export const STAGES: { id: Stage; n: string; name: L; desc: L }[] = [
+export const STAGES: { id: Stage; n: string; name: L; desc: L; /** the stage page's "aim" paragraph */ aim: L }[] = [
   {
     id: "collect",
     n: "01",
@@ -45,6 +45,10 @@ export const STAGES: { id: Stage; n: string; name: L; desc: L }[] = [
     desc: {
       zh: "把散在公开渠道里的信号收进来：稳定、去重，每一条都能回到原始页面。",
       en: "Bring in signals scattered across public sources — reliably, without duplicates, each traceable to the page it came from.",
+    },
+    aim: {
+      zh: "采集最怕的不是漏掉一条，而是漏了却不知道：爬虫崩了、登录过期了，结果看上去只是“今天很平静”。所以我做的采集系统都把“没有新内容”和“没采到”分开记，来源失联就报出来；频率刻意压低，宁可慢一点，也要长期跑得住。",
+      en: "The worst failure in collection is not a missed item but a miss nobody notices: a crashed crawler or an expired login looks like a quiet day. So my collectors record “nothing new” separately from “could not fetch”, and a source that goes dark is reported. Request rates stay deliberately low; slower is fine if it keeps running.",
     },
   },
   {
@@ -55,6 +59,10 @@ export const STAGES: { id: Stage; n: string; name: L; desc: L }[] = [
       zh: "让每个结论都能对照原文：引文、数据和运行状态，都经得起回查。",
       en: "Make every claim checkable against its source — citations, data and runtime state alike.",
     },
+    aim: {
+      zh: "核验要回答两件事：眼前这个结果，现在还成立吗？它的出处还找得到吗？NovaLab 让过期的输出自己亮出来，溯源让写下的每一段都能召回原文；拿不准的地方，比如文献的年份，就标成“待核”，而不是替读者猜一个。",
+      en: "Verification asks two things of any result: does it still hold, and can its source still be found? NovaLab makes stale output show itself; ClaimMap lets every paragraph recall its sources. Where something can’t be confirmed — a paper’s year, say — it is marked unverified rather than guessed.",
+    },
   },
   {
     id: "judge",
@@ -64,6 +72,10 @@ export const STAGES: { id: Stage; n: string; name: L; desc: L }[] = [
       zh: "把判断做成可检查的流程：标准写在明处，失效的边界也写在明处。",
       en: "Turn judgment into a process you can inspect, with the criteria stated — and the limits stated too.",
     },
+    aim: {
+      zh: "判断最难检查，因为它常常只是一个“感觉”。我的做法是把它拆开：先排除什么、再权衡什么，每条原则带着出处，正反两方都要说话，最后标出这套思路会在哪里失灵。采不采纳，仍然由人决定。",
+      en: "Judgment is the hardest step to check, because it often arrives as a feeling. I take it apart: what to rule out first, what to weigh after, a citation for every principle, a case made for and against, and a note on where the reasoning breaks down. Whether to act on it stays with a person.",
+    },
   },
   {
     id: "present",
@@ -72,6 +84,10 @@ export const STAGES: { id: Stage; n: string; name: L; desc: L }[] = [
     desc: {
       zh: "把结论交到人手里。排版、交互和画面，决定一条情报会不会被读到。",
       en: "Hand the conclusion to a person. Typography, interaction and image decide whether it gets read.",
+    },
+    aim: {
+      zh: "一条没人读的情报，等于没有。呈现要做的，是让读的人愿意停下来、看得懂、找得到出处。我的习惯是先量后改：界面逐项测量、校对，画面背后的推算用测试守着——好看不能拿准确去换。",
+      en: "Intelligence nobody reads might as well not exist. Presenting it means getting a reader to stop, understand, and find the source. My habit is to measure before changing anything: interfaces are measured and checked item by item, and the calculations behind an image are guarded by tests. Looking good is never paid for with accuracy.",
     },
   },
 ];
