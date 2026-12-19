@@ -113,7 +113,7 @@
 
   /* ---------- 6. Grid & sections (mobile first, overridden below) ---------- */
   --grid-columns: 4;
-  --grid-margin: 24px;
+  --grid-margin: 32px;
   --grid-gutter: 16px;
   --grid-max: 1920px;
   --reading-max: 720px;

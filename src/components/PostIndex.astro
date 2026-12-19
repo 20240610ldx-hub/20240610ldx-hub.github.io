@@ -7,7 +7,10 @@ import { icon } from "../lib/icons";
  *   gallery (default) | table | grid
  * All three are rendered; the toolbar (scripts/post-index.ts) filters, sorts, searches and
  * switches between them, and keeps the choice in the URL (?view=table&group=collect&q=…).
- * Without JavaScript the gallery shows everything.
+ * Without JavaScript the default view shows everything.
+ *
+ * With `title` the index opens like the reference's "All news": a big heading on the left and a
+ * segmented control on the right (All + one button per group), which drives the same filter.
  */
 import PostGallery from "./PostGallery.astro";
 import PostTable from "./PostTable.astro";
@@ -28,8 +31,26 @@ interface Props {
   label: string;
   /** "featured" puts the editor's order first (works); "recent" is newest first. */
   defaultSort?: "featured" | "recent";
+  defaultView?: "gallery" | "table" | "grid";
+  /** Heading shown above the count, with the segmented group control beside it. */
+  title?: string;
+  /** The newsroom's table: no thumbnails, 54px rows. */
+  compact?: boolean;
 }
-const { id, lang, posts: given, noun, groups, groupLabel, dateLabel, label, defaultSort = "recent" } = Astro.props;
+const {
+  id,
+  lang,
+  posts: given,
+  noun,
+  groups,
+  groupLabel,
+  dateLabel,
+  label,
+  defaultSort = "recent",
+  defaultView = "gallery",
+  title,
+  compact = false,
+} = Astro.props;
 const byRecent = (a: Post, b: Post) => b.time - a.time;
 const posts = [...given].sort(defaultSort === "featured" ? (a, b) => a.rank - b.rank || byRecent(a, b) : byRecent);
 const zh = lang === "zh";
@@ -75,7 +96,24 @@ const sorts = copy.sort.filter(([v]) => v !== "featured" || defaultSort === "fea
 const chevron = icon("chevron-down");
 ---
 
-<section class="pi" id={id} data-pi data-view="gallery" data-sort={defaultSort} aria-label={label}>
+<section class="pi" id={id} data-pi data-view={defaultView} data-default-view={defaultView} data-sort={defaultSort} aria-label={label}>
+  {
+    title && (
+      <div class="pi-head">
+        <h2 class="pi-title">{title}</h2>
+        <div class="seg" role="group" aria-label={copy.filter}>
+          <button type="button" data-seg="" aria-pressed="true">
+            {copy.all}
+          </button>
+          {groups.map((g) => (
+            <button type="button" data-seg={g.id} aria-pressed="false">
+              {g.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
   <p class="pi-count">
     <span class="n" data-count>{posts.length}</span>
     <span class="lab">{noun}</span>
@@ -117,13 +155,13 @@ const chevron = icon("chevron-down");
       </div>
       <div class="sel" data-sel="view">
         <button class="sel-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
-          <span class="sel-v">{copy.view[0][2]}</span>
+          <span class="sel-v">{copy.view.find(([v]) => v === defaultView)![2]}</span>
           <Fragment set:html={chevron} />
         </button>
         <ul class="sel-list" role="listbox" aria-label={zh ? "视图" : "View"} hidden>
           {
             copy.view.map(([v, label, btn], i) => (
-              <li role="option" data-v={v} data-btn={btn} aria-selected={String(i === 0)}>
+              <li role="option" data-v={v} data-btn={btn} aria-selected={String(v === defaultView)}>
                 {label}
               </li>
             ))
@@ -143,7 +181,7 @@ const chevron = icon("chevron-down");
       <PostGallery posts={posts} lang={lang} />
     </div>
     <div class="pv" data-pv="table">
-      <PostTable posts={posts} lang={lang} groupLabel={groupLabel} dateLabel={dateLabel} />
+      <PostTable posts={posts} lang={lang} groupLabel={groupLabel} dateLabel={dateLabel} compact={compact} />
     </div>
     <div class="pv" data-pv="grid">
       <PostGrid posts={posts} lang={lang} />
@@ -163,6 +201,47 @@ const chevron = icon("chevron-down");
 <style>
   .pi {
     scroll-margin-top: calc(var(--header-h) + var(--space-16));
+  }
+  /* "All news": 42px semibold heading, the segmented control level with it, 56 to the count */
+  .pi-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-24);
+    margin-bottom: 56px;
+  }
+  .pi-title {
+    font-size: var(--fs-subhead-1);
+    line-height: 1;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.01em;
+  }
+  .seg {
+    display: inline-flex;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .seg button {
+    height: 36px;
+    padding-inline: var(--space-24);
+    background: var(--bg-3);
+    color: var(--fg-2);
+    font-size: var(--fs-body-3);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .seg button:hover {
+    background: color-mix(in srgb, var(--bg-3), var(--fg-1) 7%);
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .seg button:focus-visible {
+    outline-offset: -2px;
   }
   .pi-count {
     display: flex;
@@ -342,11 +421,17 @@ const chevron = icon("chevron-down");
     text-underline-offset: 0.2em;
     color: var(--fg-1);
   }
+  /* phone: the search field on its own line first, then the menus side by side (the reference's order) */
   @media (max-width: 639px) {
+    .pi-bar {
+      justify-content: flex-start;
+      gap: var(--space-12);
+    }
     .pi-right {
-      width: 100%;
+      display: contents;
     }
     .pi-search {
+      order: -1;
       width: 100%;
     }
   }

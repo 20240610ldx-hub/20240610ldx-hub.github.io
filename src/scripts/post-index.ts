@@ -20,8 +20,9 @@ const VIEWS: View[] = ["gallery", "table", "grid"];
 export function initPostIndex(root: HTMLElement) {
   const params = new URLSearchParams(location.search);
   const defaultSort = (root.dataset.sort as Sort) || "recent";
+  const defaultView = (root.dataset.defaultView as View) || "gallery";
   const state: State = {
-    view: VIEWS.includes(params.get("view") as View) ? (params.get("view") as View) : "gallery",
+    view: VIEWS.includes(params.get("view") as View) ? (params.get("view") as View) : defaultView,
     sort: (["featured", "recent", "oldest", "title"] as const).find((s) => s === params.get("sort")) ?? defaultSort,
     group: params.get("group") ?? "",
     q: params.get("q") ?? "",
@@ -30,6 +31,7 @@ export function initPostIndex(root: HTMLElement) {
   const count = root.querySelector<HTMLElement>("[data-count]")!;
   const empty = root.querySelector<HTMLElement>("[data-empty]")!;
   const input = root.querySelector<HTMLInputElement>("[data-q]")!;
+  const segs = [...root.querySelectorAll<HTMLButtonElement>("[data-seg]")];
   const sels = new Map([...root.querySelectorAll<HTMLElement>("[data-sel]")].map((s) => [s.dataset.sel!, s]));
   const collator = new Intl.Collator(document.documentElement.lang || undefined);
 
@@ -76,7 +78,7 @@ export function initPostIndex(root: HTMLElement) {
     if (push) {
       const p = new URLSearchParams(location.search);
       for (const [k, v, def] of [
-        ["view", state.view, "gallery"],
+        ["view", state.view, defaultView],
         ["sort", state.sort, defaultSort],
         ["group", state.group, ""],
         ["q", state.q, ""],
@@ -103,6 +105,7 @@ export function initPostIndex(root: HTMLElement) {
       btn.querySelector(".sel-v")!.textContent = label;
       if (name === "group") btn.toggleAttribute("data-on", Boolean(v));
     }
+    for (const b of segs) b.setAttribute("aria-pressed", String(b.dataset.seg === state.group));
   }
 
   let openSel: HTMLElement | null = null;
@@ -168,6 +171,13 @@ export function initPostIndex(root: HTMLElement) {
   document.addEventListener("pointerdown", (e) => {
     if (openSel && !openSel.contains(e.target as Node)) close();
   });
+
+  /* ---- segmented control: All + one per group, the same filter as the Filter menu ---- */
+  for (const b of segs)
+    b.addEventListener("click", () => {
+      state.group = b.dataset.seg ?? "";
+      apply();
+    });
 
   /* ---- search ---- */
   input.value = state.q;

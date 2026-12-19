@@ -3,6 +3,7 @@ import { icon } from "../lib/icons";
 /**
  * Table view of posts, after the reference: mono caps headers, one 62px row per post with the
  * title, a one-line summary that fades out, the group, a thumbnail, the date and the [···] pill.
+ * `compact` is the newsroom's list: no thumbnail, 54px rows, 13px cells, 11px headers.
  */
 import { thumbOf, type Post } from "../lib/posts";
 import type { Lang } from "../i18n/ui";
@@ -13,22 +14,23 @@ interface Props {
   /** Column header for the group: "Stage" for works, "Category" for articles. */
   groupLabel: string;
   dateLabel: string;
+  compact?: boolean;
 }
-const { posts, lang, groupLabel, dateLabel } = Astro.props;
+const { posts, lang, groupLabel, dateLabel, compact = false } = Astro.props;
 const zh = lang === "zh";
 const head = zh ? { title: "标题", dek: "摘要", img: "图像", rel: "相关" } : { title: "Title", dek: "Description", img: "Images", rel: "Related" };
 const rows = await Promise.all(posts.map(async (p) => ({ p, thumb: await thumbOf(p, 96) })));
 const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack ?? [])].join(" ").toLowerCase();
 ---
 
-<div class="tablewrap" data-list="table">
+<div class:list={["tablewrap", { compact }]} data-list="table">
   <table class="ptable">
     <thead>
       <tr>
         <th scope="col" class="c-title">{head.title}</th>
         <th scope="col" class="c-dek">{head.dek}</th>
         <th scope="col" class="c-group">{groupLabel}</th>
-        <th scope="col" class="c-img">{head.img}</th>
+        {!compact && <th scope="col" class="c-img">{head.img}</th>}
         <th scope="col" class="c-date">{dateLabel}</th>
         <th scope="col" class="c-rel">
           <span class="visually-hidden">{head.rel}</span>
@@ -59,9 +61,11 @@ const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack
               <span class="fade">{p.dek}</span>
             </td>
             <td class="c-group">{p.category}</td>
-            <td class="c-img">
-              <img src={thumb} alt="" width="30" height="30" loading="lazy" decoding="async" />
-            </td>
+            {!compact && (
+              <td class="c-img">
+                <img src={thumb} alt="" width="30" height="30" loading="lazy" decoding="async" />
+              </td>
+            )}
             <td class="c-date">{p.when}</td>
             <td class="c-rel">
               <button class="dots" type="button" data-rel={p.key} aria-haspopup="dialog" aria-expanded="false" aria-label={zh ? `与“${p.title}”相关` : `Related to ${p.title}`} data-tooltip={zh ? "相关内容" : "Related"}>
@@ -189,6 +193,33 @@ const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack
     border-color: var(--fg-1);
     color: var(--bg-1);
   }
+  /* the newsroom list (measured on the reference's /news): 54px rows, everything 13px and ink,
+     the title semibold, 11px mono headers, soft hairlines */
+  .compact th,
+  .compact td {
+    height: 54px;
+    border-bottom-color: var(--line-soft);
+  }
+  .compact thead th {
+    height: 50px;
+    font-size: 11px;
+    letter-spacing: 0.018em;
+  }
+  .compact :is(.c-title, .c-dek, .c-group, .c-date) {
+    font-size: var(--fs-caption);
+    color: var(--fg-1);
+  }
+  @media (min-width: 1024px) {
+    .compact .c-title {
+      width: 31%;
+    }
+    .compact .c-dek {
+      width: 27%;
+    }
+    .compact .c-group {
+      width: 22%;
+    }
+  }
   /* narrow screens: title, date and the pill */
   @media (max-width: 767px) {
     .c-dek,
@@ -201,6 +232,64 @@ const searchText = (p: Post) => [p.title, p.dek, p.category, p.when, ...(p.stack
     }
     .c-date {
       width: 96px;
+    }
+  }
+  /* the newsroom list on a phone: no header; each row is date and category on one 13px line,
+     the pill at its end, and the title below at 16px, wrapping instead of being cut */
+  @media (max-width: 767px) {
+    .compact thead {
+      display: none;
+    }
+    .compact .ptable,
+    .compact tbody {
+      display: block;
+    }
+    .tablewrap.compact {
+      padding-top: var(--space-12);
+    }
+    .compact tbody tr:not([hidden]) {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        "date group rel"
+        "title title title";
+      gap: var(--space-16);
+      padding-block: var(--space-16);
+      border-top: 1px solid var(--line-soft);
+      line-height: 1.54;
+    }
+    .compact tbody tr:last-child {
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .compact :is(th, td) {
+      height: auto;
+      padding: 0;
+      border: 0;
+    }
+    .compact tbody .c-title {
+      grid-area: title;
+      width: auto;
+      font-size: var(--fs-body-3);
+    }
+    .compact tbody th :is(a, span) {
+      white-space: normal;
+    }
+    .compact .c-date {
+      grid-area: date;
+      width: auto;
+      color: var(--fg-2);
+    }
+    .compact .c-group {
+      display: block;
+      grid-area: group;
+      width: auto;
+      color: var(--fg-2);
+    }
+    .compact .c-rel {
+      grid-area: rel;
+      width: auto;
+      align-self: center;
+      line-height: 0;
     }
   }
   @media (min-width: 768px) and (max-width: 1023px) {
