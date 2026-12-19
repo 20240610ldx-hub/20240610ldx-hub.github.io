@@ -210,7 +210,36 @@ def loop(lang):
     save(fig, "mind-distill-factory-retrospective", "loop", lang)
 
 
-FIGS = {"window": window, "receipt": receipt, "greys": greys, "loop": loop}
+def ocr(lang):
+    """OCR calibration (the factory's methodology doc, rapidocr, four fonts pooled): character error
+    rate against the share of quotes that can no longer be found verbatim (100 − verbatim survival)."""
+    zh = lang == "zh"
+    ip.use("index", lang=lang)
+    f = ip.FAM["index"]
+    orange = ip.series()[0]
+    grey = f["rest"]
+    levels = ["无", "轻", "重", "严重"] if zh else ["None", "Light", "Heavy", "Severe"]
+    data = [("横排" if zh else "Horizontal", [0.2, 0.4, 1.3, 6.8], [0.5, 0, 3, 51]),
+            ("竖排" if zh else "Vertical", [2.5, 4.6, 6.7, 27.3], [2, 7, 12, 83])]
+    fig, axes = ip.figure("字错得不多，引文却丢得多" if zh else "Few wrong characters, many lost quotes",
+                          size=(W, 4.9), ncols=2, sharey=True, wspace=0.12,
+                          margins={"left": 0.75, "right": 0.3, "bottom": 0.85, "top": 0.95})
+    ip.legend_top(fig, [("字错率" if zh else "Character error rate", grey),
+                        ("找不回原文的引文" if zh else "Quotes no longer found verbatim", orange)])
+    for ax, (name, cer, lost) in zip(axes, data):
+        xs = range(len(levels))
+        ip.bar(ax, None, cer, colors=[grey] * 4, x=[i - 0.19 for i in xs], width=0.36, fmt="{:g}", label_size=9.5)
+        ip.bar(ax, None, lost, colors=[orange] * 4, x=[i + 0.19 for i in xs], width=0.36, fmt="{:g}", label_size=9.5)
+        ax.set_xticks(list(xs), levels)
+        ax.tick_params(axis="x", length=0, pad=6)
+        ax.set_ylim(0, 95)
+        ax.set_title(name, fontsize=11.5, fontweight="bold", color=ip.A["ink"], pad=8)
+        ax.set_xlabel("退化程度" if zh else "Degradation", fontsize=10, color=f["muted"])
+    axes[0].set_ylabel("%")
+    save(fig, "mind-distill-factory-retrospective", "ocr", lang)
+
+
+FIGS = {"window": window, "receipt": receipt, "greys": greys, "loop": loop, "ocr": ocr}
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(FIGS)
