@@ -18,7 +18,7 @@ import StudyBar from "../components/StudyBar.astro";
 import AnBlocks from "../components/AnBlocks.astro";
 import { localize, type Lang } from "../i18n/ui";
 import { icon } from "../lib/icons";
-import { STUDIES, studyPagePath, type Study } from "../data/research";
+import { STUDIES, hasPage, studyPagePath, type Study } from "../data/research";
 import { ANALYSES } from "../data/analysis";
 import { LAYOUTS } from "../data/analysis/layout";
 import { chartsFor } from "../data/analysis/charts";
@@ -37,6 +37,7 @@ const L = LAYOUTS[slug][lang];
 const charts = chartsFor(slug, lang);
 const downloadHref = localize(studyPagePath(slug, "download"), lang);
 const exploreHref = localize(studyPagePath(slug, "explore"), lang);
+const hasData = hasPage(s, "explore");
 
 // the blocks, by section
 type Sec = { id: string; h: string; blocks: Block[] };
@@ -64,7 +65,7 @@ const toc = [
   ...L.findings.map((f, i) => ({ href: `#${f.id}`, text: `${n2(i)}. ${f.h}` })),
   ...L.after.map((id) => ({ href: `#${id}`, text: plain(sec(id).h) })),
   { href: "#authors", text: zh ? "作者与致谢" : "Authors and acknowledgments" },
-  { href: "#appendix", text: zh ? "附录：方法、公式与推导" : "Appendix: method, equations and derivations" },
+  { href: "#appendix", text: hasData ? (zh ? "附录：方法、公式与推导" : "Appendix: method, equations and derivations") : zh ? "附录：方法与来源" : "Appendix: method and sources" },
 ];
 ---
 
@@ -77,20 +78,20 @@ const toc = [
         <h1>{a.title}</h1>
         <p class="subhead">{a.dek}</p>
         <p class="date">
-          {zh ? "研究" : "Research"} · Dongxu Lee · {a.date} · {zh ? `约 ${a.minutes} 分钟` : `${a.minutes} min read`} ·
-          <a href={downloadHref}>{zh ? "下载数据" : "Download the data"}</a>
+          {zh ? "研究" : "Research"} · Dongxu Lee · {a.date} · {zh ? `约 ${a.minutes} 分钟` : `${a.minutes} min read`}
+          {hasData && <Fragment>· <a href={downloadHref}>{zh ? "下载数据" : "Download the data"}</a></Fragment>}
         </p>
         <div class="an-prose">
           <AnBlocks blocks={sec(L.intro).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
           <p class="lead-in">{zh ? "几个规律最突出：" : "Several patterns stood out:"}</p>
           <ul class="patterns">{L.patterns.map((p) => <li set:html={p} />)}</ul>
-          <p class="lead-in">
+          {hasData && <p class="lead-in">
             {zh ? "每个数都可以在" : "Every number can be looked up on the "}
             <a href={exploreHref}>{zh ? "探索页" : "explore page"}</a>
             {zh ? "逐项查看，或" : " or "}
             <a href={downloadHref}>{zh ? "下载" : "downloaded"}</a>
             {zh ? "下来自己核对。" : " to check for yourself."}
-          </p>
+          </p>}
         </div>
       </div>
       <nav class="toc" aria-label={zh ? "目录" : "Contents"}>
@@ -102,13 +103,13 @@ const toc = [
               </li>
             ))
           }
-          <li class="dlrow">
+          {hasData && <li class="dlrow">
             <a href={downloadHref}>
               <Fragment set:html={icon("download", { size: 16 })} />
               {zh ? "下载数据" : "Download the data"}
               <span class="dm">{zh ? `${files.length} 个文件 · CSV 与 JSON` : `${files.length} files · CSV and JSON`}</span>
             </a>
-          </li>
+          </li>}
         </ol>
       </nav>
     </section>
@@ -118,7 +119,7 @@ const toc = [
       <h2 class="minor col" id="setup-h">{zh ? "我们怎样做这项研究" : "How we set up this study"}</h2>
       <div class="an-prose">
         <AnBlocks blocks={L.setup} study={s} lang={lang} figNo={figNo} charts={charts} />
-        <p class="to-appendix"><a href="#appendix">{zh ? "完整的方法、公式与推导见附录 →" : "The full method, equations and derivations are in the appendix →"}</a></p>
+        <p class="to-appendix"><a href="#appendix">{hasData ? (zh ? "完整的方法、公式与推导见附录 →" : "The full method, equations and derivations are in the appendix →") : zh ? "方法与来源的细节见附录 →" : "The method and sources in full are in the appendix →"}</a></p>
       </div>
     </section>
 
@@ -163,7 +164,7 @@ const toc = [
 
     <section class="after appendix" id="appendix">
       <h2 class="col">{zh ? "附录" : "Appendix"}</h2>
-      <p class="col app-lead">{zh ? "方法按步骤写出：每一步的定义、公式，较长的推导折叠在“推导”下面，点开即见。" : "The method step by step: each definition and equation, with the longer derivations folded under “Derivation”, a click away."}</p>
+      <p class="col app-lead">{hasData ? (zh ? "方法按步骤写出：每一步的定义、公式，较长的推导折叠在“推导”下面，点开即见。" : "The method step by step: each definition and equation, with the longer derivations folded under “Derivation”, a click away.") : zh ? "方法按步骤写出：材料从哪里来，怎样分级、怎样核对，哪些话可以说、哪些不能。" : "The method step by step: where the material comes from, how it is graded and checked, and what can and cannot be said."}</p>
       <ol class="app-toc col" role="list">
         {
           L.appendix.map((id, i) => (

@@ -9,9 +9,11 @@ What goes out, and what does not:
   - UPA: only aggregates of the analysed sample (counts, model coefficients, distributions by type,
     climate group and city size). No patch, no POI, no coordinate and no city name: the POI data
     are licensed for internal use only, and city-level rows stay unnamed (a dot per city).
-  - Liaoning: county and city projections (the author's own model output, V5 three-scenario stage
-    of 2026-11-06, the version the study page already uses). Nothing at township level (the
-    township boundaries may not be redistributed) and nothing from the final version's grids.
+  - Liaoning: county and city projections (the author's own model output). School-age numbers
+    from the V5 three-scenario stage of 2026-11-06; total population from the three-scenario
+    tables of 2026-11-03 (county totals of 2026-10-02, regrouped by scenario, not refitted).
+    Nothing at township level (the township boundaries may not be redistributed) and nothing
+    from the final version's grids.
 
 Run from the repository root:  python tools/research_explore.py
 """
@@ -27,6 +29,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 UPA_SRC = Path(r"X:\Cooling services of urban and peri-urban agriculture\outputs")
 LN_SRC = Path(r"E:\辽宁省县级人口预测与迁移分析（2026—2030）\研究_V5_综合版_20261105\02_三情景\01_表格")
+LN_TOTAL = Path(r"E:\辽宁省县级人口预测与迁移分析（2026—2030）\研究输出_三情景预测表与方法说明_20261103")
 
 TYPES = ["PICK", "LEIS", "EDU", "HORT", "LIVE", "PROD", "ALLOT", "AQUA"]
 CLIMS = ["B", "Cfa", "Cw", "Dwa", "Dwb/c"]
@@ -203,7 +206,13 @@ def liaoning() -> None:
             e[key] = series(c[(c["地区"] == name) & (c["学段"] == st)]) | {"decomp": decomp("地级市", name, st)}
         cities.append(e)
     prov = {key: series(c[(c["地区"] == "全省") & (c["学段"] == st)]) | {"decomp": decomp("全省", "全省", st)} for st, key in STAGES.items()}
-    out = {"years": YEARS, "province": prov, "cities": cities, "counties": counties}
+    total, accounts = liaoning_total()
+    prov["total"] = total["全省"]
+    for e in cities:
+        e["total"] = total[e["name"]]
+    for e in counties:
+        e["total"] = total["LN_" + e["code"]]
+    out = {"years": YEARS, "province": prov, "cities": cities, "counties": counties, "accounts": accounts}
     dst = ROOT / "src/data/explore/liaoning.json"
     dst.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -227,8 +236,60 @@ def liaoning() -> None:
     lv = {"县级": "county", "地级市": "city", "全省": "province"}
     drows = [[lv[x[0]], x[1].replace("LN_", ""), STAGES[x[2]], sc[x[3]], *x[4:]] for x in d.itertuples(index=False) if x[2] in STAGES and x[3] in sc]
     write_csv(pub / "liaoning_change_decomposition.csv", dh, drows)
+    th = ["level", "code", "name", "city", "census_2010", "census_2020", "calibrated_2025", "baseline_2026", "baseline_2027", "baseline_2028", "baseline_2029", "baseline_2030", "low_2030", "high_2030", "p10_2030", "p90_2030", "baseline_change_vs_2025_pct"]
+    trows = []
+    for lvl, items in (("province", [("", "全省", "", prov["total"])]), ("city", [("", e["name"], e["name"], e["total"]) for e in cities]), ("county", [(e["code"], e["name"], e["city"], e["total"]) for e in counties])):
+        for code, name, city, t in items:
+            trows.append([lvl, code, name, city, t["y2010"], t["y2020"], t["y2025"], *t["base"], t["low"], t["high"], t["p10"], t["p90"], t["change"]])
+    write_csv(pub / "liaoning_total_population_2026_2030.csv", th, trows)
+    ah = ["scenario", "year", "births_10k", "deaths_10k", "natural_change_10k", "net_migration_10k", "population_end_10k", "status"]
+    write_csv(pub / "liaoning_population_accounts.csv", ah, [[sc, a["year"], a["births"], a["deaths"], a["natural"], a["migration"], a["pop"], a["status"]] for sc, rows_ in accounts.items() for a in rows_])
     (pub / "liaoning_school_age.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print("liaoning:", len(counties), "counties,", len(cities), "cities,", len(rows), "rows")
+
+
+def liaoning_total() -> tuple[dict, dict]:
+    """Total resident population, 2026–2030, for the province, its 14 cities and 100 county units,
+    under the three scenarios, and the province's yearly accounts (births, deaths, migration).
+    The age shares (0–14, 65+) in the same tables are left out: the 65+ share carries a data
+    problem found later, in the final version."""
+    sc = {"low": "低", "baseline": "基准", "high": "高"}
+    book = {k: pd.ExcelFile(LN_TOTAL / f"辽宁县级人口预测2026-2030_{v}情景.xlsx") for k, v in sc.items()}
+    years = [2026, 2027, 2028, 2029, 2030]
+
+    def one(row, low, high) -> dict:
+        col = lambda y, x=row: next(c for c in x.index if c.startswith(f"{y}年末常住人口"))
+        p = lambda name: next(c for c in row.index if c.startswith(name))
+        return {
+            "y2010": int(row[p("2010六普常住人口")]),
+            "y2020": int(row[p("2020七普常住人口")]),
+            "y2025": int(row[p("2025校准路径")]),
+            "base": [int(row[col(y)]) for y in years],
+            "low": int(low[col(2030, low)]),
+            "high": int(high[col(2030, high)]),
+            "p10": int(row[p("2030 P10")]),
+            "p90": int(row[p("2030 P90")]),
+            "change": r(row["2025→2030累计增减率（%）"], 2),
+        }
+
+    out: dict = {}
+    t1 = {k: pd.read_excel(b, "表1_县级预测（100单元）").set_index("稳定分析单元代码") for k, b in book.items()}
+    for code, row in t1["baseline"].iterrows():
+        out[code] = one(row, t1["low"].loc[code], t1["high"].loc[code])
+    t2 = {k: pd.read_excel(b, "表2_地市与全省汇总").set_index("地区") for k, b in book.items()}
+    for name, row in t2["baseline"].iterrows():
+        if row["层级"] in ("地级市", "省"):
+            out[name] = one(row, t2["low"].loc[name], t2["high"].loc[name])
+    accounts = {}
+    for k, b in book.items():
+        t3 = pd.read_excel(b, "表3_全省人口要素账")
+        rows = []
+        for x in t3.itertuples(index=False):
+            if not str(x[0]).isdigit():
+                continue
+            rows.append({"year": int(x[0]), "births": r(x[3], 2), "deaths": r(x[4], 2), "natural": r(x[5], 2), "migration": r(x[6], 3), "pop": r(x[8], 2), "status": "official" if int(x[0]) <= 2025 else "projection"})
+        accounts[k] = rows
+    return out, accounts
 
 
 if __name__ == "__main__":

@@ -12,10 +12,11 @@
 import Base from "../layouts/Base.astro";
 import PostIndex from "../components/PostIndex.astro";
 import FeatureCarousel from "../components/FeatureCarousel.astro";
+import FieldIcon from "../components/FieldIcon.astro";
 import { posts } from "../lib/posts";
 import { phrases } from "../lib/text";
 import { icon } from "../lib/icons";
-import { FIELDS, STUDIES, type FieldId } from "../data/research";
+import { FIELDS, STUDIES, fieldPath, type FieldId } from "../data/research";
 import { localize, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -34,7 +35,7 @@ const two = (i: number) => String(i).padStart(2, "0");
 const copy = {
   zh: {
     title: "研究 · Dongxu Lee",
-    h1: "我的研究横跨自然科学与人文社科：从卫星看城市的热，从普查看人口的去向，每个结论都回到它的出处。",
+    h1: "我的研究横跨自然科学与人文社科：从卫星看城市的热，从普查看人口的去向，从村口和县城看制度怎样落地，每个结论都回到它的出处。",
     lede: "横跨自然科学与人文社科的研究：城市与气候、人口与社会、农业与乡村、国际政治、地方治理、信息与溯源、技术与社会。",
     fields: "研究门类",
     count: (n: number) => (n ? `${n} 项研究` : "筹备中"),
@@ -46,7 +47,7 @@ const copy = {
   },
   en: {
     title: "Research · Dongxu Lee",
-    h1: "My research crosses the natural and social sciences, from a city's heat seen by satellite to a province's children in its censuses, and traces every conclusion to its source.",
+    h1: "My research crosses the natural and social sciences, from a city's heat seen by satellite and a province's children in its censuses to how rules land in a village or a county, and traces every conclusion to its source.",
     lede: "Research across the natural and social sciences: cities and climate, population, farming and rural life, international politics, local governance, information and sources, technology and society.",
     fields: "Research fields",
     count: (n: number) => (n ? `${n} ${n === 1 ? "study" : "studies"}` : "In preparation"),
@@ -59,18 +60,6 @@ const copy = {
 }[lang];
 const display = (text: string) => (zh ? phrases(text) : [text]);
 
-/* one line drawing per field, on a 32px square, in the site's stroke */
-const GLYPH: Record<FieldId, string> = {
-  urban: '<path d="M5 27V15h6v12M11 27V9h8v18M19 27V17h7v10M3 27h26M14 13h2M14 17h2M14 21h2"/><circle cx="25" cy="8" r="2.75"/>',
-  population: '<circle cx="16" cy="9.5" r="3.5"/><path d="M9.5 26v-3.5a6.5 6.5 0 0 1 13 0V26"/><circle cx="6.5" cy="13" r="2.5"/><path d="M2.5 26v-2.5a4.5 4.5 0 0 1 5.5-4.4"/><circle cx="25.5" cy="13" r="2.5"/><path d="M29.5 26v-2.5a4.5 4.5 0 0 0-5.5-4.4"/>',
-  rural: '<path d="M16 27V12M16 19c-5 0-8-3-8-8 5 0 8 3 8 8zM16 15c0-5 3-8 8-8 0 5-3 8-8 8zM5 27h22"/>',
-  politics: '<circle cx="16" cy="16" r="11"/><path d="M5 16h22M16 5c3.3 3 5 6.7 5 11s-1.7 8-5 11c-3.3-3-5-6.7-5-11s1.7-8 5-11z"/>',
-  governance: '<path d="M4 12 16 5l12 7zM7 12v11M12.5 12v11M19.5 12v11M25 12v11M4 23h24M3 27h26"/>',
-  sources: '<circle cx="7" cy="8" r="2.5"/><circle cx="7" cy="24" r="2.5"/><circle cx="25" cy="16" r="2.5"/><path d="M9.5 8h2.5a4 4 0 0 1 4 4v8a4 4 0 0 0 4 4h0M9.5 24h3M16 16h6.5"/>',
-  technology: '<rect x="9" y="9" width="14" height="14" rx="2"/><path d="M13 13h6v6h-6zM13 5v4M19 5v4M13 23v4M19 23v4M5 13h4M5 19h4M23 13h4M23 19h4"/>',
-};
-const glyph = (id: FieldId) => `<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[id]}</svg>`;
-const indexHref = (id: string) => `${localize("/research", lang)}?group=${id}#research-index`;
 ---
 
 <Base title={copy.title} description={copy.lede}>
@@ -84,27 +73,20 @@ const indexHref = (id: string) => `${localize("/research", lang)}?group=${id}#re
         {
           FIELDS.map((f) => {
             const n = countOf(f.id);
-            const inner = (
-              <>
-                <span class="f-top">
-                  <span class="f-ico" set:html={glyph(f.id)} />
-                  <span class="f-name">
-                    <span class="f-h">{f.name[lang]}</span>
-                    <span class:list={["f-n", { soon: !n }]}>{copy.count(n)}</span>
-                  </span>
-                </span>
-                <span class="f-d">{f.desc[lang]}</span>
-              </>
-            );
             return (
               <li class="f-item">
-                {n ? (
-                  <a class="f-card" href={indexHref(f.id)} data-pi-group={f.id}>
-                    {inner}
-                  </a>
-                ) : (
-                  <div class="f-card idle">{inner}</div>
-                )}
+                <a class="f-card" href={localize(fieldPath(f.id), lang)} data-fi-host>
+                  <span class="f-top">
+                    <span class:list={["f-ico", { idle: !n }]}>
+                      <FieldIcon id={f.id} />
+                    </span>
+                    <span class="f-name">
+                      <span class="f-h">{f.name[lang]}</span>
+                      <span class="f-n">{copy.count(n)}</span>
+                    </span>
+                  </span>
+                  <span class="f-d">{f.desc[lang]}</span>
+                </a>
               </li>
             );
           })
@@ -201,6 +183,8 @@ const indexHref = (id: string) => `${localize("/research", lang)}?group=${id}#re
     width: min(280px, 78vw);
     scroll-snap-align: start;
   }
+  /* the whole card is the link; as on the reference, hovering one card plays its icon, adds an
+     arrow to its name and fades the others (text to the fourth grey, icons to 0.3) */
   .f-card {
     display: grid;
     align-content: start;
@@ -209,12 +193,8 @@ const indexHref = (id: string) => `${localize("/research", lang)}?group=${id}#re
     padding-top: var(--space-24);
     border-top: 1px solid var(--line-soft);
     color: inherit;
-    transition: border-color var(--dur-base) var(--ease-out);
   }
-  a.f-card:hover {
-    border-top-color: var(--fg-1);
-  }
-  a.f-card:focus-visible {
+  .f-card:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 4px;
   }
@@ -227,8 +207,9 @@ const indexHref = (id: string) => `${localize("/research", lang)}?group=${id}#re
     display: grid;
     flex: none;
     color: var(--fg-1);
+    transition: opacity 0.3s;
   }
-  .idle .f-ico {
+  .f-ico.idle {
     color: var(--fg-3);
   }
   .f-name {
@@ -239,23 +220,44 @@ const indexHref = (id: string) => `${localize("/research", lang)}?group=${id}#re
     line-height: 1.25;
     font-weight: var(--weight-bold);
   }
+  .f-h::after {
+    content: " →";
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .f-card:hover .f-h::after,
+  .f-card:focus-visible .f-h::after {
+    opacity: 1;
+  }
   .f-n {
     font-size: 13px;
     line-height: 1.4;
     color: var(--fg-3);
   }
   .f-d {
-    font-family: var(--font-serif);
     font-size: 13px;
     line-height: 1.54;
+    letter-spacing: 0.01em;
     color: var(--fg-3);
     text-wrap: pretty;
   }
   .f-d:lang(zh) {
-    font-size: 14px;
     line-height: 1.7;
+    letter-spacing: 0;
   }
-  .f-nav {
+  @media (hover: hover) {
+    .f-h,
+    .f-n,
+    .f-d {
+      transition: color 0.3s;
+    }
+    .f-list:has(.f-card:hover) .f-item:not(:hover) :is(.f-h, .f-n, .f-d) {
+      color: var(--fg-4);
+    }
+    .f-list:has(.f-card:hover) .f-item:not(:hover) .f-ico {
+      opacity: 0.3;
+    }
+  }  .f-nav {
     display: flex;
     justify-content: center;
     align-items: center;

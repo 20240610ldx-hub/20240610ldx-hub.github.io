@@ -1,6 +1,7 @@
 /**
  * The Liaoning study's analysis: the V5 manuscript (2026-11) retold step by step, with its equations
- * and the working behind them. Every number is the manuscript's. The 100 m grid layer and the 65+
+ * and the working behind them. Every number is the manuscript's, and the resident population
+ * figures come from the three-scenario tables of 2026-11-03. The 100 m grid layer and the 65+
  * share are left out: both carry data problems found only in the final version.
  */
 import type { Lang } from "../../i18n/ui";
@@ -41,6 +42,25 @@ const CITY = [
   ["102,874", "63,924", "−37.9", "61,955", "46,666", "−24.7"],
   ["1,840,394", "1,200,197", "−34.8", "1,006,285", "920,482", "−8.5"],
 ];
+/* the 14 cities' residents: 2025 calibrated, 2030 baseline, change %, 2030 low, 2030 high
+   (three-scenario tables of 2026-11-03, table 2) */
+const TOTAL = [
+  ["9,250,795", "9,210,121", "−0.4", "9,055,926", "9,363,779"],
+  ["7,576,487", "7,648,323", "+0.9", "7,529,434", "7,863,830"],
+  ["3,160,983", "2,967,110", "−6.1", "2,919,369", "2,995,200"],
+  ["1,689,811", "1,544,526", "−8.6", "1,519,674", "1,558,092"],
+  ["1,206,197", "1,080,263", "−10.4", "1,062,292", "1,089,393"],
+  ["2,042,209", "1,882,299", "−7.8", "1,852,660", "1,898,354"],
+  ["2,568,235", "2,411,002", "−6.1", "2,371,898", "2,429,609"],
+  ["2,221,679", "2,091,662", "−5.8", "2,057,300", "2,120,561"],
+  ["1,518,469", "1,387,969", "−8.6", "1,365,533", "1,396,583"],
+  ["1,486,785", "1,359,432", "−8.6", "1,337,423", "1,372,564"],
+  ["1,373,267", "1,338,481", "−2.5", "1,317,453", "1,354,226"],
+  ["2,191,605", "1,990,772", "−9.2", "1,959,116", "2,003,175"],
+  ["2,730,375", "2,563,078", "−6.1", "2,523,386", "2,577,204"],
+  ["2,293,103", "2,140,182", "−6.7", "2,104,989", "2,155,953"],
+  ["41,310,000", "39,615,220", "−4.1", "38,976,453", "40,178,523"],
+];
 const CITY_ZH = ["沈阳", "大连", "鞍山", "抚顺", "本溪", "丹东", "锦州", "营口", "阜新", "辽阳", "盘锦", "铁岭", "朝阳", "葫芦岛", "全省"];
 const CITY_EN = ["Shenyang", "Dalian", "Anshan", "Fushun", "Benxi", "Dandong", "Jinzhou", "Yingkou", "Fuxin", "Liaoyang", "Panjin", "Tieling", "Chaoyang", "Huludao", "Province"];
 const rows = (labels: string[], cells: string[][]) => labels.map((l, i) => [l, ...cells[i]]);
@@ -53,8 +73,8 @@ const MIG = [
 ];
 
 const zh: Analysis = {
-  title: "辽宁的孩子会少多少：从县到乡镇的学龄人口推算",
-  dek: "到 2030 年，辽宁小学适龄的孩子将比 2025 年少三分之一以上。这里把它怎样算出来写清楚：每个县只有三个数据点时，模型能做什么、不能做什么；情景为什么只放在迁移上；乡镇怎样分；同一个数为什么前后改了四版。",
+  title: "辽宁会少多少人、多少孩子：从县到乡镇的人口推算",
+  dek: "到 2030 年，辽宁常住人口比 2025 年少 4.1%，小学适龄的孩子少三分之一以上。这里把它们怎样算出来写清楚：每个县只有三个数据点时，模型能做什么、不能做什么；情景为什么只放在迁移上；乡镇怎样分；同一个数为什么前后改了四版。",
   date: "2026 年 12 月",
   minutes: 35,
   blocks: [
@@ -151,7 +171,7 @@ const zh: Analysis = {
         head: ["年份", "年末人口；较上年 (千人)", "出生；死亡；自然增长 (千人)", "净迁移 $\\hat M$ (千人)"],
         num: [1, 2, 3],
         rows: rows(["2022", "2023", "2024", "2025"], MIG),
-        caption: "表 1. 由统计公报推出的全省净迁移。2023 年与 2025 年的值与公报公布的跨省净流入（8.6 万和 4.5 万人）相同，说明余项与官方口径一致；2022 年与 2024 年公报未公布，是平衡方程的余项（规则估计）。",
+        caption: "表 3. 由统计公报推出的全省净迁移。2023 年与 2025 年的值与公报公布的跨省净流入（8.6 万和 4.5 万人）相同，说明余项与官方口径一致；2022 年与 2024 年公报未公布，是平衡方程的余项（规则估计）。",
       },
     },
     "情景规则也是事先定下的：",
@@ -160,7 +180,7 @@ const zh: Analysis = {
     {
       ordered: true,
       list: [
-        "所有数值都来自普查之后的官方年度数据，照表 1 可以逐项复算。",
+        "所有数值都来自普查之后的官方年度数据，照表 3 可以逐项复算。",
         "只用 2022—2025 年，是因为这四年每一年的两个端点都是同一抽样估计体系的年末值；2021 年的变化从普查时点算起，夹着从普查到抽样调查的口径切换。",
         "四个值的均值和标准差为 −8,250 与 90,900 人，均值 ± 1 个标准差覆盖 −9.9 万到 +8.3 万，与最小—最大的范围接近；情景边界大致对应近年年际波动的 ± 1 个标准差。",
         "基准与一个独立来源吻合：2020 年普查长表显示，2015—2020 年 5 岁以上跨省迁入 908,170 人、迁出 973,554 人，净迁移约 −6.5 万，年均约 −1.3 万，同样是大体平衡、略有净流出。",
@@ -173,8 +193,26 @@ const zh: Analysis = {
     { eq: E.decomp("队列更替与死亡", "净迁移"), n: "9" },
     "前一块是出生队列更替与死亡，后一块是净迁移。三个情景是条件假设，不是概率区间；另做 2,000 次蒙特卡洛模拟，把全省净迁移按三角分布（最小 −11.5 万、众数 −0.8 万、最大 +8.6 万人/年）与生育、死亡、迁移年龄峰、延续权重和县级结构参数一起抽样，给出 P10—P90 与 P5—P95 区间。",
 
-    { h: "结果：全省、城市与县", id: "results", n: "05" },
+    { h: "结果：常住人口", id: "residents", n: "05" },
     "基准情景下，2030 年辽宁常住人口为 39,615,220 人（低—高情景 38,976,453—40,178,523），比 2025 年的 4,131 万少 4.1%。全省总量的方差约 97.2% 来自全省净迁移。",
+    "总量这一层先给出常住人口。五年里全省出生约 62.3 万人、死亡约 227.6 万人，自然减少 165.4 万；基准情景下净迁移合计只有 −4.1 万。也就是说，2030 年比 2025 年少的约 169 万人，九成七以上来自出生少于死亡，而不是人走了；低、高情景把净迁移放到 −57.5 万和 +43.0 万，降幅也只在 2.7% 到 5.7% 之间。",
+    "城市之间差别很大。只有大连在增长（+0.9%），沈阳基本持平（−0.4%），盘锦降 2.5%；其余 11 市降 5.8% 到 10.4%，本溪最深，铁岭、抚顺、阜新、辽阳都在 −8.6% 以下。100 个县级单元里有 15 个增长，全是市辖区，其中 10 个在沈阳、大连；县级变化的中位数为 −7.9%，从 −15.5% 到 +11.1%。",
+    {
+      fig: "total",
+      kind: "chart",
+      title: "14 个地级市的常住人口变化，2025—2030 年。",
+      note: "圆点为基准情景，灰条为低—高情景的范围，虚线为全省的 −4.1%。全部为规则估计，不是官方统计。",
+      alt: "点图：大连 +0.9%、沈阳 −0.4%、盘锦 −2.5%，其余 11 市在 −5.8% 到 −10.4% 之间，本溪最低。",
+    },
+    {
+      table: {
+        head: ["城市", "2025 校准", "2030 基准", "变化 (%)", "2030 低", "2030 高"],
+        num: [1, 2, 3, 4, 5],
+        rows: rows(CITY_ZH, TOTAL),
+        caption: "表 1. 各市年末常住人口（人），2025 年为校准路径（全省合计校准到官方 4,131.0 万），2030 年为三个情景。县→市→省逐年闭合，差 0 人。",
+      },
+    },
+    { h: "结果：学龄人口，全省、城市与县", id: "results", n: "05" },
     "学龄人口的图景则几乎与迁移无关。校准后的 2025 年，全省有 6—11 岁儿童 1,840,394 人、12—14 岁 1,006,285 人。到 2030 年，小学适龄人口在低、基准、高三个情景下分别为 1,179,930、1,200,197 和 1,218,815 人，基准比 2025 年少 34.8%；初中适龄人口为 909,193、920,482 和 930,924 人，少 8.5%。",
     "初中的路径先升后降，原因就在单岁结构里：2026 年，2025 年底 11 岁的那一大批孩子（365,767 人）升入初中年龄，替换掉 14 岁的一小批（316,296 人），所以先升；2027 年起，2025 年底 10 岁的小批孩子（284,600 人）进来，转而下降。",
     {
@@ -257,7 +295,7 @@ const zh: Analysis = {
           ["样本外", "14 市在校生变化与模型变化的相关，小学/初中", "0.970 / 0.981", "Zhang 0.71 / 0.34"],
           ["样本外", "乡镇 0—14 岁回测错配率（预注册）", "路线 C 12.70%", "路线 B 16.82%，路线 A 16.07%"],
         ],
-        caption: "表 3. 三类检验证据（节选）。所有误差都对同一批观测、同一口径计算。在校生按学校所在地在学年初统计，包含寄宿与跨区就读，比值不必等于 1。",
+        caption: "表 4. 三类检验证据（节选）。所有误差都对同一批观测、同一口径计算。在校生按学校所在地在学年初统计，包含寄宿与跨区就读，比值不必等于 1。",
       },
     },
     "结果里有好也有坏，坏的照样留着。全省总量的严格回测（0.99%）与一条朴素的 2010—2020 年趋势（1.07%）几乎一样；全省总量的可信度来自对 2021—2025 年公报的校准，不来自模型的外推本领。县级的 3.84% 明显好于趋势基准和 WorldPop，但 2024 年的县级“真值”本身是 5‰ 抽样估计，带着抽样误差。",
@@ -329,8 +367,8 @@ const zh: Analysis = {
 };
 
 const en: Analysis = {
-  title: "How many fewer children Liaoning will have: school-age projections from counties to townships",
-  dek: "By 2030, Liaoning will have more than a third fewer children of primary-school age than in 2025. Here is how that number was reached: what a model can and cannot do with three data points per county, why the scenarios sit on migration alone, how townships were split, and why the same number went through four versions.",
+  title: "How many fewer people, and children, Liaoning will have: projections from counties to townships",
+  dek: "By 2030, Liaoning will have 4.1% fewer residents than in 2025, and more than a third fewer children of primary-school age. Here is how those numbers were reached: what a model can and cannot do with three data points per county, why the scenarios sit on migration alone, how townships were split, and why the same number went through four versions.",
   date: "December 2026",
   minutes: 35,
   blocks: [
@@ -427,7 +465,7 @@ const en: Analysis = {
         head: ["Year", "Year-end population; change (thousand)", "Births; deaths; natural increase (thousand)", "Net migration $\\hat M$ (thousand)"],
         num: [1, 2, 3],
         rows: rows(["2022", "2023", "2024", "2025"], MIG.map((row) => row.map((c) => c.replace(/；/g, "; ")))),
-        caption: "Table 1. Provincial net migration derived from the statistical bulletins. The 2023 and 2025 values equal the inter-provincial net inflows published in the bulletins (86,000 and 45,000), showing that the residual agrees with the official measure; 2022 and 2024 were not published and are balancing-equation residuals (rule-based estimates).",
+        caption: "Table 3. Provincial net migration derived from the statistical bulletins. The 2023 and 2025 values equal the inter-provincial net inflows published in the bulletins (86,000 and 45,000), showing that the residual agrees with the official measure; 2022 and 2024 were not published and are balancing-equation residuals (rule-based estimates).",
       },
     },
     "The scenario rule was also set in advance:",
@@ -436,7 +474,7 @@ const en: Analysis = {
     {
       ordered: true,
       list: [
-        "Every value comes from post-census official annual data and can be recomputed item by item from Table 1.",
+        "Every value comes from post-census official annual data and can be recomputed item by item from Table 3.",
         "Only 2022–2025 are used because both endpoints of each of those years are year-end values from the same sample-based system; the change in 2021 starts from the census date and straddles the switch from census to survey.",
         "The mean and standard deviation of the four values are −8,250 and 90,900, so the mean ± 1 SD runs from −99,000 to +83,000, close to the minimum–maximum range; the scenario bounds correspond roughly to ±1 SD of recent year-to-year variation.",
         "The baseline agrees with an independent source: the 2020 census long form implies 908,170 inter-provincial in-migrants and 973,554 out-migrants aged 5+ in 2015–2020, a net of about −65,000, or −13,000 a year: like the baseline, roughly balanced with a slight net outflow.",
@@ -449,8 +487,26 @@ const en: Analysis = {
     { eq: E.decomp("cohort replacement and mortality", "net migration"), n: "9" },
     "The first part is cohort replacement and mortality, the second net migration. The three scenarios are conditional assumptions, not probability intervals. A separate 2,000-draw Monte Carlo samples provincial net migration from a triangular distribution (minimum −115,000, mode −8,000, maximum +86,000 a year) together with fertility, mortality, the migration age peak, the persistence weight and county structural parameters, giving P10–P90 and P5–P95 ranges.",
 
-    { h: "Results: province, cities and counties", id: "results", n: "05" },
+    { h: "Results: residents", id: "residents", n: "05" },
     "In the 2030 baseline Liaoning has 39,615,220 residents (low–high 38,976,453 to 40,178,523), 4.1% fewer than the 41.31 million of 2025. About 97.2% of the variance of the provincial total comes from provincial net migration.",
+    "The total layer gives the resident population first. Over the five years the province has about 623,000 births and 2,276,000 deaths, a natural decrease of 1.65 million; in the baseline, net migration adds up to only −41,000. So of the roughly 1.69 million fewer people in 2030 than in 2025, more than 97% come from births falling short of deaths, not from people leaving; the low and high scenarios put net migration at −575,000 and +430,000, and the fall still only ranges from 2.7% to 5.7%.",
+    "The cities differ widely. Only Dalian grows (+0.9%), Shenyang holds roughly level (−0.4%) and Panjin falls 2.5%; the other 11 fall by 5.8% to 10.4%, Benxi the most, with Tieling, Fushun, Fuxin and Liaoyang all below −8.6%. Of the 100 county units 15 grow, every one a city district and 10 of them in Shenyang or Dalian; the county median change is −7.9%, ranging from −15.5% to +11.1%.",
+    {
+      fig: "total",
+      kind: "chart",
+      title: "Change in the resident population of the 14 cities, 2025–2030.",
+      note: "Dots are the baseline, grey bars the low-to-high range, the dashed line the province's −4.1%. All are rule-based estimates, not official statistics.",
+      alt: "Dot chart: Dalian +0.9%, Shenyang −0.4%, Panjin −2.5%, the other 11 cities between −5.8% and −10.4%, Benxi lowest.",
+    },
+    {
+      table: {
+        head: ["City", "2025 calibrated", "2030 baseline", "Change (%)", "2030 low", "2030 high"],
+        num: [1, 2, 3, 4, 5],
+        rows: rows(CITY_EN, TOTAL),
+        caption: "Table 1. Year-end resident population by city (persons); 2025 is the calibrated path (the province calibrated to the official 41.31 million), 2030 the three scenarios. County, city and province close exactly each year.",
+      },
+    },
+    { h: "Results: school ages, province, cities and counties", id: "results", n: "05" },
     "School ages are a different picture, almost untouched by migration. The calibrated 2025 state has 1,840,394 children aged 6–11 and 1,006,285 aged 12–14. By 2030 the primary-age population is 1,179,930, 1,200,197 and 1,218,815 in the low, baseline and high scenarios, 34.8% below 2025 in the baseline; the lower-secondary population is 909,193, 920,482 and 930,924, down 8.5%.",
     "The lower-secondary path rises before it falls, and the reason lies in single-year structure. In 2026 the large cohort aged 11 at the end of 2025 (365,767) moves into lower-secondary age and replaces the small cohort aged 14 (316,296), so numbers rise; from 2027 the small cohort aged 10 at the end of 2025 (284,600) comes through, and they fall.",
     {
@@ -533,7 +589,7 @@ const en: Analysis = {
           ["Out-of-sample", "Enrolment change vs modelled change, 14 cities, r (primary/lower sec.)", "0.970 / 0.981", "Zhang 0.71 / 0.34"],
           ["Out-of-sample", "Township 0–14 hindcast misallocation (pre-registered)", "Route C 12.70%", "Route B 16.82%, route A 16.07%"],
         ],
-        caption: "Table 3. The three classes of validation evidence (selection). All errors are computed against the same observations with the same definitions. Enrolment is counted at the school's location at the start of the school year and includes boarders and pupils from other districts, so the ratio need not equal 1.",
+        caption: "Table 4. The three classes of validation evidence (selection). All errors are computed against the same observations with the same definitions. Enrolment is counted at the school's location at the start of the school year and includes boarders and pupils from other districts, so the ratio need not equal 1.",
       },
     },
     "The results include bad news as well as good, and the bad is kept. The strict hindcast of the provincial total (0.99%) is about the same as a naive 2010–2020 trend (1.07%); the credibility of the provincial totals comes from calibration to the 2021–2025 bulletins, not from the model's skill at extrapolation. The county error of 3.84% is clearly better than the trend benchmark and WorldPop, but the 2024 county “truth” is itself a 5‰ sample estimate with sampling error.",

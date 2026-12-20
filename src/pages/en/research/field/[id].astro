@@ -1,0 +1,11 @@
+---
+import FieldView from "../../../../views/FieldView.astro";
+import { FIELDS, type FieldId } from "../../../../data/research";
+
+export function getStaticPaths() {
+  return FIELDS.map((f) => ({ params: { id: f.id } }));
+}
+const { id } = Astro.params as { id: FieldId };
+---
+
+<FieldView lang="en" id={id} />

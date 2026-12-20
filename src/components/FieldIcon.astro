@@ -1,0 +1,41 @@
+---
+/**
+ * A research field's icon: its line drawing, which scripts/field-icons.ts turns into dots that
+ * play into the field's second drawing while the nearest [data-fi-host] is hovered or focused.
+ * Without JavaScript the stroked drawing stays.
+ */
+import { glyphSvg } from "../data/field-glyphs";
+import type { FieldId } from "../data/research";
+
+interface Props {
+  id: FieldId;
+  size?: number;
+}
+const { id, size = 40 } = Astro.props;
+---
+
+<span class="fi" data-fi={id} style={`--fi:${size}px`} set:html={glyphSvg(id, size)} />
+
+<script>
+  import { initFieldIcons } from "../scripts/field-icons";
+  initFieldIcons();
+</script>
+
+<style>
+  .fi {
+    position: relative;
+    display: grid;
+    flex: none;
+    width: var(--fi);
+    height: var(--fi);
+  }
+  .fi :global(svg),
+  .fi :global(canvas) {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+  }
+  .fi[data-fi-ready] :global(svg) {
+    display: none;
+  }
+</style>

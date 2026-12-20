@@ -1,9 +1,9 @@
 ---
 import ExploreView from "../../../views/ExploreView.astro";
-import { STUDIES } from "../../../data/research";
+import { STUDIES, hasPage } from "../../../data/research";
 
 export function getStaticPaths() {
-  return STUDIES.map((s) => ({ params: { slug: s.slug } }));
+  return STUDIES.filter((s) => hasPage(s, "explore")).map((s) => ({ params: { slug: s.slug } }));
 }
 const { slug } = Astro.params as { slug: string };
 ---

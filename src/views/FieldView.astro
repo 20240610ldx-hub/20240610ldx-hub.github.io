@@ -1,0 +1,254 @@
+---
+/**
+ * /research/field/[id], after the reference's research team pages (as StageView is for work):
+ * a statement (the field's name in bold sans with its icon as a mark, then its description in
+ * serif) → the seven fields as a link list beside two short facts (the question, the approach) →
+ * the field's studies in an inset carousel → every study of the field in the usual index, or a
+ * plain line that the field is in preparation.
+ */
+import Base from "../layouts/Base.astro";
+import InsetCarousel from "../components/InsetCarousel.astro";
+import PostIndex from "../components/PostIndex.astro";
+import FieldIcon from "../components/FieldIcon.astro";
+import { icon } from "../lib/icons";
+import { FIELDS, FIELD_NOTES, STUDIES, fieldPath, type FieldId } from "../data/research";
+import { posts } from "../lib/posts";
+import { localize, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  id: FieldId;
+}
+const { lang, id } = Astro.props;
+const zh = lang === "zh";
+const field = FIELDS.find((f) => f.id === id)!;
+const notes = FIELD_NOTES[id];
+const all = (await posts(lang)).filter((p) => p.kind === "study");
+const order = (slug: string) => STUDIES.findIndex((s) => s.slug === slug);
+const studies = all.filter((p) => p.group === id).sort((a, b) => order(a.slug) - order(b.slug));
+const countOf = (f: FieldId) => all.filter((p) => p.group === f).length;
+
+const copy = zh
+  ? {
+      title: `${field.name.zh} · 研究 · Dongxu Lee`,
+      fieldsLabel: "研究门类",
+      here: "本页",
+      count: (k: number) => (k ? `${k} 项研究` : "筹备中"),
+      question: "问题",
+      approach: "做法",
+      featured: `${field.name.zh}方向的研究`,
+      more: "阅读研究",
+      all: "全部研究",
+      noun: "项研究",
+      col: "门类",
+      when: "日期",
+      soon: "这个方向的研究还在整理，整理好就会放在这里。",
+      back: "看看其他门类的研究",
+    }
+  : {
+      title: `${field.name.en} · Research · Dongxu Lee`,
+      fieldsLabel: "Research fields",
+      here: "This page",
+      count: (k: number) => (k ? `${k} ${k === 1 ? "study" : "studies"}` : "In preparation"),
+      question: "The question",
+      approach: "The approach",
+      featured: `Studies in ${field.name.en}`,
+      more: "Read the study",
+      all: "Every study",
+      noun: "studies",
+      col: "Field",
+      when: "Date",
+      soon: "The studies in this field are still being prepared; they will appear here when they are ready.",
+      back: "See the studies in other fields",
+    };
+---
+
+<Base title={copy.title} description={field.desc[lang]}>
+  <section class="container head">
+    <h1 class="statement" data-fi-host>
+      <span class="lead">{field.name[lang]}</span>
+      <span class="mark" aria-hidden="true"><FieldIcon id={id} size={44} /></span>
+      <span class="desc serif">{field.desc[lang]}</span>
+    </h1>
+  </section>
+
+  <section class="container grid info">
+    <dl class="fields" aria-label={copy.fieldsLabel}>
+      {
+        FIELDS.map((f) => (
+          <div class="row">
+            <dt>{f.name[lang]}</dt>
+            <dd>
+              {f.id === id ? (
+                <span class="here" aria-current="page">
+                  {copy.here}
+                </span>
+              ) : (
+                <a href={localize(fieldPath(f.id), lang)}>
+                  {copy.count(countOf(f.id))}
+                  <Fragment set:html={icon("arrow-right", { size: 12 })} />
+                </a>
+              )}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <div class="fact">
+      <h2>{copy.question}</h2>
+      <p>{notes.question[lang]}</p>
+    </div>
+    <div class="fact">
+      <h2>{copy.approach}</h2>
+      <p>{notes.approach[lang]}</p>
+    </div>
+  </section>
+
+  {studies.length > 0 && <InsetCarousel posts={studies} lang={lang} label={copy.featured} more={copy.more} />}
+
+  <div class="container index">
+    {
+      studies.length > 0 ? (
+        <PostIndex id="field-index" lang={lang} posts={studies} noun={copy.noun} groups={[{ id, label: field.name[lang] }]} groupLabel={copy.col} dateLabel={copy.when} label={copy.all} title={copy.all} />
+      ) : (
+        <div class="soon">
+          <p>{copy.soon}</p>
+          <a href={localize("/research", lang)}>
+            {copy.back}
+            <Fragment set:html={icon("arrow-right", { size: 12 })} />
+          </a>
+        </div>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .head {
+    padding-block: var(--space-24) var(--space-32);
+  }
+  .info {
+    padding-block: var(--space-32);
+    row-gap: var(--space-48);
+  }
+  .index {
+    padding-block: var(--space-48);
+  }
+  .statement {
+    font-size: clamp(25px, calc(25px + 23 * (100vw - 390px) / 1530), 48px);
+    line-height: 1.3;
+    font-weight: var(--weight-regular);
+    text-wrap: pretty;
+  }
+  .statement:lang(zh) {
+    line-height: 1.45;
+  }
+  .lead {
+    font-family: var(--font-sans);
+    font-weight: var(--weight-semibold);
+  }
+  /* the mark: the field's icon in a soft rounded square, sat on the line like the stage number */
+  .mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1.25em;
+    height: 1.25em;
+    margin-inline: 0.22em 0.32em;
+    vertical-align: -0.22em;
+    border-radius: 0.24em;
+    background: var(--bg-2);
+    color: var(--fg-1);
+  }
+  .mark :global(.fi) {
+    width: 0.92em;
+    height: 0.92em;
+  }
+  .fields,
+  .fact {
+    grid-column: 1 / -1;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-16);
+    padding-block: var(--space-12);
+    border-top: 1px solid var(--line-soft);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+  }
+  .row:last-child {
+    border-bottom: 1px solid var(--line-soft);
+  }
+  dd a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  dd a:hover {
+    color: var(--fg-2);
+  }
+  .here {
+    color: var(--fg-3);
+  }
+  .fact h2 {
+    font-size: var(--fs-body-1);
+    line-height: 1.25;
+    font-weight: var(--weight-bold);
+  }
+  .fact p {
+    margin-top: var(--space-12);
+    font-size: var(--fs-body-3);
+    line-height: var(--lh-body-3);
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .fact p:lang(zh) {
+    line-height: 1.75;
+  }
+  .soon {
+    display: grid;
+    gap: var(--space-12);
+    justify-items: start;
+    padding-top: var(--space-24);
+    border-top: 1px solid var(--line-soft);
+    font-size: var(--fs-body-3);
+    color: var(--fg-2);
+  }
+  .soon a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    font-size: var(--fs-caption);
+    color: var(--fg-1);
+  }
+  @media (min-width: 768px) {
+    .head,
+    .info {
+      padding-block: var(--space-48);
+    }
+    .statement {
+      line-height: 1.25;
+    }
+    .fact {
+      grid-column: span 6;
+    }
+  }
+  @media (min-width: 1024px) {
+    .fields {
+      grid-column: 1 / span 3;
+    }
+    .fact {
+      grid-column: span 4;
+    }
+    .fields + .fact {
+      grid-column: 5 / span 4;
+    }
+  }
+  @media (min-width: 1280px) {
+    .index {
+      padding-block: var(--space-48) 64px;
+    }
+  }
+</style>

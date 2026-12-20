@@ -88,6 +88,7 @@ const LN: Record<Lang, AnalysisLayout> = {
       "<b>少三分之一。</b>到 2030 年，全省小学适龄人口从 184.0 万降到约 120.0 万，减少 34.8%；100 个县级单元无一例外。",
       "<b>已经出生。</b>2030 年要上小学的孩子，2024 年底以前都已出生；迁移情景只能把全省的数移动约一个百分点。",
       "<b>迁移改分布。</b>迁移改不了总量，只改得了孩子在哪里上学：初中适龄人口约在 2026 年见顶后回落，只有沈阳、大连的郊区和少数城区还在增长。",
+      "<b>人在变少，孩子少得更快。</b>全省常住人口 2025—2030 年少 4.1%，主要是出生少于死亡；14 个地级市里只有大连增长，本溪降 10.4%。",
       "<b>四版一个数。</b>同一个 2030 年的数，前后改了四版，每一版改在哪里都写得出来。",
     ],
     setup: [
@@ -97,6 +98,7 @@ const LN: Record<Lang, AnalysisLayout> = {
       { note: "2026—2030 年的县、乡镇数值都是规则估计，不是官方统计；学龄人口是常住的适龄儿童，不是在校学生数。", title: "所有推算值的身份" },
     ],
     findings: [
+      { id: "residents", h: "到 2030 年，辽宁常住人口少约 169 万，九成七来自出生少于死亡；14 个地级市里只有大连在增长。", scene: "ln-towns" },
       { id: "results", h: "到 2030 年，辽宁小学适龄的孩子将比 2025 年少三分之一以上，一百个县级单元无一例外。", scene: "ln-classroom" },
       { id: "scenarios", h: "2030 年要上小学的孩子都已出生；迁移改不了总量，只改得了他们在哪里上学。", scene: "ln-cohorts" },
       { id: "townships", h: "到了乡镇，只知道 0—14 岁的总数：分下去的区间很宽，必须连同证据等级使用。", scene: "ln-migration" },
@@ -116,6 +118,7 @@ const LN: Record<Lang, AnalysisLayout> = {
       "<b>A third fewer.</b> By 2030 the province's primary-age population falls from 1.84 million to about 1.20 million, down 34.8%, and not one of the 100 county units escapes.",
       "<b>Already born.</b> Every child starting primary school by 2030 was born before the end of 2024; migration scenarios move the provincial figure by only about one point.",
       "<b>Migration moves children.</b> It cannot change how many there are, only where they go to school: the lower-secondary age group peaks around 2026 and then falls, still growing only in the suburbs of Shenyang and Dalian and a few urban districts.",
+      "<b>Fewer people, far fewer children.</b> The resident population falls 4.1% from 2025 to 2030, mostly as births fall short of deaths; of the 14 cities only Dalian grows, while Benxi falls 10.4%.",
       "<b>One number, four versions.</b> The 2030 figure went through four versions, and each change can be pointed to.",
     ],
     setup: [
@@ -125,6 +128,7 @@ const LN: Record<Lang, AnalysisLayout> = {
       { note: "All 2026–2030 county and township values are rule-based estimates, not official statistics; school-age means resident children of that age, not enrolment.", title: "What every projected value is" },
     ],
     findings: [
+      { id: "residents", h: "By 2030 Liaoning has about 1.69 million fewer residents, more than 97% of them from births falling short of deaths; of its 14 cities only Dalian grows.", scene: "ln-towns" },
       { id: "results", h: "By 2030 Liaoning will have a third fewer children of primary-school age than in 2025, and not one of its hundred county units escapes.", scene: "ln-classroom" },
       { id: "scenarios", h: "The children who will start school by 2030 are already born; migration cannot change how many there are, only where they go to school.", scene: "ln-cohorts" },
       { id: "townships", h: "Below the county, only the 0–14 total is known: the split carries wide ranges and must be read with its evidence grade.", scene: "ln-migration" },
@@ -140,7 +144,119 @@ const LN: Record<Lang, AnalysisLayout> = {
   },
 };
 
+const SH: Record<Lang, AnalysisLayout> = {
+  zh: {
+    intro: "why",
+    patterns: [
+      "<b>供给侧多。</b>多数研究回答技术能做什么、该怎样布局，站在技术供给与顶层设计一侧。",
+      "<b>素养分化。</b>数字素养在小农户之间分化明显，数字鸿沟与经济鸿沟叠在一起，红利分得并不均匀。",
+      "<b>不只经济账。</b>黑土地上采不采用保护性耕作，社会资本与“有用”的认知都在起作用，示范与培训常比补贴更管用。",
+      "<b>组合拳没比过。</b>公认管用的是技术、培训、组织与政策的组合；哪一拳真起作用，还缺系统的比较。",
+    ],
+    setup: [
+      "这一阶段的工作是文献梳理：围绕四个问题，技术怎样到村、小农户的处境与数字素养、黑土地保护技术的采纳、什么措施管用，取十篇 2018—2025 年的代表性研究逐篇阅读。",
+      "每篇记下研究对象、证据类型与主要结论，区分用农户调查数据的实证与论述、战略研究或区域评估两类；两类并排放，三处缺口与本研究的问题由此得出。",
+      { note: "本研究尚处于设计阶段：下面每一条发现都是文献的，不是本研究的实证结论。", title: "研究所处的阶段" },
+    ],
+    findings: [
+      { id: "supply", h: "数智赋能的研究，多半站在技术供给一侧。", scene: "sh-supply" },
+      { id: "literacy", h: "数字素养在小农户之间分化，红利分得并不均匀。", scene: "sh-literacy" },
+      { id: "adoption", h: "要不要采用保护性耕作，不只是一本经济账。", scene: "sh-adoption" },
+      { id: "measures", h: "管用的赋能是一套组合拳；哪一拳真起作用，还没人比过。", scene: "sh-measures" },
+    ],
+    after: ["gaps", "significance", "limits"],
+    appendix: ["reading"],
+    authors: [
+      "研究设计、文献梳理与写作：Dongxu Lee。",
+      "各篇文献的概括出自作者阅读；引用请以原文为准。",
+    ],
+  },
+  en: {
+    intro: "why",
+    patterns: [
+      "<b>Mostly supply.</b> Most studies answer what the technology can do and how to lay it out, from the side of supply and top-level design.",
+      "<b>Literacy divides.</b> Digital literacy differs sharply among smallholders; the digital divide lies on the economic one, and the gains are shared unevenly.",
+      "<b>Not only money.</b> On the black soil, social capital and seeing a technique as useful shape adoption of conservation tillage; demonstration and training often count for more than subsidies.",
+      "<b>The combination is untested.</b> What is agreed to work is a mix of technology, training, organisation and policy; which part really works has not been systematically compared.",
+    ],
+    setup: [
+      "The work at this stage is a review of the literature: around four questions, how the technology reaches the village, smallholders' situation and digital literacy, adoption of black-soil conservation, and which measures work, ten representative studies from 2018–2025 were read one by one.",
+      "For each, the subject, the kind of evidence and the main conclusion were noted, keeping survey-based empirical work apart from arguments, strategy studies and regional assessments; set side by side, they give the three gaps and this study's questions.",
+      { note: "This study is at its design stage: every finding below is the literature's, not an empirical result of this study.", title: "Where the study stands" },
+    ],
+    findings: [
+      { id: "supply", h: "Most research on digital empowerment stands on the supply side.", scene: "sh-supply" },
+      { id: "literacy", h: "Digital literacy divides smallholders, and the gains are shared unevenly.", scene: "sh-literacy" },
+      { id: "adoption", h: "Taking up conservation tillage is not only a matter of money.", scene: "sh-adoption" },
+      { id: "measures", h: "Empowerment that works is a combination of measures, and no one has yet compared which of them count.", scene: "sh-measures" },
+    ],
+    after: ["gaps", "significance", "limits"],
+    appendix: ["reading"],
+    authors: [
+      "Study design, literature review and writing: Dongxu Lee.",
+      "The summaries of each paper are the author's reading; cite the originals.",
+    ],
+  },
+};
+
+const GV: Record<Lang, AnalysisLayout> = {
+  zh: {
+    intro: "why",
+    patterns: [
+      "<b>发动机是主官。</b>在条块分割的体制里，跨部门的事往往要一把手亲自协调才推得动：从张之洞办厂，到武汉的周六协调会，再到巴东县委书记督办案件。",
+      "<b>代价会外溢。</b>激励偏向任期内看得见的成果；债务、内涝与个人的风险，常由后任、市民和主官本人承担。",
+      "<b>传动轴是规则。</b>把一位主官的成果传给下一任的，是规划、预算、判决书、医保目录与公开的账。",
+      "<b>约束在收紧。</b>过去十年，预算与债务、巡视与问责的约束明显加强；新的难题是激励与约束怎样平衡。",
+    ],
+    setup: [
+      "材料来自两份为人物纪录视频写的事实底稿：阮成发（武汉，2008—2016 年）与陈行甲（巴东，2011—2016 年，及此后的公益）。两份时间线共 55 件事，逐条核对到出处，并按出处分级。",
+      "两个个案放回晚清以来地方治理的三次转折里看，对照学界关于压力型体制、运动型治理、晋升锦标赛与项目制的研究。问题始终是同一组：主官的力量从哪里来，代价由谁承担，人走以后留下了什么。",
+      { note: "B 级事实出自本人讲述，文中一律标明；只见于自媒体的说法不用；涉及在世官员的未经证实的说法不写。", title: "关于出处" },
+    ],
+    findings: [
+      { id: "history", h: "从晚清督抚到今天的县委书记，地方的现代化常常从一个人开始。", scene: "gv-eras" },
+      { id: "city", h: "一把手能让五千个工地同时开工，靠的是越过部门的亲自协调。", scene: "gv-city" },
+      { id: "county", h: "一位县委书记能把一个县扫干净，却保证不了下一任也这样。", scene: "gv-county" },
+      { id: "after", h: "人走以后还在起作用的，是写进规则里的东西。", scene: "gv-rules" },
+    ],
+    after: ["outlook", "limits"],
+    appendix: ["sources", "appendix"],
+    authors: [
+      "研究设计、事实核查与写作：Dongxu Lee。",
+      "两份人物档案的核查记录随档案保存；文中每一条事实都能追到其中的出处。",
+    ],
+  },
+  en: {
+    intro: "why",
+    patterns: [
+      "<b>The engine is the leader.</b> In a system divided by sector and level, work across departments often moves only when the top leader coordinates it: from Zhang Zhidong's factories to Wuhan's Saturday meetings and a county secretary overseeing cases.",
+      "<b>Costs spill over.</b> Incentives favour results visible within a term; debt, floods and personal risk often fall on successors, residents and the leader himself.",
+      "<b>The drive shaft is rules.</b> What carries a leader's results to the next is plans, budgets, court judgments, the insurance list and published accounts.",
+      "<b>Constraints are tightening.</b> Over the past decade the limits of budgets and debt, inspection and accountability have clearly strengthened; the new problem is balancing incentive and constraint.",
+    ],
+    setup: [
+      "The material comes from two fact files written for documentary films: Ruan Chengfa (Wuhan, 2008–2016) and Chen Xingjia (Badong, 2011–2016, and his charity work since). Their timelines hold 55 events, each checked to a source and graded.",
+      "The cases are set in three turns of local government since the late Qing and compared with research on the pressure-driven system, campaign-style governance, the promotion tournament and project-based governance. The questions stay the same: where a leader's power comes from, who bears its costs, and what remains when they leave.",
+      { note: "Grade-B facts come from the person's own account and are always marked; claims found only on self-media are not used; nothing unproven about a living official is written.", title: "On sources" },
+    ],
+    findings: [
+      { id: "history", h: "From late-Qing governors to today's county secretaries, local modernisation has often begun with one person.", scene: "gv-eras" },
+      { id: "city", h: "A city's top leader could open five thousand building sites at once by coordinating across departments himself.", scene: "gv-city" },
+      { id: "county", h: "A county secretary could clean up a county, but could not promise the next one would.", scene: "gv-county" },
+      { id: "after", h: "What still works after a person leaves is what was written into rules.", scene: "gv-rules" },
+    ],
+    after: ["outlook", "limits"],
+    appendix: ["sources", "appendix"],
+    authors: [
+      "Study design, fact-checking and writing: Dongxu Lee.",
+      "The record of checks is kept with the two dossiers; every fact here can be traced to a source in them.",
+    ],
+  },
+};
+
 export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "urban-agriculture-cooling": UPA,
   "liaoning-school-age": LN,
+  "smallholder-response": SH,
+  "local-governance": GV,
 };

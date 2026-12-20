@@ -13,7 +13,7 @@ import Base from "../layouts/Base.astro";
 import { localize, type Lang } from "../i18n/ui";
 import { icon } from "../lib/icons";
 import StudyBar from "../components/StudyBar.astro";
-import { STUDIES, figureSrc, studyPagePath, type Study } from "../data/research";
+import { FIELDS, STUDIES, fieldPath, figureSrc, hasPage, studyPagePath, type Study } from "../data/research";
 import { site } from "../site.config";
 
 interface Props {
@@ -28,7 +28,12 @@ const researchHref = localize("/research", lang);
 const analysisHref = localize(studyPagePath(slug, "analysis"), lang);
 const exploreHref = localize(studyPagePath(slug, "explore"), lang);
 const downloadHref = localize(studyPagePath(slug, "download"), lang);
-const other = STUDIES.find((x) => x.slug !== slug);
+const hasData = hasPage(s, "explore");
+const hasDl = hasPage(s, "download");
+// the next study in the editor's order, round to the first
+const at = STUDIES.findIndex((x) => x.slug === slug);
+const other = STUDIES.length > 1 ? STUDIES[(at + 1) % STUDIES.length] : undefined;
+const field = FIELDS.find((f) => f.id === s.topic);
 
 // Dot field: each group a sunflower spiral of dots, sized by its count. Each cluster is its own
 // small SVG in a wrapping row, all the same height so their labels line up, so a field of 14
@@ -58,7 +63,7 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
 <Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} headerPinned={false}>
   <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="overview" />
 
-  <article class="study" lang={zh ? "zh-CN" : "en"} data-coda={s.field === "social" ? "crowd" : "plots"}>
+  <article class="study" lang={zh ? "zh-CN" : "en"} data-coda={s.field === "social" ? "crowd" : "plots"} data-crowd={s.crowd ?? "kids"}>
     <h1 class="visually-hidden">{s.title[lang]}</h1>
 
     <!-- The opening, after the reference's: with the particle field running, the hero is pinned
@@ -199,17 +204,19 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
                       {zh ? "阅读完整分析" : "Read full analysis"}
                     </a>
                   )}
-                  <a href={`${exploreHref}${f.explore ? `#${f.explore}` : ""}`}>
-                    <Fragment set:html={icon("compass", { size: 16 })} />
-                    {zh ? "探索数据" : "Explore the data"}
-                  </a>
+                  {hasData && (
+                    <a href={`${exploreHref}${f.explore ? `#${f.explore}` : ""}`}>
+                      <Fragment set:html={icon("compass", { size: 16 })} />
+                      {zh ? "探索数据" : "Explore the data"}
+                    </a>
+                  )}
                 </p>
               </div>
             </div>
-            <figure class="fig" data-reveal>
+            <figure class:list={["fig", { nofig: !f.figure }]} data-reveal>
               {f.scene && <div class="scene" data-scene={f.scene} aria-hidden="true" />}
-              <img class="lt" src={figureSrc(s, f.figure.name, lang)} width={f.figure.w} height={f.figure.h} alt={f.figure.alt[lang]} loading="lazy" decoding="async" />
-              <img class="dk" src={figureSrc(s, f.figure.name, lang, true)} width={f.figure.w} height={f.figure.h} alt={f.figure.alt[lang]} loading="lazy" decoding="async" />
+              {f.figure && <img class="lt" src={figureSrc(s, f.figure.name, lang)} width={f.figure.w} height={f.figure.h} alt={f.figure.alt[lang]} loading="lazy" decoding="async" />}
+              {f.figure && <img class="dk" src={figureSrc(s, f.figure.name, lang, true)} width={f.figure.w} height={f.figure.h} alt={f.figure.alt[lang]} loading="lazy" decoding="async" />}
             </figure>
           </section>
         ))
@@ -222,8 +229,9 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
       <h2 id="avail-h" class="avail-h">{s.avail.line[lang]}</h2>
       <ul class="pills" role="list">
         <li><a class="pill solid" href={analysisHref}>{zh ? "阅读完整分析" : "Read the full analysis"}</a></li>
-        <li><a class="pill" href={exploreHref}>{zh ? "探索数据" : "Explore the data"}</a></li>
-        <li><a class="pill" href={downloadHref}>{zh ? "下载数据" : "Download the data"}</a></li>
+        {hasData && <li><a class="pill" href={exploreHref}>{zh ? "探索数据" : "Explore the data"}</a></li>}
+        {hasDl && <li><a class="pill" href={downloadHref}>{zh ? "下载数据" : "Download the data"}</a></li>}
+        {!hasData && field && <li><a class="pill" href={localize(fieldPath(field.id), lang)}>{zh ? `${field.name.zh}的研究` : `Research in ${field.name.en.toLowerCase()}`}</a></li>}
       </ul>
       <div class="coda-slot" data-coda-slot aria-hidden="true"></div>
     </section>
@@ -240,25 +248,45 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
               <Fragment set:html={icon("arrow-right", { size: 40 })} />
             </a>
           </li>
-          <li>
-            <a href={exploreHref}>
-              {zh ? "探索数据" : "Explore the data"}
-              <Fragment set:html={icon("arrow-right", { size: 40 })} />
-            </a>
-          </li>
-          <li>
-            <a href={downloadHref}>
-              {zh ? "下载数据" : "Download the data"}
-              <Fragment set:html={icon("arrow-right", { size: 40 })} />
-            </a>
-          </li>
+          {hasData && (
+            <li>
+              <a href={exploreHref}>
+                {zh ? "探索数据" : "Explore the data"}
+                <Fragment set:html={icon("arrow-right", { size: 40 })} />
+              </a>
+            </li>
+          )}
+          {hasDl && (
+            <li>
+              <a href={downloadHref}>
+                {zh ? "下载数据" : "Download the data"}
+                <Fragment set:html={icon("arrow-right", { size: 40 })} />
+              </a>
+            </li>
+          )}
+          {!hasData && other && (
+            <li>
+              <a href={localize(studyPagePath(other.slug, "overview"), lang)}>
+                {zh ? "下一项研究" : "The next study"}
+                <Fragment set:html={icon("arrow-right", { size: 40 })} />
+              </a>
+            </li>
+          )}
+          {!hasData && (
+            <li>
+              <a href={researchHref}>
+                {zh ? "全部研究" : "All research"}
+                <Fragment set:html={icon("arrow-right", { size: 40 })} />
+              </a>
+            </li>
+          )}
         </ul>
         <div class="side">
           <p class="caveat">{s.caveat[lang]}</p>
           <ul class="small" role="list">
             <li><a href={`${analysisHref}#appendix`}>{zh ? "研究方法与推导" : "Read the method and derivations"}</a></li>
-            {other && <li><a href={localize(studyPagePath(other.slug, "overview"), lang)}>{zh ? `另一项研究：${other.title.zh}` : `The other study: ${other.title.en}`}</a></li>}
-            <li><a href={researchHref}>{zh ? "全部研究" : "All research"}</a></li>
+            {other && <li><a href={localize(studyPagePath(other.slug, "overview"), lang)}>{zh ? `下一项研究：${other.title.zh}` : `The next study: ${other.title.en}`}</a></li>}
+            {hasData && <li><a href={researchHref}>{zh ? "全部研究" : "All research"}</a></li>}
             {site.email && <li><a href={`mailto:${site.email}?subject=${encodeURIComponent(s.title[lang])}`}>{zh ? "来信索取完整报告" : "Ask for the full report"}</a></li>}
           </ul>
         </div>
@@ -891,6 +919,10 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
   .study[data-dust] .fig:has(.scene) img {
     display: none;
   }
+  /* a finding with no chart has nothing to show without the particle field: the text runs alone */
+  .study:not([data-dust]) .fig.nofig {
+    display: none;
+  }
   /* the figures are transparent; each has a twin drawn for the dark theme (grays turned over,
      colours kept). The hidden one is never fetched: both are lazy. */
   .fig .dk,
@@ -1009,9 +1041,38 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
     background: var(--fg-2);
   }
   .coda-slot {
+    position: relative;
     height: min(60svh, 600px);
     min-height: 320px;
     margin-top: var(--space-48);
+  }
+  /* the crowd runs the page's full width, its top rows round the links, as the reference's does */
+  .study[data-coda="crowd"] .avail {
+    overflow-x: clip;
+  }
+  .study[data-coda="crowd"] .coda-slot {
+    margin-inline: calc(50% - 50vw);
+    height: min(66svh, 640px);
+  }
+  @media (min-width: 768px) {
+    .study[data-coda="crowd"] .pills {
+      position: relative;
+      z-index: 1;
+    }
+    .study[data-coda="crowd"] .coda-slot {
+      margin-top: -118px;
+    }
+  }
+  .coda-slot :global(.scene-art) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out);
+  }
+  .coda-slot:global(.in) :global(.scene-art) {
+    opacity: 1;
   }
 
   /* ---------- closing: the statement left, at 40/48; under it the big links and, beside them, what a

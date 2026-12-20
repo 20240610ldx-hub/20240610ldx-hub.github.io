@@ -11,10 +11,45 @@ export function initCarousels() {
     const curs = [...root.querySelectorAll<HTMLElement>("[data-cur]")];
     if (slides.length < 2 || !curs.length) continue;
     let i = 0;
+    // FeatureCarousel's covers sit in one strip ([data-track]) that slides; its last cover is a copy
+    // of the first, so stepping past either end keeps moving the same way and then jumps back unseen
+    const track = root.querySelector<HTMLElement>("[data-track]");
+    const n = slides.length;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const place = (p: number, animate: boolean) => {
+      if (!track) return;
+      if (!animate) track.style.transition = "none";
+      track.style.transform = `translateX(${-p * 100}%)`;
+      if (!animate) {
+        void track.offsetWidth;
+        track.style.transition = "";
+      }
+    };
+    const slideTo = (next: number) => {
+      if (!track) return;
+      if (reduce.matches) return place((next + n) % n, false);
+      if (next >= n) {
+        place(n, true);
+        // back to the real first cover once the copy has settled (the timer covers a missed event)
+        let done = false;
+        const home = () => {
+          if (done) return;
+          done = true;
+          window.clearTimeout(timer);
+          place(0, false);
+        };
+        const timer = window.setTimeout(home, 950);
+        track.addEventListener("transitionend", (e) => e.target === track && home(), { once: true });
+      } else if (next < 0) {
+        place(n, false);
+        requestAnimationFrame(() => place(n - 1, true));
+      } else place(next, true);
+    };
     const go = (next: number) => {
       // read focus first: making the old slide inert drops it to <body>
       const active = document.activeElement;
       const was = slides[i];
+      slideTo(next);
       i = (next + slides.length) % slides.length;
       const now = slides[i];
       if (was === now) return;

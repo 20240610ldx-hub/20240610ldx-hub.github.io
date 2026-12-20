@@ -7,6 +7,8 @@
  * (or from the literature it cites), with their section. Type-level results are provisional.
  */
 import type { Lang } from "../i18n/ui";
+import { smallholder } from "./studies/smallholder";
+import { governance } from "./studies/governance";
 
 export type L = Record<Lang, string>;
 
@@ -22,8 +24,9 @@ export interface Finding {
   /** source excerpts, shown as a stacked deck */
   deck: Evidence[];
   body: L[];
-  /** figure under public/figures/research/<slug>/<name>-<lang>.png */
-  figure: { name: string; w: number; h: number; alt: L };
+  /** figure under public/figures/research/<slug>/<name>-<lang>.png; a study without data may
+   *  have none, and then the finding is told by its scene alone */
+  figure?: { name: string; w: number; h: number; alt: L };
   /** the particle scene drawn for this finding on the overview (scripts/scenes.ts) */
   scene?: string;
   /** the section of the study's analysis that tells this finding in full (its anchor) */
@@ -99,6 +102,39 @@ export const FIELDS: ResearchField[] = [
   },
 ];
 
+/** what each field page says beside the list of fields: the question it asks and how it works */
+export const FIELD_NOTES: Record<FieldId, { question: L; approach: L }> = {
+  urban: {
+    question: { zh: "城市里的哪些土地在替人降温？降多少，又降给了谁？", en: "Which land in a city cools it, by how much, and for whom?" },
+    approach: { zh: "卫星地表温度、土地覆盖与人口栅格，城市固定效应模型；每个结论连同它的置信区间一起给出。", en: "Satellite surface temperature, land cover and population grids, with city fixed-effects models; every result comes with its interval." },
+  },
+  population: {
+    question: { zh: "人口往哪里去？学校、医院与岗位要跟着怎样变？", en: "Where are people going, and how must schools, hospitals and jobs follow?" },
+    approach: { zh: "普查与户籍数据、队列推算与迁移情景；规则先写下，改动留痕，区间与点值一起发布。", en: "Censuses and registers, cohort projection and migration scenarios; rules written down first, every change logged, ranges published with the point values." },
+  },
+  rural: {
+    question: { zh: "数字技术到了村里，小农户接不接、接到什么程度，又靠什么才接得住？", en: "When digital tools reach the village, do smallholders take them up, how far, and what helps them hold on?" },
+    approach: { zh: "从文献梳理起步，落到黑土地保护的具体情境里，看小农户的接受与响应，再辨识哪些措施真正有效。", en: "Starting from the literature, then into the concrete setting of black-soil conservation: how smallholders accept and respond, and which measures actually work." },
+  },
+  politics: {
+    question: { zh: "大国之间这一周发生了什么？哪些只是表态，哪些已经落地？", en: "What happened between the great powers this week, and what is talk and what has taken effect?" },
+    approach: { zh: "只用可核对的公开来源，逐条标明出处与日期，把已生效的措施与征求意见、表态分开。", en: "Only checkable public sources, each item dated and sourced, with measures in force kept apart from consultations and statements." },
+  },
+  governance: {
+    question: { zh: "地方治理靠什么运转？制度怎样在一座城、一个县里落地，又怎样被改变？", en: "What makes local government run, and how do institutions land in a city or a county, and change there?" },
+    approach: { zh: "从官员履历、城市建设与公开文件出发，在个案里找制度运行的规律，再放回近现代的长时段里看。", en: "Starting from officials' careers, city building and public documents, finding how institutions work in single cases, then setting them in the longer modern history." },
+  },
+  sources: {
+    question: { zh: "一条消息从哪里来？经过了谁，路上被改了什么？", en: "Where did a claim come from, who passed it on, and what changed on the way?" },
+    approach: { zh: "来源分级、传播链回溯与版本比对：把一条结论拆回它的每一个出处。", en: "Grading sources, tracing the chain of reposts and comparing versions: taking a conclusion back to every one of its sources." },
+  },
+  technology: {
+    question: { zh: "一项新技术离真正用上还有多远？代价又由谁承担？", en: "How far is a new technology from real use, and who bears its costs?" },
+    approach: { zh: "把实验室结果、工程指标与产业数据放在一起对照，分清已经证实的和只是被期待的。", en: "Setting laboratory results, engineering figures and industry data side by side, to separate what is shown from what is hoped." },
+  },
+};
+export const fieldPath = (id: FieldId) => `/research/field/${id}`;
+
 export interface Study {
   slug: string;
   field: "natural" | "social";
@@ -127,6 +163,10 @@ export interface Study {
    *  their full interviews available to explore and analyze" */
   avail: { line: L };
   closing: { statement: L; links: { label: L; href: string }[] };
+  /** the pages it has, when not all four: a study without a dataset has no explore or download */
+  pages?: StudyPage[];
+  /** the crowd under the data line: children (the default for social studies) or townsfolk */
+  crowd?: "kids" | "folk";
 }
 
 /** a figure from the study's own report, shown full width in the methods section */
@@ -742,38 +782,46 @@ const liaoning: Study = {
   topic: "population",
   date: "2026-12-19",
   cover: { scene: "ln-classroom", tone: "peach" },
-  title: { zh: "辽宁的学龄人口，2026—2030", en: "Liaoning's school-age population, 2026–2030" },
+  title: { zh: "辽宁的人口与学龄人口，2026—2030", en: "Liaoning's population and its school-age children, 2026–2030" },
   dek: {
-    zh: "100 个县级单元、三套迁移情景、2,000 次蒙特卡洛：辽宁的孩子会少多少，迁移又能改变多少。",
-    en: "100 county units, three migration scenarios, 2,000 Monte Carlo runs: how many fewer children Liaoning will have, and how much migration can change it.",
+    zh: "100 个县级单元、14 个地级市、三套迁移情景、2,000 次蒙特卡洛：辽宁会少多少人、少多少孩子，迁移又能改变多少。",
+    en: "100 county units, 14 cities, three migration scenarios, 2,000 Monte Carlo runs: how many fewer people and children Liaoning will have, and how much migration can change it.",
   },
   period: { zh: "2026 年", en: "2026" },
   hero: [
     {
+      text: { zh: "五年里，辽宁出生约 62 万人，死亡约 228 万人。", en: "Over five years, Liaoning will see about 620,000 births and 2.28 million deaths." },
+      from: { zh: "发现 01 · 常住人口", en: "Finding 01 · Residents" },
+    },
+    {
+      text: { zh: "14 个地级市里，到 2030 年只有大连的人口还在增长。", en: "Of its 14 cities, only Dalian is still growing by 2030." },
+      from: { zh: "发现 01 · 14 个地级市", en: "Finding 01 · 14 cities" },
+    },
+    {
       text: { zh: "到 2030 年，辽宁的小学适龄人口将比 2025 年少三分之一。", en: "By 2030, Liaoning will have a third fewer children of primary-school age than in 2025." },
-      from: { zh: "发现 01 · 全省", en: "Finding 01 · The province" },
+      from: { zh: "发现 02 · 全省", en: "Finding 02 · The province" },
     },
     {
       text: { zh: "一百个县级单元，没有一个躲得开这轮下降。", en: "Of a hundred county units, not one escapes the decline." },
-      from: { zh: "发现 01 · 100 个县级单元", en: "Finding 01 · 100 county units" },
+      from: { zh: "发现 02 · 100 个县级单元", en: "Finding 02 · 100 county units" },
     },
     {
       text: { zh: "2030 年要上小学的孩子，2024 年底以前都已出生。", en: "Every child starting primary school by 2030 was born before the end of 2024." },
-      from: { zh: "发现 02 · 出生队列", en: "Finding 02 · Birth cohorts" },
+      from: { zh: "发现 03 · 出生队列", en: "Finding 03 · Birth cohorts" },
     },
     {
       text: { zh: "迁移改不了总量，只改得了孩子在哪里上学。", en: "Migration cannot change how many children there are, only where they go to school." },
-      from: { zh: "发现 03 · 迁移", en: "Finding 03 · Migration" },
+      from: { zh: "发现 04 · 迁移", en: "Finding 04 · Migration" },
     },
     {
       text: { zh: "同一个 2030 年的数，前后改了四版。", en: "The same number for 2030 went through four versions." },
-      from: { zh: "发现 04 · 版本", en: "Finding 04 · Versions" },
+      from: { zh: "发现 05 · 版本", en: "Finding 05 · Versions" },
     },
   ],
   intro: {
-    before: { zh: "这项研究把辽宁省", en: "This study carried the school-age population of" },
+    before: { zh: "这项研究把辽宁省", en: "This study carried the resident and school-age population of" },
     count: "100",
-    after: { zh: "个县级单元的学龄人口，从 2020 年普查一路推到 2030 年。", en: "county units in Liaoning forward from the 2020 census to 2030." },
+    after: { zh: "个县级单元的常住人口和学龄人口，从 2020 年普查一路推到 2030 年。", en: "county units in Liaoning forward from the 2020 census to 2030." },
     tail: { zh: "下面是推算告诉我们的。", en: "Here is what the projections showed." },
   },
   dots: {
@@ -795,6 +843,49 @@ const liaoning: Study = {
     ],
   },
   findings: [
+    {
+      id: "fewer-people",
+      more: "residents",
+      scene: "ln-towns",
+      title: { zh: "到 2030 年，辽宁少约 170 万人；14 个市里只有大连在增长", en: "By 2030 Liaoning has about 1.7 million fewer people; of 14 cities only Dalian grows" },
+      deck: [
+        {
+          quote: { zh: "生育维持 2025 年水平、死亡率温和改善、省级净迁移取 2022—2025 年四年均值，县级延续 2020—2024 年相对偏离的 75%。作为规划首选参考值。", en: "Fertility held at its 2025 level, mortality improving gently, provincial net migration at the 2022–2025 four-year mean, and each county keeping 75% of its 2020–2024 relative deviation. The first reference for planning." },
+          source: { zh: "三情景预测表 · 基准情景定位", en: "Three-scenario tables · The baseline" },
+        },
+        {
+          quote: { zh: "2026—2030 年数值为规则估计（情景预测），不是官方统计；2025 年为模型隐含的校准路径（全省合计校准到官方 4131.0 万人）。", en: "2026–2030 values are rule-based estimates (scenario projections), not official statistics; 2025 is the model's calibrated path, the province total held to the official 41.31 million." },
+          source: { zh: "三情景预测表 · 重要提示", en: "Three-scenario tables · Note" },
+        },
+        {
+          quote: { zh: "县级净迁移、县级直接迁出、县级城镇化路径、县级就业参数：现有资料不足以识别，本表不输出。", en: "County net migration, direct out-migration, urbanisation paths and employment parameters cannot be identified from the data available, and are not given." },
+          source: { zh: "三情景预测表 · 不可识别项", en: "Three-scenario tables · What cannot be identified" },
+        },
+      ],
+      body: [
+        {
+          zh: "2025 年末，辽宁常住人口 4,131 万。按基准情景，到 2030 年末约为 3,962 万，五年少 169 万，降 4.1%；低情景降 5.7%，高情景也要降 2.7%。",
+          en: "At the end of 2025 Liaoning had 41.31 million residents. In the baseline that becomes about 39.62 million by the end of 2030, 1.69 million fewer, a fall of 4.1%; the low scenario falls 5.7%, and even the high one 2.7%.",
+        },
+        {
+          zh: "减少几乎全来自自然变动：五年里出生约 62 万人，死亡约 228 万人，自然减少 165 万；基准情景的净迁移合计只有 −4 万。人不是走掉的，是出生补不上死亡。",
+          en: "Almost all of the fall is natural change: about 620,000 births against 2.28 million deaths over the five years, a natural decrease of 1.65 million, while baseline net migration totals only −41,000. People are not leaving; births are not replacing deaths.",
+        },
+        {
+          zh: "14 个地级市里，只有大连在增长（+0.9%），沈阳基本持平（−0.4%），盘锦降 2.5%，其余 11 市降 5.8% 到 10.4%，本溪最深。100 个县级单元中有 15 个增长，全是市辖区，其中 10 个在沈阳、大连。",
+          en: "Of the 14 cities only Dalian grows (+0.9%), Shenyang holds roughly level (−0.4%) and Panjin falls 2.5%; the other 11 fall by 5.8% to 10.4%, Benxi the most. Of the 100 county units, 15 grow, all of them city districts and 10 in Shenyang or Dalian.",
+        },
+      ],
+      figure: {
+        name: "total",
+        w: 1120,
+        h: 800,
+        alt: {
+          zh: "点图：14 个地级市 2025—2030 年常住人口变化，圆点为基准情景，灰条为低—高情景。大连 +0.9%、沈阳 −0.4%、盘锦 −2.5%，其余 11 市在 −5.8% 到 −10.4% 之间，本溪最低；全省 −4.1%。",
+          en: "Dot chart of the 14 cities' change in resident population, 2025–2030: dots for the baseline, grey bars for the low-to-high range. Dalian +0.9%, Shenyang −0.4%, Panjin −2.5%, the other 11 between −5.8% and −10.4%, Benxi lowest; the province −4.1%.",
+        },
+      },
+    },
     {
       id: "a-third-fewer",
       more: "results",
@@ -971,13 +1062,13 @@ const liaoning: Study = {
   method: lnMethod,
   avail: {
     line: {
-      zh: "全省 100 个县级单元的学龄人口推算，都可以逐县查看、下载和复核。",
-      en: "The school-age projections for all 100 county units are here to explore county by county, to download and to check.",
+      zh: "全省 100 个县级单元的常住人口与学龄人口推算，都可以逐县查看、下载和复核。",
+      en: "The resident and school-age projections for all 100 county units are here to explore county by county, to download and to check.",
     },
   },
   caveat: {
-    zh: "2026—2030 年的数值都是模型推算（规则估计），不是官方统计；学龄人口指常住的适龄人口（小学 6—11 岁、初中 12—14 岁），不是在校学生数。情景不是概率区间，分位数不能跨县相加；县级迁移量无法直接观测。",
-    en: "All 2026–2030 values are model projections (rule-based estimates), not official statistics; school-age means resident children of school age (6–11 for primary, 12–14 for lower secondary), not enrolment. Scenarios are not probability intervals, quantiles cannot be summed across counties, and county migration cannot be observed directly.",
+    zh: "2026—2030 年的数值都是模型推算（规则估计），不是官方统计；常住人口为年末常住人口，学龄人口指常住的适龄人口（小学 6—11 岁、初中 12—14 岁），不是在校学生数。情景不是概率区间，分位数不能跨县相加；县级迁移量无法直接观测。",
+    en: "All 2026–2030 values are model projections (rule-based estimates), not official statistics; residents are counted at year end, and school-age means resident children of school age (6–11 for primary, 12–14 for lower secondary), not enrolment. Scenarios are not probability intervals, quantiles cannot be summed across counties, and county migration cannot be observed directly.",
   },
   closing: {
     statement: {
@@ -988,7 +1079,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>
@@ -1005,5 +1096,7 @@ export const STUDY_PAGES: { page: StudyPage; icon: "home" | "book" | "compass" |
   { page: "explore", icon: "compass", label: { zh: "探索", en: "Explore" } },
   { page: "download", icon: "download", label: { zh: "下载", en: "Download" } },
 ];
+/** whether a study has a page */
+export const hasPage = (s: Study, page: StudyPage) => !s.pages || s.pages.includes(page);
 /** a study page's path, before localizing */
 export const studyPagePath = (slug: string, page: StudyPage) => (page === "overview" ? `/research/${slug}` : `/research/${slug}/${page}`);

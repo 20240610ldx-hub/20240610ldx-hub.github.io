@@ -306,8 +306,127 @@ def ln_versions():
     save(fig, LN, "versions")
 
 
+def ln_total():
+    """Each city's change in resident population, 2025 to 2030: the baseline as a dot, the low to
+    high scenarios as a bar; the province's −4.1% as a rule."""
+    fig, ax = fig_ax({"left": 1.15, "right": 0.35, "bottom": 0.75, "top": 0.45})
+    t = LNDATA["total"]
+    cities = sorted(t["cities"], key=lambda c: c["change"])
+    clay, band = ip.series()[0], ip.N["slate-200"]
+    ys = list(range(len(cities)))
+    pct = lambda c, v: (v / c["y2025"] - 1) * 100
+    for y, c in zip(ys, cities):
+        lo, hi = pct(c, c["low"]), pct(c, c["high"])
+        ax.plot([lo, hi], [y, y], color=band, lw=6, solid_capstyle="round", zorder=2)
+        ax.scatter([c["change"]], [y], s=58, color=clay, zorder=3, linewidth=0)
+        ax.text(hi + 0.35, y, f"{c['change']:+.1f}%".replace("-", "−"), ha="left", va="center", fontsize=9, color=ip.A["ink"])
+    prov = t["province"]["change"]
+    ax.axvline(prov, color=ip.N["slate-400"], lw=0.9, ls=(0, (3, 3)), zorder=1)
+    ax.text(prov, len(cities) - 0.35, T(f"全省 {prov:.1f}%", f"Province {prov:.1f}%").replace("-", "−"), ha="center", va="bottom", fontsize=9.5, color=ip.N["slate-500"])
+    ax.axvline(0, color=ip.N["slate-300"], lw=0.8, zorder=1)
+    ax.set_yticks(ys, [c["name"].replace("市", "") if LANG == "zh" else CITY_EN[c["name"]] for c in cities])
+    ax.tick_params(axis="y", length=0, labelsize=10)
+    ax.set_xlim(-13.5, 5.2)
+    ax.set_ylim(-0.7, len(cities) + 0.2)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel(T("2025—2030 年常住人口变化（%）", "Change in resident population, 2025–2030 (%)"))
+    ip.legend_top(ax, [(T("基准情景", "Baseline"), clay, "o"), (T("低—高情景", "Low to high scenario"), band)], fontsize=9.5)
+    save(fig, LN, "total")
+
+
+# --------------------------------------------------------------------------- local governance
+GV = "local-governance"
+SKY, OLIVE, CLAY, KRAFT = "#6a9bcc", "#788c5d", "#d97757", "#c4a57a"
+
+
+def gv_timeline():
+    """Two careers on one time axis: the roles as bars (in charge of a city in sky, of a county in
+    clay, charity in olive, other posts in gray), the checked events as dots. Badong leaving the
+    poverty list, after Chen had gone, is a hollow dot. Dossier timelines, grade A only."""
+    fig, ax = fig_ax({"left": 0.3, "right": 0.3, "bottom": 0.6, "top": 0.3})
+    grey, ink = ip.N["slate-300"], ip.A["ink"]
+    lanes = {"ruan": 1.0, "chen": 0.0}
+    bars = [
+        ("ruan", 1995.7, 2007.9, grey, 5), ("ruan", 2007.95, 2016.95, SKY, 11), ("ruan", 2016.95, 2021.8, grey, 5), ("ruan", 2021.8, 2026.9, grey, 2.5),
+        ("chen", 1999.0, 2011.78, grey, 5), ("chen", 2011.79, 2016.92, CLAY, 11), ("chen", 2017.0, 2026.9, OLIVE, 11),
+    ]
+    for who, a, b, c, lw in bars:
+        ax.plot([a, b], [lanes[who]] * 2, color=c, lw=lw, solid_capstyle="butt", zorder=2)
+    ev = [  # who, year, zh, en, above?, hollow?, alignment of the label
+        ("ruan", 2008.99, "长江隧道", "Yangtze tunnel", True, False, "right"),
+        ("ruan", 2011.0, "约 5,000 个工地", "~5,000 sites", False, False, "center"),
+        ("ruan", 2012.99, "地铁 2 号线", "Metro line 2", True, False, "left"),
+        ("ruan", 2016.5, "内涝", "Floods", False, False, "center"),
+        ("ruan", 2020.85, "云南省委书记", "Yunnan party chief", True, False, "center"),
+        ("chen", 2015.17, "三笔账讲话", "Speech on the accounts", True, False, "right"),
+        ("chen", 2015.5, "全国优秀县委书记", "National award", False, False, "right"),
+        ("chen", 2016.92, "辞职", "Resigns", True, False, "left"),
+        ("chen", 2020.3, "巴东摘帽（已离任）", "Badong off the list", False, True, "center"),
+        ("chen", 2026.05, "不再领薪", "No more salary", True, False, "right"),
+    ]
+    for who, x, zh, en, up, hollow, ha in ev:
+        y = lanes[who]
+        ax.scatter([x], [y], s=46, zorder=4, facecolor=PAPER if hollow else ink, edgecolor=ink, linewidth=1.1)
+        dy = 0.2 if up else -0.2
+        ax.plot([x, x], [y, y + dy * 0.62], color=ip.N["slate-400"], lw=0.7, zorder=3)
+        ax.text(x + {"right": 0.25, "left": -0.25, "center": 0}[ha], y + dy, T(zh, en), ha=ha, va="bottom" if up else "top", fontsize=8.6, color=ink)
+    ax.text(1995.7, 1.0 + 0.42, T("阮成发 · 武汉", "Ruan Chengfa · Wuhan"), ha="left", va="bottom", fontsize=10.5, color=ink, weight="bold")
+    ax.text(1999.0, 0.0 + 0.42, T("陈行甲 · 巴东", "Chen Xingjia · Badong"), ha="left", va="bottom", fontsize=10.5, color=ink, weight="bold")
+    ax.set_xlim(1994.5, 2027.6)
+    ax.set_ylim(-0.45, 1.62)
+    ax.set_yticks([])
+    ax.set_xticks([1995, 2000, 2005, 2010, 2015, 2020, 2025])
+    ax.grid(axis="y", visible=False)
+    for side in ("left", "right", "top"):
+        ax.spines[side].set_visible(False)
+    ip.legend_top(ax, [(T("主政城市", "Running a city"), SKY), (T("主政县", "Running a county"), CLAY), (T("公益", "Charity"), OLIVE), (T("其他任职", "Other posts"), grey)], fontsize=9)
+    save(fig, GV, "timeline")
+
+
+# --------------------------------------------------------------------------- smallholders
+SH = "smallholder-response"
+
+
+def sh_literature():
+    """The ten core papers by year and by the question they answer; solid where the paper rests on
+    farm-household survey data, hollow for arguments, strategy studies and regional assessments."""
+    fig, ax = fig_ax({"left": 1.55, "right": 0.3, "bottom": 0.6, "top": 0.45})
+    rows = [
+        (T("技术怎样到村", "How tools reach\nthe village"), SKY, [(2019, "赵春江", "Zhao", False), (2020, "殷浩栋等", "Yin et al.", False), (2021, "孙凝晖等", "Sun et al.", False)]),
+        (T("小农户与数字素养", "Smallholders and\ndigital literacy"), OLIVE, [(2018, "叶敬忠等", "Ye et al.", False), (2022, "苏岚岚、彭艳玲", "Su & Peng", True), (2023, "杜凤君等", "Du et al.", True)]),
+        (T("黑土地上的采纳", "Adoption on\nblack soil"), OLIVE, [(2022, "李文欢、王桂霞", "Li & Wang", True), (2024, "尤诗雨等", "You et al.", True)]),
+        (T("什么措施管用", "What measures\nwork"), KRAFT, [(2021, "冯朝睿、徐宏宇", "Feng & Xu", False), (2025, "刘晓洁等", "Liu et al.", False)]),
+    ]
+    ink = ip.A["ink"]
+    ys = list(range(len(rows)))[::-1]
+    for y, (name, col, pts) in zip(ys, rows):
+        ax.axhline(y, color=ip.N["slate-200"], lw=0.8, zorder=1)
+        ups: list[bool] = []
+        for k, (x, zh, en, solid) in enumerate(pts):
+            ax.scatter([x], [y], s=150, zorder=3, facecolor=col if solid else PAPER, edgecolor=col, linewidth=2.2)
+            # neighbours a year apart take turns below and above, so their names do not meet
+            up = k > 0 and x - pts[k - 1][0] <= 1 and not ups[-1]
+            ups.append(up)
+            ax.text(x, y + (0.25 if up else -0.25), T(zh, en), ha="center", va="bottom" if up else "top", fontsize=8.6, color=ink)
+    ax.set_yticks(ys, [r[0] for r in rows])
+    ax.tick_params(axis="y", length=0, labelsize=10)
+    ax.set_xlim(2017.4, 2025.6)
+    ax.set_ylim(-0.75, len(rows) - 0.4)
+    ax.set_xticks(range(2018, 2026))
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel(T("发表年份", "Year of publication"))
+    g = ip.N["slate-500"]
+    # the key by hand: a solid and a hollow dot, which a patch legend cannot show
+    for i, (lab, solid) in enumerate([(T("实心：农户调查实证", "Solid: survey-based empirical"), True), (T("空心：论述、战略或评估", "Hollow: argument, strategy or assessment"), False)]):
+        x0 = 0.02 + i * 0.47
+        ax.scatter([x0], [1.07], s=70, transform=ax.transAxes, clip_on=False, facecolor=g if solid else PAPER, edgecolor=g, linewidth=1.8)
+        ax.text(x0 + 0.03, 1.07, lab, transform=ax.transAxes, va="center", ha="left", fontsize=9, color=ink)
+    save(fig, SH, "literature")
+
+
 FIGS = {"contrast": contrast, "patch": patch, "climate": climate, "siting": siting,
-        "ln_path": ln_path, "ln_decomp": ln_decomp, "ln_counties": ln_counties, "ln_versions": ln_versions}
+        "ln_total": ln_total, "ln_path": ln_path, "ln_decomp": ln_decomp, "ln_counties": ln_counties, "ln_versions": ln_versions,
+        "gv_timeline": gv_timeline, "sh_literature": sh_literature}
 LANG = "zh"
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import SiteMenu from "./SiteMenu.astro";
 import { icon } from "../lib/icons";
 import { STAGES, featured, stagePath } from "../data/works";
 import { articles, slugOf } from "../lib/writing";
+import { FIELDS, STUDIES, fieldPath, studyPath } from "../data/research";
 
 interface Props {
   theme?: "ivory" | "slate";
@@ -23,6 +24,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 const zh = lang === "zh";
 const workHref = localize("/work", lang);
 const writingHref = localize("/writing", lang);
+const researchHref = localize("/research", lang);
 const menus = {
   work: [
     {
@@ -30,6 +32,13 @@ const menus = {
       items: [{ label: zh ? "总览" : "Overview", href: workHref }, ...STAGES.map((s) => ({ label: s.name[lang], href: localize(stagePath(s.id), lang) }))],
     },
     { heading: zh ? "精选" : "Featured", items: featured.map((w) => ({ label: w.title[lang], href: localize(`/work/${w.slug}`, lang) })) },
+  ],
+  research: [
+    {
+      heading: zh ? "按门类" : "By field",
+      items: [{ label: zh ? "总览" : "Overview", href: researchHref }, ...FIELDS.map((f) => ({ label: f.name[lang], href: localize(fieldPath(f.id), lang) }))],
+    },
+    { heading: zh ? "研究" : "Studies", items: STUDIES.map((s) => ({ label: s.title[lang], href: localize(studyPath(s.slug), lang) })) },
   ],
   writing: [
     {
@@ -79,7 +88,7 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     <nav class="primary" aria-label={lang === "zh" ? "主导航" : "Primary"}>
       <NavMenu id="dd-work" label={tr("nav.work")} columns={menus.work} active={isActive(workHref)} colWidth={zh ? 176 : 190} />
       <NavMenu id="dd-writing" label={tr("nav.writing")} columns={menus.writing} active={isActive(writingHref)} colWidth={zh ? 300 : 320} />
-      <Pill href={localize("/research", lang)} active={isActive(localize("/research", lang))}>{tr("nav.research")}</Pill>
+      <NavMenu id="dd-research" label={tr("nav.research")} columns={menus.research} active={isActive(researchHref)} colWidth={zh ? 176 : 210} />
       <Pill href={localize("/about", lang)} active={isActive(localize("/about", lang))}>{tr("nav.about")}</Pill>
     </nav>
 

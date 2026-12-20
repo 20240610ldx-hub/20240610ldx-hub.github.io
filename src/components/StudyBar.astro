@@ -7,7 +7,7 @@
  */
 import { icon } from "../lib/icons";
 import { localize, type Lang } from "../i18n/ui";
-import { STUDY_PAGES, studyPagePath, type StudyPage } from "../data/research";
+import { STUDIES, STUDY_PAGES, hasPage, studyPagePath, type StudyPage } from "../data/research";
 
 interface Props {
   name: string;
@@ -17,7 +17,8 @@ interface Props {
 }
 const { name, slug, lang, current } = Astro.props;
 const zh = lang === "zh";
-const items = STUDY_PAGES.map((p) => ({ href: localize(studyPagePath(slug, p.page), lang), label: p.label[lang], icon: p.icon, current: p.page === current }));
+const study = STUDIES.find((x) => x.slug === slug);
+const items = STUDY_PAGES.filter((p) => !study || hasPage(study, p.page)).map((p) => ({ href: localize(studyPagePath(slug, p.page), lang), label: p.label[lang], icon: p.icon, current: p.page === current }));
 const home = localize(studyPagePath(slug, "overview"), lang);
 ---
 

@@ -40,6 +40,7 @@
  */
 
 import { scene, type Dot, type Inks, type Label } from "./scenes";
+import { adults, kids, stipple } from "./figures";
 
 type Place = {
   u: number;
@@ -485,82 +486,69 @@ function fill(x0: number, y0: number, w: number, h: number, sp: number, inside: 
   return out;
 }
 
-/** Coda for the population study: a schoolyard crowd, back rows smaller and higher. A third of
- *  the children are faint, the share the projection no longer counts by 2030; a few wear the
- *  study's colours. */
-function crowdPlaces(box: HTMLElement, n: number, pal: Palette, rand: () => number): Place[] {
+/** Coda for the population study, after the reference's closing crowd: children of every school
+ *  age in staggered rows across the page, studying, at home and at play, each in dots, a dense
+ *  row on the outline, an even scatter inside and a faint shadow laid back to the left. The top
+ *  rows open round the links above them. A third of the children are only outlines, faint: the
+ *  share of primary-age children the projection no longer counts by 2030 (-34.8%). Most are in
+ *  the page's grey; a few wear the study's colours. Returns dots in box pixels.
+ *  For a study of people at large ("folk") the crowd is townsfolk, adults with a child here and
+ *  there, all drawn in full: nobody in it stands for a share that is lost. */
+function crowdArt(box: HTMLElement, holes: DOMRect[], pal: Palette, rand: () => number, who: "kids" | "folk" = "kids"): Dot[] {
   const R = box.getBoundingClientRect();
   const W = R.width, H = R.height;
   if (W === 0) return [];
-  const span = Math.min(W - 16, 860);
-  const x0 = (W - span) / 2;
-  const rows = W < 600 ? [6, 7, 8] : [9, 10, 12, 13];
-  const unit = span / (rows[rows.length - 1] * 1.9);
+  const all = kids();
+  const folk = who === "folk";
+  const pool = folk ? [...adults(), ...all.filter((k) => k.pose !== "adult").slice(0, 12)] : all.filter((k) => k.pose !== "adult");
+  // a ten-year-old (140 cm) about 100 px tall on a wide screen, as the reference's adults
+  const scale = Math.min(1, Math.max(0.62, W / 1440));
+  const perCm = 0.72 * scale;
+  const pitchY = (folk ? 112 : 96) * scale, gapX = (folk ? 26 : 34) * scale, top = (folk ? 150 : 132) * scale;
+  const gap = 2.55, fillK = 1.55;
   const tones = pal.tones.map((t) => t.i);
-  type Kid = { x: number; y: number; w: number; c: number; a: number };
-  const kids: Kid[] = [];
-  rows.forEach((count, r) => {
-    const depth = r / (rows.length - 1);
-    const w = unit * (0.74 + 0.4 * depth);
-    // rows overlap as in a crowd; the block sits a little above the middle of the box
-    const front = 2.07 * unit * 1.14, gap = front * 0.62;
-    const block = 2.07 * unit * 0.74 + gap * (rows.length - 1);
-    const y = (H - block) * 0.42 + 2.07 * unit * 0.74 + gap * r; // where the feet stand
-    for (let k = 0; k < count; k++) {
-      const x = x0 + (span * (k + 0.5 + (r % 2 ? 0.22 : -0.22) + (rand() - 0.5) * 0.3)) / count;
-      const gone = rand() < 0.33;
-      const roll = rand();
-      const c = gone ? pal.soft : roll < 0.26 ? tones[Math.floor(rand() * tones.length)] : roll < 0.56 ? pal.ink : pal.soft;
-      kids.push({ x, y: y + (rand() - 0.5) * unit * 0.25, w: w * (0.9 + rand() * 0.2), c, a: gone ? 0.18 : c === pal.ink ? 0.7 : c === pal.soft ? 0.8 : 0.92 });
+  const hole = holes.map((h) => ({ x0: h.left - R.left - 64 * scale, x1: h.right - R.left + 64 * scale, y0: h.top - R.top - 40, y1: h.bottom - R.top + pitchY * 0.85 }));
+  const dots: Dot[] = [];
+  const order = pool.map((_, i) => i);
+  let at = 0;
+  const next = () => {
+    if (at % order.length === 0) {
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
     }
-  });
-  // spacing from the budget: about 86% of the particles draw the children, the rest the ground
-  const area = kids.reduce((s, k) => s + 1.4 * k.w * k.w, 0);
-  const sp = Math.sqrt(area / (n * 0.86));
-  const out: Place[] = [];
-  const push = (pts: [number, number][], a: number, c: number) => {
-    for (const [x, y] of pts) out.push({ u: x / W, v: y / H, hx: sp * 0.3, hy: sp * 0.3, a, c });
+    return pool[order[at++ % order.length]];
   };
-  for (const k of kids) {
-    // a pictogram child: head, a gap for the neck, rounded shoulders, two legs
-    const hr = k.w * 0.3;
-    const y0 = k.y - k.w * 2.07;
-    const hx = k.x, hy = y0 + hr;
-    const top = y0 + hr * 2 + k.w * 0.12, th = k.w * 0.8, legs = top + th, lh = k.w * 0.55;
-    const head = fill(hx - hr, hy - hr, hr * 2, hr * 2, sp, (x, y) => Math.hypot(x - hx, y - hy) < hr, rand);
-    const torso = fill(k.x - k.w / 2, top, k.w, th, sp, (x, y) => {
-      const half = (k.w / 2) * (1 - 0.14 * ((y - top) / th));
-      const dx = Math.abs(x - k.x);
-      if (dx > half) return false;
-      const rr = k.w * 0.3;
-      return !(y - top < rr && dx > half - rr && Math.hypot(dx - (half - rr), y - top - rr) > rr);
-    }, rand);
-    const leg = fill(k.x - k.w * 0.38, legs, k.w * 0.76, lh, sp, (x) => {
-      const dx = Math.abs(x - k.x);
-      return dx > k.w * 0.05 && dx < k.w * 0.38;
-    }, rand);
-    const headC = k.a < 0.5 || k.c === pal.soft ? pal.soft : pal.ink;
-    push(head, k.a, headC);
-    push(torso, k.a, k.c);
-    push(leg, k.a * 0.9, headC);
+  const rows = Math.max(3, Math.floor((H - top) / pitchY) + 1);
+  for (let r = 0; r < rows; r++) {
+    const feet = top + r * pitchY;
+    let x = -30 * scale + (r % 2 ? 48 : 0) * scale + rand() * 24 * scale;
+    while (x < W + 40 * scale) {
+      const k = next();
+      const h = k.cm * perCm * (0.96 + rand() * 0.08);
+      const s = h / k.h;
+      const mirror = rand() < 0.45;
+      // the figure's half widths about its feet, from its outline
+      let lo = 0, hi = 0;
+      for (const L of k.loops) for (let a = 0; a < L.length; a += 2) [lo, hi] = [Math.min(lo, L[a]), Math.max(hi, L[a])];
+      const left = (mirror ? -hi : lo) * s, right = (mirror ? -lo : hi) * s;
+      const cx = x - left;
+      x = cx + right + gapX * (0.65 + rand() * 0.9);
+      const fy = feet + (rand() - 0.5) * 8 * scale;
+      const box0 = { x0: cx + left, x1: cx + right, y0: fy - h, y1: fy };
+      if (hole.some((o) => box0.x1 > o.x0 && box0.x0 < o.x1 && box0.y1 > o.y0 && box0.y0 < o.y1)) continue;
+      const gone = !folk && rand() < 0.348;
+      const roll = rand();
+      const c = !gone && roll < 0.14 ? tones[Math.floor(rand() * 4)] : pal.soft;
+      const st = stipple(k, h, rand, { gap: gone ? gap * 1.35 : gap, fill: fillK, mirror, shadow: gone ? 0 : 0.6 });
+      const a = gone ? 0.3 : c === pal.soft ? 0.95 : 0.92;
+      for (const [px, py] of st.edge) dots.push({ x: cx + px, y: fy + py, r: 1.0, a, c });
+      if (!gone) for (const [px, py] of st.fill) dots.push({ x: cx + px, y: fy + py, r: 0.92, a: a * 0.88, c });
+      for (const [px, py, t] of st.shadow) if (rand() < 0.7) dots.push({ x: cx + px, y: fy + py, r: 0.9, a: 0.38 * (1 - 0.6 * t), c: pal.soft });
+    }
   }
-  // the yard: a flat stipple under the front rows
-  const yard = Math.max(...kids.map((k) => k.y)) + unit * 0.5;
-  const m = Math.max(0, n - out.length);
-  for (let i = 0; i < m; i++) {
-    const t = (i + 0.5) / m;
-    const ang = i * GOLDEN;
-    const d = Math.sqrt(t);
-    out.push({
-      u: (W / 2 + Math.cos(ang) * d * span * 0.56) / W,
-      v: (yard + Math.sin(ang) * d * H * 0.06) / H,
-      hx: 0.85,
-      hy: 0.85,
-      a: (0.26 + rand() * 0.14) * (1 - 0.6 * d),
-      c: pal.soft,
-    });
-  }
-  return out;
+  return dots.filter((d) => d.x > -2 && d.x < W + 2 && d.y > -2 && d.y < H + 2);
 }
 
 /** Coda for the cooling study: a city seen from above at an angle, ringed by farm plots in crop
@@ -1071,22 +1059,20 @@ export function initDust(root: HTMLElement): boolean {
       const box = fig.querySelector<HTMLElement>(".scene");
       if (box?.dataset.scene && box.getClientRects().length > 0) {
         const R = box.getBoundingClientRect();
-        const fit = (dots: Dot[]) => {
-          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-          for (const d of dots) {
-            x0 = Math.min(x0, d.x); x1 = Math.max(x1, d.x);
-            y0 = Math.min(y0, d.y); y1 = Math.max(y1, d.y);
-          }
-          const kk = Math.min((R.width * 0.94) / Math.max(1e-6, x1 - x0), (R.height * 0.92) / Math.max(1e-6, y1 - y0));
+        // fitted on the scene's solid part, not its ground haze, which may run past the box: the
+        // picture fills the space set aside for it, as the reference's do
+        const fit = (core: number[]) => {
+          const [x0, y0, x1, y1] = core;
+          const kk = Math.min((R.width * 0.97) / Math.max(1e-6, x1 - x0), (R.height * 0.95) / Math.max(1e-6, y1 - y0));
           return { kk, ox: R.width / 2 - ((x0 + x1) / 2) * kk, oy: R.height / 2 - ((y0 + y1) / 2) * kk };
         };
         const name = box.dataset.scene;
         const coarse = scene(name, N, inks, 61 + k);
-        const f1 = fit(coarse.dots);
-        // full grain: dots about 3px apart on screen, as on the reference's pictures
-        const want = Math.round(Math.min(42000, Math.max(N, N * ((coarse.sp * f1.kk) / 3.1) ** 2)));
+        const f1 = fit(coarse.core);
+        // full grain: dots under 2.5px apart on screen, as dense as the reference's pictures
+        const want = Math.round(Math.min(72000, Math.max(N, N * ((coarse.sp * f1.kk) / 2.4) ** 2)));
         const art = scene(name, want, inks, 61 + k);
-        const f2 = fit(art.dots);
+        const f2 = fit(art.core);
         paintScene(box, art.dots, f2, R.width, R.height);
         labelScene(box, art.labels, f2);
         const r = rng(71 + k);
@@ -1101,8 +1087,24 @@ export function initDust(root: HTMLElement): boolean {
       forms.push(pack(img, figPlaces(k, img), N, 0, rand, fig));
     });
     if (coda) {
-      const places = motif === "crowd" ? crowdPlaces(coda, N, pal, rng(41)) : plotsPlaces(coda, N, pal, rng(43));
-      forms.push(pack(coda, places, N, 0.1, rand));
+      if (motif === "crowd") {
+        // the crowd, like a scene: drawn once at full grain in the slot, the particles arriving
+        // on a share of its dots and fading under it once it shows
+        const R = coda.getBoundingClientRect();
+        const holes = Array.from(root.querySelectorAll<HTMLElement>(".avail .pills li")).map((li) => li.getBoundingClientRect());
+        const head = root.querySelector(".avail-h");
+        if (head) {
+          const range = document.createRange();
+          range.selectNodeContents(head);
+          holes.push(...Array.from(range.getClientRects()));
+        }
+        const art = crowdArt(coda, holes, pal, rng(41), root.dataset.crowd === "folk" ? "folk" : "kids");
+        paintScene(coda, art, { kk: 1, ox: 0, oy: 0 }, R.width, R.height);
+        const r = rng(73);
+        const share = art.filter(() => r() < N / art.length);
+        const places = share.map((d) => ({ u: d.x / R.width, v: d.y / R.height, hx: d.r, hy: d.r, a: d.a, c: d.c, ink: true }));
+        forms.push(pack(coda, places, N, 0, rand, coda));
+      } else forms.push(pack(coda, plotsPlaces(coda, N, pal, rng(43)), N, 0.1, rand));
     }
     inkVis = forms.map((_, k) => inkVis[k] ?? 1);
     measure();

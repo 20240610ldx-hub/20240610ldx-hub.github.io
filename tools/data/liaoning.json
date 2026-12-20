@@ -928,5 +928,499 @@
    "primary": 1247971,
    "junior": 841785
   }
- ]
+ ],
+ "total_source": "辽宁县级人口预测 2026—2030 三情景预测表（2026-11-03），表2 地市与全省汇总、表3 全省人口要素账；年末常住人口",
+ "total": {
+  "province": {
+   "y2025": 41310000,
+   "base": [
+    41000361,
+    40675003,
+    40334999,
+    39981396,
+    39615220
+   ],
+   "low": 38976453,
+   "high": 40178523,
+   "p10": 39315962,
+   "p90": 39860624,
+   "change": -4.1
+  },
+  "cities": [
+   {
+    "name": "沈阳市",
+    "y2025": 9250795,
+    "base": [
+     9251432,
+     9247536,
+     9239255,
+     9226736,
+     9210121
+    ],
+    "low": 9055926,
+    "high": 9363779,
+    "change": -0.44
+   },
+   {
+    "name": "大连市",
+    "y2025": 7576487,
+    "base": [
+     7597804,
+     7615553,
+     7629826,
+     7640717,
+     7648323
+    ],
+    "low": 7529434,
+    "high": 7863830,
+    "change": 0.95
+   },
+   {
+    "name": "鞍山市",
+    "y2025": 3160983,
+    "base": [
+     3124523,
+     3086805,
+     3047929,
+     3007997,
+     2967110
+    ],
+    "low": 2919369,
+    "high": 2995200,
+    "change": -6.13
+   },
+   {
+    "name": "抚顺市",
+    "y2025": 1689811,
+    "base": [
+     1661515,
+     1632773,
+     1603655,
+     1574217,
+     1544526
+    ],
+    "low": 1519674,
+    "high": 1558092,
+    "change": -8.6
+   },
+   {
+    "name": "本溪市",
+    "y2025": 1206197,
+    "base": [
+     1181192,
+     1156047,
+     1130813,
+     1105536,
+     1080263
+    ],
+    "low": 1062292,
+    "high": 1089393,
+    "change": -10.44
+   },
+   {
+    "name": "丹东市",
+    "y2025": 2042209,
+    "base": [
+     2011371,
+     1979886,
+     1947830,
+     1915277,
+     1882299
+    ],
+    "low": 1852660,
+    "high": 1898354,
+    "change": -7.83
+   },
+   {
+    "name": "锦州市",
+    "y2025": 2568235,
+    "base": [
+     2538172,
+     2507340,
+     2475815,
+     2443680,
+     2411002
+    ],
+    "low": 2371898,
+    "high": 2429609,
+    "change": -6.12
+   },
+   {
+    "name": "营口市",
+    "y2025": 2221679,
+    "base": [
+     2197146,
+     2171809,
+     2145737,
+     2118999,
+     2091662
+    ],
+    "low": 2057300,
+    "high": 2120561,
+    "change": -5.85
+   },
+   {
+    "name": "阜新市",
+    "y2025": 1518469,
+    "base": [
+     1492982,
+     1467134,
+     1440979,
+     1414573,
+     1387969
+    ],
+    "low": 1365533,
+    "high": 1396583,
+    "change": -8.59
+   },
+   {
+    "name": "辽阳市",
+    "y2025": 1486785,
+    "base": [
+     1461920,
+     1436695,
+     1411173,
+     1385401,
+     1359432
+    ],
+    "low": 1337423,
+    "high": 1372564,
+    "change": -8.57
+   },
+   {
+    "name": "盘锦市",
+    "y2025": 1373267,
+    "base": [
+     1367686,
+     1361384,
+     1354397,
+     1346751,
+     1338481
+    ],
+    "low": 1317453,
+    "high": 1354226,
+    "change": -2.53
+   },
+   {
+    "name": "铁岭市",
+    "y2025": 2191605,
+    "base": [
+     2152222,
+     2112365,
+     2072115,
+     2031559,
+     1990772
+    ],
+    "low": 1959116,
+    "high": 2003175,
+    "change": -9.16
+   },
+   {
+    "name": "朝阳市",
+    "y2025": 2730375,
+    "base": [
+     2698703,
+     2666051,
+     2632507,
+     2598154,
+     2563078
+    ],
+    "low": 2523386,
+    "high": 2577204,
+    "change": -6.13
+   },
+   {
+    "name": "葫芦岛市",
+    "y2025": 2293103,
+    "base": [
+     2263693,
+     2233625,
+     2202968,
+     2171799,
+     2140182
+    ],
+    "low": 2104989,
+    "high": 2155953,
+    "change": -6.67
+   }
+  ],
+  "accounts": {
+   "low": [
+    {
+     "year": 2021,
+     "births": 20.0,
+     "deaths": 37.7,
+     "natural": -17.7,
+     "migration": null,
+     "pop": 4229.4,
+     "status": "official"
+    },
+    {
+     "year": 2022,
+     "births": 17.2,
+     "deaths": 38.1,
+     "natural": -20.9,
+     "migration": -11.5,
+     "pop": 4197.0,
+     "status": "official"
+    },
+    {
+     "year": 2023,
+     "births": 17.0,
+     "deaths": 40.6,
+     "natural": -23.6,
+     "migration": 8.6,
+     "pop": 4182.0,
+     "status": "official"
+    },
+    {
+     "year": 2024,
+     "births": 18.0,
+     "deaths": 40.1,
+     "natural": -22.1,
+     "migration": -4.9,
+     "pop": 4155.0,
+     "status": "official"
+    },
+    {
+     "year": 2025,
+     "births": 14.1,
+     "deaths": 42.6,
+     "natural": -28.5,
+     "migration": 4.5,
+     "pop": 4131.0,
+     "status": "official"
+    },
+    {
+     "year": 2026,
+     "births": 13.09,
+     "deaths": 44.01,
+     "natural": -30.92,
+     "migration": -11.5,
+     "pop": 4088.58,
+     "status": "projection"
+    },
+    {
+     "year": 2027,
+     "births": 12.15,
+     "deaths": 45.33,
+     "natural": -33.18,
+     "migration": -11.5,
+     "pop": 4043.89,
+     "status": "projection"
+    },
+    {
+     "year": 2028,
+     "births": 11.31,
+     "deaths": 46.62,
+     "natural": -35.31,
+     "migration": -11.5,
+     "pop": 3997.09,
+     "status": "projection"
+    },
+    {
+     "year": 2029,
+     "births": 10.57,
+     "deaths": 47.86,
+     "natural": -37.29,
+     "migration": -11.5,
+     "pop": 3948.3,
+     "status": "projection"
+    },
+    {
+     "year": 2030,
+     "births": 9.91,
+     "deaths": 49.06,
+     "natural": -39.15,
+     "migration": -11.5,
+     "pop": 3897.65,
+     "status": "projection"
+    }
+   ],
+   "baseline": [
+    {
+     "year": 2021,
+     "births": 20.0,
+     "deaths": 37.7,
+     "natural": -17.7,
+     "migration": null,
+     "pop": 4229.4,
+     "status": "official"
+    },
+    {
+     "year": 2022,
+     "births": 17.2,
+     "deaths": 38.1,
+     "natural": -20.9,
+     "migration": -11.5,
+     "pop": 4197.0,
+     "status": "official"
+    },
+    {
+     "year": 2023,
+     "births": 17.0,
+     "deaths": 40.6,
+     "natural": -23.6,
+     "migration": 8.6,
+     "pop": 4182.0,
+     "status": "official"
+    },
+    {
+     "year": 2024,
+     "births": 18.0,
+     "deaths": 40.1,
+     "natural": -22.1,
+     "migration": -4.9,
+     "pop": 4155.0,
+     "status": "official"
+    },
+    {
+     "year": 2025,
+     "births": 14.1,
+     "deaths": 42.6,
+     "natural": -28.5,
+     "migration": 4.5,
+     "pop": 4131.0,
+     "status": "official"
+    },
+    {
+     "year": 2026,
+     "births": 13.49,
+     "deaths": 43.63,
+     "natural": -30.14,
+     "migration": -0.825,
+     "pop": 4100.04,
+     "status": "projection"
+    },
+    {
+     "year": 2027,
+     "births": 12.91,
+     "deaths": 44.62,
+     "natural": -31.71,
+     "migration": -0.825,
+     "pop": 4067.5,
+     "status": "projection"
+    },
+    {
+     "year": 2028,
+     "births": 12.4,
+     "deaths": 45.57,
+     "natural": -33.17,
+     "migration": -0.825,
+     "pop": 4033.5,
+     "status": "projection"
+    },
+    {
+     "year": 2029,
+     "births": 11.94,
+     "deaths": 46.48,
+     "natural": -34.54,
+     "migration": -0.825,
+     "pop": 3998.14,
+     "status": "projection"
+    },
+    {
+     "year": 2030,
+     "births": 11.54,
+     "deaths": 47.33,
+     "natural": -35.79,
+     "migration": -0.825,
+     "pop": 3961.52,
+     "status": "projection"
+    }
+   ],
+   "high": [
+    {
+     "year": 2021,
+     "births": 20.0,
+     "deaths": 37.7,
+     "natural": -17.7,
+     "migration": null,
+     "pop": 4229.4,
+     "status": "official"
+    },
+    {
+     "year": 2022,
+     "births": 17.2,
+     "deaths": 38.1,
+     "natural": -20.9,
+     "migration": -11.5,
+     "pop": 4197.0,
+     "status": "official"
+    },
+    {
+     "year": 2023,
+     "births": 17.0,
+     "deaths": 40.6,
+     "natural": -23.6,
+     "migration": 8.6,
+     "pop": 4182.0,
+     "status": "official"
+    },
+    {
+     "year": 2024,
+     "births": 18.0,
+     "deaths": 40.1,
+     "natural": -22.1,
+     "migration": -4.9,
+     "pop": 4155.0,
+     "status": "official"
+    },
+    {
+     "year": 2025,
+     "births": 14.1,
+     "deaths": 42.6,
+     "natural": -28.5,
+     "migration": 4.5,
+     "pop": 4131.0,
+     "status": "official"
+    },
+    {
+     "year": 2026,
+     "births": 13.77,
+     "deaths": 43.24,
+     "natural": -29.47,
+     "migration": 8.6,
+     "pop": 4110.13,
+     "status": "projection"
+    },
+    {
+     "year": 2027,
+     "births": 13.45,
+     "deaths": 43.89,
+     "natural": -30.44,
+     "migration": 8.6,
+     "pop": 4088.29,
+     "status": "projection"
+    },
+    {
+     "year": 2028,
+     "births": 13.17,
+     "deaths": 44.49,
+     "natural": -31.32,
+     "migration": 8.6,
+     "pop": 4065.57,
+     "status": "projection"
+    },
+    {
+     "year": 2029,
+     "births": 12.94,
+     "deaths": 45.05,
+     "natural": -32.11,
+     "migration": 8.6,
+     "pop": 4042.06,
+     "status": "projection"
+    },
+    {
+     "year": 2030,
+     "births": 12.74,
+     "deaths": 45.55,
+     "natural": -32.81,
+     "migration": 8.6,
+     "pop": 4017.85,
+     "status": "projection"
+    }
+   ]
+  }
+ }
 }

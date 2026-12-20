@@ -1,10 +1,12 @@
 ---
 /**
- * After the reference's research page: a dark band between the statement and the index that
- * steps through the featured pieces — meta, title and summary on the left over a pager
- * ("← 01 / 06 →"), the cover full-bleed to the right at 16:9. It never advances by itself;
- * the arrows (or ← / → while focus is inside) change the slide, and the count is announced.
- * Behaviour: scripts/carousel.ts.
+ * After the reference's research page (measured at 1440): a dark band between the statement and
+ * the index. Left third: meta, title (21.35px bold), summary (14.7px), and 56px under it the pager
+ * ("← 01 / 06 →", 28px buttons around a 106px count), the whole group centred in the band's
+ * height. Right: the covers in one strip, full-bleed at 16:9, which slides sideways to the next
+ * cover (ease-out over 900ms, as the reference's carousel settles), looping without a rewind.
+ * The words cross-fade. It never advances by itself; the arrows (or ← / → while focus is inside)
+ * change the slide, and the count is announced. Behaviour: scripts/carousel.ts.
  */
 import TopicMeta from "./TopicMeta.astro";
 import PostCover from "./PostCover.astro";
@@ -24,35 +26,43 @@ const two = (i: number) => String(i).padStart(2, "0");
 ---
 
 <section class="feat" data-theme="slate" data-carousel aria-roledescription={zh ? "轮播" : "carousel"} aria-label={label}>
-  <div class="slides">
-    {
-      posts.map((p, i) => (
-        <article class="slide" data-active={i === 0 || undefined} inert={i > 0 || undefined} aria-roledescription={zh ? "幻灯片" : "slide"} aria-label={`${i + 1} / ${n}`}>
-          <div class="txt">
-            <TopicMeta rel={p.key} title={p.title} category={p.category} when={p.when} date={p.kind === "article" ? p.date : undefined} lang={lang} />
+  <div class="view">
+    <div class="track" data-track>
+      {
+        [...posts, ...(n > 1 ? [posts[0]] : [])].map((p, i) => (
+          <a class="art" href={p.href} tabindex="-1" aria-hidden="true">
+            <PostCover post={p} eager={i === 0} sizes="(min-width: 1024px) 65vw, 100vw" />
+          </a>
+        ))
+      }
+    </div>
+  </div>
+  <div class="info">
+    <div class="slides">
+      {
+        posts.map((p, i) => (
+          <article class="slide" data-active={i === 0 || undefined} inert={i > 0 || undefined} aria-roledescription={zh ? "幻灯片" : "slide"} aria-label={`${i + 1} / ${n}`}>
+            <TopicMeta rel={p.key} title={p.title} category={p.category} when={p.when} date={p.kind !== "work" ? p.date : undefined} lang={lang} />
             <h2 class="ft">
               <a href={p.href}>{p.title}</a>
             </h2>
             <p class="fd">{p.dek}</p>
-          </div>
-          <a class="art" href={p.href} tabindex="-1" aria-hidden="true">
-            <PostCover post={p} eager={i === 0} sizes="(min-width: 1024px) 65vw, 100vw" />
-          </a>
-        </article>
-      ))
+          </article>
+        ))
+      }
+    </div>
+    {
+      n > 1 && (
+        <div class="pager">
+          <button class="pb" type="button" data-prev aria-label={zh ? "上一个" : "Previous slide"} set:html={icon("arrow-left")} />
+          <span class="pc" aria-live="polite">
+            <span data-cur>01</span> / {two(n)}
+          </span>
+          <button class="pb" type="button" data-next aria-label={zh ? "下一个" : "Next slide"} set:html={icon("arrow-right")} />
+        </div>
+      )
     }
   </div>
-  {
-    n > 1 && (
-      <div class="pager">
-        <button class="pb" type="button" data-prev aria-label={zh ? "上一个" : "Previous slide"} data-tooltip={zh ? "上一个" : "Previous"} set:html={icon("arrow-left")} />
-        <span class="pc" aria-live="polite">
-          <span data-cur>01</span> / {two(n)}
-        </span>
-        <button class="pb" type="button" data-next aria-label={zh ? "下一个" : "Next slide"} data-tooltip={zh ? "下一个" : "Next"} set:html={icon("arrow-right")} />
-      </div>
-    )
-  }
 </section>
 
 <script>
@@ -64,8 +74,41 @@ const two = (i: number) => String(i).padStart(2, "0");
   .feat {
     --txt-w: 35.2%;
     position: relative;
+    display: grid;
     background: var(--bg-1);
     color: var(--fg-1);
+    overflow: hidden;
+  }
+  .view {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: var(--bg-2);
+  }
+  .track {
+    display: flex;
+    height: 100%;
+    transition: transform 900ms cubic-bezier(0.25, 1, 0.5, 1);
+    will-change: transform;
+  }
+  .art {
+    display: block;
+    flex: 0 0 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .art :global(.pc) {
+    border-radius: 0;
+    transition: transform var(--dur-reveal) var(--ease-out-quart);
+  }
+  .art:hover :global(.pc),
+  .feat:has(.ft a:hover) .track :global(.pc) {
+    transform: scale(1.02);
+  }
+  .info {
+    display: grid;
+    align-content: start;
+    padding: var(--space-32) var(--grid-margin) var(--space-48);
   }
   .slides {
     display: grid;
@@ -73,42 +116,24 @@ const two = (i: number) => String(i).padStart(2, "0");
   .slide {
     grid-area: 1 / 1;
     display: grid;
+    align-content: start;
     opacity: 0;
     visibility: hidden;
     transition:
-      opacity 500ms var(--ease-out),
-      visibility 500ms;
+      opacity 400ms var(--ease-out),
+      visibility 400ms;
   }
-  /* the incoming slide is visible at once (so focus can move into it); the outgoing one fades */
+  /* the incoming words are visible at once (so focus can move into them); the outgoing fade */
   .slide[data-active] {
     opacity: 1;
     visibility: visible;
     transition:
-      opacity 500ms var(--ease-out),
+      opacity 400ms var(--ease-out) 120ms,
       visibility 0s;
   }
-  .art {
-    display: block;
-    position: relative;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background: var(--bg-2);
-  }
-  .art :global(.pc) {
-    transition: transform var(--dur-reveal) var(--ease-out-quart);
-  }
-  .slide:has(.ft a:hover) .art :global(.pc),
-  .art:hover :global(.pc) {
-    transform: scale(1.02);
-  }
-  .txt {
-    display: grid;
-    align-content: start;
-    gap: var(--space-12);
-    padding: var(--space-32) var(--grid-margin) var(--space-96);
-  }
   .ft {
-    font-size: clamp(20px, calc(20px + 4 * (100vw - 390px) / 1530), 24px);
+    margin-top: var(--space-12);
+    font-size: clamp(20px, calc(20px + 1.35 * (100vw - 390px) / 1050), 21.35px);
     line-height: 1.25;
     font-weight: var(--weight-bold);
     text-wrap: balance;
@@ -120,75 +145,84 @@ const two = (i: number) => String(i).padStart(2, "0");
     color: var(--fg-2);
   }
   .fd {
+    margin-top: var(--space-24);
     max-width: 34em;
-    font-size: var(--fs-caption);
-    line-height: var(--lh-caption);
-    color: var(--fg-3);
+    font-size: 14.68px;
+    line-height: 1.5;
+    color: var(--fg-2);
     display: -webkit-box;
     -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .fd:lang(zh) {
+    line-height: 1.7;
+  }
   .pager {
-    position: absolute;
-    left: var(--grid-margin);
-    bottom: var(--space-32);
     display: flex;
     align-items: center;
-    gap: var(--space-12);
+    margin-top: var(--space-32);
   }
   .pb {
     display: grid;
     place-items: center;
+    flex: none;
     width: 28px;
     height: 28px;
+    padding: 0;
     border-radius: 8px;
-    border: 1px solid var(--btn-tertiary-line);
+    border: 0.67px solid var(--btn-tertiary-line);
     background: var(--btn-tertiary-bg);
     color: var(--fg-1);
     cursor: pointer;
     transition:
       background-color var(--dur-fast) ease-in-out,
-      box-shadow var(--dur-fast) ease-in-out;
+      border-color var(--dur-fast) ease-in-out;
+  }
+  .pb :global(svg) {
+    width: 20px;
+    height: 20px;
   }
   .pb:hover {
     background: var(--btn-tertiary-line);
-    box-shadow: 0 0 0 1px var(--btn-tertiary-line);
   }
   .pb:focus-visible {
     outline: 2px solid var(--focus-ring);
-    outline-offset: 4px;
+    outline-offset: 2px;
   }
   .pc {
-    min-width: 4.5em;
+    width: 106px;
     text-align: center;
     font-family: var(--font-mono);
     font-size: 11px;
-    letter-spacing: 0.04em;
-    color: var(--fg-3);
+    letter-spacing: 0.018em;
+    color: var(--fg-2);
   }
 
-  /* phones and tablets: picture on top, words under it, pager at the foot */
-  @media (max-width: 1023px) {
-    .art {
-      grid-row: 1;
-    }
-  }
-  /* wide: words in the left third, the picture full-bleed to the right edge */
+  /* wide: the words in the left third, centred in the band's height; the strip to the right edge */
   @media (min-width: 1024px) {
-    .slide {
+    .feat {
       grid-template-columns: var(--txt-w) minmax(0, 1fr);
     }
-    .txt {
-      align-content: center;
-      padding: var(--space-48) var(--space-48) var(--space-96) var(--grid-margin);
+    .view {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .info {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: center;
+      /* the reference's words are 304px wide in a 491px third: the margin on both sides, plus 32 */
+      padding: var(--space-48) calc(var(--grid-margin) + var(--space-32)) var(--space-48) var(--grid-margin);
     }
     .pager {
-      bottom: var(--space-48);
+      margin-top: 56px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .slide {
+    .track,
+    .slide,
+    .slide[data-active] {
       transition: none;
     }
   }

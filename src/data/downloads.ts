@@ -111,6 +111,10 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
         zh: "这些都是模型推算（规则估计），不是官方统计；学龄人口指常住的适龄儿童，不是在校学生数。",
         en: "All of it is model projection (rule-based estimates), not official statistics; school-age means resident children of school age, not enrolment.",
       },
+      {
+        zh: "常住人口的推算另成两份：县、市、省三级的年末常住人口，和全省逐年的出生、死亡与迁移账（三情景预测表，2026-11-03；县级总量未重新拟合）。",
+        en: "The resident population projections come in two more files: year-end resident population at county, city and province level, and the province's yearly account of births, deaths and migration (three-scenario tables of 2026-11-03; county totals not refitted).",
+      },
     ],
     files: [
       {
@@ -140,10 +144,35 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
         ],
       },
       {
+        path: `${lnBase}/liaoning_total_population_2026_2030.csv`,
+        title: { zh: "常住人口推算", en: "Resident population projections" },
+        format: "CSV",
+        about: { zh: "全省、14 个地级市和 100 个县级单元的年末常住人口：2010、2020 年普查，2025 年校准路径，2026—2030 年基准情景逐年，2030 年低、高情景与 P10—P90。", en: "Year-end resident population for the province, 14 cities and 100 county units: the 2010 and 2020 censuses, the calibrated 2025 path, the baseline for each year 2026–2030, and the 2030 low and high scenarios with P10–P90." },
+        fields: [
+          ["level, code, name, city", { zh: "层级（province / city / county）、县级单元代码、名称、所属地市", en: "Level (province / city / county), county unit code, name, city" }],
+          ["census_2010, census_2020", { zh: "第六、七次人口普查常住人口（人），按 100 个稳定单元重组", en: "Resident population at the 2010 and 2020 censuses (persons), regrouped into the 100 stable units" }],
+          ["calibrated_2025", { zh: "2025 年校准路径（人）：全省合计校准到官方的 4,131.0 万人", en: "Calibrated 2025 path (persons): the province total calibrated to the official 41.31 million" }],
+          ["baseline_2026 … baseline_2030", { zh: "基准情景逐年年末常住人口（人）", en: "Baseline year-end resident population, each year (persons)" }],
+          ["low_2030, high_2030, p10_2030, p90_2030", { zh: "2030 年低、高情景与模拟分布的 P10、P90（人）", en: "2030 low and high scenarios, and the P10 and P90 of the simulated distribution (persons)" }],
+          ["baseline_change_vs_2025_pct", { zh: "基准情景 2025→2030 年变化率（%）", en: "Baseline change, 2025→2030 (%)" }],
+        ],
+      },
+      {
+        path: `${lnBase}/liaoning_population_accounts.csv`,
+        title: { zh: "全省人口要素账", en: "Provincial population accounts" },
+        format: "CSV",
+        about: { zh: "2021—2030 年逐年的出生、死亡、自然增长、净迁移与年末人口（万人），三个情景各一套；2021—2025 年为官方宏观约束。", en: "Births, deaths, natural change, net migration and year-end population (10,000s) for each year 2021–2030, one set per scenario; 2021–2025 are the official totals the model is held to." },
+        fields: [
+          ["scenario, year, status", { zh: "情景（low / baseline / high）、年份、数据状态（official 官方 / projection 推算）", en: "Scenario (low / baseline / high), year, status (official / projection)" }],
+          ["births_10k, deaths_10k, natural_change_10k", { zh: "出生、死亡与自然增长（万人）", en: "Births, deaths and natural change (10,000 persons)" }],
+          ["net_migration_10k, population_end_10k", { zh: "净迁移（万人/年；2021 年不可算）与年末常住人口（万人）", en: "Net migration (10,000 a year; not computable for 2021) and year-end population (10,000)" }],
+        ],
+      },
+      {
         path: `${lnBase}/liaoning_school_age.json`,
         title: { zh: "全部推算（JSON）", en: "All projections (JSON)" },
         format: "JSON",
-        about: { zh: "探索页用的同一份数据：每个县与市的逐年基准值、情景、区间与分解。", en: "The data the explore page draws: each county and city's yearly baseline, scenarios, ranges and decomposition." },
+        about: { zh: "探索页用的同一份数据：每个县与市的学龄与常住人口，逐年基准值、情景、区间与分解，以及全省要素账。", en: "The data the explore page draws: each county and city's school-age and resident population, with yearly baselines, scenarios, ranges and decomposition, and the provincial accounts." },
       },
     ],
     steps: [
@@ -155,12 +184,12 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
       { zh: "乡镇结果：乡镇边界来自第三方，许可不允许再分发。", en: "Township results: the township boundaries come from a third party whose licence forbids redistribution." },
       { zh: "100 米网格与分位数栅格、65 岁以上占比：只见于终版，数据还在核对，这里不用。", en: "The 100 m grid, the quantile rasters and the 65+ share: these exist only in the final version, whose data are still being checked." },
     ],
-    version: { zh: "第 1 版 · 2026 年 12 月 · 三情景阶段成果（2026-11-06）", en: "Version 1 · December 2026 · three-scenario stage results (2026-11-06)" },
+    version: { zh: "第 2 版 · 2026 年 12 月 · 学龄人口：三情景阶段成果（2026-11-06）；常住人口：三情景预测表（2026-11-03）", en: "Version 2 · December 2026 · school age: three-scenario stage results (2026-11-06); resident population: three-scenario tables (2026-11-03)" },
     bibtex: `@misc{lee2026liaoning,
   author = {Lee, Dongxu},
-  title  = {School-age population projections for Liaoning's county units, 2026--2030},
+  title  = {Resident and school-age population projections for Liaoning's county units, 2026--2030},
   year   = {2026},
-  note   = {Version 1. Three scenarios, primary and lower secondary},
+  note   = {Version 2. Three scenarios; resident population, primary and lower secondary},
   url    = {https://20240610ldx-hub.github.io/en/research/liaoning-school-age/download}
 }`,
   },

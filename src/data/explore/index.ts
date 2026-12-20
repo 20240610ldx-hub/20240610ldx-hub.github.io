@@ -286,11 +286,13 @@ function upaModel(lang: Lang): ExploreModel {
 
 /* ------------------------------------------------------------------ Liaoning */
 type Stage = { y2025: number; base: number[]; low: number; high: number; zero: number; p10: number; p90: number; change: number; decomp: [number, number] | null };
+/** total resident population (three-scenario tables of 2026-11-03) */
+type Total = { y2010: number; y2020: number; y2025: number; base: number[]; low: number; high: number; p10: number; p90: number; change: number };
 const LN = lnRaw as unknown as {
   years: number[];
-  province: { primary: Stage; junior: Stage };
-  cities: { name: string; primary: Stage; junior: Stage }[];
-  counties: { code: string; name: string; city: string; grade: string; primary: Stage; junior: Stage }[];
+  province: { primary: Stage; junior: Stage; total: Total };
+  cities: { name: string; primary: Stage; junior: Stage; total: Total }[];
+  counties: { code: string; name: string; city: string; grade: string; primary: Stage; junior: Stage; total: Total }[];
 };
 /** Chinese place names in English: the city by its pinyin, the county kept with its code */
 const CITY_EN: Record<string, string> = {
@@ -338,6 +340,20 @@ function lnModel(lang: Lang): ExploreModel {
 
   const questions: Question[] = [
     {
+      id: "q0",
+      label: zh ? "2030 年的常住人口在哪座城市？" : "Where will Liaoning's residents live in 2030?",
+      of: zh ? "全省 2030 年常住人口（基准情景）" : "of the province's residents in 2030 (baseline)",
+      unit: zh ? "名常住人口（2030 年，基准）" : "residents (2030, baseline)",
+      nodes: LN.cities.map((c) => ({
+        id: slugify(CITY_EN[c.name] ?? c.name),
+        label: city(c.name),
+        sub: pct(c.total.change),
+        n: c.total.base[4],
+        tone: toneOf(c.name),
+        children: LN.counties.filter((k) => k.city === c.name).map((k) => ({ ...countyNode(k), n: k.total.base[4] })),
+      })),
+    },
+    {
       id: "q1",
       label: zh ? "2025 年的小学适龄儿童在哪座城市？" : "Where are the primary-age children of 2025?",
       of: zh ? "全省 2025 年小学适龄人口" : "of the province's primary-age children in 2025",
@@ -382,7 +398,7 @@ function lnModel(lang: Lang): ExploreModel {
     const p = c.primary;
     cards.push({
       id: `city-${slugify(CITY_EN[c.name] ?? c.name)}`,
-      in: ["q1"],
+      in: ["q0", "q1"],
       title: city(c.name),
       meta: `${f(LN.counties.filter((k) => k.city === c.name).length)} ${zh ? "个县级单元" : "county units"}`,
       big: pct(p.change),
@@ -390,6 +406,7 @@ function lnModel(lang: Lang): ExploreModel {
       lines: [
         zh ? `队列更替 ${sgn(p.decomp![0], 1)} 个百分点，净迁移 ${sgn(p.decomp![1], 1)} 个百分点` : `Cohort replacement ${sgn(p.decomp![0], 1)} points, net migration ${sgn(p.decomp![1], 1)} points`,
         zh ? `情景区间 ${f(p.low)}—${f(p.high)}；初中 ${pct(c.junior.change)}` : `Scenario range ${f(p.low)}–${f(p.high)}; lower secondary ${pct(c.junior.change)}`,
+        zh ? `常住人口 ${f(c.total.y2025)} → ${f(c.total.base[4])}（${pct(c.total.change)}）` : `Residents ${f(c.total.y2025)} → ${f(c.total.base[4])} (${pct(c.total.change)})`,
       ],
       chart: { kind: "spark", values: [p.y2025, ...p.base], band: [p.p10, p.p90] },
       tags: [zh ? "地级市" : "City"],
@@ -405,7 +422,7 @@ function lnModel(lang: Lang): ExploreModel {
     const cid = slugify(CITY_EN[c.city] ?? c.city);
     cards.push({
       id: `county-${c.code}`,
-      in: [`q1:${cid}`, `q1:${cid}:${c.code}`, ...findIn(depth, "q2", c), ...findIn(migB, "q3", c), ...findIn(jrB, "q4", c)],
+      in: [`q0:${cid}`, `q0:${cid}:${c.code}`, `q1:${cid}`, `q1:${cid}:${c.code}`, ...findIn(depth, "q2", c), ...findIn(migB, "q3", c), ...findIn(jrB, "q4", c)],
       title: county(c),
       meta: `${city(c.city)} · ${zh ? "证据等级" : "evidence grade"} ${c.grade}`,
       big: pct(p.change),
@@ -414,6 +431,7 @@ function lnModel(lang: Lang): ExploreModel {
         p.decomp ? (zh ? `队列更替 ${sgn(p.decomp[0], 1)}，净迁移 ${sgn(p.decomp[1], 1)} 个百分点` : `Cohort replacement ${sgn(p.decomp[0], 1)}, net migration ${sgn(p.decomp[1], 1)} points`) : "",
         zh ? `P10—P90：${f(p.p10)}—${f(p.p90)}；零迁移对照 ${f(p.zero)}` : `P10–P90: ${f(p.p10)}–${f(p.p90)}; zero migration ${f(p.zero)}`,
         zh ? `初中 ${f(c.junior.y2025)} → ${f(c.junior.base[4])}（${pct(c.junior.change)}）` : `Lower secondary ${f(c.junior.y2025)} → ${f(c.junior.base[4])} (${pct(c.junior.change)})`,
+        zh ? `常住人口 ${f(c.total.y2025)} → ${f(c.total.base[4])}（${pct(c.total.change)}）` : `Residents ${f(c.total.y2025)} → ${f(c.total.base[4])} (${pct(c.total.change)})`,
       ].filter(Boolean),
       chart: { kind: "spark", values: [p.y2025, ...p.base], band: [p.p10, p.p90] },
       tags: [zh ? "县级单元" : "County unit", city(c.city)],
@@ -423,7 +441,7 @@ function lnModel(lang: Lang): ExploreModel {
   void years;
   const ranked = [...LN.counties].sort((a, b) => a.primary.change - b.primary.change);
   return {
-    h1: zh ? `我们把全省 ${LN.counties.length} 个县级单元的推算按四个问题摆开。看看下降落在哪里，又从哪里来。` : `We laid out the projections for all ${LN.counties.length} county units under four questions. See where the decline falls, and where it comes from.`,
+    h1: zh ? `我们把全省 ${LN.counties.length} 个县级单元的推算按五个问题摆开。看看下降落在哪里，又从哪里来。` : `We laid out the projections for all ${LN.counties.length} county units under five questions. See where the decline falls, and where it comes from.`,
     count: String(LN.counties.length),
     unit: zh ? "个县级单元" : "county units",
     note: zh ? "数字是模型推算（规则估计），不是官方统计；学龄人口是常住适龄儿童，不是在校生数。" : "These are model projections (rule-based estimates), not official statistics; school-age means resident children of that age, not enrolment.",
