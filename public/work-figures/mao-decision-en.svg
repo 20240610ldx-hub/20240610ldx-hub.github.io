@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="330" viewBox="0 0 520 330" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">
+<rect width="520" height="330" fill="#F0EEE6"/>
+<defs><marker id="sa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9" fill="none" stroke="#87867F" stroke-width="1.6"/></marker></defs>
+<rect x="10" y="10" width="500" height="310" rx="14" fill="#FAF9F5"/>
+<text x="30" y="44" font-size="17" font-weight="600" fill="#3D3D3A">Does a setback call for a change of direction?</text>
+<rect x="30" y="181" width="460" height="117" rx="8" fill="none" stroke="#9C9A92" stroke-width="1.4" stroke-dasharray="6 5"/>
+<text x="30" y="171" font-size="14" font-weight="500" fill="#3D3D3A">Hypotheses</text>
+<rect x="170" y="62.5" width="180" height="30" rx="5" fill="#8DB5E3"/><rect x="170" y="60" width="180" height="30" rx="5" fill="#B8D6F4" stroke="#4F86C6" stroke-width="1"/><text x="260.0" y="80" text-anchor="middle" font-size="14" fill="#1F1E1D">Technical setback</text>
+<rect x="170" y="117.5" width="180" height="30" rx="5" fill="#7FCDB5"/><rect x="170" y="115" width="180" height="30" rx="5" fill="#ACE6D4" stroke="#3E9E83" stroke-width="1"/><text x="260.0" y="135" text-anchor="middle" font-size="14" fill="#1F1E1D">Investigate first</text>
+<rect x="60" y="200.5" width="180" height="30" rx="5" fill="#D1CFC5"/><rect x="60" y="198" width="180" height="30" rx="5" fill="#FFFFFF" stroke="#87867F" stroke-width="1"/><text x="150.0" y="218" text-anchor="middle" font-size="14" fill="#1F1E1D">Local obstacle</text>
+<rect x="280" y="200.5" width="180" height="30" rx="5" fill="#D1CFC5"/><rect x="280" y="198" width="180" height="30" rx="5" fill="#FFFFFF" stroke="#87867F" stroke-width="1"/><text x="370.0" y="218" text-anchor="middle" font-size="14" fill="#1F1E1D">Wrong direction</text>
+<rect x="60" y="252.5" width="180" height="30" rx="5" fill="#EBC67F"/><rect x="60" y="250" width="180" height="30" rx="5" fill="#F8E0B6" stroke="#D29A3E" stroke-width="1"/><text x="150.0" y="270" text-anchor="middle" font-size="14" fill="#1F1E1D">Try another method</text>
+<rect x="280" y="252.5" width="180" height="30" rx="5" fill="#EBC67F"/><rect x="280" y="250" width="180" height="30" rx="5" fill="#F8E0B6" stroke="#D29A3E" stroke-width="1"/><text x="370.0" y="270" text-anchor="middle" font-size="14" fill="#1F1E1D">Revisit the goal</text>
+<path d="M260.0,90 L260.0,113" fill="none" stroke="#87867F" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#sa)"/>
+<path d="M260.0,145 L260,168 L150,168 L150.0,196" fill="none" stroke="#87867F" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#sa)"/>
+<path d="M260.0,145 L260,168 L370,168 L370.0,196" fill="none" stroke="#87867F" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#sa)"/>
+<path d="M150.0,228 L150.0,248" fill="none" stroke="#87867F" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#sa)"/>
+<path d="M370.0,228 L370.0,248" fill="none" stroke="#87867F" stroke-width="1.4" stroke-linejoin="round" marker-end="url(#sa)"/>
+</svg>

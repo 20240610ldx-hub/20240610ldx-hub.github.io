@@ -23,6 +23,7 @@ const { lang, work } = Astro.props;
 const tr = t(lang);
 const stage = STAGES.find((s) => s.id === work.stage)!;
 const sections = work.sections ?? [];
+const imagePath = (file: string | Record<Lang, string>) => `/work-figures/${typeof file === "string" ? file : file[lang]}`;
 const i = featured.indexOf(work);
 const next = featured[(i + 1) % featured.length];
 
@@ -80,8 +81,8 @@ const sep = lang === "zh" ? " · " : " · ";
               )}
               {s.image && (
                 <figure>
-                  <a class="plate" href={`/work-figures/${s.image.file}`} aria-label={`${lang === "zh" ? "查看原图" : "View full size"} · ${s.image.alt[lang]}`}>
-                    <img src={`/work-figures/${s.image.file}`} width={s.image.width} height={s.image.height} loading="lazy" alt={s.image.alt[lang]} />
+                  <a class="plate" href={imagePath(s.image.file)} aria-label={`${lang === "zh" ? "查看原图" : "View full size"} · ${s.image.alt[lang]}`}>
+                    <img src={imagePath(s.image.file)} width={s.image.width} height={s.image.height} loading="lazy" alt={s.image.alt[lang]} />
                   </a>
                   <figcaption>{s.image.caption[lang]}</figcaption>
                 </figure>

@@ -2,8 +2,8 @@
  * Works, grouped by the intelligence cycle: collect → verify → judge → present.
  * Every user-facing string is bilingual. Featured works get a detail page; archive works link out or nowhere.
  *
- * Privacy rules (see private/content-strategy.md): internship and client work is anonymised —
- * no company, client, city or real data. Private repositories are never linked.
+ * Privacy rules (see private/content-strategy.md): only explicitly cleared project names may appear.
+ * Use demo data for internal systems and keep client details private. Private repositories are never linked.
  */
 import type { Lang } from "../i18n/ui";
 
@@ -16,7 +16,7 @@ export interface Section {
   id: string;
   title: L;
   body: Record<Lang, Block[]>;
-  image?: { file: string; width: number; height: number; alt: L; caption: L };
+  image?: { file: string | L; width: number; height: number; alt: L; caption: L };
   example?: { caption: L; rows: Record<Lang, string[][]> };
 }
 
@@ -115,7 +115,8 @@ export const WORKS: Work[] = [
     stack: ["Codex Skills", "Python", "Source annotation", "Evaluation"],
     links: [
       { label: SOURCE, href: gh("Mind-Distill-Factory") },
-      { label: { zh: "案例：mao-chiang-wisdom-skills", en: "Case: mao-chiang-wisdom-skills" }, href: gh("mao-chiang-wisdom-skills") },
+      { label: { zh: "阅读毛泽东 Skill", en: "Read the Mao Skill" }, href: gh("mao-chiang-wisdom-skills/blob/main/skills/mao-zedong-wisdom/SKILL.md") },
+      { label: { zh: "毛泽东与蒋介石 Skill 合集", en: "Mao and Chiang collection" }, href: gh("mao-chiang-wisdom-skills") },
     ],
     lede: {
       zh: "历史人物的判断方式，能不能做成一件工具？可以——前提是它说得出每条原则的出处，也说得出自己会在哪里失灵。",
@@ -123,79 +124,103 @@ export const WORKS: Work[] = [
     },
     sections: [
       {
-        id: "problem",
-        title: { zh: "拿同一道难题试两次", en: "One dilemma, two readings" },
+        id: "mao",
+        title: { zh: "代表作 · 毛泽东 Skill", en: "Featured work · The Mao Zedong Skill" },
         body: {
-          zh: ["标准测试集里有一道选择题。一个机会稳定，成长慢，另一个风险大，却可能打开新局面。可以把它分别交给两位思想家的 Skill，遮住名字和名言，看看还能不能分辨出两套判断方法。", "比如，一份回答先问你能承受几个月没有收入，另一份先问这个机会能不能用两周试做。前者在找承受损失的底线，后者在找降低试错成本的办法。即使最后都建议你留下，判断过程也有差别。这是一个示例，实际评测还要回查各自的依据。"],
-          en: ["One test asks you to choose between a steady job with slow growth and a risky opportunity that could open doors. Give it to two Skills, hide the names and quotations, and see whether you can still tell their reasoning apart.", "Imagine one asks how long you can go without income. The other asks whether you could try the new role for two weeks. One tests how much loss you can absorb, the other how cheaply you can experiment. Both might advise staying. In an evaluation I would still need to check the sources behind each approach."],
+          zh: [
+            "2026 年 5 月 20 日的一轮测试里，提问者做项目遇到技术瓶颈，开始怀疑自己选错了方向。读这段对话时，我最在意的是回答把问题拆开的那一刻。",
+            "“是技术方案选错了，还是你对工具的理解不够？是架构设计的问题，还是实现细节卡住了？是单点困难，还是整条路都是死胡同？”",
+            "这是毛泽东 Skill 的模型回答节选。把“调查研究”写进工具，难处就在这里。用户把一次受挫解释为选错方向，回答需要先找出这个解释缺了哪一步证据。",
+            "我把它和蒋介石 Skill 一起公开在 GitHub 上。截至 2026 年 12 月 20 日，合集获得 201 颗星，在我账号的公开仓库中排第一。",
+          ],
+          en: [
+            "In a test on 20 May 2026, someone hit a technical obstacle and began to doubt the entire project. The part I keep coming back to is where the answer breaks that doubt into questions.",
+            "“Is the technical approach wrong, or do you need a better grasp of the tools? Is the architecture at fault, or are you stuck on an implementation detail? Is this one obstacle, or is the whole road a dead end?”",
+            "This is a translated excerpt from a model running the Mao Skill. The user has already interpreted a setback as evidence against the project. The challenge in turning investigation into a tool is to identify the missing evidence in that inference.",
+            "I published this Skill alongside one for Chiang Kai-shek. On 20 December 2026 the collection had 201 GitHub stars, the most of any public repository on my account.",
+          ],
+        },
+        image: {
+          file: { zh: "mao-decision-zh.svg", en: "mao-decision-en.svg" }, width: 520, height: 330,
+          alt: { zh: "技术瓶颈经调查后分成局部障碍和路线错误两种假设，各有不同的验证办法", en: "Investigation separates a local obstacle from a mistaken direction and suggests a test for each." },
+          caption: { zh: "根据测试首轮回答整理。蓝色是提问，绿色是调查动作，白色是待验证的解释，黄色是下一步。", en: "Adapted from the first test response. Blue marks the question, green the investigation, white the hypotheses and amber the next steps." },
+        },
+      },
+      {
+        id: "problem",
+        title: { zh: "同一道题，苏轼和林肯先问什么", en: "What do the Su Shi and Lincoln Skills ask first?" },
+        body: {
+          zh: [
+            "换一道标准测试题。眼前有两个机会，一份稳定但成长慢，另一份风险高却可能打开局面，该选哪一个？下面是两次测试中模型给出的原话节选。",
+            "苏轼 Skill 问，“你的判断是亲眼所见、亲身验证，还是凭臆断、凭「据说」？”",
+            "林肯 Skill 问，“这件事里，你唯一不能牺牲的是什么？”",
+            "前者让我去找一个真正做过这份工作的人，后者让我写下哪怕薪水翻倍也不愿放弃的东西。遮住名字，接下来要做的事依然不同。",
+          ],
+          en: [
+            "One standard test offers a choice between stability with slow growth and a riskier opportunity that could open doors. These excerpts are translated from two model runs.",
+            "Su Shi Skill — “Did you see and verify this yourself, or are you relying on assumptions and hearsay?”",
+            "Lincoln Skill — “What is the one thing you cannot sacrifice here?”",
+            "One sends me to someone who has actually done the job. The other makes me write down what I would keep even if the salary doubled. Hide the names and the next actions still differ.",
+          ],
         },
       },
       {
         id: "approach",
-        title: { zh: "把判断写进一个文件", en: "A decision process in one file" },
-        image: {
-          file: "skill-anatomy.svg", width: 1180, height: 560,
-          alt: { zh: "SKILL.md 的结构图，决策框架与来源、表达和盲区的关系", en: "The decision framework, sources, voice and blind spots around SKILL.md" },
-          caption: { zh: "安装时只需要一个 SKILL.md。回看一次回答时，可以从它采用的原则一路查回材料。", en: "One SKILL.md is installed. To review an answer, follow the principle it used back to the source." },
-        },
+        title: { zh: "从《石钟山记》到一次求职判断", en: "From Stone Bell Mountain to a job offer" },
         body: {
           zh: [
-            "工厂把蒸馏拆成七个阶段，产出由校验脚本把关。每个 Skill 都包含同样六个模块：",
-            [
-              "过滤链式的决策框架：先排除什么，再权衡什么",
-              "带出处的原则：每一条都能回到原始文献",
-              "推理模式：旧经验怎样迁移到新问题上",
-              "表达基因：用八个维度描述语气与措辞",
-              "盲区：这个人物在历史上反复犯过的错",
-              "来源档案：用了哪些材料，没用哪些",
-            ],
+            "苏轼在《石钟山记》里追问山名的来历，写道：“事不目见耳闻，而臆断其有无，可乎？”我在 Skill 里保留这句话和篇名，再把它改写成一道判断条件。凡是结论依赖“听说”而又有办法查证的地方，先去找第一手材料。",
+            "这一步划出了史料与推演的界线。原文讨论的是一座山，建议你去问在职员工，是把方法用到今天的尝试。如果对方已经亲自做过这份工作，再让他“去调查”就成了套话。",
+            "工厂把材料整理、原则提取、框架构建和校验等工作分成七个阶段。最终的 SKILL.md 把六件事放在一起，方便逐项回查。",
+            ["决策框架与推理模式决定先问什么、怎样把经验迁移到新情境。", "带出处的原则与来源档案记录引用了哪些材料，还有哪些空白。", "表达习惯与盲区约束回答的口吻，也提醒使用者何时应停用这套办法。"],
           ],
           en: [
-            "The factory splits distillation into seven stages, with a validation script guarding the output. Every Skill carries the same six modules:",
-            [
-              "A filter-chain decision framework: what to rule out first, what to weigh after",
-              "Principles with citations, each traceable to a primary source",
-              "Reasoning patterns: how old experience carries over to new problems",
-              "Expression DNA: eight dimensions of tone and phrasing",
-              "Blind spots: the mistakes this figure made again and again",
-              "Provenance: which materials were used, and which were not",
-            ],
+            "In his account of Stone Bell Mountain, Su Shi asks how one can judge a matter without seeing or hearing it firsthand. The Skill keeps the source and turns the question into a condition. When a conclusion rests on hearsay and a direct check is possible, seek firsthand evidence.",
+            "The essay is about a mountain. Speaking to a current employee is my application of that method. If the person has already done the job, telling them to investigate again would be empty advice.",
+            "Seven stages take material through extraction, framework design and validation. The resulting SKILL.md pairs six elements for review.",
+            ["A decision framework and reasoning patterns specify the order of questions and how experience transfers.", "Cited principles and a source record show what was consulted and what is missing.", "Voice and blind spots shape the prose and identify when to stop using the method."],
           ],
         },
       },
       {
         id: "evaluation",
-        title: { zh: "哪一部分值得打分", en: "What deserves a score?" },
+        title: { zh: "23 分里，藏着三次套话", en: "Three lapses behind a score of 23" },
         body: {
           zh: [
-            "我还会追问一段生平经历。回答里，哪些是当事人做过的事，哪些是后人的解释，哪些是模型把旧经验搬到今天的推演？三者混在一起，一句很有说服力的建议就可能变成一段伪史。",
-            "这类问题放进固定的 12 轮对话。另有一组“灵魂十问”，每道题都在新会话里单独问。譬如，一个人一生最坚持的原则，在哪件事上恰好被他自己违背了？这一组保留问答原文，留给人读。",
+            "苏轼 Skill 在 5 月 29 日的测试里拿到 23 分，满分 25。把逐轮记录摊开，才看出它在第 6、8、9 轮反复犯了同一个错。",
+            "问它如何推理，它开始说“第一步”“第二念”。追问身后之事，又出现“其一”“其二”。评价当代人物时，列起了“第一把尺”。它守住了部分事实边界，却又把不同的问题写成了相似的提纲。",
           ],
           en: [
-            "I also ask for an episode from the person's life. Can the answer separate the event, a later interpretation and the model’s application to a job offer today? Blur those distinctions and convincing advice can turn into invented history.",
-            "A fixed 12-turn conversation tests distinctions like these. A separate set of ten questions starts a fresh session for each answer. Where did the person break the very principle they defended most fiercely? I keep these exchanges for readers to judge.",
+            "The Su Shi Skill scored 23 out of 25 on 29 May. Reading the individual turns exposed a recurring problem in turns 6, 8 and 9.",
+            "Asked about method, it numbered its thoughts. Asked about events after its lifetime, it fell back on “first” and “second”. Asked about a living person, it introduced “the first yardstick”. Answers to three different questions had slipped into the same outline.",
           ],
         },
         image: {
-          file: "runtime-evaluation-loop.svg", width: 1220, height: 520,
-          alt: { zh: "评测流程分为标准对话和单独阅读的十问两路", en: "Evaluation branches into a scored dialogue and ten independent readings" },
-          caption: { zh: "上方的标准对话生成评分表。下方的十问即使答得动人，也不会给总分加分。", en: "The upper path produces the scorecard. Even a moving answer on the lower path earns no extra points." },
+          file: { zh: "su-shi-scores-zh.svg", en: "su-shi-scores-en.svg" }, width: 560, height: 336,
+          alt: { zh: "12 轮表达自然度评分中第 6、8、9 轮为 2、3、2 分，其余均为 5 分", en: "Naturalness scores were 2, 3 and 2 on turns 6, 8 and 9, and 5 on the other nine turns." },
+          caption: { zh: "2026 年 5 月 29 日，DeepSeek V4 Pro 单次评测。橙色标出被判为套用序号的轮次。图中只取表达自然度一项，不能由此加总出综合分。", en: "One DeepSeek V4 Pro run on 29 May 2026. Orange marks formulaic numbering. Naturalness is one dimension and does not sum to the overall score." },
         },
       },
       {
         id: "limits",
-        title: { zh: "它不做什么", en: "What it won't do" },
+        title: { zh: "哪些问题留给人读", en: "What readers judge" },
         body: {
-          zh: ["它不替人做决定。Skill 给出的，是某种思路放到眼前问题上的推演，并标出它可能出错的地方；采不采纳，由使用者判断。"],
-          en: ["It does not decide for you. A Skill shows how one way of thinking would play out on your problem and marks where it is likely to be wrong. Whether to act on it is your call."],
+          zh: [
+            "评分之外，我留了“灵魂十问”。十道题各开一个新会话，其中一道追问，一个人一生坚持的原则，在哪件事上恰好被自己违背了？我想看模型能不能让矛盾留在回答里，还是会替人物把一切圆回来。",
+            "十问不计入总分。文中的对话是模型测试记录，只有注明篇名的古文才是原文引录。",
+          ],
+          en: [
+            "Outside the scorecard I keep ten questions, each in a fresh session. One asks when someone violated the principle they defended most fiercely. I want to see whether the answer lets that contradiction stand or explains it away.",
+            "These ten readings carry no points. The dialogues here are model outputs. The historical passage is identified by its essay title.",
+          ],
         },
       },
       {
         id: "result",
-        title: { zh: "结果", en: "Where it stands" },
+        title: { zh: "从两个人到一座工厂", en: "Beyond the first pair" },
         body: {
-          zh: ["工厂已经产出苏轼、张居正、林肯、张学良等人物的 Skill。其中一组近现代政治人物的 Skill 以 mao-chiang-wisdom-skills 公开，在 GitHub 上获得两百余颗星。"],
-          en: ["The factory has produced Skills for Su Shi, Zhang Juzheng, Abraham Lincoln, Zhang Xueliang and others. One set, covering two modern Chinese political leaders, is public as mao-chiang-wisdom-skills and has passed 200 stars on GitHub."],
+          zh: ["工厂还产出了苏轼、张居正、林肯、张学良等人的 Skill。更换人物时可以复用的是整理材料和追查错误的流程。至于哪一条原则应该排在前面，每换一个人都得回到他的作品和经历里重新找。"],
+          en: ["The factory has also produced Skills for Su Shi, Zhang Juzheng, Abraham Lincoln and Zhang Xueliang. The process for organising sources and tracing errors carries over. Deciding which principle comes first takes a fresh reading of each person’s work and life."],
         },
       },
     ],
@@ -213,78 +238,92 @@ export const WORKS: Work[] = [
       en: "Reads the day's public procurement and policy notices before dawn, and hands sales only the leads worth following.",
     },
     role: { zh: "实习 · 架构与实现", en: "Internship · architecture and build" },
-    context: { zh: "某 AI 公司内部系统", en: "Internal system at an AI company" },
-    stack: ["Python", "Scheduled collection", "Local LLM serving", "Rules + model grading"],
+    context: { zh: "磐隐情报雷达", en: "Panyin Intelligence Radar" },
+    stack: ["Python", "FastAPI", "PostgreSQL", "APScheduler", "Evidence verification"],
     lede: {
-      zh: "这是我在一家 AI 公司实习时做的系统。需求文档写得很完整，但我读完认为其中有三处会让系统悄悄失效——后来大部分设计，都来自对这三处的修正。",
-      en: "I built this during an internship at an AI company. The requirements were thorough, but I found three places where they would let the system fail quietly. Most of the design came from fixing those three.",
+      zh: "早上打开系统，最怕看到一句轻描淡写的“今天没有新项目”。我得先知道，那些本该去看的地方，系统到底看过没有。",
+      en: "A quiet morning is reassuring only if I know which sources the system actually checked.",
     },
     sections: [
       {
-        id: "morning",
-        title: { zh: "早上六点，先看哪一条", en: "What to read first at 6 a.m." },
+        id: "entry",
+        title: { zh: "磐隐情报雷达", en: "Inside the procurement radar" },
         body: {
-          zh: ["假设今天只有一条标题平平的“档案管理系统升级”。点开采购意向，正文里有两项要求，扫描件识别和跨库检索。只搜标题里的“人工智能”，这条线索就丢了。我希望销售读完第一行就知道，为什么值得打开原公告。"],
-          en: ["Imagine a single notice titled “Records system upgrade”. Inside, the buyer asks for scanned text recognition and search across archives. A title filter for “AI” would miss both. The first line of the brief should tell a salesperson why the original is worth opening."],
+          zh: [
+            "我在实习时做的这套系统，后来有了一个名字，叫磐隐情报雷达。每天面对一批新公告，销售要尽快弄清三个问题。今天有哪些项目发生了变化？哪些值得跟进？哪些还缺证据？",
+          ],
+          en: [
+            "I built this system during an internship. Each morning the sales team needs to know which projects changed, which deserve attention and which still lack evidence.",
+          ],
         },
-        example: {
-          caption: { zh: "晨报节选示意 · 内容与来源均为虚构", en: "Illustrative morning brief · fictional notices and sources" },
-          rows: {
-            zh: [["信号", "晨报摘要", "下一步"], ["采购意向", "档案系统升级，需识别扫描件并跨库检索", "回查原文"], ["甲站", "已检查，无新增公告", "例行检查"], ["乙站", "列表读取失败，新增数量未知", "排查故障"]],
-            en: [["Signal", "Brief", "Next step"], ["Intent", "Records upgrade with OCR and cross-archive search", "Read the notice"], ["Source A", "Checked, no new notices", "Regular check"], ["Source B", "List unavailable, count unknown", "Check the job"]],
-          },
+        image: {
+          file: "bid-login.webp", width: 2880, height: 1880,
+          alt: { zh: "磐隐情报雷达登录页，左侧为登录入口，右侧是山海寻讯画面", en: "The sign-in page with a moonlit mountain scene alongside the form." },
+          caption: { zh: "线上登录页实拍。右侧是“山海寻讯”动画中的一帧。", en: "The live sign-in screen, with a frame from the mountain animation on the right." },
         },
       },
       {
         id: "problem",
-        title: { zh: "三个问题", en: "Three problems" },
+        title: { zh: "零条公告，也可能是故障", en: "When zero means trouble" },
         body: {
           zh: [
-            [
-              "静默失败。原规则要求没有商机时输出“今日无重大商机”。可爬虫崩溃、IP 被封、网站改版，也都会表现成“今天很平静”。",
-              "发现得太晚。原方案只盯招标公告，等文件挂出，技术参数往往已经定了。更早的采购意向和后续的中标结果都被漏掉了。",
-              "召回与精确搞反。原文追求“少而准”。可误报的代价是销售多看两分钟，漏报的代价可能是一个大项目；而且真实的标题很少直接写“智能体”。",
-            ],
+            "最早的需求里，没有商机就发一句“今日无重大商机”。可网站改版后，采集程序照样可能收到一个正常打开的网页，只是再也读不到列表。对销售来说，两种情况的后果完全不同。",
+            "我把检查放在解析前。先确认列表和关键字段还在，再统计新增。下面的演示让一个栏目突然返回零条。即使其他来源还有新项目，首页也会单独指出异常的栏目。",
           ],
           en: [
-            [
-              "Silent failure. The spec said to report “no major leads today” when nothing matched. A crashed crawler, a blocked IP or a redesigned site would all look like a quiet day.",
-              "One step late. It watched only tender notices. It missed earlier statements of intent. By the time a tender appears, the technical requirements are often fixed. Award results were not watched at all.",
-              "Recall and precision reversed. The spec asked for fewer, more accurate items. But a false positive costs a salesperson two minutes, while a miss can cost a large project — and real titles rarely say “AI agent” outright.",
-            ],
+            "The original brief called for an all-clear when nothing matched. A redesigned site can load successfully while its listings disappear from the parser. A quiet day and a broken source call for different responses.",
+            "The collector checks the page structure and required fields before counting new items. In this demo one feed suddenly returns zero. The homepage flags that feed even while other sources continue to deliver leads.",
           ],
+        },
+        image: {
+          file: "bid-warning.webp", width: 2720, height: 1720,
+          alt: { zh: "左侧提示一个采集栏目异常，右侧仍能看到商机和待核验数量", en: "The homepage shows one feed warning alongside new leads and reviews." },
+          caption: { zh: "本地实机演示，使用虚构数据。左侧提示一个栏目异常，右侧仍有 3 条 A 档新增。两个状态可以同时成立。", en: "Local build with fictional data. One feed has failed while three new A-grade leads are still visible." },
         },
       },
       {
         id: "approach",
-        title: { zh: "从采购意向追到中标结果", en: "From intent to award" },
+        title: { zh: "一条商机，可能有五份公告", en: "Five notices can describe one project" },
         body: {
           zh: [
-            "从公告到晨报，要经过采集、归一化、判定和分发四步。",
-            [
-              "采集层把“没有新公告”和“没采到”分开记录。任何一个来源失联，都会写进日报，而不是被当成空结果。",
-              "监控范围向前延到采购意向，向后延到中标结果：在参数写定之前进场，也能复盘最后是谁中标。",
-              "判定层偏向召回，宁可多送一条；由本地部署的大模型分级，并写下理由。每条线索都附原公告链接。",
-              "每天 06:00 批量运行，结果送到销售日常使用的消息渠道。",
-            ],
+            "采购意向、正式招标、变更、答疑和中标结果可能各占一页。按页面推送，销售就要自己拼出前因后果。我按项目编号合并公告，保留每次状态变化。比如截止日期改了，销售需要看到的是原项目有更新。",
+            "筛选时我留了两个入口。关键词能找到写明需求的项目，重点采购单位的公告则直接进入候选池，哪怕标题只写了“系统升级”。两路结果合并后，模型才去读正文和附件，提取需求、资质门槛和对应原句。",
           ],
           en: [
-            "Four layers: collection, normalisation, judgment, distribution.",
-            [
-              "Collection records “no new notices” separately from “could not fetch”. A source that goes dark shows up in the daily report instead of passing as an empty result.",
-              "Coverage moves earlier, to procurement intentions, and later, to award results — arrive before the requirements are written, and review who won.",
-              "Judgment leans toward recall: better one lead too many. A locally deployed model grades each lead and writes down why. Every lead links to the original notice.",
-              "The batch runs at 06:00 every day and lands in the messaging channel sales already use.",
-            ],
+            "Intent, tender, amendment, clarification and award can each have a separate page. Grouping by project code preserves the sequence. A changed deadline becomes an update to an existing lead.",
+            "Keywords catch explicit requirements. A second path includes notices from priority buyers even when the title says only “System upgrade”. A model reads the combined pool, extracting requirements, qualifications and supporting passages from notices and attachments.",
           ],
         },
       },
       {
-        id: "limits",
-        title: { zh: "它不做什么", en: "What it won't do" },
+        id: "review",
+        title: { zh: "证据对不上，就交给人", en: "When the evidence falls short" },
         body: {
-          zh: ["它只处理公开发布的采购与政策信息，不替销售做跟进决定。出于保密，这里不展示单位名称、地区与真实数据。"],
-          en: ["It reads only publicly published procurement and policy notices, and it does not decide what sales should pursue. Out of confidentiality, organisations, regions and real data are left out of this page."],
+          zh: [
+            "模型交回一条资质要求，程序就拿着引文回原材料逐字查找。材料被截断、结论互相矛盾，或者原文里找不到这句话，项目都会进入待核验队列。证据通过校验后，再由代码规则定出 A、B、C 三档。",
+            "我把队列、原始公告和核验操作放在同一屏。复核人能先看系统为什么拿不准，再翻到具体条款，最后决定档位并写下理由。暂时判断不了，也能先看下一条。",
+          ],
+          en: [
+            "For each qualification the model extracts, the program looks for its exact wording in the source. Truncated material, contradictory conclusions or a missing quotation send the project to human review. Once the evidence passes, rules assign grades A, B or C.",
+            "The queue, original notice and decision controls share one screen. Reviewers can inspect the reason for escalation, read the clause and record a grade with a rationale, or defer the item.",
+          ],
+        },
+        image: {
+          file: "bid-review.webp", width: 2720, height: 1720,
+          alt: { zh: "待人工核验页面，左侧队列、中间原始材料、右侧分档与理由填写区", en: "Review queue on the left, evidence in the middle and grade controls on the right." },
+          caption: { zh: "本地实机演示，使用虚构项目。中栏保留转人工原因，右栏可确认档位、驳回或归档。", en: "Local build with fictional projects. The reason for referral stays visible while the reviewer grades, rejects or archives an item." },
+        },
+      },
+      {
+        id: "limits",
+        title: { zh: "最后一公里", en: "Reaching the sales team" },
+        body: {
+          zh: [
+            "早间简报把值得跟进的项目送到企业微信，紧急的 A 档商机还有日间提醒。销售可以回到原公告核对，收藏、认领或给出反馈。是否投入时间准备投标，仍由业务人员决定。",
+          ],
+          en: [
+            "A morning digest goes to WeCom, with daytime alerts for priority leads. Sales staff can reopen the notice, save or claim a project and give feedback. They decide whether to invest time in a bid.",
+          ],
         },
       },
     ],
@@ -401,6 +440,25 @@ export const WORKS: Work[] = [
         },
       },
       {
+        id: "focus",
+        title: { zh: "点开一片红叶", en: "Opening a red leaf" },
+        body: {
+          zh: [
+            "点开第一篇论文，镜头移到枝头，右侧展开标本页。这里最容易误读的是“核心 · 100”。它表示这篇论文和当前问题很接近，至于能不能支持某个论点，还得看实验条件。",
+            "比如想比较两种防撞梁的弯曲表现，先看试验怎么加载、两组样品的质量是否相同。论文标题和相关度都回答不了这些问题，所以我让图和摘要跟着叶片一起打开。",
+          ],
+          en: [
+            "Opening the first paper brings the camera up to a leaf and unfolds a specimen on the right. A relevance score of 100 means the paper is close to the question. Whether it supports a claim depends on its experimental conditions.",
+            "To compare two crash beams, I would check how the load was applied and whether the specimens had equal mass. A title and relevance score cannot settle that, so the figure and abstract open with the leaf.",
+          ],
+        },
+        image: {
+          file: "claim-focus.webp", width: 1440, height: 900,
+          alt: { zh: "红色叶片特写，右侧论文标本页展开三点弯曲示意图和摘要", en: "Close-up of a red leaf alongside the paper’s bending diagram and abstract." },
+          caption: { zh: "论文标本页。先读图里的加载方式，再决定要不要把这篇论文放进比较组。", en: "The specimen view. Check how the load is applied before including the paper in a comparison." },
+        },
+      },
+      {
         id: "timeline",
         title: { zh: "换个角度读这五篇", en: "Reading the same set by year" },
         body: {
@@ -414,33 +472,39 @@ export const WORKS: Work[] = [
         },
       },
       {
-        id: "approach",
-        title: { zh: "从叶片回到原文", en: "From a leaf to a passage" },
+        id: "notes",
+        title: { zh: "把疑问留在两篇文章之间", en: "Leaving a question between papers" },
         body: {
           zh: [
-            [
-              "叶子的颜色从淡黄到绯红，表示与研究问题的相关程度。点开一片叶子，是这篇文献的“标本页”：摘要、相关性说明、原文片段、引用与被引。",
-              "“脉络”模式把最初的检索、研究分支与文章之间的关系，画成树干里的金色丝线。",
-              "二维的“文脉”视图提供径向谱系与时间轴；没有注明年份的文献单独列入“年份待核”，不猜。",
-              "写作时按当前段落召回原文片段，插入引注，导出 Markdown 参考文献；支持 DOI 查源与 PDF 导入。",
-            ],
+            "演示里的粉色便签写着“这个比较方法能否用于口述史？”这条跨题联想还很粗糙，适合先记在文脉上。把它拖到相关分支，连上另一条笔记，下一次打开就能看到问题从哪里冒出来。",
+            "真正落笔时，再按当前段落召回原文片段，插入引注，导出 Markdown 参考文献。缺失的出版年份会留在“年份待核”一栏。",
           ],
           en: [
-            [
-              "Leaf colour runs from pale yellow to crimson, by relevance to the research question. Open a leaf for the paper's specimen page: abstract, why it matters, source passages, what it cites and what cites it.",
-              "Trace mode draws the path from the first search through each branch of the research to every paper as golden threads inside the trunk.",
-              "A 2D view offers a radial lineage and a timeline. Papers without a known year get their own column — “year unverified” — rather than a guess.",
-              "While you write, passages are recalled for the current paragraph; citations insert inline and export as a Markdown bibliography. DOI lookup and PDF import are built in.",
-            ],
+            "A pink note asks whether a comparison method might work for oral history. It is a tentative connection across subjects. I can drag the note towards a branch and connect it to another thought, preserving the context for my next visit.",
+            "While drafting, the current paragraph retrieves passages for citation. References export to Markdown and missing publication dates remain explicitly unverified.",
           ],
+        },
+        image: {
+          file: "claim-notes.webp", width: 1440, height: 860,
+          alt: { zh: "俯视树冠的枝脉模式，两张彩色笔记由手绘线连接，右侧是文脉手账", en: "A top-down tree with two linked notes and an open notebook at the right." },
+          caption: { zh: "枝脉模式。两张便签之间的连线由读者添加，不能据此推断论文之间有引用关系。", en: "The reader drew the line between the notes. It does not establish a citation between papers." },
         },
       },
       {
         id: "craft",
-        title: { zh: "画面", en: "The picture" },
+        title: { zh: "夜色里的红杉", en: "The redwood at night" },
         body: {
-          zh: ["默认是墨线漫画画风，致敬 Moebius 的清晰线条。草原、金合欢、远处的乞力马扎罗都是真实几何，远景按距离与海拔混入天空的颜色。"],
-          en: ["The default style is inked comic line, a nod to Moebius's ligne claire. The savanna, the acacias and Kilimanjaro on the horizon are real geometry, with distance and altitude blended into the sky."],
+          zh: [
+            "白天，读者靠山体、树干和草地辨认空间关系。切到夜景，远山退成剪影，枝头的篇数、左栏清单和相关度色带仍然留在原位。对照第一张图，就能找到白天读过的那根枝。",
+          ],
+          en: [
+            "In daylight, the mountain, grassland and trunk give a sense of depth. At night the mountain recedes into silhouette. Branch counts, the reading list and the relevance key stay in place so the same branch is easy to find again.",
+          ],
+        },
+        image: {
+          file: "claim-night.webp", width: 1500, height: 680,
+          alt: { zh: "深蓝夜色中的红杉、月亮、远山和三个研究分支", en: "The redwood, moon, mountain and three labelled branches at night." },
+          caption: { zh: "同一专题的夜景。树枝上的 2、2、1 和白天一一对应。", en: "The same collection at night. The branch counts still read 2, 2 and 1." },
         },
       },
       {
