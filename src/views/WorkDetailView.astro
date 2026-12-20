@@ -78,6 +78,27 @@ const sep = lang === "zh" ? " · " : " · ";
                   <p>{b}</p>
                 ),
               )}
+              {s.image && (
+                <figure>
+                  <a class="plate" href={`/work-figures/${s.image.file}`} aria-label={`${lang === "zh" ? "查看原图" : "View full size"} · ${s.image.alt[lang]}`}>
+                    <img src={`/work-figures/${s.image.file}`} width={s.image.width} height={s.image.height} loading="lazy" alt={s.image.alt[lang]} />
+                  </a>
+                  <figcaption>{s.image.caption[lang]}</figcaption>
+                </figure>
+              )}
+              {s.example && (
+                <table>
+                  <caption>{s.example.caption[lang]}</caption>
+                  <thead>
+                    <tr>{s.example.rows[lang][0].map((label) => <th scope="col">{label}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {s.example.rows[lang].slice(1).map((row) => (
+                      <tr>{row.map((cell) => <td>{cell}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </section>
           ))
         }
@@ -119,6 +140,27 @@ const sep = lang === "zh" ? " · " : " · ";
   }
   .prose section > :global(h2) {
     margin-top: 0;
+  }
+
+  .prose section > p + :is(p, ul) {
+    margin-top: var(--gap-body-3);
+  }
+  .prose .plate {
+    display: block;
+    cursor: zoom-in;
+  }
+  .prose table {
+    margin-top: var(--space-24);
+    text-align: start;
+  }
+  .prose :is(th, td):last-child {
+    padding-right: 0;
+  }
+  .prose caption {
+    text-align: start;
+    padding-block: var(--space-12);
+    border-block: 1px solid var(--line);
+    font-weight: var(--weight-semibold);
   }
 
   .next {
