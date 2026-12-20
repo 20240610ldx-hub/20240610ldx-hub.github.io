@@ -1,0 +1,167 @@
+/**
+ * What each study's download page offers (views/DownloadView.astro): the files, written by
+ * tools/research_explore.py into public/data/research/<slug>/, what every field means, what is
+ * left out and why, and how to cite it.
+ */
+import type { L } from "./research";
+
+export interface DataFile {
+  /** under public/ */
+  path: string;
+  title: L;
+  format: "CSV" | "JSON";
+  about: L;
+  fields?: [string, L][];
+}
+export interface DownloadInfo {
+  intro: L[];
+  files: DataFile[];
+  steps: L[];
+  left: L[];
+  version: L;
+  bibtex: string;
+}
+
+const upaBase = "/data/research/urban-agriculture-cooling";
+const lnBase = "/data/research/liaoning-school-age";
+
+export const DOWNLOADS: Record<string, DownloadInfo> = {
+  "urban-agriculture-cooling": {
+    intro: [
+      {
+        zh: "这里是研究的汇总结果：八种城郊农业在 103 座城市里与对照相比的降温差值、按气候组的拆分、降温强度的分布，以及样本按气候和城市规模的构成。每个数都可以回到分析页里对应的表和图。",
+        en: "These are the study's aggregated results: how the eight types of urban agriculture cool against their references across 103 cities, the same split by climate group, the distribution of cooling intensity, and how the sample divides by climate and city size. Every number can be traced to a table or figure on the analysis page.",
+      },
+      {
+        zh: "单块斑块的数据不在这里。斑块由高德地图兴趣点生长而来，那份兴趣点数据按许可只能内部使用；所以这里没有斑块、点位或坐标，城市也不具名。",
+        en: "Patch-level data are not here. The patches are grown from Amap points of interest, which are licensed for internal use only; so there are no patches, points or coordinates here, and no city is named.",
+      },
+    ],
+    files: [
+      {
+        path: `${upaBase}/upa_type_results.csv`,
+        title: { zh: "类型结果", en: "Results by type" },
+        format: "CSV",
+        about: { zh: "每种类型一行：样本量、与对照的降温差值及 95% 区间，逐城判断的计数。", en: "One row per type: sample size, cooling against the reference with its 95% interval, and the city-by-city verdicts." },
+        fields: [
+          ["upa_type", { zh: "类型代码：PICK 采摘园、LEIS 休闲农庄、EDU 科教基地、HORT 设施园艺与苗圃、LIVE 畜禽养殖、PROD 其他生产基地、ALLOT 市民农园、AQUA 水产养殖", en: "Type code: PICK pick-your-own, LEIS leisure farms, EDU teaching farms, HORT horticulture and nurseries, LIVE livestock, PROD other production, ALLOT allotments, AQUA aquaculture" }],
+          ["patches_analysed, cities", { zh: "进入分析的斑块数与城市数", en: "Patches and cities in the analysis" }],
+          ["reference", { zh: "对照：REF_CROP 普通农田；AQUA 对照 REF_WATER 小水体（< 50 公顷）", en: "Reference: REF_CROP ordinary farmland; for AQUA, REF_WATER small water bodies (< 50 ha)" }],
+          ["built_dlci_K, built_ci_lo, built_ci_hi, built_n", { zh: "建成区降温强度（0—480 米）与对照之差（K）：城市固定效应模型 A 的系数、95% 区间与模型样本量", en: "Built-up cooling intensity (0–480 m) minus the reference's (K): the coefficient of city fixed-effects model A, its 95% interval and the model's sample size" }],
+          ["all_dlci_K, all_ci_lo, all_ci_hi, all_n", { zh: "同上，按全部地表计", en: "The same over all surfaces" }],
+          ["median_built_lci_K", { zh: "本类型斑块建成区降温强度的中位数（K）", en: "Median built-up cooling intensity of this type's patches (K)" }],
+          ["cities_less_than_reference …", { zh: "逐城估计中，区间在 0 以下、跨过 0、在 0 以上的城市数", en: "Cities whose own estimate lies below zero, spans zero, or lies above zero" }],
+        ],
+      },
+      {
+        path: `${upaBase}/upa_type_climate_results.csv`,
+        title: { zh: "类型 × 气候组", en: "Type by climate group" },
+        format: "CSV",
+        about: { zh: "八种类型在五个气候组中的样本量与建成区降温差值。", en: "Sample size and built-up cooling difference for each type in each of five climate groups." },
+        fields: [
+          ["climate_group", { zh: "柯本气候组：B 干旱半干旱、Cfa 湿润亚热带、Cw 冬干温和、Dwa 冬干炎夏、Dwb/c 冬干凉夏", en: "Köppen group: B arid and semi-arid, Cfa humid subtropical, Cw dry-winter temperate, Dwa dry winter with hot summer, Dwb/c dry winter with cool summer" }],
+          ["built_dlci_K", { zh: "交互模型中该组的系数（K）；空值表示样本不足", en: "That group's coefficient in the interaction model (K); blank where too few" }],
+        ],
+      },
+      {
+        path: `${upaBase}/upa_lci_distribution.csv`,
+        title: { zh: "降温强度分布", en: "Cooling intensity distribution" },
+        format: "CSV",
+        about: { zh: "每种类型与普通农田的建成区降温强度直方图，0.25 K 一档，−3 到 +3 K。", en: "Histograms of built-up cooling intensity for each type and for farmland, in 0.25 K bins from −3 to +3 K." },
+      },
+      {
+        path: `${upaBase}/upa_groups.csv`,
+        title: { zh: "样本构成", en: "Sample composition" },
+        format: "CSV",
+        about: { zh: "分析样本按气候组和城市规模的斑块数与城市数。", en: "Patches and cities in the sample by climate group and by city size." },
+      },
+      {
+        path: `${upaBase}/upa_results.json`,
+        title: { zh: "全部汇总（JSON）", en: "All aggregates (JSON)" },
+        format: "JSON",
+        about: { zh: "以上各表合在一个 JSON 里。", en: "All of the above in one JSON file." },
+      },
+    ],
+    steps: [
+      { zh: "先读类型结果：负值表示降温弱于对照。区间跨过 0 的，不要当作有差别。", en: "Start with the results by type: a negative value means it cools less than its reference. Where the interval spans zero, do not read a difference." },
+      { zh: "“其他生产基地”（PROD）没有达到分类精度标准，只能描述，不宜解读。", en: "Other production (PROD) missed the typing accuracy bar: describe it, do not interpret it." },
+      { zh: "距离类指标（降温距离、面积）受热红外约 100 米的实际分辨率所限，只作上限，这里没有收录。", en: "Distance measures (cooling distance and area) are bounded by the thermal band's real resolution of about 100 m and are upper bounds; they are not included here." },
+    ],
+    left: [
+      { zh: "斑块、兴趣点名称与坐标：兴趣点数据只许内部使用。", en: "Patches, point names and coordinates: the point data are for internal use only." },
+      { zh: "城市名称与逐城结果表：逐城估计只以不具名的形式出现在探索页。", en: "City names and city-level tables: city estimates appear only unnamed, on the explore page." },
+      { zh: "全国与分省地图、选址情景的地图面板：地图须用标准底图并经审核。", en: "National and provincial maps and the siting map panels: maps need a standard base map and review." },
+    ],
+    version: { zh: "第 1 版 · 2026 年 12 月 · 结果对应终版研究报告", en: "Version 1 · December 2026 · matches the final study report" },
+    bibtex: `@misc{lee2026upa,
+  author = {Lee, Dongxu},
+  title  = {How much does urban agriculture cool a city, and for whom: aggregated results},
+  year   = {2026},
+  note   = {Version 1. Aggregates over 44,612 patches in 103 Chinese cities},
+  url    = {https://20240610ldx-hub.github.io/en/research/urban-agriculture-cooling/download}
+}`,
+  },
+  "liaoning-school-age": {
+    intro: [
+      {
+        zh: "这里是全省 100 个县级单元、14 个地级市和全省的学龄人口推算：小学（6—11 岁）与初中（12—14 岁），2026—2030 年逐年，低、基准、高三个情景，零迁移对照，以及 P10—P90 区间；另附 2025—2030 年变化在队列更替与净迁移之间的分解。",
+        en: "These are the school-age projections for all 100 county units, the 14 cities and the province: primary (6–11) and lower secondary (12–14), each year from 2026 to 2030, under low, baseline and high scenarios, with a zero-migration reference and the P10–P90 range; plus the 2025–2030 change split between cohort replacement and net migration.",
+      },
+      {
+        zh: "这些都是模型推算（规则估计），不是官方统计；学龄人口指常住的适龄儿童，不是在校学生数。",
+        en: "All of it is model projection (rule-based estimates), not official statistics; school-age means resident children of school age, not enrolment.",
+      },
+    ],
+    files: [
+      {
+        path: `${lnBase}/liaoning_school_age_2026_2030.csv`,
+        title: { zh: "学龄人口推算", en: "School-age projections" },
+        format: "CSV",
+        about: { zh: "县、市、省三级，每级每学段每年一行。", en: "County, city and province; one row per unit, stage and year." },
+        fields: [
+          ["level, code, name, city", { zh: "层级（county / city / province）、县级单元代码（行政区划代码）、名称、所属地市", en: "Level (county / city / province), county unit code (administrative code), name, city" }],
+          ["stage, year", { zh: "学段（primary 小学 6—11 岁；junior 初中 12—14 岁）与年份", en: "Stage (primary 6–11; junior 12–14) and year" }],
+          ["calibrated_2025", { zh: "2025 年校准状态（人）：推算的起点", en: "Calibrated 2025 state (persons): where the projection starts" }],
+          ["low, baseline, high", { zh: "三个情景的推算值（人）：净迁移取 2020 年后完整年度观测的最小、均值、最大", en: "The three scenarios (persons): net migration at the minimum, mean and maximum of the complete annual observations since 2020" }],
+          ["zero_migration", { zh: "零迁移对照（人）", en: "Zero-migration reference (persons)" }],
+          ["p10, p50, p90", { zh: "模拟分布的分位数（人）；不可跨县相加", en: "Quantiles of the simulated distribution (persons); cannot be summed across counties" }],
+          ["baseline_change_vs_2025_pct", { zh: "基准情景较 2025 年的变化率（%）", en: "Baseline change against 2025 (%)" }],
+          ["evidence_grade", { zh: "证据等级：C 有 2024 年校准点支持、无边界与口径风险（75 个单元）；D 受边界调整、快速扩张、沈抚口径或较大校准偏差影响（25 个单元）", en: "Evidence grade: C, supported by a 2024 calibration point with no boundary or definitional risk (75 units); D, affected by boundary transfer, rapid expansion, the Shenfu definitional issue or a large calibration deviation (25 units)" }],
+        ],
+      },
+      {
+        path: `${lnBase}/liaoning_change_decomposition.csv`,
+        title: { zh: "变化分解", en: "Change decomposition" },
+        format: "CSV",
+        about: { zh: "2025—2030 年总变化拆为队列更替与死亡、净迁移两部分，三个情景。", en: "The 2025–2030 change split into cohort replacement with mortality and net migration, for each scenario." },
+        fields: [
+          ["total_change, cohort_and_mortality, net_migration", { zh: "总变化及其两部分（人）", en: "Total change and its two parts (persons)" }],
+          ["change_pct, cohort_pts, migration_pts", { zh: "总变化率（%）与两部分的贡献（百分点）", en: "Change (%) and the two parts' contributions (percentage points)" }],
+        ],
+      },
+      {
+        path: `${lnBase}/liaoning_school_age.json`,
+        title: { zh: "全部推算（JSON）", en: "All projections (JSON)" },
+        format: "JSON",
+        about: { zh: "探索页用的同一份数据：每个县与市的逐年基准值、情景、区间与分解。", en: "The data the explore page draws: each county and city's yearly baseline, scenarios, ranges and decomposition." },
+      },
+    ],
+    steps: [
+      { zh: "看县级数时同时看情景区间和 P10—P90；县级迁移量无法直接观测，是推算出来的。", en: "Read a county's number with its scenario range and P10–P90; county migration cannot be observed directly and is estimated." },
+      { zh: "分位数（P10、P50、P90）不可跨县相加；地市与全省的分位数是在地区层面直接算的。", en: "Quantiles (P10, P50, P90) cannot be summed across counties; city and province quantiles are computed at their own level." },
+      { zh: "情景不是概率区间：它们回答的是“迁移若像过去最弱、平均、最强的一年”。", en: "Scenarios are not probability intervals: they answer “if migration were like the weakest, average or strongest year so far”." },
+    ],
+    left: [
+      { zh: "乡镇结果：乡镇边界来自第三方，许可不允许再分发。", en: "Township results: the township boundaries come from a third party whose licence forbids redistribution." },
+      { zh: "100 米网格与分位数栅格、65 岁以上占比：只见于终版，数据还在核对，这里不用。", en: "The 100 m grid, the quantile rasters and the 65+ share: these exist only in the final version, whose data are still being checked." },
+    ],
+    version: { zh: "第 1 版 · 2026 年 12 月 · 三情景阶段成果（2026-11-06）", en: "Version 1 · December 2026 · three-scenario stage results (2026-11-06)" },
+    bibtex: `@misc{lee2026liaoning,
+  author = {Lee, Dongxu},
+  title  = {School-age population projections for Liaoning's county units, 2026--2030},
+  year   = {2026},
+  note   = {Version 1. Three scenarios, primary and lower secondary},
+  url    = {https://20240610ldx-hub.github.io/en/research/liaoning-school-age/download}
+}`,
+  },
+};

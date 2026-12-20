@@ -30,7 +30,7 @@ const E = {
 };
 
 /* the numbers of the tables, shared */
-const T2 = [
+export const T2 = [
   ["10,868 / 103", "−0.56 [−0.64, −0.47]", "−0.52 [−0.62, −0.42]", "+0.32 [+0.17, +0.46]"],
   ["13,254 / 103", "−0.43 [−0.53, −0.33]", "−0.13 [−0.25, 0.00]", "−0.43 [−0.57, −0.29]"],
   ["1,016 / 99", "−0.69 [−0.81, −0.58]", "−0.63 [−0.79, −0.48]", "+0.51 [+0.34, +0.68]"],
@@ -40,7 +40,7 @@ const T2 = [
   ["158 / 59", "−0.42 [−0.62, −0.22]", "−0.25 [−0.54, +0.05]", "−0.23 [−0.51, +0.05]"],
   ["2,318 / 93", "−0.11 [−0.24, +0.02]", "−0.06 [−0.21, +0.08]", "+0.10 [−0.04, +0.24]"],
 ];
-const T3 = [
+export const T3 = [
   ["103", "−0.51 [−0.57, −0.44]", "−0.37 [−0.47, −0.28]", "+0.06 [−0.05, +0.17]"],
   ["38", "−0.61 [−0.70, −0.51]", "−0.43 [−0.59, −0.26]", "+0.03 [−0.14, +0.20]"],
   ["25", "−0.31 [−0.40, −0.23]", "−0.10 [−0.21, +0.01]", "−0.06 [−0.25, +0.13]"],
@@ -85,7 +85,7 @@ const zh: Analysis = {
     },
 
     { h: "数据：从一个点到一块地", id: "data", n: "01" },
-    r`研究覆盖 103 座地级及以上城市（另保留宜宾为 104 座，只用于边界敏感性分析），城区常住人口在 67 万到 1987 万之间。每座城市先用全球城市边界（GUB 2018）找出连成一片的城市核心区，面积记为 $A$；再在它外面围一圈城郊带，宽度取`,
+    r`研究覆盖 103 座地级及以上城市（另有一座城市只在换用新边界时纳入，计 104 座，仅用于边界敏感性分析），城区常住人口在 67 万到 1987 万之间。每座城市先用全球城市边界（GUB 2018）找出连成一片的城市核心区，面积记为 $A$；再在它外面围一圈城郊带，宽度取`,
     { eq: E.w, n: "1" },
     "核心区称为城区（UA），环带称为城郊区（PUA），二者合起来、再外扩 1 km 作为分析域，好让边缘的斑块也有完整的缓冲环。宽度随城市规模放大、但不超过 20 km，这条规则沿用长春的一项陆–气耦合研究[^2]。",
     { h3: "类型：八种经营方式" },
@@ -117,7 +117,7 @@ const zh: Analysis = {
     "温度取自 Landsat 8/9 第二集合二级产品的地表温度波段 ST_B10，时段为 2023—2025 年三个夏天的 6—8 月。原始整数这样换算成摄氏度：",
     { eq: E.lst, n: "2" },
     "云、云影、卷云和雪用质量波段剔除，每个像元取晴空观测的中位数，至少要有三次。Landsat 在上午十点半前后过境，所以这里的“温度”是晴朗夏日上午的地表状态，不是气温，更不是人体感受到的热。热红外波段以 30 m 交付，实际却以约 100 m 测量，下文一切按距离算的指标都继承了这层平滑。",
-    "还有一个容易被忽略的坑。凡是 ASTER 全球发射率数据集缺值的地方，Landsat 就不生成地表温度，留下位置固定的“温度缺口”。在南宁的预试验里，紧挨缺口外侧的像元骤然偏冷；若不处理，缺口边缘会被误读成一段降温。主分析因此把缺口和它外侧 100 m（恰好一个原生热红外像元）一并排除，缓冲环剖面在第一次碰到排除区之前截断。",
+    "还有一个容易被忽略的坑。凡是 ASTER 全球发射率数据集缺值的地方，Landsat 就不生成地表温度，留下位置固定的“温度缺口”。在一座南方城市的预试验里，紧挨缺口外侧的像元骤然偏冷；若不处理，缺口边缘会被误读成一段降温。主分析因此把缺口和它外侧 100 m（恰好一个原生热红外像元）一并排除，缓冲环剖面在第一次碰到排除区之前截断。",
     {
       fig: "workflow",
       kind: "method",
@@ -135,7 +135,7 @@ const zh: Analysis = {
       fig: "ring",
       kind: "method",
       title: "一块斑块的缓冲环剖面。",
-      note: "武汉一块 5 公顷的采摘园：(a) 30 m 宽的同心环，每个像元只归属最近的斑块；(b) 各环建成区像元的平均地表温度、0—480 m 的分段拟合、降温距离 CD 与各项强度。数值只是单个斑块的示例，不是结果。",
+      note: "一块 5 公顷的采摘园：(a) 30 m 宽的同心环，每个像元只归属最近的斑块；(b) 各环建成区像元的平均地表温度、0—480 m 的分段拟合、降温距离 CD 与各项强度。数值只是单个斑块的示例，不是结果。",
       alt: "两联图：左为斑块周围的同心环，右为各环平均地表温度随距离上升、在约 195 米处转平的折线拟合。",
     },
     { h3: "降温强度：不拟合曲线的那个数" },
@@ -175,7 +175,7 @@ const zh: Analysis = {
     },
 
     { h: "怎样比：在同一座城市里比", id: "compare", n: "03" },
-    "城市之间差别太大：哈尔滨和南宁的夏天、北京和成都的建成区密度，都不可同日而语。把所有斑块混在一起比，类型的差异就会和城市的差异搅在一起。研究因此只在同一座城市<b>内部</b>比较 UPA 与农田，再把 103 座城市的比较合起来。斑块水平的模型 A 是",
+    "城市之间差别太大：东北与华南的夏天、特大城市与中小城市的建成区密度，都不可同日而语。把所有斑块混在一起比，类型的差异就会和城市的差异搅在一起。研究因此只在同一座城市<b>内部</b>比较 UPA 与农田，再把 103 座城市的比较合起来。斑块水平的模型 A 是",
     { eq: E.modelA, n: "8" },
     r`其中 $i$ 是斑块，$j$ 是城市；$\mathrm{type}_{ij}$ 在斑块属于某一 UPA 类型时为 1、属于普通农田时为 0；$\mathrm{built}$ 是种子周围 990 m × 990 m 窗口内的建成区比例；$\alpha_j$ 是城市固定效应，把每座城市自己的气候、热岛强度和测量条件一并吸收。结局 $y$ 有三个：全地表 $\mathrm{LCI}_{500}$、建成区 $\mathrm{LCI}_{500}$ 和斑块自身温度。我们关心的是 $\beta$：在同一座城市、同样的面积、背景密度和高程下，这类 UPA 比农田多（或少）降多少温。`,
     {
@@ -398,7 +398,7 @@ const zh: Analysis = {
         "<b>对照</b>：普通农田换成植被参照，陆地型全地表差值 −0.67 到 −0.39 K，仍全为负。",
         "<b>水面定义</b>：WorldCover 与 GSW、Dynamic World（有无历史筛选），以及旱季筛选的主定义。",
         "<b>温度缺口</b>：不设边界带、只排除缺口本身；用自行反演的温度填补缺口（只看方向，不报告绝对温度）。",
-        "<b>城市边界</b>：改用 GUB 2025 并保留宜宾，共 104 座城市。",
+        "<b>城市边界</b>：改用 GUB 2025，多纳入一座城市，共 104 座。",
         "<b>气候分组</b>：市域面积众数（主）、剔除 19 座过渡带城市、按分析域面积众数重分。",
         "<b>降温距离</b>：分段回归与三次多项式，拟合域 0—300、0—480 与 0—900 m。",
         "<b>斑块温度</b>：向内收缩一个像元的内部斑块；逆方差加权的中位数合成。",
@@ -475,7 +475,7 @@ const en: Analysis = {
     },
 
     { h: "Data: from a point to a patch", id: "data", n: "01" },
-    r`The study covers 103 Chinese cities at prefecture level or above (104 when Yibin is kept, used only for a boundary sensitivity test), with urban populations from 0.67 to 19.87 million. For each city, the contiguous urban core is first found from the Global Urban Boundaries (GUB 2018), with area $A$. A peri-urban ring is then drawn around it, of width`,
+    r`The study covers 103 Chinese cities at prefecture level or above (104 when one more city is admitted under the newer boundaries, used only for a boundary sensitivity test), with urban populations from 0.67 to 19.87 million. For each city, the contiguous urban core is first found from the Global Urban Boundaries (GUB 2018), with area $A$. A peri-urban ring is then drawn around it, of width`,
     { eq: E.w, n: "1" },
     "The core is the urban area (UA) and the ring the peri-urban area (PUA). Together, buffered by 1 km so that patches near the edge still get full rings, they form the analysis domain. The width grows with the size of the city but stops at 20 km, a rule taken from a coupled land–atmosphere study of Changchun[^2].",
     { h3: "Types: eight ways of running a farm" },
@@ -507,7 +507,7 @@ const en: Analysis = {
     "Temperature comes from the surface temperature band ST_B10 of the Landsat 8/9 Collection 2 Level-2 product, for June to August in the three summers of 2023 to 2025. The raw integers are converted to degrees Celsius as",
     { eq: E.lst, n: "2" },
     "Cloud, cloud shadow, cirrus and snow are masked with the quality band, and each pixel takes the median of its clear observations, of which it needs at least three. Landsat passes over at about 10:30 in the morning, so “temperature” here is the state of the ground on a clear summer morning: not air temperature, still less the heat a person feels. The thermal band is delivered at 30 m but measured at about 100 m, and every distance-based metric below inherits that smoothing.",
-    "There is also an easy pitfall. Wherever the ASTER Global Emissivity Dataset has no value, Landsat produces no surface temperature, leaving gaps fixed in place. In a pilot in Nanning, pixels just outside a gap ran suddenly cold; left alone, the gap's edge would be read as a stretch of cooling. The main analysis therefore excludes each gap together with 100 m outside it, exactly one native thermal pixel, and a ring profile stops before its first contact with the excluded zone.",
+    "There is also an easy pitfall. Wherever the ASTER Global Emissivity Dataset has no value, Landsat produces no surface temperature, leaving gaps fixed in place. In a pilot in one southern city, pixels just outside a gap ran suddenly cold; left alone, the gap's edge would be read as a stretch of cooling. The main analysis therefore excludes each gap together with 100 m outside it, exactly one native thermal pixel, and a ring profile stops before its first contact with the excluded zone.",
     {
       fig: "workflow",
       kind: "method",
@@ -525,7 +525,7 @@ const en: Analysis = {
       fig: "ring",
       kind: "method",
       title: "The ring profile of one patch.",
-      note: "A 5 ha pick-your-own orchard in Wuhan: (a) concentric 30 m rings, each pixel assigned to its nearest patch; (b) mean surface temperature of built-up pixels by ring, the segmented fit over 0–480 m, the cooling distance CD and the intensities. The numbers illustrate one patch and are not results.",
+      note: "A 5 ha pick-your-own orchard: (a) concentric 30 m rings, each pixel assigned to its nearest patch; (b) mean surface temperature of built-up pixels by ring, the segmented fit over 0–480 m, the cooling distance CD and the intensities. The numbers illustrate one patch and are not results.",
       alt: "Two panels: concentric rings around a patch, and ring temperatures rising with distance under a broken-line fit that levels off near 195 m.",
     },
     { h3: "Cooling intensity: the number that needs no curve" },
@@ -565,7 +565,7 @@ const en: Analysis = {
     },
 
     { h: "How the comparison is made: within each city", id: "compare", n: "03" },
-    "Cities differ too much to pool naively: a summer in Harbin is not a summer in Nanning, and Beijing's built-up density is not Chengdu's. Put all patches together and differences between types get tangled with differences between cities. So the study compares UPA with farmland only <b>within</b> each city, then combines the 103 within-city comparisons. The patch-level Model A is",
+    "Cities differ too much to pool naively: a summer in the north-east is not a summer in the far south, and a megacity's built-up density is not a small city's. Put all patches together and differences between types get tangled with differences between cities. So the study compares UPA with farmland only <b>within</b> each city, then combines the 103 within-city comparisons. The patch-level Model A is",
     { eq: E.modelA, n: "8" },
     r`where $i$ is a patch and $j$ a city; $\mathrm{type}_{ij}$ is 1 for a patch of a given UPA type and 0 for ordinary farmland; $\mathrm{built}$ is the built-up share in a 990 m × 990 m window around the seed; and $\alpha_j$ is a city fixed effect that absorbs each city's own climate, heat-island strength and measurement conditions. There are three outcomes $y$: all-surface $\mathrm{LCI}_{500}$, built-up $\mathrm{LCI}_{500}$ and the patch's own temperature. The quantity of interest is $\beta$: in the same city, at the same area, background density and elevation, how much more (or less) this type of UPA cools than farmland.`,
     {
@@ -788,7 +788,7 @@ const en: Analysis = {
         "<b>Reference</b>: vegetation instead of farmland; land-based all-surface differences −0.67 to −0.39 K, all still negative.",
         "<b>Water definition</b>: WorldCover and GSW, Dynamic World with and without history screening, and the main dry-season definition.",
         "<b>Temperature gaps</b>: no edge band, excluding the gaps only; gaps filled with an in-house retrieval (direction only, no absolute temperatures reported).",
-        "<b>City boundary</b>: GUB 2025 with Yibin kept, 104 cities.",
+        "<b>City boundary</b>: GUB 2025, admitting one more city, 104 in all.",
         "<b>Climate assignment</b>: majority of city area (main), the 19 transitional cities dropped, and majority of the analysis domain.",
         "<b>Cooling distance</b>: segmented regression and cubic, over 0–300, 0–480 and 0–900 m.",
         "<b>Patch temperature</b>: inner patches shrunk by one pixel; an inverse-variance-weighted median composite.",

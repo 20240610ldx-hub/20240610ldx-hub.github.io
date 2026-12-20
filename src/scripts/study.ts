@@ -13,8 +13,23 @@ import { initDust } from "./dust";
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Split a sentence into one span per character (CJK) or per word (Latin), so it can be typed in. */
-function typeset(el: HTMLElement): HTMLElement[] {
+const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
+
+/** A sentence set for typing: its characters, each hidden until typed, and the wait after each. */
+interface Typed {
+  chars: HTMLElement[];
+  waits: number[];
+}
+
+/**
+ * Set a sentence for typing, as the reference's hero does: every character its own span, hidden
+ * (opacity, so the lines never reflow) until it is typed. Latin words are kept whole in inline
+ * blocks so a line never breaks inside one; Chinese keeps the browser's own line breaking (and its
+ * rules for punctuation) by staying inline. The wait after each character is set here too: about
+ * 45 ms a Latin letter and 75 ms a Chinese character, with a little jitter, a beat longer at a
+ * word's end, and a pause after a comma or a full stop, as a hand would type it.
+ */
+function typeset(el: HTMLElement, rand: () => number): Typed {
   const text = el.dataset.text ?? (el.textContent ?? "").replace(/\s+/g, " ").trim();
   el.dataset.text = text;
   // screen readers get the sentence whole; the per-character spans are for the eye only
@@ -24,94 +39,171 @@ function typeset(el: HTMLElement): HTMLElement[] {
   const shown = document.createElement("span");
   shown.setAttribute("aria-hidden", "true");
   el.replaceChildren(said, shown);
-  const parts = /[\u3000-\u9fff\uff00-\uffef]/.test(text) ? Array.from(text) : text.split(/(\s+)/);
-  return parts.map((p) => {
-    const s = document.createElement("span");
-    s.textContent = p;
-    shown.appendChild(s);
-    return s;
-  });
+  const zh = CJK.test(text);
+  const chars: HTMLElement[] = [];
+  const waits: number[] = [];
+  const glyph = (parent: HTMLElement, ch: string) => {
+    const c = document.createElement("span");
+    c.className = "c";
+    c.textContent = ch;
+    parent.appendChild(c);
+    chars.push(c);
+    const base = zh ? 55 + rand() * 40 : 28 + rand() * 34;
+    waits.push(base + (/[,;:，；：、]/.test(ch) ? 150 : /[.!?。！？…]/.test(ch) ? 260 : 0));
+  };
+  if (zh) {
+    for (const ch of Array.from(text)) {
+      if (ch === " ") shown.append(" ");
+      else glyph(shown, ch);
+    }
+  } else {
+    text.split(" ").forEach((w, k) => {
+      if (k > 0) {
+        shown.append(" ");
+        waits[waits.length - 1] += 22; // the gap between words
+      }
+      const word = document.createElement("span");
+      word.className = "w";
+      shown.appendChild(word);
+      for (const ch of Array.from(w)) glyph(word, ch);
+    });
+  }
+  chars[chars.length - 1]?.classList.add("last");
+  return { chars, waits };
 }
 
+/** a small seeded random, so a sentence types with the same rhythm every time */
+const seeded = (seed: number) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+
+/**
+ * The hero carousel, after the reference's: each sentence types in, its source fades in under it,
+ * it holds, fades out, and the next one types in. A fuse round the pause button burns down over
+ * the whole turn, so the reader can see that it will move on and when; pausing stops the fuse, the
+ * turn and the arrow's bob, and the button shows play. ‹ and › finish the sentence on screen at
+ * once and go on, the carousel still turning. It waits while it is off screen, while keyboard focus
+ * is inside it, while the tab is hidden, and while the opening's wall is out (scripts/dust.ts).
+ */
 function initHero(root: HTMLElement) {
   const slides = Array.from(root.querySelectorAll<HTMLElement>("[data-slide]"));
   const count = root.querySelector<HTMLElement>("[data-count]");
+  const ctl = root.querySelector<HTMLElement>(".hero-ctl");
   const pause = root.querySelector<HTMLButtonElement>("[data-pause]");
+  const fuse = root.querySelector<SVGCircleElement>("[data-fuse]");
   if (slides.length === 0) return;
+  const HOLD = 6800; // after the source has come in
+  const OUT = 450; // the fade before the next sentence
   let i = 0;
   let paused = reduced();
-  let held = false; // keyboard focus is inside the carousel: it waits
-  let timer = 0;
+  let held = false; // keyboard focus is inside the carousel
+  let seen = true; // the hero is on screen
   let typing = 0;
+  let typed: Typed = { chars: [], waits: [] };
+  let typedTo = 0;
+  let turn = 1; // the whole turn's length, ms
+  let clock = 0; // how far into it, counted only while the carousel runs
+  let raf = 0;
+  let last = 0;
   const live = root.querySelector<HTMLElement>("[data-says]");
   // announce slides only when they move at the reader's hand, never while turning on their own
   const setLive = () => live?.setAttribute("aria-live", paused ? "polite" : "off");
+  root.dataset.typed = "";
+
+  const finish = () => {
+    window.clearTimeout(typing);
+    typed.chars.forEach((c) => c.classList.add("on"));
+    typedTo = typed.chars.length;
+    slides[i].classList.add("done");
+  };
+  const type = () => {
+    const c = typed.chars[typedTo];
+    if (!c) return finish();
+    c.classList.add("on");
+    typing = window.setTimeout(type, typed.waits[typedTo++]);
+  };
+  const setFuse = () => fuse?.style.setProperty("stroke-dashoffset", String(-Math.min(clock / turn, 1)));
 
   const show = (n: number) => {
-    window.clearTimeout(timer);
-    window.clearInterval(typing);
+    window.clearTimeout(typing);
     slides[i].hidden = true;
+    slides[i].classList.remove("done", "out");
     i = (n + slides.length) % slides.length;
     const slide = slides[i];
     slide.hidden = false;
-    if (count) count.textContent = `${i + 1} / ${slides.length}`;
+    if (count) {
+      count.textContent = `${i + 1} / ${slides.length}`;
+      if (!reduced()) count.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "ease-out" });
+    }
+    typed = typeset(slide.querySelector<HTMLElement>("[data-say]")!, seeded(7 + i * 131));
+    typedTo = 0;
+    turn = typed.waits.reduce((a, b) => a + b, 0) + HOLD + OUT;
+    clock = 0;
+    setFuse();
     // the particle field sets its wall round the sentence on show
     root.dispatchEvent(new Event("slide"));
-    const say = slide.querySelector<HTMLElement>("[data-say]")!;
-    const bits = typeset(say);
-    if (reduced()) {
-      bits.forEach((b) => b.classList.add("on"));
-      schedule();
-      return;
-    }
-    let k = 0;
-    // ~28 ms a character: a 30-character sentence types in under a second
-    typing = window.setInterval(() => {
-      bits[k++]?.classList.add("on");
-      if (k >= bits.length) {
-        window.clearInterval(typing);
-        schedule();
-      }
-    }, bits.length > 40 ? 22 : 34);
-  };
-  const schedule = () => {
-    window.clearTimeout(timer);
-    // while the opening's wall is out (scripts/dust.ts), the sentence holds its place in it
-    if (!paused && !held) timer = window.setTimeout(() => (root.dataset.zoom !== undefined ? schedule() : show(i + 1)), 4200);
-  };
-  // pressing ‹ or › takes over from the timer, as the pause button does
-  const take = (n: number) => {
-    if (!paused) pause?.click();
-    show(n);
+    if (reduced() || root.dataset.zoom !== undefined) finish();
+    else type();
+    run();
   };
 
-  root.querySelector("[data-prev]")?.addEventListener("click", () => take(i - 1));
-  root.querySelector("[data-next]")?.addEventListener("click", () => take(i + 1));
-  root.addEventListener("focusin", () => {
-    held = true;
-    window.clearTimeout(timer);
+  const running = () => !paused && seen && !document.hidden;
+  const tick = (now: number) => {
+    raf = 0;
+    if (!running()) return;
+    // a frame's time counts unless focus holds it or the wall is out
+    if (last && !held && root.dataset.zoom === undefined) clock += Math.min(now - last, 100);
+    last = now;
+    setFuse();
+    if (clock >= turn - OUT) slides[i].classList.add("out");
+    if (clock >= turn) show(i + 1);
+    else raf = requestAnimationFrame(tick);
+  };
+  const run = () => {
+    if (raf || !running()) return;
+    last = 0;
+    raf = requestAnimationFrame(tick);
+  };
+
+  root.querySelector("[data-prev]")?.addEventListener("click", () => {
+    finish();
+    show(i - 1);
   });
+  root.querySelector("[data-next]")?.addEventListener("click", () => {
+    finish();
+    show(i + 1);
+  });
+  root.addEventListener("focusin", () => (held = true));
   root.addEventListener("focusout", (e) => {
-    if (root.contains(e.relatedTarget as Node | null)) return;
-    held = false;
-    schedule();
+    if (!root.contains(e.relatedTarget as Node | null)) held = false;
   });
-  pause?.addEventListener("click", () => {
-    paused = !paused;
-    pause.setAttribute("aria-pressed", String(paused));
-    pause.setAttribute("aria-label", pause.dataset[paused ? "labelPlay" : "labelPause"] ?? "");
+  const setPaused = (p: boolean) => {
+    paused = p;
+    ctl?.classList.toggle("stopped", p);
+    pause?.setAttribute("aria-pressed", String(p));
+    pause?.setAttribute("aria-label", pause.dataset[p ? "labelPlay" : "labelPause"] ?? "");
     setLive();
-    if (paused) window.clearTimeout(timer);
-    else schedule();
-  });
-  pause?.setAttribute("aria-pressed", String(paused));
-  setLive();
-  // stop advancing while the hero is off screen
+    // stopped mid-fade: bring the sentence back, and let it fade again when started
+    if (p && slides[i].classList.contains("out")) {
+      slides[i].classList.remove("out");
+      clock = Math.min(clock, turn - OUT - 1);
+      setFuse();
+    }
+    run();
+  };
+  pause?.addEventListener("click", () => setPaused(!paused));
+  // the wall coming out finishes the sentence, so the hero's tile in it is whole
+  new MutationObserver(() => {
+    if (root.dataset.zoom !== undefined && typedTo < typed.chars.length) finish();
+  }).observe(root, { attributes: true, attributeFilter: ["data-zoom"] });
   new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) window.clearTimeout(timer);
-    else schedule();
+    seen = e.isIntersecting;
+    run();
   }).observe(root);
+  document.addEventListener("visibilitychange", run);
   slides.forEach((s, n) => (s.hidden = n !== 0));
+  setPaused(paused);
   show(0);
 }
 

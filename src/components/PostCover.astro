@@ -3,7 +3,8 @@
  * A post's picture, filling whatever box its parent gives it (the parent sets the shape, so a
  * gallery can re-shape a slot after filtering without re-rendering):
  *   collage → the raster, cropped;   tile → the hand-ink drawing centred on its tone;
- *   grid    → the seeded grid art, drawn twice (wide and square) and shown by the frame's shape.
+ *   grid    → the seeded grid art, drawn twice (wide and square) and shown by the frame's shape;
+ *   scene   → a study's particle scene, painted in the browser on its tone (scripts/art.ts).
  */
 import CollageArt from "./CollageArt.astro";
 import GridArt from "./GridArt.astro";
@@ -25,7 +26,8 @@ const wide = c.kind === "grid" ? artFor(c.stage, c.slug, "16/9", c.variant) : un
 const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : undefined;
 ---
 
-<div class:list={["pc", c.kind, c.kind === "tile" && c.tone]}>
+<div class:list={["pc", c.kind, (c.kind === "tile" || c.kind === "scene") && c.tone]}>
+  {c.kind === "scene" && <div class="sc" data-art={c.scene} data-seed={c.seed} role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : "true"} />}
   {c.kind === "collage" && <CollageArt src={c.src} ratio="1/1" fill alt={alt} sizes={sizes} eager={eager} />}
   {
     c.kind === "tile" && (
@@ -47,6 +49,11 @@ const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : u
     )
   }
 </div>
+
+<script>
+  import { initArt } from "../scripts/art";
+  initArt();
+</script>
 
 <style>
   .pc {
@@ -74,6 +81,27 @@ const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : u
   :global(html[data-mode="dark"]) .pc.heather { --tile-bg: #827dbd;
   }
   :global(html[data-mode="dark"]) .pc.gray { --tile-bg: #87867f;
+  }
+  /* scene: the dots inside a margin, on a light wash of the tone so every ink still reads */
+  .pc.scene {
+    /* its own inks, so a light tile reads the same inside a dark band (the featured carousel) */
+    --fg-1: #141413;
+    --fg-3: #87867f;
+    background: color-mix(in oklab, var(--tile-bg, #ebc9b7) 42%, #faf9f5);
+  }
+  :global(html[data-mode="dark"]) .pc.scene {
+    --fg-1: #faf9f5;
+    --fg-3: #a8a69e;
+    background: color-mix(in oklab, var(--tile-bg, #d97757) 30%, #1f1e1d);
+  }
+  .sc {
+    position: absolute;
+    inset: 9% 8%;
+  }
+  .sc :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
   .ink {
     height: 82%;

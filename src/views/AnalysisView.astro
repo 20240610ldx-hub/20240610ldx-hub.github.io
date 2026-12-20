@@ -1,22 +1,29 @@
 ---
 /**
- * A study's analysis, after the reference's "Analysis" page (measured 2026-12-19 at 1440: the
- * study bar pinned; a 48px title, a dek and a byline; the text in a 720px column at 20/29 with a
- * contents list kept beside it; numbered sections under big gray numbers; figures with numbered
- * captions; serif pull quotes; footnotes; an appendix).
- *
- * Personal to this site: each step of the method is written out with its equations, set as MathML
- * at build time, and the longer derivations fold away under a "推导 / Derivation" line, so the
- * argument reads straight through and the working is one click away.
+ * A study's analysis, after the reference's "Analysis" page (measured 2026-12-19 at 1440):
+ *   - intro in a 720px column at x≈124: a 56px title, a 28px light gray subhead, a dateline, the
+ *     opening paragraphs at 20/29 and "Several patterns stood out:" with a list; beside it (x≈948,
+ *     384 wide) the contents, 14px rows on hairlines, ending with the data download;
+ *   - "How we set up this study", a 28px minor heading;
+ *   - numbered findings: a 48px full-sentence heading at 420, its number hanging in the margin in
+ *     light gray, 208px above, and a stippled scene beside it; figures as cards, wider than the
+ *     text, with "Figure N." captions; pull quotes with an edge rule;
+ *   - "Authors and acknowledgments" and the "Appendix", 160px above.
+ * Personal to this site: the appendix carries the method with its equations (MathML at build
+ * time) and derivations that fold away; what follows from the findings and what must not be
+ * over-read sit between the findings and the authors.
  */
-import temml from "temml";
 import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
-import Toc from "../components/Toc.astro";
+import AnBlocks from "../components/AnBlocks.astro";
 import { localize, type Lang } from "../i18n/ui";
-import { STUDIES, figureSrc, type Study } from "../data/research";
+import { icon } from "../lib/icons";
+import { STUDIES, studyPagePath, type Study } from "../data/research";
 import { ANALYSES } from "../data/analysis";
+import { LAYOUTS } from "../data/analysis/layout";
+import { chartsFor } from "../data/analysis/charts";
 import type { Block } from "../data/analysis/types";
+import { DOWNLOADS } from "../data/downloads";
 
 interface Props {
   lang: Lang;
@@ -26,489 +33,467 @@ const { lang, slug } = Astro.props;
 const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 const a = ANALYSES[slug][lang];
-const studyHref = localize(`/research/${slug}`, lang);
-const researchHref = localize("/research", lang);
+const L = LAYOUTS[slug][lang];
+const charts = chartsFor(slug, lang);
+const downloadHref = localize(studyPagePath(slug, "download"), lang);
+const exploreHref = localize(studyPagePath(slug, "explore"), lang);
 
-const tex = (src: string, display: boolean) =>
-  temml.renderToString(src, { displayMode: display, throwOnError: false, annotate: false });
-/** HTML with $$display$$, $inline$ TeX and [^n] footnote marks, set for the page */
-const rich = (html: string) =>
-  html
-    .replace(/\$\$([\s\S]+?)\$\$/g, (_, t: string) => `<span class="eq-in">${tex(t, true)}</span>`)
-    .replace(/\$([^$\n]+?)\$/g, (_, t: string) => tex(t, false))
-    .replace(/\[\^(\d+)\]/g, (_, n: string) => `<sup class="fn"><a href="#fn-${n}" id="fnref-${n}">${n}</a></sup>`);
-
-const toc = a.blocks.filter((b): b is { h: string; id: string; n?: string } => typeof b === "object" && "h" in b).map((b) => ({ id: b.id, text: b.h.replace(/<[^>]+>/g, ""), n: b.n ?? "" }));
-const methodSrc = (name: string, zhOnly?: boolean) => `/figures/research/${slug}/m-${name}-${zhOnly ? "zh" : lang}.webp`;
-/* a block's kind by the key that names it, whatever order its keys are written in ("fig" before
-   "note": a figure has a note of its own) */
-const KINDS = ["h", "h3", "eq", "derive", "fig", "quote", "table", "list", "note"] as const;
-const kind = (b: Block) => (typeof b === "string" ? "p" : (KINDS.find((k) => k in b) ?? "p"));
+// the blocks, by section
+type Sec = { id: string; h: string; blocks: Block[] };
+const secs = new Map<string, Sec>();
+let cur: Sec | null = null;
+for (const b of a.blocks) {
+  if (typeof b === "object" && "h" in b) {
+    cur = { id: b.id, h: b.h, blocks: [] };
+    secs.set(b.id, cur);
+  } else cur?.blocks.push(b);
+}
+const sec = (id: string) => secs.get(id) ?? { id, h: id, blocks: [] };
+// figures numbered in reading order
+const figNo = new Map<Block, number>();
+let fn = 0;
+for (const list of [sec(L.intro).blocks, L.setup, ...L.findings.map((f) => sec(f.id).blocks), ...L.after.map((id) => sec(id).blocks), ...L.appendix.map((id) => sec(id).blocks)])
+  for (const b of list) if (typeof b === "object" && "fig" in b) figNo.set(b, ++fn);
+const letter = (i: number) => String.fromCharCode(65 + i);
+const aid = (id: string) => (id === "appendix" ? "reproduce" : `a-${id}`);
+const plain = (h: string) => h.replace(/<[^>]+>/g, "");
+const n2 = (i: number) => String(i + 1).padStart(2, "0");
+const files = DOWNLOADS[slug]?.files ?? [];
+const toc = [
+  { href: "#setup", text: zh ? "我们怎样做这项研究" : "How we set up this study" },
+  ...L.findings.map((f, i) => ({ href: `#${f.id}`, text: `${n2(i)}. ${f.h}` })),
+  ...L.after.map((id) => ({ href: `#${id}`, text: plain(sec(id).h) })),
+  { href: "#authors", text: zh ? "作者与致谢" : "Authors and acknowledgments" },
+  { href: "#appendix", text: zh ? "附录：方法、公式与推导" : "Appendix: method, equations and derivations" },
+];
 ---
 
 <Base title={`${a.title} · ${s.title[lang]} · Dongxu Lee`} description={a.dek} type="article" headerPinned={false}>
-  <StudyBar
-    name={s.title[lang]}
-    home={{ href: studyHref }}
-    label={zh ? "本研究" : "This study"}
-    items={[
-      { href: `${studyHref}#overview`, icon: "home", label: zh ? "概览" : "Overview" },
-      { href: `${studyHref}#findings`, icon: "chart", label: zh ? "发现" : "Findings" },
-      { href: `${studyHref}#method`, icon: "flow", label: zh ? "方法" : "Method" },
-      { href: "#top", icon: "book", label: zh ? "分析" : "Analysis", current: true },
-      { href: researchHref, icon: "stack", label: zh ? "全部研究" : "All research" },
-    ]}
-  />
-  <article class="an" id="top">
-    <header class="an-head">
-      <p class="eyebrow"><a href={studyHref}>{s.title[lang]}</a><span aria-hidden="true"> · </span>{zh ? "分析" : "Analysis"}</p>
-      <h1>{a.title}</h1>
-      <p class="dek">{a.dek}</p>
-      <p class="by">Dongxu Lee<span aria-hidden="true"> · </span>{a.date}<span aria-hidden="true"> · </span>{zh ? `约 ${a.minutes} 分钟` : `${a.minutes} min read`}</p>
-    </header>
-
-    <div class="an-body">
-      <aside class="an-toc">
-        <div class="sticky"><Toc label={zh ? "目录" : "Contents"} items={toc} /></div>
-      </aside>
-      <div class="an-main prose">
-        {
-          a.blocks.map((b) => {
-            switch (kind(b)) {
-              case "p":
-                return <p set:html={rich(b as string)} />;
-              case "h": {
-                const h = b as { h: string; id: string; n?: string };
-                return (
-                  <h2 id={h.id} class:list={{ numbered: !!h.n }}>
-                    {h.n && <span class="num" aria-hidden="true">{h.n}</span>}
-                    <span set:html={h.h} />
-                  </h2>
-                );
-              }
-              case "h3":
-                return <h3 set:html={rich((b as { h3: string }).h3)} />;
-              case "eq": {
-                const e = b as { eq: string; n?: string };
-                return (
-                  <div class="eq">
-                    <Fragment set:html={tex(e.eq, true)} />
-                    {e.n && <span class="eq-n">({e.n})</span>}
-                  </div>
-                );
-              }
-              case "derive": {
-                const d = b as { derive: string; steps: string[] };
-                return (
-                  <details class="derive">
-                    <summary>
-                      <span class="tag">{zh ? "推导" : "Derivation"}</span>
-                      <span set:html={rich(d.derive)} />
-                    </summary>
-                    <ol>
-                      {d.steps.map((st) => (
-                        <li set:html={rich(st)} />
-                      ))}
-                    </ol>
-                  </details>
-                );
-              }
-              case "fig": {
-                const f = b as { fig: string; kind: "chart" | "method"; title: string; note: string; alt: string; zhOnly?: boolean };
-                return (
-                  <figure class:list={["an-fig", f.kind]}>
-                    {f.kind === "chart" ? (
-                      <>
-                        <img class="lt" src={figureSrc(s, f.fig, lang)} width="1120" height="800" alt={f.alt} loading="lazy" decoding="async" />
-                        <img class="dk" src={figureSrc(s, f.fig, lang, true)} width="1120" height="800" alt={f.alt} loading="lazy" decoding="async" />
-                      </>
-                    ) : (
-                      <a href={methodSrc(f.fig, f.zhOnly)} target="_blank" rel="noopener" aria-label={zh ? "在新标签页打开原图" : "Open the original in a new tab"}>
-                        <img src={methodSrc(f.fig, f.zhOnly)} alt={f.alt} loading="lazy" decoding="async" />
-                      </a>
-                    )}
-                    <figcaption>
-                      <strong set:html={f.title} />
-                      <Fragment set:html={rich(f.note)} />
-                    </figcaption>
-                  </figure>
-                );
-              }
-              case "quote": {
-                const q = b as { quote: string; by: string };
-                return (
-                  <figure class="pull">
-                    <blockquote set:html={rich(q.quote)} />
-                    <figcaption set:html={q.by} />
-                  </figure>
-                );
-              }
-              case "table": {
-                const t = (b as { table: { head: string[]; rows: string[][]; caption: string; num?: number[] } }).table;
-                const num = new Set(t.num ?? []);
-                return (
-                  <div class="tbl">
-                    <table>
-                      <caption set:html={rich(t.caption)} />
-                      <thead>
-                        <tr>{t.head.map((c, i) => <th scope="col" class:list={{ r: num.has(i) }} set:html={rich(c)} />)}</tr>
-                      </thead>
-                      <tbody>
-                        {t.rows.map((r) => (
-                          <tr>{r.map((c, i) => (i === 0 ? <th scope="row" set:html={rich(c)} /> : <td class:list={{ r: num.has(i) }} set:html={rich(c)} />))}</tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                );
-              }
-              case "list": {
-                const l = b as { list: string[]; ordered?: boolean };
-                return l.ordered ? <ol>{l.list.map((x) => <li set:html={rich(x)} />)}</ol> : <ul>{l.list.map((x) => <li set:html={rich(x)} />)}</ul>;
-              }
-              case "note": {
-                const n = b as { note: string; title?: string };
-                return (
-                  <aside class="callout">
-                    {n.title && <p class="ct">{n.title}</p>}
-                    <p set:html={rich(n.note)} />
-                  </aside>
-                );
-              }
-            }
-          })
-        }
-        {
-          a.notes.length > 0 && (
-            <section class="fns" aria-labelledby="fns-h">
-              <h2 id="fns-h">{zh ? "注释" : "Notes"}</h2>
-              <ol>
-                {a.notes.map((n, i) => (
-                  <li id={`fn-${i + 1}`}>
-                    <Fragment set:html={rich(n)} /> <a href={`#fnref-${i + 1}`} aria-label={zh ? "回到正文" : "Back to the text"}>↩</a>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )
-        }
-        <p class="back"><a href={studyHref}>{zh ? "← 回到研究概览" : "← Back to the study"}</a></p>
+  <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="analysis" />
+  <article class="an" lang={zh ? "zh-CN" : "en"}>
+    <!-- intro, with the contents beside it -->
+    <section class="intro">
+      <div class="col">
+        <h1>{a.title}</h1>
+        <p class="subhead">{a.dek}</p>
+        <p class="date">
+          {zh ? "研究" : "Research"} · Dongxu Lee · {a.date} · {zh ? `约 ${a.minutes} 分钟` : `${a.minutes} min read`} ·
+          <a href={downloadHref}>{zh ? "下载数据" : "Download the data"}</a>
+        </p>
+        <div class="an-prose">
+          <AnBlocks blocks={sec(L.intro).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
+          <p class="lead-in">{zh ? "几个规律最突出：" : "Several patterns stood out:"}</p>
+          <ul class="patterns">{L.patterns.map((p) => <li set:html={p} />)}</ul>
+          <p class="lead-in">
+            {zh ? "每个数都可以在" : "Every number can be looked up on the "}
+            <a href={exploreHref}>{zh ? "探索页" : "explore page"}</a>
+            {zh ? "逐项查看，或" : " or "}
+            <a href={downloadHref}>{zh ? "下载" : "downloaded"}</a>
+            {zh ? "下来自己核对。" : " to check for yourself."}
+          </p>
+        </div>
       </div>
-    </div>
+      <nav class="toc" aria-label={zh ? "目录" : "Contents"}>
+        <ol role="list">
+          {
+            toc.map((t) => (
+              <li>
+                <a href={t.href}>{t.text}</a>
+              </li>
+            ))
+          }
+          <li class="dlrow">
+            <a href={downloadHref}>
+              <Fragment set:html={icon("download", { size: 16 })} />
+              {zh ? "下载数据" : "Download the data"}
+              <span class="dm">{zh ? `${files.length} 个文件 · CSV 与 JSON` : `${files.length} files · CSV and JSON`}</span>
+            </a>
+          </li>
+        </ol>
+      </nav>
+    </section>
+
+    <!-- how the study was set up, in short -->
+    <section class="setup" id="setup" aria-labelledby="setup-h">
+      <h2 class="minor col" id="setup-h">{zh ? "我们怎样做这项研究" : "How we set up this study"}</h2>
+      <div class="an-prose">
+        <AnBlocks blocks={L.setup} study={s} lang={lang} figNo={figNo} charts={charts} />
+        <p class="to-appendix"><a href="#appendix">{zh ? "完整的方法、公式与推导见附录 →" : "The full method, equations and derivations are in the appendix →"}</a></p>
+      </div>
+    </section>
+
+    <!-- the findings -->
+    {
+      L.findings.map((f, i) => (
+        <section class="finding" id={f.id} aria-labelledby={`${f.id}-h`}>
+          <header class="fhead">
+            <h2 id={`${f.id}-h`} class="col">
+              <a class="num" href={`#${f.id}`} aria-hidden="true" tabindex="-1">
+                {n2(i)}
+              </a>
+              {f.h}
+            </h2>
+            {f.scene && <div class="art" data-art={f.scene} aria-hidden="true" />}
+          </header>
+          <div class="an-prose wide">
+            <AnBlocks blocks={sec(f.id).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
+          </div>
+        </section>
+      ))
+    }
+
+    <!-- what follows, and what must not be over-read -->
+    {
+      L.after.map((id) => (
+        <section class="after" id={id}>
+          <h2 class="col" set:html={sec(id).h} />
+          <div class="an-prose wide">
+            <AnBlocks blocks={sec(id).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
+          </div>
+        </section>
+      ))
+    }
+
+    <section class="after" id="authors">
+      <h2 class="col">{zh ? "作者与致谢" : "Authors and acknowledgments"}</h2>
+      <div class="an-prose">
+        <AnBlocks blocks={L.authors} study={s} lang={lang} figNo={figNo} charts={charts} />
+      </div>
+    </section>
+
+    <section class="after appendix" id="appendix">
+      <h2 class="col">{zh ? "附录" : "Appendix"}</h2>
+      <p class="col app-lead">{zh ? "方法按步骤写出：每一步的定义、公式，较长的推导折叠在“推导”下面，点开即见。" : "The method step by step: each definition and equation, with the longer derivations folded under “Derivation”, a click away."}</p>
+      <ol class="app-toc col" role="list">
+        {
+          L.appendix.map((id, i) => (
+            <li>
+              <a href={`#${aid(id)}`}>
+                <span class="al">{letter(i)}</span>
+                <span set:html={sec(id).h.replace(/^附录：|^Appendix: /, "")} />
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+      {
+        L.appendix.map((id, i) => (
+          <section class="app-sec" id={aid(id)}>
+            <h3 class="col">
+              <span class="al">{letter(i)}.</span> <span set:html={sec(id).h.replace(/^附录：|^Appendix: /, "")} />
+            </h3>
+            <div class="an-prose wide">
+              <AnBlocks blocks={sec(id).blocks} study={s} lang={lang} figNo={figNo} charts={charts} shift />
+            </div>
+          </section>
+        ))
+      }
+    </section>
+
+    {
+      a.notes.length > 0 && (
+        <section class="fns col" aria-labelledby="fns-h">
+          <h2 id="fns-h">{zh ? "注释" : "Notes"}</h2>
+          <ol>
+            {a.notes.map((n, i) => (
+              <li id={`fn-${i + 1}`}>
+                <Fragment set:html={n} />{" "}
+                <a href={`#fnref-${i + 1}`} aria-label={zh ? "回到正文" : "Back to the text"}>
+                  ↩
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
   </article>
 </Base>
 
+<script>
+  import { initCharts } from "../scripts/charts";
+  import { initArt } from "../scripts/art";
+  initCharts();
+  initArt();
+</script>
+
 <style>
   .an {
+    --t-clay: var(--clay);
+    --t-olive: var(--olive);
+    --t-sky: var(--sky);
+    --t-fig: var(--fig);
+    --t-kraft: #c99a6b;
+    --t-heather: #8f8db5;
+    --t-gray: var(--gray-500);
+    /* the text column starts one step in from the grid margin, as the reference's (x≈124 at 1440),
+       leaving the margin for the findings' hanging numbers */
+    --indent: clamp(0px, calc((100vw - 768px) * 0.113), 76px);
     max-width: var(--grid-max);
     margin: 0 auto;
     padding: 0 var(--grid-margin) var(--space-128);
   }
-  /* ---------- head: as the reference's, left-aligned over the text column ---------- */
-  .an-head {
-    padding-top: var(--space-96);
-    padding-bottom: var(--space-64);
-    max-width: 960px;
+  .col {
+    max-width: 720px;
+    margin-left: var(--indent);
   }
-  .eyebrow {
-    font-size: var(--fs-caption);
-    line-height: var(--lh-caption);
-    color: var(--fg-3);
+  .an-prose {
+    margin-left: var(--indent);
+    max-width: 720px;
+    font-size: clamp(17px, calc(17px + 3 * (100vw - 390px) / 1050), 20px);
+    line-height: 1.45;
   }
-  .eyebrow a {
+  .an-prose:lang(zh) {
+    line-height: 1.85;
+  }
+  /* figures may run wider than the text, as the reference's do */
+  .an-prose.wide {
+    max-width: none;
+  }
+  .an-prose.wide :global(.an-chart),
+  .an-prose.wide :global(.fig) {
+    max-width: 1152px;
+  }
+  .an-prose :global(a) {
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 0.18em;
     text-decoration-thickness: 1px;
   }
+
+  /* ---------- intro ---------- */
+  .intro {
+    display: grid;
+    gap: var(--space-48);
+    padding-top: var(--space-96);
+  }
+  @media (min-width: 1024px) {
+    .intro {
+      grid-template-columns: minmax(0, calc(720px + var(--indent))) minmax(260px, 384px);
+      justify-content: space-between;
+      column-gap: var(--space-48);
+      align-items: start;
+    }
+  }
   h1 {
-    margin-top: var(--space-16);
-    font-size: clamp(32px, calc(32px + 16 * (100vw - 390px) / 1050), 48px);
-    line-height: 1.1;
-    font-weight: var(--weight-semibold);
-    letter-spacing: -0.01em;
+    font-size: clamp(36px, calc(36px + 20 * (100vw - 390px) / 1050), 56px);
+    line-height: 1.03;
+    font-weight: 460;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
   h1:lang(zh) {
-    line-height: 1.25;
+    line-height: 1.22;
+    letter-spacing: 0;
+    font-weight: 500;
   }
-  .dek {
-    margin-top: var(--space-24);
-    max-width: 36em;
-    font-size: clamp(18px, calc(18px + 4 * (100vw - 390px) / 1050), 22px);
-    line-height: 1.45;
-    color: var(--fg-2);
-    text-wrap: pretty;
-  }
-  .by {
-    margin-top: var(--space-24);
-    font-size: var(--fs-caption);
-    color: var(--fg-3);
-  }
-
-  /* ---------- body: text column, contents list beside it on wide screens ---------- */
-  .an-body {
-    display: grid;
-    gap: var(--space-48);
-  }
-  .an-toc {
-    order: -1;
-  }
-  @media (min-width: 1024px) {
-    .an-body {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--grid-gutter);
-    }
-    .an-main {
-      grid-column: 1 / span 8;
-      grid-row: 1;
-    }
-    .an-toc {
-      grid-column: 10 / span 3;
-      grid-row: 1;
-      order: 0;
-    }
-    .an-toc .sticky {
-      position: sticky;
-      top: calc(60px + var(--space-32));
-    }
-  }
-  @media (min-width: 1280px) {
-    .an-main {
-      grid-column: 1 / span 7;
-    }
-  }
-  .an-main {
-    max-width: 720px;
-    font-family: var(--font-sans);
-    font-size: clamp(17px, calc(17px + 3 * (100vw - 390px) / 1050), 20px);
-    line-height: 1.45;
-  }
-  .an-main:lang(zh) {
-    line-height: 1.85;
-  }
-  .an-main :global(p),
-  .an-main :global(li) {
-    text-wrap: pretty;
-  }
-
-  /* section headings under a big gray number, as the reference's */
-  .an-main h2 {
-    margin-top: var(--space-96);
-    font-size: clamp(26px, calc(26px + 10 * (100vw - 390px) / 1050), 36px);
-    line-height: 1.15;
-    scroll-margin-top: 84px;
-  }
-  .an-main h2:first-child {
-    margin-top: 0;
-  }
-  .an-main h2 .num {
-    display: block;
-    margin-bottom: var(--space-12);
+  .subhead {
+    margin-top: var(--space-16);
+    margin-bottom: 24px;
+    font-size: clamp(21px, calc(21px + 7 * (100vw - 390px) / 1050), 28px);
+    line-height: 1.2;
     font-weight: 300;
-    font-size: clamp(36px, calc(36px + 12 * (100vw - 390px) / 1050), 48px);
-    line-height: 1;
     color: var(--fg-3);
-    font-variant-numeric: tabular-nums;
+    text-wrap: pretty;
   }
-  .an-main h3 {
-    margin-top: var(--space-48);
-  }
-
-  /* equations: centred, the number at the right edge; wide ones scroll on a phone */
-  .eq {
-    position: relative;
-    margin-block: var(--space-32);
-    padding: 6px 3em 6px 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  .eq :global(math) {
-    font-size: 1.12em;
-  }
-  .eq-n {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    translate: 0 -50%;
-    font-size: var(--fs-caption);
-    color: var(--fg-3);
-    font-variant-numeric: tabular-nums;
-  }
-  .an-main :global(math:not([display="block"])) {
-    font-size: 1.04em;
-  }
-  /* a wide formula scrolls sideways on a phone; never up and down (MathML runs a few px taller than
-     its box, which would otherwise raise a vertical scrollbar) */
-  .an-main :global(.eq-in) {
-    display: block;
-    margin-block: var(--space-16);
-    padding-block: 4px;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-
-  /* derivations fold away: a ruled box with the working inside */
-  .derive {
-    margin-block: var(--space-32);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card, 12px);
-    background: var(--bg-2);
-  }
-  .derive summary {
-    display: flex;
-    gap: var(--space-12);
-    align-items: baseline;
-    padding: var(--space-16) var(--space-24);
-    cursor: pointer;
-    list-style: none;
-    font-size: 0.9em;
+  .subhead:lang(zh) {
     line-height: 1.5;
   }
-  .derive summary::-webkit-details-marker {
-    display: none;
+  .date {
+    margin-bottom: 64px;
+    font-size: 16px;
+    color: var(--fg-3);
   }
-  .derive summary::after {
-    content: "+";
+  .date a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .intro .an-prose {
+    margin-left: 0;
+  }
+  .lead-in {
+    margin-top: 1em;
+  }
+  .patterns {
+    margin-top: 0.6em;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 0.6em;
+  }
+  .patterns :global(b) {
+    font-weight: 600;
+  }
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .toc a {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--fg-2);
+    text-decoration: none;
+  }
+  .toc a:hover {
+    color: var(--fg-1);
+  }
+  .dlrow a {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: var(--fg-1);
+  }
+  .dm {
     margin-left: auto;
     color: var(--fg-3);
-    font-size: 1.2em;
-    line-height: 1;
+    font-size: 13px;
   }
-  .derive[open] summary::after {
-    content: "−";
-  }
-  .derive .tag {
-    flex: none;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--clay);
-  }
-  .derive ol {
-    margin: 0;
-    padding: 0 var(--space-24) var(--space-24) calc(var(--space-24) + 1.4em);
-    font-size: 0.92em;
-  }
-  .derive li + li {
-    margin-top: var(--space-16);
+  @media (min-width: 1024px) {
+    .toc {
+      padding-top: 6px;
+    }
   }
 
-  /* figures: the study's charts (a dark twin for the dark theme) and the report's originals */
-  .an-fig img {
-    background: transparent;
+  /* ---------- setup ---------- */
+  .setup {
+    margin-top: var(--space-96);
   }
-  .an-fig .dk {
-    display: none;
+  .minor {
+    margin-bottom: var(--space-24);
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 500;
   }
-  :global(html[data-mode="dark"]) .an-fig .lt {
-    display: none;
-  }
-  :global(html[data-mode="dark"]) .an-fig .dk {
-    display: block;
-    filter: none;
-  }
-  /* the report's originals are drawn on white: kept on a white card in both themes, as on the study
-     page, with the full-size original a click away */
-  .an-fig.method > a {
-    display: block;
-    padding: clamp(12px, 2vw, 24px);
-    background: #fff;
-    border: 1px solid var(--line-soft);
-    border-radius: 12px;
-    cursor: zoom-in;
-  }
-  .an-fig.method img {
-    display: block;
-    max-width: 100%;
-    max-height: 80vh;
-    width: auto;
-    height: auto;
-    margin-inline: auto;
+  .to-appendix {
+    margin-top: 1em;
+    font-size: 0.9em;
   }
 
-  /* pull quotes: serif, larger, the source under it */
-  .pull {
-    margin-block: var(--space-64);
-    counter-increment: none;
+  /* ---------- findings: the number in the margin, the heading, the scene beside it ---------- */
+  .finding {
+    scroll-margin-top: 84px;
   }
-  .pull blockquote {
-    border: 0;
-    padding: 0;
-    font-family: var(--font-serif);
-    font-weight: 300;
-    font-size: clamp(22px, calc(22px + 6 * (100vw - 390px) / 1050), 28px);
+  .fhead {
+    position: relative;
+    display: grid;
+    gap: var(--space-24);
+    margin-top: clamp(120px, 14vw, 208px);
+    margin-bottom: var(--space-32);
+  }
+  @media (min-width: 1024px) {
+    .fhead {
+      grid-template-columns: minmax(0, calc(720px + var(--indent))) minmax(200px, 1fr);
+      column-gap: var(--space-48);
+      align-items: start;
+    }
+  }
+  .fhead h2 {
+    position: relative;
+    font-size: clamp(30px, calc(30px + 18 * (100vw - 390px) / 1050), 48px);
+    line-height: 1.03;
+    font-weight: 420;
+    letter-spacing: -0.018em;
+    text-wrap: pretty;
+  }
+  .fhead h2:lang(zh) {
     line-height: 1.3;
-    text-wrap: balance;
+    letter-spacing: 0;
+    font-weight: 500;
   }
-  .pull blockquote:lang(zh) {
-    font-weight: 400;
-    line-height: 1.55;
-  }
-  .pull figcaption {
-    padding: 0;
-    margin-top: var(--space-12);
-    color: var(--fg-3);
-  }
-  .pull figcaption::before {
-    content: none;
-  }
-
-  /* tables: hairlines, tabular figures, numbers to the right; wide ones scroll */
-  .tbl {
-    margin-block: var(--space-48);
-    overflow-x: auto;
-  }
-  .tbl table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--fs-caption);
-    line-height: 1.45;
+  .num {
+    display: block;
+    margin-bottom: 0.2em;
+    font-weight: 300;
+    color: var(--gray-500);
+    text-decoration: none;
     font-variant-numeric: tabular-nums;
   }
-  .tbl caption {
-    caption-side: bottom;
-    text-align: start;
-    padding-top: var(--space-12);
-    color: var(--fg-3);
+  @media (min-width: 1280px) {
+    /* hanging, as the reference's */
+    .num {
+      position: absolute;
+      right: calc(100% + 16px);
+      top: 0;
+      margin: 0;
+    }
   }
-  .tbl th,
-  .tbl td {
-    padding: 10px 12px 10px 0;
-    border-bottom: 1px solid var(--line-soft);
-    text-align: start;
-    vertical-align: top;
+  .art {
+    position: relative;
+    height: clamp(200px, 20vw, 280px);
   }
-  .tbl thead th {
-    border-bottom-color: var(--line-strong);
-    font-weight: var(--weight-semibold);
+  .art :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  @media (max-width: 1023px) {
+    .art {
+      display: none;
+    }
+  }
+
+  /* ---------- after the findings, authors, appendix ---------- */
+  .after {
+    scroll-margin-top: 84px;
+  }
+  .after > h2 {
+    margin-top: clamp(96px, 11vw, 160px);
+    margin-bottom: var(--space-32);
+    font-size: clamp(30px, calc(30px + 18 * (100vw - 390px) / 1050), 48px);
+    line-height: 1.03;
+    font-weight: 420;
+    letter-spacing: -0.018em;
+  }
+  .after > h2:lang(zh) {
+    line-height: 1.3;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .app-lead {
     color: var(--fg-2);
+    font-size: 17px;
+    line-height: 1.6;
   }
-  .tbl tbody th {
-    font-weight: var(--weight-medium);
+  .app-toc {
+    list-style: none;
+    margin-top: var(--space-24);
+    margin-bottom: var(--space-48);
+    padding: 0;
+    border-top: 1px solid var(--line-soft);
   }
-  .tbl .r {
-    text-align: end;
-    white-space: nowrap;
+  .app-toc a {
+    display: flex;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--fg-2);
+    text-decoration: none;
+    font-size: 15px;
+  }
+  .app-toc a:hover {
+    color: var(--fg-1);
+  }
+  .al {
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .app-sec {
+    scroll-margin-top: 84px;
+  }
+  .app-sec > h3 {
+    margin-top: var(--space-96);
+    margin-bottom: var(--space-24);
+    font-size: clamp(24px, calc(24px + 8 * (100vw - 390px) / 1050), 32px);
+    line-height: 1.2;
+    font-weight: 460;
   }
 
-  /* a caveat box */
-  .callout {
-    margin-block: var(--space-32);
-    padding: var(--space-16) var(--space-24);
-    border-left: 3px solid var(--clay);
-    background: var(--bg-2);
-    font-size: 0.92em;
-  }
-  .callout .ct {
-    font-weight: var(--weight-semibold);
-    margin-bottom: var(--space-8);
-  }
-
-  .an-main :global(sup.fn a) {
-    font-size: 0.7em;
-  }
   .fns {
     margin-top: var(--space-96);
     padding-top: var(--space-24);
@@ -527,8 +512,21 @@ const kind = (b: Block) => (typeof b === "string" ? "p" : (KINDS.find((k) => k i
   .fns li + li {
     margin-top: var(--space-8);
   }
-  .back {
-    margin-top: var(--space-64);
-    font-size: var(--fs-caption);
+
+  :global(.chart-tip) {
+    position: fixed;
+    z-index: 60;
+    max-width: 320px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--fg-1);
+    color: var(--bg-1);
+    font-size: 12.5px;
+    line-height: 1.45;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  :global(.chart-tip[hidden]) {
+    display: none;
   }
 </style>

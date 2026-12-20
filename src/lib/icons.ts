@@ -29,7 +29,10 @@ export type IconName =
   | "note"
   | "flow"
   | "stack"
-  | "book";
+  | "book"
+  | "compass"
+  | "pause-bare"
+  | "play-bare";
 
 interface Def {
   /** viewBox edge (square grid) or [w, h] */
@@ -73,6 +76,11 @@ export const ICONS: Record<IconName, Def> = {
   flow: { grid: 20, size: 18, d: "M3.5 3.5h5v5h-5zM11.5 11.5h5v5h-5zM6 8.5v3.5a1.5 1.5 0 0 0 1.5 1.5h4" },
   stack: { grid: 20, size: 18, d: "M10 3.5l6.5 3.25L10 10 3.5 6.75zM3.5 10L10 13.25 16.5 10M3.5 13.25L10 16.5l6.5-3.25" },
   book: { grid: 20, size: 18, d: "M10 5.5C8.5 4.3 6.5 3.8 3.5 4v11c3-.2 5 .3 6.5 1.5 1.5-1.2 3.5-1.7 6.5-1.5V4c-3-.2-5 .3-6.5 1.5zM10 5.5v11" },
+  // the study bar's Explore: a compass, its needle tilted
+  compass: { grid: 20, size: 18, d: "M10 3.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM12.75 7.25l-1.6 3.9-3.9 1.6 1.6-3.9z" },
+  // the hero's pause and play, inside the fuse ring (the ring is drawn by the page)
+  "pause-bare": { grid: 20, size: 14, d: "M8 6.5v7M12 6.5v7" },
+  "play-bare": { grid: 20, size: 14, d: "M7.75 6v8l6.25-4z" },
 };
 
 /** Sun rays, separate from the disc so CSS can animate them (`.rays`). */

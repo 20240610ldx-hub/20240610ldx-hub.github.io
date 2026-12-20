@@ -1,162 +1,305 @@
 ---
 /**
- * The research column: a statement in the site's two voices (bold sans claim, serif gloss),
- * then the studies as large rows. The flagship study leads with its first figure.
+ * /research, after the reference's research page, measured at 1440:
+ *   a three-line statement (semibold) 48 under the header →
+ *   64 below, the research fields as a carousel of 280px cards, 32 apart, each under a hairline:
+ *     an icon, the name (bold) over a count, then two lines of description; "← 01 / 07 →" under them;
+ *     a field with nothing published yet says so instead of a count, and is not a link →
+ *   96 below, the dark band stepping through the studies (FeatureCarousel) →
+ *   72 below, every study in one index with gallery, table and grid views (PostIndex).
+ * The fields come first and are filled in over time; the cards link into the index, filtered.
  */
 import Base from "../layouts/Base.astro";
-import { localize, type Lang } from "../i18n/ui";
+import PostIndex from "../components/PostIndex.astro";
+import FeatureCarousel from "../components/FeatureCarousel.astro";
+import { posts } from "../lib/posts";
+import { phrases } from "../lib/text";
 import { icon } from "../lib/icons";
-import { STUDIES, studyPath, figureSrc } from "../data/research";
+import { FIELDS, STUDIES, type FieldId } from "../data/research";
+import { localize, type Lang } from "../i18n/ui";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const zh = lang === "zh";
-const field = { natural: zh ? "自然科学" : "Natural science", social: zh ? "人文社科" : "Social science" };
+const studies = (await posts(lang)).filter((p) => p.kind === "study");
+// in the editor's order (STUDIES): the band steps through them so, and the index keeps it among
+// studies of the same date (its sort is stable)
+const featured = STUDIES.map((s) => studies.find((p) => p.slug === s.slug)!);
+const countOf = (id: FieldId) => studies.filter((p) => p.group === id).length;
+const groups = FIELDS.filter((f) => countOf(f.id) > 0).map((f) => ({ id: f.id, label: f.name[lang] }));
+const two = (i: number) => String(i).padStart(2, "0");
+
+const copy = {
+  zh: {
+    title: "研究 · Dongxu Lee",
+    h1: "我的研究横跨自然科学与人文社科：从卫星看城市的热，从普查看人口的去向，每个结论都回到它的出处。",
+    lede: "横跨自然科学与人文社科的研究：城市与气候、人口与社会、农业与乡村、国际政治、地方治理、信息与溯源、技术与社会。",
+    fields: "研究门类",
+    count: (n: number) => (n ? `${n} 项研究` : "筹备中"),
+    noun: "项研究",
+    field: "门类",
+    date: "日期",
+    all: "全部研究",
+    featured: "精选研究",
+  },
+  en: {
+    title: "Research · Dongxu Lee",
+    h1: "My research crosses the natural and social sciences, from a city's heat seen by satellite to a province's children in its censuses, and traces every conclusion to its source.",
+    lede: "Research across the natural and social sciences: cities and climate, population, farming and rural life, international politics, local governance, information and sources, technology and society.",
+    fields: "Research fields",
+    count: (n: number) => (n ? `${n} ${n === 1 ? "study" : "studies"}` : "In preparation"),
+    noun: "studies",
+    field: "Field",
+    date: "Date",
+    all: "Every study",
+    featured: "Featured studies",
+  },
+}[lang];
+const display = (text: string) => (zh ? phrases(text) : [text]);
+
+/* one line drawing per field, on a 32px square, in the site's stroke */
+const GLYPH: Record<FieldId, string> = {
+  urban: '<path d="M5 27V15h6v12M11 27V9h8v18M19 27V17h7v10M3 27h26M14 13h2M14 17h2M14 21h2"/><circle cx="25" cy="8" r="2.75"/>',
+  population: '<circle cx="16" cy="9.5" r="3.5"/><path d="M9.5 26v-3.5a6.5 6.5 0 0 1 13 0V26"/><circle cx="6.5" cy="13" r="2.5"/><path d="M2.5 26v-2.5a4.5 4.5 0 0 1 5.5-4.4"/><circle cx="25.5" cy="13" r="2.5"/><path d="M29.5 26v-2.5a4.5 4.5 0 0 0-5.5-4.4"/>',
+  rural: '<path d="M16 27V12M16 19c-5 0-8-3-8-8 5 0 8 3 8 8zM16 15c0-5 3-8 8-8 0 5-3 8-8 8zM5 27h22"/>',
+  politics: '<circle cx="16" cy="16" r="11"/><path d="M5 16h22M16 5c3.3 3 5 6.7 5 11s-1.7 8-5 11c-3.3-3-5-6.7-5-11s1.7-8 5-11z"/>',
+  governance: '<path d="M4 12 16 5l12 7zM7 12v11M12.5 12v11M19.5 12v11M25 12v11M4 23h24M3 27h26"/>',
+  sources: '<circle cx="7" cy="8" r="2.5"/><circle cx="7" cy="24" r="2.5"/><circle cx="25" cy="16" r="2.5"/><path d="M9.5 8h2.5a4 4 0 0 1 4 4v8a4 4 0 0 0 4 4h0M9.5 24h3M16 16h6.5"/>',
+  technology: '<rect x="9" y="9" width="14" height="14" rx="2"/><path d="M13 13h6v6h-6zM13 5v4M19 5v4M13 23v4M19 23v4M5 13h4M5 19h4M23 13h4M23 19h4"/>',
+};
+const glyph = (id: FieldId) => `<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[id]}</svg>`;
+const indexHref = (id: string) => `${localize("/research", lang)}?group=${id}#research-index`;
 ---
 
-<Base title={zh ? "研究 · Dongxu Lee" : "Research · Dongxu Lee"} description={zh ? "横跨自然科学与人文社科的两项研究：城郊农业的降温服务，与辽宁省县级人口预测。" : "Two studies across the natural and social sciences: the cooling services of urban agriculture, and county-level population projections for Liaoning."}>
-  <div class="ri container">
-    <h1 class="statement">
-      <span class="lead">{zh ? "研究。" : "Research."}</span>
-      <span class="desc serif">
-        {zh ? "从卫星看城市的热，从普查看人口的去向。题目横跨自然科学与人文社科，做法一以贯之：每个结论都要回到它的出处。" : "Reading a city's heat from satellites, and a province's people from its censuses. The subjects span the natural and social sciences; the method is the same: every conclusion goes back to its source."}</span>
-    </h1>
+<Base title={copy.title} description={copy.lede}>
+  <header class="container head">
+    <h1 class="t-subhead-1 statement">{display(copy.h1).map((ph) => <span class="ph">{ph}</span>)}</h1>
+  </header>
 
-    <ol class="studies" role="list">
-      {
-        STUDIES.map((s, i) => (
-          <li class:list={["study", { lead: i === 0 }]}>
-            <a href={localize(studyPath(s.slug), lang)}>
-              <div class="meta">
-                <span>{field[s.field]}</span>
-                <span>{s.period[lang]}</span>
-              </div>
-              <div class="words">
-                <h2>{s.title[lang]}</h2>
-                <p>{s.dek[lang]}</p>
-                <span class="go">
-                  {zh ? "阅读研究" : "Read the study"}
-                  <Fragment set:html={icon("arrow-right")} />
+  <section class="fields" data-fields aria-label={copy.fields}>
+    <div class="f-view" data-track tabindex="-1">
+      <ul class="f-list" role="list">
+        {
+          FIELDS.map((f) => {
+            const n = countOf(f.id);
+            const inner = (
+              <>
+                <span class="f-top">
+                  <span class="f-ico" set:html={glyph(f.id)} />
+                  <span class="f-name">
+                    <span class="f-h">{f.name[lang]}</span>
+                    <span class:list={["f-n", { soon: !n }]}>{copy.count(n)}</span>
+                  </span>
                 </span>
-              </div>
-              <figure class="art">
-                <img class="lt" src={figureSrc(s, s.findings[0].figure.name, lang)} width={s.findings[0].figure.w} height={s.findings[0].figure.h} alt="" loading={i === 0 ? "eager" : "lazy"} />
-                <img class="dk" src={figureSrc(s, s.findings[0].figure.name, lang, true)} width={s.findings[0].figure.w} height={s.findings[0].figure.h} alt="" loading="lazy" />
-              </figure>
-            </a>
-          </li>
-        ))
-      }
-    </ol>
+                <span class="f-d">{f.desc[lang]}</span>
+              </>
+            );
+            return (
+              <li class="f-item">
+                {n ? (
+                  <a class="f-card" href={indexHref(f.id)} data-pi-group={f.id}>
+                    {inner}
+                  </a>
+                ) : (
+                  <div class="f-card idle">{inner}</div>
+                )}
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
+    <div class="f-nav" data-nav hidden>
+      <button class="pb" type="button" data-prev aria-label={zh ? "上一个门类" : "Previous field"} set:html={icon("arrow-left")} />
+      <span class="pc" aria-live="polite"><span data-cur>01</span> / {two(FIELDS.length)}</span>
+      <button class="pb" type="button" data-next aria-label={zh ? "下一个门类" : "Next field"} set:html={icon("arrow-right")} />
+    </div>
+  </section>
+
+  <FeatureCarousel posts={featured} lang={lang} label={copy.featured} />
+
+  <div class="container index">
+    <PostIndex id="research-index" lang={lang} posts={featured} noun={copy.noun} groups={groups} groupLabel={copy.field} dateLabel={copy.date} label={copy.all} />
   </div>
 </Base>
 
+<script>
+  /* the fields strip scrolls natively (and snaps); the arrows step one card, the count follows the
+     first card in view, and the pager only shows when the cards overflow */
+  for (const root of document.querySelectorAll<HTMLElement>("[data-fields]")) {
+    const track = root.querySelector<HTMLElement>("[data-track]")!;
+    const nav = root.querySelector<HTMLElement>("[data-nav]")!;
+    const cur = root.querySelector<HTMLElement>("[data-cur]")!;
+    const prev = root.querySelector<HTMLButtonElement>("[data-prev]")!;
+    const next = root.querySelector<HTMLButtonElement>("[data-next]")!;
+    const items = Array.from(root.querySelectorAll<HTMLElement>(".f-item"));
+    const step = () => (items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : track.clientWidth);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      nav.hidden = max < 4;
+      const i = Math.min(items.length - 1, Math.round(track.scrollLeft / step()));
+      cur.textContent = String(i + 1).padStart(2, "0");
+      prev.disabled = track.scrollLeft < 4;
+      next.disabled = track.scrollLeft > max - 4;
+    };
+    const go = (d: number) => track.scrollBy({ left: d * step(), behavior: reduce.matches ? "auto" : "smooth" });
+    prev.addEventListener("click", () => go(-1));
+    next.addEventListener("click", () => go(1));
+    let raf = 0;
+    track.addEventListener("scroll", () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(sync);
+    }, { passive: true });
+    new ResizeObserver(sync).observe(track);
+    sync();
+  }
+</script>
+
 <style>
-  .ri {
-    padding-top: var(--page-top);
-    padding-bottom: var(--space-128);
+  /* Measured on the reference's /research: statement 48 under the header, field cards 64 under
+     it, the featured band 96 below the cards' pager, the index 72 below the band. */
+  .head {
+    padding-top: clamp(32px, calc(var(--page-top) - 32px), 48px);
   }
+  /* the reference's statement spans the whole measure, in three lines at 1440 */
   .statement {
-    max-width: 20em;
-    font-size: clamp(25px, calc(25px + 23 * (100vw - 390px) / 1530), 48px);
-    line-height: 1.15;
-    font-weight: var(--weight-regular);
-    letter-spacing: -0.01em;
-  }
-  .statement:lang(zh) {
-    line-height: 1.4;
-    letter-spacing: 0;
-  }
-  .statement .lead {
     font-weight: var(--weight-semibold);
+    text-wrap: pretty;
   }
-  .studies {
-    list-style: none;
-    padding: 0;
-    margin-top: var(--space-96);
-    border-top: 1px solid var(--gray-350);
+  .ph {
+    display: inline-block;
   }
-  .study {
-    border-bottom: 1px solid var(--line-soft);
+
+  /* ───────── fields ───────── */
+  .fields {
+    padding-block: var(--space-64) var(--space-96);
   }
-  .study a {
-    display: grid;
-    gap: var(--space-24);
-    padding: var(--space-32) 0 var(--space-48);
-    color: inherit;
-    text-decoration: none;
+  .f-view {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--grid-margin);
+    scrollbar-width: none;
+    outline: none;
   }
-  .meta {
-    display: flex;
-    gap: var(--space-16);
-    font-size: var(--fs-caption);
-    color: var(--fg-3);
-  }
-  .words h2 {
-    font-size: var(--fs-subhead-2);
-    line-height: var(--lh-subhead);
-    font-weight: var(--weight-medium);
-    letter-spacing: -0.01em;
-  }
-  .lead .words h2 {
-    font-size: var(--fs-subhead-1);
-  }
-  .words p {
-    margin-top: var(--space-16);
-    max-width: 34em;
-    font-size: var(--fs-body-3);
-    line-height: 1.6;
-    color: var(--fg-2);
-  }
-  .go {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: var(--space-24);
-    font-size: var(--fs-body-4);
-    font-weight: var(--weight-medium);
-  }
-  .go :global(svg) {
-    transition: translate var(--dur-base) var(--ease-out);
-  }
-  .study a:hover .go :global(svg) {
-    translate: 4px 0;
-  }
-  .art img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-media);
-  }
-  /* each figure has a twin drawn for the dark theme; the hidden one is never fetched (lazy) */
-  .art .dk,
-  :global(html[data-mode="dark"]) .art .lt {
+  .f-view::-webkit-scrollbar {
     display: none;
   }
-  :global(html[data-mode="dark"]) .art .dk {
-    display: block;
+  .f-list {
+    list-style: none;
+    display: flex;
+    gap: var(--space-32);
+    width: max-content;
+    margin: 0;
+    padding: 0 var(--grid-margin);
   }
-  @media (min-width: 1024px) {
-    .study a {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--grid-gutter);
-      align-items: start;
-    }
-    .meta {
-      grid-column: 1 / span 2;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .words {
-      grid-column: 3 / span 5;
-    }
-    .art {
-      grid-column: 9 / span 4;
-    }
-    .lead .art {
-      grid-column: 8 / span 5;
-    }
+  .f-item {
+    flex: none;
+    width: min(280px, 78vw);
+    scroll-snap-align: start;
+  }
+  .f-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-12);
+    height: 100%;
+    padding-top: var(--space-24);
+    border-top: 1px solid var(--line-soft);
+    color: inherit;
+    transition: border-color var(--dur-base) var(--ease-out);
+  }
+  a.f-card:hover {
+    border-top-color: var(--fg-1);
+  }
+  a.f-card:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
+  .f-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+  }
+  .f-ico {
+    display: grid;
+    flex: none;
+    color: var(--fg-1);
+  }
+  .idle .f-ico {
+    color: var(--fg-3);
+  }
+  .f-name {
+    display: grid;
+  }
+  .f-h {
+    font-size: clamp(18px, calc(18px + 3.35 * (100vw - 390px) / 1050), 21.35px);
+    line-height: 1.25;
+    font-weight: var(--weight-bold);
+  }
+  .f-n {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--fg-3);
+  }
+  .f-d {
+    font-family: var(--font-serif);
+    font-size: 13px;
+    line-height: 1.54;
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  .f-d:lang(zh) {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .f-nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-12);
+    margin-top: var(--space-32);
+  }
+  .f-nav[hidden] {
+    display: none;
+  }
+  .pb {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid var(--btn-tertiary-line);
+    background: var(--btn-tertiary-bg);
+    color: var(--fg-1);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      opacity var(--dur-fast) ease-in-out;
+  }
+  .pb:hover:not(:disabled) {
+    background: var(--btn-tertiary-line);
+  }
+  .pb:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .pb:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
+  .pc {
+    min-width: 4.5em;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--fg-3);
+  }
+
+  .index {
+    padding-block: 72px var(--section-lg);
   }
 </style>

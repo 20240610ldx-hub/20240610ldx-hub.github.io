@@ -1,0 +1,876 @@
+---
+/**
+ * An analysis figure as the reference draws them: a card with a bold title and a gray line under
+ * it, a switch where there is more than one measure, the chart, and under the card a caption that
+ * starts "Figure N." The marks are placed in HTML by percentage, so the labels stay readable on a
+ * phone; lines are SVG. Switching a measure slides the marks to their new places (CSS variables
+ * per measure); every mark carries its numbers for the tooltip (scripts/charts.ts) and for screen
+ * readers, and a table under the card holds the same values.
+ */
+import type { ChartSpec } from "../data/analysis/charts";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  spec: ChartSpec;
+  title: string;
+  caption: string;
+  n: number;
+  id: string;
+  lang: Lang;
+}
+const { spec, title, caption, n, id, lang } = Astro.props;
+const zh = lang === "zh";
+const pct = (v: number, [a, b]: [number, number]) => `${(((v - a) / (b - a)) * 100).toFixed(2)}%`;
+const k2 = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
+const k1 = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
+const big = (v: number) => v.toLocaleString(zh ? "zh-CN" : "en-US");
+const tv = (t: string) => `var(--t-${t})`;
+const ci = zh ? "95% 区间" : "95% interval";
+
+/* lines: the scale per measure, with room at the top */
+let lineScale: Record<string, [number, number]> = {};
+if (spec.kind === "lines") {
+  for (const s of spec.series) {
+    const vals = spec.lines.flatMap((l) => l.v[s.id].filter((x): x is number => x != null));
+    const lo = Math.min(...vals);
+    const hi = Math.max(...vals);
+    const pad = (hi - lo) * 0.12;
+    lineScale[s.id] = [Math.max(0, lo - pad), hi + pad];
+  }
+}
+const LW = 1000;
+const LH = 380;
+const lx = (i: number, len: number) => (i / (len - 1)) * LW;
+const ly = (v: number, [a, b]: [number, number]) => LH - ((v - a) / (b - a)) * LH;
+const pathOf = (vals: (number | null)[], sc: [number, number]) => {
+  let d = "";
+  let pen = false;
+  vals.forEach((v, i) => {
+    if (v == null) {
+      pen = false;
+      return;
+    }
+    d += `${pen ? "L" : "M"}${lx(i, vals.length).toFixed(1)},${ly(v, sc).toFixed(1)}`;
+    pen = true;
+  });
+  return d;
+};
+const ticksOf = ([a, b]: [number, number], k = 4) => {
+  const step = Math.pow(10, Math.floor(Math.log10((b - a) / k)));
+  const s = [1, 2, 2.5, 5, 10].map((m) => m * step).find((m) => (b - a) / m <= k + 1) ?? step;
+  const out: number[] = [];
+  for (let v = Math.ceil(a / s) * s; v <= b; v += s) out.push(v);
+  return out;
+};
+/* end labels of lines that finish close together are pushed apart (in % of the plot height; 7%
+   is one 12px line on the smallest 240px plot), then the group is moved back so its centre stays
+   where the lines end */
+type LineSpec = Extract<ChartSpec, { kind: "lines" }>["lines"];
+const endsOf = (lines: LineSpec, sid: string, sc: [number, number], gap = 7) => {
+  const ends = lines.map((l) => {
+    const vals = l.v[sid];
+    const k = vals.length - 1 - [...vals].reverse().findIndex((v) => v != null);
+    const at = ((vals[k]! - sc[0]) / (sc[1] - sc[0])) * 100;
+    return { label: l.label, tone: l.tone, left: (k / (vals.length - 1)) * 100, y: at, at };
+  });
+  // only labels that end in the same year can collide
+  for (const left of new Set(ends.map((e) => e.left))) {
+    const order = ends.filter((e) => e.left === left).sort((a, b) => b.y - a.y);
+    for (let i = 1; i < order.length; i++) order[i].at = Math.min(order[i].at, order[i - 1].at - gap);
+    const shift = order.reduce((s, e) => s + (e.y - e.at), 0) / order.length;
+    for (const e of order) e.at = Math.min(100, e.at + shift);
+  }
+  return ends;
+};
+const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id : "";
+---
+
+<figure class="an-chart" id={id} data-chart data-s={first}>
+  <div class="card">
+    <header class="ch">
+      <div>
+        <p class="title">{title.replace(/[。.]$/, "")}</p>
+        <p class="sub">{spec.sub}</p>
+      </div>
+      {
+        (spec.kind === "bars" || spec.kind === "lines") && spec.series.length > 1 && (
+          <div class="switch" role="group" aria-label={zh ? "度量" : "Measure"}>
+            {spec.series.map((s, i) => (
+              <button type="button" data-series={s.id} aria-pressed={i === 0 ? "true" : "false"}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    {
+      spec.kind === "bars" && (
+        <div class="bars" style={spec.series.map((s) => `--z-${s.id}:${pct(0, spec.axis)}`).join(";")}>
+          <ol class="rows" role="list">
+            {spec.rows.map((r) => (
+              <li class="row" style={spec.series.map((s) => `--x-${s.id}:${pct(r.v[s.id][0], spec.axis)};--l-${s.id}:${pct(r.v[s.id][1], spec.axis)};--h-${s.id}:${pct(r.v[s.id][2], spec.axis)}`).join(";") + `;--tone:${tv(r.tone)}`}>
+                <span class="rl">
+                  {r.label}
+                  {r.note && <span class="rn">{r.note}</span>}
+                </span>
+                <span class="track">
+                  <span class="zero" aria-hidden="true" />
+                  <span class="ci" aria-hidden="true" />
+                  {spec.series.map((s) => (
+                    <span class="dot" data-for={s.id} tabindex="0" data-tip={`${r.label} · ${s.label}: ${k2(r.v[s.id][0])} K · ${ci} [${k2(r.v[s.id][1])}, ${k2(r.v[s.id][2])}]`} />
+                  ))}
+                </span>
+                {spec.series.map((s) => (
+                  <span class="rv" data-for={s.id}>
+                    {k2(r.v[s.id][0])}
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ol>
+          <div class="axis" aria-hidden="true">
+            <span class="rl" />
+            <span class="track">
+              {spec.ticks.map((tk) => (
+                <span class="tick" style={`left:${pct(tk, spec.axis)}`}>
+                  {k2(tk).replace(".00", "")}
+                </span>
+              ))}
+            </span>
+            <span class="rv">{spec.unit}</span>
+          </div>
+          <p class="key">{zh ? "点为估计值，横线为 95% 区间；虚线为零：左侧表示降温弱于对照。" : "Dots are estimates and lines 95% intervals; the dashed rule is zero: left of it means less cooling than the reference."}</p>
+        </div>
+      )
+    }
+
+    {
+      spec.kind === "scatter" && (
+        <div class="scatter">
+          <div class="plot" style={`--zx:${pct(0, spec.axis.x)};--zy:${pct(0, spec.axis.y)}`}>
+            <span class="zx" aria-hidden="true" />
+            <span class="zy" aria-hidden="true" />
+            {spec.quads && (
+              <>
+                <span class="q q1" aria-hidden="true">{spec.quads[0]}</span>
+                <span class="q q2" aria-hidden="true">{spec.quads[1]}</span>
+                <span class="q q3" aria-hidden="true">{spec.quads[2]}</span>
+                <span class="q q4" aria-hidden="true">{spec.quads[3]}</span>
+              </>
+            )}
+            {spec.points.map((p) => {
+              const r = 6 + Math.sqrt(p.n) * 0.09;
+              return (
+                <span class="pt" tabindex="0" style={`left:${pct(p.x, spec.axis.x)};bottom:${pct(p.y, spec.axis.y)};--r:${r.toFixed(1)}px;--tone:${tv(p.tone)}`} data-tip={`${p.label}: ${zh ? "斑块温度" : "patch temperature"} ${k2(p.x)} K, ${zh ? "建成区降温" : "built-up cooling"} ${k2(p.y)} K · ${big(p.n)} ${zh ? "斑块" : "patches"}`}>
+                  <span class="pl">{p.label}</span>
+                </span>
+              );
+            })}
+          </div>
+          <p class="ax ax-x">{spec.x}</p>
+          <p class="ax ax-y">{spec.y}</p>
+        </div>
+      )
+    }
+
+    {
+      spec.kind === "lines" && (
+        <div class="lines">
+          {spec.series.map((s) => {
+            const sc = lineScale[s.id];
+            return (
+              <div class="lplot" data-for={s.id} data-years={JSON.stringify(spec.years)} data-lines={JSON.stringify(spec.lines.map((l) => ({ label: l.label, v: l.v[s.id] })))}>
+                <div class="yt" aria-hidden="true">
+                  {ticksOf(sc).map((v) => (
+                    <span style={`bottom:${(((v - sc[0]) / (sc[1] - sc[0])) * 100).toFixed(2)}%`}>{big(v)}</span>
+                  ))}
+                </div>
+                <div class="lbox">
+                  <svg viewBox={`0 0 ${LW} ${LH}`} preserveAspectRatio="none" aria-hidden="true">
+                    {ticksOf(sc).map((v) => (
+                      <line x1="0" x2={LW} y1={ly(v, sc)} y2={ly(v, sc)} class="grid" />
+                    ))}
+                    <rect x={lx(spec.years.indexOf(spec.split), spec.years.length)} y="0" width={LW - lx(spec.years.indexOf(spec.split), spec.years.length)} height={LH} class="future" />
+                    {spec.lines.map((l) => (
+                      <path d={pathOf(l.v[s.id], sc)} class:list={["ln", { dash: l.dash }]} style={`--tone:${tv(l.tone)}`} />
+                    ))}
+                  </svg>
+                  {endsOf(spec.lines, s.id, sc).map((e) => (
+                    <span class="end" style={`left:${e.left.toFixed(2)}%;bottom:${e.at.toFixed(2)}%;--tone:${tv(e.tone)}`}>
+                      {e.label}
+                    </span>
+                  ))}
+                  <span class="cross" aria-hidden="true" hidden />
+                  <span class="readout" aria-hidden="true" hidden />
+                </div>
+                <div class="xt" aria-hidden="true">
+                  {spec.years.map((y, i) => (
+                    <span style={`left:${((i / (spec.years.length - 1)) * 100).toFixed(2)}%`}>{y}</span>
+                  ))}
+                </div>
+                <p class="fut-l" style={`left:${((spec.years.indexOf(spec.split) / (spec.years.length - 1)) * 100).toFixed(2)}%`}>{zh ? "推算 →" : "Projected →"}</p>
+              </div>
+            );
+          })}
+        </div>
+      )
+    }
+
+    {
+      spec.kind === "diverge" && (
+        <div class="dv" style={`--z:${pct(0, spec.axis)}`}>
+          <ul class="legend" role="list">
+            {spec.parts.map((p) => (
+              <li style={`--tone:${tv(p.tone)}`}>
+                <i />
+                {p.label}
+              </li>
+            ))}
+            <li class="lt">
+              <i />
+              {zh ? "总变化" : "Total change"}
+            </li>
+          </ul>
+          <ol class="rows" role="list">
+            {spec.rows.map((r) => {
+              const aw = (Math.abs(r.a) / (spec.axis[1] - spec.axis[0])) * 100;
+              const bw = (Math.abs(r.b) / (spec.axis[1] - spec.axis[0])) * 100;
+              const z = ((0 - spec.axis[0]) / (spec.axis[1] - spec.axis[0])) * 100;
+              // the cohort part runs left from zero; migration continues from its end in its own direction
+              const aL = r.a < 0 ? z - aw : z;
+              const bL = r.b < 0 ? (r.a < 0 ? aL - bw : z - bw) : r.a < 0 ? z : z + aw;
+              return (
+                <li class:list={["row", { strong: r.strong }]} tabindex="0" data-tip={`${r.label}: ${k1(r.total)}% · ${spec.parts[0].label} ${k1(r.a)}, ${spec.parts[1].label} ${k1(r.b)} ${spec.unit}`}>
+                  <span class="rl">{r.label}</span>
+                  <span class="track">
+                    <span class="seg a" style={`left:${aL.toFixed(2)}%;width:${aw.toFixed(2)}%;--tone:${tv(spec.parts[0].tone)}`} />
+                    <span class="seg b" style={`left:${bL.toFixed(2)}%;width:${bw.toFixed(2)}%;--tone:${r.b >= 0 ? "var(--t-olive)" : tv(spec.parts[1].tone)}`} />
+                    <span class="tot" style={`left:${pct(r.total, spec.axis)}`} />
+                    <span class="zero" />
+                  </span>
+                  <span class="rv">{k1(r.total)}%</span>
+                </li>
+              );
+            })}
+          </ol>
+          <p class="key">{zh ? "迁移为正（绿）时抵消一部分下降，为负（橙）时加深下降。" : "Positive migration (green) offsets some of the fall; negative (orange) deepens it."}</p>
+        </div>
+      )
+    }
+
+    {
+      spec.kind === "strip" && (
+        <div class="strip">
+          <ul class="legend" role="list">
+            {spec.legend.map((p) => (
+              <li style={`--tone:${tv(p.tone)}`}>
+                <i />
+                {p.label}
+              </li>
+            ))}
+          </ul>
+          <ol class="rows" role="list">
+            {spec.groups.map((g) => (
+              <li class="row">
+                <span class="rl">{g.label}</span>
+                <span class="track">
+                  {g.dots.map((d) => (
+                    <span class="sd" tabindex="0" style={`left:${pct(d.v, spec.axis)};--tone:${tv(d.tone)}`} data-tip={`${d.label}: ${k1(d.v)}%`} />
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div class="axis" aria-hidden="true">
+            <span class="rl" />
+            <span class="track">
+              {spec.ticks.map((tk) => (
+                <span class="tick" style={`left:${pct(tk, spec.axis)}`}>
+                  {tk}%
+                </span>
+              ))}
+            </span>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      spec.kind === "versions" && (
+        <div class="vs">
+          <div class="vline">
+            {spec.dots.map((d, i) => (
+              <span class:list={["vd", { fin: d.final, rt: (d.v - spec.axis[0]) / (spec.axis[1] - spec.axis[0]) > 0.55 }]} tabindex="0" style={`left:${pct(d.v, spec.axis)};--tone:${tv(d.tone)};--k:${i}`} data-tip={`${d.label}: ${big(d.v)}`}>
+                <span class="vl">
+                  <b>{big(d.v)}</b>
+                  {d.label}
+                </span>
+              </span>
+            ))}
+          </div>
+          <div class="axis" aria-hidden="true">
+            {ticksOf(spec.axis, 5).map((v) => (
+              <span class="tick" style={`left:${pct(v, spec.axis)}`}>
+                {big(v)}
+              </span>
+            ))}
+          </div>
+        </div>
+      )
+    }
+  </div>
+  <figcaption class="hint">
+    <a href={`#${id}`} class="fnum">{zh ? `图 ${n}.` : `Figure ${n}.`}</a>
+    <Fragment set:html={caption} />
+  </figcaption>
+</figure>
+
+<style>
+  .an-chart {
+    --t-clay: var(--clay);
+    --t-olive: var(--olive);
+    --t-sky: var(--sky);
+    --t-fig: var(--fig);
+    --t-kraft: #c99a6b;
+    --t-heather: #8f8db5;
+    --t-gray: var(--gray-500);
+    margin-block: var(--space-48);
+    scroll-margin-top: 84px;
+  }
+  .card {
+    padding: clamp(16px, 2.4vw, 28px);
+    border: 1px solid var(--line-soft);
+    border-radius: 16px;
+    background: var(--bg-1);
+  }
+  .ch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: var(--space-24);
+  }
+  .title {
+    font-size: 20px;
+    line-height: 27px;
+    font-weight: 620;
+    margin: 0 0 4px;
+  }
+  .sub {
+    max-width: 44em;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--fg-3);
+  }
+  .switch {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    flex: none;
+  }
+  .switch button {
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--fg-2);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .switch button[aria-pressed="true"] {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .hint {
+    max-width: 52em;
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--fg-3);
+  }
+  .hint :global(.fnum) {
+    margin-right: 0.35em;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  /* ---------- rows: a label, a track, a value ---------- */
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .row,
+  .axis {
+    display: grid;
+    grid-template-columns: minmax(120px, 30%) 1fr 54px;
+    gap: 12px;
+    align-items: center;
+    min-height: 36px;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .rl {
+    display: grid;
+  }
+  .rn {
+    font-size: 12px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .track {
+    position: relative;
+    height: 26px;
+  }
+  .rv {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .zero {
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    left: var(--z, var(--z-all));
+    border-left: 1px dashed var(--fg-3);
+  }
+  .axis {
+    min-height: 24px;
+    margin-top: 6px;
+    color: var(--fg-3);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .axis .track {
+    height: 16px;
+  }
+  .tick {
+    position: absolute;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+  .key {
+    margin-top: var(--space-16);
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .legend {
+    list-style: none;
+    margin: 0 0 var(--space-16);
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 3px;
+    background: var(--tone);
+  }
+  .legend .lt i {
+    width: 2px;
+    height: 14px;
+    vertical-align: -2px;
+    background: var(--fg-1);
+    border-radius: 0;
+  }
+
+  /* bars with intervals: one dot per measure, the active one shown; switching slides it */
+  .bars .ci {
+    position: absolute;
+    top: 50%;
+    height: 2px;
+    translate: 0 -50%;
+    background: color-mix(in srgb, var(--tone) 55%, transparent);
+    left: var(--l-all);
+    right: calc(100% - var(--h-all));
+    transition:
+      left 600ms var(--ease-out),
+      right 600ms var(--ease-out);
+  }
+  .bars .dot {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    translate: -50% -50%;
+    border-radius: 999px;
+    background: var(--tone);
+    box-shadow: 0 0 0 2px var(--bg-1);
+    left: var(--x-all);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      left 600ms var(--ease-out),
+      opacity 300ms;
+  }
+  .bars .zero {
+    left: var(--z-all);
+  }
+  .bars .rv[data-for] {
+    display: none;
+  }
+  .an-chart[data-s="all"] .dot[data-for="all"],
+  .an-chart[data-s="built"] .dot[data-for="built"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .an-chart[data-s="all"] .rv[data-for="all"],
+  .an-chart[data-s="built"] .rv[data-for="built"] {
+    display: block;
+  }
+  .an-chart[data-s="built"] .bars .ci {
+    left: var(--l-built);
+    right: calc(100% - var(--h-built));
+  }
+  .an-chart[data-s="built"] .bars .dot {
+    left: var(--x-built);
+  }
+
+  /* scatter */
+  .scatter {
+    position: relative;
+    padding: 0 0 28px 28px;
+  }
+  .plot {
+    position: relative;
+    aspect-ratio: 16 / 8.5;
+    min-height: 300px;
+    border-left: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .zx,
+  .zy {
+    position: absolute;
+    border: 0 dashed var(--fg-3);
+  }
+  .zx {
+    top: 0;
+    bottom: 0;
+    left: var(--zx);
+    border-left-width: 1px;
+  }
+  .zy {
+    left: 0;
+    right: 0;
+    bottom: var(--zy);
+    border-top-width: 1px;
+  }
+  .q {
+    position: absolute;
+    max-width: 14em;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--fg-3);
+  }
+  .q1 {
+    left: 8px;
+    top: 8px;
+  }
+  .q2 {
+    right: 8px;
+    top: 8px;
+    text-align: end;
+  }
+  .q3 {
+    left: 8px;
+    bottom: 8px;
+  }
+  .q4 {
+    right: 8px;
+    bottom: 8px;
+    text-align: end;
+  }
+  .pt {
+    position: absolute;
+    width: calc(var(--r) * 2);
+    height: calc(var(--r) * 2);
+    translate: -50% 50%;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tone) 70%, transparent);
+    border: 1px solid var(--tone);
+  }
+  .pl {
+    position: absolute;
+    left: calc(100% + 6px);
+    top: 50%;
+    translate: 0 -50%;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--fg-1);
+  }
+  .ax {
+    position: absolute;
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  .ax-x {
+    right: 0;
+    bottom: 0;
+  }
+  .ax-y {
+    left: 0;
+    top: 0;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+
+  /* lines */
+  .lplot {
+    position: relative;
+    display: none;
+    grid-template-columns: 72px 1fr;
+    grid-template-rows: auto 24px;
+    padding-right: 96px;
+  }
+  .an-chart[data-s="primary"] .lplot[data-for="primary"],
+  .an-chart[data-s="junior"] .lplot[data-for="junior"] {
+    display: grid;
+  }
+  .yt {
+    position: relative;
+    font-size: 12px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .yt span {
+    position: absolute;
+    right: 8px;
+    translate: 0 50%;
+  }
+  .lbox {
+    position: relative;
+    height: clamp(240px, 32vw, 380px);
+  }
+  .lbox svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .lbox .grid {
+    stroke: var(--line-soft);
+    vector-effect: non-scaling-stroke;
+  }
+  .lbox .future {
+    fill: var(--bg-2);
+    opacity: 0.6;
+  }
+  .lbox .ln {
+    fill: none;
+    stroke: var(--tone);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .lbox .ln.dash {
+    stroke-dasharray: 4 4;
+    stroke-width: 1.5;
+  }
+  .end {
+    position: absolute;
+    translate: 8px 50%;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--tone);
+  }
+  .xt {
+    position: relative;
+    grid-column: 2;
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  .xt span {
+    position: absolute;
+    top: 6px;
+    translate: -50% 0;
+  }
+  .fut-l {
+    position: absolute;
+    top: 6px;
+    margin-left: calc(72px + 8px);
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  .cross {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--fg-2);
+    pointer-events: none;
+  }
+  .readout {
+    position: absolute;
+    top: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    background: var(--bg-1);
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+    z-index: 2;
+  }
+  .readout :global(strong) {
+    display: block;
+    margin-bottom: 2px;
+  }
+  .readout :global(.ro) {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 1px 14px;
+  }
+  .readout :global(b) {
+    font-weight: 500;
+    text-align: end;
+  }
+  @media (max-width: 767px) {
+    .lplot {
+      grid-template-columns: 56px 1fr;
+      padding-right: 64px;
+    }
+    .fut-l {
+      margin-left: 64px;
+    }
+  }
+
+  /* diverging parts */
+  .dv .row {
+    grid-template-columns: minmax(80px, 22%) 1fr 64px;
+    min-height: 28px;
+  }
+  .dv .track {
+    height: 18px;
+  }
+  .dv .zero {
+    left: var(--z);
+  }
+  .seg {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: var(--tone);
+  }
+  .seg.a {
+    opacity: 0.45;
+  }
+  .tot {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    translate: -50% 0;
+    background: var(--fg-1);
+  }
+  .dv .row.strong {
+    font-weight: 600;
+    border-top: 1px solid var(--line-soft);
+    padding-top: 4px;
+  }
+  .dv .row:hover,
+  .dv .row:focus-visible {
+    background: var(--bg-2);
+    outline: none;
+  }
+
+  /* one dot per county, a row per city */
+  .strip .row {
+    grid-template-columns: minmax(80px, 18%) 1fr;
+    min-height: 26px;
+  }
+  .strip .axis {
+    grid-template-columns: minmax(80px, 18%) 1fr;
+  }
+  .strip .track {
+    height: 18px;
+    border-bottom: 1px solid var(--line-faint);
+  }
+  .sd {
+    position: absolute;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    translate: -50% -50%;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tone) 80%, transparent);
+    border: 1px solid var(--bg-1);
+  }
+  .sd:hover,
+  .sd:focus-visible {
+    z-index: 2;
+    outline: 2px solid var(--fg-1);
+  }
+
+  /* versions on a number line, the labels stacked so they never collide */
+  .vs {
+    padding-top: 8px;
+  }
+  .vline {
+    position: relative;
+    height: 260px;
+    border-bottom: 1px solid var(--line);
+  }
+  .vd {
+    position: absolute;
+    bottom: -7px;
+    width: 14px;
+    height: 14px;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: var(--tone);
+    box-shadow: 0 0 0 3px var(--bg-1);
+  }
+  .vd::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    height: calc(20px + var(--k) * 46px);
+    border-left: 1px solid var(--line);
+  }
+  .vl {
+    position: absolute;
+    left: 50%;
+    bottom: calc(36px + var(--k) * 46px);
+    display: grid;
+    width: max-content;
+    max-width: 260px;
+    font-size: 12.5px;
+    line-height: 1.3;
+    color: var(--fg-2);
+  }
+  .vd.rt .vl {
+    left: auto;
+    right: 50%;
+    text-align: end;
+    justify-items: end;
+  }
+  .vl b {
+    font-size: 15px;
+    color: var(--fg-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .vd.fin .vl b {
+    color: var(--clay);
+  }
+  .vs .axis {
+    position: relative;
+    display: block;
+    height: 20px;
+    margin-top: 10px;
+  }
+</style>

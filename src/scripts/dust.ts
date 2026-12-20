@@ -719,19 +719,30 @@ export function initDust(root: HTMLElement): boolean {
       const k = inkOf(el);
       const fs = k.size;
       const asc = ascent(k);
-      type Tok = { x0: number; x1: number; top: number; h: number; node: Text; a: number; b: number };
+      type Tok = { x0: number; x1: number; top: number; h: number; s: string };
       const toks: Tok[] = [];
-      // skip the hero's whole-sentence copy kept for screen readers
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
-        acceptNode: (n) => (n.parentElement?.closest(".visually-hidden") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
-      });
-      for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
-        for (const m of n.data.matchAll(zh ? /\S/gu : /\S+/g)) {
-          const a = m.index ?? 0;
-          range.setStart(n, a);
-          range.setEnd(n, a + m[0].length);
-          const r = Array.from(range.getClientRects()).find((q) => q.width > 0);
-          if (r) toks.push({ x0: r.left, x1: r.right, top: r.top, h: r.height, node: n, a, b: a + m[0].length });
+      // the hero, typed (study.ts), has a span per character and its Latin words in .w blocks:
+      // a word is one token there, read off its letters' boxes (not the block's line box)
+      const words = zh ? [] : Array.from(el.querySelectorAll<HTMLElement>(".w"));
+      if (words.length > 0) {
+        for (const w of words) {
+          range.selectNodeContents(w);
+          const r = range.getBoundingClientRect();
+          if (r.width > 0) toks.push({ x0: r.left, x1: r.right, top: r.top, h: r.height, s: w.textContent ?? "" });
+        }
+      } else {
+        // skip the hero's whole-sentence copy kept for screen readers
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+          acceptNode: (n) => (n.parentElement?.closest(".visually-hidden") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+        });
+        for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {
+          for (const m of n.data.matchAll(zh ? /\S/gu : /\S+/g)) {
+            const a = m.index ?? 0;
+            range.setStart(n, a);
+            range.setEnd(n, a + m[0].length);
+            const r = Array.from(range.getClientRects()).find((q) => q.width > 0);
+            if (r) toks.push({ x0: r.left, x1: r.right, top: r.top, h: r.height, s: m[0] });
+          }
         }
       }
       const rows: Tok[][] = [];
@@ -743,7 +754,8 @@ export function initDust(root: HTMLElement): boolean {
       const thick = fs * (cap ? 0.06 : 0.075);
       for (const row of rows) {
         const f = row[0], l = row[row.length - 1];
-        const text = f.node === l.node ? f.node.data.slice(f.a, l.b) : row.map((t) => t.node.data.slice(t.a, t.b)).join(zh ? "" : " ");
+        // a space wherever the page leaves one between tokens (words; "到 2030 年")
+        const text = row.map((t, k) => (k > 0 && t.x0 - row[k - 1].x1 > fs * 0.15 ? " " : "") + t.s).join("");
         const base = f.top + asc * fs - cy;
         lines.push({ text, x: (f.x0 + l.x1) / 2 - cx, y: base, cap });
         // a stroke sits on the letters' middle, not the line box's
@@ -894,17 +906,10 @@ export function initDust(root: HTMLElement): boolean {
     if (f) inkCap = inkOf(f);
   };
 
-  // the coda: a last formation of its own above the closing statement, after the reference's crowd
+  // the coda: a last formation of its own under the "data available" lines, after the reference's
+  // crowd; the page leaves a slot for it, sized by its CSS
   const motif = root.dataset.coda;
-  const close = root.querySelector<HTMLElement>(".close");
-  let coda: HTMLElement | null = null;
-  if (close && (motif === "crowd" || motif === "plots")) {
-    coda = document.createElement("div");
-    coda.className = "dust-coda";
-    coda.setAttribute("aria-hidden", "true");
-    coda.style.cssText = "height:min(60svh,600px);min-height:320px;margin-bottom:var(--space-48)";
-    close.prepend(coda);
-  }
+  const coda = motif === "crowd" || motif === "plots" ? root.querySelector<HTMLElement>("[data-coda-slot]") : null;
   root.dataset.dust = "";
 
   const hasRoundRect = typeof Path2D.prototype.roundRect === "function";

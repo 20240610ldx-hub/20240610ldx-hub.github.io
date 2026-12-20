@@ -1,5 +1,5 @@
 /**
- * Every piece on the site — articles and works — as one list of posts, for the index views,
+ * Every piece on the site — articles, works and studies — as one list of posts, for the index views,
  * search and the "related" popover. Built once per language per build.
  */
 import type { ImageMetadata } from "astro";
@@ -7,6 +7,7 @@ import { getImage } from "astro:assets";
 import { articles, slugOf, minutes } from "./writing";
 import { WORKS, STAGES, hasPage, byStage, type Block, type Stage } from "../data/works";
 import { collages } from "./collage";
+import { STUDIES, FIELDS, studyPath } from "../data/research";
 import { formatDate } from "./text";
 import { tfidf, neighbours, sharedTerms } from "./vectors";
 import { localize, type Lang } from "../i18n/ui";
@@ -15,7 +16,9 @@ export type Tone = "peach" | "cactus" | "heather" | "gray";
 export type Cover =
   | { kind: "collage"; src: ImageMetadata }
   | { kind: "tile"; name: string; tone: Tone }
-  | { kind: "grid"; stage: Stage; slug: string; variant: number };
+  | { kind: "grid"; stage: Stage; slug: string; variant: number }
+  /** a study's particle scene (scripts/scenes.ts), painted on its tone */
+  | { kind: "scene"; scene: string; tone: Tone; seed: number };
 
 export interface Section {
   h: string;
@@ -23,16 +26,16 @@ export interface Section {
 }
 
 export interface Post {
-  /** "a:<slug>" for articles, "w:<slug>" for works: unique across both. */
+  /** "a:<slug>" for articles, "w:<slug>" for works, "s:<slug>" for studies: unique across all. */
   key: string;
-  kind: "article" | "work";
+  kind: "article" | "work" | "study";
   slug: string;
   href?: string;
   external: boolean;
   title: string;
   dek: string;
   category: string;
-  /** Filter group: a work's stage id, an article's category. */
+  /** Filter group: a work's stage id, an article's category, a study's field id. */
   group: string;
   time: number;
   when: string;
@@ -156,7 +159,30 @@ async function build(lang: Lang): Promise<Post[]> {
     };
   });
 
-  return [...arts, ...works].sort((a, b) => b.time - a.time || a.key.localeCompare(b.key));
+  const studies: Post[] = STUDIES.map((s, i) => {
+    const date = new Date(`${s.date}T00:00:00Z`);
+    return {
+      key: `s:${s.slug}`,
+      kind: "study",
+      slug: s.slug,
+      href: localize(studyPath(s.slug), lang),
+      external: false,
+      title: s.title[lang],
+      dek: s.dek[lang],
+      category: FIELDS.find((f) => f.id === s.topic)!.name[lang],
+      group: s.topic,
+      time: date.getTime(),
+      when: formatDate(date, lang),
+      date,
+      cover: { kind: "scene", scene: s.cover.scene, tone: s.cover.tone, seed: 17 + i },
+      coverLabel: "",
+      sections: [{ h: "", paras: s.hero.map((h) => h.text[lang]) }, ...s.findings.map((f) => ({ h: f.title[lang], paras: f.body.map((b) => b[lang]) }))],
+      // listed by date everywhere; the research home features them in STUDIES order itself
+      rank: 99,
+    };
+  });
+
+  return [...arts, ...works, ...studies].sort((a, b) => b.time - a.time || a.key.localeCompare(b.key));
 }
 
 const cache = new Map<Lang, Promise<Post[]>>();

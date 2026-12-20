@@ -28,6 +28,8 @@ export interface Finding {
   scene?: string;
   /** the section of the study's analysis that tells this finding in full (its anchor) */
   more?: string;
+  /** the view of the study's explore page that holds this finding's data (its hash) */
+  explore?: string;
 }
 
 /** illustration accents (tokens.css), plus kraft and a deep heather for the dot fields */
@@ -43,9 +45,69 @@ export interface DotGroup {
   tone: Tone;
 }
 
+/** The research fields, after the reference's research teams: the home lists them all, with a
+ *  count, before any study has been written for most of them. */
+export type FieldId = "urban" | "population" | "rural" | "politics" | "governance" | "sources" | "technology";
+export interface ResearchField {
+  id: FieldId;
+  branch: "natural" | "social";
+  name: L;
+  desc: L;
+}
+export const FIELDS: ResearchField[] = [
+  {
+    id: "urban",
+    branch: "natural",
+    name: { zh: "城市与气候", en: "Cities and climate" },
+    desc: { zh: "用卫星与统计数据看城市的热：哪些土地在降温，又降给了谁。", en: "Reads a city's heat from satellites and statistics: which land cools it, and who gets the cooling." },
+  },
+  {
+    id: "population",
+    branch: "social",
+    name: { zh: "人口与社会", en: "Population and society" },
+    desc: { zh: "从普查与户籍推算人口的去向，以及它对学校、医院和就业意味着什么。", en: "Projects where people go from censuses and registers, and what that means for schools, hospitals and jobs." },
+  },
+  {
+    id: "rural",
+    branch: "social",
+    name: { zh: "农业与乡村", en: "Farming and rural life" },
+    desc: { zh: "小农户、土地与数字技术：自上而下的变化到了村里，人们怎样回应。", en: "Smallholders, land and digital tools: how people in the countryside answer change that comes from above." },
+  },
+  {
+    id: "politics",
+    branch: "social",
+    name: { zh: "国际政治", en: "International politics" },
+    desc: { zh: "大国关系与地缘热点的持续观察，每条判断都标明出处与日期。", en: "A running watch on great-power relations and flashpoints, every judgment dated and sourced." },
+  },
+  {
+    id: "governance",
+    branch: "social",
+    name: { zh: "地方治理", en: "Local governance" },
+    desc: { zh: "从一座城市、一份履历和一摞文件里，看地方治理实际怎样运作。", en: "How local government actually works, read from one city, one career and its paperwork." },
+  },
+  {
+    id: "sources",
+    branch: "social",
+    name: { zh: "信息与溯源", en: "Information and sources" },
+    desc: { zh: "开源情报的方法：一条消息从哪里来，经过了谁，路上被改了什么。", en: "Open-source intelligence methods: where a claim came from, who passed it on, and what changed on the way." },
+  },
+  {
+    id: "technology",
+    branch: "natural",
+    name: { zh: "技术与社会", en: "Technology and society" },
+    desc: { zh: "新技术的前景与社会代价，分清已经证实的和只是被期待的。", en: "The prospects and social costs of new technology, separating what has been shown from what is hoped." },
+  },
+];
+
 export interface Study {
   slug: string;
   field: "natural" | "social";
+  /** the research field it is listed under on the home */
+  topic: FieldId;
+  /** when it was published (YYYY-MM-DD) */
+  date: string;
+  /** the particle scene that stands for it in lists, on a tile of this tone */
+  cover: { scene: string; tone: "peach" | "cactus" | "heather" | "gray" };
   title: L;
   /** one line under the title in lists */
   dek: L;
@@ -61,6 +123,9 @@ export interface Study {
   method: { lead: L; steps: MethodStep[] };
   /** what a reader must not over-read */
   caveat: L;
+  /** the line over the overview's three ways into the data, after the reference's "N people made
+   *  their full interviews available to explore and analyze" */
+  avail: { line: L };
   closing: { statement: L; links: { label: L; href: string }[] };
 }
 
@@ -157,14 +222,14 @@ const upaMethod: Study["method"] = {
       figures: [
         {
           name: "ring",
-          size: { zh: [1895, 1064], en: [1899, 1058] },
+          size: { zh: [1895, 976], en: [1899, 971] },
           alt: {
             zh: "两联图。a：一块斑块周围的 30 米同心环，颜色由近到远渐浅，相邻斑块灰色。b：各环建成区平均地表温度随距离上升，分段拟合在约 195 米处转平，标出降温距离 CD、降温强度 LCI = 2.1 K、拐点强度 LCI_tp = 2.6 K 与降温面积。",
             en: "Two panels. a: 30 m rings around one patch, shading lighter with distance, neighbouring patches in grey. b: mean built-up surface temperature by ring rising with distance; the segmented fit levels off near 195 m, marking cooling distance CD, cooling intensity LCI = 2.1 K, turning-point intensity LCI_tp = 2.6 K and cooling area.",
           },
           caption: {
-            zh: "示例：武汉一块 5 公顷的采摘园。a 30 米同心环，每个像元只归属最近的斑块；b 各环建成区的平均地表温度、分段拟合、降温距离与降温强度。数值仅为单个斑块的示例。",
-            en: "Example: a 5 ha pick-your-own orchard in Wuhan. a, 30 m rings, each pixel assigned to its nearest patch; b, mean built-up surface temperature by ring, the segmented fit, cooling distance and cooling intensity. The numbers describe this one patch only.",
+            zh: "示例：一块 5 公顷的采摘园。a 30 米同心环，每个像元只归属最近的斑块；b 各环建成区的平均地表温度、分段拟合、降温距离与降温强度。数值仅为单个斑块的示例。",
+            en: "Example: a 5 ha pick-your-own orchard. a, 30 m rings, each pixel assigned to its nearest patch; b, mean built-up surface temperature by ring, the segmented fit, cooling distance and cooling intensity. The numbers describe this one patch only.",
           },
         },
         {
@@ -296,6 +361,9 @@ const upaMethod: Study["method"] = {
 const upa: Study = {
   slug: "urban-agriculture-cooling",
   field: "natural",
+  topic: "urban",
+  date: "2026-12-19",
+  cover: { scene: "upa-farmland", tone: "cactus" },
   title: { zh: "城郊农业的降温服务", en: "The cooling services of urban agriculture" },
   dek: {
     zh: "103 座中国城市、4.4 万块农业斑块、三个夏天的卫星地表温度：城郊农业能为城市降多少温，又为谁降温。",
@@ -532,6 +600,12 @@ const upa: Study = {
     },
   ],
   method: upaMethod,
+  avail: {
+    line: {
+      zh: "44,612 块斑块的汇总结果，都可以按类型和气候逐一查看、下载和复核。",
+      en: "The results for all 44,612 patches are here to explore by type and climate, to download and to check.",
+    },
+  },
   caveat: {
     zh: "类型的判定规则只做过样本内、AI 辅助的核验，尚未经过独立盲标；凡按类型给出的结论，都是暂定的。地表温度不等于气温，这里说的都是地表降温。",
     en: "The type rules have only been checked in-sample with AI-assisted labels, not by independent blind annotation, so every type-level result is provisional. Surface temperature is not air temperature; all cooling here is surface cooling.",
@@ -665,6 +739,9 @@ const lnMethod: Study["method"] = {
 const liaoning: Study = {
   slug: "liaoning-school-age",
   field: "social",
+  topic: "population",
+  date: "2026-12-19",
+  cover: { scene: "ln-classroom", tone: "peach" },
   title: { zh: "辽宁的学龄人口，2026—2030", en: "Liaoning's school-age population, 2026–2030" },
   dek: {
     zh: "100 个县级单元、三套迁移情景、2,000 次蒙特卡洛：辽宁的孩子会少多少，迁移又能改变多少。",
@@ -892,6 +969,12 @@ const liaoning: Study = {
     },
   ],
   method: lnMethod,
+  avail: {
+    line: {
+      zh: "全省 100 个县级单元的学龄人口推算，都可以逐县查看、下载和复核。",
+      en: "The school-age projections for all 100 county units are here to explore county by county, to download and to check.",
+    },
+  },
   caveat: {
     zh: "2026—2030 年的数值都是模型推算（规则估计），不是官方统计；学龄人口指常住的适龄人口（小学 6—11 岁、初中 12—14 岁），不是在校学生数。情景不是概率区间，分位数不能跨县相加；县级迁移量无法直接观测。",
     en: "All 2026–2030 values are model projections (rule-based estimates), not official statistics; school-age means resident children of school age (6–11 for primary, 12–14 for lower secondary), not enrolment. Scenarios are not probability intervals, quantiles cannot be summed across counties, and county migration cannot be observed directly.",
@@ -913,3 +996,14 @@ export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>
 /** a finding's figure; `dark` is its twin for the dark theme (grays turned over, colours kept) */
 export const figureSrc = (s: Study, name: string, lang: Lang, dark = false) =>
   `/figures/research/${s.slug}/${name}-${lang}${dark ? "-dark" : ""}.png`;
+
+/** a study's four pages, as the reference's study bar names them */
+export type StudyPage = "overview" | "analysis" | "explore" | "download";
+export const STUDY_PAGES: { page: StudyPage; icon: "home" | "book" | "compass" | "download"; label: L }[] = [
+  { page: "overview", icon: "home", label: { zh: "概览", en: "Overview" } },
+  { page: "analysis", icon: "book", label: { zh: "分析", en: "Analysis" } },
+  { page: "explore", icon: "compass", label: { zh: "探索", en: "Explore" } },
+  { page: "download", icon: "download", label: { zh: "下载", en: "Download" } },
+];
+/** a study page's path, before localizing */
+export const studyPagePath = (slug: string, page: StudyPage) => (page === "overview" ? `/research/${slug}` : `/research/${slug}/${page}`);

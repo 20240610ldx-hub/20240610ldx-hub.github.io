@@ -1,0 +1,407 @@
+---
+/**
+ * A study's download page, after the reference's "Download the data" (a title and a few
+ * paragraphs, the files at the right as outline pills with their sizes and a version line; then
+ * what is in the dataset, field by field; how to use it; the licence; how to cite it, with a copy
+ * button). Personal to this site: a section on what is left out, and why.
+ */
+import { statSync } from "node:fs";
+import { join } from "node:path";
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import { localize, type Lang } from "../i18n/ui";
+import { icon } from "../lib/icons";
+import { STUDIES, studyPagePath, type Study } from "../data/research";
+import { DOWNLOADS } from "../data/downloads";
+import { site } from "../site.config";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+const d = DOWNLOADS[slug];
+const size = (p: string) => {
+  const b = statSync(join(process.cwd(), "public", p)).size;
+  return b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
+};
+const files = d.files.map((f) => ({ ...f, size: size(f.path), name: f.path.split("/").pop()! }));
+const toc = [
+  { id: "contents", label: zh ? "数据里有什么" : "What's in the data" },
+  { id: "use", label: zh ? "怎样用" : "How to use it" },
+  { id: "left", label: zh ? "没有收录什么" : "What is left out" },
+  { id: "licence", label: zh ? "许可" : "Licence" },
+  { id: "cite", label: zh ? "引用" : "Citation" },
+];
+---
+
+<Base title={`${zh ? "下载数据" : "Download the data"} · ${s.title[lang]} · Dongxu Lee`} description={d.intro[0][lang]} headerPinned={false}>
+  <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="download" />
+  <article class="dl" lang={zh ? "zh-CN" : "en"}>
+    <div class="dl-top">
+      <header class="dl-head">
+        <h1>{zh ? "下载数据" : "Download the data"}</h1>
+        {d.intro.map((p) => <p>{p[lang]}</p>)}
+        <nav class="dl-toc" aria-label={zh ? "本页" : "On this page"}>
+          <ul role="list">
+            {
+              toc.map((t) => (
+                <li>
+                  <a href={`#${t.id}`}>{t.label}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </header>
+      <aside class="dl-side" aria-label={zh ? "文件" : "Files"}>
+        <p class="side-l">{zh ? "文件为 CSV（UTF-8）与 JSON，可直接读入表格软件、R 或 Python。" : "Files are CSV (UTF-8) and JSON, ready for a spreadsheet, R or Python."}</p>
+        <ul class="files" role="list">
+          {
+            files.map((f) => (
+              <li>
+                <a class="file" href={f.path} download={f.name}>
+                  <Fragment set:html={icon("download", { size: 16 })} />
+                  <span class="fn">{f.title[lang]}</span>
+                  <span class="fs">
+                    {f.format} · {f.size}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="ver">{d.version[lang]}</p>
+        {
+          site.email && (
+            <p class="share">
+              {zh ? "用这些数据做了分析？" : "Made something with these data?"}
+              <a href={`mailto:${site.email}?subject=${encodeURIComponent(s.title[lang])}`}>{zh ? "欢迎来信。" : "I'd like to hear."}</a>
+            </p>
+          )
+        }
+      </aside>
+    </div>
+
+    <section id="contents" class="dl-sec">
+      <h2>{zh ? "数据里有什么" : "What's in the data"}</h2>
+      {
+        files.map((f) => (
+          <div class="fblock">
+            <h3>
+              {f.title[lang]} <code>{f.name}</code>
+            </h3>
+            <p class="fa">{f.about[lang]}</p>
+            {f.fields && (
+              <div class="tbl">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{zh ? "字段" : "Field"}</th>
+                      <th scope="col">{zh ? "说明" : "Description"}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {f.fields.map(([k, v]) => (
+                      <tr>
+                        <th scope="row">
+                          <code>{k}</code>
+                        </th>
+                        <td>{v[lang]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ))
+      }
+    </section>
+
+    <section id="use" class="dl-sec">
+      <h2>{zh ? "怎样用" : "How to use it"}</h2>
+      <ol class="steps">{d.steps.map((p) => <li>{p[lang]}</li>)}</ol>
+      <p class="more">
+        <a href={localize(studyPagePath(slug, "explore"), lang)}>{zh ? "先在探索页里看一遍" : "Look through it on the explore page first"} <Fragment set:html={icon("arrow-right", { size: 16 })} /></a>
+        <a href={localize(studyPagePath(slug, "analysis"), lang)}>{zh ? "每个数怎么来的，见分析" : "Where each number comes from: the analysis"} <Fragment set:html={icon("arrow-right", { size: 16 })} /></a>
+      </p>
+    </section>
+
+    <section id="left" class="dl-sec">
+      <h2>{zh ? "没有收录什么" : "What is left out"}</h2>
+      <ul class="left">{d.left.map((p) => <li>{p[lang]}</li>)}</ul>
+    </section>
+
+    <section id="licence" class="dl-sec">
+      <h2>{zh ? "许可" : "Licence"}</h2>
+      <p>
+        {
+          zh
+            ? "这些汇总结果以知识共享署名 4.0 国际许可（CC BY 4.0）发布：可以复制、改编、再发布，用于任何目的，注明出处即可。研究所用的原始数据各有其许可，不随本数据发布。"
+            : "These aggregated results are released under Creative Commons Attribution 4.0 International (CC BY 4.0): copy, adapt and republish them for any purpose, with attribution. The source data the study used carry licences of their own and are not released with these files."
+        }
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>
+      </p>
+    </section>
+
+    <section id="cite" class="dl-sec">
+      <h2>{zh ? "引用" : "Citation"}</h2>
+      <div class="bib">
+        <pre><code data-bib>{d.bibtex}</code></pre>
+        <button type="button" class="copy" data-copy data-done={zh ? "已复制" : "Copied"}>{zh ? "复制" : "Copy"}</button>
+      </div>
+    </section>
+  </article>
+</Base>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) => {
+    const code = b.parentElement?.querySelector("[data-bib]");
+    const label = b.textContent;
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code?.textContent ?? "");
+        b.textContent = b.dataset.done ?? label;
+        window.setTimeout(() => (b.textContent = label), 1600);
+      } catch {
+        /* the text stays selectable by hand */
+      }
+    });
+  });
+</script>
+
+<style>
+  .dl {
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: 0 var(--grid-margin) var(--space-128);
+  }
+  .dl-top {
+    display: grid;
+    gap: var(--space-48);
+    padding-top: var(--space-96);
+  }
+  @media (min-width: 1024px) {
+    .dl-top {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+    }
+    .dl-head {
+      grid-column: 1 / span 7;
+    }
+    .dl-side {
+      grid-column: 9 / span 4;
+      position: sticky;
+      top: calc(60px + var(--space-32));
+      align-self: start;
+    }
+  }
+  h1 {
+    font-size: clamp(32px, calc(32px + 24 * (100vw - 390px) / 1050), 56px);
+    line-height: 1.03;
+    font-weight: 460;
+    letter-spacing: -0.018em;
+    margin-bottom: var(--space-32);
+  }
+  h1:lang(zh) {
+    line-height: 1.2;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .dl-head p {
+    max-width: 36em;
+    font-size: clamp(17px, calc(17px + 3 * (100vw - 390px) / 1050), 20px);
+    line-height: 1.45;
+    color: var(--fg-1);
+  }
+  .dl-head p:lang(zh) {
+    line-height: 1.85;
+  }
+  .dl-head p + p {
+    margin-top: 1em;
+  }
+  .dl-toc {
+    margin-top: var(--space-48);
+  }
+  .dl-toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .dl-toc a {
+    display: block;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line-soft);
+    color: var(--fg-2);
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .dl-toc a:hover {
+    color: var(--fg-1);
+  }
+  .side-l,
+  .ver,
+  .share {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fg-3);
+  }
+  .files {
+    list-style: none;
+    margin: var(--space-16) 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 12px 22px;
+    border: 0.67px solid var(--fg-1);
+    border-radius: 999px;
+    color: var(--fg-1);
+    text-decoration: none;
+    font-size: 16px;
+    transition:
+      background var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out);
+  }
+  .file:hover {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .file .fs {
+    margin-left: auto;
+    font-size: 13px;
+    opacity: 0.7;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .share {
+    margin-top: var(--space-8);
+  }
+  .share a {
+    color: var(--fg-1);
+  }
+  .dl-sec {
+    max-width: 840px;
+    margin-top: var(--space-96);
+    scroll-margin-top: 84px;
+  }
+  .dl-sec h2 {
+    font-size: clamp(26px, calc(26px + 10 * (100vw - 390px) / 1050), 36px);
+    line-height: 1.15;
+    font-weight: 460;
+    margin-bottom: var(--space-24);
+  }
+  .dl-sec p,
+  .dl-sec li {
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  .dl-sec:lang(zh) p,
+  .dl-sec:lang(zh) li {
+    line-height: 1.85;
+  }
+  .fblock + .fblock {
+    margin-top: var(--space-48);
+  }
+  .fblock h3 {
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .fblock h3 code {
+    margin-left: 0.4em;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--fg-3);
+  }
+  .fa {
+    margin-top: 6px;
+    color: var(--fg-2);
+  }
+  .tbl {
+    margin-top: var(--space-16);
+    overflow-x: auto;
+  }
+  .tbl table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .tbl th,
+  .tbl td {
+    padding: 10px 14px 10px 0;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: start;
+    vertical-align: top;
+  }
+  .tbl thead th {
+    border-bottom-color: var(--line-strong);
+    font-weight: 500;
+    color: var(--fg-2);
+  }
+  .tbl tbody th {
+    width: 34%;
+    font-weight: 400;
+  }
+  .tbl code {
+    font-size: 13px;
+    word-break: break-word;
+  }
+  .steps,
+  .left {
+    padding-left: 1.3em;
+    display: grid;
+    gap: 10px;
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    margin-top: var(--space-24);
+  }
+  .more a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fg-1);
+  }
+  .dl-sec a[rel~="license"] {
+    margin-left: 0.4em;
+  }
+  .bib {
+    position: relative;
+  }
+  .bib pre {
+    margin: 0;
+    padding: 20px 24px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: var(--bg-2);
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .copy {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 6px 14px;
+    border: 0.67px solid var(--fg-1);
+    border-radius: 999px;
+    background: var(--bg-1);
+    color: var(--fg-1);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+</style>

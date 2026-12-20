@@ -1,0 +1,905 @@
+---
+/**
+ * A study's explore page, after the reference's "Explore" (measured 2026-12-19 at 1440: a 28px
+ * lead and a pill switch on one row; numbered questions in a card at the left of a 1331 × 544
+ * stage; the shares drawn as a tessellation of stippled cells with rounded gaps, each labelled on
+ * an ivory tag "Name / 37% ›" and opening onto the cells inside it; under the stage a note, a
+ * search and a grid of cards for whatever is selected, and a floating count).
+ *
+ * The map is drawn by scripts/explore.ts from the model below. Cards are rendered here, each
+ * saying which cells it belongs to, so they read without the script; so does a table of every
+ * question's shares for screen readers.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import { localize, type Lang } from "../i18n/ui";
+import { icon } from "../lib/icons";
+import { STUDIES, studyPagePath, type Study, type Tone } from "../data/research";
+import { EXPLORE, type Card } from "../data/explore";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+const m = EXPLORE[slug](lang);
+const f = (x: number) => x.toLocaleString(zh ? "zh-CN" : "en-US");
+const tv = (t: Tone) => `var(--t-${t})`;
+const total = (ns: { n: number }[]) => ns.reduce((a, b) => a + b.n, 0);
+const share = (n: number, all: number) => {
+  const p = (n / all) * 100;
+  return p >= 1 ? `${Math.round(p)}%` : p > 0 ? "<1%" : "0%";
+};
+
+/* small charts on the cards, drawn here as SVG */
+const W = 240;
+const H = 56;
+/** a caterpillar's height: room for each city's row, within reason */
+const dotsH = (n: number) => Math.max(40, Math.min(110, 10 + n * 2.6));
+const chartH = (c: NonNullable<Card["chart"]>) => (c.kind === "dots" ? dotsH(c.dots.length) : H);
+function chartSvg(c: NonNullable<Card["chart"]>): string {
+  if (c.kind === "spark") {
+    const v = c.values;
+    const lo = Math.min(...v, c.band?.[0] ?? Infinity) * 0.96;
+    const hi = Math.max(...v, c.band?.[1] ?? -Infinity) * 1.02;
+    const x = (i: number) => 4 + (i / (v.length - 1)) * (W - 8);
+    const y = (n: number) => H - 6 - ((n - lo) / (hi - lo)) * (H - 12);
+    const pts = v.map((n, i) => `${x(i).toFixed(1)},${y(n).toFixed(1)}`).join(" ");
+    const band = c.band ? `<line x1="${x(v.length - 1)}" x2="${x(v.length - 1)}" y1="${y(c.band[0]).toFixed(1)}" y2="${y(c.band[1]).toFixed(1)}" class="band"/>` : "";
+    return `<polyline points="${pts}" class="line"/>${band}<circle cx="${x(0)}" cy="${y(v[0]).toFixed(1)}" r="2.5" class="pt0"/><circle cx="${x(v.length - 1)}" cy="${y(v[v.length - 1]).toFixed(1)}" r="3" class="pt1"/>`;
+  }
+  if (c.kind === "hist") {
+    const n = c.a.length;
+    const sa = c.a.reduce((p, q) => p + q, 0) || 1;
+    const sb = c.b.reduce((p, q) => p + q, 0) || 1;
+    const mx = Math.max(...c.a.map((q) => q / sa), ...c.b.map((q) => q / sb));
+    const bw = (W - 8) / n;
+    const bars = c.a.map((q, i) => `<rect x="${(4 + i * bw + 1).toFixed(1)}" width="${(bw - 2).toFixed(1)}" y="${(H - 4 - (q / sa / mx) * (H - 10)).toFixed(1)}" height="${((q / sa / mx) * (H - 10)).toFixed(1)}" class="hb"/>`).join("");
+    const ref = c.b.map((q, i) => `${(4 + i * bw).toFixed(1)},${(H - 4 - (q / sb / mx) * (H - 10)).toFixed(1)} ${(4 + (i + 1) * bw).toFixed(1)},${(H - 4 - (q / sb / mx) * (H - 10)).toFixed(1)}`).join(" ");
+    const zero = 4 + c.zero * (W - 8);
+    return `${bars}<polyline points="${ref}" class="ref"/><line x1="${zero}" x2="${zero}" y1="2" y2="${H - 2}" class="zero"/>`;
+  }
+  if (c.kind === "dots") {
+    // a caterpillar: the cities' own estimates, sorted, each with its interval
+    const lo = -2.5;
+    const hi = 1.5;
+    const x = (k: number) => 4 + ((Math.max(lo, Math.min(hi, k)) - lo) / (hi - lo)) * (W - 8);
+    const n = c.dots.length;
+    const rows = c.dots.map((d, i) => {
+      const yy = 6 + (n > 1 ? (i / (n - 1)) * (dotsH(n) - 12) : (dotsH(n) - 12) / 2);
+      return `<line x1="${x(d[1]).toFixed(1)}" x2="${x(d[2]).toFixed(1)}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" class="ci"/><circle cx="${x(d[0]).toFixed(1)}" cy="${yy.toFixed(1)}" r="${n > 30 ? 1.8 : 2.3}" class="${d[2] < 0 ? "dn" : d[1] > 0 ? "up" : "mid"}"/>`;
+    });
+    return `<line x1="${x(0)}" x2="${x(0)}" y1="2" y2="${dotsH(n) - 2}" class="zero"/>${rows.join("")}`;
+  }
+  if (c.kind === "bar") {
+    const mx = Math.max(0.8, ...c.parts.map((p) => Math.abs(p[0])));
+    const bw = (W - 8) / c.parts.length;
+    const mid = H / 2;
+    return c.parts
+      .map(([v, t], i) => {
+        const h = (Math.abs(v) / mx) * (H / 2 - 4);
+        return `<rect x="${(4 + i * bw + 2).toFixed(1)}" width="${(bw - 4).toFixed(1)}" y="${(v < 0 ? mid : mid - h).toFixed(1)}" height="${h.toFixed(1)}" style="fill:${tv(t)}"/>`;
+      })
+      .join("") + `<line x1="2" x2="${W - 2}" y1="${mid}" y2="${mid}" class="zero"/>`;
+  }
+  let acc = 0;
+  return c.parts
+    .map(([v, t]) => {
+      const w = v * (W - 8);
+      const r = `<rect x="${(4 + acc).toFixed(1)}" width="${Math.max(0, w - 1.5).toFixed(1)}" y="${H / 2 - 9}" height="18" rx="2" style="fill:${tv(t)}"/>`;
+      acc += w;
+      return r;
+    })
+    .join("");
+}
+const chartLegend = (c: NonNullable<Card["chart"]>) =>
+  c.kind === "hist"
+    ? zh
+      ? "柱：本类型的降温强度分布；线：对照。竖线为 0。"
+      : "Bars: this type's cooling intensity; line: the reference. The rule marks zero."
+    : c.kind === "spark"
+      ? zh
+        ? "2025—2030 年（基准），末端竖线为 2030 年 P10—P90。"
+        : "2025–2030 (baseline); the end rule spans P10–P90 in 2030."
+      : c.kind === "bar"
+        ? c.parts.map((p) => p[2]).join(" · ")
+        : c.kind === "stack"
+          ? c.parts.filter((p) => p[0] > 0.04).map((p) => `${p[2]} ${Math.round(p[0] * 100)}%`).join(" · ")
+          : "";
+
+const qlist = m.questions;
+let qn = 0;
+const data = {
+  lang,
+  unit: m.unit,
+  questions: m.questions,
+  more: zh ? "打开" : "Open",
+  back: zh ? "全部问题" : "All questions",
+  float: zh ? "{n} {unit}属于这一项" : "{n} {unit} in this",
+  floatOf: zh ? "{n} 属于这一项" : "{n} in this",
+};
+const ways = [
+  { id: "map", label: zh ? "分布" : "Topics" },
+  { id: "compare", label: zh ? "对比" : "Compare" },
+];
+const cmp = m.compare;
+const cmpMax = cmp.kind === "ranked" ? Math.max(...cmp.rows.map((r) => Math.abs(r.lo ?? r.value)), ...cmp.rows.map((r) => Math.abs(r.value))) : 1;
+const heat = (v: number | null) => {
+  if (v == null) return "";
+  const a = Math.min(1, Math.abs(v) / 0.9);
+  return `background: color-mix(in srgb, ${v < 0 ? "var(--t-clay)" : "var(--t-olive)"} ${Math.round(a * 62)}%, transparent)`;
+};
+const k2 = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
+---
+
+<Base title={`${zh ? "探索" : "Explore"} · ${s.title[lang]} · Dongxu Lee`} description={m.h1} headerPinned={false}>
+  <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="explore" />
+  <div class="ex" data-explore lang={zh ? "zh-CN" : "en"}>
+    <header class="ex-head">
+      <h1 class="ex-lead">{m.h1}</h1>
+      <div class="ways" role="tablist" aria-label={zh ? "看法" : "Views"}>
+        {ways.map((w, i) => <button type="button" role="tab" id={`way-${w.id}`} aria-controls={`pane-${w.id}`} aria-selected={i === 0 ? "true" : "false"} data-way={w.id}>{w.label}</button>)}
+      </div>
+    </header>
+
+    <div id="pane-map" role="tabpanel" aria-labelledby="way-map" data-pane="map">
+      <section class="stage" aria-label={zh ? "按问题分布" : "Shares by question"}>
+        <nav class="qs" aria-label={zh ? "问题" : "Questions"} data-qs>
+          <ol class="qlist" role="list">
+            {
+              qlist.map((q, i) => (
+                <li class:list={{ sub: q.sub }}>
+                  <button type="button" class:list={["qb", { on: i === 0 }]} data-q={q.id} aria-pressed={i === 0 ? "true" : "false"}>
+                    {!q.sub && <span class="qn">{++qn}</span>}
+                    <span class="qt">{q.label}</span>
+                  </button>
+                </li>
+              ))
+            }
+          </ol>
+          <div class="topics" data-topics hidden></div>
+        </nav>
+        <div class="map" data-map>
+          <canvas class="cv" data-cv aria-hidden="true"></canvas>
+          <div class="labels" data-labels></div>
+        </div>
+        <!-- the shares in words, for screen readers and for reading without the script -->
+        <div class="shares" data-shares>
+          {
+            qlist.map((q) => (
+              <table>
+                <caption>{q.label}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{zh ? "类别" : "Group"}</th>
+                    <th scope="col">{zh ? "占比" : "Share"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {q.nodes.map((n) => (
+                    <tr>
+                      <th scope="row">{n.label}</th>
+                      <td>
+                        {share(n.n, total(q.nodes))} {q.of}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="pile" aria-labelledby="pile-h" id="cards">
+        <div class="bar">
+          <p class="note" id="pile-h">{m.note}</p>
+          <label class="find">
+            <span class="visually-hidden">{zh ? "搜索卡片" : "Search the cards"}</span>
+            <input type="search" data-find placeholder={zh ? "搜索" : "Search"} autocomplete="off" />
+            <Fragment set:html={icon("search", { size: 16 })} />
+          </label>
+        </div>
+        <p class="crumb" data-crumb aria-live="polite"></p>
+        <ul class="cards" role="list" data-cards>
+          {
+            m.cards.map((c, i) => (
+              <li class="card" data-in={c.in.join(" ")} data-search={c.search.toLowerCase()} hidden={!c.in.includes("q1")}>
+                <article>
+                  <header>
+                    <h2 class="ct">{c.title}</h2>
+                    <p class="cm">{c.meta}</p>
+                  </header>
+                  <p class="big">{c.big}</p>
+                  <p class="bn">{c.bigNote}</p>
+                  {c.chart && (
+                    <figure class="mini">
+                      <svg viewBox={`0 0 ${W} ${chartH(c.chart)}`} role="img" aria-label={chartLegend(c.chart)} set:html={chartSvg(c.chart)} />
+                      <figcaption>{chartLegend(c.chart)}</figcaption>
+                    </figure>
+                  )}
+                  {c.lines.length > 0 && (
+                    <ul class="cl" role="list">
+                      {c.lines.map((l) => (
+                        <li>{l}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <footer>
+                    {c.tags.map((t) => (
+                      <span class="tag">{t}</span>
+                    ))}
+                    {c.flag && <span class="flag">{c.flag}</span>}
+                  </footer>
+                </article>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="empty" data-empty hidden>{zh ? "没有符合的卡片。" : "No cards match."}</p>
+        <a class="float" href="#cards" data-float hidden>
+          <span data-float-text></span>
+          <Fragment set:html={icon("arrow-down", { size: 16 })} />
+        </a>
+      </section>
+    </div>
+
+    <section id="pane-compare" role="tabpanel" aria-labelledby="way-compare" data-pane="compare" class="cmp" hidden>
+      <h2 class="cmp-h">{cmp.title}</h2>
+      <p class="cmp-note">{cmp.note}</p>
+      {
+        cmp.kind === "matrix" ? (
+          <div class="mx-wrap">
+            <table class="mx">
+              <thead>
+                <tr>
+                  <th scope="col">{zh ? "类型" : "Type"}</th>
+                  {cmp.cols!.map((c) => (
+                    <th scope="col">{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {cmp.rows.map((r) => (
+                  <tr>
+                    <th scope="row">
+                      <i class="sw" style={`--tone:${tv(r.tone)}`} aria-hidden="true" />
+                      {r.label} <span class="mt">{r.meta}</span>
+                    </th>
+                    {r.cells!.map((v) => (
+                      <td style={heat(v)}>{v == null ? "" : k2(v)}</td>
+                    ))}
+                    <td class="pooled" style={heat(r.value)}>
+                      {k2(r.value)}
+                      <span class="ci">
+                        [{k2(r.lo!)}, {k2(r.hi!)}]
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <ol class="rk" role="list">
+            {cmp.rows.map((r) => (
+              <li data-search={`${r.label} ${r.meta}`.toLowerCase()}>
+                <span class="rl">
+                  {r.label} <span class="mt">{r.meta}</span>
+                </span>
+                <span class="rb" aria-hidden="true">
+                  <span class="ci" style={`left:${(100 - (Math.abs(r.lo!) / cmpMax) * 100).toFixed(2)}%;right:${((Math.max(0, -r.hi!) / cmpMax) * 100).toFixed(2)}%`} />
+                  <span class="fill" style={`width:${((Math.abs(r.value) / cmpMax) * 100).toFixed(2)}%;--tone:${tv(r.tone)}`} />
+                </span>
+                <span class="rv">{`${r.value > 0 ? "+" : "−"}${Math.abs(r.value).toFixed(1)}%`}</span>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+    </section>
+  </div>
+  <script type="application/json" id="ex-data" set:html={JSON.stringify(data)} />
+</Base>
+
+<script>
+  import { initExplore } from "../scripts/explore";
+  initExplore();
+</script>
+
+<style>
+  .ex {
+    --t-clay: var(--clay);
+    --t-olive: var(--olive);
+    --t-sky: var(--sky);
+    --t-fig: var(--fig);
+    --t-kraft: #c99a6b;
+    --t-heather: #8f8db5;
+    --t-gray: var(--gray-500);
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: 0 var(--grid-margin) var(--space-128);
+  }
+  /* ---------- the lead and the switch, one row at 1440 (28px at 400; pills 34px) ---------- */
+  .ex-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16) var(--space-32);
+    padding-block: var(--space-48) var(--space-32);
+  }
+  .ex-lead {
+    flex: 1 1 32em;
+    max-width: 914px;
+    font-size: clamp(22px, calc(22px + 5.83 * (100vw - 390px) / 1050), 27.83px);
+    line-height: 1.2;
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  .ex-lead:lang(zh) {
+    line-height: 1.45;
+  }
+  .ways {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .ways button {
+    height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--fg-1);
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .ways button[aria-selected="true"] {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+
+  /* ---------- the stage: questions at the left, the map beside them ---------- */
+  .stage {
+    position: relative;
+    display: grid;
+    gap: var(--space-16);
+  }
+  @media (min-width: 1024px) {
+    .stage {
+      grid-template-columns: minmax(300px, 390px) 1fr;
+      gap: var(--space-24);
+      min-height: 544px;
+    }
+  }
+  .qs {
+    align-self: start;
+    padding: 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: var(--bg-1);
+  }
+  .qlist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .qlist[hidden],
+  .topics[hidden] {
+    display: none;
+  }
+  .qb {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--fg-3);
+    font: inherit;
+    font-size: 16px;
+    line-height: 24px;
+    text-align: start;
+    cursor: pointer;
+  }
+  .sub .qb {
+    padding-left: 38px;
+  }
+  .qb:hover {
+    color: var(--fg-1);
+  }
+  .qb.on {
+    background: var(--bg-2);
+    color: var(--fg-1);
+  }
+  .qn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .qb.on .qn {
+    background: var(--clay);
+    border-color: var(--clay);
+    color: #fff;
+  }
+  .topics :global(.back) {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 8px;
+    border: 0;
+    background: none;
+    color: var(--fg-3);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .topics :global(.back:hover) {
+    color: var(--fg-1);
+  }
+  .topics :global(.tq) {
+    padding: 4px 8px 10px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--fg-3);
+  }
+  .topics :global(.th) {
+    padding: 0 8px 8px;
+    font-size: 20px;
+    line-height: 1.25;
+    font-weight: 460;
+  }
+  .topics :global(ul) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+    max-height: 380px;
+    overflow-y: auto;
+  }
+  .topics :global(li button) {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--fg-2);
+    font: inherit;
+    font-size: 15px;
+    line-height: 22px;
+    text-align: start;
+    cursor: pointer;
+  }
+  .topics :global(li button:hover),
+  .topics :global(li button[aria-pressed="true"]) {
+    background: var(--bg-2);
+    color: var(--fg-1);
+  }
+  .topics :global(.sw),
+  .sw {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--tone);
+    display: inline-block;
+  }
+  .topics :global(.pc) {
+    margin-left: auto;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .map {
+    position: relative;
+    height: clamp(360px, 56vw, 544px);
+    min-width: 0;
+  }
+  .cv {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  /* a cell's tag, after the reference's: the name at 24/20/16 by the cell's size, its share under it */
+  .labels :global(.lb) {
+    position: absolute;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    width: max-content;
+    max-width: 190px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--bg-1) 88%, transparent);
+    color: var(--fg-1);
+    font: inherit;
+    font-weight: 460;
+    text-align: center;
+    pointer-events: auto;
+    cursor: pointer;
+    transition:
+      opacity 300ms var(--ease-out),
+      background var(--dur-base) var(--ease-out);
+  }
+  .labels :global(.lb:hover),
+  .labels :global(.lb:focus-visible) {
+    background: var(--bg-1);
+  }
+  .labels :global(.lb .nm) {
+    font-size: var(--lb, 20px);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .labels :global(.lb .pc) {
+    font-size: 13px;
+    line-height: 1.3;
+    font-weight: 400;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  /* small cells: the tag shows when its cell is pointed at or focused */
+  .labels :global(.lb.tiny) {
+    opacity: 0;
+  }
+  .labels :global(.lb.tiny.show),
+  .labels :global(.lb.tiny:focus-visible) {
+    opacity: 1;
+    z-index: 2;
+  }
+  .labels :global(.lb.fade) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* with the script, the shares are drawn; without it, they are the table */
+  .shares {
+    display: grid;
+    gap: var(--space-24);
+    font-size: var(--fs-caption);
+  }
+  .shares table {
+    border-collapse: collapse;
+  }
+  .shares caption {
+    text-align: start;
+    font-weight: var(--weight-semibold);
+    padding-bottom: 6px;
+  }
+  .shares th,
+  .shares td {
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: start;
+  }
+  :global(.ex[data-live]) .shares {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :global(.ex:not([data-live])) .map {
+    display: none;
+  }
+
+  /* ---------- the cards ---------- */
+  .pile {
+    position: relative;
+    margin-top: var(--space-48);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-16);
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--space-16);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .note {
+    font-size: 14px;
+    color: var(--fg-3);
+  }
+  .find {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .find input {
+    width: 244px;
+    height: 40px;
+    padding: 0 40px 0 18px;
+    border: 0.67px solid var(--fg-1);
+    border-radius: 999px;
+    background: var(--bg-1);
+    color: var(--fg-1);
+    font: inherit;
+    font-size: 15px;
+  }
+  .find :global(svg) {
+    position: absolute;
+    right: 14px;
+    color: var(--fg-3);
+    pointer-events: none;
+  }
+  .crumb {
+    min-height: 1.5em;
+    margin-top: var(--space-16);
+    font-size: 14px;
+    color: var(--fg-3);
+  }
+  .cards {
+    list-style: none;
+    margin: var(--space-16) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-16);
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+  .card[hidden] {
+    display: none;
+  }
+  .card article {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    padding: 20px 22px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: var(--bg-1);
+  }
+  .ct {
+    font-size: 18px;
+    line-height: 1.3;
+    font-weight: 500;
+  }
+  .cm {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .big {
+    margin-top: 6px;
+    font-family: var(--font-serif);
+    font-size: 34px;
+    line-height: 1.05;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+  }
+  .bn {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--fg-2);
+  }
+  .mini {
+    margin: 4px 0 0;
+  }
+  .mini svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .mini figcaption {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--fg-3);
+  }
+  .mini :global(.line) {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 1.5;
+  }
+  .mini :global(.band) {
+    stroke: var(--clay);
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+  .mini :global(.pt0) {
+    fill: var(--fg-3);
+  }
+  .mini :global(.pt1) {
+    fill: var(--clay);
+  }
+  .mini :global(.hb) {
+    fill: var(--clay);
+    opacity: 0.7;
+  }
+  .mini :global(.ref) {
+    fill: none;
+    stroke: var(--fg-2);
+    stroke-width: 1.2;
+  }
+  .mini :global(.zero) {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+  }
+  .mini :global(.ci) {
+    stroke: var(--fg-4);
+    stroke-width: 1;
+    opacity: 0.6;
+  }
+  .mini :global(.dn) {
+    fill: var(--clay);
+  }
+  .mini :global(.up) {
+    fill: var(--olive);
+  }
+  .mini :global(.mid) {
+    fill: var(--fg-3);
+  }
+  .cl {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--fg-2);
+  }
+  .card footer {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .flag {
+    color: var(--clay);
+  }
+  .empty {
+    padding: var(--space-48) 0;
+    color: var(--fg-3);
+  }
+  /* the count of what is selected, floating at the foot of the screen while the cards are below */
+  .float {
+    position: sticky;
+    bottom: 24px;
+    display: flex;
+    width: fit-content;
+    gap: 8px;
+    align-items: center;
+    margin: var(--space-24) auto 0;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--fg-1);
+    color: var(--bg-1);
+    font-size: 14px;
+    text-decoration: none;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.12);
+    z-index: 5;
+  }
+  .float[hidden] {
+    display: none;
+  }
+
+  /* ---------- compare ---------- */
+  .cmp[hidden] {
+    display: none;
+  }
+  .cmp-h {
+    font-size: clamp(22px, calc(22px + 6 * (100vw - 390px) / 1050), 28px);
+    line-height: 1.25;
+    font-weight: 500;
+  }
+  .cmp-note {
+    margin-top: var(--space-12);
+    max-width: 52em;
+    color: var(--fg-3);
+    font-size: 15px;
+  }
+  .mx-wrap {
+    margin-top: var(--space-32);
+    overflow-x: auto;
+  }
+  .mx {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mx th,
+  .mx td {
+    padding: 12px 14px;
+    text-align: center;
+    border-radius: 6px;
+  }
+  .mx thead th {
+    font-weight: 500;
+    color: var(--fg-2);
+  }
+  .mx tbody th {
+    text-align: start;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .mt {
+    color: var(--fg-3);
+    font-weight: 400;
+    font-size: 0.85em;
+  }
+  .mx .ci {
+    display: block;
+    font-size: 12px;
+    color: var(--fg-2);
+  }
+  .rk {
+    list-style: none;
+    margin: var(--space-32) 0 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .rk li {
+    display: grid;
+    grid-template-columns: minmax(150px, 260px) 1fr 64px;
+    gap: 12px;
+    align-items: center;
+    padding: 3px 0;
+  }
+  .rl {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rb {
+    position: relative;
+    height: 14px;
+  }
+  .rb .fill {
+    position: absolute;
+    right: 0;
+    top: 2px;
+    bottom: 2px;
+    border-radius: 3px;
+    background: var(--tone);
+    opacity: 0.85;
+  }
+  .rb .ci {
+    position: absolute;
+    top: 6.5px;
+    height: 1px;
+    background: var(--fg-2);
+  }
+  .rv {
+    text-align: end;
+  }
+</style>

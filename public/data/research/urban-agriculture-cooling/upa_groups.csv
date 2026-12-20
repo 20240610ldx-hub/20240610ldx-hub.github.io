@@ -1,0 +1,11 @@
+dimension,group,patches_analysed,cities
+climate,B,4987,9
+climate,Cfa,19679,38
+climate,Cw,8160,25
+climate,Dwa,10351,24
+climate,Dwb/c,1152,6
+city_size,super,8373,7
+city_size,mega,8129,14
+city_size,large1,6648,14
+city_size,large2,17674,57
+city_size,medium,3788,11

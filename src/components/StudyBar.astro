@@ -2,38 +2,35 @@
 /**
  * A study's bar, after the reference's ("Your thoughts on AI · Overview · Analysis · Explore ·
  * Download"): 60px, pinned at the top once the site header has scrolled away; the study's name
- * on the left, its pages and sections on the right (from 768px). On the study page the section
- * links carry data-to, and scripts/study.ts marks the one in view; elsewhere `current` marks the
- * page itself.
+ * on the left, linking to its overview, and its four pages on the right (from 768px), the page
+ * on screen marked.
  */
-import { icon, type IconName } from "../lib/icons";
+import { icon } from "../lib/icons";
+import { localize, type Lang } from "../i18n/ui";
+import { STUDY_PAGES, studyPagePath, type StudyPage } from "../data/research";
 
-interface Item {
-  href: string;
-  label: string;
-  icon: IconName;
-  to?: string;
-  current?: boolean;
-}
 interface Props {
   name: string;
-  home: { href: string; to?: string };
-  label: string;
-  items: Item[];
+  slug: string;
+  lang: Lang;
+  current: StudyPage;
 }
-const { name, home, label, items } = Astro.props;
+const { name, slug, lang, current } = Astro.props;
+const zh = lang === "zh";
+const items = STUDY_PAGES.map((p) => ({ href: localize(studyPagePath(slug, p.page), lang), label: p.label[lang], icon: p.icon, current: p.page === current }));
+const home = localize(studyPagePath(slug, "overview"), lang);
 ---
 
 <div class="studybar" data-studybar>
   <div class="sb-in">
-    <a class="sb-home" href={home.href} data-to={home.to}>
+    <a class="sb-home" href={home}>
       <span class="sb-mark" aria-hidden="true"></span>
       <span class="sb-name">{name}</span>
     </a>
-    <nav class="sb-nav" aria-label={label}>
+    <nav class="sb-nav" aria-label={zh ? "本研究" : "This study"}>
       {
         items.map((b) => (
-          <a href={b.href} data-to={b.to} aria-current={b.current ? "page" : undefined}>
+          <a href={b.href} aria-current={b.current ? "page" : undefined}>
             <Fragment set:html={icon(b.icon)} />
             <span>{b.label}</span>
           </a>
