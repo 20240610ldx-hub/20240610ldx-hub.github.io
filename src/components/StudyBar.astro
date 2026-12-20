@@ -1,0 +1,117 @@
+---
+/**
+ * A study's bar, after the reference's ("Your thoughts on AI · Overview · Analysis · Explore ·
+ * Download"): 60px, pinned at the top once the site header has scrolled away; the study's name
+ * on the left, its pages and sections on the right (from 768px). On the study page the section
+ * links carry data-to, and scripts/study.ts marks the one in view; elsewhere `current` marks the
+ * page itself.
+ */
+import { icon, type IconName } from "../lib/icons";
+
+interface Item {
+  href: string;
+  label: string;
+  icon: IconName;
+  to?: string;
+  current?: boolean;
+}
+interface Props {
+  name: string;
+  home: { href: string; to?: string };
+  label: string;
+  items: Item[];
+}
+const { name, home, label, items } = Astro.props;
+---
+
+<div class="studybar" data-studybar>
+  <div class="sb-in">
+    <a class="sb-home" href={home.href} data-to={home.to}>
+      <span class="sb-mark" aria-hidden="true"></span>
+      <span class="sb-name">{name}</span>
+    </a>
+    <nav class="sb-nav" aria-label={label}>
+      {
+        items.map((b) => (
+          <a href={b.href} data-to={b.to} aria-current={b.current ? "page" : undefined}>
+            <Fragment set:html={icon(b.icon)} />
+            <span>{b.label}</span>
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</div>
+
+<style>
+  .studybar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 60px;
+    background: var(--bg-1);
+    border-bottom: 1px solid transparent;
+    transition: border-color var(--dur-base) var(--ease-out);
+  }
+  .sb-in {
+    height: 100%;
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: 0 var(--grid-margin);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-24);
+  }
+  .sb-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg-1);
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: var(--weight-medium);
+    line-height: 20px;
+    min-width: 0;
+  }
+  .sb-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sb-mark {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--clay);
+  }
+  .sb-nav {
+    display: none;
+    align-items: center;
+    gap: 32px;
+  }
+  .sb-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 16px;
+    line-height: 20px;
+    color: var(--fg-3);
+    text-decoration: none;
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .sb-nav a:hover,
+  .sb-nav a[aria-current] {
+    color: var(--fg-1);
+  }
+  .sb-nav a[aria-current] {
+    font-weight: var(--weight-medium);
+  }
+  @media (min-width: 768px) {
+    .sb-nav {
+      display: flex;
+    }
+  }
+
+</style>

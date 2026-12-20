@@ -10,8 +10,10 @@ import { articles, slugOf } from "../lib/writing";
 
 interface Props {
   theme?: "ivory" | "slate";
+  /** false on pages with their own pinned bar (research studies): the header scrolls away */
+  pinned?: boolean;
 }
-const { theme = "ivory" } = Astro.props;
+const { theme = "ivory", pinned = true } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -72,11 +74,12 @@ const revealAt = (f: number) => {
 const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / n)}ms;--out:${(n - 1 - i) * 20}ms`;
 ---
 
-<header class="site-header" data-theme={theme} data-site-header data-onsearch={onSearch || undefined}>
+<header class:list={["site-header", { unpinned: !pinned }]} data-theme={theme} data-site-header data-onsearch={onSearch || undefined}>
   <div class="container bar">
     <nav class="primary" aria-label={lang === "zh" ? "主导航" : "Primary"}>
       <NavMenu id="dd-work" label={tr("nav.work")} columns={menus.work} active={isActive(workHref)} colWidth={zh ? 176 : 190} />
       <NavMenu id="dd-writing" label={tr("nav.writing")} columns={menus.writing} active={isActive(writingHref)} colWidth={zh ? 300 : 320} />
+      <Pill href={localize("/research", lang)} active={isActive(localize("/research", lang))}>{tr("nav.research")}</Pill>
       <Pill href={localize("/about", lang)} active={isActive(localize("/about", lang))}>{tr("nav.about")}</Pill>
     </nav>
 
@@ -172,6 +175,9 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     transition:
       background-color var(--dur-slow) var(--ease-out),
       color var(--dur-slow) var(--ease-out);
+  }
+  .site-header.unpinned {
+    position: relative;
   }
   .bar {
     height: 100%;

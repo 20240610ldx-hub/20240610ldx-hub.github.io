@@ -1,0 +1,534 @@
+---
+/**
+ * A study's analysis, after the reference's "Analysis" page (measured 2026-12-19 at 1440: the
+ * study bar pinned; a 48px title, a dek and a byline; the text in a 720px column at 20/29 with a
+ * contents list kept beside it; numbered sections under big gray numbers; figures with numbered
+ * captions; serif pull quotes; footnotes; an appendix).
+ *
+ * Personal to this site: each step of the method is written out with its equations, set as MathML
+ * at build time, and the longer derivations fold away under a "推导 / Derivation" line, so the
+ * argument reads straight through and the working is one click away.
+ */
+import temml from "temml";
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import Toc from "../components/Toc.astro";
+import { localize, type Lang } from "../i18n/ui";
+import { STUDIES, figureSrc, type Study } from "../data/research";
+import { ANALYSES } from "../data/analysis";
+import type { Block } from "../data/analysis/types";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+const a = ANALYSES[slug][lang];
+const studyHref = localize(`/research/${slug}`, lang);
+const researchHref = localize("/research", lang);
+
+const tex = (src: string, display: boolean) =>
+  temml.renderToString(src, { displayMode: display, throwOnError: false, annotate: false });
+/** HTML with $$display$$, $inline$ TeX and [^n] footnote marks, set for the page */
+const rich = (html: string) =>
+  html
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_, t: string) => `<span class="eq-in">${tex(t, true)}</span>`)
+    .replace(/\$([^$\n]+?)\$/g, (_, t: string) => tex(t, false))
+    .replace(/\[\^(\d+)\]/g, (_, n: string) => `<sup class="fn"><a href="#fn-${n}" id="fnref-${n}">${n}</a></sup>`);
+
+const toc = a.blocks.filter((b): b is { h: string; id: string; n?: string } => typeof b === "object" && "h" in b).map((b) => ({ id: b.id, text: b.h.replace(/<[^>]+>/g, ""), n: b.n ?? "" }));
+const methodSrc = (name: string, zhOnly?: boolean) => `/figures/research/${slug}/m-${name}-${zhOnly ? "zh" : lang}.webp`;
+/* a block's kind by the key that names it, whatever order its keys are written in ("fig" before
+   "note": a figure has a note of its own) */
+const KINDS = ["h", "h3", "eq", "derive", "fig", "quote", "table", "list", "note"] as const;
+const kind = (b: Block) => (typeof b === "string" ? "p" : (KINDS.find((k) => k in b) ?? "p"));
+---
+
+<Base title={`${a.title} · ${s.title[lang]} · Dongxu Lee`} description={a.dek} type="article" headerPinned={false}>
+  <StudyBar
+    name={s.title[lang]}
+    home={{ href: studyHref }}
+    label={zh ? "本研究" : "This study"}
+    items={[
+      { href: `${studyHref}#overview`, icon: "home", label: zh ? "概览" : "Overview" },
+      { href: `${studyHref}#findings`, icon: "chart", label: zh ? "发现" : "Findings" },
+      { href: `${studyHref}#method`, icon: "flow", label: zh ? "方法" : "Method" },
+      { href: "#top", icon: "book", label: zh ? "分析" : "Analysis", current: true },
+      { href: researchHref, icon: "stack", label: zh ? "全部研究" : "All research" },
+    ]}
+  />
+  <article class="an" id="top">
+    <header class="an-head">
+      <p class="eyebrow"><a href={studyHref}>{s.title[lang]}</a><span aria-hidden="true"> · </span>{zh ? "分析" : "Analysis"}</p>
+      <h1>{a.title}</h1>
+      <p class="dek">{a.dek}</p>
+      <p class="by">Dongxu Lee<span aria-hidden="true"> · </span>{a.date}<span aria-hidden="true"> · </span>{zh ? `约 ${a.minutes} 分钟` : `${a.minutes} min read`}</p>
+    </header>
+
+    <div class="an-body">
+      <aside class="an-toc">
+        <div class="sticky"><Toc label={zh ? "目录" : "Contents"} items={toc} /></div>
+      </aside>
+      <div class="an-main prose">
+        {
+          a.blocks.map((b) => {
+            switch (kind(b)) {
+              case "p":
+                return <p set:html={rich(b as string)} />;
+              case "h": {
+                const h = b as { h: string; id: string; n?: string };
+                return (
+                  <h2 id={h.id} class:list={{ numbered: !!h.n }}>
+                    {h.n && <span class="num" aria-hidden="true">{h.n}</span>}
+                    <span set:html={h.h} />
+                  </h2>
+                );
+              }
+              case "h3":
+                return <h3 set:html={rich((b as { h3: string }).h3)} />;
+              case "eq": {
+                const e = b as { eq: string; n?: string };
+                return (
+                  <div class="eq">
+                    <Fragment set:html={tex(e.eq, true)} />
+                    {e.n && <span class="eq-n">({e.n})</span>}
+                  </div>
+                );
+              }
+              case "derive": {
+                const d = b as { derive: string; steps: string[] };
+                return (
+                  <details class="derive">
+                    <summary>
+                      <span class="tag">{zh ? "推导" : "Derivation"}</span>
+                      <span set:html={rich(d.derive)} />
+                    </summary>
+                    <ol>
+                      {d.steps.map((st) => (
+                        <li set:html={rich(st)} />
+                      ))}
+                    </ol>
+                  </details>
+                );
+              }
+              case "fig": {
+                const f = b as { fig: string; kind: "chart" | "method"; title: string; note: string; alt: string; zhOnly?: boolean };
+                return (
+                  <figure class:list={["an-fig", f.kind]}>
+                    {f.kind === "chart" ? (
+                      <>
+                        <img class="lt" src={figureSrc(s, f.fig, lang)} width="1120" height="800" alt={f.alt} loading="lazy" decoding="async" />
+                        <img class="dk" src={figureSrc(s, f.fig, lang, true)} width="1120" height="800" alt={f.alt} loading="lazy" decoding="async" />
+                      </>
+                    ) : (
+                      <a href={methodSrc(f.fig, f.zhOnly)} target="_blank" rel="noopener" aria-label={zh ? "在新标签页打开原图" : "Open the original in a new tab"}>
+                        <img src={methodSrc(f.fig, f.zhOnly)} alt={f.alt} loading="lazy" decoding="async" />
+                      </a>
+                    )}
+                    <figcaption>
+                      <strong set:html={f.title} />
+                      <Fragment set:html={rich(f.note)} />
+                    </figcaption>
+                  </figure>
+                );
+              }
+              case "quote": {
+                const q = b as { quote: string; by: string };
+                return (
+                  <figure class="pull">
+                    <blockquote set:html={rich(q.quote)} />
+                    <figcaption set:html={q.by} />
+                  </figure>
+                );
+              }
+              case "table": {
+                const t = (b as { table: { head: string[]; rows: string[][]; caption: string; num?: number[] } }).table;
+                const num = new Set(t.num ?? []);
+                return (
+                  <div class="tbl">
+                    <table>
+                      <caption set:html={rich(t.caption)} />
+                      <thead>
+                        <tr>{t.head.map((c, i) => <th scope="col" class:list={{ r: num.has(i) }} set:html={rich(c)} />)}</tr>
+                      </thead>
+                      <tbody>
+                        {t.rows.map((r) => (
+                          <tr>{r.map((c, i) => (i === 0 ? <th scope="row" set:html={rich(c)} /> : <td class:list={{ r: num.has(i) }} set:html={rich(c)} />))}</tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              }
+              case "list": {
+                const l = b as { list: string[]; ordered?: boolean };
+                return l.ordered ? <ol>{l.list.map((x) => <li set:html={rich(x)} />)}</ol> : <ul>{l.list.map((x) => <li set:html={rich(x)} />)}</ul>;
+              }
+              case "note": {
+                const n = b as { note: string; title?: string };
+                return (
+                  <aside class="callout">
+                    {n.title && <p class="ct">{n.title}</p>}
+                    <p set:html={rich(n.note)} />
+                  </aside>
+                );
+              }
+            }
+          })
+        }
+        {
+          a.notes.length > 0 && (
+            <section class="fns" aria-labelledby="fns-h">
+              <h2 id="fns-h">{zh ? "注释" : "Notes"}</h2>
+              <ol>
+                {a.notes.map((n, i) => (
+                  <li id={`fn-${i + 1}`}>
+                    <Fragment set:html={rich(n)} /> <a href={`#fnref-${i + 1}`} aria-label={zh ? "回到正文" : "Back to the text"}>↩</a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        }
+        <p class="back"><a href={studyHref}>{zh ? "← 回到研究概览" : "← Back to the study"}</a></p>
+      </div>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .an {
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: 0 var(--grid-margin) var(--space-128);
+  }
+  /* ---------- head: as the reference's, left-aligned over the text column ---------- */
+  .an-head {
+    padding-top: var(--space-96);
+    padding-bottom: var(--space-64);
+    max-width: 960px;
+  }
+  .eyebrow {
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    color: var(--fg-3);
+  }
+  .eyebrow a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+  }
+  h1 {
+    margin-top: var(--space-16);
+    font-size: clamp(32px, calc(32px + 16 * (100vw - 390px) / 1050), 48px);
+    line-height: 1.1;
+    font-weight: var(--weight-semibold);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  h1:lang(zh) {
+    line-height: 1.25;
+  }
+  .dek {
+    margin-top: var(--space-24);
+    max-width: 36em;
+    font-size: clamp(18px, calc(18px + 4 * (100vw - 390px) / 1050), 22px);
+    line-height: 1.45;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .by {
+    margin-top: var(--space-24);
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+
+  /* ---------- body: text column, contents list beside it on wide screens ---------- */
+  .an-body {
+    display: grid;
+    gap: var(--space-48);
+  }
+  .an-toc {
+    order: -1;
+  }
+  @media (min-width: 1024px) {
+    .an-body {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+    }
+    .an-main {
+      grid-column: 1 / span 8;
+      grid-row: 1;
+    }
+    .an-toc {
+      grid-column: 10 / span 3;
+      grid-row: 1;
+      order: 0;
+    }
+    .an-toc .sticky {
+      position: sticky;
+      top: calc(60px + var(--space-32));
+    }
+  }
+  @media (min-width: 1280px) {
+    .an-main {
+      grid-column: 1 / span 7;
+    }
+  }
+  .an-main {
+    max-width: 720px;
+    font-family: var(--font-sans);
+    font-size: clamp(17px, calc(17px + 3 * (100vw - 390px) / 1050), 20px);
+    line-height: 1.45;
+  }
+  .an-main:lang(zh) {
+    line-height: 1.85;
+  }
+  .an-main :global(p),
+  .an-main :global(li) {
+    text-wrap: pretty;
+  }
+
+  /* section headings under a big gray number, as the reference's */
+  .an-main h2 {
+    margin-top: var(--space-96);
+    font-size: clamp(26px, calc(26px + 10 * (100vw - 390px) / 1050), 36px);
+    line-height: 1.15;
+    scroll-margin-top: 84px;
+  }
+  .an-main h2:first-child {
+    margin-top: 0;
+  }
+  .an-main h2 .num {
+    display: block;
+    margin-bottom: var(--space-12);
+    font-weight: 300;
+    font-size: clamp(36px, calc(36px + 12 * (100vw - 390px) / 1050), 48px);
+    line-height: 1;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .an-main h3 {
+    margin-top: var(--space-48);
+  }
+
+  /* equations: centred, the number at the right edge; wide ones scroll on a phone */
+  .eq {
+    position: relative;
+    margin-block: var(--space-32);
+    padding: 6px 3em 6px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .eq :global(math) {
+    font-size: 1.12em;
+  }
+  .eq-n {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    translate: 0 -50%;
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .an-main :global(math:not([display="block"])) {
+    font-size: 1.04em;
+  }
+  /* a wide formula scrolls sideways on a phone; never up and down (MathML runs a few px taller than
+     its box, which would otherwise raise a vertical scrollbar) */
+  .an-main :global(.eq-in) {
+    display: block;
+    margin-block: var(--space-16);
+    padding-block: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  /* derivations fold away: a ruled box with the working inside */
+  .derive {
+    margin-block: var(--space-32);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card, 12px);
+    background: var(--bg-2);
+  }
+  .derive summary {
+    display: flex;
+    gap: var(--space-12);
+    align-items: baseline;
+    padding: var(--space-16) var(--space-24);
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.9em;
+    line-height: 1.5;
+  }
+  .derive summary::-webkit-details-marker {
+    display: none;
+  }
+  .derive summary::after {
+    content: "+";
+    margin-left: auto;
+    color: var(--fg-3);
+    font-size: 1.2em;
+    line-height: 1;
+  }
+  .derive[open] summary::after {
+    content: "−";
+  }
+  .derive .tag {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--clay);
+  }
+  .derive ol {
+    margin: 0;
+    padding: 0 var(--space-24) var(--space-24) calc(var(--space-24) + 1.4em);
+    font-size: 0.92em;
+  }
+  .derive li + li {
+    margin-top: var(--space-16);
+  }
+
+  /* figures: the study's charts (a dark twin for the dark theme) and the report's originals */
+  .an-fig img {
+    background: transparent;
+  }
+  .an-fig .dk {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .an-fig .lt {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .an-fig .dk {
+    display: block;
+    filter: none;
+  }
+  /* the report's originals are drawn on white: kept on a white card in both themes, as on the study
+     page, with the full-size original a click away */
+  .an-fig.method > a {
+    display: block;
+    padding: clamp(12px, 2vw, 24px);
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    cursor: zoom-in;
+  }
+  .an-fig.method img {
+    display: block;
+    max-width: 100%;
+    max-height: 80vh;
+    width: auto;
+    height: auto;
+    margin-inline: auto;
+  }
+
+  /* pull quotes: serif, larger, the source under it */
+  .pull {
+    margin-block: var(--space-64);
+    counter-increment: none;
+  }
+  .pull blockquote {
+    border: 0;
+    padding: 0;
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: clamp(22px, calc(22px + 6 * (100vw - 390px) / 1050), 28px);
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .pull blockquote:lang(zh) {
+    font-weight: 400;
+    line-height: 1.55;
+  }
+  .pull figcaption {
+    padding: 0;
+    margin-top: var(--space-12);
+    color: var(--fg-3);
+  }
+  .pull figcaption::before {
+    content: none;
+  }
+
+  /* tables: hairlines, tabular figures, numbers to the right; wide ones scroll */
+  .tbl {
+    margin-block: var(--space-48);
+    overflow-x: auto;
+  }
+  .tbl table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-caption);
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .tbl caption {
+    caption-side: bottom;
+    text-align: start;
+    padding-top: var(--space-12);
+    color: var(--fg-3);
+  }
+  .tbl th,
+  .tbl td {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: start;
+    vertical-align: top;
+  }
+  .tbl thead th {
+    border-bottom-color: var(--line-strong);
+    font-weight: var(--weight-semibold);
+    color: var(--fg-2);
+  }
+  .tbl tbody th {
+    font-weight: var(--weight-medium);
+  }
+  .tbl .r {
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  /* a caveat box */
+  .callout {
+    margin-block: var(--space-32);
+    padding: var(--space-16) var(--space-24);
+    border-left: 3px solid var(--clay);
+    background: var(--bg-2);
+    font-size: 0.92em;
+  }
+  .callout .ct {
+    font-weight: var(--weight-semibold);
+    margin-bottom: var(--space-8);
+  }
+
+  .an-main :global(sup.fn a) {
+    font-size: 0.7em;
+  }
+  .fns {
+    margin-top: var(--space-96);
+    padding-top: var(--space-24);
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    color: var(--fg-2);
+  }
+  .fns h2 {
+    margin: 0 0 var(--space-16);
+    font-size: var(--fs-body-2);
+  }
+  .fns ol {
+    padding-left: 1.4em;
+  }
+  .fns li + li {
+    margin-top: var(--space-8);
+  }
+  .back {
+    margin-top: var(--space-64);
+    font-size: var(--fs-caption);
+  }
+</style>

@@ -1,0 +1,1120 @@
+---
+/**
+ * A research study, after the reference's study microsite ("Your thoughts on AI", measured
+ * 2026-12-19 at 1440): the site header scrolls away and a 60px study bar stays pinned; a
+ * viewport-tall hero types the study's key sentences one by one (‹ n / N ›, pause); a counted
+ * intro sits over a dot field; four numbered findings alternate sides, each with a stacked deck
+ * of source excerpts and a figure; a closing statement and large arrow links end the page.
+ * Behind it all, a particle field (scripts/dust.ts) carries a wall of text lines from the hero
+ * into the dot field, then on into each finding's figure. A methods section, with the report's
+ * own figures, comes before the closing.
+ */
+import Base from "../layouts/Base.astro";
+import { localize, type Lang } from "../i18n/ui";
+import { icon } from "../lib/icons";
+import StudyBar from "../components/StudyBar.astro";
+import { STUDIES, figureSrc, methodSrc, type Study } from "../data/research";
+import { site } from "../site.config";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+const n2 = (i: number) => String(i + 1).padStart(2, "0");
+const researchHref = localize("/research", lang);
+const analysisHref = localize(`/research/${slug}/analysis`, lang);
+
+// Dot field: each group a sunflower spiral of dots, sized by its count. Each cluster is its own
+// small SVG in a wrapping row, all the same height so their labels line up, so a field of 14
+// groups folds onto several rows on a phone instead of shrinking to specks.
+const R = 7; // dot radius
+const GAP = 18; // spiral spacing
+const golden = Math.PI * (3 - Math.sqrt(5));
+const clusters = s.dots.groups.map((g) => {
+  const pts = Array.from({ length: g.n }, (_, k) => {
+    const r = GAP * Math.sqrt(k + 0.5);
+    const a = k * golden;
+    return [r * Math.cos(a), r * Math.sin(a)];
+  });
+  const rad = GAP * Math.sqrt(g.n) + R;
+  return { g, pts, rad };
+});
+const maxRad = Math.max(...clusters.map((c) => c.rad));
+const name = (g: { code: string | Record<Lang, string> }) => (typeof g.code === "string" ? g.code : g.code[lang]);
+let dotIndex = 0;
+
+// Chinese headings break anywhere, so "迁移改不了总量，只 / 改得了…" can happen. Split after
+// clause punctuation into inline-blocks so lines break between clauses when they can.
+const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [text]);
+
+const bar = [
+  { id: "overview", icon: "home" as const, label: zh ? "概览" : "Overview" },
+  { id: "findings", icon: "chart" as const, label: zh ? "发现" : "Findings" },
+  { id: "method", icon: "flow" as const, label: zh ? "方法" : "Method" },
+  { id: "notes", icon: "note" as const, label: zh ? "说明" : "Notes" },
+];
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} headerPinned={false}>
+  <StudyBar
+    name={s.title[lang]}
+    home={{ href: "#overview", to: "overview" }}
+    label={zh ? "本研究" : "This study"}
+    items={[
+      ...bar.map((b) => ({ href: `#${b.id}`, to: b.id, icon: b.icon, label: b.label })),
+      { href: analysisHref, icon: "book" as const, label: zh ? "分析" : "Analysis" },
+      { href: researchHref, icon: "stack" as const, label: zh ? "全部研究" : "All research" },
+    ]}
+  />
+
+  <article class="study" lang={zh ? "zh-CN" : "en"} data-coda={s.field === "social" ? "crowd" : "plots"}>
+    <h1 class="visually-hidden">{s.title[lang]}</h1>
+
+    <!-- The opening, after the reference's: with the particle field running, the hero is pinned
+         and zooms out until its sentence is one tile in a wall of the study's quotes (drawn on the
+         canvas, in the hero's type), which then turn into word strokes and flow on into the dot
+         field. Without it, this is just the hero. -->
+    <div class="opening" data-opening>
+      <div class="pin" data-pin>
+        <!-- Hero: the key sentences, typed in one at a time -->
+        <section class="hero" id="overview" data-hero aria-roledescription={zh ? "轮播" : "carousel"} aria-label={zh ? "主要结论" : "Key findings"}>
+          <!-- the slides' live region: silent while they turn on their own, polite once paused -->
+          <div class="says" data-says aria-live="off">
+            {
+              s.hero.map((h, i) => (
+                <figure class="say" data-slide hidden={i !== 0}>
+                  <blockquote>
+                    <p class="typed" data-say>{`“${h.text[lang]}”`}</p>
+                  </blockquote>
+                  <figcaption>{h.from[lang]}</figcaption>
+                </figure>
+              ))
+            }
+          </div>
+          <a class="down" href="#intro" aria-label={zh ? "往下读" : "Read on"} set:html={icon("arrow-down", { size: 28 })} />
+          <div class="hero-ctl">
+            <button type="button" class="pause" data-pause data-label-pause={zh ? "暂停轮播" : "Pause"} data-label-play={zh ? "继续轮播" : "Play"} aria-label={zh ? "暂停轮播" : "Pause"}>
+              <span class="i-pause" set:html={icon("pause")} />
+              <span class="i-play" set:html={icon("play")} />
+            </button>
+            <button type="button" data-prev aria-label={zh ? "上一句" : "Previous"} set:html={icon("chevron-left", { size: 14 })} />
+            <span class="count" data-count>1 / {s.hero.length}</span>
+            <button type="button" data-next aria-label={zh ? "下一句" : "Next"} set:html={icon("chevron-right", { size: 14 })} />
+          </div>
+        </section>
+        <!-- the counted sentence: after the hero in reading order; with the field running it fades in
+             over the globe the wall's strokes gather into, as the reference's does -->
+        <div class="pin-lead">
+          <p class="lead" id="intro-lead" data-lead>
+            {s.intro.before[lang]}{zh ? "" : " "}<strong>{s.intro.count}</strong>{zh ? "" : " "}{s.intro.after[lang]}
+          </p>
+          <p class="lead tail" data-lead>{s.intro.tail[lang]}</p>
+        </div>
+        <div class="globe" data-globe aria-hidden="true"></div>
+        <!-- the wall's quotes, set in the hero's type off screen, for the canvas to measure -->
+        <div class="dust-wall" aria-hidden="true" hidden>
+          {
+            [...s.hero.map((h) => ({ q: h.text[lang], from: h.from[lang] })), ...s.findings.flatMap((f) => f.deck.map((e) => ({ q: e.quote[lang], from: e.source[lang] })))].map((w) => (
+              <figure class="wq">
+                <p>{`“${w.q}”`}</p>
+                <figcaption>{w.from}</figcaption>
+              </figure>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Intro: the dot field, under the counted sentence (which sits in the opening's pin) -->
+    <section class="intro" id="intro" aria-labelledby="intro-lead">
+      <figure class="field" data-reveal>
+        <ol class="clusters" role="list" aria-label={s.dots.caption[lang]} style={`--h:${(maxRad * 2).toFixed(0)}`}>
+          {
+            clusters.map((c) => (
+              <li style={`--d:${(c.rad * 2).toFixed(0)}; --tone: var(--t-${c.g.tone})`}>
+                <svg viewBox={`${(-c.rad).toFixed(1)} ${(-maxRad).toFixed(1)} ${(c.rad * 2).toFixed(1)} ${(maxRad * 2).toFixed(1)}`} aria-hidden="true">
+                  {c.pts.map(([px, py]) => (
+                    <circle cx={px.toFixed(1)} cy={py.toFixed(1)} r={R} style={`--i:${dotIndex++}`} />
+                  ))}
+                </svg>
+                <span class="code">
+                  <i class="sw" aria-hidden="true" />
+                  {name(c.g)}
+                </span>
+                {c.g.label && <span class="lab">{c.g.label[lang]}</span>}
+                <span class="n">{zh ? `${c.g.n} ${s.dots.unit}` : c.g.n}</span>
+              </li>
+            ))
+          }
+        </ol>
+        {
+          s.dots.key && (
+            <ul class="key" role="list">
+              {s.dots.key.map((k) => (
+                <li style={`--tone: var(--t-${k.tone})`}>
+                  <i class="sw" aria-hidden="true" />
+                  {k.label[lang]}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        <figcaption>{s.dots.caption[lang]}</figcaption>
+      </figure>
+    </section>
+
+    <!-- Findings -->
+    <div id="findings">
+      {
+        s.findings.map((f, i) => (
+          <section class:list={["find", { flip: i % 2 === 1 }]} id={f.id} aria-labelledby={`${f.id}-h`}>
+            <div class="txt">
+              <h2 id={`${f.id}-h`}>
+                <span class="n">{n2(i)}</span>
+                <span class="t">{phrases(f.title[lang]).map((p) => <span class="ph">{p}</span>)}</span>
+              </h2>
+              <div class="deck" data-deck>
+                <div class="cards">
+                  {f.deck.map((e, k) => (
+                    <figure class="card" data-card style={`--p:${k}`}>
+                      <blockquote>
+                        <p>{e.quote[lang]}</p>
+                      </blockquote>
+                      <figcaption>{e.source[lang]}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+                <div class="pager">
+                  <button type="button" data-prev aria-label={zh ? "上一条出处" : "Previous source"} set:html={icon("chevron-left", { size: 14 })} />
+                  {f.deck.map((_, k) => (
+                    <button type="button" class="dot" data-dot aria-label={zh ? `第 ${k + 1} 条` : `Source ${k + 1}`} />
+                  ))}
+                  <button type="button" data-next aria-label={zh ? "下一条出处" : "Next source"} set:html={icon("chevron-right", { size: 14 })} />
+                </div>
+              </div>
+              <div class="body">
+                {f.body.map((p) => (
+                  <p>{p[lang]}</p>
+                ))}
+                {f.more && (
+                  <p class="more">
+                    <a href={`${analysisHref}#${f.more}`}>
+                      {zh ? "阅读完整分析" : "Read the full analysis"}
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </p>
+                )}
+              </div>
+            </div>
+            <figure class="fig" data-reveal>
+              {f.scene && <div class="scene" data-scene={f.scene} aria-hidden="true" />}
+              <img class="lt" src={figureSrc(s, f.figure.name, lang)} width={f.figure.w} height={f.figure.h} alt={f.figure.alt[lang]} loading="lazy" decoding="async" />
+              <img class="dk" src={figureSrc(s, f.figure.name, lang, true)} width={f.figure.w} height={f.figure.h} alt={f.figure.alt[lang]} loading="lazy" decoding="async" />
+            </figure>
+          </section>
+        ))
+      }
+    </div>
+
+    <!-- Method: how the study was done, with the report's own figures at full width -->
+    <section class="method" id="method" aria-labelledby="method-h">
+      <header class="m-head">
+        <h2 id="method-h">{zh ? "研究过程" : "How the study was done"}</h2>
+        <p class="m-lead">{s.method.lead[lang]}</p>
+      </header>
+      <ol class="m-steps" role="list">
+        {
+          s.method.steps.map((st, i) => (
+            <li class="m-step">
+              <h3>
+                <span class="n">{n2(i)}</span>
+                <span class="t">{st.title[lang]}</span>
+              </h3>
+              <div class="m-body">
+                {st.body.map((p) => (
+                  <p>{p[lang]}</p>
+                ))}
+              </div>
+              {st.figures?.map((mf) => {
+                const src = methodSrc(s, mf, lang);
+                const [w, h] = mf.size[lang];
+                return (
+                  <figure class="m-fig" data-reveal>
+                    <a href={src} target="_blank" rel="noopener" aria-label={zh ? "在新标签页打开原图" : "Open the original in a new tab"}>
+                      <img src={src} width={w} height={h} alt={mf.alt[lang]} loading="lazy" decoding="async" />
+                    </a>
+                    <figcaption>
+                      {mf.caption[lang]}
+                      <a class="orig" href={src} target="_blank" rel="noopener">
+                        {zh ? "原图" : "Original"}
+                        <Fragment set:html={icon("arrow-up-right")} />
+                      </a>
+                    </figcaption>
+                  </figure>
+                );
+              })}
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <!-- Notes and closing -->
+    <section class="close" id="notes">
+      <p class="statement">{phrases(s.closing.statement[lang]).map((p) => <span class="ph">{p}</span>)}</p>
+      <p class="caveat">{s.caveat[lang]}</p>
+      <ul class="big" role="list">
+        <li>
+          <a href={researchHref}>
+            {zh ? "看另一项研究" : "See the other study"}
+            <Fragment set:html={icon("arrow-right", { size: 40 })} />
+          </a>
+        </li>
+        {
+          site.email && (
+            <li>
+              <a href={`mailto:${site.email}?subject=${encodeURIComponent(s.title[lang])}`}>
+                {zh ? "来信索取完整报告" : "Ask for the full report"}
+                <Fragment set:html={icon("arrow-right", { size: 40 })} />
+              </a>
+            </li>
+          )
+        }
+        <li>
+          <a href={localize("/work/stage/verify", lang)}>
+            {zh ? "我怎样核验一个结论" : "How I check a conclusion"}
+            <Fragment set:html={icon("arrow-right", { size: 40 })} />
+          </a>
+        </li>
+      </ul>
+    </section>
+  </article>
+</Base>
+
+<script>
+  import { initStudy } from "../scripts/study";
+  initStudy();
+</script>
+
+<style>
+  /* ---------- study bar: pinned once the site header has scrolled away ---------- */
+  .study {
+    --pad: var(--grid-margin);
+    /* a stacking context, so the particle canvas (z-index -1) sits above the page background and
+       below everything in the study */
+    isolation: isolate;
+    /* accents for dot fields and the particle field: the site's illustration colours, plus a
+       kraft and a deeper heather so six groups can each have one */
+    --t-clay: var(--clay);
+    --t-olive: var(--olive);
+    --t-sky: var(--sky);
+    --t-fig: var(--fig);
+    --t-kraft: #c99a6b;
+    --t-heather: #8f8db5;
+    --t-gray: var(--gray-500);
+  }
+
+  /* ---------- the opening: with the field running, the hero is pinned under the study bar for
+     a zoom of its own (scripts/dust.ts), then lets go ---------- */
+  .study[data-dust] .opening {
+    height: calc(100svh - 60px + var(--zoom, 1800px));
+  }
+  .study[data-dust] .pin {
+    position: sticky;
+    top: 60px;
+    height: calc(100svh - 60px);
+    overflow: hidden;
+  }
+  .study[data-dust] .hero {
+    height: 100%;
+    min-height: 0;
+  }
+  /* until the site header has scrolled away the pin's foot is below the fold: lift the controls */
+  .study[data-dust] .hero-ctl {
+    bottom: calc(40px + var(--header-h));
+  }
+  .study[data-dust] .down {
+    bottom: calc(32px + var(--header-h));
+  }
+  .study[data-dust] .says {
+    transform-origin: 50% 50%;
+  }
+
+  /* ---------- hero: a viewport tall, the sentence typed in serif light ---------- */
+  .hero {
+    position: relative;
+    /* the first screen exactly, under the site header and the study bar, so the carousel's
+       controls sit inside it (the reference keeps them at the screen's foot) */
+    min-height: calc(100svh - var(--header-h) - 60px);
+    display: grid;
+    place-items: center;
+    padding: 0 var(--pad) 96px;
+  }
+  .says {
+    width: 100%;
+    display: grid;
+    place-items: center;
+  }
+  .say {
+    width: 100%;
+    /* a measure of about thirteen words, so the sentence sets as a block of three or four lines,
+       the shape every tile of the wall takes */
+    max-width: 720px;
+    text-align: center;
+  }
+  .say[hidden] {
+    display: none;
+  }
+  .typed {
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: clamp(32px, calc(32px + 21 * (100vw - 390px) / 1050), 53px);
+    line-height: 1.16;
+    color: var(--fg-1);
+    text-wrap: balance;
+  }
+  .typed:lang(zh) {
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .typed :global(span) {
+    color: var(--gray-300);
+    transition: color 260ms var(--ease-out);
+  }
+  .typed :global(span.on) {
+    color: var(--fg-1);
+  }
+  .say figcaption {
+    margin-top: var(--space-24);
+    font-size: clamp(14px, calc(14px + 9.44 * (100vw - 390px) / 1050), 23.44px);
+    line-height: 1.35;
+    color: var(--fg-3);
+  }
+  .down {
+    position: absolute;
+    left: 50%;
+    bottom: 32px;
+    translate: -50% 0;
+    color: var(--fg-2);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+  /* on a phone the carousel's controls take the foot of the screen; the arrow would crowd them */
+  @media (max-width: 767px) {
+    .down {
+      display: none;
+    }
+  }
+  .hero-ctl {
+    position: absolute;
+    right: var(--pad);
+    bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--gray-550);
+    font-variant-numeric: tabular-nums;
+  }
+  .hero-ctl button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--fg-3);
+    cursor: pointer;
+    border-radius: 999px;
+  }
+  .hero-ctl button:hover {
+    color: var(--fg-1);
+  }
+  .pause .i-play,
+  .pause[aria-pressed="true"] .i-pause {
+    display: none;
+  }
+  .pause[aria-pressed="true"] .i-play {
+    display: contents;
+  }
+  .count {
+    min-width: 3.2em;
+    text-align: center;
+  }
+
+  /* ---------- intro: one sentence with the count, then the dot field ---------- */
+  .intro {
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: 0 var(--pad) var(--space-128);
+    text-align: center;
+  }
+  .pin-lead {
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: var(--space-96) var(--pad) 0;
+    text-align: center;
+  }
+  .globe {
+    display: none;
+  }
+  /* pinned: the sentence over the globe (placed by scripts/dust.ts), in when the strokes gather */
+  .study[data-dust] .pin-lead {
+    position: absolute;
+    top: 8%;
+    left: 0;
+    right: 0;
+    padding-top: 0;
+  }
+  .study[data-dust] .pin-lead .lead {
+    opacity: 0;
+    translate: 0 10px;
+    transition:
+      opacity 700ms var(--ease-out),
+      translate 700ms var(--ease-out);
+  }
+  .study[data-dust] .pin-lead .lead.in {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .study[data-dust] .globe {
+    display: block;
+    position: absolute;
+    pointer-events: none;
+  }
+  .study[data-dust] .intro {
+    padding-top: var(--space-64);
+  }
+  .lead {
+    max-width: 20em;
+    margin: 0 auto;
+    font-size: clamp(24px, calc(24px + 16 * (100vw - 390px) / 1050), 40px);
+    line-height: 1.2;
+    letter-spacing: -0.008em;
+    color: var(--fg-1);
+    text-wrap: balance;
+  }
+  .lead:lang(zh) {
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+  .lead strong {
+    font-weight: var(--weight-semibold);
+  }
+  .lead.tail {
+    margin-top: var(--space-16);
+  }
+  .field {
+    margin: var(--space-64) auto 0;
+    max-width: 1040px;
+  }
+  .study[data-dust] .field {
+    margin-top: 0;
+  }
+  /* one SVG per cluster; --u is px per spiral unit, so clusters keep their relative sizes */
+  .clusters {
+    --u: 1px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--space-32) var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .clusters li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 4.5em;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--fg-3);
+    text-align: center;
+  }
+  .clusters svg {
+    display: block;
+    width: calc(var(--d) * var(--u));
+    height: calc(var(--h) * var(--u));
+    margin-bottom: var(--space-12);
+    overflow: visible;
+  }
+  .clusters .code {
+    color: var(--fg-1);
+    font-weight: var(--weight-medium);
+  }
+  @media (max-width: 767px) {
+    .clusters {
+      --u: 0.62px;
+      gap: var(--space-24) var(--space-16);
+    }
+  }
+  .field circle {
+    fill: var(--tone, var(--clay));
+  }
+  .sw {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--tone);
+    vertical-align: 0.1em;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-8) var(--space-24);
+    margin: var(--space-32) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  /* with the particle field running, its particles are the dots; the SVG keeps the layout */
+  .study[data-dust] .clusters circle {
+    visibility: hidden;
+  }
+  /* and a figure resolves in place over its dots rather than sliding up */
+  .study[data-dust] .fig[data-reveal] {
+    translate: none;
+    transition: opacity 600ms var(--ease-out);
+  }
+  .field[data-reveal] circle {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    scale: 0.3;
+    transition:
+      opacity 400ms var(--ease-out),
+      scale 500ms var(--ease-out-quart);
+    transition-delay: calc(var(--i) * 6ms);
+  }
+  .field.in circle {
+    opacity: 1;
+    scale: 1;
+  }
+  /* the wall's quotes, off screen and unseen: set exactly as the hero's sentence and caption, one
+     cell wide, for scripts/dust.ts to measure line by line and word by word */
+  .dust-wall {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--cell-w, 720px);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .wq {
+    margin: 0;
+    text-align: center;
+  }
+  .wq p {
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: clamp(32px, calc(32px + 21 * (100vw - 390px) / 1050), 53px);
+    line-height: 1.16;
+    color: var(--fg-1);
+    text-wrap: balance;
+  }
+  .wq p:lang(zh) {
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .wq figcaption {
+    margin-top: var(--space-24);
+    font-size: clamp(14px, calc(14px + 9.44 * (100vw - 390px) / 1050), 23.44px);
+    line-height: 1.35;
+    color: var(--fg-3);
+  }
+  .field figcaption {
+    max-width: 36em;
+    margin: var(--space-24) auto 0;
+    font-size: var(--fs-body-4);
+    color: var(--fg-3);
+  }
+
+  /* ---------- findings: text on one half, figure on the other, sides alternate ---------- */
+  .find {
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: var(--space-96) var(--pad);
+    display: grid;
+    gap: var(--space-48);
+  }
+  .find h2 {
+    font-size: clamp(27px, calc(27px + 21 * (100vw - 390px) / 1050), 48px);
+    line-height: 1.03;
+    letter-spacing: -0.018em;
+    font-weight: 420;
+    text-wrap: balance;
+  }
+  .find h2:lang(zh),
+  .study:lang(zh) .find h2 {
+    line-height: 1.25;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .find h2 .n {
+    display: block;
+    font-weight: 300;
+    color: var(--gray-550);
+    margin-bottom: 0.2em;
+  }
+  .find h2 .t {
+    display: block;
+  }
+
+  /* the source deck: three cards stacked, the front one readable */
+  .deck {
+    margin-top: var(--space-48);
+  }
+  .cards {
+    display: grid;
+    padding-bottom: 24px;
+  }
+  .card {
+    grid-area: 1 / 1;
+    padding: 28px 32px 24px;
+    background: var(--bg-1);
+    border: 1px solid var(--line-soft);
+    border-radius: 16px;
+    transform-origin: 50% 0;
+    translate: 0 calc(var(--p) * 10px);
+    scale: calc(1 - var(--p) * 0.034);
+    z-index: calc(10 - var(--p));
+    transition:
+      translate 420ms var(--ease-out-quart),
+      scale 420ms var(--ease-out-quart);
+  }
+  .card > * {
+    transition: opacity 260ms var(--ease-out);
+  }
+  .card[aria-hidden="true"] > * {
+    opacity: 0;
+  }
+  .card blockquote p {
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: clamp(20px, calc(20px + 6 * (100vw - 390px) / 1050), 26px);
+    line-height: 1.27;
+    text-wrap: pretty;
+  }
+  .card blockquote p:lang(zh),
+  .study:lang(zh) .card blockquote p {
+    font-weight: 400;
+    line-height: 1.6;
+  }
+  .card figcaption {
+    margin-top: var(--space-16);
+    font-size: var(--fs-body-4);
+    color: var(--fg-3);
+  }
+  .pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    margin-top: var(--space-8);
+  }
+  .pager button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--fg-3);
+    cursor: pointer;
+  }
+  .pager .dot::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gray-350);
+    transition: background var(--dur-base) var(--ease-out);
+  }
+  .pager .dot[aria-current="true"]::before {
+    background: var(--fg-1);
+  }
+
+  .body {
+    margin-top: var(--space-32);
+  }
+  .body p {
+    font-size: clamp(18px, calc(18px + 2 * (100vw - 390px) / 1050), 20px);
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+    color: var(--fg-1);
+  }
+  .body p:lang(zh),
+  .study:lang(zh) .body p {
+    line-height: 1.8;
+    letter-spacing: 0;
+  }
+  .body p + p {
+    margin-top: 1em;
+  }
+  /* the way on to the analysis, where the chart, the equations and the caveats are; a quiet text link
+     as the reference's "Read the analysis" */
+  .body .more {
+    margin-top: var(--space-24);
+    font-size: var(--fs-body-3, 17px);
+  }
+  .body .more a {
+    display: inline-flex;
+    gap: 0.4em;
+    align-items: baseline;
+    color: var(--fg-1);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--line);
+    transition: text-decoration-color var(--dur-base) var(--ease-out);
+  }
+  .body .more a:hover {
+    text-decoration-color: currentColor;
+  }
+  .body .more span {
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .body .more a:hover span {
+    translate: 3px 0;
+  }
+
+  .fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  /* with the particle field running, a finding is shown as a scene drawn in dots; its chart moves
+     to the analysis. Without it (reduced motion, no script) the chart stays. */
+  .scene {
+    display: none;
+    width: 100%;
+    aspect-ratio: 1 / 0.86;
+  }
+  .scene {
+    position: relative;
+  }
+  /* the art canvas is made by the script, so it carries no scoped attribute: style it as global */
+  .scene :global(.scene-art) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out);
+  }
+  .fig.in :global(.scene-art) {
+    opacity: 1;
+  }
+  /* a scene's labels: real text in a study tone, after the reference's ("AI opened doors 76%") */
+  .scene :global(.scene-label) {
+    position: absolute;
+    translate: -50% -50%;
+    font-size: clamp(12px, calc(12px + 3 * (100vw - 390px) / 1050), 15px);
+    line-height: 1.25;
+    font-weight: var(--weight-medium);
+    color: var(--fg-2);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out) 150ms;
+  }
+  .scene :global(.scene-label[data-align="left"]) {
+    translate: 0 -50%;
+  }
+  .scene :global(.scene-label[data-align="right"]) {
+    translate: -100% -50%;
+  }
+  .fig.in :global(.scene-label) {
+    opacity: 1;
+  }
+  .study[data-dust] .fig:has(.scene) .scene {
+    display: block;
+  }
+  .study[data-dust] .fig:has(.scene) img {
+    display: none;
+  }
+  /* the figures are transparent; each has a twin drawn for the dark theme (grays turned over,
+     colours kept). The hidden one is never fetched: both are lazy. */
+  .fig .dk,
+  :global(html[data-mode="dark"]) .fig .lt {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .fig .dk {
+    display: block;
+  }
+  .fig[data-reveal],
+  .m-fig[data-reveal] {
+    opacity: 0;
+    translate: 0 24px;
+    transition:
+      opacity 700ms var(--ease-out),
+      translate 900ms var(--ease-out-quart);
+  }
+  .fig.in,
+  .m-fig.in {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @media (min-width: 1024px) {
+    .find {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+      align-items: start;
+      padding-block: var(--space-128);
+    }
+    .txt {
+      grid-column: 1 / span 6;
+    }
+    .fig {
+      grid-column: 7 / span 6;
+      padding-left: var(--space-48);
+      position: sticky;
+      top: calc(60px + 48px);
+    }
+    .find.flip .txt {
+      grid-column: 7 / span 6;
+      grid-row: 1;
+    }
+    .find.flip .fig {
+      grid-column: 1 / span 6;
+      grid-row: 1;
+      padding-left: 0;
+      padding-right: var(--space-48);
+    }
+  }
+
+  /* ---------- method: numbered steps, the report's figures as white plates ---------- */
+  .method {
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: var(--space-96) var(--pad);
+    border-top: 1px solid var(--line-soft);
+  }
+  .m-head h2 {
+    font-size: clamp(32px, calc(32px + 16 * (100vw - 390px) / 1050), 48px);
+    line-height: 1.03;
+    letter-spacing: -0.018em;
+    font-weight: 420;
+  }
+  .m-head h2:lang(zh),
+  .study:lang(zh) .m-head h2 {
+    line-height: 1.25;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .m-lead {
+    margin-top: var(--space-24);
+    max-width: 34em;
+    font-size: var(--fs-body-2, 20px);
+    line-height: 1.5;
+    color: var(--fg-2);
+  }
+  .m-lead:lang(zh) {
+    line-height: 1.8;
+  }
+  .m-steps {
+    margin: var(--space-64) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .m-step {
+    display: grid;
+    padding-block: var(--space-48);
+    border-top: 1px solid var(--line-soft);
+  }
+  .m-step h3 {
+    font-size: clamp(24px, calc(24px + 8 * (100vw - 390px) / 1050), 32px);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    font-weight: 420;
+  }
+  .m-step h3:lang(zh),
+  .study:lang(zh) .m-step h3 {
+    line-height: 1.3;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .m-step h3 .n {
+    display: block;
+    margin-bottom: 0.25em;
+    font-weight: 300;
+    color: var(--gray-550);
+  }
+  .m-body {
+    margin-top: var(--space-24);
+  }
+  .m-body p {
+    font-size: var(--fs-body-3);
+    line-height: 1.65;
+    color: var(--fg-1);
+  }
+  .m-body p:lang(zh),
+  .study:lang(zh) .m-body p {
+    line-height: 1.9;
+  }
+  .m-body p + p {
+    margin-top: 1em;
+  }
+  .m-fig {
+    margin-top: var(--space-48);
+    min-width: 0;
+  }
+  .m-fig > a {
+    display: block;
+    padding: clamp(12px, 2vw, 32px);
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    cursor: zoom-in;
+  }
+  /* tall figures stay within the screen; the original is a click away */
+  .m-fig img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 80vh;
+    margin-inline: auto;
+  }
+  .m-fig figcaption {
+    max-width: 52em;
+    margin-top: var(--space-16);
+    font-size: var(--fs-body-4);
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+  .m-fig .orig {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 0.5em;
+    color: var(--fg-1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--line-soft);
+    white-space: nowrap;
+  }
+  .m-fig .orig:hover {
+    text-decoration-color: currentColor;
+  }
+  @media (min-width: 1024px) {
+    .method {
+      padding-block: var(--space-128);
+    }
+    .m-head {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+      align-items: start;
+    }
+    .m-head h2 {
+      grid-column: 1 / span 5;
+    }
+    .m-lead {
+      grid-column: 7 / span 6;
+      margin-top: 0.35em;
+    }
+    .m-step {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+      align-items: start;
+      padding-block: var(--space-64);
+    }
+    .m-step h3 {
+      grid-column: 1 / span 4;
+    }
+    .m-body {
+      grid-column: 6 / span 6;
+      margin-top: 0;
+    }
+    .m-fig {
+      grid-column: 1 / -1;
+      margin-top: var(--space-64);
+    }
+    .m-fig figcaption {
+      margin-left: calc((100% - 11 * var(--grid-gutter)) / 12 * 5 + 5 * var(--grid-gutter));
+    }
+  }
+
+  /* ---------- notes and closing ---------- */
+  .close {
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: var(--space-96) var(--pad) var(--space-128);
+    border-top: 1px solid var(--line-soft);
+  }
+  .ph {
+    display: inline-block;
+  }
+  .statement {
+    max-width: 24em;
+    margin: 0 auto;
+    text-align: center;
+    font-size: clamp(27px, calc(27px + 21 * (100vw - 390px) / 1050), 48px);
+    line-height: 1.03;
+    letter-spacing: -0.018em;
+    font-weight: 460;
+    text-wrap: balance;
+  }
+  .statement:lang(zh),
+  .study:lang(zh) .statement {
+    line-height: 1.3;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .caveat {
+    max-width: 40em;
+    margin: var(--space-32) auto 0;
+    text-align: center;
+    font-size: var(--fs-body-4);
+    line-height: 1.7;
+    color: var(--fg-3);
+  }
+  .big {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-96);
+    display: grid;
+    gap: var(--space-8);
+  }
+  .big a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-size: clamp(24px, calc(24px + 16 * (100vw - 390px) / 1050), 40px);
+    line-height: 1.2;
+    letter-spacing: -0.014em;
+    color: var(--fg-1);
+    text-decoration: none;
+  }
+  .big a :global(svg) {
+    width: 0.9em;
+    height: auto;
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .big a:hover :global(svg) {
+    translate: 6px 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card,
+    .fig[data-reveal],
+    .m-fig[data-reveal],
+    .field[data-reveal] circle {
+      transition: none;
+    }
+  }
+</style>

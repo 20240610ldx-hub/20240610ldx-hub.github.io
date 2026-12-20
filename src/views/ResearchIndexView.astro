@@ -1,0 +1,162 @@
+---
+/**
+ * The research column: a statement in the site's two voices (bold sans claim, serif gloss),
+ * then the studies as large rows. The flagship study leads with its first figure.
+ */
+import Base from "../layouts/Base.astro";
+import { localize, type Lang } from "../i18n/ui";
+import { icon } from "../lib/icons";
+import { STUDIES, studyPath, figureSrc } from "../data/research";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const field = { natural: zh ? "自然科学" : "Natural science", social: zh ? "人文社科" : "Social science" };
+---
+
+<Base title={zh ? "研究 · Dongxu Lee" : "Research · Dongxu Lee"} description={zh ? "横跨自然科学与人文社科的两项研究：城郊农业的降温服务，与辽宁省县级人口预测。" : "Two studies across the natural and social sciences: the cooling services of urban agriculture, and county-level population projections for Liaoning."}>
+  <div class="ri container">
+    <h1 class="statement">
+      <span class="lead">{zh ? "研究。" : "Research."}</span>
+      <span class="desc serif">
+        {zh ? "从卫星看城市的热，从普查看人口的去向。题目横跨自然科学与人文社科，做法一以贯之：每个结论都要回到它的出处。" : "Reading a city's heat from satellites, and a province's people from its censuses. The subjects span the natural and social sciences; the method is the same: every conclusion goes back to its source."}</span>
+    </h1>
+
+    <ol class="studies" role="list">
+      {
+        STUDIES.map((s, i) => (
+          <li class:list={["study", { lead: i === 0 }]}>
+            <a href={localize(studyPath(s.slug), lang)}>
+              <div class="meta">
+                <span>{field[s.field]}</span>
+                <span>{s.period[lang]}</span>
+              </div>
+              <div class="words">
+                <h2>{s.title[lang]}</h2>
+                <p>{s.dek[lang]}</p>
+                <span class="go">
+                  {zh ? "阅读研究" : "Read the study"}
+                  <Fragment set:html={icon("arrow-right")} />
+                </span>
+              </div>
+              <figure class="art">
+                <img class="lt" src={figureSrc(s, s.findings[0].figure.name, lang)} width={s.findings[0].figure.w} height={s.findings[0].figure.h} alt="" loading={i === 0 ? "eager" : "lazy"} />
+                <img class="dk" src={figureSrc(s, s.findings[0].figure.name, lang, true)} width={s.findings[0].figure.w} height={s.findings[0].figure.h} alt="" loading="lazy" />
+              </figure>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</Base>
+
+<style>
+  .ri {
+    padding-top: var(--page-top);
+    padding-bottom: var(--space-128);
+  }
+  .statement {
+    max-width: 20em;
+    font-size: clamp(25px, calc(25px + 23 * (100vw - 390px) / 1530), 48px);
+    line-height: 1.15;
+    font-weight: var(--weight-regular);
+    letter-spacing: -0.01em;
+  }
+  .statement:lang(zh) {
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+  .statement .lead {
+    font-weight: var(--weight-semibold);
+  }
+  .studies {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-96);
+    border-top: 1px solid var(--gray-350);
+  }
+  .study {
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .study a {
+    display: grid;
+    gap: var(--space-24);
+    padding: var(--space-32) 0 var(--space-48);
+    color: inherit;
+    text-decoration: none;
+  }
+  .meta {
+    display: flex;
+    gap: var(--space-16);
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .words h2 {
+    font-size: var(--fs-subhead-2);
+    line-height: var(--lh-subhead);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.01em;
+  }
+  .lead .words h2 {
+    font-size: var(--fs-subhead-1);
+  }
+  .words p {
+    margin-top: var(--space-16);
+    max-width: 34em;
+    font-size: var(--fs-body-3);
+    line-height: 1.6;
+    color: var(--fg-2);
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--space-24);
+    font-size: var(--fs-body-4);
+    font-weight: var(--weight-medium);
+  }
+  .go :global(svg) {
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .study a:hover .go :global(svg) {
+    translate: 4px 0;
+  }
+  .art img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-media);
+  }
+  /* each figure has a twin drawn for the dark theme; the hidden one is never fetched (lazy) */
+  .art .dk,
+  :global(html[data-mode="dark"]) .art .lt {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .art .dk {
+    display: block;
+  }
+  @media (min-width: 1024px) {
+    .study a {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--grid-gutter);
+      align-items: start;
+    }
+    .meta {
+      grid-column: 1 / span 2;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .words {
+      grid-column: 3 / span 5;
+    }
+    .art {
+      grid-column: 9 / span 4;
+    }
+    .lead .art {
+      grid-column: 8 / span 5;
+    }
+  }
+</style>

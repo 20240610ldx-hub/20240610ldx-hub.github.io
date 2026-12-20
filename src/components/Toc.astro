@@ -1,7 +1,8 @@
 ---
-/** Long-form table of contents: mono indices + hairlines. */
+/** Long-form table of contents: mono indices + hairlines. An item's own `n` (its section's number,
+    or "" for an unnumbered section) replaces the running index. */
 interface Props {
-  items: { id: string; text: string }[];
+  items: { id: string; text: string; n?: string }[];
   label?: string;
 }
 const { items, label = "Contents" } = Astro.props;
@@ -13,7 +14,7 @@ const { items, label = "Contents" } = Astro.props;
       items.map((it, i) => (
         <li>
           <a href={`#${it.id}`}>
-            <span class="n">{String(i + 1).padStart(2, "0")}</span>
+            <span class="n">{it.n ?? String(i + 1).padStart(2, "0")}</span>
             <span>{it.text}</span>
           </a>
         </li>

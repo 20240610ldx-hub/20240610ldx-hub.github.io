@@ -1,0 +1,11 @@
+---
+import AnalysisView from "../../../views/AnalysisView.astro";
+import { STUDIES } from "../../../data/research";
+
+export function getStaticPaths() {
+  return STUDIES.map((s) => ({ params: { slug: s.slug } }));
+}
+const { slug } = Astro.params as { slug: string };
+---
+
+<AnalysisView lang="zh" slug={slug} />

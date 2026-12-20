@@ -1,4 +1,5 @@
 ---
+import { STUDIES, studyPath } from "../data/research";
 import { icon } from "../lib/icons";
 /**
  * Footer, after the reference: dark band; the wordmark top-left with the copyright and icons
@@ -32,6 +33,13 @@ const sections: { label: string; links: Link[] }[] = [
   {
     label: tr("nav.writing"),
     links: [{ label: zh ? "全部写作" : "All writing", href: writingHref }, ...all.filter((p) => p.kind === "article").map((p) => ({ label: p.title, href: p.href! }))],
+  },
+  {
+    label: tr("nav.research"),
+    links: [
+      { label: zh ? "全部研究" : "All research", href: localize("/research", lang) },
+      ...STUDIES.map((st) => ({ label: st.title[lang], href: localize(studyPath(st.slug), lang) })),
+    ],
   },
   {
     label: tr("nav.about"),

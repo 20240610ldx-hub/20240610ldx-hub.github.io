@@ -22,8 +22,10 @@ interface Props {
   type?: "website" | "article";
   /** Pages that exist in one language only (404) or shouldn't be indexed. */
   noindex?: boolean;
+  /** false lets the site header scroll away, for pages that pin their own bar */
+  headerPinned?: boolean;
 }
-const { title, description = "", headerTheme = "ivory", type = "website", noindex = false } = Astro.props;
+const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -82,7 +84,7 @@ const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
   </head>
   <body>
     <a class="skip-link" href="#main">{tr("skip")}</a>
-    <SiteHeader theme={headerTheme} />
+    <SiteHeader theme={headerTheme} pinned={headerPinned} />
     <main id="main">
       <slot />
     </main>

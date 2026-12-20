@@ -18,7 +18,18 @@ export type IconName =
   | "menu"
   | "return"
   | "sun"
-  | "moon";
+  | "moon"
+  | "chevron-left"
+  | "chevron-right"
+  | "arrow-down"
+  | "pause"
+  | "play"
+  | "home"
+  | "chart"
+  | "note"
+  | "flow"
+  | "stack"
+  | "book";
 
 interface Def {
   /** viewBox edge (square grid) or [w, h] */
@@ -50,6 +61,18 @@ export const ICONS: Record<IconName, Def> = {
     // rays live in their own group so they can pulse on hover
   },
   moon: { grid: 20, size: 20, d: "M16.6 12.4A7 7 0 0 1 7.6 3.4a7 7 0 1 0 9 9z" },
+  "chevron-left": { grid: 20, size: 16, d: "M12.25 5.5L7.5 10l4.75 4.5" },
+  "chevron-right": { grid: 20, size: 16, d: "M7.75 5.5L12.5 10l-4.75 4.5" },
+  "arrow-down": { grid: 20, size: 20, d: "M10 3.5v13M5 11.5l5 5 5-5" },
+  pause: { grid: 20, size: 20, d: "M10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM8.5 7.5v5M11.5 7.5v5" },
+  play: { grid: 20, size: 20, d: "M10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM8.5 7.25v5.5l4.25-2.75z" },
+  // study bar: overview, findings, notes, all studies
+  home: { grid: 20, size: 18, d: "M3.5 9L10 3.5 16.5 9M5 8v8.5h3.5v-4.5h3v4.5H15V8" },
+  chart: { grid: 20, size: 18, d: "M3.5 3.5v13h13M7 13.5v-3M10.5 13.5v-6M14 13.5v-8" },
+  note: { grid: 20, size: 18, d: "M5 3.5h7l3 3v10H5zM12 3.5v3h3M7.5 10h5M7.5 13h5" },
+  flow: { grid: 20, size: 18, d: "M3.5 3.5h5v5h-5zM11.5 11.5h5v5h-5zM6 8.5v3.5a1.5 1.5 0 0 0 1.5 1.5h4" },
+  stack: { grid: 20, size: 18, d: "M10 3.5l6.5 3.25L10 10 3.5 6.75zM3.5 10L10 13.25 16.5 10M3.5 13.25L10 16.5l6.5-3.25" },
+  book: { grid: 20, size: 18, d: "M10 5.5C8.5 4.3 6.5 3.8 3.5 4v11c3-.2 5 .3 6.5 1.5 1.5-1.2 3.5-1.7 6.5-1.5V4c-3-.2-5 .3-6.5 1.5zM10 5.5v11" },
 };
 
 /** Sun rays, separate from the disc so CSS can animate them (`.rays`). */
