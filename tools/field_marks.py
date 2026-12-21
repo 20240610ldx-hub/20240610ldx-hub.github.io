@@ -1,115 +1,250 @@
-"""Render the research marks. Run with Python and Pillow from the repo root."""
-from math import cos, sin, pi, tau
+"""Render the seven ink studies with Python, Pillow and SciPy."""
+
+from math import cos, pi, sin, tau
 from pathlib import Path
+
 from PIL import Image, ImageDraw
+from scipy.optimize import linear_sum_assignment
 
 OUT = Path("public/fx/fields")
-SIZE = 96
-SCALE = 8
+SIZE, SCALE = 96, 8
+COLS, ROWS = 18, 17
 
 
-def seed(x, y, r, h=None, angle=0):
-    """A brush dab, in a 48-unit square centred at the origin."""
-    a, b = cos(angle), sin(angle)
-    points = []
-    for i in range(32):
-        t = tau*i/32
-        u, v = r*cos(t), (h or r)*sin(t)
-        points.append(((24+x+a*u-b*v)*SCALE, (24+y+b*u+a*v)*SCALE))
-    pen.polygon(points, fill=255)
+def dot(x, y, r, length=None, angle=0):
+    return x, y, r, length or r, angle
+
+
+def ring(n, radius, r, phase=0, x=0, y=0, aspect=1):
+    return [
+        dot(x + radius * cos(a), y + radius * sin(a) * aspect, r)
+        for a in (phase + tau * i / n for i in range(n))
+    ]
 
 
 def urban(t):
-    # A heat wave travels across the skyline.
-    for i, count in enumerate([3, 5, 6, 4, 3]):
-        wave = sin(t-1.2*i)
-        for j in range(count):
-            x = (i-2)*8 + j*.42*sin(t+j*.75-i)
-            y = 15-j*(5.7+.58*wave)
-            seed(x, y, 3.1-.16*j, 3.9+.35*wave, .19*sin(t-i+j))
-    seed(13+1.3*sin(t), -14-1.6*sin(t), 4.65+.4*sin(t))
+    # Skyline, sun, rolling heat fronts, then a cooling spiral.
+    city = [
+        dot(8 * i, 15 - j * 5.7, 2.95 - 0.18 * j, 3.85, 0.08 * i)
+        for i, n in enumerate([3, 5, 6, 4, 3], -2)
+        for j in range(n)
+    ]
+    city.append(dot(13, -13, 5))
+    sun = ring(10, 8, 3.4, -t)
+    sun += [
+        dot(16 * cos(a), 16 * sin(a), 1.85, 4.8, a - pi / 2) for a in (i * tau / 12 + t for i in range(12))
+    ]
+    waves = [
+        dot(
+            x * 5.7,
+            y * 11 + 3.6 * sin(x * 0.86 - 4 * t + y),
+            2.55,
+            3.9,
+            pi / 2 + 0.5 * cos(x * 0.86 - 4 * t + y),
+        )
+        for y in (-1, 0, 1)
+        for x in range(-3, 4)
+    ]
+    spiral = [
+        dot((4 + i * 0.7) * cos(a), (4 + i * 0.7) * sin(a), 2 + i * 0.04, 3.8, a)
+        for i in range(22)
+        for a in [i * 0.47 + t]
+    ]
+    return city, sun, waves + [dot(0, 0, 1.95)], spiral
 
 
 def population(t):
-    # Six small groups contract and exchange places around a common centre.
-    for i in range(6):
-        a = i*tau/6 + t/3
-        spread = sin(2*t+i*pi)
-        for j in range(3):
-            b = a+j*tau/3+.7*sin(t)
-            d = 14+1.8*spread
-            seed(d*cos(a)+4*cos(b), d*sin(a)+4*sin(b), 3.9+.5*spread)
-    seed(0, 0, 4+sin(2*t))
+    # Neighbourhoods scatter, gather into two centres, and meet in a circle.
+    groups = [
+        dot(14 * cos(a) + 4 * cos(b), 14 * sin(a) + 4 * sin(b), 3.65)
+        for a in (i * tau / 6 + t for i in range(6))
+        for b in (a, a + tau / 3, a - tau / 3)
+    ]
+    pairs = [dot(10 * s, 0, 4.1) for s in (-1, 1)]
+    for s in (-1, 1):
+        pairs += ring(8, 8, 2.8, s * t, 10 * s, aspect=1.76)
+    ranks = [
+        dot((i - (n - 1) / 2) * 6.6, (j - 2) * 8, 3.05)
+        for j, n in enumerate((1, 3, 4, 5, 5))
+        for i in range(n)
+    ]
+    return groups, ranks, pairs, ring(12, 17, 3.8, t) + ring(6, 7, 2.9, -t)
 
 
 def rural(t):
-    # Each grain follows the bending stalk with a slight delay.
-    def stem(y):
-        return -.25*y + .006*y*y - 3 + (18-y)*.11*sin(t+y*.04)
-    for y in (15, 7, -1, -9):
-        seed(stem(y), y, 1.45, 5, .25-.012*y)
-    for i in range(6):
-        side = (-1)**i
-        y = 11-i*4.5
-        wind = sin(t+.55*i)
-        seed(stem(y)+side*(7-.35*i), y-4, 2.65-.14*i, 8.6-.63*i,
-             side*(.95-.06*i)+.21*wind)
-    seed(stem(-15), -15, 2.2, 6.6, .45+.22*sin(t))
+    # The same twelve brush strokes open from an ear into a rosette.
+    wheat = [dot(-0.26 * y - 2, y, 1.45, 5.1, 0.26) for y in (15, 7, -1, -9)]
+    for i in range(7):
+        s, y = (-1) ** i, 11 - 4 * i
+        wheat.append(
+            dot(
+                -0.26 * y - 2 + s * (7 - i * 0.45),
+                y - 4,
+                2.5 - i * 0.1,
+                8 - i * 0.55,
+                s * (0.94 - 0.065 * i) + 0.09 * sin(3 * t + i),
+            )
+        )
+    wheat.append(dot(4, -16, 2, 5.5, 0.41))
+    fan = [dot(12 * sin(a), 16 - 26 * cos(a), 1.8, 9, a) for a in ((i - 3) * 0.4 for i in range(7))]
+    fan += [dot(0, i * 4, 2, 4) for i in range(5)]
+    bloom = [dot(12 * cos(a), 12 * sin(a), 2.35, 8, a - 1.2) for a in (i * pi / 6 + t for i in range(12))]
+    furrows = [
+        dot(i * 9 + 3 * j, j * 13, 2.4, 7.1, -0.35 + 0.45 * sin(3 * t + i))
+        for i in (-1.5, -0.5, 0.5, 1.5)
+        for j in (-1, 0, 1)
+    ]
+    return wheat, fan, bloom, furrows
 
 
 def politics(t):
-    # Only the visible hemisphere of the tilted globe carries ink.
-    for i, n in enumerate([6, 12, 16, 18, 16, 12, 6]):
-        lat = (i-3)*.428
-        for j in range(n):
-            lon = tau*j/n+t
-            x, y, z = cos(lat)*sin(lon), sin(lat), cos(lat)*cos(lon)
-            if z > -.14:
-                seed(18*(.91*x-.415*y), 18*(.415*x+.91*y),
-                     1.52+1.05*z, 2.36, .43)
+    # Latitudes separate into hemispheres, orbital paths, then a compass.
+    globe = []
+    for j, n in enumerate((3, 6, 9, 10, 9, 6, 3), -3):
+        for i in range(n):
+            x, y = (i - (n - 1) / 2) * 4.05, j * 5.45
+            globe.append(dot(0.91 * x - 0.415 * y, 0.415 * x + 0.91 * y, 1.72, 2.26, 0.43))
+    halves = [
+        dot(s * (5 + 14 * cos(a)), 17 * sin(a), 2.05)
+        for s in (-1, 1)
+        for a in ((i - 7) * pi / 14 for i in range(15))
+    ]
+    halves += [dot(s * 5, (i - 3.5) * 4, 1.7) for s in (-1, 1) for i in range(8)]
+    orbit = ring(23, 18, 1.92, t) + ring(23, 19, 1.55, -t, aspect=0.36)
+    compass = ring(22, 18, 1.6, -t)
+    compass += [
+        dot(r * cos(a), r * sin(a), 2.6 - 0.1 * r, 2.5, a - pi / 2)
+        for a in (i * pi / 2 + t for i in range(4))
+        for r in range(3, 15, 2)
+    ]
+    return globe, halves, orbit, compass
 
 
 def governance(t):
-    # A ripple passes along the colonnade under a fixed pediment.
-    for i in range(-4, 5):
-        seed(i*4.2, -17+abs(i)*2.3, 4.25, 2.75, .51*(1 if i>0 else -1))
-        seed(i*4.1, 16, 4, 2.7)
-    for i in range(4):
-        for j in range(3):
-            wave = sin(2*t-i*1.4-j*.52)
-            seed((i-1.5)*9.4, -3+j*6+.8*wave, 2.9+.86*wave, 4.25, .13*wave)
+    # Pediment and columns unfold into wards, branches and a civic square.
+    hall = [dot(i * 4.2, -17 + abs(i) * 2.3, 2.75, 4.1, -1.06 if i > 0 else 1.06) for i in range(-4, 5)]
+    hall += [dot(i * 4.1, 16, 2.7, 4, pi / 2) for i in range(-4, 5)]
+    hall += [dot(i * 9.4, j * 6 + 3, 2.85, 4.25) for i in (-1.5, -0.5, 0.5, 1.5) for j in (-1, 0, 1)]
+    wards = [
+        dot(i * 7.7, j * 6.8, 2.7 + 0.7 * cos(i + j + 4 * t))
+        for i in range(-2, 3)
+        for j in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5)
+    ]
+    branches = [
+        dot(s * (1 + j * 3.5), i * 13 - j * 1.5, 2, 3.35, s * 0.95)
+        for s in (-1, 1)
+        for i in (-1, 0, 1)
+        for j in range(5)
+    ]
+    square = [
+        dot(17 * cos(a) / max(abs(cos(a)), abs(sin(a))), 17 * sin(a) / max(abs(cos(a)), abs(sin(a))), 2.85)
+        for a in (i * pi / 12 + t for i in range(24))
+    ]
+    return hall, wards, branches, square + ring(6, 6, 3, -t)
 
 
 def sources(t):
-    # A heavy bead traces each of two links in opposite directions.
-    for side in (-1, 1):
+    # A chain opens into a lens, a fingerprint and a single trail.
+    chain = []
+    for s in (-1, 1):
         for i in range(14):
-            a = i*tau/14
-            u, v = 7*side+12.5*cos(a), 7.8*sin(a)
-            seed(.707*(u+v), .707*(v-u), 2.27+1.6*((1+cos(a-side*t))/2)**5)
+            a = i * tau / 14
+            u, v = 7 * s + 12.5 * cos(a), 7.8 * sin(a)
+            chain.append(dot(0.707 * (u + v), 0.707 * (v - u), 2.3 + 1.3 * ((1 + cos(a - s * t)) / 2) ** 5))
+    lens = ring(18, 13.5, 2.85, t, -4, -4) + ring(5, 3.5, 2.1, -t, -4, -4)
+    lens += [dot(i, i, 3) for i in range(7, 20, 3)]
+    print_mark = [
+        dot(r * cos(a), r * sin(a), 1.65, 3.7, a)
+        for r, n in ((6, 5), (12, 9), (18, 14))
+        for a in (i * 5.35 / (n - 1) + t for i in range(n))
+    ]
+    trail = [
+        dot(16 * sin(a), 17 * cos(a) * sin(a), 1.8 + 1.5 * ((1 + cos(a - t)) / 2) ** 4)
+        for a in (i * tau / 28 for i in range(28))
+    ]
+    return chain, lens, print_mark, trail
 
 
 def technology(t):
-    # Project the twelve edges of a turning lattice, sharing corner points.
-    a = pi/5+t/4
+    cube, grid, atom = [], [], []
+    a = pi / 5 + t
     for x in range(-2, 3):
         for y in range(-2, 3):
             for z in range(-2, 3):
-                if (abs(x)==2)+(abs(y)==2)+(abs(z)==2) < 2:
+                if (abs(x) == 2) + (abs(y) == 2) + (abs(z) == 2) < 2:
                     continue
-                u, v = x*cos(a)+z*sin(a), z*cos(a)-x*sin(a)
-                seed(6.1*u, 6.1*(.91*y+.415*v), 1.82+.27*(.91*v-.415*y))
+                u, v = x * cos(a) + z * sin(a), z * cos(a) - x * sin(a)
+                cube.append(dot(6.1 * u, 6.1 * (0.91 * y + 0.415 * v), 1.82 + 0.27 * (0.91 * v - 0.415 * y)))
+    for i in range(44):
+        a = i * tau / 22
+        s = (-1) ** (i // 22)
+
+        atom.append(dot(14 * cos(a) + s * 5 * sin(a), s * 14 * cos(a) - 5 * sin(a), 1.89))
+    grid = [
+        dot(x * 5.7, y * 5.6 + 1.6 * sin(x + 4 * t), 1.95)
+        for x in range(-3, 4)
+        for y in range(-3, 4)
+        if 0 < abs(x) + abs(y) < 6
+    ]
+    helix = [
+        dot(s * 15 * cos(i * 0.32 + t), (i - 10.5) * 1.7, 1.85 + s * 0.69 * sin(i * 0.32 + t))
+        for s in (-1, 1)
+        for i in range(22)
+    ]
+    return cube, helix, atom, grid
+
+
+def match(a, b):
+    # Minimise travel so neighbouring dabs stay together when a shape opens.
+    assert len(a) == len(b)
+    indices = linear_sum_assignment([[(x - u) ** 2 + (y - v) ** 2 for u, v, *_ in b] for x, y, *_ in a])[1]
+    # Ellipses have half-turn symmetry. Pick the short turn once per transition.
+    return [(j, pi * round((p[4] - b[j][4]) / pi)) for p, j in zip(a, indices)]
+
+
+def render(draw, folds):
+    poses = draw(0)
+    links = [match(p, poses[(i + 1) % 4]) for i, p in enumerate(poses)]
+    sheet = Image.new("RGBA", (COLS * SIZE, ROWS * SIZE))
+    for frame in range(COLS * ROWS):
+        phase = 4 * frame / (COLS * ROWS)
+        k, f = int(phase), phase % 1
+        # Change silhouette early, linger on the new motif, then settle at the seam.
+        mix = 0.5 - 0.5 * cos(pi * min(1, f / 0.56))
+        pinch = sin(pi * mix) ** 2
+        # A quick intake on entry. Each motif folds about a different axis.
+        intake = sin(pi * min(1, f / 0.25)) * 0.19
+        fold_x, fold_y = folds[k]
+        sx = 1 - intake - pinch * fold_x
+        sy = 1 - 0.35 * intake - pinch * fold_y
+        t = 0.29 * sin(tau * phase) + 0.18 * sin(phase * pi / 2)
+        poses = draw(t)
+        mask = Image.new("L", (48 * SCALE, 48 * SCALE))
+        pen = ImageDraw.Draw(mask)
+        for dab, (j, turn) in zip(poses[k], links[k]):
+            target = poses[(k + 1) % 4][j]
+            x, y, r, h, _ = [a + (b - a) * mix for a, b in zip(dab, target)]
+            x, y = x * sx, y * sy
+            angle = dab[4] + (target[4] + turn - dab[4]) * mix
+            a, b = cos(angle), sin(angle)
+            points = []
+            for i in range(24):
+                u, v = r * cos(tau * i / 24), h * sin(tau * i / 24)
+                points.append(((24 + x + a * u - b * v) * SCALE, (24 + y + b * u + a * v) * SCALE))
+            pen.polygon(points, fill=255)
+        tile = Image.new("RGBA", (SIZE, SIZE))
+        tile.putalpha(mask.resize(tile.size, Image.Resampling.LANCZOS).point(lambda x: round(x / 17) * 17))
+        sheet.paste(tile, (frame % COLS * SIZE, frame // COLS * SIZE))
+    sheet.save(OUT / (draw.__name__ + ".webp"), lossless=True)
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for draw in (urban, population, rural, politics, governance, sources, technology):
-        sheet = Image.new("RGBA", (12*SIZE, 8*SIZE))
-        for i in range(96):
-            mask = Image.new("L", (48*SCALE, 48*SCALE))
-            pen = ImageDraw.Draw(mask)
-            draw(tau*i/96)
-            tile = Image.new("RGBA", (SIZE, SIZE))
-            tile.putalpha(mask.resize(tile.size, Image.Resampling.LANCZOS).point(lambda x: round(x/17)*17))
-            sheet.paste(tile, (i%12*SIZE, i//12*SIZE))
-        sheet.save(OUT / (draw.__name__ + ".webp"), lossless=True)
+    narrow, flat, gather, open_up = (.88, .08), (.08, .88), (.76, .76), (.05, .05)
+    render(urban, (flat, gather, open_up, narrow))
+    render(population, (gather, narrow, gather, open_up))
+    render(rural, (narrow, narrow, gather, narrow))
+    render(politics, (open_up, narrow, flat, open_up))
+    render(governance, (flat, flat, narrow, flat))
+    render(sources, (open_up, gather, narrow, gather))
+    render(technology, (narrow, open_up, flat, open_up))

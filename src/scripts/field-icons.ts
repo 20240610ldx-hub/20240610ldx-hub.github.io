@@ -1,6 +1,6 @@
-// Each sheet from tools/field_marks.py has 12 columns and 8 rows.
+// Each sheet from tools/field_marks.py has 18 columns and 17 rows.
 // The first frame doubles as the no-script and reduced-motion mark.
-const COLS = 12, ROWS = 8;
+const COLS = 18, ROWS = 17;
 const FRAME_MS = 1000 / 24;
 
 export function initFieldIcons() {
@@ -19,7 +19,7 @@ export function initFieldIcons() {
       mark.style.maskPosition = `${100 * x}% ${100 * y}%`;
     };
     const update = () => {
-      clearInterval(timer);
+      cancelAnimationFrame(timer);
       if (reduce.matches) {
         frame = 0;
         paint();
@@ -27,11 +27,18 @@ export function initFieldIcons() {
       }
       const forward = inside || focused;
       if (!forward && !frame) return;
-      timer = window.setInterval(() => {
-        frame = forward ? (frame + 1) % (COLS * ROWS) : frame - 1;
-        paint();
-        if (!forward && !frame) clearInterval(timer);
-      }, FRAME_MS);
+      const start = performance.now();
+      const initial = frame;
+      const tick = (now: number) => {
+        const steps = Math.floor(Math.max(0, now - start) / FRAME_MS) + 1;
+        const next = forward ? (initial + steps) % (COLS * ROWS) : Math.max(0, initial - steps);
+        if (frame !== next) {
+          frame = next;
+          paint();
+        }
+        if (forward || frame) timer = requestAnimationFrame(tick);
+      };
+      tick(start);
     };
     host.addEventListener("pointerenter", (event) => {
       inside = event.pointerType !== "touch";

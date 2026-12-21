@@ -1,7 +1,7 @@
 ---
 /**
  * /research, after the reference's research page, measured at 1440:
- *   a three-line statement (semibold) 48 under the header →
+ *   a two-line statement (semibold) 48 under the header →
  *   64 below, the research fields as a carousel of 280px cards, 32 apart, each under a hairline:
  *     an icon, the name (bold) over a count, then two lines of description; "← 01 / 07 →" under them;
  *     a field with nothing published yet says so instead of a count, and is not a link →
@@ -144,12 +144,20 @@ const display = (text: string) => (zh ? phrases(text) : [text]);
   /* Measured on the reference's /research: statement 48 under the header, field cards 64 under
      it, the featured band 96 below the cards' pager, the index 72 below the band. */
   .head {
+    container-type: inline-size;
     padding-top: clamp(32px, calc(var(--page-top) - 32px), 48px);
   }
-  /* the reference's statement spans the whole measure, in three lines at 1440 */
   .statement {
     font-weight: var(--weight-semibold);
-    text-wrap: pretty;
+    text-wrap: balance;
+  }
+  @media (min-width: 960px) {
+    .statement {
+      font-size: min(2.84cqw, var(--fs-subhead-1));
+    }
+    .statement:lang(en) {
+      font-size: 1.96cqw;
+    }
   }
   .ph {
     display: inline-block;
