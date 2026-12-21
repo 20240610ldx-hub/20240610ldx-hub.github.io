@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 286" width="440" height="286" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>Who disappears in an inner join?</title>
+<rect x="0" y="0" width="440" height="286" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="226" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">Who disappears in an inner join?</text>
+<text x="55" y="83" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">Post</text>
+<text x="202" y="83" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">Replies</text>
+<text x="360" y="83" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">Joined rows</text>
+<path d="M24 98H416" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="55" cy="142" r="21" fill="#E8E6DC" stroke="#5E5D59"/>
+<text x="55" y="148" font-size="18" text-anchor="middle" font-weight="600" fill="#141413">A</text>
+<circle cx="167" cy="132" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="185" cy="132" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="203" cy="132" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="221" cy="132" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="239" cy="132" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="167" cy="152" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="185" cy="152" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="203" cy="152" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="221" cy="152" r="6" fill="#B0AEA5" stroke="none"/>
+<circle cx="239" cy="152" r="6" fill="#B0AEA5" stroke="none"/>
+<text x="360" y="149" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">A × 10</text>
+<path d="M83 142H143m-6 -5l6 5 -6 5 M265 142H309m-6 -5l6 5 -6 5" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<path d="M24 185H416" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="55" cy="229" r="21" fill="#E8E6DC" stroke="#5E5D59"/>
+<text x="55" y="235" font-size="18" text-anchor="middle" font-weight="600" fill="#141413">B</text>
+<text x="202" y="234" font-size="16" text-anchor="middle" font-weight="400" fill="#5E5D59">No replies</text>
+<path d="M307 206h106v46h-106Z" fill="none" stroke="#AE461C" stroke-width="1.5" stroke-dasharray="5 4" stroke-linejoin="round"/>
+<text x="360" y="235" font-size="18" text-anchor="middle" font-weight="600" fill="#141413">0 rows</text>
+</svg>

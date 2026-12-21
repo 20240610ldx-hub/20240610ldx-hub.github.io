@@ -12,11 +12,20 @@ export type L = Record<Lang, string>;
 export type Block = string | string[];
 export type Stage = "collect" | "verify" | "judge" | "present";
 
+export interface WorkFigure {
+  file: string | L;
+  width: number;
+  height: number;
+  alt: L;
+  caption: L;
+}
+
 export interface Section {
   id: string;
   title: L;
   body: Record<Lang, Block[]>;
-  image?: { file: string | L; width: number; height: number; alt: L; caption: L };
+  image?: WorkFigure;
+  inset?: WorkFigure & { after: number };
   example?: { caption: L; rows: Record<Lang, string[][]> };
 }
 
@@ -202,10 +211,16 @@ export const WORKS: Work[] = [
             "I have some sympathy for the sixth answer. The question asked for a method. Why should it not proceed in stages? Turn eleven demanded a three-row table and got full marks for naturalness but only three for voice. Would writing those same rows as numbered sentences have ruined the prose? The examiner, rule writer and grader may each have meant a different thing by natural.",
           ],
         },
-        image: {
+        inset: {
+          after: 2,
           file: { zh: "su-shi-scores-zh.svg", en: "su-shi-scores-en.svg" }, width: 560, height: 336,
           alt: { zh: "12 轮表达自然度评分中第 6、8、9 轮为 2、3、2 分，其余均为 5 分", en: "Naturalness scores were 2, 3 and 2 on turns 6, 8 and 9, and 5 on the other nine turns." },
           caption: { zh: "2026 年 5 月 29 日，DeepSeek V4 Pro 单次评测。橙色标出被判为套用序号的轮次。图中只取表达自然度一项，不能由此加总出综合分。", en: "One DeepSeek V4 Pro run on 29 May 2026. Orange marks formulaic numbering. Naturalness is one dimension and does not sum to the overall score." },
+        },
+        image: {
+          file: { zh: "skill-rubric-zh.svg", en: "skill-rubric-en.svg" }, width: 440, height: 354,
+          alt: { zh: "第六轮自然度 2 分、人物口吻 5 分，第十一轮分别为 5 分和 3 分。", en: "Turn 6 scored 2 for naturalness and 5 for voice. Turn 11 scored 5 and 3 respectively." },
+          caption: { zh: "同一次评测，每项 1 至 5 分，圆方重叠处为同分。单看头两行，照格式交了表格，话说得自然了，东坡的口吻却淡了。这是两道不同的题，不能据此断言是表格之故。", en: "Two turns from the same run, rated 1–5. Overlapping marks are ties. The table scored higher on naturalness and lower on voice. The questions differed too, so the format alone cannot explain the gap." },
         },
       },
       {
@@ -303,6 +318,12 @@ export const WORKS: Work[] = [
           alt: { zh: "左侧提示一个采集栏目异常，右侧仍能看到商机和待核验数量", en: "The homepage shows one feed warning alongside new leads and reviews." },
           caption: { zh: "本地实机演示，使用虚构数据。左侧提示一个栏目异常，右侧仍有 3 条 A 档新增。两个状态可以同时成立。", en: "Local build with fictional data. One feed has failed while three new A-grade leads are still visible." },
         },
+        inset: {
+          after: 1,
+          file: { zh: "bid-notices-zh.svg", en: "bid-notices-en.svg" }, width: 440, height: 312,
+          alt: { zh: "一格一条公告。1,668 条返回记录中 1,660 条已见，新增 8 条。", en: "Of 1,668 records returned, 1,660 had been seen and eight were new." },
+          caption: { zh: "那一回的采集账，一点一条，末行八个深色点是新增，只占 0.48%。为便于点清，旧的排在前头。至于这八条中有几桩值得办的事，尚须另查。", en: "One Monday batch, sorted for counting. Each dot is a record. The last eight were new (0.48% of returns). This tells us nothing about how many were worth pursuing." },
+        },
       },
       {
         id: "approach",
@@ -318,6 +339,12 @@ export const WORKS: Work[] = [
             "I use the project code as a file number and keep the individual documents. Every second interruption needs a reason. A deadline moved, an eligibility clause changed, a clarification arrived. A change in spacing hardly qualifies.",
             "An award notice arrives too late for the person preparing a bid. For the person who recommended the opportunity, it is the first reply worth studying. Throw out everything past its deadline and the recommender will never have to revisit a prediction.",
           ],
+        },
+        inset: {
+          after: 2,
+          file: { zh: "bid-history-zh.svg", en: "bid-history-en.svg" }, width: 440, height: 288,
+          alt: { zh: "招标、延期和中标三张公告。逐条计数多算两宗，只留首条则漏掉改期和结果。", en: "Treating notices as separate jobs overcounts. Keeping only the first misses the extension and award." },
+          caption: { zh: "假设同一项目先后出了三张公告。向下只读“延期”一栏，三种记法便有三个去处，另添一宗、略去不记、改回原卷。", en: "Three illustrative notices for one project. Read down the middle column. An extension becomes a new job, disappears entirely or updates the existing file." },
         },
       },
       {
@@ -416,6 +443,12 @@ export const WORKS: Work[] = [
             "Changing 9.1 and 0.9 to 9.1 and 1.9 flagged A, B and C. I reset the flags and reversed those last two numbers. The sum is still eleven. Again the kernel returned A, B and C. It left D alone both times.",
             "This looks wasteful until B takes the first element instead of summing. Reversing the inputs now matters. To find out whether every answer changed, the notebook might have to do the very work it hoped to avoid. Stale is a modest claim. The result needs checking. It may well survive.",
           ],
+        },
+        inset: {
+          after: 2,
+          file: { zh: "nova-cells-zh.svg", en: "nova-cells-en.svg" }, width: 440, height: 289,
+          alt: { zh: "两次修改都标记甲、乙、丙三格，丁不受影响。第一次和从 10 变成 11，第二次仍是 11。", en: "Both edits flag A, B and C but leave D alone. The sum changes from 10 to 11, then stays at 11." },
+          caption: { zh: "第一行是底稿。淡红处依 NovaLab 内核实测标出，数值另按算式列明。末行只调换两数的次序，乙丙虽仍是十一，也都须过目。", en: "The top row is the starting state. Shading shows the kernel’s recorded stale flags. The numbers are calculated separately. Even when the sum stays at 11, both dependent cells are flagged." },
         },
       },
       {
@@ -531,10 +564,16 @@ export const WORKS: Work[] = [
             "These are questions prompted by the image, not findings about an omission in the paper. The authors may have dealt with them at length. It is the reviewer who can compress half a paper’s worth of conditions into the single word “better”.",
           ],
         },
-        image: {
+        inset: {
+          after: 2,
           file: "claim-focus.webp", width: 1440, height: 900,
           alt: { zh: "红色叶片特写，右侧论文标本页展开三点弯曲示意图和摘要", en: "Close-up of a red leaf alongside the paper’s bending diagram and abstract." },
           caption: { zh: "论文标本页。先读图里的加载方式，再决定要不要把这篇论文放进比较组。", en: "The specimen view. Check how the load is applied before including the paper in a comparison." },
+        },
+        image: {
+          file: { zh: "claim-section-zh.svg", en: "claim-section-en.svg" }, width: 440, height: 303,
+          alt: { zh: "外宽相同的三根方管。原管截面积 1,536 平方毫米，等厚加隔板后为 1,904，减薄至约 3.19 毫米后恢复原用量。", en: "Adding a partition raises section area from 1,536 to 1,904 square millimetres. Thinning all walls to about 3.19 mm restores the original area." },
+          caption: { zh: "我另画的算例，非论文数据。取同材同长、外边 100 毫米的直角方管。中图只添一片 4 毫米厚的隔板，便多用约 24% 的料。右图连隔板一同减薄，才好按等重来比。至于谁更耐弯，此图答不了。", en: "Illustration, independent of the paper. Assume sharp corners, 100 mm outer sides, equal lengths and one material. A 4 mm partition adds 24% more material. Thinning all walls restores equal mass. Bending strength remains an open question." },
         },
       },
       {
@@ -650,6 +689,12 @@ export const WORKS: Work[] = [
             "That date is a fact about my function. It says little about whether someone stood outside on two successive evenings and saw the star on only the first. Even standing side by side today, you and I might disagree.",
           ],
         },
+        inset: {
+          after: 3,
+          file: { zh: "stellar-fade-zh.svg", en: "stellar-fade-en.svg" }, width: 440, height: 344,
+          alt: { zh: "模型用四天由正六等升至负六等，再用 642 天降至正六等。", en: "The model brightens from magnitude +6 to −6 in four days and fades to +6 over 642 days." },
+          caption: { zh: "照观星的光变函数作图，极盛日记作零。为看清左边四天，特将这一段横轴放大。右边走到第 321 日恰为零等，乃程序推算，史书里并无这一笔。", en: "StellarView’s rendering model, with the four-day rise enlarged. Day zero is the assumed peak. Magnitude zero on day 321 comes from interpolation, not an observation." },
+        },
       },
       {
         id: "verify",
@@ -681,6 +726,12 @@ export const WORKS: Work[] = [
             "StellarView lets a reader switch between the Chinese enclosures and lunar mansions and Western constellations. I may have made this too easy. The identical line weight makes them look like two sets of names for a common drawing. The choice of which stars belong together, even which gaps deserve notice, changes where the eye goes.",
             "Knowing the Crab Nebula gives a modern visitor somewhere to look. An observer of the guest star had to notice a newcomer in a deeply familiar sky. I have taken pains to move the stars back in time and left the answer printed beside them.",
           ],
+        },
+        inset: {
+          after: 1,
+          file: { zh: "stellar-pole-zh.svg", en: "stellar-pole-en.svg" }, width: 440, height: 322,
+          alt: { zh: "公元 185 年帝星距北天极约 8.85 度、勾陈一约 10.74 度。到 2000 年两者分别约 15.84 度和 0.74 度。", en: "Kochab and Polaris lie 8.85° and 10.74° from the pole in 185 CE. By 2000 the distances are 15.84° and 0.74°." },
+          caption: { zh: "取项目星表的两颗星，以观星的岁差程序推算，未计恒星自行。曲线越低，离北天极越近。公元 185 年，两星中帝星较近。到了 1054 年，勾陈一约隔 5.9°，帝星已隔 12.0°。", en: "The project’s precession routine applied to two fixed J2000 positions, ignoring stellar proper motion. Lower is closer. Kochab was nearer in 185 CE. By 1054 Polaris was 5.9° from the pole and Kochab 12.0°." },
         },
       },
       {
@@ -807,6 +858,12 @@ export const WORKS: Work[] = [
             "For a reading list that may be fine. A claim about growing interest requires a separate history of observations and their times. Carrying three likes forward over an unobserved day would draw a reassuring flat line where nobody actually looked.",
           ],
         },
+        inset: {
+          after: 1,
+          file: { zh: "post-order-zh.svg", en: "post-order-en.svg" }, width: 440, height: 283,
+          alt: { zh: "甲站先写入 3 赞或 30 赞，乙站始终为 5 赞。两次读回的合计相差 27。", en: "Site A first enters with 3 or 30 likes. Site B always has 5. The two totals differ by 27." },
+          caption: { zh: "同样三笔虚构记录，分两回送入空库，条尾是读回的合计。两回各存两帖、各报一次重复。换一个先后，八便成了三十五。", en: "Two fresh databases, the same three fictional records. Both runs stored two posts and rejected one duplicate. Reversing two writes alone moved the total from 8 to 35." },
+        },
       },
       {
         id: "export",
@@ -820,6 +877,12 @@ export const WORKS: Work[] = [
             "Suppose A has ten replies and B has none. Join posts to replies using only matching rows and A appears ten times while B vanishes. A row count now gives the most disputed article nine extra votes.",
             "I export the tables separately. Count posts in one and follow the links to read the discussion in the other. A common time zone and province-level locations make the rows easier to read together. Identical column headings cannot guarantee that two platforms count a view or a share the same way.",
           ],
+        },
+        inset: {
+          after: 1,
+          file: { zh: "post-join-zh.svg", en: "post-join-en.svg" }, width: 440, height: 286,
+          alt: { zh: "只保留匹配的回复后，有十条回复的甲帖出现十遍，无回复的乙帖消失。", en: "An inner join repeats post A ten times and drops post B because it has no replies." },
+          caption: { zh: "假设一条回复占一行，只收两表都对得上的记录。右边十行都出于甲。纵把右栏重帖再删一遍，也找不回乙了。", en: "Illustrative inner join with one row per reply. All ten rows belong to A. Even deduplicating the result cannot bring B back." },
         },
       },
       {

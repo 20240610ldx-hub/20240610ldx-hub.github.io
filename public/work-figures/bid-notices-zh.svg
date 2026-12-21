@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 312" width="440" height="312" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>1,668 条里，只有 8 条是新的</title>
+<rect x="0" y="0" width="440" height="312" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="252" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">1,668 条里，只有 8 条是新的</text>
+<defs><pattern id="dots" patternUnits="userSpaceOnUse" x="25" y="102" width="6.5" height="6.5"><circle cx="3.25" cy="3.25" r="2.25" fill="#B0AEA5"/></pattern></defs>
+<circle cx="34" cy="78" r="5" fill="#B0AEA5" stroke="none"/>
+<text x="48" y="84" font-size="16" text-anchor="start" font-weight="400" fill="#141413">已见 1,660 条</text>
+<circle cx="252" cy="78" r="5" fill="#AE461C" stroke="none"/>
+<text x="265" y="84" font-size="16" text-anchor="start" font-weight="600" fill="#141413">新增 8 条</text>
+<rect x="25" y="102" width="390" height="175.5" fill="url(#dots)" rx="0"/>
+<rect x="25" y="277.5" width="260" height="6.5" fill="url(#dots)" rx="0"/>
+<circle cx="288.25" cy="280.75" r="2.8" fill="#AE461C" stroke="none"/>
+<circle cx="294.75" cy="280.75" r="2.8" fill="#AE461C" stroke="none"/>
+<circle cx="301.25" cy="280.75" r="2.8" fill="#AE461C" stroke="none"/>
+<circle cx="307.75" cy="280.75" r="2.8" fill="#AE461C" stroke="none"/>
+<circle cx="314.25" cy="280.75" r="2.8" fill="#AE461C" stroke="none"/>
+<circle cx="320.75" cy="280.75" r="2.8" fill="#AE461C" stroke="none"/>
+<circle cx="327.25" cy="280.75" r="2.8" fill="#AE461C" stroke="none"/>
+<circle cx="333.75" cy="280.75" r="2.8" fill="#AE461C" stroke="none"/>
+</svg>

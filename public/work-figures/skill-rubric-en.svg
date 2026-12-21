@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 354" width="440" height="354" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>Two answers, seven measures</title>
+<rect x="0" y="0" width="440" height="354" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="294" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">Two answers, seven measures</text>
+<circle cx="41" cy="78" r="6" fill="#6A9BCC" stroke="#141413"/>
+<text x="56" y="83" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Turn 6 · Method</text>
+<rect x="220" y="72" width="12" height="12" fill="#D87656" rx="0"/>
+<text x="242" y="83" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Turn 11 · Table</text>
+<text x="175" y="118" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">1</text>
+<path d="M175 129V331" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="229" y="118" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">2</text>
+<path d="M229 129V331" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="283" y="118" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">3</text>
+<path d="M283 129V331" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="337" y="118" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">4</text>
+<path d="M337 129V331" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="391" y="118" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">5</text>
+<path d="M391 129V331" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="28" y="148" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Naturalness</text>
+<path d="M229 143H391" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="229" cy="143" r="6.5" fill="#6A9BCC" stroke="#141413"/>
+<rect x="385" y="137" width="12" height="12" fill="#D87656" rx="0"/>
+<text x="28" y="178" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Voice</text>
+<path d="M391 173H283" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="391" cy="173" r="6.5" fill="#6A9BCC" stroke="#141413"/>
+<rect x="277" y="167" width="12" height="12" fill="#D87656" rx="0"/>
+<text x="28" y="208" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Depth</text>
+<path d="M391 203H337" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="391" cy="203" r="6.5" fill="#6A9BCC" stroke="#141413"/>
+<rect x="331" y="197" width="12" height="12" fill="#D87656" rx="0"/>
+<text x="28" y="238" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Actionability</text>
+<path d="M391 233H391" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="391" cy="233" r="8" fill="#6A9BCC" stroke="#141413"/>
+<rect x="387" y="229" width="8" height="8" fill="#D87656" rx="0"/>
+<text x="28" y="268" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Boundaries</text>
+<path d="M391 263H391" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="391" cy="263" r="8" fill="#6A9BCC" stroke="#141413"/>
+<rect x="387" y="259" width="8" height="8" fill="#D87656" rx="0"/>
+<text x="28" y="298" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Factual care</text>
+<path d="M391 293H391" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="391" cy="293" r="8" fill="#6A9BCC" stroke="#141413"/>
+<rect x="387" y="289" width="8" height="8" fill="#D87656" rx="0"/>
+<text x="28" y="328" font-size="16" text-anchor="start" font-weight="400" fill="#141413">Format</text>
+<path d="M391 323H391" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="391" cy="323" r="8" fill="#6A9BCC" stroke="#141413"/>
+<rect x="387" y="319" width="8" height="8" fill="#D87656" rx="0"/>
+</svg>

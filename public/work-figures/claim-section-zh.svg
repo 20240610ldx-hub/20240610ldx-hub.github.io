@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 303" width="440" height="303" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>添一道隔板，须多用多少料？</title>
+<rect x="0" y="0" width="440" height="303" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="243" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">添一道隔板，须多用多少料？</text>
+<text x="85" y="84" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">空心方管</text>
+<rect x="35" y="105" width="100" height="100" fill="#141413" rx="0"/>
+<rect x="39" y="109" width="92" height="92" fill="#FAF9F5" rx="0"/>
+<text x="85" y="236" font-size="16" text-anchor="middle" font-weight="400" fill="#5E5D59">4 mm</text>
+<text x="85" y="271" font-size="18" text-anchor="middle" font-weight="600" fill="#141413">1,536 mm²</text>
+<text x="220" y="84" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">同壁厚加隔板</text>
+<rect x="170" y="105" width="100" height="100" fill="#141413" rx="0"/>
+<rect x="174" y="109" width="92" height="92" fill="#FAF9F5" rx="0"/>
+<rect x="218.0" y="105" width="4" height="100" fill="#D87656" rx="0"/>
+<text x="220" y="236" font-size="16" text-anchor="middle" font-weight="400" fill="#5E5D59">4 mm</text>
+<text x="220" y="271" font-size="18" text-anchor="middle" font-weight="600" fill="#141413">1,904 mm²</text>
+<text x="355" y="84" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">等用料加隔板</text>
+<rect x="305" y="105" width="100" height="100" fill="#141413" rx="0"/>
+<rect x="308.194" y="108.194" width="93.611" height="93.611" fill="#FAF9F5" rx="0"/>
+<rect x="353.403" y="105" width="3.194" height="100" fill="#D87656" rx="0"/>
+<text x="355" y="236" font-size="16" text-anchor="middle" font-weight="400" fill="#5E5D59">≈ 3.19 mm</text>
+<text x="355" y="271" font-size="18" text-anchor="middle" font-weight="600" fill="#141413">1,536 mm²</text>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 322" width="440" height="322" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>哪一颗星离北天极近些？</title>
+<rect x="0" y="0" width="440" height="322" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="262" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">哪一颗星离北天极近些？</text>
+<text x="25" y="81" font-size="16" text-anchor="start" font-weight="600" fill="#141413">距北天极的角度</text>
+<text x="44" y="272.0" font-size="15" text-anchor="end" font-weight="400" fill="#141413">0°</text>
+<path d="M57 267.0H393" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="44" y="224.5" font-size="15" text-anchor="end" font-weight="400" fill="#141413">5°</text>
+<path d="M57 219.5H393" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="44" y="177.0" font-size="15" text-anchor="end" font-weight="400" fill="#141413">10°</text>
+<path d="M57 172.0H393" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="44" y="129.5" font-size="15" text-anchor="end" font-weight="400" fill="#141413">15°</text>
+<path d="M57 124.5H393" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="57.0" y="293" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">185</text>
+<text x="133.83" y="293" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">600</text>
+<text x="217.87" y="293" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">1054</text>
+<text x="300.44" y="293" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">1500</text>
+<text x="393.0" y="293" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">2000</text>
+<path d="M57.0 182.91 L59.78 182.45 L64.4 181.67 L69.03 180.88 L73.66 180.09 L78.29 179.29 L82.92 178.48 L87.55 177.67 L92.17 176.85 L96.8 176.02 L101.43 175.19 L106.06 174.35 L110.69 173.51 L115.31 172.66 L119.94 171.8 L124.57 170.94 L129.2 170.08 L133.83 169.21 L138.45 168.34 L143.08 167.46 L147.71 166.58 L152.34 165.69 L156.97 164.8 L161.6 163.91 L166.22 163.01 L170.85 162.11 L175.48 161.2 L180.11 160.29 L184.74 159.38 L189.36 158.47 L193.99 157.55 L198.62 156.63 L203.25 155.71 L207.88 154.78 L212.5 153.85 L217.13 152.92 L217.87 152.77 L221.76 151.99 L226.39 151.05 L231.02 150.12 L235.64 149.18 L240.27 148.23 L244.9 147.29 L249.53 146.35 L254.16 145.4 L258.79 144.45 L263.41 143.5 L268.04 142.55 L272.67 141.59 L277.3 140.64 L281.93 139.68 L286.55 138.72 L291.18 137.77 L295.81 136.81 L300.44 135.84 L305.07 134.88 L309.69 133.92 L314.32 132.96 L318.95 131.99 L323.58 131.03 L328.21 130.06 L332.83 129.09 L337.46 128.12 L342.09 127.16 L346.72 126.19 L351.35 125.22 L355.98 124.25 L360.6 123.28 L365.23 122.31 L369.86 121.34 L374.49 120.36 L379.12 119.39 L383.74 118.42 L388.37 117.45 L393.0 116.48" fill="none" stroke="#5E5D59" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="57.0" cy="182.91" r="4" fill="#5E5D59" stroke="#141413"/>
+<circle cx="217.87" cy="152.77" r="4" fill="#5E5D59" stroke="#141413"/>
+<circle cx="393.0" cy="116.48" r="4" fill="#5E5D59" stroke="#141413"/>
+<path d="M57.0 164.98 L59.78 165.77 L64.4 167.08 L69.03 168.4 L73.66 169.71 L78.29 171.03 L82.92 172.34 L87.55 173.66 L92.17 174.98 L96.8 176.29 L101.43 177.61 L106.06 178.93 L110.69 180.25 L115.31 181.57 L119.94 182.89 L124.57 184.21 L129.2 185.53 L133.83 186.85 L138.45 188.17 L143.08 189.5 L147.71 190.82 L152.34 192.14 L156.97 193.46 L161.6 194.79 L166.22 196.11 L170.85 197.44 L175.48 198.76 L180.11 200.09 L184.74 201.41 L189.36 202.74 L193.99 204.06 L198.62 205.39 L203.25 206.71 L207.88 208.04 L212.5 209.37 L217.13 210.69 L217.87 210.9 L221.76 212.02 L226.39 213.34 L231.02 214.67 L235.64 216.0 L240.27 217.32 L244.9 218.65 L249.53 219.98 L254.16 221.3 L258.79 222.63 L263.41 223.96 L268.04 225.28 L272.67 226.61 L277.3 227.93 L281.93 229.26 L286.55 230.58 L291.18 231.91 L295.81 233.23 L300.44 234.55 L305.07 235.87 L309.69 237.19 L314.32 238.51 L318.95 239.83 L323.58 241.15 L328.21 242.46 L332.83 243.77 L337.46 245.08 L342.09 246.39 L346.72 247.69 L351.35 248.99 L355.98 250.28 L360.6 251.57 L365.23 252.84 L369.86 254.1 L374.49 255.35 L379.12 256.58 L383.74 257.77 L388.37 258.92 L393.0 260.01" fill="none" stroke="#D87656" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="57.0" cy="164.98" r="4" fill="#D87656" stroke="#141413"/>
+<circle cx="217.87" cy="210.9" r="4" fill="#D87656" stroke="#141413"/>
+<circle cx="393.0" cy="260.01" r="4" fill="#D87656" stroke="#141413"/>
+<text x="300" y="113" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">帝星</text>
+<text x="264" y="258" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">勾陈一</text>
+</svg>

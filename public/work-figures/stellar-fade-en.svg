@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 344" width="440" height="344" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>How the model fades the guest star</title>
+<rect x="0" y="0" width="440" height="344" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="284" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">How the model fades the guest star</text>
+<text x="27" y="80" font-size="16" text-anchor="start" font-weight="600" fill="#141413">Magnitude · brighter at the top</text>
+<text x="104" y="119" font-size="15" text-anchor="middle" font-weight="600" fill="#141413">Rise · 4 days</text>
+<text x="297" y="119" font-size="15" text-anchor="middle" font-weight="600" fill="#141413">Fade · 642 days</text>
+<text x="43" y="148" font-size="15" text-anchor="end" font-weight="400" fill="#141413">−6</text>
+<path d="M57 143H151M192 143H402" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="43" y="209" font-size="15" text-anchor="end" font-weight="400" fill="#141413">0</text>
+<path d="M57 204H151M192 204H402" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="43" y="270" font-size="15" text-anchor="end" font-weight="400" fill="#141413">+6</text>
+<path d="M57 265H151M192 265H402" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="57" y="287" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">−4</text>
+<text x="151" y="287" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">0</text>
+<text x="192" y="287" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">0</text>
+<text x="297" y="287" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">321</text>
+<text x="402" y="287" font-size="15" text-anchor="middle" font-weight="400" fill="#141413">642</text>
+<path d="M57 265L151 143" fill="none" stroke="#6A9BCC" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<path d="M192 143L402 265" fill="none" stroke="#D87656" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
+<circle cx="57" cy="265" r="4.5" fill="#6A9BCC" stroke="#141413"/>
+<circle cx="151" cy="143" r="4.5" fill="#6A9BCC" stroke="#141413"/>
+<circle cx="192" cy="143" r="4.5" fill="#D87656" stroke="#141413"/>
+<circle cx="297" cy="204" r="4.5" fill="#D87656" stroke="#141413"/>
+<circle cx="402" cy="265" r="4.5" fill="#D87656" stroke="#141413"/>
+<path d="M172 103V290" fill="none" stroke="#5E5D59" stroke-width="1" stroke-dasharray="3 4" stroke-linejoin="round"/>
+<text x="220" y="316" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">Days from peak · different time scales</text>
+</svg>

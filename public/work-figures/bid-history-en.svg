@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 288" width="440" height="288" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>One tender, three counting rules</title>
+<rect x="0" y="0" width="440" height="288" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="228" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">One tender, three counting rules</text>
+<text x="181" y="85" font-size="15" text-anchor="middle" font-weight="600" fill="#141413">Tender</text>
+<text x="277" y="85" font-size="15" text-anchor="middle" font-weight="600" fill="#141413">Extension</text>
+<text x="373" y="85" font-size="15" text-anchor="middle" font-weight="600" fill="#141413">Award</text>
+<path d="M25 98H415" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="26" y="131" font-size="15" text-anchor="start" font-weight="600" fill="#141413">Each notice</text>
+<rect x="142" y="109" width="78" height="34" fill="#E8E6DC" rx="5"/>
+<text x="181" y="131" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Job 1</text>
+<rect x="238" y="109" width="78" height="34" fill="#E8E6DC" rx="5"/>
+<text x="277" y="131" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Job 2</text>
+<rect x="334" y="109" width="78" height="34" fill="#E8E6DC" rx="5"/>
+<text x="373" y="131" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Job 3</text>
+<path d="M25 155H415" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="26" y="188" font-size="15" text-anchor="start" font-weight="600" fill="#141413">First only</text>
+<rect x="142" y="166" width="78" height="34" fill="#E8E6DC" rx="5"/>
+<text x="181" y="188" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Old date</text>
+<path d="M239 167h76v32h-76Z" fill="none" stroke="#5E5D59" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="277" y="188" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Lost</text>
+<path d="M335 167h76v32h-76Z" fill="none" stroke="#5E5D59" stroke-width="1" stroke-dasharray="4 3" stroke-linejoin="round"/>
+<text x="373" y="188" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Lost</text>
+<path d="M25 212H415" fill="none" stroke="#D1CFC5" stroke-width="1" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="26" y="245" font-size="15" text-anchor="start" font-weight="600" fill="#141413">One file</text>
+<path d="M168 240H382" fill="none" stroke="#AE461C" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
+<rect x="142" y="223" width="78" height="34" fill="#F4D8D0" rx="5"/>
+<text x="181" y="245" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Open</text>
+<rect x="238" y="223" width="78" height="34" fill="#F4D8D0" rx="5"/>
+<text x="277" y="245" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Update</text>
+<rect x="334" y="223" width="78" height="34" fill="#F4D8D0" rx="5"/>
+<text x="373" y="245" font-size="15" text-anchor="middle" font-weight="500" fill="#141413">Close</text>
+</svg>

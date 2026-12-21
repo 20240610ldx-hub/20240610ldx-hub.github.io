@@ -12,7 +12,7 @@ import ReportPage from "../components/ReportPage.astro";
 import RelatedPanel from "../components/RelatedPanel.astro";
 import Button from "../components/Button.astro";
 import { icon } from "../lib/icons";
-import { STAGES, featured, stagePath, type Work } from "../data/works";
+import { STAGES, featured, stagePath, type Block, type Section, type Work, type WorkFigure } from "../data/works";
 import { localize, t, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -24,6 +24,12 @@ const tr = t(lang);
 const stage = STAGES.find((s) => s.id === work.stage)!;
 const sections = work.sections ?? [];
 const imagePath = (file: string | Record<Lang, string>) => `/work-figures/${typeof file === "string" ? file : file[lang]}`;
+function illustratedBody(section: Section) {
+  const blocks: (Block | WorkFigure)[] = [...section.body[lang]];
+  if (section.inset) blocks.splice(section.inset.after, 0, section.inset);
+  if (section.image) blocks.push(section.image);
+  return blocks;
+}
 const i = featured.indexOf(work);
 const next = featured[(i + 1) % featured.length];
 
@@ -68,24 +74,23 @@ const sep = lang === "zh" ? " · " : " · ";
           sections.map((s) => (
             <section id={s.id} aria-labelledby={`${s.id}-h`}>
               <h2 id={`${s.id}-h`}>{s.title[lang]}</h2>
-              {s.body[lang].map((b) =>
+              {illustratedBody(s).map((b) =>
                 Array.isArray(b) ? (
                   <ul>
                     {b.map((li) => (
                       <li>{li}</li>
                     ))}
                   </ul>
-                ) : (
+                ) : typeof b === "string" ? (
                   <p>{b}</p>
+                ) : (
+                  <figure>
+                    <a class="plate" href={imagePath(b.file)} aria-label={`${lang === "zh" ? "查看原图" : "View full size"} · ${b.alt[lang]}`}>
+                      <img src={imagePath(b.file)} width={b.width} height={b.height} loading="lazy" alt={b.alt[lang]} />
+                    </a>
+                    <figcaption>{b.caption[lang]}</figcaption>
+                  </figure>
                 ),
-              )}
-              {s.image && (
-                <figure>
-                  <a class="plate" href={imagePath(s.image.file)} aria-label={`${lang === "zh" ? "查看原图" : "View full size"} · ${s.image.alt[lang]}`}>
-                    <img src={imagePath(s.image.file)} width={s.image.width} height={s.image.height} loading="lazy" alt={s.image.alt[lang]} />
-                  </a>
-                  <figcaption>{s.image.caption[lang]}</figcaption>
-                </figure>
               )}
               {s.example && (
                 <table>

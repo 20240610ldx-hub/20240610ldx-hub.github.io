@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 283" width="440" height="283" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>把两次入库的顺序倒过来</title>
+<rect x="0" y="0" width="440" height="283" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="223" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">把两次入库的顺序倒过来</text>
+<rect x="27" y="71" width="13" height="13" fill="#D87656" rx="0"/>
+<text x="49" y="83" font-size="16" text-anchor="start" font-weight="400" fill="#141413">甲站的赞</text>
+<rect x="218" y="71" width="13" height="13" fill="#D1CFC5" rx="0"/>
+<text x="240" y="83" font-size="16" text-anchor="start" font-weight="400" fill="#141413">乙站的赞</text>
+<text x="27" y="125" font-size="16" text-anchor="start" font-weight="400" fill="#141413">甲站先存 3 赞</text>
+<rect x="27" y="134" width="30" height="30" fill="#D87656" rx="0"/>
+<rect x="57" y="134" width="50" height="30" fill="#D1CFC5" rx="0"/>
+<text x="42" y="155" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">3</text>
+<text x="82" y="155" font-size="16" text-anchor="middle" font-weight="400" fill="#141413">5</text>
+<text x="118" y="155" font-size="18" text-anchor="start" font-weight="700" fill="#141413">8</text>
+<text x="27" y="194" font-size="16" text-anchor="start" font-weight="400" fill="#141413">甲站先存 30 赞</text>
+<rect x="27" y="203" width="300" height="30" fill="#D87656" rx="0"/>
+<rect x="327" y="203" width="50" height="30" fill="#D1CFC5" rx="0"/>
+<text x="177" y="224" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">30</text>
+<text x="352" y="224" font-size="16" text-anchor="middle" font-weight="400" fill="#141413">5</text>
+<text x="388" y="224" font-size="18" text-anchor="start" font-weight="700" fill="#141413">35</text>
+<text x="27" y="259" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">0</text>
+<text x="127" y="259" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">10</text>
+<text x="227" y="259" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">20</text>
+<text x="327" y="259" font-size="15" text-anchor="middle" font-weight="400" fill="#5E5D59">30</text>
+<text x="410" y="259" font-size="15" text-anchor="end" font-weight="400" fill="#5E5D59">赞</text>
+</svg>

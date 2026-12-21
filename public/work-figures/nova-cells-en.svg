@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 289" width="440" height="289" font-family="'Hanken Grotesk','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" style="font-variant-numeric:tabular-nums">
+<title>Two edits, the same stale cells</title>
+<rect x="0" y="0" width="440" height="289" fill="#E8E6DC" rx="15"/>
+<rect x="9" y="51" width="422" height="229" fill="#FAF9F5" rx="10"/>
+<text x="220" y="34" font-size="20" text-anchor="middle" font-weight="700" fill="#141413">Two edits, the same stale cells</text>
+<text x="82" y="91" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">A · Inputs</text>
+<path d="M138 85h13m-5 -5l5 5 -5 5" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="205" y="91" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">B · Sum</text>
+<path d="M243 85h13m-5 -5l5 5 -5 5" fill="none" stroke="#5E5D59" stroke-width="1.6" stroke-dasharray="none" stroke-linejoin="round"/>
+<text x="297" y="91" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">C · Print</text>
+<text x="387" y="91" font-size="16" text-anchor="middle" font-weight="600" fill="#141413">D · Other</text>
+<path d="M342 66V232" fill="none" stroke="#5E5D59" stroke-width="1" stroke-dasharray="4 4" stroke-linejoin="round"/>
+<rect x="24.0" y="106" width="116" height="34" fill="#E8E6DC" rx="4"/>
+<text x="82" y="129" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">9.1, 0.9</text>
+<rect x="169.0" y="106" width="72" height="34" fill="#E8E6DC" rx="4"/>
+<text x="205" y="129" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">10</text>
+<rect x="261.0" y="106" width="72" height="34" fill="#E8E6DC" rx="4"/>
+<text x="297" y="129" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">10</text>
+<rect x="354.5" y="106" width="65" height="34" fill="#E8E6DC" rx="4"/>
+<text x="387" y="129" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">2026</text>
+<rect x="24.0" y="150" width="116" height="34" fill="#F4D8D0" rx="4"/>
+<text x="82" y="173" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">9.1, 1.9</text>
+<rect x="169.0" y="150" width="72" height="34" fill="#F4D8D0" rx="4"/>
+<text x="205" y="173" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">11</text>
+<rect x="261.0" y="150" width="72" height="34" fill="#F4D8D0" rx="4"/>
+<text x="297" y="173" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">11</text>
+<rect x="354.5" y="150" width="65" height="34" fill="#E8E6DC" rx="4"/>
+<text x="387" y="173" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">2026</text>
+<rect x="24.0" y="194" width="116" height="34" fill="#F4D8D0" rx="4"/>
+<text x="82" y="217" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">1.9, 9.1</text>
+<rect x="169.0" y="194" width="72" height="34" fill="#F4D8D0" rx="4"/>
+<text x="205" y="217" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">11</text>
+<rect x="261.0" y="194" width="72" height="34" fill="#F4D8D0" rx="4"/>
+<text x="297" y="217" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">11</text>
+<rect x="354.5" y="194" width="65" height="34" fill="#E8E6DC" rx="4"/>
+<text x="387" y="217" font-size="17" text-anchor="middle" font-weight="500" fill="#141413">2026</text>
+<rect x="26" y="248" width="15" height="15" fill="#F4D8D0" rx="0"/>
+<text x="50" y="261" font-size="15" text-anchor="start" font-weight="400" fill="#141413">Stale cells · expected values shown</text>
+</svg>
