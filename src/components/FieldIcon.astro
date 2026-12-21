@@ -1,4 +1,5 @@
 ---
+import type { ImageMetadata } from "astro";
 import type { FieldId } from "../data/research";
 
 interface Props {
@@ -6,9 +7,19 @@ interface Props {
   size?: number;
 }
 const { id, size = 40 } = Astro.props;
+const marks = import.meta.glob<ImageMetadata>("../assets/field-marks/*.webp", {
+  eager: true,
+  import: "default",
+});
+const path = `../assets/field-marks/${id}`;
 ---
 
-<span class="fi" aria-hidden="true" data-fi style={`--fi:${size}px;mask-image:url(/fx/fields/${id}.webp?v=306)`}></span>
+<span
+  class="fi"
+  aria-hidden="true"
+  data-fi={marks[`${path}.webp`].src}
+  style={`--fi:${size}px;mask-image:url(${marks[`${path}-still.webp`].src})`}
+></span>
 
 <script>
   import { initFieldIcons } from "../scripts/field-icons";
@@ -22,7 +33,7 @@ const { id, size = 40 } = Astro.props;
     width: var(--fi);
     height: var(--fi);
     background: currentColor;
-    mask-size: 1800% 1700%;
+    mask-size: 100% 100%;
     mask-position: 0 0;
     mask-repeat: no-repeat;
   }

@@ -1,13 +1,14 @@
 """Render the seven ink studies with Python, Pillow and SciPy."""
 
+from itertools import pairwise
 from math import cos, pi, sin, tau
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 from scipy.optimize import linear_sum_assignment
 
-OUT = Path("public/fx/fields")
-SIZE, SCALE = 96, 8
+OUT = Path("src/assets/field-marks")
+SIZE, SCALE = 80, 8
 COLS, ROWS = 18, 17
 
 
@@ -25,7 +26,7 @@ def ring(n, radius, r, phase=0, x=0, y=0, aspect=1):
 def urban(t):
     # Skyline, sun, rolling heat fronts, then a cooling spiral.
     city = [
-        dot(8 * i, 15 - j * 5.7, 2.95 - 0.18 * j, 3.85, 0.08 * i)
+        dot(8 * i, 15 - j * 5.7, 3.27 - 0.16 * j, 3.85, 0.08 * i)
         for i, n in enumerate([3, 5, 6, 4, 3], -2)
         for j in range(n)
     ]
@@ -56,7 +57,7 @@ def urban(t):
 def population(t):
     # Neighbourhoods scatter, gather into two centres, and meet in a circle.
     groups = [
-        dot(14 * cos(a) + 4 * cos(b), 14 * sin(a) + 4 * sin(b), 3.65)
+        dot(14 * cos(a) + 4 * cos(b), 14 * sin(a) + 4 * sin(b), 3.76)
         for a in (i * tau / 6 + t for i in range(6))
         for b in (a, a + tau / 3, a - tau / 3)
     ]
@@ -73,14 +74,14 @@ def population(t):
 
 def rural(t):
     # The same twelve brush strokes open from an ear into a rosette.
-    wheat = [dot(-0.26 * y - 2, y, 1.45, 5.1, 0.26) for y in (15, 7, -1, -9)]
+    wheat = [dot(-0.26 * y - 2, y, 1.67, 5.1, 0.26) for y in (15, 7, -1, -9)]
     for i in range(7):
         s, y = (-1) ** i, 11 - 4 * i
         wheat.append(
             dot(
                 -0.26 * y - 2 + s * (7 - i * 0.45),
                 y - 4,
-                2.5 - i * 0.1,
+                2.82 - i * 0.1,
                 8 - i * 0.55,
                 s * (0.94 - 0.065 * i) + 0.09 * sin(3 * t + i),
             )
@@ -103,7 +104,7 @@ def politics(t):
     for j, n in enumerate((3, 6, 9, 10, 9, 6, 3), -3):
         for i in range(n):
             x, y = (i - (n - 1) / 2) * 4.05, j * 5.45
-            globe.append(dot(0.91 * x - 0.415 * y, 0.415 * x + 0.91 * y, 1.72, 2.26, 0.43))
+            globe.append(dot(0.91 * x - 0.415 * y, 0.415 * x + 0.91 * y, 1.77, 2.34, 0.43))
     halves = [
         dot(s * (5 + 14 * cos(a)), 17 * sin(a), 2.05)
         for s in (-1, 1)
@@ -122,9 +123,9 @@ def politics(t):
 
 def governance(t):
     # Pediment and columns unfold into wards, branches and a civic square.
-    hall = [dot(i * 4.2, -17 + abs(i) * 2.3, 2.75, 4.1, -1.06 if i > 0 else 1.06) for i in range(-4, 5)]
+    hall = [dot(i * 4.2, -17 + abs(i) * 2.3, 3, 4.1, -1.06 if i > 0 else 1.06) for i in range(-4, 5)]
     hall += [dot(i * 4.1, 16, 2.7, 4, pi / 2) for i in range(-4, 5)]
-    hall += [dot(i * 9.4, j * 6 + 3, 2.85, 4.25) for i in (-1.5, -0.5, 0.5, 1.5) for j in (-1, 0, 1)]
+    hall += [dot(i * 9.4, j * 6 + 3, 3.15, 4.25) for i in (-1.5, -0.5, 0.5, 1.5) for j in (-1, 0, 1)]
     wards = [
         dot(i * 7.7, j * 6.8, 2.7 + 0.7 * cos(i + j + 4 * t))
         for i in range(-2, 3)
@@ -150,7 +151,7 @@ def sources(t):
         for i in range(14):
             a = i * tau / 14
             u, v = 7 * s + 12.5 * cos(a), 7.8 * sin(a)
-            chain.append(dot(0.707 * (u + v), 0.707 * (v - u), 2.3 + 1.3 * ((1 + cos(a - s * t)) / 2) ** 5))
+            chain.append(dot(0.707 * (u + v), 0.707 * (v - u), 2.54 + 1.3 * ((1 + cos(a - s * t)) / 2) ** 5))
     lens = ring(18, 13.5, 2.85, t, -4, -4) + ring(5, 3.5, 2.1, -t, -4, -4)
     lens += [dot(i, i, 3) for i in range(7, 20, 3)]
     print_mark = [
@@ -174,7 +175,7 @@ def technology(t):
                 if (abs(x) == 2) + (abs(y) == 2) + (abs(z) == 2) < 2:
                     continue
                 u, v = x * cos(a) + z * sin(a), z * cos(a) - x * sin(a)
-                cube.append(dot(6.1 * u, 6.1 * (0.91 * y + 0.415 * v), 1.82 + 0.27 * (0.91 * v - 0.415 * y)))
+                cube.append(dot(6.1 * u, 6.1 * (0.91 * y + 0.415 * v), 2.02 + 0.23 * (0.91 * v - 0.415 * y)))
     for i in range(44):
         a = i * tau / 22
         s = (-1) ** (i // 22)
@@ -202,49 +203,88 @@ def match(a, b):
     return [(j, pi * round((p[4] - b[j][4]) / pi)) for p, j in zip(a, indices)]
 
 
-def render(draw, folds):
+def bridge(kind, n):
+    # Give every stroke a place at the narrowest point of the transition.
+    # Symmetric arcs keep the counters open even when the ink gathers.
+    if kind == "pearl":
+        return ring(n, 1.8, 3.6)
+    if kind == "iris":
+        return ring(n, 8, 2.7)
+    if kind == "eye":
+        return ring(n, 17, 2.25, aspect=0.32)
+    if kind == "meridian":
+        return ring(n, 5, 2.15, aspect=3.4)
+    if kind == "orbit":
+        return ring(n // 2, 17, 1.45) + ring(n - n // 2, 8, 1.75)
+    if kind == "twins":
+        return ring(n // 2, 3, 2.7, x=-9) + ring(n - n // 2, 3, 2.7, x=9)
+    path = []
+    for i in range(n):
+        u = 2 * i / (n - 1) - 1
+        if kind == "stem":
+            path.append(dot(1.8 * sin(pi * u), 17 * u, 1.55, 4.5, -0.22 * cos(pi * u)))
+        elif kind == "arch":
+            path.append(dot(18 * u, 12 * abs(u) - 6, 2.65))
+        elif kind == "wave":
+            path.append(dot(18 * u, 4 * sin(pi * u), 2.15))
+        elif kind == "thread":
+            path.append(dot(14 * u, -14 * u, 1.7, 3.8, pi / 4))
+        elif kind == "rungs":
+            path.append(dot(14 * u, (-1) ** i * 5, 1.85))
+    return path
+
+
+def render(draw, bridges, centers, span):
     poses = draw(0)
-    links = [match(p, poses[(i + 1) % 4]) for i, p in enumerate(poses)]
+    # The initial hold is part of the loop, including on reverse playback.
+    # A little follow-through between transitions, with no drift at the loop seam.
+    overshoot = draw(0.11)
+    keys = [(0, poses[0])]
+    for i, (kind, center) in enumerate(zip(bridges, centers)):
+        keys.extend(
+            [
+                (center - span, poses[i]),
+                (center, bridge(kind, len(poses[i]))),
+                (center + span, overshoot[i + 1] if i < 3 else poses[0]),
+            ]
+        )
+        if i < 3:
+            keys.append((center + span + 10, poses[i + 1]))
+    keys.append((COLS * ROWS, poses[0]))
     sheet = Image.new("RGBA", (COLS * SIZE, ROWS * SIZE))
-    for frame in range(COLS * ROWS):
-        phase = 4 * frame / (COLS * ROWS)
-        k, f = int(phase), phase % 1
-        # Change silhouette early, linger on the new motif, then settle at the seam.
-        mix = 0.5 - 0.5 * cos(pi * min(1, f / 0.56))
-        pinch = sin(pi * mix) ** 2
-        # A quick intake on entry. Each motif folds about a different axis.
-        intake = sin(pi * min(1, f / 0.25)) * 0.19
-        fold_x, fold_y = folds[k]
-        sx = 1 - intake - pinch * fold_x
-        sy = 1 - 0.35 * intake - pinch * fold_y
-        t = 0.29 * sin(tau * phase) + 0.18 * sin(phase * pi / 2)
-        poses = draw(t)
-        mask = Image.new("L", (48 * SCALE, 48 * SCALE))
-        pen = ImageDraw.Draw(mask)
-        for dab, (j, turn) in zip(poses[k], links[k]):
-            target = poses[(k + 1) % 4][j]
-            x, y, r, h, _ = [a + (b - a) * mix for a, b in zip(dab, target)]
-            x, y = x * sx, y * sy
-            angle = dab[4] + (target[4] + turn - dab[4]) * mix
-            a, b = cos(angle), sin(angle)
-            points = []
-            for i in range(24):
-                u, v = r * cos(tau * i / 24), h * sin(tau * i / 24)
-                points.append(((24 + x + a * u - b * v) * SCALE, (24 + y + b * u + a * v) * SCALE))
-            pen.polygon(points, fill=255)
-        tile = Image.new("RGBA", (SIZE, SIZE))
-        tile.putalpha(mask.resize(tile.size, Image.Resampling.LANCZOS).point(lambda x: round(x / 17) * 17))
-        sheet.paste(tile, (frame % COLS * SIZE, frame // COLS * SIZE))
-    sheet.save(OUT / (draw.__name__ + ".webp"), lossless=True)
+    for (start, src), (end, dst) in pairwise(keys):
+        links = match(src, dst)
+        for frame in range(start, end):
+            f = (frame - start) / (end - start)
+            mix = f * f * (3 - 2 * f)
+            mask = Image.new("L", (48 * SCALE, 48 * SCALE))
+            pen = ImageDraw.Draw(mask)
+            for dab, (j, turn) in zip(src, links):
+                target = dst[j]
+                x, y, r, h, _ = [a + (b - a) * mix for a, b in zip(dab, target)]
+                angle = dab[4] + (target[4] + turn - dab[4]) * mix
+                a, b = cos(angle), sin(angle)
+                points = []
+                for i in range(24):
+                    u, v = 1.08 * r * cos(tau * i / 24), 1.06 * h * sin(tau * i / 24)
+                    points.append(((24 + x + a * u - b * v) * SCALE, (24 + y + b * u + a * v) * SCALE))
+                pen.polygon(points, fill=255)
+            tile = Image.new("RGBA", (SIZE, SIZE))
+            tile.putalpha(
+                mask.resize(tile.size, Image.Resampling.LANCZOS).point(lambda x: round(x / 17) * 17)
+            )
+            sheet.paste(tile, (frame % COLS * SIZE, frame // COLS * SIZE))
+            if frame == 0:
+                tile.save(OUT / (draw.__name__ + "-still.webp"), lossless=True)
+    sheet.save(OUT / (draw.__name__ + ".webp"), lossless=True, method=6)
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    narrow, flat, gather, open_up = (.88, .08), (.08, .88), (.76, .76), (.05, .05)
-    render(urban, (flat, gather, open_up, narrow))
-    render(population, (gather, narrow, gather, open_up))
-    render(rural, (narrow, narrow, gather, narrow))
-    render(politics, (open_up, narrow, flat, open_up))
-    render(governance, (flat, flat, narrow, flat))
-    render(sources, (open_up, gather, narrow, gather))
-    render(technology, (narrow, open_up, flat, open_up))
+    render(urban, ("arch", "eye", "wave", "iris"), (46, 121, 199, 275), 21)
+    render(population, ("pearl", "twins", "iris", "pearl"), (43, 112, 201, 267), 19)
+    render(rural, ("stem", "stem", "iris", "stem"), (47, 130, 197, 279), 23)
+    render(politics, ("meridian", "eye", "orbit", "meridian"), (48, 119, 202, 274), 23)
+    render(governance, ("arch", "rungs", "arch", "eye"), (44, 126, 196, 277), 19)
+    render(sources, ("thread", "iris", "twins", "thread"), (45, 118, 205, 269), 21)
+    render(technology, ("rungs", "meridian", "orbit", "rungs"), (49, 124, 199, 275), 24)
