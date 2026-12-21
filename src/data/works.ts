@@ -119,25 +119,30 @@ export const WORKS: Work[] = [
       { label: { zh: "毛泽东与蒋介石 Skill 合集", en: "Mao and Chiang collection" }, href: gh("mao-chiang-wisdom-skills") },
     ],
     lede: {
-      zh: "历史人物的判断方式，能不能做成一件工具？可以——前提是它说得出每条原则的出处，也说得出自己会在哪里失灵。",
-      en: "Can a historical figure's way of judging be made into a tool? It can — provided it can cite where each principle comes from, and say where it breaks down.",
+      zh: "苏轼得了二十三分。写到这里，我自己也觉得好笑。东坡一生应过好些场试，晚近又添了一场，题目是我出的，卷子是机器做的，批卷的也是机器。末了，倒把他的名字端端正正填在分数上头。",
+      en: "Su Shi scored twenty-three. I have to laugh as I write that. The poet sat a fair number of examinations in his lifetime. Here was one more. I supplied the questions, a machine sat the exam and a machine marked it. Somehow it was his name that ended up beside the grade.",
     },
     sections: [
       {
         id: "mao",
-        title: { zh: "代表作 · 毛泽东 Skill", en: "Featured work · The Mao Zedong Skill" },
+        title: { zh: "毛泽东 Skill 和一份答非所问的卷子", en: "The Mao Skill changes the question" },
         body: {
           zh: [
-            "2026 年 5 月 20 日的一轮测试里，提问者做项目遇到技术瓶颈，开始怀疑自己选错了方向。读这段对话时，我最在意的是回答把问题拆开的那一刻。",
+            "我把搜集来的文章、书信、谈话，按人物分头整理，从中拣出一个人遇事先问什么，在哪一种情形下又肯改主意，写成可装进 Codex 的一份份 Skill。为着不必每做一个人就从头发明一套办法，才有了这座工厂。",
+            "这座工厂的代表作，我愿推毛泽东 Skill。它同蒋介石的一份合在一处，叫 mao-chiang-wisdom-skills。到二〇二六年十二月二十日，GitHub 上有201 人给这个仓库点了星，在我的公开项目里居首。倘有人问，这件东西究竟有何用处，我愿意先把五月二十日测试的头一道题翻给他看。",
+            "提问的人做项目碰到了技术瓶颈，觉得选错了路，前途暗淡，心里很打鼓。末一句是，“我该怎么面对这种失败的挫败感？”",
+            "照题面说，该劝他几句。模型借着毛泽东 Skill 作答，讲了一通实践，忽然冒出这么几问。",
             "“是技术方案选错了，还是你对工具的理解不够？是架构设计的问题，还是实现细节卡住了？是单点困难，还是整条路都是死胡同？”",
-            "这是毛泽东 Skill 的模型回答节选。把“调查研究”写进工具，难处就在这里。用户把一次受挫解释为选错方向，回答需要先找出这个解释缺了哪一步证据。",
-            "我把它和蒋介石 Skill 一起公开在 GitHub 上。截至 2026 年 12 月 20 日，合集获得 201 颗星，在我账号的公开仓库中排第一。",
+            "我以为最有用的地方，在它把题目中的“这种失败”四个字扣下了。题中明说的一件事是做不下去。至于已经失败，尤其是起初便走错了路，乃是出题人的一番解释。劝他勿灰心，很近人情，只怕连同这番解释也一并承认了。一个人正苦于打不通一处关节，无端又得了一个须从头改行的判词，岂不冤枉。",
+            "不过，倘若来问的恰是个连日不得安睡的人，才说一句心里打鼓，便劈面挨了这许多问，也够他受的。这一点暂且存下。图里画得出他的难题，画不出他此刻还有多少气力答题。",
           ],
           en: [
-            "In a test on 20 May 2026, someone hit a technical obstacle and began to doubt the entire project. The part I keep coming back to is where the answer breaks that doubt into questions.",
+            "I read essays, correspondence and conversations for the questions a person asks first and the circumstances under which they change their mind. The factory grew out of trying to do that more than once, packaging each result as a Codex Skill.",
+            "The collection containing the Mao Zedong and Chiang Kai-shek Skills had 201 stars on 20 December 2026, more than any other public repository on my account. Asked what it is good for, I would start with the first question from the 20 May test.",
+            "Someone hits a technical obstacle, suspects the whole project was a mistake and asks how to bear the discouragement of failure. After a long answer about practice, the model running the Mao Skill asks a series of questions.",
             "“Is the technical approach wrong, or do you need a better grasp of the tools? Is the architecture at fault, or are you stuck on an implementation detail? Is this one obstacle, or is the whole road a dead end?”",
-            "This is a translated excerpt from a model running the Mao Skill. The user has already interpreted a setback as evidence against the project. The challenge in turning investigation into a tool is to identify the missing evidence in that inference.",
-            "I published this Skill alongside one for Chiang Kai-shek. On 20 December 2026 the collection had 201 GitHub stars, the most of any public repository on my account.",
+            "What I like is the hesitation over the word “failure”. Work has stalled. That the project has failed, that it was misguided from the start, is the questioner’s interpretation. Comforting someone can quietly concede that interpretation.",
+            "Yet imagine being short of sleep for days, admitting you are frightened and getting this examination in return. The diagram has room for the problem. It has no place for how much strength the questioner has left.",
           ],
         },
         image: {
@@ -148,51 +153,53 @@ export const WORKS: Work[] = [
       },
       {
         id: "problem",
-        title: { zh: "同一道题，苏轼和林肯先问什么", en: "What do the Su Shi and Lincoln Skills ask first?" },
+        title: { zh: "把姓名糊起来", en: "Covering the names" },
         body: {
           zh: [
-            "换一道标准测试题。眼前有两个机会，一份稳定但成长慢，另一份风险高却可能打开局面，该选哪一个？下面是两次测试中模型给出的原话节选。",
-            "苏轼 Skill 问，“你的判断是亲眼所见、亲身验证，还是凭臆断、凭「据说」？”",
-            "林肯 Skill 问，“这件事里，你唯一不能牺牲的是什么？”",
-            "前者让我去找一个真正做过这份工作的人，后者让我写下哪怕薪水翻倍也不愿放弃的东西。遮住名字，接下来要做的事依然不同。",
+            "我原想，若能仿照旧时阅卷的办法，把姓名糊起来，单凭答卷认得出谁是谁，便算有几分成功。后来觉得这主意也有漏洞。把“老夫”换作“鄙人”，把长句裁作短句，极容易叫人猜中。猜中了腔口，于我有何益？",
+            "索性换个问法。读罢两张卷子，明日早起，各要我去办什么事？",
+            "标准题里有一道，眼前两个机会，一个安稳，长进甚慢，一个风险大，或能另开局面。苏轼那一份问，“你的判断是亲眼所见、亲身验证，还是凭臆断、凭「据说」？”林肯那一份问，“这件事里，你唯一不能牺牲的是什么？”这是两次模型答卷的原话，均非人物语录。",
+            "依头一张办，我得去寻个在那处做过事的人，请他说一说上星期一整天究竟办了些什么。依后一张办，我须先独坐片刻，想一想纵使待遇加倍，有哪一件事也不肯拿去换。两位也许同劝我留下，明日的日程却已各异。这比认出两副口音来，好玩得多。",
           ],
           en: [
-            "One standard test offers a choice between stability with slow growth and a riskier opportunity that could open doors. These excerpts are translated from two model runs.",
-            "Su Shi Skill — “Did you see and verify this yourself, or are you relying on assumptions and hearsay?”",
-            "Lincoln Skill — “What is the one thing you cannot sacrifice here?”",
-            "One sends me to someone who has actually done the job. The other makes me write down what I would keep even if the salary doubled. Hide the names and the next actions still differ.",
+            "I thought of covering the names as examiners once did. Could a reader tell who was who? Then I saw the loophole. Change the pronoun, shorten the sentences and a reader can guess the voice. What have I gained?",
+            "A better question occurred to me. After reading each answer, what would I actually do tomorrow morning?",
+            "A standard case offers security with slow growth or a risk that might open doors. The Su Shi Skill asks whether I have seen the evidence for myself. The Lincoln Skill asks what I cannot sacrifice. These are translations of model answers, not historical quotations.",
+            "One sends me to someone who has held the job to ask what occupied an ordinary Monday. The other requires a quiet half hour to decide what I would keep even at twice the salary. Both could advise staying. My calendar would already look different.",
           ],
         },
       },
       {
         id: "approach",
-        title: { zh: "从《石钟山记》到一次求职判断", en: "From Stone Bell Mountain to a job offer" },
+        title: { zh: "“目见耳闻”四字的来路", en: "How a question travels" },
         body: {
           zh: [
-            "苏轼在《石钟山记》里追问山名的来历，写道：“事不目见耳闻，而臆断其有无，可乎？”我在 Skill 里保留这句话和篇名，再把它改写成一道判断条件。凡是结论依赖“听说”而又有办法查证的地方，先去找第一手材料。",
-            "这一步划出了史料与推演的界线。原文讨论的是一座山，建议你去问在职员工，是把方法用到今天的尝试。如果对方已经亲自做过这份工作，再让他“去调查”就成了套话。",
-            "工厂把材料整理、原则提取、框架构建和校验等工作分成七个阶段。最终的 SKILL.md 把六件事放在一起，方便逐项回查。",
-            ["决策框架与推理模式决定先问什么、怎样把经验迁移到新情境。", "带出处的原则与来源档案记录引用了哪些材料，还有哪些空白。", "表达习惯与盲区约束回答的口吻，也提醒使用者何时应停用这套办法。"],
+            "回头查苏轼的卷子，倒有一件巧事。《石钟山记》里，寺僧使小童持斧，在乱石中择一二扣之。石头响了没有？响了。苏轼信了没有？不信。后来他夜里同苏迈坐了小船，到绝壁底下去听。文章末了才有那句“事不目见耳闻，而臆断其有无，可乎？”",
+            "若从全篇里单剪出末一句，写一条“须亲自查证”的原则，手续极齐全，篇名有了，逐字核过了，校验脚本也就放行了。可是寺僧扣石，苏轼何尝没有亲眼见，亲耳闻？妙处恰恰在于，同是亲验，拿斧头敲一块石头所得的证据，答不了山何以得名的问题。",
+            "所以，上一节我说要去问在职的人，还欠半句。若我想知道自己进去了能不能学到东西，却只问对方“贵处可有培养新人的制度”，而对方果然拿来一本章程给我看，虽也目见耳闻，恐怕仍在岸上扣石。",
+            "工厂里由材料到证据卡，由原则到判断次序，再编成 SKILL.md，分七段来做。最容易检查的一段，是引文本身有没有那几个字。最难的一段，是把旧事移来解释新事的时候，究竟落下了什么。前一段我敢交给脚本，后一段我得常常回来重读。写这一页，便又重读了一回。",
           ],
           en: [
-            "In his account of Stone Bell Mountain, Su Shi asks how one can judge a matter without seeing or hearing it firsthand. The Skill keeps the source and turns the question into a condition. When a conclusion rests on hearsay and a direct check is possible, seek firsthand evidence.",
-            "The essay is about a mountain. Speaking to a current employee is my application of that method. If the person has already done the job, telling them to investigate again would be empty advice.",
-            "Seven stages take material through extraction, framework design and validation. The resulting SKILL.md pairs six elements for review.",
-            ["A decision framework and reasoning patterns specify the order of questions and how experience transfers.", "Cited principles and a source record show what was consulted and what is missing.", "Voice and blind spots shape the prose and identify when to stop using the method."],
+            "In his account of Stone Bell Mountain, Su Shi watches a boy strike rocks with an axe at a monk’s bidding. The rocks ring. He remains unconvinced. He later takes a boat beneath the cliff with his son and listens at night. At the end he asks how one can judge without seeing or hearing for oneself.",
+            "Extract the last sentence as a rule about firsthand evidence and the citation checks pass. But he had also seen and heard the axe. A stone ringing under a blow could not settle the origin of the mountain’s name. Two firsthand observations bear very differently on the question.",
+            "So my proposed interview needs work. If I want to know whether I will learn on the job and ask only whether a training policy exists, someone may show me a perfectly genuine handbook. I am still on shore, striking rocks.",
+            "The seven stages of the factory take source material through evidence cards, principles and an order of decisions into SKILL.md. A script can check the wording. What got lost on the journey from the old case to the new takes another reading. Writing this page occasioned one.",
           ],
         },
       },
       {
         id: "evaluation",
-        title: { zh: "23 分里，藏着三次套话", en: "Three lapses behind a score of 23" },
+        title: { zh: "扣去的两分", en: "What the grade conceals" },
         body: {
           zh: [
-            "苏轼 Skill 在 5 月 29 日的测试里拿到 23 分，满分 25。把逐轮记录摊开，才看出它在第 6、8、9 轮反复犯了同一个错。",
-            "问它如何推理，它开始说“第一步”“第二念”。追问身后之事，又出现“其一”“其二”。评价当代人物时，列起了“第一把尺”。它守住了部分事实边界，却又把不同的问题写成了相似的提纲。",
+            "且回到那二十三分。五月二十九日，苏轼 Skill 做了十二轮对话，DeepSeek V4 Pro 的综合评判，满分二十五，得二十三。我另抽出表达自然度一项，依问答先后排在下图。第六、第八、第九轮低下去，翻看批语，三处竟犯了同一条。",
+            "第六轮请他讲所用的方法，答着答着，出来了“第一步”“第二念”。第八轮问身后之事，便有“其一”“其二”。第九轮品评今人，先拿出“第一把尺”。我在规矩里明写着戒除这类套语，阅卷的照章办事，原无可议。若说三个低柱合起来恰好扣去两分，便又是看图说话了。综合分另有评法。",
+            "我只替第六题有点不平。人家指定要听步骤，分几层讲，有何不可？第十一题干脆指定只交三行表格，那一轮的自然度倒拿了五分，另一项“人物口吻”却只得三分。若把表格改写成其一其二，文气便坏了么？至此我才看清，出题人、立规矩的人、写批语的人，三家心目中的“自然”，未必是同一件事。",
           ],
           en: [
-            "The Su Shi Skill scored 23 out of 25 on 29 May. Reading the individual turns exposed a recurring problem in turns 6, 8 and 9.",
-            "Asked about method, it numbered its thoughts. Asked about events after its lifetime, it fell back on “first” and “second”. Asked about a living person, it introduced “the first yardstick”. Answers to three different questions had slipped into the same outline.",
+            "On 29 May, DeepSeek V4 Pro gave a twelve-turn Su Shi dialogue 23 out of 25 overall. The chart isolates naturalness of expression. The same complaint appears at all three dips.",
+            "In turn six the answer numbered its steps. In eight it enumerated points about events after the author’s lifetime. In nine it introduced a “first yardstick” for judging a living person. My own instructions discouraged formulaic numbering. The grader followed them. The overall score has a separate calculation.",
+            "I have some sympathy for the sixth answer. The question asked for a method. Why should it not proceed in stages? Turn eleven demanded a three-row table and got full marks for naturalness but only three for voice. Would writing those same rows as numbered sentences have ruined the prose? The examiner, rule writer and grader may each have meant a different thing by natural.",
           ],
         },
         image: {
@@ -203,24 +210,30 @@ export const WORKS: Work[] = [
       },
       {
         id: "limits",
-        title: { zh: "哪些问题留给人读", en: "What readers judge" },
+        title: { zh: "若把规矩倒过来考一考", en: "Examining the examiner" },
         body: {
           zh: [
-            "评分之外，我留了“灵魂十问”。十道题各开一个新会话，其中一道追问，一个人一生坚持的原则，在哪件事上恰好被自己违背了？我想看模型能不能让矛盾留在回答里，还是会替人物把一切圆回来。",
-            "十问不计入总分。文中的对话是模型测试记录，只有注明篇名的古文才是原文引录。",
+            "给模型出难题，颇容易上瘾。它答坏一次，我便可添一条禁令，下一次果然少犯。照此办理，日久天长，人物越做越多，人人谨慎周详，谁也不肯冒犯那一册日渐加厚的规矩。设若末了请来的二十余人，都有同一个好脾气，同一种分寸，那倒真是我的罪过了。",
+            "我还留了十道不计分的题，每题另起一席，免得它顺着上一题的口风往下说。其中有一类，专问一个人所持最坚的道理，到了自己一生中，何以偏有一回做不到。读这样的答卷，我宁可多花些工夫去查那件使他为难的事。最怕只消两句好听话，生平一大抵牾，就此讲圆。",
           ],
           en: [
-            "Outside the scorecard I keep ten questions, each in a fresh session. One asks when someone violated the principle they defended most fiercely. I want to see whether the answer lets that contradiction stand or explains it away.",
-            "These ten readings carry no points. The dialogues here are model outputs. The historical passage is identified by its essay title.",
+            "Every poor answer tempts me to add another prohibition. With enough amendments the twenty-odd people I have tried to describe might all acquire the same impeccable manners. That would be my doing.",
+            "Ten further questions carry no marks and each starts a fresh session. One asks where a person failed to live by a cherished principle. I want to look up the difficult episode. An elegant answer can explain away a lifetime’s contradiction in two sentences.",
           ],
         },
       },
       {
         id: "result",
-        title: { zh: "从两个人到一座工厂", en: "Beyond the first pair" },
+        title: { zh: "还给问话的人", en: "Returning the question" },
         body: {
-          zh: ["工厂还产出了苏轼、张居正、林肯、张学良等人的 Skill。更换人物时可以复用的是整理材料和追查错误的流程。至于哪一条原则应该排在前面，每换一个人都得回到他的作品和经历里重新找。"],
-          en: ["The factory has also produced Skills for Su Shi, Zhang Juzheng, Abraham Lincoln and Zhang Xueliang. The process for organising sources and tracing errors carries over. Deciding which principle comes first takes a fresh reading of each person’s work and life."],
+          zh: [
+            "现在再看开头那道题。我愿留下那几句追问，却不愿替问话的人规定，当日一定要把它们答完。一个人说心里打鼓，我尽管有一部《实践论》在手，也还欠他一句，究竟是想一道想想办法，还是想先歇一歇？",
+            "这句话，在图上没有地方安放。写完了工厂的种种办法，倒觉得应当给它留个地方。",
+          ],
+          en: [
+            "I would keep the questions about the technical obstacle. I would give the person who asked for help some say in when to answer them. Even with On Practice at hand I owe them one question. Shall we work this out together now, or would you like a rest first?",
+            "That question has no place in my diagram. Having written out the workings of the factory, I think it deserves one.",
+          ],
         },
       },
     ],
@@ -241,19 +254,25 @@ export const WORKS: Work[] = [
     context: { zh: "磐隐情报雷达", en: "Panyin Intelligence Radar" },
     stack: ["Python", "FastAPI", "PostgreSQL", "APScheduler", "Evidence verification"],
     lede: {
-      zh: "早上打开系统，最怕看到一句轻描淡写的“今天没有新项目”。我得先知道，那些本该去看的地方，系统到底看过没有。",
-      en: "A quiet morning is reassuring only if I know which sources the system actually checked.",
+      zh: "做磐隐情报雷达，我颇费过一番心思，想替一个素不相识的人省下两分钟。后来才晓得，这两分钟，有时又万万省不得。",
+      en: "I put a surprising amount of work into saving two minutes for someone I might never meet. Building Panyin’s procurement radar taught me that sometimes those are precisely the two minutes I ought to ask for.",
     },
     sections: [
       {
         id: "entry",
-        title: { zh: "磐隐情报雷达", en: "Inside the procurement radar" },
+        title: { zh: "替人拆信的差事", en: "Opening somebody else’s mail" },
         body: {
           zh: [
-            "我在实习时做的这套系统，后来有了一个名字，叫磐隐情报雷达。每天面对一批新公告，销售要尽快弄清三个问题。今天有哪些项目发生了变化？哪些值得跟进？哪些还缺证据？",
+            "我去实习，领到一件差事。各处每日公布的采购、政策消息，劳烦机器先读过，择出同公司有干系的，送到销售手里。原先各人自己上网翻找，譬如各人自己到门房取信。如今雇了我这么一个代拆信的，第一等本领，自然是认得哪封信不必送。",
+            "需求里有四个字，我起初看着极顺眼，叫“少而准”。想来谁肯一早开了企业微信，先翻几十条同自己毫无干系的公告？后来把事情掉过来看。多送了一封，收信人瞧一眼，说送错了，我隔日可改。少送了一封，收信人既不知道有这封信，如何来告诉我送错了？",
+            "若我专拣那些有十成把握的送，送一封中一封，月终考绩，好看得很。可惜考我的人同我一样，桌上只有送到的这几封。",
+            "磐隐这个系统，往后许多看似琐碎的地方，譬如为什么首页留一块地方报自己的毛病，为什么有了分档还留一栏待人工，都从这桩不甚公平的考绩里生出来。",
           ],
           en: [
-            "I built this system during an internship. Each morning the sales team needs to know which projects changed, which deserve attention and which still lack evidence.",
+            "During my internship I was asked to have a machine read the day’s procurement and policy notices and forward the relevant ones to sales. It was rather like hiring someone to open the mail. The obvious qualification was knowing what to discard.",
+            "“Few and accurate” sounded excellent. Who wants to start the day with dozens of irrelevant notices? Then I tried reversing the transaction. Deliver a letter to the wrong person and they can tell me tomorrow. Withhold a letter and how will they know to complain?",
+            "I could forward only the surest bets and achieve a magnificent record. The person marking my performance would have exactly the same stack of letters on the desk as I did.",
+            "That unfair examination explains some unlikely uses of space on the homepage, including a prominent account of the system’s own troubles and a queue of decisions it has declined to make.",
           ],
         },
         image: {
@@ -264,15 +283,19 @@ export const WORKS: Work[] = [
       },
       {
         id: "problem",
-        title: { zh: "零条公告，也可能是故障", en: "When zero means trouble" },
+        title: { zh: "礼拜一的 1,668 条公告", en: "A Monday with 1,668 notices" },
         body: {
           zh: [
-            "最早的需求里，没有商机就发一句“今日无重大商机”。可网站改版后，采集程序照样可能收到一个正常打开的网页，只是再也读不到列表。对销售来说，两种情况的后果完全不同。",
-            "我把检查放在解析前。先确认列表和关键字段还在，再统计新增。下面的演示让一个栏目突然返回零条。即使其他来源还有新项目，首页也会单独指出异常的栏目。",
+            "有一个礼拜一，接口送回一千六百六十八条，扣过旧账，新增八条。这两数单挑哪一个给人看，都有些冤枉。说查了一千多条，怎么一件可做的也难寻？说只得八条，莫非程序睡过了头？两下一对，才知道这回收回来的大半是旧日公告。礼拜六礼拜日过去，网站上的旧文章又没跟着放假。",
+            "八条也还不够说明问题。甲处八条，乙处零条，究竟乙处无事，抑或我压根儿没有到过乙处？头一个接口便教我学了个乖。查询的参数写岔了，它照样客客气气答复成功，列表空，总数零。同一日当真没有公告，答复也如此。那一个“成功”，原来只管到了有人应门为止。",
+            "于是每一回去看，存下批次，记明来处、时间、读回几条、认出几条，连失败的缘故也一并记下。网页上原该摆列表的地方若已换了模样，先报一声。原文、附件留底，今日读错，明日尚能取旧卷重勘。下图是我拿演示库故意让一栏归零的情形，别处的好消息并未因此取消，这一栏的毛病也不许它们遮住。",
+            "这番手脚又曾做过了头。起初，两天不见新增也要报警。偏有些栏目一礼拜只肯发一两回。照此说来，人家每礼拜倒有大半时候须向我的机器请病假。后来把来源自己更新得慢，和我这一趟读不成，分开料理。警铃天天响，最先坏掉的恐怕是听铃人的耳朵。",
           ],
           en: [
-            "The original brief called for an all-clear when nothing matched. A redesigned site can load successfully while its listings disappear from the parser. A quiet day and a broken source call for different responses.",
-            "The collector checks the page structure and required fields before counting new items. In this demo one feed suddenly returns zero. The homepage flags that feed even while other sources continue to deliver leads.",
+            "On one Monday the feed returned 1,668 entries. Eight were new. Either figure alone seemed to accuse somebody of negligence. How could so much reading turn up so little? Or had the collector slept in? Side by side the numbers made sense. Most of the weekend’s reading was old material.",
+            "Eight new items from A and zero from B still do not say whether I visited B. The first interface returned success, an empty list and a zero count both when we supplied the wrong query and when there really were no notices.",
+            "Each visit now leaves a record of its timing, response, parsed rows and failures. The collector checks the expected page structure and retains source text and attachments for a second reading. In the demo one feed goes quiet. Good news from other feeds need not disappear or conceal the warning.",
+            "We overdid it once. Two days without additions would raise an alarm. Some columns publish only once or twice a week. We had to distinguish their leisurely habits from our own failure to read them. Ring a bell every day and the first thing to wear out may be the listener.",
           ],
         },
         image: {
@@ -283,29 +306,35 @@ export const WORKS: Work[] = [
       },
       {
         id: "approach",
-        title: { zh: "一条商机，可能有五份公告", en: "Five notices can describe one project" },
+        title: { zh: "同一件事，为什么要送两回", en: "When the same letter should arrive twice" },
         body: {
           zh: [
-            "采购意向、正式招标、变更、答疑和中标结果可能各占一页。按页面推送，销售就要自己拼出前因后果。我按项目编号合并公告，保留每次状态变化。比如截止日期改了，销售需要看到的是原项目有更新。",
-            "筛选时我留了两个入口。关键词能找到写明需求的项目，重点采购单位的公告则直接进入候选池，哪怕标题只写了“系统升级”。两路结果合并后，模型才去读正文和附件，提取需求、资质门槛和对应原句。",
+            "采得了，还得认信。采购意向说要置办一套系统，正式招标另出一纸，过几日改期，又出一纸。若照篇数算，平添了几宗生意。若见题目大同小异，一笔勾掉后来那两张，收信人照着头一张上的日子预备材料，耽误事的恰是我替他省下的那一眼。",
+            "我把项目编号当作卷宗号。一宗归一宗，意向、招标、变更、答疑、中标，各纸仍各存。销售上回看过这一宗，今番又送到眼前，总得有个再打搅他的理由。期限挪了，资格条文改了，先前不明白的一款有了答复，便都值得再看。至于页面上换个行款，标题多了两个空格，原可不劳他过目。",
+            "有意思的是，一篇公告的价值还会随人而异。招标已毕，眼下无从报名，对于赶标书的人，诚然迟了。对于当初说这宗颇有把握的人，中标结果却是头一张值得细读的回信。把这类回信一概算作过期，做推荐的便只管开方，永远不必回诊。",
           ],
           en: [
-            "Intent, tender, amendment, clarification and award can each have a separate page. Grouping by project code preserves the sequence. A changed deadline becomes an update to an existing lead.",
-            "Keywords catch explicit requirements. A second path includes notices from priority buyers even when the title says only “System upgrade”. A model reads the combined pool, extracting requirements, qualifications and supporting passages from notices and attachments.",
+            "An intention, a tender and a change of deadline can describe a single purchase. Count the pages and business looks plentiful. Suppress the later notices as near duplicates and the salesperson prepares for the wrong date.",
+            "I use the project code as a file number and keep the individual documents. Every second interruption needs a reason. A deadline moved, an eligibility clause changed, a clarification arrived. A change in spacing hardly qualifies.",
+            "An award notice arrives too late for the person preparing a bid. For the person who recommended the opportunity, it is the first reply worth studying. Throw out everything past its deadline and the recommender will never have to revisit a prediction.",
           ],
         },
       },
       {
         id: "review",
-        title: { zh: "证据对不上，就交给人", en: "When the evidence falls short" },
+        title: { zh: "凭什么说这一家能投", en: "What makes a bidder eligible?" },
         body: {
           zh: [
-            "模型交回一条资质要求，程序就拿着引文回原材料逐字查找。材料被截断、结论互相矛盾，或者原文里找不到这句话，项目都会进入待核验队列。证据通过校验后，再由代码规则定出 A、B、C 三档。",
-            "我把队列、原始公告和核验操作放在同一屏。复核人能先看系统为什么拿不准，再翻到具体条款，最后决定档位并写下理由。暂时判断不了，也能先看下一条。",
+            "检索里有个极小的笑话。找 AI 二字，连英文 CHAIN 也有份。给英文词补一道边界，这件事就完了。另有许多题目通篇不见 AI，却在附件里认真要人辨认扫描件。这样的漏法，给字母加一百道边界也无用。",
+            "后来开两条路。一路凭词，技术名目之外，也认应用场合和基础设施。一路凭采购单位，遇着平日须留意的单位，标题再平淡，也先取来读读。两路合并，不过取得了一张候选单。把入选候选单当成值得投标，犹如收了名帖，便当亲事说成了。",
+            "轮到模型读标书，我要它把需求、资格、限制各从哪一句得来，连同原话交回。程序回到正文和附件逐字寻找，再由规则定档。试想一份文件，前头许联合体投标，后头补充条款另有限制。把前一句一字不差地抄给我，能证明它没有杜撰这句话，却不能证明它读完了后一句。",
+            "所以我颇看重下面这张不大漂亮的三栏表。左边排着没断完的案子，中间放转来的缘故和原件，右边给人落笔。证据对不上、材料截断、前后结论抵牾，都可送来。还留了个“暂存，看下一个”。倘若为了使待办归零，硬逼人此刻在甲乙丙里拣一个，那一番周折，无非把机器的冒失改由人签字罢了。",
           ],
           en: [
-            "For each qualification the model extracts, the program looks for its exact wording in the source. Truncated material, contradictory conclusions or a missing quotation send the project to human review. Once the evidence passes, rules assign grades A, B or C.",
-            "The queue, original notice and decision controls share one screen. Reviewers can inspect the reason for escalation, read the clause and record a grade with a rationale, or defer the item.",
+            "The letters AI occur in CHAIN. A word boundary sorts that out. No number of word boundaries will find a requirement for scanned text recognition buried in the attachment to a blandly titled tender.",
+            "One path searches technical terms, applications and infrastructure. Another brings in notices from buyers of interest regardless of title. Their union is a reading list. It is a long way from a recommendation to bid.",
+            "The model extracts requirements and qualifications with their supporting words. Code checks the passages against the originals and rules assign grades. Suppose an early clause allows joint bids and a supplement narrows the permission. An exact quotation proves the first sentence exists. It cannot prove the next one was read.",
+            "This is why I value the three columns below. Pending cases sit beside the reasons for referral and the source documents, with room for a person to decide or defer. Forcing a grade simply to clear the queue would put a human signature on the machine’s haste.",
           ],
         },
         image: {
@@ -316,13 +345,17 @@ export const WORKS: Work[] = [
       },
       {
         id: "limits",
-        title: { zh: "最后一公里", en: "Reaching the sales team" },
+        title: { zh: "那两分钟", en: "The two minutes" },
         body: {
           zh: [
-            "早间简报把值得跟进的项目送到企业微信，紧急的 A 档商机还有日间提醒。销售可以回到原公告核对，收藏、认领或给出反馈。是否投入时间准备投标，仍由业务人员决定。",
+            "简报进企业微信，紧要的另有日间提醒。看到这里，或许有人要问，既然漏掉可惜，何不统统发去，让销售自己挑？此问大好。我若这样办，倒把当初领来的差事原封奉还了。",
+            "我现在想，要省的，是人人各自翻过那一千六百六十八条的工夫。至于一款资格有两个解法，须请熟悉业务的人读一回，恰是该花那两分钟的地方。机器若真能替人省出这一小段闲暇，又能在要紧处老老实实把两页纸摊开，说一句，此处我拿不准，请你看，便很对得起它在桌上占的那点地方了。",
+            "至于究竟漏掉几封信，仍须另派一回差事。偶尔撇开那叠精选，回头从没送出去的旧卷中抽几封读读。若只凭收件人的好评来答，这篇文章开头那场便宜考绩，原封未动。",
           ],
           en: [
-            "A morning digest goes to WeCom, with daytime alerts for priority leads. Sales staff can reopen the notice, save or claim a project and give feedback. They decide whether to invest time in a bid.",
+            "The digest goes out through WeCom with extra alerts for urgent leads. Why not send everything and let sales decide? That would return my assignment unopened.",
+            "The time worth saving is the time everyone would otherwise spend on those 1,668 entries. A difficult clause with two plausible readings deserves the two minutes. A machine that lays out both pages and asks for help has earned its desk space.",
+            "How many letters went missing remains a separate question. Occasionally one must set the shortlist aside and sample what never went out. Judging by grateful recipients alone would bring us right back to that wonderfully easy examination.",
           ],
         },
       },
@@ -344,16 +377,24 @@ export const WORKS: Work[] = [
     stack: ["Tauri", "React 19", "TypeScript", "Python kernel", "MCP"],
     links: [{ label: SOURCE, href: gh("novalab") }],
     lede: {
-      zh: "笔记本最常见的错，是屏幕上的输出和内存里的变量早就对不上了。我想让旧结果留在屏幕上，方便比较，也让人一眼看出哪些数字已经不能引用。",
-      en: "The most common notebook bug is an output that no longer matches what is in memory. I wanted to keep the old output for comparison while making it clear which numbers were no longer safe to cite.",
+      zh: "我这本笔记本里，有一笔加法颇为可疑。九点一加一点九，得十。有人肯替我把账重新算一遍，自然是十一。我却想请他慢一点，且让那个十在纸上多住一会。",
+      en: "There is a suspicious sum in my notebook. Nine point one and one point nine make ten. Anyone willing to run it again will get eleven. I would like to leave the ten on the page a little longer.",
     },
     sections: [
       {
         id: "stale",
-        title: { zh: "屏幕上的 10.0 还能用吗", en: "Can I still use 10.0?" },
+        title: { zh: "一笔舍不得擦的错账", en: "A sum worth leaving on the page" },
         body: {
-          zh: ["演示笔记本只有三个单元。第一格录入各地人口，第二格按地区求和，第三格打印最大值。第一格里，沈阳的两条演示数据是 9.1 和 1.9，加起来应当是 11.0。最下面却还写着 10.0。"],
-          en: ["The demo has three cells. The first enters population data, the second sums it by county, and the third prints the largest total. The two demo entries for Shenyang, 9.1 and 1.9, add up to 11.0. The output still says 10.0."],
+          zh: [
+            "请看图里第一格。沈阳出现两回，一回是 9.1，一回是 1.9。第二格把同名的放在一处相加，第三格拣各处总数中最大的一个印出来。底下一行小字，明明白白写着 max=10.0。其余几个数又都小，想赖在别处也赖不成。",
+            "这几行是演示用的假数据。我做 NovaLab 这本科研笔记，倒很愿意保存这一张有错的截图。假如拿纸笔算，改了前一页的数，后页的合计当然不会自己动，稍有记性的人还晓得翻回去查。电脑就有这么一种讨巧的地方，新的字和旧的字排得一样端正，墨色一般深浅，连涂改的一点痕迹也没有。印在末尾，便仿佛是末了算的。",
+            "其实图中一共留了两份稿子。上半截是眼下的写法，下半截是上回运行的结果。它们各有自己的年月。单元格编号旁那个小小的 stale，便是我给旧稿所作的批注。旧数可以供我比较，已经不便拿它作新稿的证了。",
+          ],
+          en: [
+            "Shenyang appears twice in the first cell, with values of 9.1 and 1.9. The second cell sums by place. The third prints the largest total, max=10.0. The other entries are too small to explain it.",
+            "These are invented data. I am rather fond of this flawed screenshot. If I change a figure on the first page of a paper ledger, I know I ought to check the sum overleaf. A computer sets the old and new figures in equally fresh ink. Whatever comes last on the page looks as though it was calculated last.",
+            "There are two drafts on screen. The code belongs to the current one, the output to an earlier run. The word stale beside each cell number is my marginal note. I can keep the old number for comparison while withholding it as evidence for the new draft.",
+          ],
         },
         image: {
           file: "nova-stale.webp", width: 1440, height: 900,
@@ -362,11 +403,51 @@ export const WORKS: Work[] = [
         },
       },
       {
-        id: "review",
-        title: { zh: "让改动停在确认之前", en: "Reviewing a proposed edit" },
+        id: "trial",
+        title: { zh: "把两个数掉个头", en: "Swapping the numbers" },
         body: {
-          zh: ["另一轮演示里，助手建议把合计值保留一位小数，还给结果起了个名字。第二处看起来只是整理代码，第一处却可能影响后面的比较。把它们并排摊开，才能决定要不要接受这次修改。"],
-          en: ["In another run the assistant rounds the totals to one decimal place and names the resulting series. The name helps readability, but rounding can change a later comparison. I want to see both changes before accepting the edit."],
+          zh: [
+            "为了弄清这个批注究竟有多少效力，写本文时又拿实际内核做了个小试验。另起四格，甲写两个数，乙求和，丙印出这个和。丁与前三位素无来往，独自印一个 2026。先照项目测试里的办法，假定四格均已算过，把过期记号清掉。",
+            "第一回，甲里的 9.1 和 0.9 改作 9.1 和 1.9。问内核哪几格须重新过目，报来甲乙丙。很好。再清掉记号，把 9.1 和 1.9 掉个头，改作 1.9 和 9.1。明知加起来仍是十一，内核照旧报来甲乙丙。两回都没惊动丁。",
+            "乍看第二回有些笨。可是乙格若改作取头一个数，单单掉个头，答数便不同。机器若要先知道下面每一笔新账究竟变没变，往往得先把那笔账算过。原想省一遍工，倒已经做了一遍工。至此我才觉得，过期二字下得很轻，分寸正好。它说这张凭单须重验，至于验罢仍是十一，原也无妨。",
+          ],
+          en: [
+            "For this essay I tried a four-cell example in the actual kernel. A holds two numbers, B sums them, C prints the result. D independently prints 2026. Following the test fixture I cleared the stale flags to represent an already executed notebook.",
+            "Changing 9.1 and 0.9 to 9.1 and 1.9 flagged A, B and C. I reset the flags and reversed those last two numbers. The sum is still eleven. Again the kernel returned A, B and C. It left D alone both times.",
+            "This looks wasteful until B takes the first element instead of summing. Reversing the inputs now matters. To find out whether every answer changed, the notebook might have to do the very work it hoped to avoid. Stale is a modest claim. The result needs checking. It may well survive.",
+          ],
+        },
+      },
+      {
+        id: "approach",
+        title: { zh: "丁何以幸免", en: "Why D was spared" },
+        body: {
+          zh: [
+            "笔记本把每一格 Python 拆开，记下它立过哪些名字，又借用过别格的哪些名字。乙用甲的数，丙用乙的和，两条线一接，甲虽没同丙说过话，改了甲，也得去知会丙。丁在纸面上离丙最近，倒不相干。若只图省事，从改动的一行往下统统重来，丁便白受牵连。",
+            "为这几条线，我也向用笔记本的人讨了一点方便。同一个名字，不许今天在甲格定义，明天又在丁格另立一个。两格彼此等着对方先算，也要报出来。人家在草稿本上随手试试，原有把 x 写上十遍的自由。我既要他少写九遍，便欠他一个说得过去的缘故。隔了半个月再打开，光看纸上的字，就该能辨认此处的 x 究竟承谁的上文，用不着把半个月前按键的次序也背下来。",
+            "这办法仍有管不到处。譬如代码原封未动，所读的文件被人换过。同一行字，明日去读，已是另一宗材料。单凭语法里找来的这几条线，无从知道昨夜文件夹里发生了什么。说一本笔记可以重算，离说一项研究可以重做，尚隔着好几层手续。",
+          ],
+          en: [
+            "The kernel reads each Python cell for the names it defines and the names it borrows. C depends on B and B on A. D is nearest to C on the page and has no connection to it.",
+            "There is a price. Separate cells cannot both define the same name, and circular dependencies must be resolved. A scratchpad affords the luxury of defining x ten times. My reason for asking people to give up some of that freedom is that a fortnight later they should be able to identify which x a calculation uses without remembering the order of their keystrokes.",
+            "Identical code can read a file someone replaced overnight. A graph of names alone cannot tell me what happened in that folder. Rerunning a notebook falls well short of reproducing a study.",
+          ],
+        },
+      },
+      {
+        id: "review",
+        title: { zh: "这一回且慢按 Tab", en: "Before pressing Tab" },
+        body: {
+          zh: [
+            "说到重算，我也不敢一味主张勤快。求和多做一遍，不过白费片刻，若下一格恰把表写回原文件，多做一遍，有时连供你比对的旧稿也没有了。所以做了三种处置，可让相干的格子接着算，可单作记号，也可临到要算先问一声。手头正在试一幅图，与正要交一张表，脾气自当不同。",
+            "下图另开一局。助手说替我把合计数留一位小数，顺便起个名字。左边原稿，右边改稿，只添了寥寥几个字。倘本意是嫌表上小数太多，给读者看的时候少印几位也就够了。此处添的 round(1)，却把以后还要拿去用的数一道改了。",
+            "试拿 10.03 和 10.04 来，列在纸上，都印作 10.0，自无不可。存在手里的也都变作 10.0，下一格再问孰大，岂非平白多了一个并列第一？所以红绿两栏摆在这里，我颇愿它碍手一回。按 Tab 便收，按 Esc 便退。至于这一位小数该在哪儿省掉，须得做这张表的人拿主意。",
+          ],
+          en: [
+            "An extra sum is cheap. An extra write to a file can erase the previous version. NovaLab can rerun the affected cells, mark them or ask before proceeding.",
+            "In a different run the assistant offers to round totals to one decimal place and name the result. The small addition on the right, round(1), changes the values consumed by later cells. I might only have wanted a tidier display.",
+            "Print 10.03 and 10.04 as 10.0 and the table looks fine. Store them that way and the next cell may find a tie for first place. This is one interruption I welcome. Tab accepts the proposal and Esc declines it. Only the person making the table knows where the precision can be spared.",
+          ],
         },
         image: {
           file: "nova-diff.webp", width: 1440, height: 900,
@@ -375,33 +456,17 @@ export const WORKS: Work[] = [
         },
       },
       {
-        id: "approach",
-        title: { zh: "依赖关系与数据边界", en: "Dependencies and data previews" },
+        id: "limits",
+        title: { zh: "合上本子以前", en: "Before closing the book" },
         body: {
           zh: [
-            [
-              "反应式内核：从每个单元的语法树里提取定义与引用，建成依赖图。改动一个单元，下游即标为过期，可以级联重跑、只做标记，或者先问一句。",
-              "Agent 修错闭环：报错被自动捕获，生成修复建议，以行内的红绿 diff 呈现；按 Tab 采纳并重跑。Agent 的改动永远先暂存，不直接写入。",
-              "隐私硬边界：发给模型的只有代码、报错、依赖图、变量结构和极小的数据预览。预览在桥接层被硬截断在 4KB——靠代码，而不是靠提示词自觉；界面上看得到每一次外发。",
-              "模型解耦：可以接任意云端或本地模型；用离线模型时，可以完全断网运行。",
-            ],
+            "本子存作普通的 Python 文件，一页有一页的内核。请外面的模型帮忙，需给它看代码、报错、变量结构，有时还给一小段预览。预览限在四千零九十六字节以内。莫小看这点地方，一句人名地址绰绰有余，代码本身也可能早把材料写进去了。因而我宁肯把外发的项目列给人看，材料不便外传时，留在本机，配离线模型使用。",
+            "还有一件应当附记。开头那笔演示数据，沈阳的两行，年份一为 2024，一为 2025。即便重算得了十一，倘有人竟把它题作“沈阳某年人口”，这本子也会泰然地让他印出来。算术我已替它辩护了半天，临了倒要替那个十说句公道话。它至少还挂着一张叫人起疑的字条。",
           ],
           en: [
-            [
-              "A reactive kernel: definitions and references are extracted from each cell's syntax tree into a dependency graph. Edit one cell and everything downstream is marked stale — rerun the cascade, only mark it, or ask first.",
-              "An agent fix loop: a traceback becomes a suggested fix shown as an inline diff. Tab accepts and reruns. Agent edits are always staged, never written directly.",
-              "A hard privacy boundary: only code, tracebacks, the graph, variable schemas and a tiny preview ever leave the process. Previews are cut at 4 KB in the bridge — by code, not by asking the model nicely — and every outbound call is visible in the UI.",
-              "Any model: cloud or local providers. With an offline model it runs with the network unplugged.",
-            ],
+            "Each tab has its own kernel and the notebook is an ordinary Python file. An external assistant can receive code, errors, variable structure and a preview capped at 4,096 bytes. A name and address fit comfortably inside that limit. The code itself may contain data. I want the user to see what goes out and be able to choose an offline model.",
+            "One last detail. The two Shenyang rows are labelled 2024 and 2025. After a flawless rerun, someone could still put “Population of Shenyang in a single year” above eleven. The notebook would let them. For all my objections to ten, at least it carried a note inviting doubt.",
           ],
-        },
-      },
-      {
-        id: "limits",
-        title: { zh: "它不做什么", en: "What it won't do" },
-        body: {
-          zh: ["它不是协作平台，也不托管数据。一个标签页就是一个 .py 文件和一个内核进程；文件就是全部，可以转换为 marimo 格式，也能导出 .ipynb。"],
-          en: ["It is not a collaboration platform and hosts no data. One tab is one .py file and one kernel process. The file is the whole story; it converts to marimo and exports to .ipynb."],
         },
       },
     ],
@@ -422,16 +487,26 @@ export const WORKS: Work[] = [
     context: { zh: "软件创新大赛参赛作品", en: "Software innovation competition entry" },
     stack: ["Python", "React", "three.js", "Vite", "Playwright"],
     lede: {
-      zh: "写论文时最先丢掉的，是“这句话出自哪里”。溯源把相关度、引用关系和原文片段一直摆在眼前，写到哪一段，就召回哪一段的出处。",
-      en: "The first thing lost when writing a paper is where a sentence came from. ClaimMap keeps relevance, citations and source passages in view, and recalls the right sources for the paragraph you are writing.",
+      zh: "一棵树上长了五篇论文。若有同学问我，五篇论文也值得动用一棵三维的红杉么？我想，照实说，拿半张纸抄五行题目，眼下便抄完了。我这一棵，只怕连树皮的纹理还没载完。",
+      en: "Five papers on a redwood. Does a reading list of five really warrant a three-dimensional tree? In all honesty I could copy the titles onto half a sheet of paper before the bark texture finished loading.",
     },
     sections: [
       {
         id: "tree",
-        title: { zh: "五篇论文，三根树枝", en: "Five papers on three branches" },
+        title: { zh: "半张纸的好处", en: "In defence of half a sheet of paper" },
         body: {
-          zh: ["拿“铝合金薄壁多腔防撞梁”这个专题试一遍。左栏列了五篇文章，篇名里的“薄壁”“吸能”“弯曲”来回出现。把它们放到树上，就能先按研究方向挑一根枝，再决定读哪篇。"],
-          en: ["Take a small collection on thin-walled aluminium crash beams. The same terms keep turning up in the five titles on the left. On the tree I can choose a line of research before choosing a paper."],
+          zh: [
+            "这是我在学校做的一件参赛作品，取名溯源。做这种东西，很容易替读书人设想种种苦处，末了一一配给他按钮。我自己也是个学生，深知按钮多一个，便又多了一件可以借口用功而暂且不必读书的事。调树色，挪枝条，细看一张纸签怎样从叶后翻出来，皆饶有兴味。至于那篇英文论文，横竖已经收进来了，明日读亦可。",
+            "且把这一层嫌疑摆在前头。下图的题目是铝合金薄壁多腔防撞梁。五篇文章，分作三枝，二、二、一。左边是照旧的一张单子。我有意没有把这张颇煞风景的单子撤掉。知道作者，记得题名头几个字，径往左边找，谁耐烦在林子里辨树叶？",
+            "若只依稀记得，上次读到弯曲的时候，有一篇同旁边那篇恰好可以对读，题目倒一个字也记不真了，事情便两样。我想试试，能否把读到这里时左右放着哪几篇，也同题名、年份一道存起来。纸摊在一张大桌上，本来有这点好处。收进文件夹，反而失了。",
+            "树替我试的是这件事。下次来，容我先认出一根枝，再去认字。至于能否比半张纸快，我没有作过这样的比较，姑且不替它报捷。",
+          ],
+          en: [
+            "I made ClaimMap as a student competition entry. It is easy to imagine a reader’s troubles and supply a button for each. As a student I also know how many respectable ways a new button gives me to put off reading. The colour of the tree can occupy a delightful afternoon. The paper is safely filed. Tomorrow will do.",
+            "The demo holds five papers on thin-walled aluminium crash beams, grouped two, two and one. I kept the unromantic list on the left. Remember the first words of the title and you can go straight there.",
+            "Sometimes all I remember is that while reading about bending I set one paper beside another for comparison. I wanted to save that arrangement along with the authors and dates. Papers spread over a desk have this property. They tend to lose it in a folder.",
+            "The tree is an experiment in finding a branch before recognising a title. I have never timed it against half a sheet of paper.",
+          ],
         },
         image: {
           file: "claim-tree.webp", width: 1500, height: 680,
@@ -441,15 +516,19 @@ export const WORKS: Work[] = [
       },
       {
         id: "focus",
-        title: { zh: "点开一片红叶", en: "Opening a red leaf" },
+        title: { zh: "得了一百分的论文", en: "The paper that scored a hundred" },
         body: {
           zh: [
-            "点开第一篇论文，镜头移到枝头，右侧展开标本页。这里最容易误读的是“核心 · 100”。它表示这篇论文和当前问题很接近，至于能不能支持某个论点，还得看实验条件。",
-            "比如想比较两种防撞梁的弯曲表现，先看试验怎么加载、两组样品的质量是否相同。论文标题和相关度都回答不了这些问题，所以我让图和摘要跟着叶片一起打开。",
+            "点开那片最红的叶子，右边展开一页标本。文章题作 Bending Collapse of Thin-Walled Multi-Cell Square Tubes。右栏顶上，有两个字很是神气，叫作“核心”，旁边又添了个 100。",
+            "若我是赶着交作业的那一个，见了这一百分，恨不能把它连同篇名一起端端正正写进脚注。偏有一问很扫兴。我要写的是“用同样多的材料，添了内隔板，梁便更经得起弯折”，这一篇究竟许不许我这么写？",
+            "看小图，能辨认出加载的位置和支承的办法。再看一眼，若只把原有的方管拦腰添几道壁，原先的壁厚一毫不减，材料已经用得多了。梁强了些，究竟强在格子分得好，还是强在多费了铝？若规定总质量相同，便得问哪一处减了厚度。带着这句话去翻尺寸表，忽然有了非看不可的几栏。",
+            "我在这里举的是读图时该生的疑问，并没有据这一张小图断定原作者漏做了哪一项试验。恰相反，原文大可早已交代清楚。马虎的往往是写综述的我，把人家费半篇篇幅才交代停当的条件，到了自己纸上，省作一个“更”字。",
           ],
           en: [
-            "Opening the first paper brings the camera up to a leaf and unfolds a specimen on the right. A relevance score of 100 means the paper is close to the question. Whether it supports a claim depends on its experimental conditions.",
-            "To compare two crash beams, I would check how the load was applied and whether the specimens had equal mass. A title and relevance score cannot settle that, so the figure and abstract open with the leaf.",
+            "Open the reddest leaf. The specimen on the right is Bending Collapse of Thin-Walled Multi-Cell Square Tubes. The label calls it a core paper and gives it 100.",
+            "Tempting to carry that fine number straight into a footnote. But suppose I want to say that, for the same amount of material, adding partitions improves bending resistance. Does this figure license the sentence?",
+            "I can see where the load and supports go. If I add partitions without thinning the original walls, I have used more aluminium. If I hold mass constant, where did the thickness come out? Suddenly there are columns in the dimensions table I have a reason to read.",
+            "These are questions prompted by the image, not findings about an omission in the paper. The authors may have dealt with them at length. It is the reviewer who can compress half a paper’s worth of conditions into the single word “better”.",
           ],
         },
         image: {
@@ -460,28 +539,38 @@ export const WORKS: Work[] = [
       },
       {
         id: "timeline",
-        title: { zh: "换个角度读这五篇", en: "Reading the same set by year" },
+        title: { zh: "早两年的人，未必是先生", en: "An earlier date confers no disciples" },
         body: {
-          zh: ["要追问哪篇在先、哪篇可能沿用了前人的办法，树冠就不够用了。切到“文脉”的年表，每条横线保留一个研究方向，叶子按年代排开。沿线找到相邻的两篇，再回到原文核对它们到底有没有相互引用。"],
-          en: ["The canopy makes chronology hard to read. In the timeline each branch gets a horizontal lane and papers take their places by year. I can pick two neighbours, then check the texts to see whether one actually cites the other."],
+          zh: [
+            "再把五篇文章摊作年表。头一幅左栏的第一篇，在此处上排，仍旧是片红叶子。如今很易看出哪一篇在前。讲一门学问的来龙去脉，有了先后，笔下顿觉方便。“早在某年，某氏已经提出……继而某氏又在此基础上……”一段小小的学术史，眼看便要成了。",
+            "我做这幅图，倒愈来愈怕“继而”以下那七个字。前后两篇若没有互引，或是同读了第三篇，或是各从各的难处着想，碰巧想到一处，年表上看去一般无二。纵然引了，后人也许正为驳前人而引。把参考书目查一遍，才好说他见过谁。要说他承了谁的办法，还须去读引用处上下几行。",
+            "有些文献一时查不出年份。排图的人最不喜欢这等钉子户，往队尾一送，省事得很。可是读图的人会把队尾看作最新。我只好另辟一处，老老实实写上“年份待核”。少了一点齐整，总比无端替人排了辈分好。",
+          ],
+          en: [
+            "Lay the five papers out by year and the red leaf from the first list reappears in the top lane. The chronology almost writes a little history for me. “As early as this year, so-and-so proposed … Building on that work …”",
+            "It is the phrase “building on” that worries me. Both authors may have read a third paper, or arrived independently. Even a citation may introduce a rebuttal. A bibliography tells me whose name appears. To describe the debt I must read the surrounding sentences.",
+            "A missing year is inconvenient for a designer. Put the item at the end and readers will take it for the newest. I gave undated papers a separate place labelled “year unverified”.",
+          ],
         },
         image: {
           file: "claim-time.webp", width: 1440, height: 860,
           alt: { zh: "文脉年表把同一批叶片排在三条平行的研究分支上", en: "The five leaves arranged across three parallel research lanes in the timeline" },
-          caption: { zh: "上排的红叶对应《Bending Collapse of Thin-Walled Multi-Cell Square Tubes》，也就是上一张图左栏的第一篇。", en: "The red leaf in the top lane is Bending Collapse of Thin-Walled Multi-Cell Square Tubes, first in the previous reading list." },
+          caption: { zh: "上排的红叶对应《Bending Collapse of Thin-Walled Multi-Cell Square Tubes》，也就是图 1 左栏的第一篇。", en: "The red leaf in the top lane is Bending Collapse of Thin-Walled Multi-Cell Square Tubes, first in the reading list in Figure 1." },
         },
       },
       {
         id: "notes",
-        title: { zh: "把疑问留在两篇文章之间", en: "Leaving a question between papers" },
+        title: { zh: "一条颇不相干的便签", en: "A note from another subject" },
         body: {
           zh: [
-            "演示里的粉色便签写着“这个比较方法能否用于口述史？”这条跨题联想还很粗糙，适合先记在文脉上。把它拖到相关分支，连上另一条笔记，下一次打开就能看到问题从哪里冒出来。",
-            "真正落笔时，再按当前段落召回原文片段，插入引注，导出 Markdown 参考文献。缺失的出版年份会留在“年份待核”一栏。",
+            "几张验收图里，我独喜欢下面这张。满树讲的都是铝合金，粉红纸签上却堂而皇之写着，“这个比较方法能否用于口述史？”",
+            "大约再没有比这更不像一条参考文献的了。然而读书读到一半，忽然想起隔壁一门功课来，正是常有的事。照规矩把它塞进某一篇的摘要，日后连自己也会疑心，研究汽车防撞梁的人，竟旁及口述史。随手关掉，又觉得可惜。于是给它一张小纸，许它待在书旁，许它同另一张纸牵线。",
+            "这里有一桩我自己造出来的麻烦。用笔在书眉上划一线，墨水是我的，铅字是人家的，隔三年也还分得出。到了屏幕上，题名、摘句、机器写的相关理由、我随手作的联想，都从同一副字模里出来。一根线拉得笔直，两头扣得严丝合缝，简直比许多真正的引证还像真。故而每看见一根线，我得容人追问，究竟是谁连的？",
           ],
           en: [
-            "A pink note asks whether a comparison method might work for oral history. It is a tentative connection across subjects. I can drag the note towards a branch and connect it to another thought, preserving the context for my next visit.",
-            "While drafting, the current paragraph retrieves passages for citation. References export to Markdown and missing publication dates remain explicitly unverified.",
+            "My favourite acceptance screenshot puts a pink question among all that aluminium. “Could this comparison method be used in oral history?”",
+            "It would make an absurd addition to a paper’s abstract. Yet remembering a problem from another class halfway through a reading is entirely ordinary. I wanted to give that thought a scrap of paper beside the book and let the reader connect it to another note.",
+            "This creates a problem of my own making. On paper the ink in the margin is mine and the printed type belongs to the author. On screen the title, quotation, machine assessment and passing fancy come out of the same typeface. A perfectly drawn line can look more authoritative than a real citation. Who drew it?",
           ],
         },
         image: {
@@ -492,13 +581,15 @@ export const WORKS: Work[] = [
       },
       {
         id: "craft",
-        title: { zh: "夜色里的红杉", en: "The redwood at night" },
+        title: { zh: "天黑以后", en: "After dark" },
         body: {
           zh: [
-            "白天，读者靠山体、树干和草地辨认空间关系。切到夜景，远山退成剪影，枝头的篇数、左栏清单和相关度色带仍然留在原位。对照第一张图，就能找到白天读过的那根枝。",
+            "到此应当承认，山色、草地、随天光变暗的树，很多地方是我自己喜欢，才做进去的。若一定要替远处那座乞力马扎罗山也开列一条提高科研效率的功劳，实在难为它了。",
+            "不过，夜景同白日并排看，有一点可以验收。换了天色，清单还在原处，枝上的二、二、一也没有对调。读者在此处认过了路，换一回灯光，不该又劳他认一遍。至于他肯不肯因喜欢这片景色，再回来读那半篇论文，且待他自己说。",
           ],
           en: [
-            "In daylight, the mountain, grassland and trunk give a sense of depth. At night the mountain recedes into silhouette. Branch counts, the reading list and the relevance key stay in place so the same branch is easy to find again.",
+            "I put in the mountain, the grass and the changing light because I wanted to see them. It would be hard on Kilimanjaro to demand evidence of improved research productivity as well.",
+            "One thing I can check is whether readers have to learn the way again after dark. The list stays put. The branches still read two, two and one. Whether anyone returns for the unfinished paper because they like the view is for them to say.",
           ],
         },
         image: {
@@ -509,10 +600,16 @@ export const WORKS: Work[] = [
       },
       {
         id: "limits",
-        title: { zh: "它不做什么", en: "What it won't do" },
+        title: { zh: "落笔时，且收起那棵树", en: "When it is time to write" },
         body: {
-          zh: ["AI 只负责解释相关性、核对论断和辅助写作，用的是你自己配置的模型服务。哪篇文献重要、论点怎么立，仍由写作者决定。"],
-          en: ["AI explains relevance, checks claims and helps with drafting, using a model service you configure. Which papers matter and what the argument is remain the writer's decisions."],
+          zh: [
+            "写到文稿里，溯源可以照眼前这一段找回几处原文，插入引注，末了把书目随 Markdown 一同取出。做到这一步，我倒希望那一百分的红叶子暂且退开，让我同原文单独对一对。",
+            "比方前面那句话，眼下还没查着两组的用料，便把“用同样多的材料”几字圈起来，等我去查。若查罢竟须把整句话划掉，这半日翻书便已有了结果。可惜在通常的写作统计上，倒是少写了一行。",
+          ],
+          en: [
+            "While I draft, ClaimMap retrieves passages for the paragraph at hand, inserts citations and exports a Markdown bibliography. At that point I would like the red leaf and its hundred points to step aside.",
+            "Circle “for the same amount of material” until I have checked it. If an afternoon in the literature makes me cross out the whole sentence, the afternoon has produced a result. By the usual measure of a writing day, I am one line behind.",
+          ],
         },
       },
     ],
@@ -532,16 +629,74 @@ export const WORKS: Work[] = [
     role: { zh: "设计与实现", en: "Design and build" },
     stack: ["React 19", "TypeScript", "three.js", "Vite", "Electron", "Vitest"],
     lede: {
-      zh: "一座离线的桌面天文馆。它想回答的不只是“那颗星在哪里”，还有“一千年前的人，在那里看见了什么”。",
-      en: "An offline desktop planetarium. It answers not only where a star is, but what people saw there a thousand years ago.",
+      zh: "宋人记天关客星，写了“岁余稍没”四个字。我在程序里也替它写了一笔，六百四十二天。两相比较，仿佛我隔了近千年，所知倒比当日守在天底下的人还精确些。这个便宜，我不敢占。",
+      en: "The old account of the guest star at Tianguan says that after more than a year it gradually faded. In my program I wrote 642 days. Nearly a millennium later I seem to know the matter more precisely than the people who watched it. I cannot quite take credit for that.",
     },
     sections: [
       {
-        id: "laniakea",
-        title: { zh: "拉远镜头，中心还剩什么", en: "What stays in the centre?" },
+        id: "guest",
+        title: { zh: "多出来的那一天", en: "The extra day" },
         body: {
-          zh: ["在“自动旅行”里，有一段路很容易迷失方向。镜头已经远到看不清熟悉的星座，画面中央又聚起一团亮光。我把这一站的名字、尺度和进度放在画面下方，让人能停下来读一读，再接着往外走。"],
-          en: ["There is a disorienting stretch in the automatic tour. Familiar constellations have disappeared and a bright knot fills the centre. I put the stop name, scale and progress below the scene so you can pause to get your bearings."],
+          zh: [
+            "观星是我做的一架离线天文馆。要说它的来历，倒不妨先看一件小得不能再小的事。把年月拨回一〇五四年，天关近旁多出一颗星，日子往后推，它渐渐暗去。推到哪一日，才好叫它从画面上消失呢？",
+            "书里用一个“稍”字，尽了责任。我写程序，若也在那一行填一个“稍”字，机器却断然不肯通融。它每画一帧都来问，此刻还画不画？画多亮？同一件事，到了两种笔底下，各有各的难处。",
+            "我把天关客星这一条记录翻开。里头存着《宋会要辑稿》和《宋史》的摘文，也存着作图要用的几项数，极盛取负六等，可见期取六百四十二日。程序以所记那一天作极盛，往前拨四天，叫它由暗而明，往后则把星等一路推到六等。再过一天，函数不再给它一个亮度。于是有了干净利落的第六百四十三天。",
+            "这个日子，若说是我那段程序的事，确凿无疑。若说那天恰有个人在某处抬头，前一晚尚且看得明白，这一晚便再看不见，凭我这一行程序，哪里说得上来。莫说千年前，就是今日同站一处，你我两人的眼力还不见得一般。",
+          ],
+          en: [
+            "StellarView is an offline planetarium. Set the date to 1054 and a star appears near Tianguan. Move forward and it fades. On which day should I stop drawing it?",
+            "A chronicler can write “gradually”. The program asks on every frame whether to draw the star and how bright to make it.",
+            "The record keeps historical passages alongside rendering parameters. I use a peak magnitude of minus six and a visibility window of 642 days. The model rises over four days to a peak on the recorded date, then moves linearly in magnitude towards six. One day beyond the window the function returns no brightness at all. Thus I have a quite definite day 643.",
+            "That date is a fact about my function. It says little about whether someone stood outside on two successive evenings and saw the star on only the first. Even standing side by side today, you and I might disagree.",
+          ],
+        },
+      },
+      {
+        id: "verify",
+        title: { zh: "谁来考这颗星", en: "What the tests examine" },
+        body: {
+          zh: [
+            "这次翻检观星的源代码，单在 src 目录下就数得一百一十九个测试文件。这个数目倘印在介绍页上，颇有精密仪器的气派。单拿客星这一份出来看，倒都是些老实问题。记录当日亮度合不合设定？过了一百日、四百日，次序有没有弄反？可见期末一日，是否恰到六等？再添一日，果然隐去了么？",
+            "星等这把尺子有些别扭，数目愈大，星愈暗。若是我把加减号写反，宋人那颗星便要一天亮过一天，及至规定的末日，忽地熄灭。测试能拦住我闹这种笑话。可是那四日的上升，六百多日之间每日怎样暗下去，都照我给的法子推出来。叫程序依我之法算，再依我之法校，二者相合，至多表明我没有自相矛盾。",
+            "所以岁差那边另有几道我较喜欢的题。先把时刻拨到星表所用的基准，转换前后应当仍在原处。再把天球整体转一转，两星相隔的角度不该因此伸缩。还有一道，拿米乌斯《天文算法》例 21.b 里英仙座的一颗星来核。头两道查我自家的首尾，后一题总算请了个外人来。",
+          ],
+          en: [
+            "I counted 119 test files under src in the version I revisited. The guest-star tests ask modest questions. Is the peak where I put it? Have I reversed the order at days 100 and 400? Does the last day reach magnitude six? Is the next one outside the window?",
+            "Larger magnitudes mean fainter stars. A sign error could make the star brighten until it vanished. A test can spare me that embarrassment. But a test derived from my own four-day rise and subsequent decline can establish only that the implementation agrees with its assumptions.",
+            "I particularly like three checks on precession. At the catalogue epoch the transformation should leave positions unchanged. A rigid rotation should preserve the angular separation between two stars. Then there is example 21.b for a star in Perseus from Meeus’s Astronomical Algorithms. At last we have invited an outside examiner.",
+          ],
+        },
+      },
+      {
+        id: "approach",
+        title: { zh: "谁的北方", en: "Whose north?" },
+        body: {
+          zh: [
+            "在这架天文馆里，勾陈一、帝星、织女一、河鼓二，都得用两数记明在天球上何处。名字倒有一种诱人的便利。譬如说到北极星，仿佛古今凡指南道北的，都可循着这三个字找到今日这一颗。岁差算进去，便不容如此省事。把年头往远处拨，今日离北天极很近的那颗星，未必还占着这份便利。",
+            "我把中国的三垣二十八宿同西方星座并列，许人随手切换。按钮只须按一下，委实太方便了。两套线画在同一片天上，笔画一般粗细，叫人疑心古今中外不过各替几颗星另起了个名。其实连哪几颗该同看，哪一片空地也值得给个名字，画线的人各有主张。换了一回线条，眼光便换了一回。",
+            "拿天关来说，今日知道这一带有蟹状星云，再回来看客星，眼睛自有去处。当日记它的人，先须从极熟的一片天里，认出一件素来没有的东西。我们费心把星的位置推回去，却把答案预先印在旁边了。",
+          ],
+          en: [
+            "The star we call Polaris today does not keep the same distance from the celestial pole through the centuries. Precession makes it inconvenient to carry a familiar name backwards in time as though it were a permanent address.",
+            "StellarView lets a reader switch between the Chinese enclosures and lunar mansions and Western constellations. I may have made this too easy. The identical line weight makes them look like two sets of names for a common drawing. The choice of which stars belong together, even which gaps deserve notice, changes where the eye goes.",
+            "Knowing the Crab Nebula gives a modern visitor somewhere to look. An observer of the guest star had to notice a newcomer in a deeply familiar sky. I have taken pains to move the stars back in time and left the answer printed beside them.",
+          ],
+        },
+      },
+      {
+        id: "laniakea",
+        title: { zh: "且把镜头往后让一让", en: "Stepping back" },
+        body: {
+          zh: [
+            "我还有一件很不合考据脾气的嗜好，爱把鼠标滚轮一直往后拨。头顶几颗认得的星散了，近邻的恒星、银河、本星系群依次退去，到了下图这一站，中央又有一团亮得出奇。若把下头那一行字遮住，单看一个亮心，四下星星点点，倒很容易以为方才离开不远。",
+            "这便是画面给我的第二个难题。尺幅总共这么大，一团东西占了半屏，走了老远，另一团又占半屏。看上去大小相仿，可供比较的那把尺子早已换过许多回。缩放若不连贯，人看不出两站的关系。若连贯得太好，又仿佛乘一架极快的车，沿途景致尽可拿肉眼看见。",
+            "所以旅程到了拉尼亚凯亚，我仍把站名、尺度同进度留在下面。颇占地方。偶尔让眼睛离开那片亮光，去读一读底下那几个小字，正是我所希望的停顿。",
+          ],
+          en: [
+            "I also like to keep turning the wheel. Familiar stars disperse, the Milky Way and Local Group recede, and a bright knot fills the centre again. Cover the legend and it is surprisingly easy to imagine we have barely moved.",
+            "One bright object occupies half the screen. Much later another does too. The ruler has changed several times. Break the journey into abrupt cuts and the relationship disappears. Make it perfectly smooth and the scenes begin to look like views from the window of a very fast train.",
+            "At Laniakea I still reserve space for the name, scale and progress. The moment when the eye drops from the bright centre to read those small words is a pause I wanted.",
+          ],
         },
         image: {
           file: "stellar-cluster.webp", width: 1440, height: 960,
@@ -551,45 +706,25 @@ export const WORKS: Work[] = [
       },
       {
         id: "web",
-        title: { zh: "再退一步，看见空隙", en: "Pull back to see the gaps" },
+        title: { zh: "一场不能倒放的天象", en: "A sky without a rewind button" },
         body: {
-          zh: ["到了宇宙网这一站，我最想让人看见的是画面中间那块暗处。顺着右边的亮线往上看，细丝在几个地方交汇，暗处的轮廓才渐渐显出来。两张截图下方的进度条，标出了这两站在同一趟旅程里的位置。"],
-          en: ["At the cosmic web stop I want the eye to settle on the dark space in the middle. Trace the bright threads up the right side. Their intersections outline the gap. The progress bar in both frames locates each stop along the same journey."],
+          zh: [
+            "再让一步，到了宇宙网，光聚在两旁。我倒喜欢看当中那一大块暗处。顺着右边的细丝看，几处分岔，几处合拢，才把这片空地方的形状衬了出来。走到此地，前头那一颗客星，早已无从指给人看了。",
+            "我可以随时把旅程倒过来。回到银河，回到天关，把年份改回去，再看一遍。晓得明日它还亮，晓得六百多日之后它要隐去，晓得千年之后的人要怎样称呼它留下的东西。一切都晓得了，独有一件最切身的事忘了。",
+            "那人看见它的头一晚，哪里晓得明日还有没有呢？",
+            "我若再做一回古今对照，想试试把旁边那张说明先合起来，连那条走得到头的进度也暂且藏了。许人自己在星间找一找。找到之后，且停在那一晚，毋庸急着替他过完余下的六百四十二天。",
+          ],
+          en: [
+            "At the cosmic web I find myself looking at the dark middle. The threads on the right fork and rejoin until the empty region acquires an outline. By now I could hardly point out the guest star.",
+            "I can reverse the journey, come back to Tianguan and play it again. I know the star will shine tomorrow. I know what later observers will call its remnant. In all this knowledge I have forgotten something rather immediate.",
+            "On the first evening, how could an observer know whether it would be there tomorrow?",
+            "If I revisited this scene I would try closing the explanation and hiding the progress bar with its perfectly knowable end. Let someone find the star. Then leave them that first evening without hurrying through the next 642 days.",
+          ],
         },
         image: {
           file: "stellar-web.webp", width: 1440, height: 960,
           alt: { zh: "宇宙网视图，右侧蓝白细丝在暗区边缘交汇", en: "Bright filaments meet along the edge of a dark region in the cosmic web view" },
           caption: { zh: "宇宙网。右侧的细丝和左侧的亮团之间，留着大片暗区。", en: "The cosmic web. A broad void separates the threads on the right from the bright mass on the left." },
-        },
-      },
-      {
-        id: "approach",
-        title: { zh: "回到古人头顶的夜空", en: "Back to the historical night sky" },
-        body: {
-          zh: [
-            [
-              "多尺度旅程：头顶星空、邻近恒星、银河系、本星系群、宇宙网、宇宙微波背景，一镜到底的三维缩放。",
-              "双星名体系：中国的三垣二十八宿与希腊星座并行，可以切换，可以点选查档。",
-              "时光机：带岁差修正的历史回放——“那一年，北极星还不是这一颗”；SN 1054 等历史客星叠加在真实星位上，附史料原文。",
-              "节气与农历：二十四节气、七十二候、定朔定气的农历，都由天文推算得出。",
-            ],
-          ],
-          en: [
-            [
-              "A multi-scale journey: the sky overhead, nearby stars, the Milky Way, the Local Group, the cosmic web and the microwave background, in one continuous 3D zoom.",
-              "Two sky cultures: the Chinese enclosures and lunar mansions alongside the Greek constellations — switchable, each with its own record.",
-              "A time machine: historical playback with precession, so you can see the year the pole star was a different star. Guest stars such as SN 1054 sit at their true positions with the historical records.",
-              "Solar terms and the lunar calendar: the 24 terms, the 72 pentads and the calendar itself are all computed astronomically.",
-            ],
-          ],
-        },
-      },
-      {
-        id: "verify",
-        title: { zh: "怎么确认它是对的", en: "How it stays right" },
-        body: {
-          zh: ["星历、岁差、黄经与定朔都在项目内实现，没有依赖重型天文库；76 个测试文件守着这些推算。"],
-          en: ["Ephemerides, precession, ecliptic longitude and new-moon timing are implemented in the project without a heavy astronomy library, and 76 test files guard the calculations."],
         },
       },
     ],
@@ -610,16 +745,26 @@ export const WORKS: Work[] = [
     context: { zh: "为一份舆情数据需求自建", en: "Built for an opinion-data requirement" },
     stack: ["Python", "Playwright", "SQLite"],
     lede: {
-      zh: "难的不是“抓下来”，而是九个平台的数据能不能放进同一张表，并且长期、稳定、低频地跑下去。",
-      en: "The hard part is not fetching. It is getting nine platforms into one table, and keeping it running — steadily, slowly, for a long time.",
+      zh: "一张空表，送进去一条帖子，回说重复。旧库里偶有重帖，倒还罢了。偏是为防混入旧账，特地另开的一个空库。写这篇小记，原想拿三条假数据演一遍去重的办法，不料第一条就把自己难住了。",
+      en: "An empty table, one post, and the answer came back “duplicate”. I had opened a fresh in-memory database expressly to keep earlier entries out. I had set out to demonstrate deduplication with three invented records. I got stuck on the first.",
     },
     sections: [
       {
         id: "identity",
-        title: { zh: "采到三次，应该算几条", en: "Three sightings. How many posts?" },
+        title: { zh: "且把三条账记明白", en: "Three entries in the ledger" },
         body: {
-          zh: ["同一篇车评可能同时出现在车系页和搜索结果里。按采集次数算，它会占两行。要是只按帖子编号去重，另一个平台碰巧也有一条同号帖子，又会把它误删。"],
-          en: ["One review can surface on a model page and again in search. Counting each sighting gives it two rows. Deduplicating by post ID alone has the opposite problem when another platform uses the same number."],
+          zh: [
+            "我做这套采集程序，起因是一份汽车舆情的数据需求。九个平台，四十一个车系，帖子归帖子，评论归评论，末了须交成几张彼此对得上的表。主帖二十七栏，十三栏必填，评论另有十一栏。把这些数目开列出来，倒像一件很有规模的事业。其实要问它一句极平常的话，倒费踌躇。",
+            "譬如有三处见到一篇车评。先在甲站的车系页见到，后在甲站搜索页又见到，末了在乙站见到一篇，编号适巧相同。问这一日共得几篇？",
+            "若我是替人查这篇车评传得有多远，前两回露面，倒都有记下的价值。若我是替编辑备一份剪报，两张一模一样的剪报订在一处，未免可笑。至于乙站那一篇，纵然一字不差，底下聚着另一班读者，议论也自不同。把它撕去，连那一班人的话也就无处安放了。",
+            "我取了一个极笨的办法。一个平台的一张帖子占一行。平台和帖号两个都同，算重见。换了平台，帖号相同也照收。这个规矩一立，所回答的问题便定了，问的是收存了几个可以各自挂上评论的帖子。",
+          ],
+          en: [
+            "I built the collector for an automotive research brief covering nine platforms and forty-one model lines. The post table has twenty-seven fields, thirteen required. Comments have eleven of their own. A substantial inventory, until somebody asks a very ordinary question.",
+            "A review turns up on a model page and again in search. A second site has a post with the same number. How many posts did we find?",
+            "For a study of visibility, both appearances on the first site matter. An editor making a press file would find identical clippings tiresome. On the second site even a verbatim copy may have an entirely different conversation beneath it. Throw it away and there is nowhere to put that conversation.",
+            "I settled on one row per platform and post ID. This counts places where a discussion can be attached. It settles very little about how many distinct ideas circulated.",
+          ],
         },
         example: {
           caption: { zh: "去重演示 · 虚构编号，三次采集留下两条主帖", en: "Fictional IDs · three sightings leave two posts" },
@@ -630,41 +775,79 @@ export const WORKS: Work[] = [
         },
       },
       {
-        id: "export",
-        title: { zh: "评论为什么另存一张表", en: "Why comments get their own table" },
+        id: "empty",
+        title: { zh: "空库里来的重帖", en: "A duplicate in an empty database" },
         body: {
-          zh: ["假设第一篇车评有十条回复，第二篇一条也没有。每条回复都抄一遍主帖，统计时就很容易把一篇文章算十次，也容易漏掉没人回复的那篇。交付时我把主帖和评论分开，数文章看主帖表，想读讨论再查评论表。"],
-          en: ["Suppose the first review has ten replies and the second has none. Repeating the post for every reply can inflate the first review tenfold and lose the second entirely. I export posts and comments separately so readers can count posts first and look up the discussion afterwards."],
+          zh: [
+            "照这本账，三次应当添两行。为免旧账搀进来，我用项目里的存储程序，另开一个只活在内存里的空库。第一回图省事，只填平台、帖号、点赞数。连送三回，回回报新增零、重复一。再从表里往外读，一行也无。",
+            "程序委实冤枉。主帖的评论数、分享数原是必填的，我把它们空着，数据库不肯收，很有道理。可是程序也冤枉了我。它用的是 SQLite 的 INSERT OR IGNORE，遇到重号不写，遇到这两栏不许空而偏偏空着，也不写。往下只查添了几行，凡没添进去的，一律在“重复”名下记上一笔。",
+            "这里有两件事，须分开说。这是我拿不齐全的字典直接试存储层所得的结果。平日采集，前头还有整理格式的手续。凭这次试验便说九个平台都在丢帖，未免武断。然而凭一张报表说，未入库的已经查明确系重帖，也一样武断。",
+            "我从前怕一条东西记上两次，特地设法防它。及至防住了，一条东西一次也没记上，倒也能借这条规矩领一张收据。颇有些讽刺意味。",
+          ],
+          en: [
+            "I opened an in-memory database with the project's storage code. To save time I supplied only the platform, ID and like count. Three calls each reported zero additions and one duplicate. A direct read found no rows.",
+            "I had omitted the required comment and share counts. The database was quite right to refuse the rows. The surprising part was the receipt. SQLite’s INSERT OR IGNORE skipped both a conflicting key and a missing mandatory count. The caller checked the number of inserted rows and booked every refusal as a duplicate.",
+            "I passed incomplete dictionaries straight to the storage layer. Normal collection also has a preparation step. This experiment cannot establish that live feeds lost posts. It does establish that the duplicate total alone cannot tell us why a record was refused.",
+            "I had been so intent on keeping a post from being entered twice that a post entered zero times could now get a receipt saying it was already there.",
+          ],
+        },
+      },
+      {
+        id: "order",
+        title: { zh: "照旧是两篇，赞数却不同", en: "Two posts either way" },
+        body: {
+          zh: [
+            "把必填项补齐，再试，果然收了两篇。甲站的七三一号，头一回三个赞，第二回三十个赞，乙站五个。读出来，甲三乙五。另开一个空库，单把甲站两次送入的次序掉换，读出来，甲三十乙五。两本账册，篇数相同，重复数相同，连哪两篇也相同。倘使拿去合计热度，一本是八，一本便是三十五了。",
+            "我特意把“送入的次序”几字写清楚。程序保留的是先写进去的那一笔。哪个页面先采，哪一批先交，哪一回因故耽搁，都可以左右它。说它是发帖时的数目，固然不确，说是截至交表时的数目，亦无根据。",
+            "假如只为找回原帖，这点毛病无关宏旨。若要据此断言某车这几日忽然受人注意，少不得另记一份随时间变动的账，每回看到几时、几赞，逐笔留底。至于从未再去看过的日子，空着就是。把前日的三赞抄到今日，再画一条平线，读的人还道整整两天没有人按过那个钮。",
+          ],
+          en: [
+            "After I filled in the required fields, the expected two posts appeared. Post 731 on site A had three likes on one sighting and thirty on the next. The post on B had five. I read back three and five. In a fresh database I reversed just the two entries from A. Now I read thirty and five. Same posts, same duplicate count, total likes either eight or thirty-five.",
+            "The order here is the order of insertion. Page order, batch order and delays can all affect it. The surviving figure need not be the count at publication or at delivery.",
+            "For a reading list that may be fine. A claim about growing interest requires a separate history of observations and their times. Carrying three likes forward over an unobserved day would draw a reassuring flat line where nobody actually looked.",
+          ],
+        },
+      },
+      {
+        id: "export",
+        title: { zh: "一篇无人答话的文章", en: "A post with no replies" },
+        body: {
+          zh: [
+            "再说评论。姑且设甲有十人答话，乙无人理会。图查阅方便，把主帖与回话横着接起来，一行一答，甲便在表里出现十回，乙倘用的是只取两边都有的接法，竟连姓名也一并抹去。若这时按行数算各车系的声量，大家正在热烈争论的那一篇，也就替自己多投了九票。",
+            "所以我把两张表分交。要数帖，先在主帖表里数。要看讨论，再循着原帖找回去。时间统一到东八区，属地只留到省，这些是为了便于并读。平台上原来各不相同的“看过”“赞过”“转过”，虽可安放在齐整的栏里，涵义未必从此齐一。",
+          ],
+          en: [
+            "Suppose A has ten replies and B has none. Join posts to replies using only matching rows and A appears ten times while B vanishes. A row count now gives the most disputed article nine extra votes.",
+            "I export the tables separately. Count posts in one and follow the links to read the discussion in the other. A common time zone and province-level locations make the rows easier to read together. Identical column headings cannot guarantee that two platforms count a view or a share the same way.",
+          ],
         },
       },
       {
         id: "approach",
-        title: { zh: "九个平台如何对齐", en: "Aligning nine platforms" },
+        title: { zh: "何日算是查过", en: "Which days did we check?" },
         body: {
           zh: [
-            [
-              "统一的数据结构：主帖 27 列（其中 13 列必采），评论 11 列；时间统一到东八区，IP 属地清洗到省级。",
-              "全局去重：以“帖子 ID + 平台”为主键写入 SQLite，导出 UTF-8 CSV。",
-              "统一调度：一条命令跑全部平台或全部车系，支持循环与演练模式。",
-              "状态运维：批量探活、到期预警与续期，失效即告警，而不是悄悄采回一堆空结果。",
-            ],
+            "九个平台各有各的脾气。一个账号昨天还进得去，今日要重新登录。页面开得好好的，正文只肯露半截。把一张日历交给程序，叫它逐日照办容易，叫它事后说明哪一日到底办成了几分，难得多。我把登录探活、到期预警、低频轮询和演练分开做，便为着哪一处停下来，能有个地方可查。",
+            "还有一层不大惹人注意。四十一个车系是事先开给程序的单子。凡未列名者，本来就没有同等的机会入选。一个人恰巧不提车名，或单说一句“这毛病我也有”，离开了上文，连他在说哪一辆车也难断定。表做得再齐，拿来代天下车主说话，总嫌冒昧。",
           ],
           en: [
-            [
-              "One schema: 27 columns per post (13 required) and 11 per comment, times normalised to UTC+8, IP locations cleaned to province level.",
-              "Global deduplication: post ID plus platform is the primary key in SQLite, exported as UTF-8 CSV.",
-              "One scheduler: a single command runs every platform or every car model, with cycle and dry-run modes.",
-              "Session upkeep: batch health checks, expiry warnings and renewal. A broken session raises an alert instead of quietly returning empty results.",
-            ],
+            "A login that worked yesterday can expire today. A page may open while showing only an excerpt. Session checks, expiry warnings, low-frequency scheduling and dry runs help locate interruptions after the fact.",
+            "The forty-one model lines were chosen in advance. Others never had the same chance of inclusion. Someone who replies “Mine does that too” may not even name the car. A tidy export is a poor warrant for speaking on behalf of all drivers.",
           ],
         },
       },
       {
         id: "limits",
-        title: { zh: "它不做什么", en: "What it won't do" },
+        title: { zh: "在收据上添一栏", en: "One more line on the receipt" },
         body: {
-          zh: ["它只负责把数据稳定地收进来，不做情感分析或结论。采集频率刻意压低；需求方与具体数据不在此展开。"],
-          en: ["It only brings data in, steadily; it does no sentiment analysis and draws no conclusions. Request rates are kept deliberately low. The requester and the data stay off this page."],
+          zh: [
+            "倘再改这套程序，我愿先把收据改一改。新增若干，确已重见若干，因缺项退回若干。退回的，写明所缺，容人补正。至于某日某帖究有多少人赞同，且容我再问一句，您是哪一天去看的？",
+            "原想替三条记录作个注脚，写到这里，反欠了第一条记录一张退条。",
+          ],
+          en: [
+            "My first revision would be a better receipt. How many were new, how many were confirmed repeats, how many came back for missing fields? State which fields, so they can be supplied. And before reporting a like count, give the date of the observation.",
+            "I set out to annotate three entries. I still owe the first one a rejection slip.",
+          ],
         },
       },
     ],
