@@ -990,6 +990,15 @@ export function initDust(root: HTMLElement): boolean {
       el.style.top = `${(f.oy + l.y * f.kk).toFixed(1)}px`;
       box.append(el);
     }
+    // on a narrow screen a label near the edge can run past the page and make it scroll sideways:
+    // slide any such label back inside its scene
+    const b = box.getBoundingClientRect();
+    if (b.width === 0) return;
+    box.querySelectorAll<HTMLElement>(".scene-label").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const shift = r.right > b.right ? b.right - r.right : r.left < b.left ? b.left - r.left : 0;
+      if (shift) el.style.left = `${(parseFloat(el.style.left) + shift).toFixed(1)}px`;
+    });
   };
   /** a scene at full grain on its own canvas in the scene box, shown when the figure is in */
   const paintScene = (box: HTMLElement, dots: Dot[], f: { kk: number; ox: number; oy: number }, w: number, h: number) => {

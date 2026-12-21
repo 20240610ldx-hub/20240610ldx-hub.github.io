@@ -164,7 +164,7 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
               const r = 6 + Math.sqrt(p.n) * 0.09;
               return (
                 <span class="pt" tabindex="0" style={`left:${pct(p.x, spec.axis.x)};bottom:${pct(p.y, spec.axis.y)};--r:${r.toFixed(1)}px;--tone:${tv(p.tone)}`} data-tip={`${p.label}: ${zh ? "斑块温度" : "patch temperature"} ${k2(p.x)} K, ${zh ? "建成区降温" : "built-up cooling"} ${k2(p.y)} K · ${big(p.n)} ${zh ? "斑块" : "patches"}`}>
-                  <span class="pl">{p.label}</span>
+                  <span class:list={["pl", { flip: parseFloat(pct(p.x, spec.axis.x)) > 66 }]}>{p.label}</span>
                 </span>
               );
             })}
@@ -551,6 +551,14 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
     border-left: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
   }
+  /* through the aspect ratio, the 300px floor becomes a floor of about 565px on the width, which
+     pushes a phone-width page sideways; below that width, fix the height and let the width follow */
+  @media (max-width: 640px) {
+    .plot {
+      aspect-ratio: auto;
+      height: 300px;
+    }
+  }
   .zx,
   .zy {
     position: absolute;
@@ -610,6 +618,12 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
     white-space: nowrap;
     font-size: 13px;
     color: var(--fg-1);
+  }
+  /* points in the right third put their name on the left, so it stays inside the plot */
+  .pl.flip {
+    left: auto;
+    right: calc(100% + 6px);
+    text-align: end;
   }
   .ax {
     position: absolute;
@@ -685,6 +699,27 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
     white-space: nowrap;
     font-size: 12px;
     color: var(--tone);
+  }
+  /* long (English) line names wrap inside the 96px gutter instead of running off a phone screen */
+  @media (max-width: 640px) {
+    .end {
+      white-space: normal;
+      width: max-content;
+      max-width: 88px;
+      line-height: 1.2;
+    }
+    /* the four corner notes share a phone-width plot: each keeps to its own half */
+    .q {
+      max-width: calc(50% - 16px);
+      font-size: 11px;
+    }
+    .pl {
+      white-space: normal;
+      width: max-content;
+      max-width: 6.5em;
+      font-size: 12px;
+      line-height: 1.2;
+    }
   }
   .xt {
     position: relative;

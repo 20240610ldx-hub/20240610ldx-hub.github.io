@@ -18,6 +18,7 @@ const tr = t(lang);
 const zh = lang === "zh";
 const alt = alternate(Astro.url);
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const is404 = /^\/404(?:\/|\.html)?$/.test(Astro.url.pathname);
 const home = localize("/", lang).replace(/\/$/, "") || "/";
 const all = await posts(lang);
 const feed = all.filter((p) => p.href && !p.external && (p.kind === "article" || p.rank < 99)).slice(0, 6);
@@ -66,7 +67,8 @@ const rows: { label: string; links: Link[] }[] = [
   {
     label: zh ? "语言" : "Language",
     links: [
-      { label: "中文", href: lang === "zh" ? Astro.url.pathname : alt.href },
+      // 404.html has no /404/ route of its own, so its self link points home
+      { label: "中文", href: lang === "zh" ? (is404 ? "/" : Astro.url.pathname) : alt.href },
       { label: "English", href: lang === "en" ? Astro.url.pathname : alt.href },
     ],
   },

@@ -15,6 +15,7 @@ import { icon } from "../lib/icons";
 import StudyBar from "../components/StudyBar.astro";
 import { FIELDS, STUDIES, fieldPath, figureSrc, hasPage, studyPagePath, type Study } from "../data/research";
 import { site } from "../site.config";
+import { glue } from "../lib/text";
 
 interface Props {
   lang: Lang;
@@ -56,6 +57,10 @@ let dotIndex = 0;
 
 // Chinese headings break anywhere, so "迁移改不了总量，只 / 改得了…" can happen. Split after
 // clause punctuation into inline-blocks so lines break between clauses when they can.
+// a phrase longer than a heading line can hold must not be an inline block: the block would wrap
+// inside itself, and a balanced heading then splits it mid-word (从晚清督抚到今 / 天的…). Long
+// phrases set inline and break normally.
+const LONG = 12;
 const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [text]);
 
 ---
@@ -172,14 +177,14 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
             <div class="txt">
               <h2 id={`${f.id}-h`}>
                 <span class="n">{n2(i)}</span>
-                <span class="t">{phrases(f.title[lang]).map((p) => <span class="ph">{p}</span>)}</span>
+                <span class="t">{phrases(f.title[lang]).map((p) => <span class:list={["ph", { long: [...p].length > LONG }]}>{p}</span>)}</span>
               </h2>
               <div class="deck" data-deck>
                 <div class="cards">
                   {f.deck.map((e, k) => (
                     <figure class="card" data-card style={`--p:${k}`}>
                       <blockquote>
-                        <p>{e.quote[lang]}</p>
+                        <p>{glue(e.quote[lang])}</p>
                       </blockquote>
                       <figcaption>{e.source[lang]}</figcaption>
                     </figure>
@@ -195,7 +200,7 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
               </div>
               <div class="body">
                 {f.body.map((p) => (
-                  <p>{p[lang]}</p>
+                  <p>{glue(p[lang])}</p>
                 ))}
                 <p class="more">
                   {f.more && (
@@ -239,7 +244,7 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
     <!-- Closing, after the reference's thanks: a statement, what a reader must not over-read, three big
          ways on and a few smaller ones beside them -->
     <section class="close" id="notes">
-      <p class="statement">{phrases(s.closing.statement[lang]).map((p) => <span class="ph">{p}</span>)}</p>
+      <p class="statement">{phrases(s.closing.statement[lang]).map((p) => <span class:list={["ph", { long: [...p].length > LONG }]}>{p}</span>)}</p>
       <div class="close-grid">
         <ul class="big" role="list">
           <li>
@@ -1085,6 +1090,9 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
   }
   .ph {
     display: inline-block;
+  }
+  .ph.long {
+    display: inline;
   }
   .statement {
     max-width: 1080px;

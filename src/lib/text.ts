@@ -12,3 +12,15 @@ export const formatDate = (d: Date, lang: "zh" | "en") =>
   lang === "zh"
     ? `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`
     : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/**
+ * Keep a number on the same line as what it counts or measures: "0.69 K", "30 m", "103 座",
+ * "2026 年". The space after a figure becomes a no-break space when a unit or a Chinese
+ * character follows it, so a line never ends on a bare number. Other spaces are left alone.
+ */
+const UNIT = String.raw`(?:K|°C|km|m|ha|kB|MB|GB|cm|mm|kg|t)(?![A-Za-z])`;
+const GLUE = new RegExp(String.raw`(\d) (?=${UNIT}|[\u3400-\u9fff])`, "g");
+export const glue = (text: string) => text.replace(GLUE, "$1\u00a0");
+
+/** The same for HTML: only text between tags is touched, never a tag or its attributes. */
+export const glueHtml = (html: string) => html.replace(/(^|>)([^<]+)/g, (_, open: string, text: string) => open + glue(text));
