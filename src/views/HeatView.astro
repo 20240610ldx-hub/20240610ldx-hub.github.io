@@ -1,0 +1,718 @@
+---
+/**
+ * The urban-agriculture study: a model city measured from above and then changed, under the
+ * opening's lines (components/Opening.astro), then the report as a run of full-width plates: each
+ * finding a headline, one large drawing of the data (components/heat/) and the text in columns
+ * under it, and after the findings a section through the city's edge with what they mean for it.
+ * The derivations stay on the analysis page.
+ */
+import Base from "../layouts/Base.astro";
+import Opening from "../components/Opening.astro";
+import StudyBar from "../components/StudyBar.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, studyPagePath, type Study } from "../data/research";
+import { PINS, STEPS } from "../data/forms/heat";
+import { RULES } from "../data/forms/heat-report";
+import RidgePlate from "../components/heat/RidgePlate.astro";
+import TwoWaysPlate from "../components/heat/TwoWaysPlate.astro";
+import ClimatePlate from "../components/heat/ClimatePlate.astro";
+import SitingPlate from "../components/heat/SitingPlate.astro";
+import EdgeSection from "../components/heat/EdgeSection.astro";
+import StudyFigure from "../components/study/StudyFigure.astro";
+import { ANALYSES } from "../data/analysis";
+import { localize } from "../i18n/ui";
+import { icon } from "../lib/icons";
+import { glue, glueHtml, phrases } from "../lib/text";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+const page = (p: "analysis" | "explore" | "download") => localize(studyPagePath(slug, p), lang);
+const next = STUDIES[(STUDIES.indexOf(s) + 1) % STUDIES.length];
+/** the analysis's own figures, by name; its tables are linked, since they are not on this page */
+type Fig = { fig: string; title: string; note: string; alt: string };
+const drawn = new Map(ANALYSES[s.slug][lang].blocks.flatMap((b) => (typeof b === "object" && "fig" in b && b.kind === "plate" ? [[b.fig, b as Fig] as const] : [])));
+const noted = (t: string) =>
+  glueHtml(t.replace(zh ? /[^。]*\{fig:\w+\}。/g : /[^.]*\{fig:\w+\}\. ?/g, "").replace(zh ? /表 \d/g : /Table \d/g, (m) => `<a href="${page("analysis")}">${m}</a>`));
+/** which figures stand under which step of the method */
+const SHOW = s.method.steps.map((m) => (m.figures ?? []).map((g) => g.name));
+SHOW[1] = ["grow", ...SHOW[1]];
+let figN = 0;
+const PLATES = [RidgePlate, TwoWaysPlate, ClimatePlate, SitingPlate];
+/** under each plate: what is drawn, in the study's terms */
+const FIG = [
+  {
+    zh: "降温强度，指四周 480 米内建成区的平均地表温度减去斑块自己的温度。每一行的山形是这一类全部斑块的分布，单位 K，越往右越强；虚线是普通农田的分布，两端超出刻度的少数斑块没有画。右列是控制了城市、面积、海拔与周边环境之后，与普通农田的差值（全部地表口径），横线为 95% 置信区间。水产养殖以小水体为对照，看不出差别，未列入。",
+    en: "Cooling intensity is the mean surface temperature of built-up land within 480 metres minus the patch’s own. Each ridge is the distribution over one type’s patches, in K; farther right is stronger. The dashed outline is ordinary farmland; the few patches beyond either end are not drawn. On the right, the difference from farmland once city, area, elevation and surroundings are controlled for (all surfaces), with 95% intervals. Aquaculture is compared with small water bodies, shows no clear difference, and is left out.",
+  },
+  {
+    zh: "每个圆是一类农园，大小按斑块数，十字为 95% 置信区间。横轴是斑块自身与农田的温差，纵轴是对周边（全部地表口径）降温的差值。市民农园样本太少，未画。立体小图为示意。",
+    en: "Each circle is a type of farm, sized by its number of patches; the crosses are 95% intervals. Across: the patch’s own temperature against farmland. Down: its cooling of all surrounding surfaces against farmland. Allotments are too few to draw. The small models are schematic.",
+  },
+  {
+    zh: "左：各气候组内，每一类与普通农田的建成区降温之差（K）；格子越红，拿它换农田丢掉的凉越多。格内是点估计，区间见右侧的合并结果；休闲农庄在两个气候组里的点估计略高于零。干旱区与冬干凉夏区只有 9 座和 6 座城市，不作定论。右：40,257 块陆地型斑块的回归系数。",
+    en: "Left: the difference from farmland in cooling of built-up land (K) within each climate group; the redder the tile, the more cooling is lost by the swap. Tiles hold point estimates; the pooled intervals are at the end of each row. Leisure farms sit slightly above zero in two groups. The arid and cool-summer groups have only 9 and 6 cities, and no conclusion is drawn for them. Right: regression coefficients over 40,257 land-based patches.",
+  },
+  {
+    zh: "左：城市中位数。右：各情景送到居民身上的降温量（人·K）与眼下之比，横线为 95% 置信区间。挪到热点旁时，只有 45% 的斑块找得到可行的新址。立体小图为示意。",
+    en: "Left: the median city. Right: cooling delivered to residents (person-K) in each scenario against today’s, with 95% intervals. Only 45% of patches can find a feasible new site beside a hot spot. The small models are schematic.",
+  },
+];
+const FACTS = [
+  { n: "103", t: { zh: "座地级及以上城市", en: "Chinese cities" } },
+  { n: "44,612", t: { zh: "块城郊农业斑块，另有 52,891 块普通农田作对照", en: "patches of urban agriculture, with 52,891 of farmland to compare" } },
+  { n: "3", t: { zh: "个夏天的 Landsat 地表温度，2023 到 2025 年", en: "summers of Landsat surface temperature, 2023 to 2025" } },
+];
+const N = ["一", "二", "三", "四"];
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
+  <Opening lang={lang} study={s} kind="heat" lines={STEPS.map((k) => k.text)}>
+    <Fragment slot="art">
+      <canvas aria-hidden="true"></canvas>
+      {
+        PINS.map((p, i) => (
+          <div class:list={["pin", p.tone]} data-pin={i} aria-hidden="true">
+            <span class="stem" />
+            <span class="tag">
+              <b>{p.label[lang]}</b>
+              {p.note && <small>{p.note[lang]}</small>}
+            </span>
+          </div>
+        ))
+      }
+    </Fragment>
+    <ul class="legend" role="list" slot="legend">
+      <li class="k-scale">
+        <span>−5</span><i></i><span>{zh ? "+8 K，与农田相比" : "+8 K against farmland"}</span>
+      </li>
+      <li class="k-note">{zh ? "城市为想象，数字来自 103 座城市" : "An imagined city; the numbers come from 103 real ones"}</li>
+    </ul>
+  </Opening>
+  <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="overview" />
+  <article class="heat" id="report">
+    <p class="rtitle container">{s.title[lang]}</p>
+    <header class="lede container">
+      <p class="dek">{glue(zh ? "城市在变热，建成区里的空地却越来越少。能指望城郊那些采摘园、苗圃和农庄，替城里人降温吗？这项研究用三个夏天的卫星地表温度，在 103 座城市里逐块量过，拿来比较的是它们最可能取代的那块地：普通农田。" : "Cities are getting hotter, and the open land inside them is running out. Can the orchards, nurseries and farms at the edge cool the people within? This study measured them patch by patch, in 103 cities over three summers of satellite data, against the land they are most likely to replace: ordinary farmland.")}</p>
+      <dl class="facts">
+        {FACTS.map((f) => <div><dt>{f.n}</dt><dd>{f.t[lang]}</dd></div>)}
+      </dl>
+    </header>
+
+    {
+      s.findings.map((f, i) => {
+        const Plate = PLATES[i];
+        return (
+          <section class="find container" id={f.id} aria-labelledby={`${f.id}-h`}>
+            <header>
+              <p class="no">{zh ? `发现${N[i]}` : `Finding ${i + 1}`}</p>
+              <h2 id={`${f.id}-h`}>{zh ? phrases(f.title.zh).map((p) => <span class="ph">{p}</span>) : f.title.en}</h2>
+            </header>
+            <figure class="plate" data-chart>
+              <Plate lang={lang} />
+              <figcaption>{glue(FIG[i][lang])}</figcaption>
+            </figure>
+            <div class="cols">
+              {f.body.map((p) => <p>{glue(p[lang])}</p>)}
+            </div>
+            {f.more && (
+              <p class="more">
+                <a href={`${page("analysis")}#${f.more}`}>{zh ? "阅读完整分析" : "Read the full analysis"}<Fragment set:html={icon("arrow-right", { size: 16 })} /></a>
+                <a href={page("explore")}>{zh ? "探索数据" : "Explore the data"}<Fragment set:html={icon("arrow-right", { size: 16 })} /></a>
+              </p>
+            )}
+          </section>
+        );
+      })
+    }
+
+    <section class="edge" id="planning" aria-labelledby="planning-h">
+      <div class="container">
+        <header>
+          <p class="no">{zh ? "放到城市边缘去看" : "At the city’s edge"}</p>
+          <h2 id="planning-h">{zh ? ["城边的农田，", "本身就是降温资产"].map((p) => <span class="ph">{p}</span>) : "The farmland at the edge is a cooling asset in itself"}</h2>
+          <p class="intro">{glue(zh ? "城市往外长，最先让出来的就是边上的田。这里的每一块地怎么用，既是土地问题，也是生态和气候治理的问题。把四条发现放回城市的边缘，对规划有四点暂定的含义。" : "When a city grows, the fields at its edge are the first to go. How each parcel there is used is a question of land, and of ecology and climate governance too. Put back on that edge, the four findings have four provisional implications for planning.")}</p>
+        </header>
+        <EdgeSection lang={lang} />
+        <ol class="rules" role="list">
+          {RULES.map((r, i) => <li><i>{i + 1}</i><h3>{r.head[lang]}</h3><p>{glue(r.body[lang])}</p></li>)}
+        </ol>
+        <p class="foot">{zh ? "剖面与曲线是示意，按研究结论画出，不是某一座城市的实测。类型判定的精度尚未独立验证，四条含义都是暂定的。" : "The section and its curve are a diagram drawn from the findings, not a measurement of any one city. The accuracy of the types has not been independently verified, so all four implications are provisional."}</p>
+      </div>
+    </section>
+
+    <section class="how container" id="method" aria-labelledby="method-h">
+      <header>
+        <h2 id="method-h">{zh ? "怎样量出来的" : "How it was measured"}</h2>
+        <p>{glue(s.method.lead[lang])}</p>
+      </header>
+      <div class="steps">
+        {
+          s.method.steps.map((m, i) => (
+            <details>
+              <summary>
+                <span class="sn">{i + 1}</span>
+                <span class="st">{m.title[lang]}</span>
+                <span class="sx" aria-hidden="true"></span>
+              </summary>
+              <div class="sb">
+                {m.body.map((p) => <p>{glue(p[lang])}</p>)}
+                {SHOW[i].flatMap((name) => {
+                  const g = drawn.get(name);
+                  const n = ++figN;
+                  return g ? [<div class="mf"><StudyFigure slug={s.slug} fig={name} title={g.title} caption={noted(g.note)} alt={g.alt} n={n} id={`method-figure-${n}`} lang={lang} /></div>] : [];
+                })}
+              </div>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="end container" id="notes">
+      <p class="statement">{zh ? phrases(s.closing.statement.zh).map((p) => <span class="ph">{p}</span>) : s.closing.statement.en}</p>
+      <div class="doors">
+        <ul role="list">
+          {[
+            { href: page("analysis"), t: zh ? "阅读分析" : "Read the analysis" },
+            { href: page("explore"), t: zh ? "探索数据" : "Explore the data" },
+            { href: page("download"), t: zh ? "下载数据" : "Download the data" },
+          ].map((d) => <li><a href={d.href}>{d.t}<Fragment set:html={icon("arrow-right", { size: 40 })} /></a></li>)}
+        </ul>
+        <div class="side">
+          <p>{glue(s.caveat[lang])}</p>
+          <p><a href={localize(studyPagePath(next.slug, "overview"), lang)}>{zh ? `下一项研究：${next.title.zh}` : `The next study: ${next.title.en}`}</a></p>
+        </div>
+      </div>
+    </section>
+  </article>
+</Base>
+
+<script>
+  import { initHeat } from "../scripts/heat";
+  import { initCharts } from "../scripts/charts";
+  initCharts();
+  const el = document.querySelector<HTMLElement>('[data-opening="heat"]');
+  if (el) initHeat(el);
+</script>
+
+<style>
+  :global([data-opening="heat"]) {
+    --ground-paper: #faf9f5 !important;
+    --ground-ink: #4a4843;
+    --ground-sky: #1f5fae;
+    --ground-leaf: #3f7a34;
+    --ground-straw: #b98a2e;
+    --ground-hot: #b0432c;
+    --veil: linear-gradient(90deg, var(--ground-paper) 6%, color-mix(in srgb, var(--ground-paper) 93%, transparent) 17%, color-mix(in srgb, var(--ground-paper) 72%, transparent) 28%, color-mix(in srgb, var(--ground-paper) 30%, transparent) 40%, transparent 52%),
+      linear-gradient(0deg, var(--ground-paper) 1%, transparent 17%), linear-gradient(180deg, var(--ground-paper) 2%, transparent 26%);
+  }
+  :global(html[data-mode="dark"] [data-opening="heat"]) {
+    --ground-paper: #1f1e1c !important;
+    --ground-ink: #d8d4c7;
+    --ground-sky: #8cc0f0;
+    --ground-leaf: #a6cf86;
+    --ground-straw: #e0bb6a;
+    --ground-hot: #ef9070;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 900ms var(--ease-out);
+  }
+  :global([data-opening][data-ready]) canvas {
+    opacity: 1;
+  }
+
+  /* ---------- labels ---------- */
+  .pin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    visibility: hidden;
+    pointer-events: none;
+    --c: var(--fg-1);
+  }
+  .pin.leaf {
+    --c: var(--ground-leaf);
+  }
+  .pin.straw {
+    --c: var(--ground-straw);
+  }
+  .pin.sky {
+    --c: var(--ground-sky);
+  }
+  .pin.hot {
+    --c: var(--ground-hot);
+  }
+  .stem {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 46px;
+    background: var(--c);
+  }
+  .stem::after {
+    content: "";
+    position: absolute;
+    left: -2.5px;
+    bottom: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--c);
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    bottom: 46px;
+    translate: -8px 0;
+    display: grid;
+    white-space: nowrap;
+    padding: 5px 10px 6px;
+    border-radius: 6px;
+    background: var(--ground-paper);
+    border: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--c);
+  }
+  .tag b {
+    font-weight: 600;
+  }
+  .tag small {
+    font-size: 12px;
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .k-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+    opacity: var(--measured, 0);
+  }
+  .k-scale i {
+    width: 108px;
+    height: 7px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #295c73, #6ba0a3 21%, #bfd4b5 38%, #f2e3bd 53%, #f0b378 68%, #d96b47 82%, #992b21);
+  }
+  .k-note {
+    color: var(--fg-3);
+  }
+
+  @media (max-width: 767px) {
+    :global([data-opening="heat"]) {
+      --veil: linear-gradient(180deg, var(--ground-paper) 38%, transparent 58%), linear-gradient(0deg, var(--ground-paper) 2%, transparent 16%);
+    }
+    .tag {
+      font-size: 12px;
+      padding: 3px 7px;
+    }
+    .tag small {
+      font-size: 11px;
+    }
+  }
+  :global([data-opening][data-flat]) canvas {
+    height: 100svh;
+  }
+  :global([data-opening][data-flat]) .pin {
+    display: none;
+  }
+
+  /* ---------- the report ---------- */
+  .heat {
+    padding-bottom: var(--space-96);
+  }
+  .ph {
+    display: inline-block;
+  }
+  h2 {
+    max-width: 22em;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(28px, calc(28px + 20 * (100vw - 390px) / 1050), 48px);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  h2:lang(zh) {
+    line-height: 1.38;
+    letter-spacing: 0;
+  }
+  .no {
+    margin-bottom: 14px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    color: #b0432c;
+  }
+  :global(html[data-mode="dark"]) .no {
+    color: #ef9070;
+  }
+
+  .lede {
+    display: grid;
+    gap: var(--space-48);
+    padding-top: clamp(64px, 9vw, 128px);
+  }
+  .dek {
+    max-width: 27em;
+    font-family: var(--font-serif);
+    font-size: clamp(21px, calc(21px + 9 * (100vw - 390px) / 1050), 30px);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .dek:lang(zh) {
+    line-height: 1.75;
+  }
+  .facts {
+    margin: 0;
+    display: grid;
+    align-content: end;
+  }
+  .facts div {
+    display: grid;
+    grid-template-columns: 7.6em minmax(0, 1fr);
+    align-items: baseline;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  .facts dt {
+    font-family: var(--font-serif);
+    font-size: 30px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .facts div {
+    grid-template-columns: 122px minmax(0, 1fr);
+  }
+  .facts dd {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--fg-2);
+  }
+
+  .find {
+    padding-top: clamp(96px, 12vw, 176px);
+    scroll-margin-top: 0;
+  }
+  .plate {
+    margin: clamp(32px, 4.4vw, 64px) 0 0;
+  }
+  .plate > figcaption {
+    max-width: 62em;
+    margin-top: 24px;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  .cols {
+    margin-top: clamp(32px, 4vw, 56px);
+    display: grid;
+    gap: 1.2em clamp(32px, 4.4vw, 64px);
+    font-family: var(--font-serif);
+    font-size: var(--fs-body-3);
+    line-height: 1.65;
+  }
+  .cols:lang(zh) {
+    line-height: 1.85;
+  }
+  .cols p {
+    max-width: 38em;
+    text-wrap: pretty;
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    margin-top: 28px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+  .more a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+  .more :global(svg) {
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .more a:hover :global(svg) {
+    translate: 3px 0;
+  }
+
+  .edge {
+    margin-top: clamp(96px, 12vw, 176px);
+    padding-block: clamp(64px, 8vw, 120px);
+    background: var(--bg-2);
+  }
+  .edge :global(.cut) {
+    --bg-1: var(--bg-2);
+    margin-top: clamp(32px, 4vw, 56px);
+  }
+  .intro {
+    margin-top: 24px;
+    max-width: 38em;
+    font-family: var(--font-serif);
+    font-size: var(--fs-body-2);
+    line-height: 1.7;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .rules {
+    margin: 40px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 32px 40px;
+    font-family: var(--font-sans);
+  }
+  .rules li {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .rules i {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--fg-1);
+    color: var(--bg-2);
+    font-style: normal;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .rules h3 {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  .rules p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .foot {
+    margin-top: 36px;
+    max-width: 62em;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--fg-3);
+  }
+
+  .how {
+    display: grid;
+    gap: 40px;
+    padding-top: clamp(96px, 11vw, 160px);
+  }
+  .how h2 {
+    font-size: clamp(26px, calc(26px + 10 * (100vw - 390px) / 1050), 36px);
+  }
+  .how header p {
+    margin-top: 18px;
+    max-width: 24em;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--fg-3);
+  }
+  details {
+    border-top: 1px solid var(--line);
+  }
+  details:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  summary {
+    display: grid;
+    grid-template-columns: 32px 1fr 20px;
+    align-items: center;
+    padding: 20px 0;
+    list-style: none;
+    cursor: pointer;
+    font-size: 20px;
+    font-weight: 500;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .sn {
+    font-size: 15px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .sx {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    justify-self: end;
+  }
+  .sx::before,
+  .sx::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 6.5px;
+    height: 1.5px;
+    background: currentColor;
+    transition: rotate var(--dur-base) var(--ease-out);
+  }
+  .sx::after {
+    rotate: 90deg;
+  }
+  details[open] .sx::after {
+    rotate: 0deg;
+  }
+  .sb {
+    padding: 0 0 36px 32px;
+    font-family: var(--font-serif);
+    font-size: var(--fs-body-3);
+    line-height: 1.8;
+  }
+  .sb > * + * {
+    margin-top: 1em;
+  }
+  .sb p {
+    max-width: 40em;
+  }
+  .sb .mf {
+    margin-top: var(--space-48);
+    font-family: var(--font-sans);
+  }
+
+  .end {
+    padding-top: clamp(96px, 12vw, 176px);
+  }
+  .statement {
+    max-width: 26em;
+    font-family: var(--font-serif);
+    font-size: clamp(27px, calc(27px + 17 * (100vw - 390px) / 1050), 44px);
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .doors {
+    display: grid;
+    gap: var(--space-48);
+    margin-top: var(--space-64);
+  }
+  .doors ul {
+    margin: -10px 0;
+    padding: 0;
+    list-style: none;
+  }
+  .doors li a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 10px 0;
+    font-size: clamp(25px, calc(25px + 13 * (100vw - 390px) / 1050), 38px);
+    line-height: 1.2;
+    color: var(--fg-1);
+    text-decoration: none;
+  }
+  .doors li :global(svg) {
+    width: 1.05em;
+    height: auto;
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .doors li a:hover :global(svg) {
+    translate: 6px 0;
+  }
+  .side {
+    display: grid;
+    align-content: start;
+    gap: 20px;
+    max-width: 40em;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--fg-3);
+  }
+  .side a {
+    color: var(--fg-1);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  @media (min-width: 768px) {
+    .cols {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .rules {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1100px) {
+    .lede {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+      gap: 96px;
+    }
+    .rules {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .how,
+    .doors {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 64px;
+    }
+    .doors {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+  /* reading mode: the title comes back, the plates stay, the text goes to one column */
+  .rtitle {
+    display: none;
+  }
+  :global(html[data-focus]) .rtitle {
+    display: block;
+    padding-top: 32px;
+    font-family: var(--font-sans);
+    font-weight: var(--weight-bold);
+    font-size: 26px;
+  }
+  :global(html[data-focus]) .lede {
+    padding-top: 40px;
+  }
+  :global(html[data-focus]) .cols {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 680px;
+    margin-inline: auto;
+  }
+</style>

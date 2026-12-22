@@ -1,0 +1,217 @@
+---
+/**
+ * What a data file looks like before it is downloaded: its first rows as they are in the file, or
+ * the outline of a JSON, or, for the cooling study's histogram, the histogram itself. Read from the
+ * file in public/ at build time, so it cannot say anything the file does not.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { heatColor } from "../../lib/heat-scale";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  path: string;
+  /** draw the rows as histograms: a group, then a count to a bin */
+  hist?: Record<string, string>;
+}
+const { lang, path, hist } = Astro.props;
+const zh = lang === "zh";
+const text = readFileSync(join(process.cwd(), "public", path), "utf8").replace(/^\uFEFF/, "");
+const nf = (x: number) => x.toLocaleString("en-US");
+const ROWS = 5;
+
+/** a line of CSV into its cells; a quoted cell may hold commas */
+const cells = (line: string) => Array.from(line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g), (m) => m[1]).slice(0, -1).map((c) => (c.startsWith('"') ? c.slice(1, -1).replaceAll('""', '"') : c));
+const json = path.endsWith(".json");
+const lines = json ? [] : text.trim().split(/\r?\n/).map((l) => cells(`${l},`));
+const [head = [], ...rows] = lines;
+const numeric = head.map((_, i) => rows.slice(0, ROWS).every((r) => r[i] === "" || !Number.isNaN(Number(r[i]))));
+
+// the histogram: a row to a group, every row on its own height, the bins in the colours of the heat scale
+const bars = hist
+  ? rows.map((r) => {
+      const v = r.slice(1).map(Number), most = Math.max(...v.slice(1, -1));
+      return { name: hist[r[0]] ?? r[0], code: r[0], n: v.reduce((a, b) => a + b, 0), v: v.map((x, i) => ({ h: Math.min(1, x / most), over: x > most, c: heatColor(-(-0.875 + i * 0.25)) })) };
+    })
+  : [];
+const at = (k: number) => `${(((k + 1) / 7) * 100).toFixed(1)}%`;
+
+/** a JSON's outline: every key of the first two levels, the first of many children, short values */
+const outline = (v: unknown, depth = 0): string => {
+  const pad = "  ".repeat(depth + 1), end = "  ".repeat(depth);
+  if (Array.isArray(v)) {
+    if (v.length && typeof v[0] === "object") return depth > 2 ? "[…]" : `[\n${pad}${outline(v[0], depth + 1)},\n${pad}… ${zh ? `共 ${v.length} 项` : `${v.length} in all`}\n${end}]`;
+    return `[${v.slice(0, 3).join(", ")}${v.length > 3 ? ", …" : ""}]`;
+  }
+  if (v && typeof v === "object") {
+    const all = Object.entries(v);
+    if (depth > 2) return "{…}";
+    // children of one kind: the first stands for them
+    const same = depth > 0 && all.length > 3 && all.every(([, x]) => x && typeof x === "object" && !Array.isArray(x));
+    const some = same ? all.slice(0, 1) : all.slice(0, 9);
+    const rest = all.length - some.length;
+    return `{\n${some.map(([k, x]) => `${pad}"${k}": ${outline(x, depth + 1)}`).join(",\n")}${rest ? `,\n${pad}… ${zh ? `共 ${all.length} 项` : `${all.length} in all`}` : ""}\n${end}}`;
+  }
+  return JSON.stringify(v);
+};
+const caption = json
+  ? zh ? "文件的骨架，值取第一项" : "The file's outline, with the first item's values"
+  : hist
+    ? zh ? "由文件里的数画成；每行按中间最高的一档定高，开口的末档若更高，截平并加一短横" : "Drawn from the file; each row to its tallest inner bin, an open bin that is taller cut off under a dash"
+    : zh ? `前 ${Math.min(ROWS, rows.length)} 行；共 ${nf(rows.length)} 行，${head.length} 列` : `First ${Math.min(ROWS, rows.length)} rows of ${nf(rows.length)}; ${head.length} columns`;
+---
+
+<figure class="pv">
+  {
+    json ? (
+      <div class="sheet"><pre tabindex="0">{outline(JSON.parse(text))}</pre></div>
+    ) : hist ? (
+      <div class="hs" role="img" aria-label={zh ? "各类型建成区降温强度的直方图" : "Histograms of built-up cooling intensity by type"}>
+        {bars.map((b) => (
+          <div class="hr">
+            <span class="hn">{b.name}</span>
+            <span class="hb">{b.v.map((x) => <i class:list={{ over: x.over }} style={`height:${(x.h * 100).toFixed(0)}%;background:${x.c}`} />)}</span>
+            <span class="hc">{nf(b.n)}</span>
+          </div>
+        ))}
+        <div class="hr ax">
+          <span class="hn" />
+          <span class="hb">{[0, 2, 4].map((k) => <b style={`left:${at(k)}`}>{k === 0 ? "0 K" : `+${k}`}</b>)}</span>
+          <span class="hc">{zh ? "斑块" : "patches"}</span>
+        </div>
+      </div>
+    ) : (
+      <div class="sheet more" tabindex="0" role="region" aria-label={zh ? "文件的前几行" : "First rows of the file"}>
+        <table>
+          <thead>
+            <tr>{head.map((h, i) => <th scope="col" class:list={{ num: numeric[i] }}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, ROWS).map((r) => <tr>{r.map((c, i) => <td class:list={{ num: numeric[i] }}>{c || "—"}</td>)}</tr>)}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  .pv {
+    margin: 0;
+    min-width: 0;
+  }
+  .sheet {
+    overflow: auto;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: var(--bg-1);
+    scrollbar-width: thin;
+  }
+  .sheet:focus-visible,
+  pre:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  /* there is more of it to the right */
+  .sheet.more {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), rgb(0 0 0 / 0.25));
+  }
+  .sheet.more:is(:hover, :focus-within, :focus) {
+    mask-image: none;
+  }
+  table {
+    width: 100%;
+    min-width: max-content;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  th,
+  td {
+    padding: 8px 12px;
+    text-align: start;
+    font-weight: 400;
+  }
+  th {
+    color: var(--fg-3);
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    border-bottom: 1px solid var(--line-faint, var(--line-soft));
+    color: var(--fg-1);
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  .num {
+    text-align: end;
+  }
+  pre {
+    margin: 0;
+    padding: 14px 16px;
+    max-height: 340px;
+    overflow: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--fg-2);
+    scrollbar-width: thin;
+  }
+  figcaption {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--fg-3);
+  }
+  .hs {
+    display: grid;
+    gap: 7px;
+  }
+  .hr {
+    display: grid;
+    grid-template-columns: 7.2em minmax(0, 1fr) 3.6em;
+    gap: 12px;
+    align-items: end;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .hc {
+    text-align: end;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .hb {
+    position: relative;
+    display: flex;
+    gap: 1px;
+    align-items: flex-end;
+    height: 26px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hb i {
+    flex: 1 1 0;
+    min-height: 1px;
+  }
+  .hb i.over {
+    border-top: 2px solid var(--fg-1);
+  }
+  .ax {
+    align-items: start;
+    margin-top: -3px;
+  }
+  .ax .hb {
+    height: 16px;
+    border: 0;
+  }
+  .ax b {
+    position: absolute;
+    top: 0;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--fg-3);
+  }
+</style>

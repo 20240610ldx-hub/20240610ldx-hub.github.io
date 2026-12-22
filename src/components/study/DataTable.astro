@@ -1,0 +1,304 @@
+---
+/**
+ * A table of an analysis. Beyond the plain setting it can draw a column's estimates (a dot and its
+ * interval on a shared zero, coloured where the interval clears zero) or its sizes (a bar) inside
+ * the cells, keep a total row at the foot, fold the middle of a long list, and on a phone turn
+ * each row into a small labelled block.
+ */
+import type { TableSpec } from "../../data/analysis/types";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  t: TableSpec;
+  lang: Lang;
+  rich: (s: string) => string;
+  id: string;
+}
+const { t, lang, rich, id } = Astro.props;
+const zh = lang === "zh";
+const num = new Set(t.num ?? []);
+const nums = (s: string) => (s.replace(/−/g, "-").replace(/,/g, "").match(/[-+]?\d+(\.\d+)?/g) ?? []).map(Number);
+const foot = t.total ? [t.rows[t.rows.length - 1]] : [];
+const body = t.total ? t.rows.slice(0, -1) : t.rows;
+const cut = t.fold && body.length > t.fold ? t.fold : body.length;
+const parts = [
+  { cls: undefined, rows: body.slice(0, cut) },
+  { cls: "more", rows: body.slice(cut) },
+  { cls: "sum", rows: foot },
+].filter((p) => p.rows.length);
+const Cell = (s: string, i: number) => {
+  const v = t.viz?.[i];
+  if (!v) return { html: `<span>${rich(s)}</span>` };
+  const n = nums(s);
+  const x = (q: number) => +(((Math.max(v.lo, Math.min(v.hi, q)) - v.lo) / (v.hi - v.lo)) * 100).toFixed(1);
+  if (v.k === "bar") {
+    const a = x(Math.min(0, n[0])), b = x(Math.max(0, n[0]));
+    return { html: `<span class="v">${rich(s)}</span><span class="bar"><i class="${v.lo >= 0 ? "ns" : n[0] < 0 ? "neg" : "pos"}" style="left:${a}%;width:${Math.max(0.8, b - a).toFixed(1)}%"></i>${v.lo < 0 && v.hi > 0 ? `<b style="left:${x(0)}%"></b>` : ""}</span>` };
+  }
+  const [, val, ci] = s.match(/^(\S+)\s*(\[.*)$/) ?? [null, s, ""];
+  const tone = n[1] > 0 ? "pos" : n[2] < 0 ? "neg" : "ns";
+  const flip = v.hot === "pos" ? (tone === "pos" ? "neg" : tone === "neg" ? "pos" : "ns") : tone;
+  return { html: `<span class="v">${val}</span> <span class="iv">${ci}</span><span class="est ${flip}"><b style="left:${x(0)}%"></b><u style="left:${x(n[1])}%;width:${(x(n[2]) - x(n[1])).toFixed(1)}%"></u><i style="left:${x(n[0])}%"></i></span>` };
+};
+const label = (h: string) => h.replace(/\$[^$]*\$/g, "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+---
+
+<div class:list={["tbl", { stack: t.stack, viz: t.viz }]}>
+  {parts.some((p) => p.cls === "more") && <input type="checkbox" id={`${id}-more`} class="visually-hidden sw" />}
+  <div class="scroll">
+    <table>
+      <caption><div set:html={rich(t.caption)} /></caption>
+      <thead>
+        <tr>{t.head.map((c, i) => <th scope="col" class:list={{ r: num.has(i), g: t.viz?.[i] }} set:html={rich(c)} />)}</tr>
+      </thead>
+      {parts.map((p) => (
+        <tbody class={p.cls}>
+          {p.rows.map((r) => (
+            <tr>{r.map((c, i) => (i === 0 ? <th scope="row" set:html={rich(c)} /> : <td class:list={{ r: num.has(i), g: t.viz?.[i] }} data-l={label(t.head[i])} set:html={Cell(c, i).html} />))}</tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  </div>
+  {parts.some((p) => p.cls === "more") && (
+    <label for={`${id}-more`}>
+      <span class="o">{zh ? `展开其余 ${body.length - cut} 行` : `Show the other ${body.length - cut} rows`}</span>
+      <span class="c">{zh ? "收起" : "Show fewer"}</span>
+    </label>
+  )}
+</div>
+
+<style>
+  .tbl {
+    --t-hot: #b0432c;
+    --t-cool: #37727e;
+    position: relative;
+    margin-block: var(--space-48);
+  }
+  :global(html[data-mode="dark"]) .tbl {
+    --t-hot: #e0785a;
+    --t-cool: #7fb6bd;
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-caption);
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: bottom;
+    text-align: start;
+    padding-top: var(--space-12);
+    color: var(--fg-3);
+  }
+  th,
+  td {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: start;
+    vertical-align: top;
+  }
+  thead th {
+    border-bottom-color: var(--line-strong);
+    font-weight: var(--weight-semibold);
+    color: var(--fg-2);
+    vertical-align: bottom;
+  }
+  tbody th {
+    font-weight: var(--weight-medium);
+  }
+  tbody tr:hover > * {
+    background: color-mix(in srgb, var(--fg-1) 3.5%, transparent);
+  }
+  .r {
+    text-align: end;
+    white-space: nowrap;
+  }
+  th:last-child,
+  td:last-child {
+    padding-inline-end: 0;
+  }
+  .sum > tr > * {
+    border-top: 1px solid var(--line-strong);
+    border-bottom-color: var(--line-strong);
+    font-weight: var(--weight-semibold);
+    color: var(--fg-1);
+  }
+  /* drawn cells */
+  .g {
+    width: 21%;
+    padding-inline-start: 18px;
+  }
+  .g :global(.v) {
+    color: var(--fg-1);
+    font-weight: var(--weight-semibold);
+  }
+  .g :global(.iv) {
+    color: var(--fg-3);
+    font-size: 0.92em;
+  }
+  .g :global(.est),
+  .g :global(.bar) {
+    position: relative;
+    display: block;
+    height: 11px;
+    margin-top: 3px;
+  }
+  .g :global(.est)::before {
+    content: "";
+    position: absolute;
+    inset: 5px 0 auto;
+    border-top: 1px solid var(--line-soft);
+  }
+  .g :global(.est b),
+  .g :global(.bar b) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--fg-3);
+  }
+  .g :global(.est u) {
+    position: absolute;
+    top: 4px;
+    height: 3px;
+    background: currentColor;
+    opacity: 0.55;
+  }
+  .g :global(.est i) {
+    position: absolute;
+    top: 1px;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .g :global(.neg) {
+    color: var(--t-hot);
+  }
+  .g :global(.pos) {
+    color: var(--t-cool);
+  }
+  .g :global(.ns) {
+    color: var(--fg-4);
+  }
+  .g :global(.bar) {
+    height: 5px;
+    margin-top: 5px;
+  }
+  .g :global(.bar i) {
+    position: absolute;
+    inset-block: 0;
+    background: currentColor;
+  }
+  /* folding, without script */
+  .more {
+    display: none;
+  }
+  .sw:checked ~ .scroll .more {
+    display: table-row-group;
+  }
+  label {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: var(--fs-caption);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-color: var(--line-strong);
+    cursor: pointer;
+  }
+  .sw:focus-visible ~ label {
+    outline: 2px solid var(--focus, currentColor);
+    outline-offset: 3px;
+  }
+  .c,
+  .sw:checked ~ label .o {
+    display: none;
+  }
+  .sw:checked ~ label .c {
+    display: inline;
+  }
+  @media (max-width: 700px) {
+    /* a table that scrolls keeps its first column in view */
+    .tbl:not(.stack) th:first-child {
+      position: sticky;
+      left: 0;
+      background: var(--bg-1);
+    }
+    .viz:not(.stack) th:first-child {
+      white-space: nowrap;
+    }
+    .tbl:not(.stack) table {
+      font-size: 13px;
+    }
+    .tbl:not(.stack) :is(th, td) {
+      padding-inline-end: 9px;
+    }
+    caption div {
+      position: sticky;
+      left: 0;
+      max-width: calc(100vw - 72px);
+    }
+    .stack table,
+    .stack caption,
+    .stack tbody,
+    .stack tr,
+    .stack tbody th,
+    .stack td {
+      display: block;
+      width: auto;
+    }
+    .stack thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .stack table {
+      display: flex;
+      flex-direction: column;
+    }
+    .stack caption {
+      order: 2;
+    }
+    .stack tr {
+      padding-block: 12px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .stack tbody th {
+      padding: 0 0 4px;
+      border: 0;
+      font-weight: var(--weight-semibold);
+    }
+    .stack td {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 0 14px;
+      padding: 3px 0;
+      border: 0;
+      text-align: end;
+      white-space: normal;
+    }
+    .stack td::before {
+      content: attr(data-l);
+      color: var(--fg-3);
+      text-align: start;
+    }
+    .stack td.g {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 0 6px;
+    }
+    .stack td :global(.est),
+    .stack td :global(.bar) {
+      grid-column: 1 / -1;
+    }
+    .stack .sum > tr > * {
+      border: 0;
+    }
+  }
+</style>

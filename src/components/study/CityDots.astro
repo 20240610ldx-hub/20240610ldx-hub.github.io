@@ -1,0 +1,177 @@
+---
+/**
+ * Every city's own answer: for each type, one dot per city, placed by how much more or less its
+ * patches cool neighbouring built-up land than the reference does. Full dots are cities whose 95%
+ * interval clears zero; the upright mark is the estimate over all cities.
+ */
+import raw from "../../data/explore/upa.json";
+import { T2 } from "../../data/analysis/upa";
+import { NARROW, WIDE, f1, scale, swarm } from "./draw";
+import { TYPES, est } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+type Cell = { dots: [number, number, number, number, string | null][] };
+const U = raw as unknown as { cells: Record<string, Cell>; types: Record<string, { verdict: number[] }> };
+const CL = ["Cfa", "Cw", "Dwa", "Dwb/c", "B"];
+const LO = -3, HI = 1.6;
+const rows = TYPES.map((t, i) => ({
+  ...t,
+  pooled: est(T2[i][2]),
+  verdict: U.types[t.code].verdict,
+  dots: CL.flatMap((c) => U.cells[`${t.code}|${c}`]?.dots ?? []).map((d) => ({ v: Math.max(LO, Math.min(HI, d[0])), lo: d[1], hi: d[2], raw: d[0] })),
+})).sort((a, b) => a.pooled[0] - b.pooled[0]);
+const land = rows.filter((r) => r.code !== "AQUA");
+const water = rows.filter((r) => r.code === "AQUA");
+const k = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
+
+const layouts = [
+  { cls: "wide", W: WIDE, x0: 176, x1: 900, r: 4, top: 58, fs: 13 },
+  { cls: "narrow", W: NARROW, x0: 4, x1: 316, r: 2.4, top: 56, fs: 12 },
+].map((l) => {
+  const X = scale(LO, HI, l.x0, l.x1);
+  const narrow = l.cls === "narrow";
+  let y = l.top;
+  const body = [...land, ...water].map((r) => {
+    const xs = r.dots.map((d) => X(d.v));
+    const off = swarm(xs, l.r);
+    const half = Math.max(10, ...off.map((o) => Math.abs(o) + l.r));
+    const head = narrow ? 20 : 0;
+    const gapBefore = r.code === "AQUA" ? (narrow ? 26 : 34) : 0;
+    y += gapBefore;
+    const top = y;
+    const cy = y + head + half + (narrow ? 6 : 10);
+    y = cy + half + (narrow ? 10 : 10);
+    return { ...r, xs, off, half, top, cy, gapBefore };
+  });
+  return { ...l, X, narrow, body, H: y + 6, end: y };
+});
+const cls = (d: { lo: number; hi: number }) => (d.hi < 0 ? "less" : d.lo > 0 ? "more" : "none");
+---
+
+{
+  layouts.map((l) => (
+    <svg class={l.cls} viewBox={`0 0 ${l.W} ${f1(l.H)}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+      {/* the axis at the top, its two directions named */}
+      <text class="t1 hot" x={l.X(0) - 10} y="12" text-anchor="end">{zh ? "← 不如对照凉" : "← Cools less"}</text>
+      <text class="t1 cool" x={l.X(0) + 10} y="12">{zh ? "比对照更凉 →" : "Cools more →"}</text>
+      {[-3, -2, -1, 0, 1].map((v) => (
+        <>
+          <line class={v === 0 ? "zero" : "grid"} x1={l.X(v)} x2={l.X(v)} y1="42" y2={l.end - 4} />
+          <text class="t3" x={l.X(v)} y="34" text-anchor={l.narrow && v === -3 ? "start" : "middle"}>{v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0"}{v === -3 ? " K" : ""}</text>
+        </>
+      ))}
+      {!l.narrow && (
+        <>
+          <text class="t3" x="926" y="12">{zh ? "城市数" : "Cities"}</text>
+          <text class="hot num" x="942" y="34" text-anchor="middle">{zh ? "更弱" : "less"}</text>
+          <text class="t3 num" x="1002" y="34" text-anchor="middle">{zh ? "分不出" : "unclear"}</text>
+          <text class="cool num" x="1062" y="34" text-anchor="middle">{zh ? "更强" : "more"}</text>
+        </>
+      )}
+      {l.body.map((r) => (
+        <g>
+          {r.gapBefore > 0 && <text class="t3" x="0" y={r.top - (l.narrow ? 8 : 12)}>{zh ? "以下与小水体相比" : "Against small water bodies"}</text>}
+          {l.narrow ? (
+            <>
+              <text class="t1 halo" x="0" y={r.top + 12}>{r[lang]}</text>
+              <text class="halo" x="320" y={r.top + 12} text-anchor="end"><tspan class="hot">{r.verdict[0]}</tspan><tspan class="t3">{` / ${r.verdict[1]} / `}</tspan><tspan class="cool">{r.verdict[2]}</tspan></text>
+            </>
+          ) : (
+            <>
+              <text class="t1" x="0" y={r.cy - 1}>{r[lang]}</text>
+              <text class="t3" x="0" y={r.cy + 16}>{zh ? "合并 " : "Pooled "}{k(r.pooled[0])} K</text>
+              <text class="hot n" x="942" y={r.cy + 5} text-anchor="middle">{r.verdict[0]}</text>
+              <text class="t3 n" x="1002" y={r.cy + 5} text-anchor="middle">{r.verdict[1]}</text>
+              <text class="cool n" x="1062" y={r.cy + 5} text-anchor="middle">{r.verdict[2]}</text>
+            </>
+          )}
+          {r.dots.map((d, i) => <circle class={cls(d)} cx={f1(r.xs[i])} cy={f1(r.cy + r.off[i])} r={l.r} data-tip={zh ? `一座城市：${k(d.raw)} K，区间 ${k(d.lo)} 到 ${k(d.hi)}` : `One city: ${k(d.raw)} K, interval ${k(d.lo)} to ${k(d.hi)}`} />)}
+          <line class="ci" x1={l.X(r.pooled[1])} x2={l.X(r.pooled[2])} y1={r.cy} y2={r.cy} />
+          <line class="est" x1={l.X(r.pooled[0])} x2={l.X(r.pooled[0])} y1={r.cy - r.half - 3} y2={r.cy + r.half + 3} />
+        </g>
+      ))}
+    </svg>
+  ))
+}
+<ul class="key" role="list">
+  <li><i class="less"></i>{zh ? "这座城市的区间全在零以下" : "City with its whole interval below zero"}</li>
+  <li><i class="none"></i>{zh ? "区间跨过零，分不出" : "Interval spans zero"}</li>
+  <li><i class="more"></i>{zh ? "区间全在零以上" : "Whole interval above zero"}</li>
+  <li><i class="est"></i>{zh ? "全部城市合并的估计" : "Estimate over all cities"}</li>
+</ul>
+
+<style>
+  svg .hot {
+    fill: var(--hot);
+  }
+  svg .cool {
+    fill: var(--cool);
+  }
+  svg .n {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .zero {
+    stroke: var(--fg-1);
+    stroke-width: 1;
+  }
+  circle.less,
+  .key .less {
+    fill: var(--hot);
+    background: var(--hot);
+  }
+  circle.more,
+  .key .more {
+    fill: var(--cool);
+    background: var(--cool);
+  }
+  circle.none {
+    fill: var(--bg-1);
+    stroke: var(--fg-4);
+    stroke-width: 1.1;
+  }
+  circle:hover {
+    stroke: var(--fg-1);
+    stroke-width: 2;
+  }
+  .ci {
+    stroke: var(--fg-1);
+    stroke-width: 3;
+  }
+  line.est {
+    stroke: var(--fg-1);
+    stroke-width: 2;
+  }
+  .key {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .key i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    border-radius: 50%;
+  }
+  .key .none {
+    border: 1.2px solid var(--fg-4);
+  }
+  .key .est {
+    width: 2px;
+    height: 14px;
+    border-radius: 0;
+    background: var(--fg-1);
+    vertical-align: -3px;
+  }
+</style>

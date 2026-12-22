@@ -113,7 +113,7 @@ export const FIELD_NOTES: Record<FieldId, { question: L; approach: L }> = {
     approach: { zh: "普查与户籍数据、队列推算与迁移情景；规则先写下，改动留痕，区间与点值一起发布。", en: "Censuses and registers, cohort projection and migration scenarios; rules written down first, every change logged, ranges published with the point values." },
   },
   rural: {
-    question: { zh: "数字技术到了村里，小农户接不接、接到什么程度，又靠什么才接得住？", en: "When digital tools reach the village, do smallholders take them up, how far, and what helps them hold on?" },
+    question: { zh: "数字技术到了村里，小农户接不接、接到什么程度，又靠什么才接得住？", en: "When digital tools reach the village, do smallholders take them up, how far, and what makes them stick?" },
     approach: { zh: "从文献梳理起步，落到黑土地保护的具体情境里，看小农户的接受与响应，再辨识哪些措施真正有效。", en: "Starting from the literature, then into the concrete setting of black-soil conservation: how smallholders accept and respond, and which measures actually work." },
   },
   politics: {
@@ -121,8 +121,8 @@ export const FIELD_NOTES: Record<FieldId, { question: L; approach: L }> = {
     approach: { zh: "只用可核对的公开来源，逐条标明出处与日期，把已生效的措施与征求意见、表态分开。", en: "Only checkable public sources, each item dated and sourced, with measures in force kept apart from consultations and statements." },
   },
   governance: {
-    question: { zh: "地方治理靠什么运转？制度怎样在一座城、一个县里落地，又怎样被改变？", en: "What makes local government run, and how do institutions land in a city or a county, and change there?" },
-    approach: { zh: "从官员履历、城市建设与公开文件出发，在个案里找制度运行的规律，再放回近现代的长时段里看。", en: "Starting from officials' careers, city building and public documents, finding how institutions work in single cases, then setting them in the longer modern history." },
+    question: { zh: "地方治理靠什么运转？制度怎样在一座城、一个县里落地，又怎样被改变？", en: "What makes local government run, and how do institutions take hold in a city or a county, and how do they change there?" },
+    approach: { zh: "从官员履历、城市建设与公开文件出发，在个案里看制度怎样运行，再放回近现代的长时段里。", en: "Starting from officials' careers, city building and public documents, finding how institutions work in single cases, then setting them in the longer modern history." },
   },
   sources: {
     question: { zh: "一条消息从哪里来？经过了谁，路上被改了什么？", en: "Where did a claim come from, who passed it on, and what changed on the way?" },
@@ -191,8 +191,8 @@ const same = (w: number, h: number): Record<Lang, [number, number]> => ({ zh: [w
 
 const upaMethod: Study["method"] = {
   lead: {
-    zh: "数据从哪里来，一块“城市农业”怎样界定，降温怎样量，比较怎样做，结果又怎样检验。图都取自研究报告原件，点开可看原图。",
-    en: "Where the data came from, how a patch of urban agriculture is defined, how cooling is measured, how the comparisons are made and how the results were checked. The figures are the report's originals; open any of them at full size.",
+    zh: "数据从哪里来，一块“城郊农业”怎样界定，降温怎样量，比较怎样做，结果又怎样检验。图都按研究报告重画，指到哪里，读到哪里的数。",
+    en: "Where the data came from, how a patch of urban agriculture is defined, how cooling is measured, how the comparisons are made and how the results were checked. The figures are redrawn from the report; point at a mark to read its value.",
   },
   steps: [
     {
@@ -234,8 +234,8 @@ const upaMethod: Study["method"] = {
           en: "A POI is a single point on a map, but cooling has to be measured over an area. Each point is first sorted into one of eight types by keywords in its name: pick-your-own orchards, leisure farms, teaching and demonstration farms, horticulture and nurseries, livestock farms, other production bases, allotments and aquaculture. Then, with the point as a seed, a patch is grown over the surrounding cropland, trees, grass and greenhouses: at most 250 m in radius, split from neighbouring points by whichever is nearer, and dropped if under 1 ha, about one native thermal pixel.",
         },
         {
-          zh: "对照组用同一套办法生成：在同一城市、同一分区、周边建成程度相近的地方随机撒下种子，在普通农田上长出“参照农田”；水产养殖则与 50 公顷以下的小水体相比。如此比较的，便是同样大小、同样位置的一块地，做成城市农业与留作普通农田，对周边有何不同。",
-          en: "The comparison group is built the same way. Seeds are scattered at random in the same city, the same zone and similarly built-up surroundings, and grown over plain cropland into reference farmland patches; aquaculture is compared with small water bodies under 50 ha. What is compared, then, is the same piece of land in the same place, turned into urban agriculture or left as ordinary farmland.",
+          zh: "对照组用同一套办法生成：在同一城市、同一分区、周边建成程度相近的地方随机撒下种子，在普通农田上长出“参照农田”；水产养殖则与 50 公顷以下的小水体相比。如此比较的，便是背景相近的两块地，一块做成城郊农业，一块留作普通农田，对周边有何不同。",
+          en: "The comparison group is built the same way. Seeds are scattered at random in the same city, the same zone and similarly built-up surroundings, and grown over plain cropland into reference farmland patches; aquaculture is compared with small water bodies under 50 ha. What is compared, then, is two pieces of land in similar settings, one turned into urban agriculture, the other left as ordinary farmland.",
         },
         {
           zh: "分类规则在 450 个分层抽样的点上核对过，总体一致率 86%（κ = 0.84）。不过这些标签由 AI 预填、再经人工核对，并非独立的盲标，所以分类型的结果仍属暂定；“其他生产基地”没有达到预设的精度标准，只描述，不解读。",
@@ -280,7 +280,7 @@ const upaMethod: Study["method"] = {
             en: "Heat map: mean built-up cooling intensity, 0–480 m, by type (rows) and climate group (columns). Land-based types mostly 1.1–2.4 K, ordinary farmland 2.0–2.9 K; aquaculture 3.9–5.3 K, small water bodies 4.7–6.0 K.",
           },
           caption: {
-            zh: "各类型对建成区的绝对降温（K）。城市农业确实在为周边降温，只是多数不及普通农田。",
+            zh: "各类型对建成区的绝对降温（K）。城郊农业确实在为周边降温，只是多数不及普通农田。",
             en: "Absolute cooling of built-up surroundings (K). Urban agriculture does cool its surroundings, but mostly less than ordinary farmland.",
           },
         },
@@ -290,7 +290,7 @@ const upaMethod: Study["method"] = {
       title: { zh: "比较怎样做", en: "Making the comparisons" },
       body: [
         {
-          zh: "每种类型都在城市内部与参照农田比：斑块层面的线性模型，控制斑块面积、周边 990 米窗口内的建成区比例、高程与所在分区，加城市固定效应，标准误按城市聚类。模型分别在全部城市和每个气候组内估计，另用随城市变化的混合模型，看效应在城市之间相差多少。",
+          zh: "每种类型都在城市内部与参照农田比：斑块层面的线性模型，控制斑块面积、周边 990 米窗口内的建成区比例、高程与所在分区，加城市固定效应，标准误按城市聚类。模型分别在全部城市和每个气候组内估计，另用混合模型，允许效应随城市变化，看它在城市之间相差多少。",
           en: "Each type is compared with reference farmland within the same city: a patch-level linear model that controls for patch area, the built-up share of the surrounding 990 m window, elevation and zone, with city fixed effects and standard errors clustered by city. It is estimated for all cities together and for each climate group, and a mixed model with city-varying effects shows how much the gap differs between cities.",
         },
         {
@@ -329,7 +329,7 @@ const upaMethod: Study["method"] = {
       title: { zh: "对谁有用", en: "Who benefits" },
       body: [
         {
-          zh: "这一步以城市为单位。把人口（GHS-POP 2025）分配到 30 米的建成区像元上，每个像元的“热超额”是它的地表温度高出本市普通农田中位温度的部分。然后算两种反事实：一是去掉城市农业的降温，二是把城市农业统统换成普通农田，看人口加权的热超额，以及它的基尼系数、泰尔指数和对 65 岁以上人口比重的集中指数如何变化。",
+          zh: "这一步以城市为单位。把人口（GHS-POP 2025）分配到 30 米的建成区像元上，每个像元的“热超额”是它的地表温度高出本市普通农田中位温度的部分。然后算两种反事实：一是去掉城郊农业的降温，二是把城郊农业统统换成普通农田，看人口加权的热超额，以及它的基尼系数、泰尔指数和对 65 岁以上人口比重的集中指数如何变化。",
           en: "Here the unit is the city. Population (GHS-POP 2025) is spread over built-up 30 m pixels, and each pixel's heat excess is how far its surface temperature sits above the city's median farmland temperature. Two counterfactuals follow: remove the cooling urban agriculture provides, or turn all of it into plain farmland, and see how population-weighted heat excess changes, along with its Gini and Theil indices and its concentration on places with more residents aged 65 and over.",
         },
         {
@@ -342,7 +342,7 @@ const upaMethod: Study["method"] = {
           name: "exposure",
           size: { zh: [2000, 1649], en: [2000, 1640] },
           alt: {
-            zh: "四联图，每点一座城市。a 被城市农业降温至少 0.1 K 的建成区人口比例，各气候组中位数约 1% 到 1.7%。b 去掉城市农业降温后，人口加权热超额上升约 0.01 到 0.025 K；换成普通农田则几乎不变。c 热超额基尼系数的变化在千分之几以内。d 各类型提供的降温量，休闲农庄和采摘园最多。",
+            zh: "四联图，每点一座城市。a 被城郊农业降温至少 0.1 K 的建成区人口比例，各气候组中位数约 1% 到 1.7%。b 去掉城郊农业降温后，人口加权热超额上升约 0.01 到 0.025 K；换成普通农田则几乎不变。c 热超额基尼系数的变化在千分之几以内。d 各类型提供的降温量，休闲农庄和采摘园最多。",
             en: "Four panels, one dot per city. a, share of built-up residents cooled by at least 0.1 K, climate-group medians about 1% to 1.7%. b, removing urban agriculture's cooling raises population-weighted heat excess by about 0.01–0.025 K; swapping it for farmland barely changes it. c, change in the Gini coefficient of heat excess, within a few thousandths. d, cooling supplied by type, led by leisure farms and pick-your-own orchards.",
           },
           caption: {
@@ -354,8 +354,8 @@ const upaMethod: Study["method"] = {
           name: "siting",
           size: { zh: [2000, 952], en: [2000, 945] },
           alt: {
-            zh: "两联图。c 各气候组人口加权热超额的变化（对称对数轴）：热点绿化的城市中位数多在零以下，农田转化多在零以上。d 各城降温至少 0.1 K 的人口比例：现状 4.1%，热点绿化 4.6%，农田转化 6.8%（中位数）。",
-            en: "Two panels. c, change in population-weighted heat excess by climate group (symmetric log axis): hot-spot greening medians mostly below zero, farmland conversion mostly above. d, share of residents cooled by at least 0.1 K per city: observed siting 4.1%, hot-spot greening 4.6%, farmland conversion 6.8% (medians).",
+            zh: "两联图。c 各气候组人口加权热超额的变化（对称对数轴）：热点绿化的城市中位数多在零以下，农田转化多在零以上。d 各城降温至少 0.1 K 的人口比例：情景基线 4.1%，热点绿化 4.6%，农田转化 6.8%（中位数）；三者都按各类型的期望曲线推算，与按斑块各自曲线算出的 1.63% 口径不同。",
+            en: "Two panels. c, change in population-weighted heat excess by climate group (symmetric log axis): hot-spot greening medians mostly below zero, farmland conversion mostly above. d, share of residents cooled by at least 0.1 K per city: 4.1% in the scenarios' baseline, 4.6% under hot-spot greening, 6.8% under farmland conversion (medians); all three use each type's expected curve and do not compare with the 1.63% computed from every patch's own.",
           },
           caption: {
             zh: "选址情景（原图的地图两联未收录）：c 各气候组热超额的变化；d 各城受益人口比例。",
@@ -385,7 +385,7 @@ const upaMethod: Study["method"] = {
           name: "groups",
           size: { zh: [2000, 2329], en: [2000, 2205] },
           alt: {
-            zh: "分组检验的多联图。上两排：干旱区、超大城市、超大加特大城市与其余城市相比的交互项，分建成区降温强度和斑块温度两组，每项并列三种推断的置信区间和 p 值，多数区间跨过零。下排：各气候组普通农田与城市农业的城市中位降温强度，以及二者之差。",
+            zh: "分组检验的多联图。上两排：干旱区、超大城市、超大加特大城市与其余城市相比的交互项，分建成区降温强度和斑块温度两组，每项并列三种推断的置信区间和 p 值，多数区间跨过零。下排：各气候组普通农田与城郊农业的城市中位降温强度，以及二者之差。",
             en: "Group tests, several panels. Top two rows: interaction terms for arid cities, megacities, and megacities plus very large cities against the rest, for built-up cooling intensity and for patch temperature, each with confidence intervals and p-values from three kinds of inference; most intervals cross zero. Bottom row: city-median cooling intensity of farmland and urban agriculture by climate group, and their difference.",
           },
           caption: {
@@ -406,8 +406,8 @@ const upa: Study = {
   cover: { scene: "upa-farmland", tone: "cactus" },
   title: { zh: "城郊农业的降温服务", en: "The cooling services of urban agriculture" },
   dek: {
-    zh: "103 座中国城市、4.4 万块农业斑块、三个夏天的卫星地表温度：城郊农业能为城市降多少温，又为谁降温。",
-    en: "103 Chinese cities, 44,000 farm patches and three summers of satellite surface temperature: how much urban agriculture cools a city, and for whom.",
+    zh: "103 座中国城市、44,612 块农业斑块、三个夏天的卫星地表温度：城郊农业能为城市降多少温，又为谁降温。",
+    en: "103 Chinese cities, 44,612 farm patches and three summers of satellite surface temperature: how much urban agriculture cools a city, and for whom.",
   },
   period: { zh: "2026 年", en: "2026" },
   hero: [
@@ -420,7 +420,7 @@ const upa: Study = {
       from: { zh: "发现 02 · 斑块温度", en: "Finding 02 · Patch temperature" },
     },
     {
-      text: { zh: "同样的农园，放进不同的气候，与农田的差距可以相差四倍。", en: "Put the same farm in a different climate and its gap to farmland can change fourfold." },
+      text: { zh: "换一个气候，城郊农业与农田的差距可以相差四倍。", en: "In a different climate, the gap between urban agriculture and farmland can change fourfold." },
       from: { zh: "发现 03 · 五个气候组", en: "Finding 03 · Five climate groups" },
     },
     {
@@ -440,8 +440,8 @@ const upa: Study = {
   },
   dots: {
     caption: {
-      zh: "每个点是一座城市，按柯本气候组归堆。气候决定了城郊农业与农田之间差距的大小。",
-      en: "Each dot is a city, grouped by Köppen climate. Climate sets how wide the gap between urban agriculture and farmland is.",
+      zh: "每个点是一座城市，按柯本气候组归堆。城郊农业与农田之间的差距，随气候而变。",
+      en: "Each dot is a city, grouped by Köppen climate. The gap between urban agriculture and farmland varies with climate.",
     },
     unit: "座",
     groups: [
@@ -478,16 +478,16 @@ const upa: Study = {
       ],
       body: [
         {
-          zh: "研究把城郊农业按经营方式分成八类：采摘园、休闲农庄、科教基地、设施园艺与苗圃、畜禽养殖、其他生产基地、市民农园和水产养殖。每一块斑块都拿来和同一座城市、同一背景下的普通农田相比，看它周围 480 米内的地表凉了多少。",
-          en: "The study sorted urban agriculture into eight types by how it is run: pick-your-own orchards, leisure farms, teaching and demonstration farms, horticulture and nurseries, livestock farms, other production bases, allotments and aquaculture. Each patch was compared with ordinary farmland in the same city and setting, by how much it cooled the ground within 480 metres.",
+          zh: "研究把城郊农业按经营方式分成八类：采摘园、休闲农庄、科教基地、设施园艺与苗圃、畜禽养殖、其他生产基地、市民农园和水产养殖。每一块斑块都拿来和同一座城市、同一背景下的普通农田相比，看它对四周 480 米地表的降温强度差多少。",
+          en: "The study sorted urban agriculture into eight types by how it is run: pick-your-own orchards, leisure farms, teaching and demonstration farms, horticulture and nurseries, livestock farms, other production bases, allotments and aquaculture. Each patch was compared with ordinary farmland in the same city and setting, by its cooling intensity over the ground within 480 metres.",
         },
         {
-          zh: "结果没有一类胜出。六种主要陆地型的降温都比农田弱 0.42 到 0.69 K，科教基地与设施园艺差得最多，休闲农庄与畜禽养殖差得最少；七个差值的置信区间全都不含零。水产养殖与小水体相比，则看不出差别。",
-          en: "No type came out ahead. The six main land-based types cooled 0.42 to 0.69 K less than farmland, with teaching farms and horticulture furthest behind and leisure farms and livestock farms closest; none of the seven confidence intervals includes zero. Aquaculture was indistinguishable from small water bodies.",
+          zh: "结果没有一类胜出。六种主要陆地型的降温都比农田弱 0.42 到 0.69 K，科教基地与设施园艺差得最多，休闲农庄与畜禽养殖差得最少；加上市民农园，七个差值的置信区间全都不含零。水产养殖与小水体相比，则看不出差别。",
+          en: "No type came out ahead. The six main land-based types cooled 0.42 to 0.69 K less than farmland, with teaching farms and horticulture furthest behind and leisure farms and livestock farms closest; with allotments added, none of the seven confidence intervals includes zero. Aquaculture was indistinguishable from small water bodies.",
         },
         {
-          zh: "这并不是说城郊农业没有降温作用，而是说：拿它去替代农田，降温只会减少。对规划而言，有意义的比较对象从来不是建成区，而是它在城市边缘所替代的那块地。",
-          en: "That does not mean urban agriculture fails to cool. It means that putting it in place of farmland cools less. For planning, the meaningful comparison was never the built-up city but the land it replaces at the city's edge.",
+          zh: "城郊农业仍有降温作用；只是拿它去替代农田，降温会减少。对规划而言，该比的是它在城市边缘所替代的那块地，跟建成区比意义不大。",
+          en: "Urban agriculture still cools. But put it in place of farmland, and there is less cooling. For planning, the comparison that matters is with the land it replaces at the city's edge.",
         },
       ],
       figure: {
@@ -524,16 +524,16 @@ const upa: Study = {
       ],
       body: [
         {
-          zh: "降温有两种量法。一种看斑块本身：它的地表比旁边的农田凉还是热。另一种看周边：它让四周的地表凉下来多少。直觉上两者该一致，数据却不这么说。",
-          en: "Cooling can be measured two ways. One looks at the patch itself: is its surface cooler or warmer than farmland nearby? The other looks around it: how much does it cool the ground next to it? Intuition says the two should agree. The data says otherwise.",
+          zh: "降温有两种量法。一种看斑块本身：它的地表比旁边的农田凉还是热。另一种看周边：四周的地表比它热多少，差得越多，降温强度越大。直觉上两者该一致，数据却不这么说。",
+          en: "Cooling can be measured two ways. One looks at the patch itself: is its surface cooler or warmer than farmland nearby? The other looks around it: how much hotter is the ground next to it than the patch? The wider that gap, the stronger its cooling intensity. Intuition says the two should agree. The data says otherwise.",
         },
         {
           zh: "采摘园、科教基地、设施园艺和畜禽养殖的斑块，本身比农田热 0.25 到 0.51 K；休闲农庄的斑块反而凉 0.43 K。可休闲农庄对周边的降温照样不如农田。把植被、乔木、温室和水体的比例都放进模型，差距缩小了，但没有消失。",
           en: "Pick-your-own, teaching, horticulture and livestock patches ran 0.25 to 0.51 K warmer than farmland, while leisure-farm patches ran 0.43 K cooler. Yet leisure farms still cooled their surroundings less than farmland. Adding vegetation, tree, greenhouse and water cover to the model narrowed the gaps without closing them.",
         },
         {
-          zh: "从绝对量看，普通农田让周边建成区凉下来的中位数是 2.60 K，各类城郊农业在 1.62 到 2.12 K 之间。用 30 米分辨率的卫星测降温距离，本身会偏高，所以这里报告的距离只能当上界。",
-          en: "In absolute terms, ordinary farmland cooled neighbouring built-up land by a median of 2.60 K, against 1.62 to 2.12 K for the types of urban agriculture. Measuring cooling distance from 30-metre satellite pixels tends to run high, so the distances reported here are upper bounds.",
+          zh: "从绝对量看，普通农田的降温强度（周边建成区比它热多少）中位数是 2.60 K，各类城郊农业在 1.62 到 2.12 K 之间。用 30 米分辨率的卫星测降温距离，本身会偏高，所以这里报告的距离只能当上界。",
+          en: "In absolute terms, the median cooling intensity of ordinary farmland, that is, how much hotter the built-up land around it is, was 2.60 K, against 1.62 to 2.12 K for the types of urban agriculture. Measuring cooling distance from 30-metre satellite pixels tends to run high, so the distances reported here are upper bounds.",
         },
       ],
       figure: {
@@ -551,7 +551,7 @@ const upa: Study = {
       more: "rq2",
       scene: "upa-climate",
       title: {
-        zh: "差距随气候而变；而布局，比类型更要紧",
+        zh: "差距随气候而变，布局比类型更要紧",
         en: "The gap shifts with climate, and layout matters more than type",
       },
       deck: [
@@ -570,12 +570,12 @@ const upa: Study = {
       ],
       body: [
         {
-          zh: "把六种陆地型合起来看，城郊农业与农田之间的差距，在冬干温和的 Cw 气候区最小，只有 0.10 K，置信区间跨过了零；在湿润亚热带的 Cfa 与冬干炎夏的 Dwa，都扩大到 0.43 K。同一种经营方式，换一个气候，差距能差出四倍。",
-          en: "Pooling the six land-based types, the gap between urban agriculture and farmland was smallest in the dry-winter temperate Cw zone, just 0.10 K with a confidence interval spanning zero, and widened to 0.43 K in both the humid subtropical Cfa and the hot-summer Dwa zones. The same way of farming, moved to another climate, can show a gap four times larger.",
+          zh: "把六种陆地型合起来看，城郊农业与农田之间的差距，在冬干温和的 Cw 气候区最小，只有 0.10 K，置信区间跨过了零；在湿润亚热带的 Cfa 与冬干炎夏的 Dwa，都扩大到 0.43 K。换一个气候，差距能差出四倍。",
+          en: "Pooling the six land-based types, the gap between urban agriculture and farmland was smallest in the dry-winter temperate Cw zone, just 0.10 K with a confidence interval spanning zero, and widened to 0.43 K in both the humid subtropical Cfa and the hot-summer Dwa zones. In another climate, the gap can be four times larger.",
         },
         {
-          zh: "再往下问：是什么让一块斑块降温更多？答案主要不在类型，而在布局。斑块的植被越茂盛、与建成区挨得越近、面积越大、水面越多，降温越强；温室越多、形状越破碎、离城市核心越远，降温越弱。控制了这些布局因素，类型本身的贡献就很小了。",
-          en: "The next question is what makes one patch cool more than another. The answer lies mostly in layout, not type. Greener, larger patches with more water, set closer to built-up land, cooled more; more greenhouse cover, more ragged shapes and greater distance from the city core cooled less. Once layout is controlled, type itself contributes little.",
+          zh: "再往下问：是什么让一块斑块降温更多？答案主要不在类型，而在布局。斑块的植被越茂盛、与建成区挨得越近、面积越大、水面越多，降温越强；温室越多、形状越破碎、离城市核心越远，降温越弱。控制了这些布局因素，各类型之间的差别就很小了。",
+          en: "The next question is what makes one patch cool more than another. The answer lies mostly in layout, not type. Greener, larger patches with more water, set closer to built-up land, cooled more; more greenhouse cover, more ragged shapes and greater distance from the city core cooled less. Once layout is controlled, the differences between types are small.",
         },
         {
           zh: "干旱区与冬干凉夏区只有 9 座和 6 座城市，区间很宽，这里不下定论。",
@@ -597,8 +597,8 @@ const upa: Study = {
       more: "rq3",
       scene: "upa-people",
       title: {
-        zh: "眼下它只为极少数人降温；挪个地方能多四成，拿农田来换却适得其反",
-        en: "Today it cools very few people; moving it helps by 40%, trading farmland for it backfires",
+        zh: "眼下它只为极少数人降温；挪到热点旁的能多降四成，拿农田来换却适得其反",
+        en: "Today it cools very few people; patches moved to hot spots cool 40% more, but trading farmland for it backfires",
       },
       deck: [
         {
@@ -606,7 +606,7 @@ const upa: Study = {
           source: { zh: "核心报告 · 结论 5", en: "Final report · Conclusion 5" },
         },
         {
-          quote: { zh: "热点绿化可使被迁移斑块的降温量提高到 1.41 倍，且可行用地有限；以农田换 UPA 则适得其反。", en: "Siting patches next to hot spots raises the cooling of the moved patches 1.41-fold, but feasible land is limited; replacing farmland with UPA backfires." },
+          quote: { zh: "热点绿化可使被迁移斑块的降温量提高到 1.41 倍，但可行用地有限；以农田换 UPA 则适得其反。", en: "Siting patches next to hot spots raises the cooling of the moved patches 1.41-fold, but feasible land is limited; replacing farmland with UPA backfires." },
           source: { zh: "核心报告 · 结论 5", en: "Final report · Conclusion 5" },
         },
         {
@@ -620,7 +620,7 @@ const upa: Study = {
           en: "Who the cooling reaches is a separate question. In the median city, urban agriculture cooled only 1.63% of residents by 0.1 K or more. Removing its cooling raises population-weighted surface temperature by just 0.019 K, and because so few people benefit, it slightly widens the unevenness of excess heat.",
         },
         {
-          zh: "研究于是做了两个情景。其一，把斑块挪到最热的建成区旁边：可行的新址只够 45% 的斑块，被挪动的斑块降温量是原来的 1.41 倍，更多人受益，不均也缩小了。其二，拿城市边缘的农田改成城郊农业：新址上的降温看似多了，可农田原有的降温一并丢了，中位数城市反而变热。",
+          zh: "研究于是做了两个情景。其一，把斑块挪到最热的建成区旁边：可行的新址只够 45% 的斑块，被挪动的斑块降温量是原来的 1.41 倍，更多人受益，不均也缩小了。其二，把城市边缘的农田改成城郊农业：新址上的降温看似多了，可农田原有的降温一并丢了，中位数城市反而变热。",
           en: "So the study ran two scenarios. In one, patches move next to the hottest built-up land: feasible new sites exist for only 45% of them, the moved patches deliver 1.41 times their observed cooling, more people benefit and the unevenness narrows. In the other, farmland at the city's edge is converted to urban agriculture: the new sites seem to cool more, but the farmland's own cooling is lost, and the median city ends up warmer.",
         },
         {
@@ -666,8 +666,8 @@ const C = (zh: string, en: string, n: number, tone: Tone): DotGroup => ({ code: 
 
 const lnMethod: Study["method"] = {
   lead: {
-    zh: "用了哪些数据，模型怎样搭，情景怎样定，结果又经过哪些检验。图取自研究报告原件，点开可看原图。",
-    en: "The data, how the model is built, how the scenarios were set and how the results were checked. The figures are the report's originals, labelled in Chinese; open any of them at full size.",
+    zh: "用了哪些数据，模型怎样搭，情景怎样定，结果又经过哪些检验。图都按研究报告重画，指到哪里，读到哪里的数。",
+    en: "The data, how the model is built, how the scenarios were set and how the results were checked. The figures are redrawn from the report; point at a mark to read its value.",
   },
   steps: [
     {
@@ -700,7 +700,7 @@ const lnMethod: Study["method"] = {
       title: { zh: "情景怎样定", en: "Setting the scenarios" },
       body: [
         {
-          zh: "三个情景只在迁移上分开，因为 2030 年以前要上学的孩子都已出生，生育和死亡的情景几乎碰不到学龄人口。全省年净迁移用人口平衡式从公报反推：2022—2025 年依次为 −11.5、+8.6、−4.9、+4.5 万人，其中 2023、2025 两年与公报直接公布的数字完全一致。",
+          zh: "三个情景只在迁移上分开，因为 2030 年以前要上学的孩子都已出生，生育和死亡的情景几乎影响不到学龄人口。全省年净迁移用人口平衡式从公报反推：2022—2025 年依次为 −11.5、+8.6、−4.9、+4.5 万人，其中 2023、2025 两年与公报直接公布的数字完全一致。",
           en: "The scenarios differ only in migration, because every child of school age before 2030 is already born and the fertility and mortality scenarios barely touch them. Provincial net migration is back-calculated from the bulletins with the balancing equation: −115,000, +86,000, −49,000 and +45,000 for 2022 to 2025. For 2023 and 2025 these match the figures the bulletins publish exactly.",
         },
         {
@@ -732,15 +732,15 @@ const lnMethod: Study["method"] = {
       title: { zh: "修正与检验", en: "Corrections and checks" },
       body: [
         {
-          zh: "第五版先把上一次交付的流水线逐格重跑：57,000 个单元格，差异为零。随后做了两处修正。其一，县际年龄偏离原本不满足零和，会在全省凭空多出约 1.1 万名儿童；中心化以后，它只在县与县之间搬人。其二，原来把五岁组平滑拆成单岁，抹掉了出生年份的真实起伏（2020 年全省 5 岁 27.6 万人、6 岁 38.6 万人），现改用迭代比例拟合，校正到官方的全省单岁年龄。两处修正都以 2022—2025 年公报的年龄构成回测把关，误差由 0.372 降到 0.194 个百分点。",
-          en: "Version five first reran the previous delivery's pipeline cell by cell: 57,000 cells, zero differences. Two corrections followed. First, the county age deviations did not sum to zero, which conjured about 11,000 extra children across the province; centred, they only move people between counties. Second, five-year age groups had been split smoothly into single years, erasing the real swings between birth years (in 2020 the province had 276,000 five-year-olds but 386,000 six-year-olds); iterative proportional fitting now corrects them to the official provincial single-year ages. Both corrections were gated by backtesting against the age structure in the 2022–2025 bulletins, cutting the error from 0.372 to 0.194 percentage points.",
+          zh: "定稿之前，先把上一次交付的流水线逐格重跑：57,000 个单元格，差异为零。随后做了两处修正。其一，县际年龄偏离原本加总不为零，会在全省凭空多出约 1.1 万名儿童；中心化以后，它只在县与县之间搬人。其二，原来把五岁组平滑拆成单岁，抹掉了出生年份的真实起伏（2020 年全省 5 岁 27.6 万人、6 岁 38.6 万人），现改用迭代比例拟合，校正到官方的全省单岁年龄。两处修正都以 2022—2025 年公报的年龄构成回测把关，误差由 0.372 降到 0.194 个百分点。",
+          en: "The final version first reran the previous delivery's pipeline cell by cell: 57,000 cells, zero differences. Two corrections followed. First, the county age deviations did not sum to zero, which conjured about 11,000 extra children across the province; centred, they only move people between counties. Second, five-year age groups had been split smoothly into single years, erasing the real swings between birth years (in 2020 the province had 276,000 five-year-olds but 386,000 six-year-olds); iterative proportional fitting now corrects them to the official provincial single-year ages. Both corrections were gated by backtesting against the age structure in the 2022–2025 bulletins, cutting the error from 0.372 to 0.194 percentage points.",
         },
         {
           zh: "独立对照：2021—2025 年，全省小学在校生与模型 6—11 岁人口之比在 0.988 到 1.015 之间；14 个市 2021→2024 年在校生的变化率与模型的相关系数，小学 0.970，初中 0.981。总量模型的县级区间做过留一回测，名义 80%、90%、95% 的区间，实际覆盖率为 81%、91%、93%。",
           en: "Independent checks: from 2021 to 2025, provincial primary enrolment divided by the model's 6–11 population stays between 0.988 and 1.015; across the 14 cities, the change in enrolment from 2021 to 2024 correlates with the model's at 0.970 for primary and 0.981 for lower secondary. The total-population model's county intervals were backtested leaving one group out: nominal 80%, 90% and 95% intervals covered 81%, 91% and 93%.",
         },
         {
-          zh: "与几套公开预测（Chen 2020、Zhang 2023、WorldPop）相比，本研究的全省总量和小学适龄人口都偏低，与在校生的吻合也更好。但须说句公道话：这份优势有相当一部分来自更新的信息——本研究用上了 2020 年普查和 2021—2025 年的出生数据，外部预测多以 2010 年普查为基期。",
+          zh: "与几套公开预测（Chen 2020、Zhang 2023、WorldPop）相比，本研究的全省总量和小学适龄人口都偏低，与在校生数据也更吻合。但须说句公道话：这份优势有相当一部分来自更新的信息——本研究用上了 2020 年普查和 2021—2025 年的出生数据，外部预测多以 2010 年普查为基期。",
           en: "Against published projections (Chen 2020, Zhang 2023, WorldPop), this study puts both the provincial total and the primary-age population lower, and tracks enrolment more closely. In fairness, much of that edge comes from newer information: this study uses the 2020 census and 2021–2025 births, while the outside projections mostly start from the 2010 census.",
         },
       ],
@@ -790,7 +790,7 @@ const liaoning: Study = {
   period: { zh: "2026 年", en: "2026" },
   hero: [
     {
-      text: { zh: "五年里，辽宁出生约 62 万人，死亡约 228 万人。", en: "Over five years, Liaoning will see about 620,000 births and 2.28 million deaths." },
+      text: { zh: "五年里，辽宁预计出生约 62 万人，死亡约 228 万人。", en: "Over five years, Liaoning will see about 620,000 births and 2.28 million deaths." },
       from: { zh: "发现 01 · 常住人口", en: "Finding 01 · Residents" },
     },
     {
@@ -810,11 +810,11 @@ const liaoning: Study = {
       from: { zh: "发现 03 · 出生队列", en: "Finding 03 · Birth cohorts" },
     },
     {
-      text: { zh: "迁移改不了总量，只改得了孩子在哪里上学。", en: "Migration cannot change how many children there are, only where they go to school." },
+      text: { zh: "迁移几乎改不了总量，主要改变孩子在哪里上学。", en: "Migration barely changes how many children there are; it mostly changes where they go to school." },
       from: { zh: "发现 04 · 迁移", en: "Finding 04 · Migration" },
     },
     {
-      text: { zh: "同一个 2030 年的数，前后改了四版。", en: "The same number for 2030 went through four versions." },
+      text: { zh: "同一个 2030 年的数，前后有过四版。", en: "The same number for 2030 went through four versions." },
       from: { zh: "发现 05 · 版本", en: "Finding 05 · Versions" },
     },
   ],
@@ -846,7 +846,7 @@ const liaoning: Study = {
     {
       id: "fewer-people",
       more: "residents",
-      scene: "ln-towns",
+      scene: "ln-people",
       title: { zh: "到 2030 年，辽宁少约 170 万人；14 个市里只有大连在增长", en: "By 2030 Liaoning has about 1.7 million fewer people; of 14 cities only Dalian grows" },
       deck: [
         {
@@ -868,8 +868,8 @@ const liaoning: Study = {
           en: "At the end of 2025 Liaoning had 41.31 million residents. In the baseline that becomes about 39.62 million by the end of 2030, 1.69 million fewer, a fall of 4.1%; the low scenario falls 5.7%, and even the high one 2.7%.",
         },
         {
-          zh: "减少几乎全来自自然变动：五年里出生约 62 万人，死亡约 228 万人，自然减少 165 万；基准情景的净迁移合计只有 −4 万。人不是走掉的，是出生补不上死亡。",
-          en: "Almost all of the fall is natural change: about 620,000 births against 2.28 million deaths over the five years, a natural decrease of 1.65 million, while baseline net migration totals only −41,000. People are not leaving; births are not replacing deaths.",
+          zh: "减少几乎全来自自然变动：五年里出生约 62 万人，死亡约 228 万人，自然减少 165 万；基准情景的净迁移合计只有 −4 万。减少的主因是出生补不上死亡，流出只占很小一部分。",
+          en: "Almost all of the fall is natural change: about 620,000 births against 2.28 million deaths over the five years, a natural decrease of 1.65 million, while baseline net migration totals only −41,000. The main cause is that births are not replacing deaths; net out-migration is a small part.",
         },
         {
           zh: "14 个地级市里，只有大连在增长（+0.9%），沈阳基本持平（−0.4%），盘锦降 2.5%，其余 11 市降 5.8% 到 10.4%，本溪最深。100 个县级单元中有 15 个增长，全是市辖区，其中 10 个在沈阳、大连。",
@@ -881,8 +881,8 @@ const liaoning: Study = {
         w: 1120,
         h: 800,
         alt: {
-          zh: "点图：14 个地级市 2025—2030 年常住人口变化，圆点为基准情景，灰条为低—高情景。大连 +0.9%、沈阳 −0.4%、盘锦 −2.5%，其余 11 市在 −5.8% 到 −10.4% 之间，本溪最低；全省 −4.1%。",
-          en: "Dot chart of the 14 cities' change in resident population, 2025–2030: dots for the baseline, grey bars for the low-to-high range. Dalian +0.9%, Shenyang −0.4%, Panjin −2.5%, the other 11 between −5.8% and −10.4%, Benxi lowest; the province −4.1%.",
+          zh: "点图：14 个地级市 2025—2030 年常住人口变化，圆点为基准情景，灰条为低—高情景。大连 +0.9%、沈阳 −0.4%、盘锦 −2.5%，其余 11 市在 −5.9% 到 −10.4% 之间，本溪最低；全省 −4.1%。",
+          en: "Dot chart of the 14 cities' change in resident population, 2025–2030: dots for the baseline, grey bars for the low-to-high range. Dalian +0.9%, Shenyang −0.4%, Panjin −2.5%, the other 11 between −5.9% and −10.4%, Benxi lowest; the province −4.1%.",
         },
       },
     },
@@ -932,11 +932,11 @@ const liaoning: Study = {
     {
       id: "already-born",
       more: "scenarios",
-      scene: "ln-cohorts",
-      title: { zh: "情景之间差不到 2%：要上学的孩子，早已出生", en: "The scenarios differ by under 2%: the children are already born" },
+      scene: "ln-road",
+      title: { zh: "各情景与基准差不到 2%：要上学的孩子，早已出生", en: "Each scenario is within 2% of the baseline: the children are already born" },
       deck: [
         {
-          quote: { zh: "2026—2030 年的 6—14 岁人口在 2012—2024 年出生，2025 年已在基期人口中；生育情景只影响 2030 年 0—5 岁；学龄段死亡率极低。", en: "Everyone aged 6 to 14 in 2026–2030 was born in 2012–2024 and is already in the 2025 base population; the fertility scenarios only touch 0–5-year-olds in 2030; mortality at school ages is very low." },
+          quote: { zh: "2026—2030 年的 6—14 岁人口在 2012—2024 年出生，2025 年已在基期人口中；……学龄段死亡率极低。", en: "Everyone aged 6 to 14 in 2026–2030 was born in 2012–2024 and is already in the 2025 base population; … mortality at school ages is very low." },
           source: { zh: "情景定义 · 为什么情景只在迁移上产生差异", en: "Scenario definitions · Why only migration differs" },
         },
         {
@@ -950,7 +950,7 @@ const liaoning: Study = {
       ],
       body: [
         {
-          zh: "三套情景只在迁移上分开：低情景取 2022 年每年净流出 11.5 万人，高情景取 2023 年净流入 8.6 万人，基准取 2022—2025 年的平均，每年净流出不到 1 万。也就是七普以后能拿到的完整年份里，最差、平均和最好的一年。不确定性另用 2,000 次蒙特卡洛估计。",
+          zh: "三套情景只在迁移上分开：低情景取 2022 年的水平，每年净流出 11.5 万人；高情景取 2023 年的水平，每年净流入 8.6 万人；基准取 2022—2025 年的平均，每年净流出不到 1 万。也就是七普以后能拿到的完整年份里的最低值、均值和最高值。不确定性另用 2,000 次蒙特卡洛估计。",
           en: "The three scenarios differ only in migration: the low one takes 2022's net outflow of 115,000 a year, the high one 2023's net inflow of 86,000, and the baseline the 2022–2025 average, a net outflow of under 10,000 a year. In other words, the worst, average and best of the complete years observed since the census. Uncertainty comes from a further 2,000 Monte Carlo runs.",
         },
         {
@@ -958,7 +958,7 @@ const liaoning: Study = {
           en: "The result: in 2030 the primary-age population is 1.180 million under the low scenario and 1.219 million under the high one, each within 2% of the baseline's 1.200 million; with no migration at all it would be 1.201 million. The reason is simple: the children who will be at school in 2030 were all born by the end of 2024, and migration can only change the margins.",
         },
         {
-          zh: "把全省 34.8% 的降幅拆开：出生队列的更替贡献了 34.7 个百分点，净迁移只有 0.06 个。14 个地级市里，队列更替都在 −31 到 −38 个百分点之间，迁移最多也就前后 5 个百分点。",
+          zh: "把全省 34.8% 的降幅拆开：出生队列的更替贡献了 34.7 个百分点，净迁移只有 0.06 个。14 个地级市里，队列更替都在 −31 到 −38 个百分点之间，迁移的影响最多上下 5 个百分点。",
           en: "Split the province's 34.8% fall apart and cohort turnover accounts for 34.7 points, net migration for just 0.06. Across the 14 cities, cohort turnover sits between −31 and −38 points, while migration moves things by 5 points at most either way.",
         },
       ],
@@ -975,8 +975,8 @@ const liaoning: Study = {
     {
       id: "where-they-go",
       more: "results",
-      scene: "ln-migration",
-      title: { zh: "迁移改不了总量，只改得了孩子在哪里上学", en: "Migration does not change the total, only where children go to school" },
+      scene: "ln-train",
+      title: { zh: "迁移改不了总量，只改得了孩子在哪里上学", en: "Migration barely changes the total; it mostly changes where children go to school" },
       deck: [
         {
           quote: { zh: "只分配省级情景差额，不构成县级迁移观测。", en: "Only the provincial scenario differences are allocated; this is not an observation of county migration." },
@@ -987,7 +987,7 @@ const liaoning: Study = {
           source: { zh: "情景定义 · 迁移的年龄模式", en: "Scenario definitions · Age pattern of migration" },
         },
         {
-          quote: { zh: "2020 年，现住辽宁、户口登记地在外省的有 2,847,308 人；户口在辽宁、现住外省的有 1,874,269 人。", en: "In 2020, 2,847,308 people lived in Liaoning with their household registration elsewhere; 1,874,269 registered in Liaoning lived in other provinces." },
+          quote: { zh: "2020 年，现住辽宁、户口登记地在外省的有 2,847,308 人；户口在辽宁、现住外省的有 1,874,269 人。", en: "In 2020, 2,847,308 people lived in Liaoning with their household registration in another province; 1,874,269 registered in Liaoning lived in other provinces." },
           source: { zh: "第七次人口普查 · 转引自表 H", en: "2020 census · cited in table H" },
         },
       ],
@@ -1018,11 +1018,11 @@ const liaoning: Study = {
     {
       id: "four-versions",
       more: "versions",
-      scene: "ln-versions",
-      title: { zh: "同一个 2030 年的数，前后改了四版", en: "The same number for 2030 went through four versions" },
+      scene: "ln-abacus",
+      title: { zh: "同一个 2030 年的数，前后有过四版", en: "The same number for 2030 went through four versions" },
       deck: [
         {
-          quote: { zh: "V5 最终：单岁队列 + 县际偏离中心化 + 省级单岁结构校正。", en: "Final: single-year cohorts, county deviations centred, corrected to the provincial single-year structure." },
+          quote: { zh: "最终：单岁队列 + 县际偏离中心化 + 省级单岁结构校正。", en: "Final: single-year cohorts, county deviations centred, corrected to the provincial single-year structure." },
           source: { zh: "表 G · 与既往版本对照", en: "Table G · Against earlier versions" },
         },
         {
@@ -1053,8 +1053,8 @@ const liaoning: Study = {
         w: 1120,
         h: 800,
         alt: {
-          zh: "点图：2030 年全省小学适龄人口（基准情景）的五个版本。首次交付 1,299,240；改用单岁队列 1,240,745；再做县际偏离中心化 1,192,879；定稿 1,200,197（橙色）；敏感性：定稿改回均匀拆分 1,247,971。",
-          en: "Dot chart of five versions of the 2030 primary-age population (baseline). First delivery 1,299,240; single-year cohorts 1,240,745; county deviations centred 1,192,879; final 1,200,197 (orange); sensitivity, final with an even split, 1,247,971.",
+          zh: "点图：2030 年全省小学适龄人口（基准情景）的四个版本与一个敏感性。首次交付 1,299,240；改用单岁队列 1,240,745；再做县际偏离中心化 1,192,879；定稿 1,200,197（橙色）；敏感性：定稿改回均匀拆分 1,247,971。",
+          en: "Dot chart of the four versions of the 2030 primary-age population (baseline) and one sensitivity. First delivery 1,299,240; single-year cohorts 1,240,745; county deviations centred 1,192,879; final 1,200,197 (orange); sensitivity, final with an even split, 1,247,971.",
         },
       },
     },
@@ -1072,8 +1072,8 @@ const liaoning: Study = {
   },
   closing: {
     statement: {
-      zh: "孩子已经出生，下降已经写定；迁移能改的，只是他们在哪里上学。",
-      en: "The children are already born and the decline is already written; migration can only change where they go to school.",
+      zh: "孩子已经出生，下降已经写定；迁移能改的，主要是他们在哪里上学。",
+      en: "The children are already born and the decline is already written; what migration changes is mostly where they go to school.",
     },
     links: [],
   },

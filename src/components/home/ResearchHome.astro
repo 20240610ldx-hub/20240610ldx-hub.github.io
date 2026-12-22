@@ -1,0 +1,223 @@
+---
+/**
+ * Research on the home page: every study in its own form, so that no two pieces are drawn alike.
+ * The cooling study leads across the page, the city's edge under a scan line; then an ink gorge
+ * beside a stippled tree; then a desk of catalogue cards. Stills and dots taken from the studies'
+ * own openings, no WebGL here. Titles and summaries come from data/research.ts.
+ */
+import Button from "../Button.astro";
+import TopicMeta from "../TopicMeta.astro";
+import ScanPlate from "./ScanPlate.astro";
+import RoadsPlate from "./RoadsPlate.astro";
+import TreePlate from "./TreePlate.astro";
+import PilesPlate from "./PilesPlate.astro";
+import { posts } from "../../lib/posts";
+import { phrases } from "../../lib/text";
+import { localize, t, type Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const all = (await posts(lang)).filter((p) => p.kind === "study");
+const by = (slug: string) => all.find((p) => p.slug === slug)!;
+const [lead, gorge, tree, desk] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response"].map(by);
+const meta = (p: typeof lead) => ({ rel: p.key, title: p.title, category: p.category, date: p.date, lang });
+const read = zh ? "阅读研究" : "Read the study";
+---
+
+<section class="container research" aria-labelledby="research-h">
+  <header class="section-head">
+    <h2 id="research-h" class="t-label">{t(lang)("nav.research")}</h2>
+    <Button href={localize("/research", lang)} variant="tertiary" size="sm" arrow="right">{zh ? "全部研究" : "Every study"}</Button>
+  </header>
+
+  <article class="lead">
+    <div class="lead-text grid">
+      <div class="lead-title">
+        <TopicMeta {...meta(lead)} />
+        <h3 class="t-headline-3"><a href={lead.href}>{zh ? phrases(lead.title).map((p) => <span class="ph">{p}</span>) : lead.title}</a></h3>
+      </div>
+      <div class="lead-dek">
+        <p class="serif">{lead.dek}</p>
+        <Button href={lead.href} arrow="right">{read}</Button>
+      </div>
+    </div>
+    <ScanPlate lang={lang} />
+  </article>
+
+  <div class="pair grid">
+    <article class="half gorge-c">
+      <TopicMeta {...meta(gorge)} />
+      <a class="art" href={gorge.href} tabindex="-1" aria-hidden="true"><RoadsPlate lang={lang} /></a>
+      <h3 class="ti"><a href={gorge.href}>{gorge.title}</a></h3>
+      <p class="dk">{gorge.dek}</p>
+    </article>
+    <article class="half tree-c">
+      <TopicMeta {...meta(tree)} />
+      <a class="art" href={tree.href} tabindex="-1" aria-hidden="true"><TreePlate lang={lang} /></a>
+      <h3 class="ti"><a href={tree.href}>{tree.title}</a></h3>
+      <p class="dk">{tree.dek}</p>
+    </article>
+  </div>
+
+  <article class="desk">
+    <div class="desk-text">
+      <TopicMeta {...meta(desk)} />
+      <h3 class="ti big"><a href={desk.href}>{zh ? phrases(desk.title).map((p) => <span class="ph">{p}</span>) : desk.title}</a></h3>
+      <p class="dk">{desk.dek}</p>
+    </div>
+    <PilesPlate lang={lang} />
+  </article>
+</section>
+
+<style>
+  .research {
+    padding-block: var(--section-md) var(--section-md);
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    padding-block: var(--space-12);
+    border-top: 1px solid var(--line);
+  }
+  .ph {
+    display: inline-block;
+  }
+  h3 a {
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  h3 a:hover {
+    color: var(--fg-2);
+  }
+
+  /* ───────── the cooling study ───────── */
+  .lead {
+    padding-top: var(--space-48);
+  }
+  .lead-text {
+    row-gap: var(--space-24);
+  }
+  .lead-title,
+  .lead-dek {
+    grid-column: 1 / -1;
+    display: grid;
+    align-content: start;
+    gap: var(--space-16);
+  }
+  .lead-dek {
+    justify-items: start;
+  }
+  .lead-dek p {
+    font-size: var(--fs-body-1);
+    line-height: var(--lh-body-1);
+    text-wrap: pretty;
+  }
+
+  /* ───────── the gorge and the tree ───────── */
+  .pair {
+    row-gap: var(--space-64);
+    margin-top: var(--section-lg);
+  }
+  .half {
+    grid-column: 1 / -1;
+    display: grid;
+    align-content: start;
+    gap: var(--space-12);
+    min-width: 0;
+  }
+  .art {
+    display: block;
+    margin-top: 2px;
+  }
+  /* the same card type as the galleries (PostGallery) */
+  .ti {
+    margin-top: var(--space-4);
+    font-size: clamp(15px, calc(15px + 2 * (100vw - 390px) / 1530), 17px);
+    line-height: 1.3;
+    font-weight: var(--weight-bold);
+    font-variation-settings: "opsz" var(--opsz-display);
+    text-wrap: balance;
+  }
+  .dk {
+    max-width: 40em;
+    margin-top: calc(var(--space-8) - var(--space-12));
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    letter-spacing: var(--tracking-caption);
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  .dk:lang(zh) {
+    line-height: 1.7;
+  }
+
+  /* ───────── the desk ───────── */
+  .desk {
+    display: grid;
+    gap: var(--space-32);
+    margin-top: var(--section-lg);
+    padding: var(--space-32) var(--space-24);
+    border-radius: var(--radius-media);
+    background: #c9d8d0;
+    overflow-x: clip;
+  }
+  :global(html[data-mode="dark"]) .desk {
+    background: #202a26;
+  }
+  .desk-text {
+    display: grid;
+    align-content: start;
+    gap: var(--space-12);
+    /* on the green the greys are a step darker, and the pill a shade of the desk */
+    --fg-3: #46524b;
+    --bg-3: #b7c9c0;
+    --pill-line-active: #a9bdb3;
+  }
+  :global(html[data-mode="dark"]) .desk-text {
+    --fg-3: #a3aea7;
+    --bg-3: #2d3a35;
+    --pill-line-active: #3b4a44;
+  }
+  .ti.big {
+    font-size: var(--fs-body-1);
+    line-height: 1.25;
+  }
+
+  @media (max-width: 767px) {
+    .desk {
+      margin-inline: calc(-1 * var(--grid-margin));
+      padding-inline: var(--grid-margin);
+      border-radius: 0;
+    }
+  }
+  @media (min-width: 768px) {
+    .gorge-c {
+      grid-column: 1 / span 7;
+    }
+    .tree-c {
+      grid-column: 8 / -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .lead-title {
+      grid-column: 1 / span 6;
+    }
+    .lead-dek {
+      grid-column: 8 / -1;
+      align-content: end;
+    }
+    .tree-c {
+      grid-column: 9 / -1;
+      align-self: end;
+    }
+    .desk {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+      gap: var(--space-64);
+      padding: var(--space-48);
+    }
+  }
+</style>

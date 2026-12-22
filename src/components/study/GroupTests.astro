@@ -1,0 +1,170 @@
+---
+/**
+ * Is a group of cities really different from the rest? For three groupings, the interaction of
+ * each farm type with the group, its interval under three kinds of inference, and three small marks
+ * that fill when that p-value is below 0.05. The switch turns from cooling to patch temperature.
+ */
+import { NARROW, WIDE, scale } from "./draw";
+import { F, TYPES } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+type R = { b: number; cr: number[]; ri: number[]; wcr: number[]; p: number[] };
+const G = F.groups as unknown as Record<"built" | "patch", Record<string, Record<string, R>>>;
+const FAM = [
+  { id: "arid", zh: "干旱区", en: "Arid cities", a: 9, b: 94 },
+  { id: "mega7", zh: "超大城市", en: "Megacities", a: 7, b: 96 },
+  { id: "mega21", zh: "超大与特大城市", en: "Mega and super-large", a: 21, b: 82 },
+];
+const ROWS = ["pooled", "PICK", "LEIS", "EDU", "HORT", "LIVE", "PROD"];
+const name = (c: string) => (c === "pooled" ? (zh ? "六种合并" : "Six pooled") : TYPES.find((t) => t.code === c)![lang]);
+const pv = (p: number) => (p < 0.001 ? "<0.001" : p.toFixed(3));
+const M = ["cr", "ri", "wcr"] as const;
+const DOM = { built: [-2.15, 1.05], patch: [-1.6, 2.6] } as const;
+const views = [
+  { cls: "wide", W: WIDE, lab: 122, cw: 304, dx: 325, dy: 0, H: 372, rh: 42, fs: 13 },
+  { cls: "narrow", W: NARROW, lab: 0, cw: 320, dx: 0, dy: 376, H: 1130, rh: 42, fs: 12 },
+];
+---
+
+{
+  views.map((l) => {
+    const n = l.cls === "narrow";
+    return (
+      <svg class={l.cls} viewBox={`0 0 ${l.W} ${l.H}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+        {!n && ROWS.map((r, j) => <text class={j ? undefined : "t1"} x="0" y={62 + j * l.rh + 5}>{name(r)}</text>)}
+        {(["built", "patch"] as const).map((m) => (
+          <g class={`m-${m}`}>
+            {FAM.map((f, i) => {
+              const lx = n ? 104 : 0;
+              const X = scale(DOM[m][0], DOM[m][1], lx, l.cw - 80);
+              const bot = 42 + l.rh * 7;
+              return (
+                <g transform={`translate(${l.lab + i * l.dx} ${i * l.dy})`}>
+                  <text class="t1" x="0" y="14">{f[lang]}</text>
+                  <text class="t3" x={l.cw - 6} y="14" text-anchor="end">{zh ? `${f.a} 城对 ${f.b} 城` : `${f.a} vs ${f.b}`}</text>
+                  <line class="top" x1="0" x2={l.cw - 6} y1="24" y2="24" />
+                  <line class="ax" x1={X(0)} x2={X(0)} y1="30" y2={bot} />
+                  {[-2, -1, 1, 2].filter((v) => v > DOM[m][0] && v < DOM[m][1]).map((v) => <line class="grid" x1={X(v)} x2={X(v)} y1="30" y2={bot} />)}
+                  {[-2, -1, 0, 1, 2].filter((v) => v > DOM[m][0] && v < DOM[m][1]).map((v) => <text class="t3" x={X(v)} y={bot + 16} text-anchor="middle">{v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0 K"}</text>)}
+                  {ROWS.map((r, j) => {
+                    const d = G[m][f.id][r];
+                    const cy = 62 + j * l.rh;
+                    const all = d.p.every((p) => p < 0.05);
+                    return (
+                      <g data-tip={`${name(r)} ${d.b > 0 ? "+" : "−"}${Math.abs(d.b).toFixed(2)} K · p = ${d.p.map(pv).join(" / ")}`}>
+                        {n && <text class={j ? undefined : "t1"} x="0" y={cy + 4}>{name(r)}</text>}
+                        <rect class="hit" x="0" y={cy - 18} width={l.cw} height="36" />
+                        {M.map((k, q) => <line class={k} x1={X(Math.max(DOM[m][0], d[k][0]))} x2={X(Math.min(DOM[m][1], d[k][1]))} y1={cy - 7 + q * 7} y2={cy - 7 + q * 7} />)}
+                        <path class:list={["dia", { all }]} d={`M${X(d.b)} ${cy - 6.5}l6.5 6.5l-6.5 6.5l-6.5 -6.5z`} />
+                        {d.p.map((p, q) => <circle class:list={["p", M[q], { sig: p < 0.05 }]} cx={l.cw - 44 + q * 15} cy={cy} r="4.6" />)}
+                      </g>
+                    );
+                  })}
+                  <text class="t3" x={l.cw - 6} y={bot + 16} text-anchor="end">p &lt; 0.05</text>
+                </g>
+              );
+            })}
+          </g>
+        ))}
+      </svg>
+    );
+  })
+}
+<ul class="key" role="list">
+  <li><i class="cr"></i>{zh ? "聚类稳健" : "Cluster-robust"}</li>
+  <li><i class="ri"></i>{zh ? "随机化推断" : "Randomisation inference"}</li>
+  <li><i class="wcr"></i>{zh ? "受限野聚类自助法" : "Restricted wild cluster bootstrap"}</li>
+  <li class="t">{zh ? "右侧三个圆依次为三种推断，填实表示 p < 0.05；三个都填实，菱形才填实。" : "The three circles are the three inferences in order, filled where p < 0.05; the diamond fills only when all three are."}</li>
+</ul>
+
+<style>
+  .top {
+    stroke: var(--line);
+  }
+  .m-patch {
+    display: none;
+  }
+  :global(.plate[data-s="patch"]) .m-patch {
+    display: block;
+  }
+  :global(.plate[data-s="patch"]) .m-built {
+    display: none;
+  }
+  line.cr,
+  line.ri,
+  line.wcr {
+    stroke-width: 2;
+  }
+  .cr {
+    stroke: var(--fg-1);
+  }
+  .ri {
+    stroke: var(--c-water);
+  }
+  .wcr {
+    stroke: #a28f5e;
+  }
+  .hit {
+    fill: transparent;
+  }
+  g:hover > .hit {
+    fill: color-mix(in srgb, var(--fg-1) 5%, transparent);
+  }
+  .dia {
+    fill: var(--bg-1);
+    stroke: var(--fg-1);
+    stroke-width: 1.6;
+  }
+  .dia.all {
+    fill: var(--hot);
+    stroke: var(--hot);
+  }
+  .p {
+    fill: none;
+    stroke-width: 1.4;
+  }
+  .p.sig.cr {
+    fill: var(--fg-1);
+  }
+  .p.sig.ri {
+    fill: var(--c-water);
+  }
+  .p.sig.wcr {
+    fill: #a28f5e;
+  }
+  .key {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .key i {
+    display: inline-block;
+    width: 18px;
+    height: 2.5px;
+    margin-right: 7px;
+    vertical-align: 4px;
+  }
+  .key .cr {
+    background: var(--fg-1);
+  }
+  .key .ri {
+    background: var(--c-water);
+  }
+  .key .wcr {
+    background: #a28f5e;
+  }
+  .key .t {
+    flex-basis: 100%;
+    color: var(--fg-3);
+  }
+</style>

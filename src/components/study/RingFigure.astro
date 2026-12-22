@@ -1,0 +1,259 @@
+---
+/**
+ * One patch, its rings, and the temperature they read. The map is the patch's own 30 m grid; each
+ * ring takes the colour of its mean temperature above the patch, and the same ring stands as a
+ * column in the profile beside it. Pointing at either lights up both.
+ */
+import { heatColor, HEAT_STOPS } from "../../lib/heat-scale";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import { F } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const R = F.ring;
+const AL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcd";
+const S = R.grid.length;
+/** the cells of one kind as one path, in runs along the rows */
+const cells = (ch: string) => {
+  let d = "";
+  R.grid.forEach((row, y) => {
+    for (let x = 0; x < S; x++) {
+      if (row[x] !== ch) continue;
+      let n = 1;
+      while (row[x + n] === ch) n++;
+      d += `M${x} ${y}h${n}v1h${-n}z`;
+      x += n - 1;
+    }
+  });
+  return d;
+};
+/** the edge between two sets of cells */
+const edge = (inside: (c: string) => boolean, against: (c: string) => boolean) => {
+  let d = "";
+  const at = (x: number, y: number) => R.grid[y]?.[x] ?? ".";
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      if (!inside(at(x, y))) continue;
+      if (against(at(x + 1, y))) d += `M${x + 1} ${y}v1`;
+      if (x > 0 && against(at(x - 1, y))) d += `M${x} ${y}v1`;
+      if (against(at(x, y + 1))) d += `M${x} ${y + 1}h1`;
+      if (y > 0 && against(at(x, y - 1))) d += `M${x} ${y}h1`;
+    }
+  return d;
+};
+const no = (c: string) => AL.indexOf(c) + 1;
+const colour = (k: number) => heatColor(R.t[k - 1] - R.patch);
+const rings = Array.from({ length: 30 }, (_, i) => ({ k: i + 1, d: cells(AL[i]), c: colour(i + 1), out: i >= 16 }));
+const patch = cells("#");
+const others = cells("x");
+const patchEdge = edge((c) => c === "#", (c) => c !== "#");
+const domainEdge = edge((c) => no(c) >= 1 && no(c) <= 16, (c) => no(c) > 16);
+const mean = R.patch + R.lci;
+const k2 = (v: number) => v.toFixed(1);
+const tip = (k: number) => (zh ? `第 ${k} 圈，${(k - 1) * 30}—${k * 30} 米：${R.t[k - 1].toFixed(1)} °C，比斑块高 ${(R.t[k - 1] - R.patch).toFixed(1)} K` : `Ring ${k}, ${(k - 1) * 30}–${k * 30} m: ${R.t[k - 1].toFixed(1)} °C, ${(R.t[k - 1] - R.patch).toFixed(1)} K above the patch`);
+
+const layouts = [
+  { cls: "wide", W: WIDE, H: 496, m: { x: 0, y: 28, s: 430 }, p: { x: 522, y: 58, w: 566, h: 372 }, ticks: [0, 200, 400, 600, 800], fs: 13 },
+  { cls: "narrow", W: NARROW, H: 772, m: { x: 0, y: 24, s: 320 }, p: { x: 30, y: 446, w: 286, h: 246 }, ticks: [0, 200, 400, 600, 800], fs: 12 },
+].map((l) => {
+  const x = scale(0, 900, l.p.x, l.p.x + l.p.w);
+  const y = scale(43.2, 47.1, l.p.y + l.p.h, l.p.y);
+  return { ...l, x, y, u: l.m.s / S };
+});
+---
+
+{
+  layouts.map((l) => {
+    const { x, y, m, p } = l;
+    const narrow = l.cls === "narrow";
+    const bx = x(narrow ? 236 : 222);
+    return (
+      <svg class={l.cls} viewBox={`0 0 ${l.W} ${l.H}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+        <defs>
+          <pattern id={`hatch-${l.cls}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="5" class="hatch" />
+          </pattern>
+        </defs>
+        <text class="t1" x={m.x} y={m.y - 12}>{zh ? "每圈 30 米，像元只归最近的斑块" : "Rings of 30 m; a cell counts for its nearest patch"}</text>
+        <g transform={`translate(${m.x} ${m.y}) scale(${l.u})`}>
+          <rect width={S} height={S} class="ground" />
+          {rings.map((r) => <path d={r.d} fill={r.c} class:list={["rg", { out: r.out }]} data-k={r.k} data-tip={tip(r.k)} />)}
+          <path d={others} fill={`url(#hatch-${l.cls})`} class="oth" transform="" />
+          <path d={domainEdge} class="dom" />
+          <path d={patch} class="patch" />
+          <path d={patchEdge} class="pe" />
+        </g>
+        {/* the map's words */}
+        <text class="t1 onmap" x={m.x + m.s * 0.395} y={m.y + m.s * 0.345}>{zh ? "斑块，5.0 公顷" : "Patch, 5.0 ha"}</text>
+        <path class="lead" d={`M${m.x + m.s * 0.5} ${m.y + m.s * 0.362}L${m.x + m.s * 0.56} ${m.y + m.s * 0.41}`} />
+        <text class="onmap" x={m.x + m.s * 0.88} y={m.y + m.s * 0.355} text-anchor="middle">{zh ? "另一块斑块" : "Another patch"}</text>
+        <text class="onmap" x={m.x + 8} y={m.y + m.s - 26}>{zh ? "480 米以外" : "Beyond 480 m"}</text>
+        <g transform={`translate(${m.x + m.s - 8 - l.u * 10} ${m.y + m.s - 12})`}>
+          <path class="ax" d={`M0 -4v4h${l.u * 10}v-4`} fill="none" />
+          <text class="t2" x={l.u * 5} y="-8" text-anchor="middle">{zh ? "300 米" : "300 m"}</text>
+        </g>
+        {/* the colours */}
+        <g transform={`translate(${m.x} ${m.y + m.s + 14})`}>
+          {Array.from({ length: 34 }, (_, i) => <rect x={i * (narrow ? 4 : 5)} y="0" width={(narrow ? 4 : 5) + 0.5} height="8" fill={heatColor(i / 10)} />)}
+          <text class="t3" x="0" y="23">0</text>
+          <text class="t3" x={34 * (narrow ? 4 : 5)} y="23" text-anchor="middle">+3.4 K</text>
+          <text class="t3" x={34 * (narrow ? 4 : 5) + 26} y="9">{zh ? "这一圈比斑块热多少" : narrow ? "hotter than the patch" : "How much hotter the ring is than the patch"}</text>
+        </g>
+
+        {/* the profile */}
+        <text class="t1" x={narrow ? 0 : p.x - 34} y={p.y - (narrow ? 34 : 42)}>{zh ? "各圈建成区的平均地表温度，°C" : "Mean surface temperature of built-up cells, °C"}</text>
+        {[44, 45, 46, 47].map((v) => (
+          <>
+            <line class="grid" x1={p.x} x2={p.x + p.w} y1={y(v)} y2={y(v)} />
+            <text class="t3" x={p.x - 8} y={y(v) + 4} text-anchor="end">{v}</text>
+          </>
+        ))}
+        {R.rings.map((k, i) => (
+          <rect class:list={["col", { out: k > 16 }]} x={f1(x((k - 1) * 30) + 0.7)} width={f1(x(30) - x(0) - 1.4)} y={f1(y(R.t[i]))} height={f1(y(R.patch) - y(R.t[i]))} fill={colour(k)} data-k={k} data-tip={tip(k)} />
+        ))}
+        <line class="base" x1={p.x} x2={p.x + p.w} y1={y(R.patch)} y2={y(R.patch)} />
+        <text class="t1" x={p.x + 2} y={y(R.patch) + 17}>{zh ? `斑块自身 ${k2(R.patch)}` : `The patch, ${k2(R.patch)}`}</text>
+        <line class="mean" x1={x(0)} x2={x(480)} y1={y(mean)} y2={y(mean)} />
+        <path class="fit" pathLength="1" d={`M${f1(x(0))} ${f1(y(R.fit[0]))}L${f1(x(R.cd))} ${f1(y(R.fit[1]))}H${f1(x(480))}`} />
+        {/* cooling distance */}
+        <line class="cd" x1={x(R.cd)} x2={x(R.cd)} y1={y(R.fit[1]) - 6} y2={p.y + (narrow ? 14 : 12)} />
+        <text class="t1" x={x(R.cd)} y={p.y + 6} text-anchor="middle">{zh ? "降温距离 195 米" : "Cooling distance, 195 m"}</text>
+        {/* the two intensities */}
+        <path class="br" d={`M${bx - 4} ${y(R.fit[1]) + 2}h8M${bx} ${y(R.fit[1]) + 2}V${y(R.patch) - 2}M${bx - 4} ${y(R.patch) - 2}h8`} />
+        <text class="t1 inbar" x={bx + 7} y={y(44.12)}>{narrow ? "2.6 K" : zh ? "拐点强度 2.6 K" : "2.6 K up to the bend"}</text>
+        <path class="br dash" d={`M${x(narrow ? 446 : 440)} ${y(mean) + 1}V${y(R.patch) - 2}`} />
+        <text class="t1 inbar" x={x(narrow ? 436 : 434)} y={y(narrow ? 44.75 : 45.0)} text-anchor="end">{narrow ? "2.1 K" : zh ? "0—480 米平均，2.1 K" : "Mean of 0–480 m, 2.1 K"}</text>
+        {/* outside the fit */}
+        <line class="cut" x1={x(480)} x2={x(480)} y1={p.y + 12} y2={y(R.patch)} />
+        <text class="t3" x={x(narrow ? 890 : 690)} y={p.y + (narrow ? 22 : 6)} text-anchor={narrow ? "end" : "middle"}>{zh ? "不进入拟合" : "Left out of the fit"}</text>
+        {l.ticks.map((t) => (
+          <text class="t3" x={x(t)} y={p.y + p.h + 14} text-anchor={t === 0 ? "start" : "middle"}>{t}</text>
+        ))}
+        <text class="t3" x={p.x + p.w} y={p.y + p.h + (narrow ? 32 : 34)} text-anchor="end">{zh ? "离斑块边缘的距离，米" : "Distance from the edge of the patch, m"}</text>
+        {narrow && (
+          <g transform={`translate(0 ${p.y + p.h + 58})`}>
+            <path class="kb" d="M0 -4h20" />
+            <text x="28" y="0">{zh ? "2.6 K，拐点强度：到降温距离处升了多少" : "2.6 K: rise from the patch to the bend"}</text>
+            <path class="kb dash" d="M0 16h20" />
+            <text x="28" y="20">{zh ? "2.1 K，0—480 米平均比斑块热多少" : "2.1 K: mean of 0–480 m above the patch"}</text>
+          </g>
+        )}
+      </svg>
+    );
+  })
+}
+
+<style>
+  .ground {
+    fill: var(--bg-2);
+  }
+  .rg {
+    stroke: none;
+    shape-rendering: crispEdges;
+    transition: opacity 160ms;
+  }
+  .out {
+    opacity: 0.34;
+  }
+  :global(html[data-mode="dark"]) .out {
+    opacity: 0.26;
+  }
+  .patch {
+    fill: var(--c-farm);
+    shape-rendering: crispEdges;
+  }
+  .pe,
+  .dom {
+    fill: none;
+    stroke: #141413;
+    vector-effect: non-scaling-stroke;
+  }
+  .pe {
+    stroke-width: 1.4;
+  }
+  .dom {
+    stroke-width: 1;
+    opacity: 0.55;
+  }
+  :global(html[data-mode="dark"]) .dom {
+    stroke: var(--fg-1);
+    opacity: 0.4;
+  }
+  .hatch {
+    stroke: var(--fg-3);
+    stroke-width: 2;
+  }
+  .oth {
+    fill: var(--fg-3);
+    opacity: 0.55;
+  }
+  .onmap {
+    fill: var(--fg-1);
+  }
+  svg .t1.onmap {
+    fill: #141413;
+  }
+  .lead {
+    stroke: #141413;
+    stroke-width: 1;
+    fill: none;
+  }
+  .t2 {
+    fill: var(--fg-2);
+  }
+  .col {
+    transition: opacity 160ms;
+  }
+  .base {
+    stroke: var(--c-farm);
+    stroke-width: 2.5;
+  }
+  .mean {
+    stroke: #141413;
+    stroke-width: 1.2;
+    stroke-dasharray: 2 3;
+  }
+  .fit {
+    fill: none;
+    stroke: #141413;
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  :global(html[data-mode="dark"]) .fit,
+  :global(html[data-mode="dark"]) .mean {
+    stroke: #141413;
+  }
+  .cd,
+  .cut {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+  .br {
+    fill: none;
+    stroke: #141413;
+    stroke-width: 1.2;
+  }
+  .kb {
+    stroke: var(--fg-1);
+    stroke-width: 1.4;
+  }
+  .kb.dash {
+    stroke-dasharray: 2 3;
+  }
+  .br.dash {
+    stroke-dasharray: 2 3;
+  }
+  svg .t1.inbar {
+    fill: #141413;
+  }
+  /* pointing at a ring or its column lights up both */
+  :global(.plate.linked) .rg:not(:global(.lit)),
+  :global(.plate.linked) .col:not(:global(.lit)) {
+    opacity: 0.22;
+  }
+</style>

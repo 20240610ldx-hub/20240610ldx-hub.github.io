@@ -2,7 +2,7 @@
  * How each analysis is laid out after the reference's analysis page: the opening section becomes
  * the intro, with "several patterns stood out" under it and the contents beside it; a short "how we
  * set up this study"; the results as numbered findings, each headed by a full sentence and a
- * stippled scene; what follows from them; authors; and the method, equations and derivations in
+ * drawing (a stippled scene, or one of the cooling study's models); what follows from them; authors; and the method, equations and derivations in
  * the appendix. The text itself stays in upa.ts and liaoning.ts, by section id.
  */
 import type { Lang } from "../../i18n/ui";
@@ -26,9 +26,9 @@ const UPA: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
     patterns: [
-      "<b>不如农田。</b>六种陆地型 UPA 让周边建成区降下的温度，都比同城、同背景的普通农田少 0.13—0.69 K。",
-      "<b>气候与布局。</b>同一类型放进不同气候，与农田的差距最多相差四倍；植被、与建成区的邻接比类型本身更能解释降温。",
-      "<b>受益有限。</b>按现在的规模和位置，只有 1.63% 的城市居民因它降温 0.1 K 以上；把新增的斑块放到热点旁，降温可到原来的 1.41 倍。",
+      "<b>不如农田。</b>六种陆地型 UPA 对周边建成区的降温强度，都比同城、同背景的普通农田弱 0.13—0.69 K。",
+      "<b>气候与布局。</b>六种陆地型合起来看，与农田的差距随气候可差四倍；植被和是否紧邻建成区，比类型本身更能解释降温。",
+      "<b>受益有限。</b>按现在的规模和位置，只有 1.63% 的城市居民因它降温 0.1 K 以上；把斑块挪到热点旁，挪动的那些降温可到原来的 1.41 倍。",
       "<b>站得住。</b>换对照、换水面定义、换城市边界、逐类剔除特殊城市，方向都不变。",
     ],
     setup: [
@@ -39,7 +39,7 @@ const UPA: Record<Lang, AnalysisLayout> = {
     ],
     findings: [
       { id: "rq1", h: "每一种陆地型城郊农业，对周边的降温都不如普通农田；斑块自己凉，不等于能让周边凉。", scene: "upa-farmland" },
-      { id: "rq2", h: "同一类型放进不同的气候，与农田的差距可以相差四倍；布局比类型更要紧。", scene: "upa-climate" },
+      { id: "rq2", h: "换一个气候，城郊农业与农田的差距可以相差四倍；布局比类型更要紧。", scene: "upa-climate" },
       { id: "rq3", h: "在眼下的规模和位置上，它只为 1.63% 的城市居民降温 0.1 K 以上；挪到热点旁，才多一些。", scene: "upa-people" },
       { id: "robust", h: "换对照、换定义、换样本，结论的方向都不变。", scene: "upa-patch" },
     ],
@@ -54,9 +54,9 @@ const UPA: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     patterns: [
-      "<b>Less than farmland.</b> Every one of the six land-based types cools nearby built-up land by 0.13–0.69 K less than ordinary farmland in the same city and setting.",
-      "<b>Climate and layout.</b> The same type's gap to farmland can differ fourfold between climates; vegetation and adjacency to built-up land explain more of the cooling than type does.",
-      "<b>Few gain.</b> At its current size and location it cools only 1.63% of city residents by 0.1 K or more; new patches placed beside hot spots would cool 1.41 times as much.",
+      "<b>Less than farmland.</b> For every one of the six land-based types, the cooling intensity over nearby built-up land is 0.13–0.69 K lower than for ordinary farmland in the same city and setting.",
+      "<b>Climate and layout.</b> With the six land-based types pooled, the gap to farmland can differ fourfold between climates; vegetation and adjacency to built-up land explain more of the cooling than type does.",
+      "<b>Few gain.</b> At its current size and location it cools only 1.63% of city residents by 0.1 K or more; patches moved beside hot spots would cool 1.41 times as much.",
       "<b>It holds.</b> The direction survives a different reference, different water definitions, a different urban boundary and dropping unusual cities.",
     ],
     setup: [
@@ -67,7 +67,7 @@ const UPA: Record<Lang, AnalysisLayout> = {
     ],
     findings: [
       { id: "rq1", h: "Every land-based type of urban agriculture cools its surroundings less than ordinary farmland, and a cool patch is not the same as a cooling one.", scene: "upa-farmland" },
-      { id: "rq2", h: "Put the same type in a different climate and its gap to farmland can change fourfold; layout matters more than type.", scene: "upa-climate" },
+      { id: "rq2", h: "In a different climate, the gap between urban agriculture and farmland can change fourfold; layout matters more than type.", scene: "upa-climate" },
       { id: "rq3", h: "At its current size and location it cools only 1.63% of city residents by 0.1 K or more; moved beside the hot spots, it would do more.", scene: "upa-people" },
       { id: "robust", h: "Change the reference, the definitions or the sample, and the direction holds.", scene: "upa-patch" },
     ],
@@ -87,9 +87,9 @@ const LN: Record<Lang, AnalysisLayout> = {
     patterns: [
       "<b>少三分之一。</b>到 2030 年，全省小学适龄人口从 184.0 万降到约 120.0 万，减少 34.8%；100 个县级单元无一例外。",
       "<b>已经出生。</b>2030 年要上小学的孩子，2024 年底以前都已出生；迁移情景只能把全省的数移动约一个百分点。",
-      "<b>迁移改分布。</b>迁移改不了总量，只改得了孩子在哪里上学：初中适龄人口约在 2026 年见顶后回落，只有沈阳、大连的郊区和少数城区还在增长。",
+      "<b>迁移改分布。</b>迁移几乎改不了总量，主要改变孩子在哪里上学：初中适龄人口约在 2026 年见顶后回落，只有沈阳、大连的郊区和少数城区还在增长。",
       "<b>人在变少，孩子少得更快。</b>全省常住人口 2025—2030 年少 4.1%，主要是出生少于死亡；14 个地级市里只有大连增长，本溪降 10.4%。",
-      "<b>四版一个数。</b>同一个 2030 年的数，前后改了四版，每一版改在哪里都写得出来。",
+      "<b>四版一个数。</b>同一个 2030 年的数，前后有过四版，每次改在哪里都有记录。",
     ],
     setup: [
       "每个县级单元最多只有三个人口基准：2010 年普查、2020 年普查和 2024 年的抽样估计。所以模型选的是能被这三个点撑住的：以 2020 年普查的单岁年龄结构为起点，按队列逐年推进，县级总量受全省控制。",
@@ -98,11 +98,11 @@ const LN: Record<Lang, AnalysisLayout> = {
       { note: "2026—2030 年的县、乡镇数值都是规则估计，不是官方统计；学龄人口是常住的适龄儿童，不是在校学生数。", title: "所有推算值的身份" },
     ],
     findings: [
-      { id: "residents", h: "到 2030 年，辽宁常住人口少约 169 万，九成七来自出生少于死亡；14 个地级市里只有大连在增长。", scene: "ln-towns" },
+      { id: "residents", h: "到 2030 年，辽宁常住人口少约 169 万，九成七以上来自出生少于死亡；14 个地级市里只有大连在增长。", scene: "ln-towns" },
       { id: "results", h: "到 2030 年，辽宁小学适龄的孩子将比 2025 年少三分之一以上，一百个县级单元无一例外。", scene: "ln-classroom" },
-      { id: "scenarios", h: "2030 年要上小学的孩子都已出生；迁移改不了总量，只改得了他们在哪里上学。", scene: "ln-cohorts" },
+      { id: "scenarios", h: "2030 年要上小学的孩子都已出生；迁移几乎改不了总量，主要改变他们在哪里上学。", scene: "ln-cohorts" },
       { id: "townships", h: "到了乡镇，只知道 0—14 岁的总数：分下去的区间很宽，必须连同证据等级使用。", scene: "ln-migration" },
-      { id: "versions", h: "同一个 2030 年的数前后改了四版，每一版都改在看得见的地方。", scene: "ln-versions" },
+      { id: "versions", h: "同一个 2030 年的数前后有过四版，每一处改动都看得见。", scene: "ln-versions" },
     ],
     after: ["planning", "limits"],
     appendix: ["data", "county", "single-year", "validation", "appendix"],
@@ -117,9 +117,9 @@ const LN: Record<Lang, AnalysisLayout> = {
     patterns: [
       "<b>A third fewer.</b> By 2030 the province's primary-age population falls from 1.84 million to about 1.20 million, down 34.8%, and not one of the 100 county units escapes.",
       "<b>Already born.</b> Every child starting primary school by 2030 was born before the end of 2024; migration scenarios move the provincial figure by only about one point.",
-      "<b>Migration moves children.</b> It cannot change how many there are, only where they go to school: the lower-secondary age group peaks around 2026 and then falls, still growing only in the suburbs of Shenyang and Dalian and a few urban districts.",
+      "<b>Migration moves children.</b> It barely changes how many there are; it mostly changes where they go to school: the lower-secondary age group peaks around 2026 and then falls, still growing only in the suburbs of Shenyang and Dalian and a few urban districts.",
       "<b>Fewer people, far fewer children.</b> The resident population falls 4.1% from 2025 to 2030, mostly as births fall short of deaths; of the 14 cities only Dalian grows, while Benxi falls 10.4%.",
-      "<b>One number, four versions.</b> The 2030 figure went through four versions, and each change can be pointed to.",
+      "<b>One number, four versions.</b> The 2030 figure went through four versions, and each change is on record.",
     ],
     setup: [
       "Each county unit has at most three population benchmarks: the 2010 census, the 2020 census and a 2024 sample estimate. So the model is one those three points can carry: single years of age from the 2020 census, moved forward cohort by cohort, with county totals held to the province's.",
@@ -130,7 +130,7 @@ const LN: Record<Lang, AnalysisLayout> = {
     findings: [
       { id: "residents", h: "By 2030 Liaoning has about 1.69 million fewer residents, more than 97% of them from births falling short of deaths; of its 14 cities only Dalian grows.", scene: "ln-towns" },
       { id: "results", h: "By 2030 Liaoning will have a third fewer children of primary-school age than in 2025, and not one of its hundred county units escapes.", scene: "ln-classroom" },
-      { id: "scenarios", h: "The children who will start school by 2030 are already born; migration cannot change how many there are, only where they go to school.", scene: "ln-cohorts" },
+      { id: "scenarios", h: "The children who will start school by 2030 are already born; migration barely changes how many there are; it mostly changes where they go to school.", scene: "ln-cohorts" },
       { id: "townships", h: "Below the county, only the 0–14 total is known: the split carries wide ranges and must be read with its evidence grade.", scene: "ln-migration" },
       { id: "versions", h: "The same 2030 number went through four versions, and every change was made where it can be seen.", scene: "ln-versions" },
     ],
@@ -148,9 +148,9 @@ const SH: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
     patterns: [
-      "<b>供给侧多。</b>多数研究回答技术能做什么、该怎样布局，站在技术供给与顶层设计一侧。",
+      "<b>供给侧多。</b>讲技术怎样到村的几篇，回答的是技术能做什么、该怎样布局，站在技术供给与顶层设计一侧。",
       "<b>素养分化。</b>数字素养在小农户之间分化明显，数字鸿沟与经济鸿沟叠在一起，红利分得并不均匀。",
-      "<b>不只经济账。</b>黑土地上采不采用保护性耕作，社会资本与“有用”的认知都在起作用，示范与培训常比补贴更管用。",
+      "<b>不只经济账。</b>黑土地上采不采用保护性耕作，社会资本与“有用”的认知都在起作用，经济激励、技术培训与示范带动也各有影响。",
       "<b>组合拳没比过。</b>公认管用的是技术、培训、组织与政策的组合；哪一拳真起作用，还缺系统的比较。",
     ],
     setup: [
@@ -174,9 +174,9 @@ const SH: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     patterns: [
-      "<b>Mostly supply.</b> Most studies answer what the technology can do and how to lay it out, from the side of supply and top-level design.",
+      "<b>Mostly supply.</b> The papers on how the technology reaches the village answer what it can do and how to lay it out, from the side of supply and top-level design.",
       "<b>Literacy divides.</b> Digital literacy differs sharply among smallholders; the digital divide lies on the economic one, and the gains are shared unevenly.",
-      "<b>Not only money.</b> On the black soil, social capital and seeing a technique as useful shape adoption of conservation tillage; demonstration and training often count for more than subsidies.",
+      "<b>Not only money.</b> On the black soil, social capital and seeing a technique as useful shape adoption of conservation tillage; so do economic incentives, training and demonstration.",
       "<b>The combination is untested.</b> What is agreed to work is a mix of technology, training, organisation and policy; which part really works has not been systematically compared.",
     ],
     setup: [
@@ -205,7 +205,7 @@ const GV: Record<Lang, AnalysisLayout> = {
     patterns: [
       "<b>发动机是主官。</b>在条块分割的体制里，跨部门的事往往要一把手亲自协调才推得动：从张之洞办厂，到武汉的周六协调会，再到巴东县委书记督办案件。",
       "<b>代价会外溢。</b>激励偏向任期内看得见的成果；债务、内涝与个人的风险，常由后任、市民和主官本人承担。",
-      "<b>传动轴是规则。</b>把一位主官的成果传给下一任的，是规划、预算、判决书、医保目录与公开的账。",
+      "<b>传动轴是规则。</b>把一位主官的成果传给下一任的，是规划、预算、判决书、医保目录与公开的账目。",
       "<b>约束在收紧。</b>过去十年，预算与债务、巡视与问责的约束明显加强；新的难题是激励与约束怎样平衡。",
     ],
     setup: [

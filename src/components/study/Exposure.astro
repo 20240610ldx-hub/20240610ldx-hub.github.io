@@ -1,0 +1,211 @@
+---
+/**
+ * Whom the cooling reaches and what it changes, one dot per city: the share of residents cooled in
+ * each climate group; the two counterfactuals, taking the farms away and turning them into fields;
+ * and what each type of farm delivers beside what a field in its place would.
+ */
+import { NARROW, WIDE, f1, median, scale, swarm } from "./draw";
+import { CLIMS, F, TYPES } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+type By = Record<string, number[]>;
+const E = F.exposure as unknown as { benef: By; d0H: By; dcH: By; d0G: By; dcG: By; byType: Record<string, [number, number]> };
+const all = (b: By) => Object.values(b).flat();
+const s1 = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}`;
+const layouts = [
+  { cls: "wide", W: WIDE, r: 4, fs: 14, a: { x: 0, y: 0, w: 520, lab: 128, lane: 77 }, b: { x: 580, y: 0, w: 516 }, c: { x: 580, y: 262, w: 516 }, d: { x: 0, y: 534, w: 1096, lab: 128, lane: 34 }, H: 892 },
+  { cls: "narrow", W: NARROW, r: 2.6, fs: 12, a: { x: 0, y: 0, w: 320, lab: 0, lane: 62 }, b: { x: 0, y: 430, w: 320 }, c: { x: 0, y: 676, w: 320 }, d: { x: 0, y: 926, w: 320, lab: 0, lane: 46 }, H: 1386 },
+].map((l) => ({ ...l, narrow: l.cls === "narrow" }));
+/** two lanes of dots on one axis: taken away, turned into a field */
+const lanes = (l: (typeof layouts)[number], v0: number[], v1: number[], lo: number, hi: number, w: number) => {
+  const X = scale(lo, hi, 4, w - 4);
+  return { X, rows: [v0, v1].map((v) => ({ v, off: swarm(v.map(X), l.r - (l.narrow ? 0.7 : 1), 0.4), m: median(v) })) };
+};
+---
+
+{
+  layouts.map((l) => {
+    const n = l.narrow;
+    const Xa = scale(0, 5.4, l.a.lab, l.a.w - 6);
+    const aTop = 66;
+    const B = lanes(l, all(E.d0H), all(E.dcH), -20, 68, l.b.w);
+    const C = lanes(l, all(E.d0G), all(E.dcG), -5.6, 3.6, l.c.w);
+    const Xd = scale(0, n ? 6 : 4.8, l.d.lab + (n ? 0 : 0), l.d.w - (n ? 6 : 10));
+    const dTop = 72;
+    return (
+      <svg class={l.cls} viewBox={`0 0 ${l.W} ${l.H}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+        {/* a: residents who benefit */}
+        <g transform={`translate(${l.a.x} ${l.a.y})`}>
+          <text class="h" x="0" y="16">{zh ? "受益的居民很少" : "Few residents benefit"}</text>
+          <text class="t3" x="0" y="36">{zh ? "降温 0.1 K 以上的居民占比，一点一城" : "Share cooled by 0.1 K or more, one dot a city"}</text>
+          {[0, 1, 2, 3, 4, 5].map((v) => (
+            <>
+              <line class="grid" x1={Xa(v)} x2={Xa(v)} y1={aTop} y2={aTop + l.a.lane * 5} />
+              <text class="t3" x={Xa(v)} y={aTop + l.a.lane * 5 + 18} text-anchor={n && v === 0 ? "start" : "middle"}>{v}%</text>
+            </>
+          ))}
+          {CLIMS.map((c, i) => {
+            const v = E.benef[c.code];
+            const cy = aTop + l.a.lane * (i + 0.5) + (n ? 8 : 0);
+            const off = swarm(v.map(Xa), l.r);
+            const m = median(v);
+            return (
+              <g>
+                <text class="t2b halo" x="0" y={n ? cy - 22 : cy + 5}>{c[lang].replace("Arid and semi-arid", n ? "Arid and semi-arid" : "Arid, semi-arid").replace("Dry winter, hot summer", n ? "Dry winter, hot summer" : "Hot summer").replace("Dry winter, cool summer", n ? "Dry winter, cool summer" : "Cool summer").replace("Dry-winter temperate", n ? "Dry-winter temperate" : "Dry-winter temp.")}</text>
+                {v.map((x, j) => <circle class="u" cx={f1(Xa(x))} cy={f1(cy + off[j])} r={l.r} data-tip={`${x.toFixed(2)}%`} />)}
+                <line class="med" x1={Xa(m)} x2={Xa(m)} y1={cy - 15} y2={cy + 15} />
+              </g>
+            );
+          })}
+          <line class="all" x1={Xa(1.63)} x2={Xa(1.63)} y1={aTop - 6} y2={aTop + l.a.lane * 5} />
+          <text class="t1 halo" x={Xa(1.63) + 6} y={aTop - 4}>{zh ? "全部城市的中位数 1.63%" : "Median of all cities, 1.63%"}</text>
+        </g>
+
+        {/* b, c: the two counterfactuals */}
+        {[
+          { g: l.b, D: B, t: zh ? "拿掉它，居民只会热一点点" : "Without it, residents are barely hotter", s: zh ? "人口加权热超额的变化，千分之一开尔文" : "Change in population-weighted heat excess, mK", ticks: [-20, 0, 20, 40, 60], md: ["", ""], at: [0, 1] },
+          { g: l.c, D: C, t: zh ? "拿掉它，热反而分得匀一点" : "Without it, heat is spread slightly more evenly", s: zh ? "热超额基尼系数的变化，× 10⁻³" : "Change in the Gini of heat excess, × 10⁻³", ticks: [-4, -2, 0, 2], md: ["−1.39", "+0.33"], at: [1, 0] },
+        ].map((q) => (
+          <g transform={`translate(${q.g.x} ${q.g.y})`}>
+            <text class="h" x="0" y="16">{q.t}</text>
+            <text class="t3" x="0" y="36">{q.s}</text>
+            {q.ticks.map((v) => (
+              <>
+                <line class={v === 0 ? "ax" : "grid"} x1={q.D.X(v)} x2={q.D.X(v)} y1="52" y2="206" />
+                <text class="t3" x={q.D.X(v)} y="222" text-anchor={n && q.D.X(v) < 12 ? "start" : "middle"}>{s1(v, 0)}</text>
+              </>
+            ))}
+            {q.D.rows.map((r, i) => {
+              const cy = 90 + i * 76;
+              return (
+                <g>
+                  {r.v.map((x, j) => <circle class={i ? "f" : "u"} cx={f1(q.D.X(x))} cy={f1(cy + r.off[j])} r={l.r - (n ? 0.7 : 1)} />)}
+                  <line class="med" x1={q.D.X(r.m)} x2={q.D.X(r.m)} y1={cy - 17} y2={cy + 17} />
+                  <text class:list={["ln", i ? "fl" : "ul", "halo"]} x={q.at[i] ? q.g.w : 0} y={cy + (q.at[i] === 0 && !q.md[i] ? -14 : 5)} text-anchor={q.at[i] ? "end" : "start"}>{i ? (zh ? "换成农田" : "As fields") : zh ? "拿掉" : "Taken away"}{q.md[i] && ` ${q.md[i]}`}</text>
+                </g>
+              );
+            })}
+          </g>
+        ))}
+
+        {/* d: by type */}
+        <g transform={`translate(${l.d.x} ${l.d.y})`}>
+          <text class="h" x="0" y="16">{zh ? (n ? "换成农田，多数原址一样凉或更凉" : "换成农田，多数类型的原址能送出一样多或更多的凉") : n ? "As fields, most sites would cool as much or more" : "Turned into fields, most of these sites would deliver as much cooling, or more"}</text>
+          <text class="t3" x="0" y="36">{zh ? "降温量，百万人·K，全部城市合计" : "Cooling delivered, million person-K, all cities together"}</text>
+          {[0, 1, 2, 3, 4].map((v) => (
+            <>
+              <line class="grid" x1={Xd(v)} x2={Xd(v)} y1="50" y2={dTop + l.d.lane * 8 - (n ? 4 : 14)} />
+              <text class="t3" x={Xd(v)} y={dTop + l.d.lane * 8 + (n ? 12 : 4)} text-anchor={n && v === 0 ? "start" : "middle"}>{v}</text>
+            </>
+          ))}
+          {TYPES.map((t, i) => {
+            const [u, f] = E.byType[t.code];
+            const cy = dTop + l.d.lane * i + (n ? 14 : 0);
+            return (
+              <g data-tip={zh ? `${t.zh}：眼下 ${u.toFixed(2)}，换成农田 ${f.toFixed(2)}` : `${t.en}: now ${u.toFixed(2)}, as a field ${f.toFixed(2)}`}>
+                <text class="t2b halo" x="0" y={n ? cy - 12 : cy + 5}>{t[lang]}</text>
+                <line class="bar" x1={Xd(0)} x2={Xd(Math.min(u, f))} y1={cy} y2={cy} />
+                <line class:list={["dif", f > u ? "up" : "dn"]} x1={Xd(u)} x2={Xd(f)} y1={cy} y2={cy} />
+                <circle class="u" cx={Xd(u)} cy={cy} r={n ? 5 : 6.5} />
+                <circle class="f solid" cx={Xd(f)} cy={cy} r={n ? 5 : 6.5} />
+                <text x={Xd(Math.max(u, f)) + (n ? 10 : 14)} y={cy + 5} class="halo">{u.toFixed(2)} → {f.toFixed(2)}</text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+    );
+  })
+}
+<ul class="key" role="list">
+  <li><i class="u"></i>{zh ? "城郊农业：眼下送出的凉；拿掉它会怎样" : "Urban agriculture: what it gives now; taking it away"}</li>
+  <li><i class="f"></i>{zh ? "换成普通农田会怎样" : "Turning it into ordinary farmland"}</li>
+  <li><i class="m"></i>{zh ? "城市中位数" : "Median city"}</li>
+</ul>
+
+<style>
+  svg .h {
+    font-size: calc(var(--fs) + 2px);
+    font-weight: 600;
+    fill: var(--fg-1);
+  }
+  svg .t2b {
+    fill: var(--fg-1);
+  }
+  svg .ln {
+    font-weight: 600;
+  }
+  svg .fl {
+    fill: var(--c-farm-t, var(--c-farm));
+  }
+  svg .ul {
+    fill: var(--c-upa-t, var(--c-upa));
+  }
+  circle.u {
+    fill: var(--c-upa);
+    stroke: var(--bg-1);
+    stroke-width: 0.6;
+  }
+  circle.f {
+    fill: var(--c-farm);
+    stroke: var(--bg-1);
+    stroke-width: 0.6;
+  }
+  .med {
+    stroke: var(--fg-1);
+    stroke-width: 2.6;
+  }
+  .all {
+    stroke: var(--fg-1);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+  .bar {
+    stroke: var(--line);
+    stroke-width: 3;
+  }
+  .dif {
+    stroke-width: 3;
+  }
+  .dif.up {
+    stroke: var(--c-farm);
+  }
+  .dif.dn {
+    stroke: var(--c-upa);
+  }
+  .key {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .key i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    border-radius: 50%;
+  }
+  .key .u {
+    background: var(--c-upa);
+  }
+  .key .f {
+    background: var(--c-farm);
+  }
+  .key .m {
+    width: 3px;
+    height: 14px;
+    border-radius: 0;
+    vertical-align: -3px;
+    background: var(--fg-1);
+  }
+</style>

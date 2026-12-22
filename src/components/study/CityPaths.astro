@@ -1,0 +1,145 @@
+---
+/**
+ * Fourteen small charts, one a city: primary-age children from 2020 to 2030 on a scale from zero to
+ * the city's own peak, so the shape is the city's and the depth of the fall can be compared.
+ */
+import { CITY } from "../../data/analysis/liaoning";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import { LF, city, pct } from "./ln";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const cities = LF.cities.map((c, i) => ({ ...c, d: Number(CITY[i][2].replace("−", "-")), max: Math.max(...c.path, ...c.enrol) })).sort((a, b) => b.d - a.d);
+const num = (v: number) => (zh ? (v / 10).toFixed(1) : v.toFixed(0));
+const views = [
+  { cls: "wide", W: WIDE, cols: 5, gx: 26, gy: 40, h: 118, fs: 13 },
+  { cls: "narrow", W: NARROW, cols: 2, gx: 22, gy: 34, h: 96, fs: 12 },
+].map((v) => {
+  const w = (v.W - v.gx * (v.cols - 1)) / v.cols;
+  return { ...v, w, rowH: v.h + 44 + v.gy, H: Math.ceil(14 / v.cols) * (v.h + 44 + v.gy) - v.gy + 4 };
+});
+const line = (p: [number, number][]) => p.map(([x, y], i) => `${i ? "L" : "M"}${f1(x)} ${f1(y)}`).join("");
+---
+
+{
+  views.map((v) => (
+    <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+      {cities.map((c, i) => {
+        const X = scale(2020, 2030, 0, v.w - 34);
+        const Y = scale(0, c.max * 1.04, 24 + v.h, 26);
+        const fan = (lo: number[], hi: number[]) => line([[X(2025), Y(c.path[5])], ...hi.map((q, k) => [X(2026 + k), Y(q)] as [number, number]), ...lo.map((_, k) => [X(2030 - k), Y(lo[4 - k])] as [number, number])]) + "Z";
+        const sc = (s: number[]) => line([[X(2025), Y(c.path[5])], ...s.map((q, k) => [X(2026 + k), Y(q)] as [number, number])]);
+        return (
+          <g transform={`translate(${f1((i % v.cols) * (v.w + v.gx))} ${Math.floor(i / v.cols) * v.rowH})`} data-tip={zh ? `${city(c.name, lang)}：${num(c.path[5])} → ${num(c.base[4])} 万人` : `${city(c.name, lang)}: ${num(c.path[5])} → ${num(c.base[4])} thousand`}>
+            <text class="t1" x="0" y="13">{city(c.name, lang)}</text>
+            <text class="ch" x={v.w} y="13" text-anchor="end">{pct(c.d)}</text>
+            <rect class="hit" x="0" y="0" width={v.w} height={v.h + 40} />
+            <line class="ax" x1="0" x2={v.w - 34} y1={Y(0)} y2={Y(0)} />
+            <line class="now" x1={X(2025)} x2={X(2025)} y1={Y(c.path[5])} y2={Y(0)} />
+            <path class="b2" d={fan(c.p5, c.p95)} />
+            <path class="b1" d={fan(c.p10, c.p90)} />
+            <path class="lh" d={sc(c.low)} />
+            <path class="lh" d={sc(c.high)} />
+            <path class="base" d={sc(c.base)} />
+            <path class="hist" d={line(c.path.map((q, k) => [X(2020 + k), Y(q)]))} />
+            {c.enrol.map((q, k) => <path class="en" d={`M${f1(X(2020 + k))} ${f1(Y(q) - 3)}l3 3l-3 3l-3 -3z`} />)}
+            <text class="t1 halo" x={f1(X(2025))} y={f1(Y(c.path[5]) - 9)} text-anchor="middle">{num(c.path[5])}</text>
+            <text class="end" x={f1(X(2030) + 5)} y={f1(Y(c.base[4]) + 4)}>{num(c.base[4])}</text>
+            <text class="t3" x="0" y={v.h + 40}>2020</text>
+            <text class="t3" x={X(2025)} y={v.h + 40} text-anchor="middle">2025</text>
+            <text class="t3" x={X(2030)} y={v.h + 40} text-anchor="middle">2030</text>
+          </g>
+        );
+      })}
+    </svg>
+  ))
+}
+<ul class="key" role="list">
+  <li><i class="h"></i>{zh ? "2020 年普查与校准路径" : "2020 census and calibrated path"}</li>
+  <li><i class="b"></i>{zh ? "基准情景，细线为低、高" : "Baseline, thin lines low and high"}</li>
+  <li><i class="f"></i>{zh ? "蒙特卡洛 P10—P90，浅色 P5—P95" : "Monte Carlo P10–P90, paler P5–P95"}</li>
+  <li><i class="d"></i>{zh ? "小学在校生，未参与校准" : "Pupils enrolled, not used in calibration"}</li>
+</ul>
+
+<style>
+  .hist {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 1.8;
+  }
+  .base {
+    fill: none;
+    stroke: var(--clay);
+    stroke-width: 2.4;
+  }
+  .lh {
+    fill: none;
+    stroke: var(--clay);
+    stroke-width: 0.8;
+  }
+  .b1 {
+    fill: var(--clay);
+    opacity: 0.22;
+  }
+  .b2 {
+    fill: var(--clay);
+    opacity: 0.12;
+  }
+  .en {
+    fill: var(--bg-1);
+    stroke: var(--c-farm);
+    stroke-width: 1.4;
+  }
+  .now {
+    stroke: var(--line);
+    stroke-dasharray: 2 3;
+  }
+  .hit {
+    fill: transparent;
+  }
+  svg .ch {
+    font-weight: 600;
+    fill: var(--c-upa-t);
+  }
+  svg .end {
+    fill: var(--c-upa-t);
+  }
+  .key {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .key i {
+    display: inline-block;
+    width: 18px;
+    height: 0;
+    margin-right: 7px;
+    vertical-align: 4px;
+    border-top: 2px solid var(--fg-1);
+  }
+  .key .b {
+    border-color: var(--clay);
+  }
+  .key .f {
+    height: 10px;
+    border: 0;
+    vertical-align: -1px;
+    background: color-mix(in srgb, var(--clay) 30%, var(--bg-1));
+  }
+  .key .d {
+    width: 8px;
+    height: 8px;
+    vertical-align: 0;
+    border: 1.5px solid var(--c-farm);
+    rotate: 45deg;
+  }
+</style>

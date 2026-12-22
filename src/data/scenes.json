@@ -1,0 +1,282 @@
+{
+ "ln-people": {
+  "lg": 14465,
+  "sm": 5610,
+  "box": [
+   14,
+   96,
+   612,
+   706
+  ],
+  "labels": [
+   {
+    "x": 536,
+    "y": 136,
+    "zh": "五年出生 62 万",
+    "en": "Born in five years\n620,000",
+    "tone": "olive",
+    "align": "middle",
+    "big": false,
+    "short": null
+   },
+   {
+    "x": 100,
+    "y": 448,
+    "zh": "五年死亡\n228 万",
+    "en": "Died in five years\n2.28 million",
+    "tone": "clay",
+    "align": "middle",
+    "big": false,
+    "short": null
+   },
+   {
+    "x": 322,
+    "y": 692,
+    "zh": "一片叶子代表一万人",
+    "en": "Each leaf is ten thousand people",
+    "tone": null,
+    "align": "middle",
+    "big": false,
+    "short": null
+   }
+  ]
+ },
+ "ln-classroom": {
+  "lg": 13872,
+  "sm": 5477,
+  "box": [
+   14,
+   112,
+   634,
+   640
+  ],
+  "labels": [
+   {
+    "x": 498,
+    "y": 142,
+    "zh": "2025 → 2030 年\n少 34.8%",
+    "en": "2025 to 2030\ndown 34.8%",
+    "tone": "clay",
+    "align": "middle",
+    "big": false,
+    "short": null
+   }
+  ]
+ },
+ "ln-road": {
+  "lg": 10729,
+  "sm": 4284,
+  "box": [
+   6,
+   100,
+   616,
+   694
+  ],
+  "labels": [
+   {
+    "x": 339.0,
+    "y": 290.2,
+    "zh": "2019 年生",
+    "en": "born 2019",
+    "tone": null,
+    "align": "end",
+    "big": false,
+    "short": "2019"
+   },
+   {
+    "x": 200.6,
+    "y": 358.5,
+    "zh": "2020 年生",
+    "en": "born 2020",
+    "tone": null,
+    "align": "end",
+    "big": false,
+    "short": "2020"
+   },
+   {
+    "x": 251.8,
+    "y": 413.2,
+    "zh": "2021 年生",
+    "en": "born 2021",
+    "tone": null,
+    "align": "start",
+    "big": false,
+    "short": "2021"
+   },
+   {
+    "x": 420.7,
+    "y": 443.7,
+    "zh": "2022 年生",
+    "en": "born 2022",
+    "tone": null,
+    "align": "start",
+    "big": false,
+    "short": "2022"
+   },
+   {
+    "x": 479.9,
+    "y": 614.9,
+    "zh": "2023 年生",
+    "en": "born 2023",
+    "tone": null,
+    "align": "start",
+    "big": false,
+    "short": "2023"
+   },
+   {
+    "x": 284.8,
+    "y": 628.6,
+    "zh": "2024 年生",
+    "en": "born 2024",
+    "tone": "clay",
+    "align": "start",
+    "big": false,
+    "short": "2024"
+   },
+   {
+    "x": 486,
+    "y": 116,
+    "zh": "2030 年：6—11 岁",
+    "en": "In 2030: ages 6 to 11",
+    "tone": "olive",
+    "align": "middle",
+    "big": false,
+    "short": null
+   }
+  ]
+ },
+ "ln-train": {
+  "lg": 13758,
+  "sm": 5534,
+  "box": [
+   4,
+   20,
+   616,
+   680
+  ],
+  "labels": [
+   {
+    "x": 96,
+    "y": 226,
+    "zh": "其余 11 市\n再少 0.7—4.6 个百分点",
+    "en": "The other 11 cities\nlose another 0.7–4.6 points",
+    "tone": "clay",
+    "align": "middle",
+    "big": false,
+    "short": null
+   },
+   {
+    "x": 330,
+    "y": 86,
+    "zh": "沈阳、大连、盘锦\n多留 1—3 个百分点",
+    "en": "Shenyang, Dalian, Panjin\nkeep 1–3 points more",
+    "tone": "olive",
+    "align": "middle",
+    "big": false,
+    "short": null
+   },
+   {
+    "x": 336,
+    "y": 668,
+    "zh": "全省合计只有 0.06 个百分点",
+    "en": "Province-wide: 0.06 points",
+    "tone": "sky",
+    "align": "middle",
+    "big": false,
+    "short": null
+   }
+  ]
+ },
+ "ln-abacus": {
+  "lg": 14015,
+  "sm": 5749,
+  "box": [
+   22,
+   104,
+   604,
+   664
+  ],
+  "labels": [
+   {
+    "x": 105.5,
+    "y": 188.2,
+    "zh": "1",
+    "en": "1",
+    "tone": "clay",
+    "align": "middle",
+    "big": true,
+    "short": null
+   },
+   {
+    "x": 171.1,
+    "y": 180.6,
+    "zh": "2",
+    "en": "2",
+    "tone": "clay",
+    "align": "middle",
+    "big": true,
+    "short": null
+   },
+   {
+    "x": 236.7,
+    "y": 172.9,
+    "zh": "0",
+    "en": "0",
+    "tone": "clay",
+    "align": "middle",
+    "big": true,
+    "short": null
+   },
+   {
+    "x": 302.2,
+    "y": 165.2,
+    "zh": "0",
+    "en": "0",
+    "tone": "clay",
+    "align": "middle",
+    "big": true,
+    "short": null
+   },
+   {
+    "x": 367.8,
+    "y": 157.6,
+    "zh": "1",
+    "en": "1",
+    "tone": "clay",
+    "align": "middle",
+    "big": true,
+    "short": null
+   },
+   {
+    "x": 433.4,
+    "y": 149.9,
+    "zh": "9",
+    "en": "9",
+    "tone": "clay",
+    "align": "middle",
+    "big": true,
+    "short": null
+   },
+   {
+    "x": 499.0,
+    "y": 142.3,
+    "zh": "7",
+    "en": "7",
+    "tone": "clay",
+    "align": "middle",
+    "big": true,
+    "short": null
+   },
+   {
+    "x": 312,
+    "y": 652,
+    "zh": "1,299,240 → 1,240,745 → 1,192,879 → 1,200,197",
+    "en": "1,299,240 → 1,240,745 → 1,192,879 → 1,200,197",
+    "tone": null,
+    "align": "middle",
+    "big": false,
+    "short": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,81 @@
+---
+/**
+ * The population study's plate: its tree, stippled from the study's own dots (public/scenes), a
+ * leaf to ten thousand people, with the labels of the study's page as real text. The leaves come
+ * down once (plates.ts); the dots take the page's inks, so the picture turns with the mode.
+ */
+import META from "../../data/scenes.json";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  scene?: "ln-people" | "ln-classroom";
+}
+const { lang, scene = "ln-people" } = Astro.props;
+const m = META[scene] as { box: number[]; labels: { x: number; y: number; zh: string; en: string; tone: string | null }[] };
+const [x0, y0, x1, y1] = m.box;
+const at = (v: number, a: number, b: number) => `${(((v - a) / (b - a)) * 100).toFixed(2)}%`;
+const label = m.labels.map((l) => l[lang].replace("\n", lang === "zh" ? "" : " ")).join(lang === "zh" ? "；" : "; ");
+---
+
+<div class="tree" data-plate="tree" data-tree={scene} data-box={m.box.join()} style={`aspect-ratio:${x1 - x0} / ${y1 - y0}`} role="img" aria-label={label}>
+  <canvas></canvas>
+  {m.labels.map((l) => <span class:list={["lb", l.tone]} style={`left:${at(l.x, x0, x1)};top:${at(l.y, y0, y1)}`}>{l[lang]}</span>)}
+</div>
+
+<script>
+  import { initPlates } from "./plates";
+  initPlates();
+</script>
+
+<style>
+  /* the inks of the study's page (views/StudyView.astro) */
+  .tree {
+    --dot-ink: #55534e;
+    --dot-soft: #8b8982;
+    --dot-haze: #b7b5ab;
+    --dot-clay: #c8522f;
+    --dot-olive: #55803a;
+    --dot-sky: #3a74b8;
+    --dot-fig: #b04a7a;
+    --dot-kraft: #b27f45;
+    position: relative;
+    width: 100%;
+  }
+  :global(html[data-mode="dark"]) .tree,
+  :global([data-theme="slate"]) .tree {
+    --dot-ink: #c9c6bb;
+    --dot-soft: #918f86;
+    --dot-haze: #605e58;
+    --dot-clay: #e58a66;
+    --dot-olive: #9dbf6e;
+    --dot-sky: #7fb1e2;
+    --dot-fig: #d98aae;
+    --dot-kraft: #d3a672;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .lb {
+    position: absolute;
+    translate: -50% -72%;
+    width: max-content;
+    text-align: center;
+    white-space: pre-line;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--fg-3);
+    /* clear of the leaves behind it */
+    paint-order: stroke;
+    -webkit-text-stroke: 4px var(--bg-1);
+  }
+  .lb.clay {
+    color: var(--dot-clay);
+  }
+  .lb.olive {
+    color: var(--dot-olive);
+  }
+</style>

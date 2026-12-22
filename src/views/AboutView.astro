@@ -2,15 +2,18 @@
 /**
  * About, after the reference's /company (measured at 375 / 768 / 1024 / 1440):
  * split hero (bold statement | serif paragraph + button) → four principles in a row →
- * a grey band (what I care about + the hand-ink tile) → two split sections, a rule over each
- * (timeline, contact) → a centred slate sign-off.
+ * a grey band that steps through pictures (what I care about, with the hand-ink tiles of the three
+ * pieces that say more about it) → two split sections, a rule over each (the timeline, each row
+ * with the covers of the works it names; contact) → a centred slate sign-off.
  * Public facts only: English name, city, anonymised internship (see private/content-strategy.md).
  */
 import Base from "../layouts/Base.astro";
 import { icon } from "../lib/icons";
 import Button from "../components/Button.astro";
 import Tile from "../components/Tile.astro";
-import tracedClaim from "../assets/tiles/traced-claim.svg?raw";
+import PostCover from "../components/PostCover.astro";
+import { tiles } from "../lib/tiles";
+import { posts } from "../lib/posts";
 import { site } from "../site.config";
 import { phrases } from "../lib/text";
 import { localize, type Lang } from "../i18n/ui";
@@ -21,6 +24,11 @@ interface Props {
 const { lang } = Astro.props;
 const work = (slug: string) => localize(`/work/${slug}`, lang);
 const ghHandle = site.github.replace(/^https?:\/\/github\.com\//, "");
+
+const zh = lang === "zh";
+const all = await posts(lang);
+const post = (key: string) => all.find((p) => p.key === key)!;
+const two = (i: number) => String(i).padStart(2, "0");
 
 const copy = {
   zh: {
@@ -61,14 +69,15 @@ const copy = {
   },
 }[lang];
 
-const timeline: { when: string; zh: string; en: string; href?: string }[] = [
-  { when: "2026.12", zh: "多平台舆情采集底座；这个网站。", en: "Multi-platform opinion collection; this site.", href: work("opinion-collection") },
-  { when: "2026.11", zh: "溯源 ClaimMap，软件创新大赛参赛作品。", en: "ClaimMap, a software innovation competition entry.", href: work("claimmap") },
-  { when: "2026.10", zh: "NovaLab、Pilaude 与插画 Skill；整理 Stanford CS329Z（AI Agent 工程）的中文教程。", en: "NovaLab, Pilaude and the illustration Skills; a Chinese edition of Stanford's CS329Z on engineering AI agents.", href: work("novalab") },
-  { when: "2026.08", zh: "在一家 AI 公司实习，做政企采购情报系统等内部系统。", en: "Internship at an AI company, building a procurement intelligence system and other internal tools.", href: work("procurement-intelligence") },
-  { when: "2026.07", zh: "观星 StellarView。", en: "StellarView.", href: work("stellarview") },
-  { when: "2026.05", zh: "思维蒸馏工厂；第一批思想家 Skill 公开。", en: "Mind Distill Factory; the first thinker Skills go public.", href: work("mind-distill-factory") },
-  { when: "2026.04", zh: "Prisma 与 ToBeDone：用多 Agent 做深度研究。", en: "Prisma and ToBeDone: deep research with multiple agents." },
+/** `works`: the ones the row names, shown by their covers */
+const timeline: { when: string; zh: string; en: string; href?: string; works?: string[] }[] = [
+  { when: "2026.12", zh: "多平台舆情采集底座；这个网站。", en: "Multi-platform opinion collection; this site.", href: work("opinion-collection"), works: ["opinion-collection", "this-site"] },
+  { when: "2026.11", zh: "溯源 ClaimMap，软件创新大赛参赛作品。", en: "ClaimMap, a software innovation competition entry.", href: work("claimmap"), works: ["claimmap"] },
+  { when: "2026.10", zh: "NovaLab、Pilaude 与插画 Skill；整理 Stanford CS329Z（AI Agent 工程）的中文教程。", en: "NovaLab, Pilaude and the illustration Skills; a Chinese edition of Stanford's CS329Z on engineering AI agents.", href: work("novalab"), works: ["novalab", "pilaude", "illustration-skills"] },
+  { when: "2026.08", zh: "在一家 AI 公司实习，做政企采购情报系统等内部系统。", en: "Internship at an AI company, building a procurement intelligence system and other internal tools.", href: work("procurement-intelligence"), works: ["procurement-intelligence"] },
+  { when: "2026.07", zh: "观星 StellarView。", en: "StellarView.", href: work("stellarview"), works: ["stellarview"] },
+  { when: "2026.05", zh: "思维蒸馏工厂；第一批思想家 Skill 公开。", en: "Mind Distill Factory; the first thinker Skills go public.", href: work("mind-distill-factory"), works: ["mind-distill-factory"] },
+  { when: "2026.04", zh: "Prisma 与 ToBeDone：用多 Agent 做深度研究。", en: "Prisma and ToBeDone: deep research with multiple agents.", works: ["prisma-research-flow", "tobedone"] },
   { when: "2026.03", zh: "开始在 GitHub 上公开做东西。", en: "Started building in public on GitHub." },
 ];
 
@@ -86,6 +95,15 @@ const principles = {
     { t: "Make it slowly, make it hold", b: "Spec first; verify item by item when done. Speed is the agents' job. Making it hold is mine." },
   ],
 }[lang];
+
+/** the band's pictures: each is the tile of a piece of writing, and leads to it */
+const slides = [
+  { tile: "traced-claim", tone: "peach" as const, title: copy.artTitle, text: copy.art, href: post("a:procurement-intelligence-retrospective").href },
+  ...(["a:mind-distill-factory-retrospective", "a:learning-layout-from-anthropic"] as const).map((k) => {
+    const p = post(k), c = p.cover as { kind: "tile"; name: string; tone: "peach" | "cactus" | "heather" | "gray" };
+    return { tile: c.name, tone: c.tone, title: p.title, text: p.dek, href: p.href };
+  }),
+];
 
 const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 ---
@@ -118,18 +136,33 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 
     <!-- ───────── Band: what I care about, with the hand-ink tile and its caption ───────── -->
     <section class="container sec" aria-labelledby="care-h">
-      <div class="panel grid">
+      <div class="panel grid" data-carousel aria-roledescription={zh ? "轮播" : "carousel"} aria-label={copy.careTitle}>
         <div class="panel-text">
           <h2 id="care-h">{copy.careTitle}</h2>
           <p>{copy.care}</p>
         </div>
-        <div class="panel-art">
-          <Tile svg={tracedClaim} tone="peach" />
-        </div>
-        <div class="panel-cap">
-          <h3>{copy.artTitle}</h3>
-          <p>{copy.art}</p>
-        </div>
+        {
+          slides.map((d, i) => (
+            <div class="slide" data-active={i === 0 || undefined} inert={i > 0 || undefined} role="group" aria-roledescription={zh ? "幻灯片" : "slide"} aria-label={`${i + 1} / ${slides.length}`}>
+              <a class="panel-art" href={d.href} tabindex="-1" aria-hidden="true">
+                <Tile svg={tiles[d.tile]} tone={d.tone} />
+              </a>
+              <div class="panel-cap">
+                <h3>
+                  <a href={d.href}>{d.title}</a>
+                </h3>
+                <p>{d.text}</p>
+                <div class="pager">
+                  <button class="pb" type="button" data-prev aria-label={zh ? "上一个" : "Previous slide"} set:html={icon("arrow-left")} />
+                  <span class="pc" aria-live="polite">
+                    <span data-cur>{two(i + 1)}</span> / {two(slides.length)}
+                  </span>
+                  <button class="pb" type="button" data-next aria-label={zh ? "下一个" : "Next slide"} set:html={icon("arrow-right")} />
+                </div>
+              </div>
+            </div>
+          ))
+        }
       </div>
     </section>
 
@@ -152,6 +185,19 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
                   </a>
                 ) : (
                   <span class="what">{row[lang]}</span>
+                )}
+                {row.works && (
+                  <span class="covers">
+                    {row.works.map((slug) => {
+                      const p = post(`w:${slug}`);
+                      const Tag = p.href ? "a" : "span";
+                      return (
+                        <Tag class="cover" href={p.href} rel={p.external ? "noopener" : undefined} aria-label={p.title} data-tooltip={p.title}>
+                          <PostCover post={p} sizes="120px" />
+                        </Tag>
+                      );
+                    })}
+                  </span>
                 )}
               </li>
             ))
@@ -204,6 +250,11 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     </section>
   </div>
 </Base>
+
+<script>
+  import { initCarousels } from "../scripts/carousel";
+  initCarousels();
+</script>
 
 <style>
   .about {
@@ -300,9 +351,82 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     background: var(--bg-2);
   }
   .panel-text,
+  .slide,
   .panel-art,
   .panel-cap {
     grid-column: 1 / -1;
+  }
+  .slide {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-content: start;
+    row-gap: var(--space-24);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 500ms var(--ease-out),
+      visibility 500ms;
+  }
+  /* the incoming slide is visible at once, so focus can move into it; the outgoing one fades */
+  .slide[data-active] {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 500ms var(--ease-out),
+      visibility 0s;
+  }
+  .panel-cap h3 a {
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .panel-cap h3 a:hover {
+    color: var(--fg-2);
+  }
+  /* the pager, as in the reference's band: 28px buttons 32 under the words */
+  .pager {
+    display: flex;
+    align-items: center;
+    margin-top: var(--space-32);
+  }
+  /* on a phone the pager keeps its place while captions of different lengths go by */
+  @media (max-width: 767px) {
+    .slide {
+      grid-template-rows: auto 1fr;
+      align-content: stretch;
+    }
+    .panel-cap {
+      display: flex;
+      flex-direction: column;
+    }
+    .pager {
+      margin-top: auto;
+      padding-top: var(--space-32);
+    }
+  }
+  .pb {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--line-soft);
+    background: var(--bg-1);
+    color: var(--fg-1);
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      box-shadow var(--dur-fast) ease-in-out;
+  }
+  .pb:hover {
+    background: var(--bg-3);
+    box-shadow: 0 0 0 1px var(--bg-3);
+  }
+  .pc {
+    width: 106px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.018em;
+    color: var(--fg-3);
   }
   .panel h2,
   .panel h3 {
@@ -353,15 +477,35 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     line-height: 1.75;
   }
 
-  .timeline {
-    display: grid;
-    gap: var(--space-12);
-  }
   .timeline li {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--space-24);
+    gap: var(--space-12) var(--space-24);
     align-items: baseline;
+    padding-block: var(--space-12);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .timeline li:first-child {
+    padding-top: 0;
+  }
+  /* the covers of the works a row names: one cover, one work */
+  .covers {
+    grid-column: 2;
+    display: flex;
+    gap: var(--space-8);
+  }
+  .cover {
+    flex: 0 1 84px;
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radius-media);
+    overflow: hidden;
+  }
+  .cover :global(.pc) {
+    width: 100%;
+    transition: transform var(--dur-reveal) var(--ease-out-quart);
+  }
+  a.cover:hover :global(.pc) {
+    transform: scale(1.06);
   }
   .when {
     font-family: var(--font-mono);
@@ -443,6 +587,12 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .slide {
+      transition: none;
+    }
+  }
+
   @media (min-width: 768px) {
     .about {
       --pad: 48px;
@@ -464,6 +614,18 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     }
     .panel-text {
       padding-inline: 32px;
+    }
+    .timeline li {
+      grid-template-columns: max-content minmax(0, 1fr) auto;
+      align-items: center;
+      min-height: 81px;
+    }
+    .cover {
+      flex: none;
+      width: 84px;
+    }
+    .covers {
+      grid-column: 3;
     }
     .panel-art {
       grid-column: 1 / span 4;
@@ -488,7 +650,12 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   @media (min-width: 1024px) {
     .panel-text {
       grid-column: 1 / span 3;
+      grid-row: 1;
       padding-right: 0;
+      z-index: 1;
+    }
+    .slide {
+      grid-row: 1;
     }
     .panel-art {
       grid-column: 5 / span 4;

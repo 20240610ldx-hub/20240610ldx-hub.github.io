@@ -1,0 +1,281 @@
+---
+/**
+ * The workflow as one road: four sources on the left, each joining at the step that needs it, four
+ * steps down the middle, and the four analyses all the metrics feed on the right. HTML, so it
+ * wraps and can be read out; on a phone it becomes one column, each source above its step.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const rows = zh
+  ? [
+      { d: ["高德 POI", "2024 年 11—12 月；165,814 条记录，剔除无效坐标、按编号去重"], s: ["分出类型", "按名称关键词分成八种经营方式，类型精度未验证"] },
+      { d: ["土地覆盖与边界", "ESA WorldCover 2021、Dynamic World、JRC GSW 与温室；GUB 2018 城区加城郊环带"], s: ["长出斑块", "以点为种子，半径不超过 250 米，至少 1 公顷；对照地块用同一套程序"] },
+      { d: ["Landsat 8/9 地表温度", "2023—2025 年 6—8 月晴空中位数；剔除温度缺口和外侧 100 米"], s: ["画缓冲环", "30 圈，每圈 30 米；每个像元只归最近的斑块，水体和其他斑块不算"] },
+      { d: ["人口与气候", "GHS-POP 2025、WorldPop 65 岁以上占比（区县级）、柯本气候分类"], s: ["算出降温", "降温强度、降温距离、降温面积，以及降温距离以内的受益人口"] },
+    ]
+  : [
+      { d: ["Amap POIs", "Nov–Dec 2024; 165,814 records, bad coordinates and duplicate ids removed"], s: ["Sort into types", "Keywords in the name give eight ways of running a farm; type accuracy not validated"] },
+      { d: ["Land cover and boundaries", "ESA WorldCover 2021, Dynamic World, JRC GSW, greenhouses; GUB 2018 core plus a peri-urban ring"], s: ["Grow the patches", "From each point, 250 m at most, 1 ha at least; reference plots by the same procedure"] },
+      { d: ["Landsat 8/9 surface temperature", "Clear-sky median, June to August, 2023–2025; gaps and 100 m around them left out"], s: ["Draw the rings", "30 rings of 30 m; each cell goes to its nearest patch, water and other patches do not count"] },
+      { d: ["Population and climate", "GHS-POP 2025, WorldPop share aged 65+ (county level), Köppen classes"], s: ["Measure the cooling", "Strength, distance and area of cooling, and the people living within that distance"] },
+    ];
+const out = zh
+  ? [
+      ["类型 × 气候", "城市固定效应模型，城郊农业对普通农田"],
+      ["空间布局", "每个标准差的效应；随机森林与 SHAP，在留出的城市上检验"],
+      ["热暴露与公平", "两种反事实；基尼、泰尔与集中指数"],
+      ["选址情景与稳健性", "热点绿化与农田转化；换边界、换分组；分组检验"],
+    ]
+  : [
+      ["Type × climate", "City fixed effects, urban agriculture against ordinary farmland"],
+      ["Spatial layout", "Effects per standard deviation; random forest and SHAP, tested on held-out cities"],
+      ["Exposure and equity", "Two counterfactuals; Gini, Theil and concentration indices"],
+      ["Siting and robustness", "Hot-spot greening and farmland conversion; other boundaries, other groupings; group tests"],
+    ];
+const H = zh ? ["数据", "步骤", "分析"] : ["Data", "Steps", "Analyses"];
+---
+
+<div class="route">
+  <div class="main">
+    <p class="rh a">{H[0]}</p>
+    <p class="rh b">{H[1]}</p>
+    {
+      rows.map((r, i) => (
+        <>
+          <div class="src" style={`grid-row:${i + 2}`}>
+            <p class="nm">{r.d[0]}</p>
+            <p>{r.d[1]}</p>
+          </div>
+          <div class="step" style={`grid-row:${i + 2}`}>
+            <span class="no">{i + 1}</span>
+            <p class:list={["nm", { last: i === 3 }]}>{r.s[0]}</p>
+            <p>{r.s[1]}</p>
+          </div>
+        </>
+      ))
+    }
+  </div>
+  <div class="end">
+    <p class="rh c">{H[2]}</p>
+    <ul role="list">
+      {out.map((o, i) => (
+        <li style={`grid-row:${i + 2}`}>
+          <p class="nm">{o[0]}</p>
+          <p>{o[1]}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
+
+<style>
+  .route {
+    display: grid;
+    /* one grid for all three columns, so the road's last step and the bracket meet on a line */
+    grid-template-columns: minmax(0, 32fr) 64px minmax(0, 37fr) 58px minmax(0, 31fr);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fg-2);
+  }
+  .main,
+  .end,
+  .end ul {
+    display: contents;
+  }
+  .rh.c {
+    grid-area: 1 / 5;
+  }
+  .rh {
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .rh.a {
+    grid-area: 1 / 1;
+  }
+  .rh.b {
+    grid-area: 1 / 3;
+    padding-inline-start: 26px;
+  }
+  .nm {
+    color: var(--fg-1);
+    font-weight: 600;
+  }
+  .src {
+    position: relative;
+    grid-column: 1;
+    padding-bottom: 26px;
+  }
+  /* the feed line, from the source's name to the step */
+  .src::after {
+    content: "";
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 11px;
+    width: 40px;
+    border-top: 1.2px solid var(--fg-4);
+  }
+  .step {
+    position: relative;
+    grid-column: 3;
+    padding: 0 18px 26px 26px;
+  }
+  .step::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 0;
+    bottom: 0;
+    border-left: 2px solid var(--fg-1);
+  }
+  .step:nth-of-type(2)::before {
+    top: 11px;
+  }
+  .step:last-child::before {
+    bottom: auto;
+    height: 11px;
+  }
+  /* the road runs on from the last step's name to the analyses */
+  .nm.last {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .nm.last::after {
+    content: "";
+    flex: 1;
+    margin-inline-end: -30px;
+    border-top: 1.2px solid var(--fg-1);
+  }
+  .no {
+    position: absolute;
+    left: -12px;
+    top: -1px;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--bg-1);
+    border-radius: 50%;
+    background: var(--fg-1);
+    color: var(--bg-1);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+  }
+  /* the metrics fan out: a bracket from the road's end up along the analyses */
+  .end li {
+    position: relative;
+    grid-column: 5;
+    list-style: none;
+    padding-bottom: 20px;
+  }
+  .end li::before {
+    content: "";
+    position: absolute;
+    left: -32px;
+    top: 11px;
+    bottom: -12px;
+    width: 22px;
+    border-top: 1.2px solid var(--fg-1);
+    border-left: 1.2px solid var(--fg-1);
+  }
+  .end li:last-child::before {
+    bottom: auto;
+    border-left: 0;
+  }
+  .end li:last-child::after {
+    content: "";
+    position: absolute;
+    left: -50px;
+    top: 11px;
+    width: 19px;
+    border-top: 1.2px solid var(--fg-1);
+  }
+  @container (max-width: 840px) {
+    .route,
+    .main {
+      display: block;
+    }
+    .rh.a,
+    .rh.b {
+      display: none;
+    }
+    .src,
+    .step {
+      padding: 0 0 10px 34px;
+    }
+    .src {
+      font-size: 13px;
+    }
+    .src .nm {
+      color: var(--fg-2);
+    }
+    .src::before,
+    .step::before {
+      content: "";
+      position: absolute;
+      left: 11px;
+      top: 0;
+      bottom: 0;
+      border-left: 2px solid var(--fg-1);
+    }
+    .main > .src:nth-of-type(1)::before {
+      top: 9px;
+    }
+    .src::after {
+      left: 12px;
+      top: 9px;
+      width: 14px;
+    }
+    .step {
+      padding-bottom: 24px;
+    }
+    .step:last-child::before {
+      height: auto;
+      bottom: 0;
+    }
+    .nm.last::after {
+      display: none;
+    }
+    .no {
+      left: 0;
+    }
+    .end {
+      display: block;
+      position: relative;
+      padding: 0 0 0 34px;
+    }
+    .end ul {
+      display: block;
+      margin: 0;
+      padding: 0;
+    }
+    .end .rh {
+      margin-bottom: 8px;
+    }
+    .end::before {
+      content: "";
+      position: absolute;
+      left: 11px;
+      top: 0;
+      height: 40px;
+      border-left: 2px solid var(--fg-1);
+    }
+    .end li {
+      padding-bottom: 12px;
+    }
+    .end li::before {
+      left: -23px;
+      width: 14px;
+      border-left-width: 2px;
+    }
+    .end li:last-child::after {
+      display: none;
+    }
+  }
+</style>

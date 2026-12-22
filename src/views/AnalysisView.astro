@@ -6,7 +6,8 @@
  *     384 wide) the contents, 14px rows on hairlines, ending with the data download;
  *   - "How we set up this study", a 28px minor heading;
  *   - numbered findings: a 48px full-sentence heading at 420, its number hanging in the margin in
- *     light gray, 208px above, and a stippled scene beside it; figures as cards, wider than the
+ *     light gray, 208px above, and a drawing beside it (a stippled scene; for the cooling study a
+ *     model of its heated ground); figures as cards, wider than the
  *     text, with "Figure N." captions; pull quotes with an edge rule;
  *   - "Authors and acknowledgments" and the "Appendix", 160px above.
  * Personal to this site: the appendix carries the method with its equations (MathML at build
@@ -18,6 +19,7 @@ import StudyBar from "../components/StudyBar.astro";
 import AnBlocks from "../components/AnBlocks.astro";
 import { localize, type Lang } from "../i18n/ui";
 import { icon } from "../lib/icons";
+import { words } from "../lib/text";
 import { STUDIES, hasPage, studyPagePath, type Study } from "../data/research";
 import { ANALYSES } from "../data/analysis";
 import { LAYOUTS } from "../data/analysis/layout";
@@ -59,6 +61,9 @@ const letter = (i: number) => String.fromCharCode(65 + i);
 const aid = (id: string) => (id === "appendix" ? "reproduce" : `a-${id}`);
 const plain = (h: string) => h.replace(/<[^>]+>/g, "");
 const n2 = (i: number) => String(i + 1).padStart(2, "0");
+/** the cooling study's findings have models of its heated ground beside them (scripts/heat-models/), not stippled scenes */
+const models = slug === "urban-agriculture-cooling";
+const still = (id: string, mode: string) => `${import.meta.env.BASE_URL.replace(/\/$/, "")}/heat/models/${id}-${mode}.webp`;
 const files = DOWNLOADS[slug]?.files ?? [];
 const toc = [
   { href: "#setup", text: zh ? "我们怎样做这项研究" : "How we set up this study" },
@@ -69,17 +74,17 @@ const toc = [
 ];
 ---
 
-<Base title={`${a.title} · ${s.title[lang]} · Dongxu Lee`} description={a.dek} type="article" headerPinned={false}>
+<Base title={`${a.title} · ${s.title[lang]} · Dongxu Lee`} description={a.dek} type="article" headerPinned={false} focusable>
   <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="analysis" />
   <article class="an" lang={zh ? "zh-CN" : "en"}>
     <!-- intro, with the contents beside it -->
     <section class="intro">
       <div class="col">
-        <h1>{a.title}</h1>
+        <h1><Fragment set:html={zh ? words(a.title) : a.title} /></h1>
         <p class="subhead">{a.dek}</p>
         <p class="date">
-          {zh ? "研究" : "Research"} · Dongxu Lee · {a.date} · {zh ? `约 ${a.minutes} 分钟` : `${a.minutes} min read`}
-          {hasData && <Fragment>· <a href={downloadHref}>{zh ? "下载数据" : "Download the data"}</a></Fragment>}
+          {zh ? "研究" : "Research"} · Dongxu Lee · {a.date} · {zh ? `约\u00a0${a.minutes}\u00a0\u2060分\u2060钟` : `${a.minutes} min read`}
+          {hasData && <Fragment>{" · "}<a href={downloadHref}>{zh ? "下载数据" : "Download the data"}</a></Fragment>}
         </p>
         <div class="an-prose">
           <AnBlocks blocks={sec(L.intro).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
@@ -132,9 +137,16 @@ const toc = [
               <a class="num" href={`#${f.id}`} aria-hidden="true" tabindex="-1">
                 {n2(i)}
               </a>
-              {f.h}
+              <Fragment set:html={zh ? words(f.h) : f.h} />
             </h2>
-            {f.scene && <div class="art" data-art={f.scene} aria-hidden="true" />}
+            {models
+              ? <div class="art model" data-model={f.id} aria-hidden="true">
+                  <canvas></canvas>
+                  <noscript>
+                    {["day", "night"].map((m) => <img class={m} src={still(f.id, m)} width="956" height="680" alt="" loading="lazy" />)}
+                  </noscript>
+                </div>
+              : f.scene && <div class="art" data-art={f.scene} data-assemble aria-hidden="true" />}
           </header>
           <div class="an-prose wide">
             <AnBlocks blocks={sec(f.id).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
@@ -214,8 +226,12 @@ const toc = [
 <script>
   import { initCharts } from "../scripts/charts";
   import { initArt } from "../scripts/art";
+  import { initHeatModels } from "../scripts/heat-models/init";
+  import { initZoom } from "../scripts/zoom";
   initCharts();
+  initZoom();
   initArt();
+  initHeatModels();
 </script>
 
 <style>
@@ -251,6 +267,13 @@ const toc = [
   .an-prose.wide {
     max-width: none;
   }
+  /* on these pages the cards lose their box and sit between hairlines, like the drawn figures */
+  .an-prose.wide :global(.an-chart .card) {
+    padding: var(--space-24) 0 0;
+    border: 0;
+    border-top: 1px solid var(--line-strong);
+    border-radius: 0;
+  }
   .an-prose.wide :global(.an-chart),
   .an-prose.wide :global(.fig) {
     max-width: 1152px;
@@ -282,6 +305,11 @@ const toc = [
     font-weight: 460;
     letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+  /* a title breaks between words, not inside them (lib/text.ts, words) */
+  :is(h1, .fhead h2):lang(zh) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
   h1:lang(zh) {
     line-height: 1.22;
@@ -433,6 +461,22 @@ const toc = [
     width: 100%;
     height: 100%;
   }
+  /* a model stands a little proud of its box; --clear is what it keeps free inside the canvas: above, left, below, right */
+  .model > canvas,
+  .model :global(img) {
+    --clear: 6 22 14 6;
+    position: absolute;
+    inset: -34px auto auto -20px;
+    width: calc(100% + 42px);
+    height: calc(100% + 60px);
+  }
+  .model :global(img) {
+    object-fit: contain;
+  }
+  :global(html:not([data-mode="dark"])) .model :global(.night),
+  :global(html[data-mode="dark"]) .model :global(.day) {
+    display: none;
+  }
   @media (max-width: 1023px) {
     .art {
       display: none;
@@ -512,22 +556,5 @@ const toc = [
   }
   .fns li + li {
     margin-top: var(--space-8);
-  }
-
-  :global(.chart-tip) {
-    position: fixed;
-    z-index: 60;
-    max-width: 320px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--fg-1);
-    color: var(--bg-1);
-    font-size: 12.5px;
-    line-height: 1.45;
-    pointer-events: none;
-    font-variant-numeric: tabular-nums;
-  }
-  :global(.chart-tip[hidden]) {
-    display: none;
   }
 </style>

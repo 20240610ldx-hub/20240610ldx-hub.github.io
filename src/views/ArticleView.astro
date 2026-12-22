@@ -40,7 +40,7 @@ const hasPdf = existsSync(join(process.cwd(), "public", pdf));
 const cover = { cover: { kind: "tile", name: d.cover, tone: d.tone }, coverLabel: d.coverLabel } as unknown as Post;
 ---
 
-<Base title={`${d.title} · Dongxu Lee`} description={d.description} type="article">
+<Base title={`${d.title} · Dongxu Lee`} description={d.description} type="article" focusable>
   <article class="article">
     {/* print only: the PDF's tinted title band (tools/pdf.py prints this page) */}
     <div class:list={["print-head", d.tone]} aria-hidden="true">

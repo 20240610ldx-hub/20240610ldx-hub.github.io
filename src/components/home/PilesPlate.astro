@@ -1,0 +1,244 @@
+---
+/**
+ * The smallholder study's plate: its ten core papers as catalogue cards, laid in four piles by the
+ * question each answers, every card's head showing, and the place left empty that the study sets
+ * out to write. The cards, the piles and the last line are the study's own (data/forms/desk.ts).
+ * Lengths follow the plate's width; when it is narrow a card shows its first author and year.
+ */
+import { CARDS, LINES, PILES } from "../../data/forms/desk";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const piles = PILES.map((p, k) => ({ name: p[lang], cards: CARDS.map((c, i) => ({ ...c, i })).filter((c) => c.pile === k) }));
+const last = LINES[LINES.length - 1].text[lang];
+/** a hand's small unevenness, the same on every build; never exactly level, or that one card's text is drawn heavier than the rest */
+const tilt = (i: number) => (((i * 47) % 11) - 4.6) * 0.16;
+---
+
+<div class="piles" data-plate="piles">
+  <ol role="list">
+    {
+      piles.map((p, k) => (
+        <li class="pile" style={`--k:${k}`}>
+          <p class="q">{p.name}</p>
+          <ul role="list">
+            {p.cards.map((c, j) => (
+              <li class:list={["card", c.tone]} style={`--i:${c.i};--j:${j};--r:${tilt(c.i).toFixed(2)}deg;--r0:${(tilt(c.i + 5) * 9).toFixed(1)}deg`}>
+                <p class="top"><span>{String(c.i + 1).padStart(2, "0")}</span><span>{c.year}</span></p>
+                <p class="ct">{c.title[lang]}</p>
+                <p class="nm">{c.name[lang]}</p>
+                <span class="hole" aria-hidden="true"></span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))
+    }
+    <li class="gap">{last}</li>
+  </ol>
+</div>
+
+<script>
+  import { initPlates } from "./plates";
+  initPlates();
+</script>
+
+<style>
+  /* the desk's colours (views/DeskView.astro) */
+  .piles {
+    --desk: #c9d8d0;
+    --desk-ink: #26302b;
+    --card: #fbf8ef;
+    --card-ink: #23221f;
+    --card-soft: #6d685c;
+    --empty: #96361f;
+    container-type: inline-size;
+    color: var(--desk-ink);
+  }
+  :global(html[data-mode="dark"]) .piles,
+  :global([data-theme="slate"]) .piles {
+    --desk: #202a26;
+    --desk-ink: #dfe6df;
+    --card: #e9e4d5;
+    --empty: #e58a66;
+  }
+  ol,
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ol {
+    /* the unit every length on the desk is made of: 1px on a desk 800 wide */
+    --u: calc(100cqw / 800);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: 1fr auto;
+    column-gap: 1.6cqw;
+  }
+  .pile {
+    grid-column: calc(var(--k) + 1);
+    grid-row: 1 / span 2;
+  }
+  .q {
+    display: flex;
+    align-items: flex-end;
+    min-height: 2.7em;
+    padding-bottom: calc(10 * var(--u));
+    font-size: max(12px, calc(13 * var(--u)));
+    line-height: 1.35;
+    font-weight: 500;
+  }
+  .card {
+    position: relative;
+    height: calc(122 * var(--u));
+    padding: calc(13 * var(--u)) calc(12 * var(--u)) 0;
+    border-radius: 4px;
+    background: var(--card);
+    color: var(--card-ink);
+    box-shadow:
+      0 0 0 0.75px rgb(60 52 36 / 0.16),
+      0 1px 3px rgb(30 42 36 / 0.16);
+    rotate: var(--r);
+    transition:
+      translate 900ms var(--ease-out-quart) calc(var(--i) * 60ms),
+      rotate 900ms var(--ease-out-quart) calc(var(--i) * 60ms);
+  }
+  .card + .card {
+    margin-top: calc(-44 * var(--u));
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(5 * var(--u));
+    border-radius: 4px 4px 0 0;
+    background: var(--tone);
+  }
+  .sky {
+    --tone: #4f86bd;
+  }
+  .olive {
+    --tone: #70844f;
+  }
+  .kraft {
+    --tone: #b8854a;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: max(11px, calc(11 * var(--u)));
+    line-height: 1.2;
+    color: var(--card-soft);
+  }
+  .ct {
+    margin-top: calc(4 * var(--u));
+    font-family: var(--font-serif);
+    font-size: max(12px, calc(13.5 * var(--u)));
+    line-height: 1.32;
+    font-weight: 500;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    max-height: 2.6em;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .nm {
+    display: none;
+  }
+  .hole {
+    position: absolute;
+    left: 50%;
+    bottom: calc(9 * var(--u));
+    width: calc(8 * var(--u));
+    height: calc(8 * var(--u));
+    margin-left: calc(-4 * var(--u));
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--desk) 82%, #1d2a24);
+  }
+  /* the empty place, under the two short piles */
+  .gap {
+    grid-column: 3 / span 2;
+    grid-row: 2;
+    display: grid;
+    place-items: center;
+    height: calc(66 * var(--u));
+    padding-inline: 1em;
+    border: 1.5px dashed var(--empty);
+    border-radius: 4px;
+    color: var(--empty);
+    font-family: var(--font-serif);
+    font-size: max(13px, calc(14.5 * var(--u)));
+    line-height: 1.35;
+    text-align: center;
+    text-wrap: balance;
+    transition: opacity 500ms var(--ease-out) 1300ms;
+  }
+  /* before they are sorted: one untidy heap in the middle */
+  .piles[data-wait] .card {
+    translate: calc((1.5 - var(--k)) * 25cqw + (var(--i) - 5) * 0.5cqw) calc((1 - var(--j)) * 60 * var(--u));
+    rotate: var(--r0);
+    transition: none;
+  }
+  .piles[data-wait] .gap {
+    opacity: 0;
+    transition: none;
+  }
+
+  @container (max-width: 560px) {
+    ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      gap: 16px 12px;
+    }
+    .pile {
+      grid-column: auto;
+      grid-row: auto;
+    }
+    .q {
+      min-height: 0;
+      padding-bottom: 8px;
+    }
+    .pile:nth-child(-n + 2) .q:lang(en) {
+      min-height: 2.7em;
+    }
+    .card {
+      height: 60px;
+      padding: 11px 12px 0;
+    }
+    .card + .card {
+      margin-top: -20px;
+    }
+    .card::before {
+      height: 4px;
+    }
+    .ct,
+    .hole {
+      display: none;
+    }
+    .top {
+      float: right;
+      gap: 10px;
+      line-height: 20px;
+    }
+    .top span:first-child {
+      display: none;
+    }
+    .nm {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 20px;
+      font-weight: 500;
+    }
+    .gap {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      height: 56px;
+    }
+  }
+</style>

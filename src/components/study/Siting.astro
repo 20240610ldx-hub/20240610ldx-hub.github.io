@@ -1,0 +1,272 @@
+---
+/**
+ * The two ways of moving the farms, drawn as plans of an invented town: the same discs, taken from
+ * where they are and set down beside the hot blocks, or on the fields. Under each plan its ledger:
+ * the cooling delivered against today's, and the change in every city. The plans are schematic; a
+ * tile's colour is computed with the study's own curve (linear decay to the cooling distance).
+ */
+import { heatColor } from "../../lib/heat-scale";
+import { NARROW, WIDE, f1, scale, swarm } from "./draw";
+import { F } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const NX = 40, NY = 25;
+const CX = 17.5, CY = 12.5;
+const town = (x: number, y: number) => Math.hypot((x - CX) / 12.6, (y - CY) / 9.2) + 0.09 * Math.sin(x * 0.9) + 0.08 * Math.cos(y * 1.1 + x * 0.35);
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const noise = Array.from({ length: NX * NY }, () => rnd() - 0.5);
+type Disc = { x: number; y: number; r: number };
+const OLD: Disc[] = [
+  { x: 33.4, y: 5.2, r: 1.7 },
+  { x: 36.2, y: 13.4, r: 2 },
+  { x: 32.6, y: 20.6, r: 1.6 },
+  { x: 4.4, y: 3.8, r: 1.5 },
+];
+const NEW: Record<"ADD" | "CONV", (Disc | null)[]> = {
+  // only two of the four find open ground beside the hot blocks
+  ADD: [{ x: 21.6, y: 8.6, r: 1.7 }, { x: 13.6, y: 15.4, r: 2 }, null, null],
+  CONV: [{ x: 29.4, y: 6.6, r: 1.7 }, { x: 31.2, y: 15, r: 2 }, { x: 24.4, y: 21.9, r: 1.6 }, { x: 8, y: 4.6, r: 1.5 }],
+};
+const EDGE = 2.6, REACH = 5;
+const cool = (d: Disc, x: number, y: number) => EDGE * Math.max(0, 1 - Math.max(0, Math.hypot(d.x - x, d.y - y) - d.r) / REACH);
+const plan = (v: "ADD" | "CONV") => {
+  const now = NEW[v].map((d, i) => d ?? OLD[i]);
+  // open ground inside the town, the same in both plans: where hot-spot greening can go
+  const vacant = [...NEW.ADD.filter((d) => d), { x: 24.6, y: 16.6, r: 0.9 }] as Disc[];
+  const tiles: { x: number; y: number; c: string; built: boolean }[] = [];
+  for (let y = 0; y < NY; y++)
+    for (let x = 0; x < NX; x++) {
+      const px = x + 0.5, py = y + 0.5;
+      const q = town(px, py);
+      const built = q < 1 && !vacant.some((d) => Math.hypot(d.x - px, d.y - py) < d.r + 0.75);
+      const open = q < 1 && !built;
+      let t = open ? 3.4 : built ? 2.6 + 4.6 * (1 - q * q) + noise[y * NX + x] * 1.1 : noise[y * NX + x] * 0.9;
+      if (built) t -= Math.max(...now.map((d) => cool(d, px, py)));
+      tiles.push({ x, y, c: heatColor(t), built });
+    }
+  return tiles;
+};
+const COL = {
+  ADD: {
+    t: zh ? "热点绿化：放到热点旁的空地上" : "Hot-spot greening: open ground by the heat",
+    s: zh ? "只有 45.4% 的斑块找得到新址" : "Only 45.4% of patches find a new site",
+    rows: [
+      { n: zh ? "搬走的斑块" : "The patches moved", v: [1.41, 1.2, 1.65], c: "u" },
+      { n: zh ? "全部城郊农业" : "All urban agriculture", v: [1.26, 1.14, 1.42], c: "net" },
+    ],
+    m: "−1.56",
+  },
+  CONV: {
+    t: zh ? "农田转化：放到城边的农田上" : "Farmland conversion: onto the fields at the edge",
+    s: zh ? "被占的农田，原来的凉就没有了" : "The field it takes stops cooling",
+    rows: [
+      { n: zh ? "搬走的斑块" : "The patches moved", v: [3.31, 2.88, 3.84], c: "ghost" },
+      { n: zh ? "扣掉失去的农田" : "Less the fields lost", v: [0.74, 0.59, 0.87], c: "net" },
+    ],
+    m: "+3.88",
+  },
+};
+const sym = (v: number) => (Math.abs(v) <= 10 ? (v / 10) * 0.9 : Math.sign(v) * (0.9 + Math.log10(Math.abs(v) / 10)));
+const S = F.siting as unknown as Record<"ADD" | "CONV", number[]>;
+const views = [
+  { cls: "wide", W: WIDE, cw: 520, dx: 576, dy: 0, H: 692, fs: 14 },
+  { cls: "narrow", W: NARROW, cw: 320, dx: 0, dy: 566, H: 1108, fs: 12 },
+];
+---
+
+{
+  views.map((l) => {
+    const n = l.cls === "narrow";
+    const u = l.cw / NX;
+    const mh = u * NY;
+    return (
+      <svg class={l.cls} viewBox={`0 0 ${l.W} ${l.H}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+        {(["ADD", "CONV"] as const).map((v, i) => {
+          const C = COL[v];
+          const R = scale(0, 4.5, 0, l.cw - 6);
+          const y0 = 56 + mh + 42;
+          const Z = scale(sym(-100), sym(40), 4, l.cw - 4);
+          const off = swarm(S[v].map((x) => Z(sym(x))), n ? 2.2 : 3.4);
+          const zy = y0 + (n ? 142 : 160);
+          return (
+            <g transform={`translate(${i * l.dx} ${i * l.dy})`}>
+              <text class="h" x="0" y="15">{C.t}</text>
+              <text class="t3" x="0" y="36">{C.s}</text>
+              <g transform={`translate(0 56) scale(${u})`}>
+                {plan(v).map((t) => <rect x={t.x} y={t.y} width={t.built ? 0.9 : 1.02} height={t.built ? 0.9 : 1.02} fill={t.c} class={t.built ? "bl" : "fd"} />)}
+                {OLD.map((o, j) => {
+                  const d = NEW[v][j];
+                  if (!d) return <circle class="stay" cx={o.x} cy={o.y} r={o.r} />;
+                  const mx = (o.x + d.x) / 2, my = Math.min(o.y, d.y) - 4.2;
+                  // stop the arrow at the new disc's rim
+                  const a = Math.atan2(d.y - my, d.x - mx);
+                  const ex = d.x - Math.cos(a) * (d.r + 0.5), ey = d.y - Math.sin(a) * (d.r + 0.5);
+                  return (
+                    <>
+                      <circle class="old" cx={o.x} cy={o.y} r={o.r} />
+                      {v === "CONV" && <circle class="lost" cx={d.x} cy={d.y} r={d.r + 0.55} />}
+                      <circle class="new" cx={d.x} cy={d.y} r={d.r} />
+                      <path class="mv" d={`M${f1(o.x - Math.cos(a) * o.r * 0.2)} ${f1(o.y - o.r - 0.3)}Q${f1(mx)} ${f1(my)} ${ex.toFixed(2)} ${ey.toFixed(2)}`} />
+                      <path class="hd" d={`M${ex.toFixed(2)} ${ey.toFixed(2)}l${(-Math.cos(a - 0.5) * 1.1).toFixed(2)} ${(-Math.sin(a - 0.5) * 1.1).toFixed(2)}M${ex.toFixed(2)} ${ey.toFixed(2)}l${(-Math.cos(a + 0.5) * 1.1).toFixed(2)} ${(-Math.sin(a + 0.5) * 1.1).toFixed(2)}`} />
+                    </>
+                  );
+                })}
+              </g>
+              {/* the ledger */}
+              <text class="t1" x="0" y={y0 - 16}>{zh ? "送出的凉，眼下 = 1" : "Cooling delivered, today = 1"}</text>
+              {C.rows.map((r, j) => {
+                const cy = y0 + j * (n ? 46 : 50);
+                const lab = r.v[2];
+                return (
+                  <g>
+                    <text x="0" y={cy + 11}>{r.n}</text>
+                    <rect class={r.c} x="0" y={cy + 18} width={R(r.v[0])} height={n ? 12 : 14} />
+                    <line class="ci" x1={R(r.v[1])} x2={R(r.v[2])} y1={cy + (n ? 24 : 25)} y2={cy + (n ? 24 : 25)} />
+                    <text class="t1 halo" x={Math.max(R(lab), R(1)) + 7} y={cy + (n ? 29 : 30)}>{r.v[0].toFixed(2)}</text>
+                  </g>
+                );
+              })}
+              <line class="one" x1={R(1)} x2={R(1)} y1={y0 + 14} y2={y0 + (n ? 84 : 88)} />
+              {/* every city */}
+              <text class="t1" x="0" y={zy - 26}>{zh ? "每座城市的热超额变了多少，千分之一开尔文" : n ? "Change in heat excess, each city, mK" : "Change in heat excess, one dot a city, thousandths of a kelvin"}</text>
+              {[-100, -30, -10, 0, 10, 30].map((t) => (
+                <>
+                  <line class={t === 0 ? "ax" : "grid"} x1={Z(sym(t))} x2={Z(sym(t))} y1={zy - 14} y2={zy + 58} />
+                  <text class="t3" x={Z(sym(t))} y={zy + 74} text-anchor={t === -100 ? "start" : "middle"}>{t > 0 ? `+${t}` : t < 0 ? `−${-t}` : "0"}</text>
+                </>
+              ))}
+              {S[v].map((x, j) => <circle class={x < 0 ? "c" : "w"} cx={f1(Z(sym(x)))} cy={f1(zy + 22 + off[j])} r={n ? 2.2 : 3.4} />)}
+              <line class="med" x1={Z(sym(parseFloat(C.m.replace("−", "-"))))} x2={Z(sym(parseFloat(C.m.replace("−", "-"))))} y1={zy - 4} y2={zy + 50} />
+              <text class="t1 halo" x={v === "ADD" ? 0 : l.cw} y={zy + 94} text-anchor={v === "ADD" ? "start" : "end"}>{zh ? `中位数城市 ${C.m}，${v === "ADD" ? "略凉" : "更热"}` : `Median city ${C.m}, ${v === "ADD" ? "slightly cooler" : "hotter"}`}</text>
+            </g>
+          );
+        })}
+      </svg>
+    );
+  })
+}
+<ul class="key" role="list">
+  <li><i class="old"></i>{zh ? "原来的位置" : "Where it was"}</li>
+  <li><i class="new"></i>{zh ? "新的位置" : "Where it goes"}</li>
+  <li><i class="stay"></i>{zh ? "找不到新址，留在原处" : "Finds no site and stays"}</li>
+  <li class="t">{zh ? "平面图为示意，城市是虚构的，颜色按降温曲线算出。" : "The plans are schematic: the town is invented, its colours computed with the cooling curve."}</li>
+</ul>
+
+<style>
+  svg .h {
+    font-size: calc(var(--fs) + 2px);
+    font-weight: 600;
+    fill: var(--fg-1);
+  }
+  .fd {
+    opacity: 0.55;
+  }
+  :global(html[data-mode="dark"]) .bl {
+    opacity: 0.88;
+  }
+  :global(html[data-mode="dark"]) .fd {
+    opacity: 0.42;
+  }
+  .old {
+    fill: color-mix(in srgb, var(--bg-1) 55%, transparent);
+    stroke: var(--fg-1);
+    stroke-width: 0.13;
+    stroke-dasharray: 0.35 0.3;
+  }
+  .new,
+  .stay {
+    fill: #55703a;
+    stroke: #141413;
+    stroke-width: 0.14;
+  }
+  .stay {
+    fill: #a9b78f;
+  }
+  .lost {
+    fill: none;
+    stroke: #b0432c;
+    stroke-width: 0.22;
+  }
+  .mv,
+  .hd {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 0.16;
+    stroke-linecap: round;
+  }
+  .u {
+    fill: var(--cool);
+    opacity: 0.55;
+  }
+  .net {
+    fill: var(--cool);
+  }
+  g:nth-of-type(2) > g .net {
+    fill: var(--hot);
+  }
+  .ghost {
+    fill: none;
+    stroke: var(--fg-3);
+    stroke-dasharray: 3 3;
+  }
+  .ci {
+    stroke: var(--fg-1);
+    stroke-width: 1.4;
+  }
+  .one {
+    stroke: var(--fg-1);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+  .c {
+    fill: var(--cool);
+    opacity: 0.8;
+  }
+  .w {
+    fill: var(--hot);
+    opacity: 0.8;
+  }
+  .med {
+    stroke: var(--fg-1);
+    stroke-width: 2.6;
+  }
+  .key {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .key i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 7px;
+    border-radius: 50%;
+    vertical-align: -1px;
+    border: 1.2px solid var(--fg-1);
+  }
+  .key .old {
+    background: none;
+    border-style: dashed;
+  }
+  .key .new {
+    background: #55703a;
+  }
+  .key .stay {
+    background: #a9b78f;
+  }
+  .key .t {
+    flex-basis: 100%;
+    color: var(--fg-3);
+  }
+</style>

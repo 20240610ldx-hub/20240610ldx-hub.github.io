@@ -3,8 +3,8 @@
  * run of Chinese local government. The facts come from two figure dossiers written for documentary
  * films, every line checked to a source and graded (A: mainstream reporting or official notices;
  * B: the person's own account; C: self-media only, never used as fact). Nothing graded C is used
- * here; B is always marked as the person's own account. A private recollection in the first
- * dossier is left out, as are unproven claims about living officials, and the names of anyone
+ * here; B is always marked as the person's own account. Unproven claims
+ * about living officials are left out, and the names of anyone
  * not convicted.
  */
 import type { DotGroup, Study, Tone } from "../research";
@@ -17,8 +17,7 @@ export const governance: Study = {
   topic: "governance",
   date: "2026-12-20",
   cover: { scene: "gv-county", tone: "heather" },
-  pages: ["overview", "analysis"],
-  crowd: "folk",
+  pages: ["overview"],
   title: { zh: "人走以后：两位地方主官与中国地方治理", en: "After they leave: two local leaders and Chinese local government" },
   dek: {
     zh: "武汉九年的大建设，巴东五年的反腐与修路：一位主官能把一地推多远，人走以后又靠什么留下来。从晚清督抚到今天的县委书记，这个问题问了一百多年。",
@@ -104,7 +103,7 @@ export const governance: Study = {
           en: "Zhang Zhidong became Governor-General of Huguang in 1889 and stayed in Hubei for nearly eighteen years: he built the Hanyang ironworks and the Hubei arsenal, pressed for the Beijing–Hankou railway, opened schools and sent students abroad. An inland city first came to the front because one governor held its money and its troops.",
         },
         {
-          zh: "此后一百多年，这个样式反复出现：1930 年代的县政建设与乡村建设实验，倚重的是晏阳初、梁漱溟这样的人；改革开放以后，财政分权与按经济绩效考核干部，让一位有抱负的市委书记、县委书记能在任期内把一地推得很远。",
+          zh: "此后一百多年，这样的格局反复出现：1930 年代的县政建设与乡村建设实验，倚重的是晏阳初、梁漱溟这样的人；改革开放以后，财政分权与按经济绩效考核干部，让一位有抱负的市委书记、县委书记能在任期内把一地推得很远。",
           en: "In the century since, the pattern has come back again and again. The county reform and rural reconstruction experiments of the 1930s leaned on people such as Yan Yangchu and Liang Shuming. After reform began, fiscal decentralisation and the judging of officials by economic results let an ambitious city or county secretary push a place a long way within one term.",
         },
         {
@@ -133,7 +132,7 @@ export const governance: Study = {
           source: { zh: "阮成发，2011 · 湖北省人代会（据《楚天都市报》）", en: "Ruan Chengfa, 2011 · Hubei People's Congress (per Chutian Metropolis Daily)" },
         },
         {
-          quote: { zh: "据媒体报道，那些年他每周六都主持城建协调会，风雨无阻；知情人说，这个会更像“吵架会”。", en: "By press accounts he chaired a city-building meeting every Saturday in those years, rain or shine; people who attended said it was more like a quarrel." },
+          quote: { zh: "据媒体报道，那些年他每周六都主持城建协调会，风雨无阻；知情人说，这个会更像“吵架会”。", en: "By press accounts he chaired a city-building meeting every Saturday in those years, rain or shine; people familiar with it said it was more like a quarrel." },
           source: { zh: "人物档案 · 阮成发（据第一财经，2016）", en: "Dossier · Ruan Chengfa (per Yicai, 2016)" },
         },
         {
@@ -147,12 +146,12 @@ export const governance: Study = {
           en: "Ruan Chengfa became mayor of Wuhan early in 2008 and its party secretary in 2011, about nine years in charge. The Yangtze road tunnel opened at the end of 2008; in 2011 about five thousand sites were under construction at once; at the end of 2012 metro line 2 opened, Wuhan's first metro line and the first in China to run under the Yangtze. By the end of 2015 the metro ran nearly 126 km, and that year's city-building investment plan was about 177 billion yuan.",
         },
         {
-          zh: "大建设最难的往往不是技术，是协调：钱从哪里来，地怎么拆，管线归谁迁。在条块分割的科层里，这些事各有主管部门，彼此可以推诿。每周六的协调会，是一把手亲自把部门拉到一张桌上、当场拍板；这正是学界所说的“运动型治理”：用自上而下的动员，越过常规科层的迟缓。",
-          en: "The hardest part of building on that scale is seldom engineering; it is coordination: where the money comes from, how land is cleared, who moves the pipes. In a bureaucracy divided by sector and by level, each of these has its own department, and each can pass it on. The Saturday meeting put the departments at one table with the top leader, who decided on the spot. Scholars call this campaign-style governance: mobilisation from the top that cuts through the slowness of routine bureaucracy.",
+          zh: "大建设最难的往往不是技术，是协调：钱从哪里来，地怎么拆，管线归谁迁。在条块分割的科层里，这些事各有主管部门，彼此可以推诿。每周六的协调会，是一把手亲自把部门拉到一张桌上、当场拍板；这接近学界所说的“运动型治理”：用自上而下的动员，越过常规科层的迟缓。",
+          en: "The hardest part of building on that scale is seldom engineering; it is coordination: where the money comes from, how land is cleared, who moves the pipes. In a bureaucracy divided by sector and by level, each of these has its own department, and each can pass it on. The Saturday meeting put the departments at one table with the top leader, who decided on the spot. This is close to what scholars call campaign-style governance: mobilisation from the top that cuts through the slowness of routine bureaucracy.",
         },
         {
           zh: "代价同样真实：大规模举债，2014 年被境外媒体当作城建高负债的典型；扬尘、噪音、拆迁纠纷；2016 年夏天的特大暴雨，让一座管网尚未补齐的城市严重内涝。一把手能推动的，主要是任期之内看得见的工程。",
-          en: "The costs were just as real: heavy borrowing, singled out by foreign media in 2014 as a case of debt-driven building; dust, noise and disputes over demolition; and in the summer of 2016 record rains flooded a city whose drains had not caught up. What a top leader can drive is, above all, what can be seen within a term.",
+          en: "The costs were just as real: heavy borrowing, singled out by foreign media in 2014 as a case of debt-driven building; dust, noise and disputes over demolition; and in the summer of 2016 extreme rains badly flooded a city whose drains had not caught up. What a top leader can drive is, above all, what can be seen within a term.",
         },
       ],
     },
@@ -211,16 +210,16 @@ export const governance: Study = {
       ],
       body: [
         {
-          zh: "巴东的贫困发生率，从 2014 年初的 39.09% 降到 2020 年的 0.34%。他任内三年投资 26 亿多元，322 个村通了水泥路；终点线却是后来人冲过的。武汉的地铁，也在他调离后照着规划继续延伸。修进土地里的路、写进规划里的线，比任何一个人留得久。",
-          en: "Badong's poverty rate fell from 39.09% at the start of 2014 to 0.34% in 2020. In three years of his term more than 2.6 billion yuan was invested and 322 villages were linked by concrete roads, but the finish line was crossed by those who came after. Wuhan's metro, too, kept extending along its plan after he left. Roads built into the land and lines written into a plan outlast any one person.",
+          zh: "巴东的贫困发生率，从 2014 年初的 39.09% 降到 2020 年的 0.34%。他任内三年投资 26 亿多元，322 个村通了水泥路；终点线却是后来人冲过的。修进土地里的路，比任何一个人留得久。",
+          en: "Badong's poverty rate fell from 39.09% at the start of 2014 to 0.34% in 2020. In three years of his term more than 2.6 billion yuan was invested and 322 villages were linked by concrete roads, but the finish line was crossed by those who came after. Roads built into the land outlast any one person.",
         },
         {
           zh: "陈行甲离开体制后做的事，看上去与反腐无关，其实是同一件事。他创办的基金会在广东河源试点儿童白血病救助，据他的说法，患儿家庭的因病致贫率从 58.8% 降到 9.4%；基金会委托高校为两种儿童白血病药做卫生技术评估，两药先后进入国家医保目录，他本人说“不敢说都是我们的功劳”。救一个孩子靠钱，救下一个孩子靠目录。",
           en: "What Chen did after leaving office looks unrelated to fighting corruption and is in fact the same work. The foundation he set up piloted support for children with leukaemia in Heyuan, Guangdong; by his account, the share of their families pushed into poverty by illness fell from 58.8% to 9.4%. It commissioned universities to assess two childhood leukaemia drugs, and both later entered the national medical insurance list; he says he 'would not claim it was all our doing'. Money saves one child; a list saves the next.",
         },
         {
-          zh: "规则也会落到他自己身上。2026 年初，基金会年报显示他一年税前收入约 73 万元，引起争议；民政部门问询后，基金会称没有问题，他宣布交棒、此后不再领薪。人们争的已不是一个人收不收钱，而是一项事业靠什么赢得信任：靠一个人的清贫，还是靠一本经得起查的账。",
-          en: "Rules reach him too. Early in 2026 the foundation's annual report showed he had earned about 730,000 yuan before tax in a year, and a dispute followed; after questions from the civil affairs authorities the foundation said nothing was amiss, and he announced he would hand over and take no further salary. What was argued over was no longer whether one man takes money, but how an undertaking earns trust: by one person's austerity, or by accounts that stand up to inspection.",
+          zh: "规则也会落到他自己身上。2026 年初，基金会年报显示他一年税前收入约 73 万元，引起争议；民政部门问询后，基金会称没有问题，他宣布交棒、此后不再领薪。这场争议的要害，是一项事业靠什么赢得信任：靠一个人的清贫，还是靠一本经得起查的账。",
+          en: "Rules reach him too. Early in 2026 the foundation's annual report showed he had earned about 730,000 yuan before tax in a year, and a dispute followed; after questions from the civil affairs authorities the foundation said nothing was amiss, and he announced he would hand over and take no further salary. The dispute comes down to how an undertaking earns trust: by one person's austerity, or by accounts that stand up to inspection.",
         },
       ],
     },
@@ -248,12 +247,12 @@ export const governance: Study = {
         title: { zh: "逐条核查，删掉站不住的", en: "Check every claim, cut what does not stand" },
         body: [
           {
-            zh: "选题时的设想被逐条核对过。站不住的删掉：“死亡悬赏”查无出处，改用有据可查的威胁与排爆装置；“调到云南相当于流放”不准确，那是正省部级的升迁；“世界政治的模范”没有依据，只用可查的荣誉。只见于自媒体的说法（C 级）一律不作事实使用。",
-            en: "The ideas the project started with were checked one by one, and what did not stand was cut: a 'bounty on his life' has no source, so the documented threats and bomb-detection device are used instead; 'banished to Yunnan' is wrong, the move was a promotion to full provincial rank; 'a model for world politics' has no basis, so only verifiable honours are used. Claims found only on self-media (grade C) are never used as fact.",
+            zh: "选题时的设想被逐条核对过。站不住的删掉：“死亡悬赏”查无出处，改用有据可查的威胁与排爆装置；“调到云南相当于流放”不准确，那是正省部级的升迁；“世界政治的模范”没有依据，只写可查的荣誉。只见于自媒体的说法（C 级）一律不作事实使用。",
+            en: "The ideas the project started with were checked one by one, and what did not stand was cut: a 'bounty on his life' has no source, so the documented threats and bomb-detection device are used instead; 'banished to Yunnan' is wrong, the move was a promotion to full ministerial rank; 'a model for world politics' has no basis, so only verifiable honours are used. Claims found only on self-media (grade C) are never used as fact.",
           },
           {
-            zh: "涉及在世的具体官员，未经证实的指控一概不写；有判决的案件只说职务，不点名；第一份底稿里作者本人的一段私人回忆，因无法公开核实，也不用。",
-            en: "No unproven accusation against a living official appears; convicted cases are named by post only; and a private recollection in the first file, which cannot be publicly checked, is left out.",
+            zh: "涉及在世的具体官员，未经证实的指控一概不写；有判决的案件只说职务，不点名；无法公开核实的材料，也不用。",
+            en: "No unproven accusation against a living official appears; convicted cases are named by post only; and material that cannot be publicly checked is left out.",
           },
         ],
       },

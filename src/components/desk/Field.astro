@@ -1,0 +1,531 @@
+---
+/**
+ * The field the whole study is about: one cut through black soil, ploughed on the left, under
+ * conservation tillage on the right (last season's straw left lying, the seed drilled without
+ * turning the soil), and a smallholder on the ridge who has to choose. Under it, on the cards
+ * they come from, the things the two surveys found to weigh in that choice. The drawing is a
+ * schematic. A phone gets the two halves one under the other.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const W = 960, H = 436, G = 236, M = 478; // width, height, the ground, the ridge between the two
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const f = (v: number) => v.toFixed(1);
+/** a closed, slightly uneven outline through points */
+const blob = (p: number[][]) => {
+  const m = p.map((q, i) => [(q[0] + p[(i + 1) % p.length][0]) / 2, (q[1] + p[(i + 1) % p.length][1]) / 2]);
+  return `M${m[m.length - 1].map(f).join(" ")}` + p.map((q, i) => `Q${q.map(f).join(" ")} ${m[i].map(f).join(" ")}`).join("") + "Z";
+};
+const lump = (x: number, y: number, r: number, k = 7) =>
+  blob(Array.from({ length: k }, (_, i) => {
+    const a = (i / k) * Math.PI * 2, q = r * (0.78 + rnd() * 0.44);
+    return [x + Math.cos(a) * q * 1.25, y + Math.sin(a) * q * 0.85];
+  }));
+
+// ---- the layers: black soil, then what lies under it, with tongues of the dark reaching down
+const under = (x: number) => 366 + 7 * Math.sin(x / 47) + 4 * Math.sin(x / 17.3 + 1) + 12 * Math.max(0, Math.sin(x / 58 + 2)) ** 6 + 9 * Math.max(0, Math.sin(x / 31)) ** 12;
+let floor = "";
+for (let x = W; x >= 0; x -= 8) floor += `L${x} ${f(under(x))}`;
+const black = `M0 ${G}H${M - 14}Q${M} ${G - 13} ${M + 14} ${G}H${W}${floor}Z`;
+const base = `M0 330H${W}V${H}H0Z`;
+/** the soil's grain: little crumbs, close in the dark layer, and streaks below it */
+let crumbs = "", streaks = "";
+for (let i = 0; i < 1500; i++) {
+  const x = rnd() * W, y = G + 8 + rnd() * 134;
+  if (y > under(x) - 4 || (x < M - 16 && y < G + 66) || (y > 318 && y < 350 && Math.abs((x % 480) - 240) < 62)) continue;
+  const r = 0.9 + rnd() * 1.5;
+  crumbs += `M${f(x)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(r * 1.3)} ${f(-r * 0.5)}`;
+}
+for (let i = 0; i < 420; i++) {
+  const x = rnd() * W, y = under(x) + 8 + rnd() * (H - under(x) - 14);
+  streaks += `M${f(x)} ${f(y)}l${f(5 + rnd() * 9)} ${f(-1.5 + rnd() * 3)}`;
+}
+
+// ---- left: slices turned over by the plough, clods on top, nothing covering them
+const slices = Array.from({ length: 17 }, (_, i) => {
+  // each slice leans on the one before it: a flat face, a broken crest, a ragged foot
+  const x = -14 + i * 29.5, h = 6 + rnd() * 8, w = 33 + rnd() * 6;
+  const p = [[x - 4, G + 58 + rnd() * 5], [x + 5 + rnd() * 3, G + 30], [x + 18, G + 1 - h * 0.4], [x + 24, G - h], [x + 31 + rnd() * 3, G - h + 3], [x + 38, G - h * 0.5 + 2], [x + w + 13, G + 9], [x + w + 5, G + 28], [x + w - 5, G + 45], [x + w - 11, G + 62 + rnd() * 5]].filter(([u]) => u < M + 12 || i < 15);
+  return { d: `M${p.map((q) => q.map(f).join(" ")).join("L")}Z`, x, h };
+}).slice(0, 16);
+const sliceLines = slices.map(({ x, h }) => [0, 1, 2, 3].map((k) => {
+  const o = 8 + k * 7, a = 34 + rnd() * 16, z = 4 + rnd() * 9;
+  return `M${f(x + o + 1)} ${f(G + a)}L${f(x + o + 17 - k)} ${f(G - h + z + k * 2)}`;
+}).join("")).join("");
+const clods = Array.from({ length: 46 }, () => lump(6 + rnd() * 452, G - 6 - rnd() * 7, 2.6 + rnd() * 4.2));
+
+// ---- right: straw lying and standing, the drill's narrow slots
+let straw = "", straw2 = "", stubble = "";
+for (let i = 0; i < 520; i++) {
+  const x = M + 18 + rnd() * (W - M - 22), y = G - 1 - rnd() ** 1.5 * 9, a = (rnd() - 0.5) * 0.9, l = 9 + rnd() * 15;
+  const s = `M${f(x)} ${f(y)}l${f(Math.cos(a) * l)} ${f(Math.sin(a) * l * 0.42)}`;
+  if (i % 3) straw += s;
+  else straw2 += s;
+}
+const ROWS = [524, 584, 644, 704, 764, 824, 884, 940];
+for (const x of ROWS) stubble += `M${x - 27} ${G}l${f(-1 + rnd() * 3)} ${f(-17 - rnd() * 8)}M${x - 23} ${G}l${f(1 + rnd() * 3)} ${f(-13 - rnd() * 8)}`;
+/** the last crop's roots, left where they grew */
+const roots = ROWS.map((x) => {
+  let d = "";
+  for (let k = 0; k < 7; k++) {
+    const s = (k - 3) / 3, l = 26 + rnd() * 24;
+    d += `M${x - 25} ${G + 2}q${f(s * 9)} ${f(l * 0.4)} ${f(s * (13 + rnd() * 7))} ${f(l)}`;
+  }
+  return d;
+}).join("");
+/** a drill slot with its seed; those the machine has not reached yet are missing */
+const slots = ROWS.filter((x) => x < 700);
+
+/** a small tractor facing right, its rear wheel at x */
+const tractor = {
+  body: `M-14 -44V-74H22L30 -44M-14 -44H30M-20 -38V-46H30L34 -50H72Q80 -49 80 -40V-24H20Z`,
+  glass: "M-9 -48V-69H18L24 -48Z",
+};
+const NOTES = [
+  {
+    no: "07", year: 2022, who: zh ? "李文欢、王桂霞" : "Li and Wang", what: zh ? "625 户种植户 · 典型黑土区" : "625 farming households, a typical black-soil area",
+    lines: zh ? ["社会资本、技术认知，都推着人去采纳", "“有用”的认知，比“好用”的分量更重", "规模不同、年龄不同，响应也不一样"] : ["Social capital and perception both push adoption", "Useful weighs more than easy", "Works differently by farm size and by age"], fn: 8,
+  },
+  {
+    no: "08", year: 2024, who: zh ? "尤诗雨等" : "You et al.", what: zh ? "以“梨树模式”为例" : "The Lishu model as their case",
+    lines: zh ? ["经济激励、技术培训、示范带动，", "都明显影响采纳的意愿"] : ["Incentives, training and demonstration", "all clearly affect the willingness to adopt"], fn: 9,
+  },
+];
+---
+
+<Plate
+  lang={lang}
+  n={n}
+  title={zh ? "同一块黑土，两种种法；选哪一种，不只看钱" : "One black soil, two ways to work it; the choice is not only about money"}
+  note={zh
+    ? "保护性耕作：秸秆覆盖，免耕播种。|剖面示意，不按比例，不表示某一块真实的地，也不表示实测的土层厚度。下方两张卡片记的是两项农户调查的结论，样本、地区与年份不同，不能直接相互比较。"
+    : "Conservation tillage: straw left as cover, seed drilled without ploughing.|A schematic section, not to scale; it shows no real field and no measured depth of soil. The two cards below hold the findings of two household surveys; their samples, regions and years differ, so they cannot be compared directly."}
+>
+  <svg width="0" height="0" class="defs" aria-hidden="true">
+    <defs>
+      <g id="field-art">
+        <path class="base" d={base} />
+        <path class="streaks" d={streaks} />
+        <path class="black" d={black} />
+        <path class="crumbs" d={crumbs} />
+        <path class="edge" d={`M${W} ${f(under(W))}${floor}`} />
+
+        <!-- ploughed -->
+        {slices.map((q) => <path class="slice" d={q.d} />)}
+        <path class="cutline" d={sliceLines} />
+        {clods.map((d) => <path class="clod" d={d} />)}
+        <g transform={`translate(150 ${G - 9}) scale(-1 1)`}>
+          <path class="ln heavy" d="M-20 -30H-66M-34 -30l-7 26M-58 -30l-7 26" />
+          <path class="steel" d="M-41 -4q-14 -3 -15 -19 9 5 17 6ZM-65 -4q-14 -3 -15 -19 9 5 17 6Z" />
+          <path class="paint" d={tractor.body} /><path class="glass" d={tractor.glass} /><path class="ln" d="M58 -50v-17M52 -40h18M52 -34h18" />
+          <circle class="tyre" cx="0" cy="-22" r="22" /><circle class="hub" cx="0" cy="-22" r="10" /><circle class="tyre" cx="66" cy="-13" r="13" /><circle class="hub" cx="66" cy="-13" r="5.500" />
+        </g>
+
+        <!-- under straw -->
+        <path class="roots" d={roots} />
+        {slots.map((x) => <><path class="slot" d={`M${x - 4} ${G + 1}L${x} ${G + 27}L${x + 4} ${G + 1}Z`} /><ellipse class="seed" cx={x} cy={G + 23} rx="4.200" ry="3.200" transform={`rotate(-24 ${x} ${G + 23})`} /></>)}
+        <path class="stub" d={stubble} />
+        <path class="straw" d={straw} /><path class="straw b" d={straw2} />
+        <g transform={`translate(822 ${G - 7})`}>
+          <path class="ln heavy" d="M-20 -30H-112" />
+          <path class="box" d="M-114 -72H-46L-54 -42H-106Z" /><path class="ln" d="M-117 -72H-43M-97 -60h34" />
+          <path class="ln" d="M-98 -42q-6 16 -2 31M-74 -42q-6 16 -2 31M-52 -30l-6 22M-104 -30l-6 22" />
+          <circle class="disc" cx="-60" cy="-10" r="12" /><circle class="disc" cx="-85" cy="-10" r="12" /><circle class="disc" cx="-110" cy="-10" r="12" />
+          <path class="hubs" d="M-60 -10h.1M-85 -10h.1M-110 -10h.1" />
+          <path class="paint" d={tractor.body} /><path class="glass" d={tractor.glass} /><path class="ln" d="M58 -50v-17M52 -40h18M52 -34h18" />
+          <circle class="tyre" cx="0" cy="-22" r="22" /><circle class="hub" cx="0" cy="-22" r="10" /><circle class="tyre" cx="66" cy="-13" r="13" /><circle class="hub" cx="66" cy="-13" r="5.500" />
+        </g>
+
+        <!-- the smallholder on the ridge -->
+        <g transform={`translate(516 ${G - 5})`}>
+          <path class="trouser" d="M-10 -44L-13 -3H-4L0 -30L5 -3H14L10 -44Z" /><path class="boot" d="M-14 -4H-3V1H-17ZM5 -4H15L19 1H5Z" />
+          <path class="jacket" d="M-13 -80Q0 -87 13 -80L14 -40Q0 -36 -14 -40Z" />
+          <path class="ln" d="M0 -83V-39M-13 -78Q-23 -64 -19 -46M-19 -46l4 4" />
+          <path class="jacket" d="M12 -80Q24 -72 22 -58L10 -54 9 -60 15 -63 9 -73Z" />
+          <path class="phone" d="M4 -66l8 -2 3 12 -8 2Z" />
+          <circle class="skin" cx="1" cy="-93" r="8.500" /><path class="hat" d="M-19 -96Q-9 -100 -6 -109Q1 -114 8 -109Q11 -100 21 -96Q1 -89 -19 -96Z" />
+        </g>
+      </g>
+    </defs>
+  </svg>
+
+  <div class="halves">
+    <svg class="whole" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={zh ? "黑土地的剖面示意。左半边翻耕：土被整片翻起，地面裸露。右半边保护性耕作：上一季的秸秆留在地面，免耕播种机只开窄缝下种，土层没有翻动。中间田埂上站着一位拿手机的小农户。" : "A schematic section through black soil. Left, ploughed: the soil turned over in slices, its surface bare. Right, conservation tillage: straw left on the ground, a no-till drill opening only narrow slots, the soil unturned. A smallholder with a phone stands on the ridge between."}>
+      <use href="#field-art" />
+      <text class="h" x="4" y="24">{zh ? "翻耕" : "Ploughed"}</text>
+      <text class="s" x="4" y="46">{zh ? "土翻过来，地面裸露" : "The soil turned over, the surface bare"}</text>
+      <text class="h" x={W - 4} y="24" text-anchor="end">{zh ? "保护性耕作" : "Conservation tillage"}</text>
+      <text class="s" x={W - 4} y="46" text-anchor="end">{zh ? "秸秆覆盖，免耕播种" : "Straw as cover, no-till sowing"}</text>
+      <text class="ask" x="516" y="112" text-anchor="middle">{zh ? "要不要这样种？" : "Farm this way, or not?"}</text>
+      {[240, 720].map((x) => <text class="soil" x={x} y="340" text-anchor="middle">{zh ? "黑 土" : "Black soil"}</text>)}
+    </svg>
+    <svg class="half" viewBox={`0 40 470 ${H - 60}`} aria-hidden="true">
+      <use href="#field-art" />
+      <text class="h" x="6" y="68">{zh ? "翻耕" : "Ploughed"}</text>
+      <text class="s" x="6" y="96">{zh ? "土翻过来，地面裸露" : "Soil turned over, surface bare"}</text>
+      <text class="soil" x="240" y="342" text-anchor="middle">{zh ? "黑 土" : "Black soil"}</text>
+    </svg>
+    <svg class="half" viewBox={`486 24 474 ${H - 44}`} aria-hidden="true">
+      <use href="#field-art" />
+      <text class="h" x="494" y="50">{zh ? "保护性耕作" : "Conservation tillage"}</text>
+      <text class="s" x="494" y="78">{zh ? "秸秆覆盖，免耕播种" : "Straw as cover, no-till sowing"}</text>
+      <text class="ask" x="546" y="150">{zh ? "要不要这样种？" : "Farm this way?"}</text>
+      <text class="soil" x="720" y="342" text-anchor="middle">{zh ? "黑 土" : "Black soil"}</text>
+    </svg>
+  </div>
+
+  <div class="cards">
+    {
+      NOTES.map((c) => (
+        <div class="card">
+          <i class="sig"></i>
+          <p class="no"><span>{c.no}</span><span>{c.year}</span></p>
+          <p class="who">{c.who}<sup class="fn"><a href={`#fn-${c.fn}`}>{c.fn}</a></sup></p>
+          <p class="what">{c.what}</p>
+          <ul role="list">{c.lines.map((t) => <li>{t}</li>)}</ul>
+        </div>
+      ))
+    }
+  </div>
+</Plate>
+
+<style>
+  .defs {
+    position: absolute;
+  }
+  .halves svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: var(--font-sans);
+  }
+  .half {
+    display: none !important;
+  }
+  .halves,
+  .defs {
+    --soil: #3a312a;
+    --soil-2: #4b4037;
+    --soil-3: #57493d;
+    --grain: #8b7a66;
+    --deep: #d8bd8a;
+    --deep-2: #9c7d47;
+    --straw: #c59a4a;
+    --straw-2: #8f6a28;
+  }
+  :global(html[data-mode="dark"]) .halves,
+  :global(html[data-mode="dark"]) .defs {
+    --soil: #100e0c;
+    --soil-2: #2a241f;
+    --soil-3: #3a322b;
+    --grain: #75685a;
+    --deep: #6b5a3b;
+    --deep-2: #a58c5c;
+    --straw: #d3ab5e;
+    --straw-2: #a37d38;
+  }
+  .base {
+    fill: var(--deep);
+  }
+  .streaks {
+    fill: none;
+    stroke: var(--deep-2);
+    stroke-width: 1;
+    opacity: 0.7;
+  }
+  .black {
+    fill: var(--soil);
+  }
+  .crumbs {
+    fill: none;
+    stroke: var(--grain);
+    stroke-width: 0.8;
+    opacity: 0.62;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--soil);
+    stroke-width: 2;
+    stroke-dasharray: 5 4 2 4;
+    translate: 0 5px;
+  }
+  .slice {
+    fill: var(--soil-2);
+    stroke: #171310;
+    stroke-width: 1.4;
+  }
+  .cutline {
+    fill: none;
+    stroke: var(--grain);
+    stroke-width: 1;
+    opacity: 0.75;
+  }
+  .clod {
+    fill: var(--soil-3);
+    stroke: #171310;
+    stroke-width: 1.1;
+  }
+  .roots {
+    fill: none;
+    stroke: #c9b189;
+    stroke-width: 0.9;
+    opacity: 0.8;
+  }
+  .slot {
+    fill: #191410;
+    stroke: #c9b189;
+    stroke-width: 0.8;
+  }
+  .seed {
+    fill: #f0b93f;
+    stroke: #171310;
+    stroke-width: 0.8;
+  }
+  .stub {
+    fill: none;
+    stroke: var(--straw-2);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+  }
+  .straw {
+    fill: none;
+    stroke: var(--straw);
+    stroke-width: 1.9;
+    stroke-linecap: round;
+  }
+  .straw.b {
+    stroke: var(--straw-2);
+    stroke-width: 1.2;
+  }
+  .ln {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .heavy {
+    stroke-width: 3;
+  }
+  .paint,
+  .jacket {
+    fill: var(--olive-d);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .glass,
+  .hub,
+  .disc,
+  .steel {
+    fill: var(--stock);
+    stroke: var(--ink);
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+  }
+  .box {
+    fill: var(--kraft-d);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .hubs {
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  .tyre {
+    fill: #35322d;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .trouser {
+    fill: color-mix(in srgb, var(--ink) 34%, var(--stock));
+    stroke: var(--ink);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+  }
+  .boot {
+    fill: #35322d;
+    stroke: var(--ink);
+    stroke-width: 1.2;
+  }
+  .phone {
+    fill: var(--sky-d);
+    stroke: var(--ink);
+    stroke-width: 1.2;
+  }
+  .skin {
+    fill: #e3b98f;
+    stroke: var(--ink);
+    stroke-width: 1.4;
+  }
+  .hat {
+    fill: #ead3a0;
+    stroke: var(--ink);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+  }
+  text {
+    fill: var(--fg-1);
+  }
+  .h {
+    font-size: 17px;
+    font-weight: 620;
+  }
+  .s {
+    font-size: 14px;
+    fill: var(--fg-2);
+  }
+  .ask {
+    font-family: var(--script);
+    font-size: 20px;
+    fill: var(--red);
+  }
+  .ask:lang(en) {
+    font-style: italic;
+  }
+  .soil {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    fill: #f4ead6;
+  }
+
+  /* ---------- the two cards ---------- */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 28px;
+  }
+  .card {
+    position: relative;
+    padding: 18px 18px 14px 68px;
+    border: 1.2px solid var(--edge);
+    border-radius: 4px;
+    background:
+      linear-gradient(var(--margin), var(--margin)) 54px 0 / 1.2px 100% no-repeat,
+      var(--stock);
+  }
+  .card p {
+    margin: 0;
+  }
+  .sig {
+    position: absolute;
+    top: -6px;
+    right: 44px;
+    width: 34px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--olive-d);
+    outline: 1.2px solid var(--ink);
+  }
+  .no {
+    position: absolute;
+    left: 0;
+    top: 19px;
+    width: 45px;
+    display: grid;
+    justify-items: end;
+    gap: 3px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: var(--fg-3);
+  }
+  .no span:first-child {
+    font-size: 14px;
+    color: var(--fg-1);
+  }
+  .who {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 26px;
+    font-weight: 500;
+  }
+  .what {
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--fg-3);
+  }
+  .card ul {
+    min-height: 93px;
+    margin: 8px -18px 0 -68px !important;
+    padding: 0 18px 0 68px !important;
+    background: repeating-linear-gradient(180deg, transparent 0 30px, var(--rule) 30px 31px);
+    list-style: none;
+    font-family: var(--script);
+    font-size: 18px;
+    line-height: 31px;
+    color: var(--note);
+  }
+  .card ul:lang(en) {
+    font-style: italic;
+    font-size: 17px;
+  }
+  .card li {
+    margin: 0 !important;
+  }
+  @container plate (max-width: 760px) {
+    .card ul {
+      font-size: 16px;
+    }
+    .card ul:lang(en) {
+      font-size: 14.5px;
+    }
+    .cards {
+      gap: 14px;
+    }
+  }
+  @container plate (max-width: 600px) {
+    .whole {
+      display: none !important;
+    }
+    .half {
+      display: block !important;
+    }
+    .half + .half {
+      margin-top: 14px;
+    }
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+    .h {
+      font-size: 24px;
+    }
+    .s {
+      font-size: 20px;
+    }
+    .ask {
+      font-size: 26px;
+    }
+    .soil {
+      font-size: 21px;
+    }
+    .card {
+      padding-inline: 58px 10px;
+      background-position: 46px 0, 0 0;
+    }
+    .card ul {
+      margin-inline: -58px -10px !important;
+      padding-inline: 58px 10px !important;
+    }
+    .card ul,
+    .card ul:lang(en) {
+      font-size: 15.5px;
+    }
+    .no {
+      width: 38px;
+    }
+  }
+</style>

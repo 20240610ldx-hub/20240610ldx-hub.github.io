@@ -1,0 +1,344 @@
+---
+/**
+ * The institution the two cases sit in, as a model taken apart: six levels of government as
+ * sheets hung one above the other, and the five pulls the text names drawn between them. Lines
+ * that split as they go down are targets; what climbs, falls past the levels or cuts through them
+ * is numbered and told beside the model.
+ */
+import Plate from "./Plate.astro";
+import { lerp, n1, seeded, smooth, type P } from "./ink";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const W = 560, H = 668, CX = 292;
+const NAMES = zh ? ["中央", "省", "市", "县", "乡镇", "村"] : ["Centre", "Province", "City", "County", "Township", "Village"];
+const PER = [1, 2, 3, 4, 6, 9];
+const level = NAMES.map((name, i) => {
+  const y = 62 + i * 98 + i * i * 1.2, w = 74 + i * 33, d = w * 0.3, n = PER[i];
+  const node = (a: number, b: number): P => {
+    const u = n > 1 ? (a / (n - 1)) * 1.56 - 0.78 : 0, v = n > 1 ? (b / (n - 1)) * 1.56 - 0.78 : 0;
+    return [CX + ((u - v) * w) / 2, y + ((u + v) * d) / 2];
+  };
+  const nodes = Array.from({ length: n * n }, (_, k) => node(Math.floor(k / n), k % n));
+  return { name, y, w, d, n, nodes, sheet: `M${n1(CX - w)} ${n1(y)}L${CX} ${n1(y - d)}L${n1(CX + w)} ${n1(y)}L${CX} ${n1(y + d)}Z`, edge: `M${n1(CX - w)} ${n1(y)}v4L${CX} ${n1(y + d + 4)}L${n1(CX + w)} ${n1(y + 4)}v-4L${CX} ${n1(y + d)}Z` };
+});
+/** each node hangs from the one above whose share of the sheet it lies in */
+const up = (i: number, p: P): P => {
+  const A = level[i - 1], B = level[i], q: P = [(p[0] - CX) / B.w, (p[1] - B.y) / B.w];
+  return A.nodes.reduce((b, c) => (Math.hypot((c[0] - CX) / A.w - q[0], ((c[1] - A.y) / A.w - q[1]) * 2.4) < Math.hypot((b[0] - CX) / A.w - q[0], ((b[1] - A.y) / A.w - q[1]) * 2.4) ? c : b));
+};
+const CITY = level[2].nodes[7], COUNTY = level[3].nodes[2];
+const drop = (a: P, b: P) => `M${n1(a[0])} ${n1(a[1])}C${n1(a[0])} ${n1(a[1] + 34)} ${n1(b[0])} ${n1(b[1] - 40)} ${n1(b[0])} ${n1(b[1])}`;
+const lines = level.map((l, i) => (i ? l.nodes.map((p) => ({ a: up(i, p), b: p })) : []));
+const same = (a: P, b: P) => a[0] === b[0] && a[1] === b[1];
+// the county's own thread: from the centre down to it, and from it to its townships and villages
+const thread: string[] = [];
+for (let i = 3, p = COUNTY; i > 0; i--) { const a = up(i, p); thread.push(drop(a, p)); p = a; }
+const towns = lines[4].filter((l) => same(l.a, COUNTY));
+for (const l of towns) thread.push(drop(l.a, l.b), ...lines[5].filter((v) => same(v.a, l.b)).map((v) => drop(v.a, v.b)));
+
+// 5: the campaign, a dry brush from the province straight to one city
+const rnd = seeded(19);
+let brush = "", hairs = "";
+const from: P = [CX + 104, level[0].y - 34], to = CITY;
+for (let k = 0; k < 15; k++) {
+  const o = (k - 7) * 2.1;
+  let t = rnd() * 0.05;
+  while (t < 0.97) {
+    const l = 0.06 + rnd() * 0.24, e = Math.min(0.985, t + l);
+    const at = (q: number): P => [lerp(from[0], to[0], q) + Math.sin(q * 2.6) * 15 + o * (1 - smooth(q, 0.62, 1) * 0.86), lerp(from[1], to[1], q) + o * 0.12];
+    const [a, m, b] = [at(t), at((t + e) / 2), at(e)];
+    const seg = `M${n1(a[0])} ${n1(a[1])}Q${n1(m[0] + 0.6)} ${n1(m[1])} ${n1(b[0])} ${n1(b[1])}`;
+    rnd() < 0.6 ? (brush += seg) : (hairs += seg);
+    t = e + (rnd() < 0.4 ? rnd() * 0.06 : 0);
+  }
+}
+// 2: officials of one level, and the one who goes up
+const climbers = [level[2].nodes[0], level[2].nodes[1], level[2].nodes[3]];
+// 3: projects, past the levels to the county and the village; 4: a trial goes up, then spreads
+const R = level[0], C3 = level[3], C5 = level[5];
+const proj = [
+  `M${n1(R.nodes[0][0] + 14)} ${R.y}C${CX + 270} ${n1(R.y + 40)} ${CX + 262} ${n1(C3.y - 90)} ${n1(C3.nodes[11][0] + 4)} ${n1(C3.nodes[11][1] - 3)}`,
+  `M${n1(R.nodes[0][0] + 14)} ${R.y}C${CX + 320} ${n1(R.y + 20)} ${CX + 300} ${n1(C5.y - 170)} ${n1(C5.nodes[62][0] + 4)} ${n1(C5.nodes[62][1] - 3)}`,
+];
+const trial = `M${n1(C3.nodes[0][0] - 3)} ${n1(C3.nodes[0][1] - 2)}C${CX - 300} ${n1(C3.y - 120)} ${CX - 230} ${n1(R.y - 8)} ${n1(R.nodes[0][0] - 15)} ${n1(R.y)}`;
+const MARK: P[] = [
+  [CX - 77, (level[3].y + level[4].y) / 2 + 9],
+  [climbers[0][0] - 20, level[2].y - 47],
+  [CX + 226, (level[1].y + level[2].y) / 2 + 40],
+  [CX - 216, level[1].y + 66],
+  [from[0] + 2, from[1] - 15],
+];
+const FIVE = [
+  { k: "a", h: zh ? "指标往下分" : "Targets split on the way down", p: zh ? "上级指标层层分解，限期完成；指标与责任一起压到县乡。" : "Targets from above are broken into pieces with deadlines; targets and responsibility press down on counties and townships.", t: zh ? "压力型体制 · 荣敬本等" : "Pressure-driven system · Rong Jingben et al." },
+  { k: "b", h: zh ? "官员比成绩" : "Officials compete on results", p: zh ? "干部考核与经济绩效挂钩。" : "Officials are judged by economic results.", t: zh ? "晋升锦标赛 · 周黎安" : "Promotion tournament · Zhou Li-An" },
+  { k: "c", h: zh ? "专项资金以项目下达" : "Money comes down as projects", p: zh ? "越来越多的专项资金，按项目往下给。" : "More and more earmarked money is handed down project by project.", t: zh ? "项目制 · 渠敬东" : "Project-based governance · Qu Jingdong" },
+  { k: "d", h: zh ? "地方先试，成功的再推广" : "Localities try first, what works spreads", p: zh ? "中央有意让地方先行试验。" : "The centre lets localities experiment.", t: zh ? "政策试验 · Heilmann" : "Policy experimentation · Heilmann" },
+  { k: "e", h: zh ? "动员打断常规" : "Mobilisation breaks routine", p: zh ? "要集中资源办大事时，上级把注意力和资源集中到一个目标上。武汉的周六协调会，是它在一座城市里的日常形态。" : "When something big needs resources, superiors focus attention and money on one goal. Wuhan’s Saturday meeting was its everyday form in a city.", t: zh ? "运动型治理 · 周雪光" : "Campaign-style governance · Zhou Xueguang" },
+];
+---
+
+<Plate id="levels" title={zh ? "指标和责任一层层往下压，县委书记正处在枢纽上" : "Targets and responsibility press down level by level, and a county secretary sits at the hub"} sub={zh ? "1980 年代以来的地方治理，拆开来看：六层，五种力道。" : "Local government since the 1980s, taken apart: six levels, five pulls."}>
+  <div class="lv">
+    <svg viewBox={zh ? `0 0 ${W} ${H}` : `-38 0 ${W + 38} ${H}`} role="img" aria-label={zh ? "六层政府像六张纸依次悬挂：中央、省、市、县、乡镇、村，越往下节点越多。细线从上往下逐层分叉；一位县委书记所在的节点用橙红标出，上面的线汇到他，再从他散到乡镇和村。" : "Six levels of government hung like sheets of paper: centre, province, city, county, township, village, with more nodes on each lower sheet. Thin lines split level by level on the way down; one county is marked in clay, the lines from above meeting in it and spreading from it to townships and villages."}>
+      {
+        level.map((_, r) => 5 - r).map((i) => {
+          const l = level[i];
+          return (
+            <g>
+              <path class="edge" d={l.edge} />
+              <path class="sheet" d={l.sheet} />
+              {i > 0 && <path class="ln" d={lines[i].map((x) => drop(x.a, x.b)).join("")} />}
+              {l.nodes.map((p) => <ellipse class="nd" cx={n1(p[0])} cy={n1(p[1])} rx={i > 4 ? 1.8 : 2.6} ry={i > 4 ? 1.3 : 1.8} />)}
+              <text class="nm" x={n1(CX - l.w - 8)} y={n1(l.y + 5)} text-anchor="end">{l.name}</text>
+            </g>
+          );
+        })
+      }
+      <path class="thread" d={thread.join("")} />
+      <path class="tr" d={trial} /><path class="tr" d={`M${n1(R.nodes[0][0] - 24)} ${n1(R.y - 5)}l9 5l-9 4`} stroke-dasharray="0" />
+      {proj.map((d) => <path class="pj" d={d} />)}
+      <path class="hair" d={hairs} /><path class="brush" d={brush} />
+      <g class="men">
+        {climbers.map((p, i) => <path d={`M${n1(p[0])} ${n1(p[1] - 3)}v${i === 0 ? -58 : i === 1 ? -26 : -20}m-4 6l4 -6l4 6`} />)}
+      </g>
+      <ellipse class="city" cx={n1(CITY[0])} cy={n1(CITY[1])} rx="7" ry="4.8" />
+      <ellipse class="county" cx={n1(COUNTY[0])} cy={n1(COUNTY[1])} rx="7" ry="4.8" />
+      <g class="who">
+        <path d={`M${n1(CITY[0] + 8)} ${n1(CITY[1])}H${CX + level[2].w + 34}`} class="cl" /><text class="ct" x={CX + level[2].w + 38} y={n1(CITY[1] + 5)}>{zh ? "武汉" : "Wuhan"}</text>
+        <path d={`M${n1(COUNTY[0] + 8)} ${n1(COUNTY[1])}L${n1(CX + level[3].w * 0.72)} ${n1(COUNTY[1] - 28)}H${CX + level[3].w + 8}`} class="ol" /><text class="ot" x={CX + level[3].w + 12} y={n1(COUNTY[1] - 23)}>{zh ? "巴东" : "Badong"}</text>
+      </g>
+      {MARK.map((p, i) => <g class="mk"><circle cx={n1(p[0])} cy={n1(p[1])} r="11.5" /><text x={n1(p[0])} y={n1(p[1] + 4.6)} text-anchor="middle">{i + 1}</text></g>)}
+    </svg>
+    <ol role="list">
+      {FIVE.map((f, i) => (
+        <li>
+          <i>{i + 1}</i>
+          <div>
+            <h4>{f.h}<svg class="key" viewBox="0 0 34 12" aria-hidden="true">
+              {f.k === "a" && <path class="ln s" d="M0 6C12 6 16 1 34 1M0 6H34M0 6C12 6 16 11 34 11" />}
+              {f.k === "b" && <g class="men"><path d="M8 12V6m-3 3l3 -3l3 3M20 12V1m-3 3l3 -3l3 3" /></g>}
+              {f.k === "c" && <path class="pj" d="M1 6H33" />}
+              {f.k === "d" && <path class="tr" d="M1 6H33" />}
+              {f.k === "e" && <><path class="brush" d="M1 4h28M3 6h30M0 8.4h26M5 2.4h20" /></>}
+            </svg></h4>
+            <p>{f.p}</p>
+            <p class="tm">{f.t}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <Fragment slot="note">
+    {zh ? "示意，不按比例：节点的个数不是各级政府的真实数目。橙红的一路标出巴东这样的一个县：上面的线汇到它，再从它散开。五种概括各出自文中所引的研究。" : "Schematic, not to scale: the number of nodes is not the real number of governments. The clay thread marks one county such as Badong, where lines from above meet and spread again. The five terms come from the research cited in the text."}
+  </Fragment>
+</Plate>
+
+<style>
+  .lv {
+    display: grid;
+    gap: 8px 36px;
+    align-items: center;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  path {
+    fill: none;
+    stroke: var(--j-ink);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sheet {
+    fill: color-mix(in srgb, var(--bg-1) 84%, transparent);
+    stroke: var(--fg-1);
+    stroke-width: 1.1;
+  }
+  .edge {
+    fill: var(--line);
+    stroke: var(--fg-1);
+    stroke-width: 0.8;
+  }
+  .ln {
+    stroke-width: 0.8;
+    opacity: 0.5;
+  }
+  .s {
+    opacity: 1;
+    stroke-width: 1.1;
+  }
+  .nd {
+    fill: var(--fg-1);
+  }
+  .thread {
+    stroke: var(--j-clay);
+    stroke-width: 1.7;
+  }
+  .county {
+    fill: var(--j-clay);
+    stroke: var(--bg-1);
+    stroke-width: 1.5;
+  }
+  .city {
+    fill: var(--j-sky);
+    stroke: var(--bg-1);
+    stroke-width: 1.5;
+  }
+  .cl {
+    stroke: var(--j-sky);
+    stroke-width: 1;
+  }
+  .ol {
+    stroke: var(--j-clay);
+    stroke-width: 1;
+  }
+  .pj {
+    stroke: var(--fg-1);
+    stroke-width: 4;
+    stroke-dasharray: 4 7;
+    stroke-linecap: butt;
+    opacity: 0.8;
+  }
+  .tr {
+    stroke: var(--fg-1);
+    stroke-width: 1.4;
+    stroke-dasharray: 1 5;
+  }
+  .brush {
+    stroke: var(--fg-1);
+    stroke-width: 1.7;
+    opacity: 0.8;
+  }
+  .hair {
+    stroke: var(--fg-1);
+    stroke-width: 0.9;
+    opacity: 0.6;
+  }
+  .men path {
+    stroke: var(--fg-1);
+    stroke-width: 1.7;
+  }
+  text {
+    font-size: 14px;
+    fill: var(--fg-1);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .nm {
+    font-weight: 600;
+    font-size: 14.5px;
+  }
+  .ct {
+    fill: var(--j-sky);
+    font-weight: 600;
+  }
+  .ot {
+    fill: var(--j-clay);
+    font-weight: 600;
+  }
+  .mk circle {
+    fill: var(--fg-1);
+    stroke: var(--bg-1);
+    stroke-width: 3;
+  }
+  .mk text {
+    stroke: none;
+    fill: var(--bg-1);
+    font-weight: 640;
+    font-size: 13.5px;
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0 !important;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 12px;
+    margin: 0 !important;
+    padding: 13px 0 14px;
+    border-top: 1px solid var(--line);
+  }
+  li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  li i {
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    background: var(--fg-1);
+    color: var(--bg-1);
+    font-style: normal;
+    font-size: 13px;
+    font-weight: 640;
+  }
+  h4 {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    margin: 0;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 620;
+    line-height: 1.5;
+  }
+  .key {
+    flex: none;
+    width: 34px;
+    height: 12px;
+  }
+  li p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .tm {
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  @media (min-width: 768px) {
+    .lv {
+      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+    }
+  }
+  @media (max-width: 1279px) {
+    text,
+    .nm {
+      font-size: 16.5px;
+    }
+  }
+  @media (max-width: 767px) {
+    svg:not(.key) {
+      width: 100%;
+    }
+    text {
+      font-size: 19px;
+    }
+    .nm {
+      font-size: 20px;
+    }
+    text:lang(en) {
+      font-size: 17px;
+    }
+    .mk text {
+      font-size: 14px;
+    }
+    .lv {
+      gap: 20px;
+    }
+  }
+</style>

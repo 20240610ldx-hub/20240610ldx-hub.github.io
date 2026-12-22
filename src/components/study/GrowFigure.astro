@@ -1,0 +1,291 @@
+---
+/**
+ * How a point becomes a patch, in four plans of one invented piece of country. The land cover is
+ * made up; the growing is not: at build time the figure runs the study's rule on it (usable cells
+ * joined to the seed by any of eight neighbours, within 250 m, split at the nearest seed, 1 ha or
+ * more kept), so the shapes are what the rule gives.
+ */
+import { NARROW, WIDE } from "./draw";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const N = 64; // 10 m cells, 640 m across
+type K = "crop" | "tree" | "gh" | "grass" | "built" | "water" | "road";
+const at = (x: number, y: number): K => {
+  const river = 9 + 4 * Math.sin(y * 0.09 + 0.6) + y * 0.02;
+  if (x > river && x < river + 4.2) return "water";
+  const road = 0.2 * x + 50 + 1.4 * Math.sin(x * 0.1);
+  if (Math.abs(y - road) < 1.2) return "road";
+  if (Math.abs(x - 45 - y * 0.05) < 0.9) return "road";
+  // houses along the roads, and the village in the corner
+  if (Math.hypot(x - 57, y - 27) < 4.6) return "tree";
+  if (x > 46 && y < road) return (x + 2 * Math.floor(y / 5)) % 6 < 4 && y % 5 < 3 ? "built" : "road";
+  if (y > road + 2 && y < road + 7 && x > 30 && x % 5 < 3.4) return "built";
+  if (x > 25 && x < 38 && y > 38 && y < 48 && (y - 38) % 3 < 2) return "gh";
+  if (Math.hypot(x - 23, y - 11) < 6.2 + Math.sin(x)) return "tree";
+  if (x < 9 + 3 * Math.sin(y * 0.1)) return "grass";
+  if (x > 41 && x < 44 && y > 4 && y < 30) return "grass";
+  return "crop";
+};
+const land: K[][] = Array.from({ length: N }, (_, y) => Array.from({ length: N }, (_, x) => at(x, y)));
+const ok = (k: K) => k === "crop" || k === "tree" || k === "gh" || k === "grass";
+const SEEDS = [
+  { x: 31, y: 17 },
+  { x: 27, y: 42 },
+  { x: 57, y: 27 },
+];
+const near = (x: number, y: number) => SEEDS.map((s, i) => [Math.hypot(s.x - x, s.y - y), i]).sort((a, b) => a[0] - b[0])[0];
+const own = SEEDS.map((s, i) => {
+  const seen = new Map<number, number>([[s.y * N + s.x, 0]]);
+  let front = [[s.x, s.y]];
+  let step = 0;
+  while (front.length) {
+    step++;
+    const next: number[][] = [];
+    for (const [x, y] of front)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const a = x + dx, b = y + dy;
+          if (a < 0 || b < 0 || a >= N || b >= N || seen.has(b * N + a) || !ok(land[b][a])) continue;
+          if (Math.hypot(a - s.x, b - s.y) > 25 || near(a, b)[1] !== i) continue;
+          seen.set(b * N + a, step);
+          next.push([a, b]);
+        }
+    front = next;
+  }
+  return seen;
+});
+const kept = own.map((o) => o.size >= 100);
+const runs = (test: (x: number, y: number) => boolean) => {
+  let d = "";
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      if (!test(x, y)) continue;
+      let n = 1;
+      while (x + n < N && test(x + n, y)) n++;
+      d += `M${x} ${y}h${n}v1h${-n}z`;
+      x += n - 1;
+    }
+  return d;
+};
+const outline = (s: Map<number, number>) => {
+  let d = "";
+  for (const key of s.keys()) {
+    const x = key % N, y = Math.floor(key / N);
+    if (!s.has(key + 1) || x === N - 1) d += `M${x + 1} ${y}v1`;
+    if (!s.has(key - 1) || x === 0) d += `M${x} ${y}v1`;
+    if (!s.has(key + N)) d += `M${x} ${y + 1}h1`;
+    if (!s.has(key - N)) d += `M${x} ${y}h1`;
+  }
+  return d;
+};
+const KINDS: K[] = ["crop", "tree", "gh", "grass", "built", "water", "road"];
+const cover = KINDS.map((k) => ({ k, d: runs((x, y) => land[y][x] === k) }));
+const usable = runs((x, y) => ok(land[y][x]));
+const waves = own.map((o) => [0, 5, 10, 15, 20, 25, 30, 40, 60].map((a, i, l) => ({ i, d: runs((x, y) => { const v = o.get(y * N + x); return v != null && v >= a && v < (l[i + 1] ?? 999); }) })));
+const split = runs((x, y) => {
+  const [a, b] = SEEDS.slice(0, 2).map((s) => Math.hypot(s.x - x, s.y - y));
+  return Math.abs(a - b) < 0.8 && x % 2 === 0 && Math.min(a, b) <= 25 && ok(land[y][x]);
+});
+const ha = own.map((o) => (o.size / 100).toFixed(o.size < 100 ? 1 : 0));
+const steps = [
+  { t: zh ? "一个点" : "A point", b: zh ? "地图上只有名字和位置。" : "All the map gives is a name and a place." },
+  { t: zh ? "能长的地方" : "Where it may grow", b: zh ? "农田、林草和温室可用，房屋、道路和水面不可用。" : "Cropland, trees, grass and greenhouses; not houses, roads or water." },
+  { t: zh ? "从点往外长" : "Outward from the point", b: zh ? "一格挨一格，最远 250 米；两点之间按谁近归谁。" : "Cell by cell, 250 m at most; between two points, the nearer takes it." },
+  { t: zh ? "留下的斑块" : "The patches kept", b: zh ? "不到 1 公顷的不进入分析。" : "Anything under 1 ha is left out." },
+];
+const views = [
+  { cls: "wide", W: WIDE, fw: 252, gx: 29.3, per: 4, H: 348, fs: 14, lead: 20 },
+  { cls: "narrow", W: NARROW, fw: 152, gx: 16, per: 2, H: 516, fs: 12, lead: 16 },
+];
+/** a caption broken to the frame's width: Chinese by characters, English by words */
+const wrap = (s: string, max: number) => {
+  const out: string[] = [];
+  let cur = "";
+  for (const w of zh ? Array.from(s) : s.split(" ")) {
+    const len = (q: string) => Array.from(q).reduce((a, c) => a + (/[\u2e80-\uffff]/.test(c) ? 2 : 1), 0);
+    const nxt = zh ? cur + w : cur ? `${cur} ${w}` : w;
+    if (len(nxt) > max && !(zh && /[，。、；]/.test(w))) {
+      out.push(cur);
+      cur = w;
+    } else cur = nxt;
+  }
+  return cur ? [...out, cur] : out;
+};
+---
+
+{
+  views.map((l) => {
+    const u = l.fw / N;
+    const n = l.cls === "narrow";
+    return (
+      <svg class={l.cls} viewBox={`0 0 ${l.W} ${l.H}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+        {steps.map((s, i) => {
+          const x = (i % l.per) * (l.fw + l.gx), y = Math.floor(i / l.per) * 262;
+          return (
+            <g transform={`translate(${x} ${y})`}>
+              <g transform={`scale(${u})`}>
+                <g class={i === 1 ? "off" : i > 1 ? "faint" : undefined}>
+                  {cover.map((c) => <path d={c.d} class={c.k} />)}
+                </g>
+                {i === 1 && <path d={usable} class="use" />}
+                {i === 2 && (
+                  <>
+                    {waves.map((o) => o.map((w) => <path d={w.d} class="wave" style={`opacity:${(0.95 - w.i * 0.085).toFixed(2)}`} />))}
+                    {SEEDS.slice(0, 2).map((q) => <circle class="reach" cx={q.x + 0.5} cy={q.y + 0.5} r="25" clip-path={`url(#gc-${l.cls})`} />)}
+                    <path d={split} class="split" />
+                  </>
+                )}
+                {i === 3 && own.map((o, j) => (
+                  <>
+                    <path d={runs((a, b) => o.has(b * N + a))} class={kept[j] ? "keep" : "drop"} />
+                    <path d={outline(o)} class={kept[j] ? "ke" : "de"} />
+                  </>
+                ))}
+                {i < 3 && SEEDS.map((q) => <circle class="pin" cx={q.x + 0.5} cy={q.y + 0.5} r={n ? 2 : 1.35} />)}
+                <clipPath id={`gc-${l.cls}`}><rect width={N} height={N} /></clipPath>
+              </g>
+              {i === 0 && (
+                <g transform={`translate(${l.fw - 8 - 20 * u} ${l.fw - 9})`}>
+                  <rect class="sb" x="-6" y={n ? -17 : -19} width={20 * u + 12} height={n ? 22 : 24} />
+                  <path class="ax" d={`M0 -3v3h${20 * u}v-3`} fill="none" />
+                  <text class="sbt" x={10 * u} y="-6" text-anchor="middle">{zh ? "200 米" : "200 m"}</text>
+                </g>
+              )}
+              {i === 3 && (
+                <>
+                  <text class="on" x={(SEEDS[0].x + 1) * u} y={(SEEDS[0].y - 1) * u} text-anchor="middle">{zh ? `约 ${ha[0]} 公顷` : `about ${ha[0]} ha`}</text>
+                  <text class="on" x={(SEEDS[1].x + 1) * u} y={(SEEDS[1].y + 1) * u} text-anchor="middle">{zh ? `约 ${ha[1]} 公顷` : `about ${ha[1]} ha`}</text>
+                  {(zh ? [`${ha[2]} 公顷`, "舍去"] : [`${ha[2]} ha`, "dropped"]).map((w, k) => (
+                    <text class="on dn" x={l.fw - (n ? 23 : 28)} y={(SEEDS[2].y + 5) * u + (n ? 13 : 16) * (k + 1)} text-anchor="middle">{w}</text>
+                  ))}
+                </>
+              )}
+              <text class="t1" x="0" y={l.fw + 24}>{i + 1}. {s.t}</text>
+              {wrap(s.b, n ? 25 : 35).map((w, k) => <text x="0" y={l.fw + 24 + l.lead * (k + 1) + 2}>{w}</text>)}
+            </g>
+          );
+        })}
+      </svg>
+    );
+  })
+}
+
+<style>
+  path {
+    shape-rendering: crispEdges;
+  }
+  .crop {
+    fill: #cdd8a8;
+  }
+  .grass {
+    fill: #b9cda0;
+  }
+  .tree {
+    fill: #7d9a63;
+  }
+  .gh {
+    fill: #f4f2ea;
+  }
+  .built {
+    fill: #a8a196;
+  }
+  .road {
+    fill: #dcd6c9;
+  }
+  .water {
+    fill: #8fb9c9;
+  }
+  :global(html[data-mode="dark"]) .crop {
+    fill: #5f6b43;
+  }
+  :global(html[data-mode="dark"]) .grass {
+    fill: #52623f;
+  }
+  :global(html[data-mode="dark"]) .tree {
+    fill: #3f5533;
+  }
+  :global(html[data-mode="dark"]) .gh {
+    fill: #a9a798;
+  }
+  :global(html[data-mode="dark"]) .built {
+    fill: #77716a;
+  }
+  :global(html[data-mode="dark"]) .road {
+    fill: #45423c;
+  }
+  :global(html[data-mode="dark"]) .water {
+    fill: #3f6674;
+  }
+  .off {
+    opacity: 0.3;
+  }
+  .faint {
+    opacity: 0.42;
+  }
+  .use {
+    fill: var(--c-farm);
+    opacity: 0.62;
+  }
+  .wave {
+    fill: var(--c-upa);
+  }
+  .reach,
+  .split {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 0.32;
+    stroke-dasharray: 1 0.9;
+  }
+  .split {
+    fill: var(--fg-1);
+    stroke: none;
+  }
+  .keep {
+    fill: var(--c-upa);
+  }
+  .drop {
+    fill: var(--fg-4);
+    opacity: 0.6;
+  }
+  .ke,
+  .de {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 0.4;
+  }
+  .de {
+    stroke-dasharray: 1 0.8;
+  }
+  .pin {
+    fill: #141413;
+    stroke: #fff;
+    stroke-width: 0.5;
+  }
+  .sb {
+    fill: var(--bg-1);
+    opacity: 0.86;
+  }
+  svg .sbt {
+    font-size: 12px;
+  }
+  @container (max-width: 1010px) {
+    svg.wide .sbt {
+      font-size: 14px;
+    }
+  }
+  svg .on {
+    font-weight: 600;
+    fill: #141413;
+  }
+  svg .on.dn {
+    fill: var(--fg-1);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 3px;
+  }
+</style>

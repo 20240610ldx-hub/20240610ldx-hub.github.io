@@ -1,0 +1,178 @@
+---
+/**
+ * The cooling study's plate: the edge of its model city, as it looks on one side of a scan line and
+ * as hot as it was measured on the other. Two stills of the study's own opening, taken from one
+ * camera (tools/stills), no WebGL. The line crosses once as the plate comes into view (plates.ts)
+ * and can then be drawn by hand, or with the arrow keys.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+---
+
+<figure class="scan">
+  <div class="view" data-plate="scan">
+    {
+      ["town", "heat"].map((l) => (
+        <div class={`layer ${l}`} aria-hidden="true">
+          {["day", "night"].map((m) => (
+            <picture class={m}>
+              <source media="(max-width: 767px)" srcset={`/stills/${l}-${m}-sm.webp`} width="864" height="912" />
+              <img src={`/stills/${l}-${m}.webp`} alt="" width="1600" height="800" loading="lazy" decoding="async" />
+            </picture>
+          ))}
+        </div>
+      ))
+    }
+    <div class="glow" aria-hidden="true"></div>
+    <div class="line" aria-hidden="true"></div>
+    <input
+      type="range"
+      min="0"
+      max="100"
+      value="50"
+      aria-label={zh ? "扫描线：左边是量到的地表温度，右边是同一处的城市模型" : "Scan line: measured surface temperature on the left, the same place in the model city on the right"}
+    />
+    <span class="grip" aria-hidden="true">
+      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 6 3.6 10l3.8 4M12.6 6l3.8 4-3.8 4"></path></svg>
+    </span>
+  </div>
+  <figcaption class="key">
+    <span class="k-scale"><span>−5</span><i></i><span>{zh ? "+8 K，与农田相比" : "+8 K against farmland"}</span></span>
+    <span>{zh ? "城市为想象，数字来自 103 座城市" : "An imagined city; the numbers come from 103 real ones"}</span>
+  </figcaption>
+</figure>
+
+<script>
+  import { initPlates } from "./plates";
+  initPlates();
+</script>
+
+<style>
+  .scan {
+    display: grid;
+    gap: var(--space-12);
+  }
+  .view {
+    /* p: where the line crosses the middle; b, c: where it meets the foot and the top */
+    --p: 0.5;
+    --b: calc((var(--p) + 0.035) * 100%);
+    --c: calc((var(--p) - 0.035) * 100%);
+    --beam: #1f5fae;
+    position: relative;
+    aspect-ratio: 2;
+    overflow: hidden;
+    border-radius: 0 0 var(--radius-media) var(--radius-media);
+  }
+  :global(html[data-mode="dark"]) .view {
+    --beam: #cfe4fb;
+  }
+  .layer,
+  .layer img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* a lazy picture that is not shown is never fetched */
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+  }
+  .heat {
+    clip-path: polygon(-40% 0, var(--c) 0, var(--b) 100%, -40% 100%);
+  }
+  .town {
+    clip-path: polygon(var(--c) 0, 140% 0, 140% 100%, var(--b) 100%);
+  }
+  .line,
+  .glow {
+    position: absolute;
+    inset: 0;
+    background: var(--beam);
+    pointer-events: none;
+  }
+  .line {
+    clip-path: polygon(calc(var(--c) - 0.75px) 0, calc(var(--c) + 0.75px) 0, calc(var(--b) + 0.75px) 100%, calc(var(--b) - 0.75px) 100%);
+  }
+  /* the light the scan throws ahead of itself */
+  .glow {
+    opacity: 0.12;
+    clip-path: polygon(var(--c) 0, calc(var(--c) + 1.6%) 0, calc(var(--b) + 3.2%) 100%, var(--b) 100%);
+  }
+  .line,
+  .glow {
+    mask-image: linear-gradient(transparent, #000 30%);
+  }
+  /* the whole picture is the control; pan-y leaves the page's own scrolling to the finger */
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .grip {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--p) * 100%);
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border-radius: 8px;
+    border: 1px solid var(--pill-line-active);
+    background: var(--bg-1);
+    color: var(--fg-1);
+    pointer-events: none;
+    transition: background-color var(--dur-fast) ease-in-out;
+  }
+  input:hover + .grip {
+    background: var(--bg-3);
+  }
+  input:focus-visible + .grip {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-24);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    color: var(--fg-3);
+  }
+  .k-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* the study's one colour scale (lib/heat-scale.ts) */
+  .k-scale i {
+    width: 108px;
+    height: 7px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #295c73, #6ba0a3 21%, #bfd4b5 38%, #f2e3bd 53%, #f0b378 68%, #d96b47 82%, #992b21);
+  }
+  @media (max-width: 767px) {
+    .view {
+      aspect-ratio: 360 / 380;
+      margin-inline: calc(-1 * var(--grid-margin));
+      border-radius: 0;
+    }
+  }
+</style>

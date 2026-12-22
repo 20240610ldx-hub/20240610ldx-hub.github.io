@@ -17,16 +17,36 @@ export type Block =
   | { eq: string; n?: string }
   /** a derivation, folded: the summary line, then steps (each HTML, may hold $$…$$) */
   | { derive: string; steps: string[] }
-  /** a figure from the study's own: a finding chart (PNG, with a dark twin) or a report original */
-  | { fig: string; kind: "chart" | "method"; title: string; note: string; alt: string; zhOnly?: boolean }
+  /** a figure: an interactive card (charts.ts), a drawing made for the page (components/study/), or a
+      report original kept as an image */
+  | { fig: string; kind: "chart" | "method" | "plate"; title: string; note: string; alt: string; zhOnly?: boolean }
   /** a pull quote from the sources */
   | { quote: string; by: string }
   /** a small table: header cells, rows, a caption */
-  | { table: { head: string[]; rows: string[][]; caption: string; num?: number[] } }
+  | { table: TableSpec }
   /** a list */
   | { list: string[]; ordered?: boolean }
   /** a boxed note: a caveat the reader should not miss */
-  | { note: string; title?: string };
+  | { note: string; title?: string }
+  /** the place of a figure the page draws itself, between two paragraphs (StudyReport's slots) */
+  | { slot: string };
+
+export interface TableSpec {
+  head: string[];
+  rows: string[][];
+  caption: string;
+  /** right-aligned columns */
+  num?: number[];
+  /** columns drawn in the cell on a scale from lo to hi: an estimate with its interval, or a bar;
+      `hot: "pos"` where a positive value is the hotter one */
+  viz?: Record<number, { k: "est" | "bar"; lo: number; hi: number; hot?: "pos" }>;
+  /** rows shown before the rest folds */
+  fold?: number;
+  /** the last row is the total and stays at the foot */
+  total?: boolean;
+  /** on a phone each row becomes a labelled block */
+  stack?: boolean;
+}
 
 export interface Analysis {
   title: string;

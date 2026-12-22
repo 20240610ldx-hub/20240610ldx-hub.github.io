@@ -1,40 +1,137 @@
 ---
 /** A short, honest page: headline, a paragraph or two, a few ways onward. Used for pages still being written and 404. */
 import Base from "../layouts/Base.astro";
+import type { ImageMetadata } from "astro";
 import Button from "../components/Button.astro";
+import CollageArt from "../components/CollageArt.astro";
 
 interface Props {
   title: string;
   h1: string;
   paras: string[];
   links: { label: string; href: string; primary?: boolean }[];
+  /** a small line over the headline */
   label?: string;
+  /** or a big numeral there, drawn (public pages load no black italic, so it comes as an outline) */
+  numeral?: { text: string; box: string; d: string };
   noindex?: boolean;
+  /** type the paragraphs out, one character after another (at once under reduced motion) */
+  typed?: boolean;
+  /** a picture beside the words */
+  art?: { src: ImageMetadata; alt: string };
 }
-const { title, h1, paras, links, label, noindex = false } = Astro.props;
+const { title, h1, paras, links, label, numeral, noindex = false, typed = false, art } = Astro.props;
 ---
 
 <Base title={title} description={paras[0]} noindex={noindex}>
-  <section class="container note">
+  <section class:list={["container", "note", { pictured: !!art }]}>
+    <div class="words">
     {label && <p class="t-label">{label}</p>}
+    {numeral && (
+      <svg class="numeral" viewBox={numeral.box} role="img" aria-label={numeral.text}>
+        <path d={numeral.d} />
+      </svg>
+    )}
     <h1 class="t-headline-2">{h1}</h1>
-    <div class="paras">
+    <div class="paras" data-typed={typed ? "" : undefined}>
       {paras.map((p) => <p class="t-subhead-3 serif">{p}</p>)}
     </div>
     <div class="actions">
       {links.map((l) => <Button href={l.href} variant={l.primary ? "primary" : "tertiary"} arrow={l.primary ? "right" : false}>{l.label}</Button>)}
     </div>
+    </div>
+    {art && (
+      <div class="picture">
+        <CollageArt src={art.src} ratio="3/2" alt={art.alt} sizes="(min-width: 1024px) 50vw, 92vw" eager />
+      </div>
+    )}
   </section>
 </Base>
+
+{/* Runs as soon as the words are in the page, so they are never seen whole first. Every character
+    keeps its place while it waits, so no line moves; a reader's software gets the full text. */}
+{typed && (
+  <script is:inline>
+    (() => {
+      const box = document.querySelector("[data-typed]");
+      if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const lines = [...box.children].map((p) => {
+        const text = p.textContent;
+        const full = document.createElement("span");
+        const show = document.createElement("span");
+        const said = document.createElement("span");
+        const caret = document.createElement("i");
+        const rest = document.createElement("span");
+        full.className = "visually-hidden";
+        full.textContent = text;
+        show.setAttribute("aria-hidden", "true");
+        rest.className = "to-come";
+        rest.textContent = text;
+        show.append(said, caret, rest);
+        p.replaceChildren(full, show);
+        return { text: [...text], said, caret, rest };
+      });
+      let l = 0;
+      let k = 0;
+      const step = () => {
+        const { text, said, caret, rest } = lines[l];
+        caret.className = "caret on";
+        k++;
+        said.textContent = text.slice(0, k).join("");
+        rest.textContent = text.slice(k).join("");
+        const c = text[k - 1];
+        if (k < text.length) {
+          // a Chinese character is a word's worth of time, a letter much less; marks take a breath
+          const beat = /[，。；、,.—]/.test(c) ? 230 : /[\u4e00-\u9fff]/.test(c) ? 74 : 30;
+          return setTimeout(step, beat * (0.7 + Math.random() * 0.6));
+        }
+        if (l === lines.length - 1) return caret.classList.add("rest");
+        caret.className = "caret";
+        l++;
+        k = 0;
+        setTimeout(step, 420);
+      };
+      lines[0].caret.className = "caret on rest";
+      setTimeout(step, 700);
+    })();
+  </script>
+)}
 
 <style>
   .note {
     padding-block: var(--page-top) calc(var(--section-lg) * 2);
     min-height: 60vh;
+  }
+  .words {
     display: grid;
     gap: var(--space-24);
     align-content: start;
     justify-items: start;
+  }
+  .picture {
+    margin-top: var(--space-48);
+  }
+  /* shown whole and still: the drift would crop the missing stone at the right edge */
+  .picture :global(picture > img) {
+    scale: 1;
+    animation: none;
+  }
+  @media (min-width: 1024px) {
+    .pictured {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: var(--space-48);
+      align-items: center;
+    }
+    .pictured .picture {
+      margin-top: 0;
+    }
+  }
+  .numeral {
+    height: clamp(96px, calc(96px + 104 * (100vw - 390px) / 1050), 200px);
+    max-width: 100%;
+    margin-bottom: var(--space-8);
+    fill: var(--fg-1);
   }
   .paras {
     display: grid;
@@ -45,6 +142,35 @@ const { title, h1, paras, links, label, noindex = false } = Astro.props;
     font-weight: 400;
     color: var(--fg-2);
     text-wrap: pretty;
+  }
+  .paras :global(.to-come) {
+    opacity: 0;
+  }
+  /* the caret takes no room of its own */
+  .paras :global(.caret) {
+    display: none;
+    width: 0;
+  }
+  .paras :global(.caret.on) {
+    position: relative;
+    display: inline-block;
+  }
+  .paras :global(.caret.on)::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    bottom: -0.14em;
+    width: 2px;
+    height: 1.05em;
+    background: var(--clay);
+  }
+  .paras :global(.caret.rest)::before {
+    animation: caret 1.06s steps(1) infinite;
+  }
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
   }
   .actions {
     display: flex;

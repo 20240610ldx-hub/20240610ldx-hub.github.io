@@ -13,8 +13,10 @@ interface Props {
   theme?: "ivory" | "slate";
   /** false on pages with their own pinned bar (research studies): the header scrolls away */
   pinned?: boolean;
+  /** long-form pages offer a reading mode (scripts/focus.ts): the eye beside search */
+  focusable?: boolean;
 }
-const { theme = "ivory", pinned = true } = Astro.props;
+const { theme = "ivory", pinned = true, focusable = false } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -85,6 +87,13 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
 
 <header class:list={["site-header", { unpinned: !pinned }]} data-theme={theme} data-site-header data-onsearch={onSearch || undefined}>
   <div class="container bar">
+    {
+      focusable && (
+        <button class="focus-exit" type="button" data-focus-toggle aria-label={zh ? "退出阅读模式" : "Exit focus mode"} data-tooltip={zh ? "退出阅读模式" : "Exit focus mode"}>
+          DL
+        </button>
+      )
+    }
     <nav class="primary" aria-label={lang === "zh" ? "主导航" : "Primary"}>
       <NavMenu id="dd-work" label={tr("nav.work")} columns={menus.work} active={isActive(workHref)} colWidth={zh ? 176 : 190} />
       <NavMenu id="dd-writing" label={tr("nav.writing")} columns={menus.writing} active={isActive(writingHref)} colWidth={zh ? 300 : 320} />
@@ -150,6 +159,22 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
           </a>
         )
       }
+      {
+        focusable && (
+          <button
+            class="icon-btn eye"
+            type="button"
+            data-focus-toggle
+            aria-pressed="false"
+            data-on={zh ? "进入阅读模式" : "Enter focus mode"}
+            data-off={zh ? "退出阅读模式" : "Exit focus mode"}
+            aria-label={zh ? "进入阅读模式" : "Enter focus mode"}
+            data-tooltip={zh ? "进入阅读模式" : "Enter focus mode"}
+          >
+            <Fragment set:html={icon("eye")} />
+          </button>
+        )
+      }
       <button class="icon-btn" type="button" popovertarget="site-menu" aria-label={tr("nav.menu")} data-tooltip={zh ? "菜单" : "Menu"}>
         <Fragment set:html={icon("menu")} />
       </button>
@@ -163,8 +188,10 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
   import { initHeader } from "../scripts/header-theme";
   import { initNavMenus } from "../scripts/nav-menu";
   import { initMode } from "../scripts/mode";
+  import { initFocus } from "../scripts/focus";
   initHeader();
   initMode();
+  initFocus();
   initNavMenus();
   // Closing search goes back where you came from, when that was this site.
   document.querySelector<HTMLAnchorElement>("[data-search-close]")?.addEventListener("click", (e) => {
@@ -282,6 +309,11 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     align-items: center;
     gap: var(--space-8);
   }
+  @media (max-width: 374px) {
+    .tools {
+      gap: 6px;
+    }
+  }
   .wing {
     display: none;
     align-items: center;
@@ -293,15 +325,22 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     display: grid;
     place-items: center;
     border-radius: var(--radius-control);
-    border: 1px solid transparent;
-    color: var(--fg-1);
+    /* measured on the reference: the same ground and hairline as the pills, corners at 8 */
+    border: 1px solid var(--pill-line);
+    background: var(--pill-bg);
+    color: var(--pill-fg);
     transition:
-      background-color var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
+      background-color var(--dur-base) ease-in-out,
+      border-color var(--dur-base) ease-in-out,
+      box-shadow var(--dur-base) ease-in-out;
   }
-  .icon-btn:hover {
-    background: var(--pill-bg-active);
+  /* under the pointer the pills and buttons darken and grow a one-pixel ring */
+  .icon-btn:hover,
+  .site-header :global(.pill:hover) {
+    background: var(--pill-line-active);
     border-color: var(--pill-line-active);
+    box-shadow: 0 0 0 1px var(--pill-line-active);
+    color: var(--fg-1);
   }
   /* light/dark: the moon offers dark, the sun offers light */
   .mode :global(.ico-sun),
@@ -337,7 +376,39 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     40% { transform: rotate(-18deg); }
     70% { transform: rotate(5deg); }
   }
+  /* reading mode, after the reference's focus mode: the eye turns solid, everything else in the
+     bar but search and the menu steps aside, and the seal at the left leads back out */
+  .icon-btn.eye[aria-pressed="true"] {
+    border-color: var(--btn-primary-bg);
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-fg);
+  }
+  .focus-exit {
+    display: none;
+    grid-column: 1;
+    justify-self: start;
+    padding: 6px 5px 6px 7px;
+    border-radius: 3px;
+    background: #c8452d;
+    color: #faf9f5;
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: 21px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+  :global(html[data-focus]) .focus-exit {
+    display: block;
+  }
+  :global(html[data-focus]) .site-header {
+    position: sticky;
+    background: var(--bg-1);
+  }
+  :global(html[data-focus]) :is(.primary, .wing, .bar > .wordmark) {
+    display: none;
+  }
   .icon-btn.solid {
+    border-color: var(--btn-primary-bg);
     background: var(--btn-primary-bg);
     color: var(--btn-primary-fg);
   }
@@ -403,7 +474,6 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     }
     .wing {
       display: flex;
-      margin-right: var(--space-4);
     }
   }
 

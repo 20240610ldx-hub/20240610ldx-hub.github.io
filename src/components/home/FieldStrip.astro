@@ -1,0 +1,254 @@
+---
+/**
+ * The research fields as a strip of cards you can swipe, on /research and at the foot of a field's
+ * page (after the reference's "Explore work from other teams"): 280px cards, 32 apart, each under a
+ * hairline: an icon that plays under the pointer, the name (bold) over a count, two lines of
+ * description; "← 01 / 07 →" under them when they overflow.
+ */
+import FieldIcon from "../FieldIcon.astro";
+import { icon } from "../../lib/icons";
+import { posts } from "../../lib/posts";
+import { FIELDS, fieldPath, type FieldId } from "../../data/research";
+import { localize, type Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  label: string;
+  /** a centred line over the strip */
+  heading?: string;
+  /** the field whose page this is, left out */
+  skip?: FieldId;
+}
+const { lang, label, heading, skip } = Astro.props;
+const zh = lang === "zh";
+const fields = FIELDS.filter((f) => f.id !== skip);
+const studies = (await posts(lang)).filter((p) => p.kind === "study");
+const countOf = (id: FieldId) => studies.filter((p) => p.group === id).length;
+const count = (n: number) => (zh ? (n ? `${n} 项研究` : "筹备中") : n ? `${n} ${n === 1 ? "study" : "studies"}` : "In preparation");
+const two = (i: number) => String(i).padStart(2, "0");
+---
+
+<section class="strip" data-fields aria-label={label}>
+  {heading && <h2 class="f-title">{heading}</h2>}
+  <div class="f-view" data-track tabindex="-1">
+    <ul class="f-list" role="list">
+      {
+        fields.map((f) => {
+          const n = countOf(f.id);
+          return (
+            <li class="f-item">
+              <a class="f-card" href={localize(fieldPath(f.id), lang)} data-fi-host>
+                <span class="f-top">
+                  <span class:list={["f-ico", { idle: !n }]}>
+                    <FieldIcon id={f.id} />
+                  </span>
+                  <span class="f-name">
+                    <span class="f-h">{f.name[lang]}</span>
+                    <span class="f-n">{count(n)}</span>
+                  </span>
+                </span>
+                <span class="f-d">{f.desc[lang]}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+  <div class="f-nav" data-nav hidden>
+    <button class="pb" type="button" data-prev aria-label={zh ? "上一个门类" : "Previous field"} set:html={icon("arrow-left")} />
+    <span class="pc" aria-live="polite"><span data-cur>01</span> / {two(fields.length)}</span>
+    <button class="pb" type="button" data-next aria-label={zh ? "下一个门类" : "Next field"} set:html={icon("arrow-right")} />
+  </div>
+</section>
+
+<script>
+  /* the fields strip scrolls natively (and snaps); the arrows step one card, the count follows the
+     first card in view, and the pager only shows when the cards overflow */
+  for (const root of document.querySelectorAll<HTMLElement>("[data-fields]")) {
+    const track = root.querySelector<HTMLElement>("[data-track]")!;
+    const nav = root.querySelector<HTMLElement>("[data-nav]")!;
+    const cur = root.querySelector<HTMLElement>("[data-cur]")!;
+    const prev = root.querySelector<HTMLButtonElement>("[data-prev]")!;
+    const next = root.querySelector<HTMLButtonElement>("[data-next]")!;
+    const items = Array.from(root.querySelectorAll<HTMLElement>(".f-item"));
+    const step = () => (items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : track.clientWidth);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      nav.hidden = max < 4;
+      const i = Math.min(items.length - 1, Math.round(track.scrollLeft / step()));
+      cur.textContent = String(i + 1).padStart(2, "0");
+      prev.disabled = track.scrollLeft < 4;
+      next.disabled = track.scrollLeft > max - 4;
+    };
+    const go = (d: number) => track.scrollBy({ left: d * step(), behavior: reduce.matches ? "auto" : "smooth" });
+    prev.addEventListener("click", () => go(-1));
+    next.addEventListener("click", () => go(1));
+    let raf = 0;
+    track.addEventListener("scroll", () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(sync);
+    }, { passive: true });
+    new ResizeObserver(sync).observe(track);
+    sync();
+  }
+</script>
+
+<style>
+  .f-title {
+    margin-bottom: var(--space-48);
+    padding-inline: var(--grid-margin);
+    font-size: var(--fs-subhead-2);
+    line-height: 1.2;
+    font-weight: var(--weight-semibold);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .f-view {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--grid-margin);
+    scrollbar-width: none;
+    outline: none;
+  }
+  .f-view::-webkit-scrollbar {
+    display: none;
+  }
+  .f-list {
+    list-style: none;
+    display: flex;
+    gap: var(--space-32);
+    width: max-content;
+    margin: 0;
+    padding: 0 var(--grid-margin);
+  }
+  .f-item {
+    flex: none;
+    width: min(280px, 78vw);
+    scroll-snap-align: start;
+  }
+  /* the whole card is the link; as on the reference, hovering one card plays its icon, adds an
+     arrow to its name and fades the others (text to the fourth grey, icons to 0.3) */
+  .f-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-12);
+    height: 100%;
+    padding-top: var(--space-24);
+    border-top: 1px solid var(--line-soft);
+    color: inherit;
+  }
+  .f-card:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
+  .f-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+  }
+  .f-ico {
+    display: grid;
+    flex: none;
+    color: var(--fg-1);
+    transition: opacity 0.3s;
+  }
+  .f-ico.idle {
+    color: var(--fg-3);
+  }
+  .f-name {
+    display: grid;
+    flex: 1; /* the whole row, or the arrow's negative margin narrows it and the name breaks */
+    min-width: 0;
+  }
+  .f-h {
+    font-size: clamp(18px, calc(18px + 3.35 * (100vw - 390px) / 1050), 21.35px);
+    line-height: 1.25;
+    font-weight: var(--weight-bold);
+  }
+  .f-h::after {
+    content: " →";
+    /* takes no room, or it would wrap onto a line of its own */
+    margin-right: -1.4em;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .f-card:hover .f-h::after,
+  .f-card:focus-visible .f-h::after {
+    opacity: 1;
+  }
+  .f-n {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--fg-3);
+  }
+  .f-d {
+    font-size: 13px;
+    line-height: 1.54;
+    letter-spacing: 0.01em;
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  .f-d:lang(zh) {
+    line-height: 1.7;
+    letter-spacing: 0;
+  }
+  @media (hover: hover) {
+    .f-h,
+    .f-n,
+    .f-d {
+      transition: color 0.3s;
+    }
+    .f-list:has(.f-card:hover) .f-item:not(:hover) :is(.f-h, .f-n, .f-d) {
+      color: var(--fg-4);
+    }
+    .f-list:has(.f-card:hover) .f-item:not(:hover) .f-ico {
+      opacity: 0.3;
+    }
+  }
+  .f-nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-12);
+    margin-top: var(--space-32);
+  }
+  .f-nav[hidden] {
+    display: none;
+  }
+  .pb {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid var(--btn-tertiary-line);
+    background: var(--btn-tertiary-bg);
+    color: var(--fg-1);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) ease-in-out,
+      opacity var(--dur-fast) ease-in-out;
+  }
+  .pb:hover:not(:disabled) {
+    background: var(--btn-tertiary-line);
+  }
+  .pb:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .pb:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
+  .pc {
+    min-width: 4.5em;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--fg-3);
+  }
+</style>

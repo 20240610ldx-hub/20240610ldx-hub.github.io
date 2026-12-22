@@ -1,0 +1,268 @@
+---
+/**
+ * Type by climate: how much cooling a city gives up when farmland becomes each kind of farm, one
+ * tile to a combination on the study's heat scale, with the pooled estimate and its interval at
+ * the end of each row. Beside it, what makes a patch cool more or less whatever it is called.
+ */
+import { CLIMATES, FACTORS, TYPES } from "../../data/forms/heat-report";
+import { WARM, heatColor, signed } from "../../lib/heat-scale";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const six = TYPES.slice(0, 6);
+// a gap of zero is farmland's own green; the more cooling is lost, the hotter the tile
+const tile = (v: number) => heatColor(-v * WARM);
+const F = (k: number) => ((k + 1.1) / 1.4) * 100;
+const G = (k: number) => ((k + 0.3) / 1.2) * 100;
+const nf = new Intl.NumberFormat(zh ? "zh-CN" : "en-US");
+---
+
+<div class="clim">
+  <div class="mat">
+    <div class="row head">
+      <span></span>
+      {six.map((t) => <span class="tn"><b class="w">{t.name[lang].replace("与苗圃", "")}</b><b class="s">{t.short[lang]}</b></span>)}
+      <span class="ph">{zh ? "六种合并，95% 区间" : "Six pooled, 95% interval"}</span>
+    </div>
+    {
+      CLIMATES.map((c) => (
+        <div class="row">
+          <span class="cn">
+            <b>{c.name[lang]}</b>
+            <small>{c.code}{zh ? `，${c.cities} 城` : `, ${c.cities} cities`}</small>
+          </span>
+          {c.cells.map((x, i) => (
+            <span class:list={["tile", { dark: -x.v * WARM > 5.4 }]} style={`--c:${tile(x.v)};--h:${Math.max(0, -x.v).toFixed(2)}`} tabindex="0" data-tip={`${c.name[lang]} × ${six[i].name[lang]}${zh ? "：" : ": "}${signed(x.v)} K${zh ? "，" : ", "}${nf.format(x.n)} ${zh ? "块斑块" : "patches"}${zh ? "，" : ", "}${x.cities} ${zh ? "城" : "cities"}`}>
+              {signed(x.v)}
+            </span>
+          ))}
+          <span class="est">
+            <i class="zero" style={`left:${F(0)}%`} />
+            <i class="ci" style={`left:${F(c.pooled[1])}%;right:${100 - F(c.pooled[2])}%`} />
+            <i class="pt" style={`left:${F(c.pooled[0])}%`} />
+            <b style={`left:${F(c.pooled[0])}%`}>{signed(c.pooled[0])}</b>
+          </span>
+        </div>
+      ))
+    }
+  </div>
+  <div class="fac">
+    <p class="ft">{zh ? "什么让一块地更能降温" : "What makes a patch cool more"}</p>
+    <ul role="list">
+      {
+        FACTORS.map((f) => (
+          <li>
+            <span>{f.name[lang]}</span>
+            <span class="bar">
+              <i class="z" style={`left:${G(0)}%`} />
+              <i class:list={["b", { neg: f.v[0] < 0 }]} style={f.v[0] > 0 ? `left:${G(0)}%;width:${G(f.v[0]) - G(0)}%` : `left:${G(f.v[0])}%;width:${G(0) - G(f.v[0])}%`} />
+            </span>
+            <span class="v">{signed(f.v[0])}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="fn">{zh ? "每高出一个标准差，周边建成区多凉（或少凉）多少开尔文。" : "Kelvin of extra (or lost) cooling of built-up land for one standard deviation more."}</p>
+  </div>
+</div>
+
+<style>
+  .clim {
+    display: grid;
+    gap: var(--space-64);
+    font-family: var(--font-sans);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 150px repeat(6, minmax(0, 1fr)) 210px;
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+  .head {
+    align-items: end;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .tn {
+    text-align: center;
+  }
+  .tn b {
+    font-weight: 500;
+  }
+  .tn .s {
+    display: none;
+  }
+  .ph {
+    padding-left: 18px;
+    color: var(--fg-3);
+  }
+  .cn {
+    align-self: center;
+    display: grid;
+    line-height: 1.35;
+  }
+  .cn b {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .cn small {
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  /* a tile of the opening's ground, seen from in front: the more it stands up, the hotter */
+  .tile {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 74px;
+    background: var(--c);
+    color: #141413;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    transform: translateY(calc(var(--h) * -6px));
+    box-shadow: 0 calc(var(--h) * 6px) 0 color-mix(in srgb, var(--c) 62%, #2a1a14);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .tile.dark {
+    color: #fff;
+  }
+  .tile:hover {
+    outline: 1.5px solid var(--fg-1);
+    outline-offset: 1px;
+  }
+  .est {
+    position: relative;
+    margin-left: 18px;
+  }
+  .est > * {
+    position: absolute;
+  }
+  .zero {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--line-strong);
+    opacity: 0.35;
+  }
+  .ci {
+    top: calc(50% + 7px);
+    height: 2px;
+    background: var(--fg-1);
+    opacity: 0.5;
+  }
+  .pt {
+    top: calc(50% + 3px);
+    width: 10px;
+    height: 10px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: #b0432c;
+  }
+  .est b {
+    top: calc(50% - 20px);
+    translate: -50% 0;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ft {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .fac ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .fac li {
+    display: grid;
+    grid-template-columns: 11.5em minmax(0, 1fr) 3.4em;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+  }
+  .bar {
+    position: relative;
+    height: 14px;
+  }
+  .bar i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+  .bar .z {
+    top: -9px;
+    bottom: -9px;
+    width: 1px;
+    background: var(--fg-3);
+  }
+  .bar .b {
+    background: #5f9aa0;
+  }
+  .bar .neg {
+    background: #d96b47;
+  }
+  .v {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .fn {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+  @media (min-width: 1280px) {
+    .clim {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: 72px;
+    }
+    .row {
+      grid-template-columns: 128px repeat(6, minmax(0, 1fr)) 170px;
+    }
+  }
+  @media (max-width: 767px) {
+    .row {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 3px;
+      margin-bottom: 12px;
+    }
+    .head {
+      position: relative;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+    .head > :first-child,
+    .ph,
+    .est,
+    .tn .w {
+      display: none;
+    }
+    .tn .s {
+      display: inline;
+    }
+    .cn {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .tile {
+      height: 46px;
+      font-size: 12px;
+    }
+    .fac li {
+      grid-template-columns: 9.5em minmax(0, 1fr) 3.2em;
+      font-size: 14px;
+    }
+  }
+</style>

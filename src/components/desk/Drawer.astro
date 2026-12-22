@@ -1,0 +1,378 @@
+---
+/**
+ * What the ten papers can and cannot answer: the cards stand in their drawer in order of year, and
+ * the ledger under them has a line for every question. Picking a line pulls up the cards that
+ * answer it (radio buttons and :has(), no script). The line "yes to all three" pulls up none; the
+ * eleventh place is this study's, still in pencil. On a phone each line's name stands over its ticks.
+ */
+import Plate from "./Plate.astro";
+import { DRAWER, GROUPS, ROWS } from "../../data/forms/desk-report";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const count = (r: number) => DRAWER.filter((c) => c.rows[r]).length;
+const START = 6; // the line that is open at first: who looks at how smallholders respond
+/** ticks are made by hand: three of them, taken in turn */
+const TICKS = ["M3 9.500C5 11 6.500 13.500 7.500 15.500 9.500 10 12.500 5.500 17 2.500", "M2.500 8.500C4.800 10.500 6.200 12.800 7 15 9.200 9.500 13 5 17.500 3", "M3.500 9C5 10.500 6.800 13 7.800 16 9.300 11 12 6 16.500 2"];
+const word = (r: number, i: number) => (DRAWER[i].rows[r] ? (zh ? "是" : "yes") : zh ? "否" : "no");
+---
+
+<Plate
+  lang={lang}
+  n={n}
+  title={zh ? "十张卡片，三句都答“是”的，一张也没有" : "Of the ten cards, not one says yes to all three"}
+  note={zh
+    ? "点一行，答得上这一行的卡片就立起来。|归类出自作者的阅读：每篇归到它主要回答的一个问题，三句话按题目与研究对象判断。卡片按发表年份排；蓝为技术供给一侧，绿为小农户一侧，褐为措施与制度。实心点是用农户调查数据做的实证，空心点是论述、战略研究或区域评估。十篇是代表性研究，不是系统综述，空格只说明这十篇里没有。最后一格是本研究：虚线表示计划，尚未收集数据。"
+    : "Pick a line, and the cards that answer it stand up.|The sorting is the author’s own reading: each paper is filed under the one question it mainly answers, and the three questions are judged from its title and subject. Cards run by year of publication; blue looks from the supply side, green from the smallholder’s, brown at measures and institutions. A solid dot is empirical work on household survey data, a hollow one argument, strategy or regional assessment. The ten are representative studies, not a systematic review, so an empty square speaks only for them. The last place is this study: dashed means planned; no data have been collected."}
+>
+  <div class="drawer" role="table" aria-label={zh ? "十篇文献与它们回答的问题" : "Ten papers and the questions they answer"}>
+    <div class="row cards" role="row">
+      <span class="corner" role="columnheader"><span class="holder">{zh ? "十篇核心文献" : "Ten core papers"}<small>2018—2025</small></span></span>
+      {
+        DRAWER.map((c) => (
+          <span class:list={["c", c.tone, ...c.rows.map((v, r) => v && `r${r}`)]} role="columnheader">
+            <span class="card"><i class="sig" /><b>{c.name[lang]}</b><small>{c.year}</small></span>
+          </span>
+        ))
+      }
+      <span class="c mine r7" role="columnheader"><span class="card"><b>{zh ? "本研究" : "This study"}</b><small>{zh ? "设计中" : "planned"}</small></span></span>
+    </div>
+    <div class="lip" aria-hidden="true"></div>
+    {
+      ROWS.map((row, r) => (
+        <>
+          {row.group !== "all" && ROWS[r - 1]?.group !== row.group && <p class="group">{GROUPS[row.group as "pile" | "ask" | "data"][lang]}</p>}
+          <label class:list={["row", "line", row.group, `l${r}`]} role="row">
+            <span class="name" role="rowheader">
+              <input type="radio" name="ledger" checked={r === START} class={`p${r}`} />
+              <span class="t">{row.label[lang]}</span>
+              <span class="k">{count(r)}</span>
+            </span>
+            {DRAWER.map((c, i) => (
+              <span class:list={["cell", { on: c.rows[r] }]} role="cell">
+                {row.group === "data" ? <i class="dot" /> : c.rows[r] && <svg viewBox="0 0 20 18" aria-hidden="true"><path d={TICKS[(i * 7 + r) % 3]} /></svg>}
+                <span class="visually-hidden">{word(r, i)}</span>
+              </span>
+            ))}
+            <span class="cell mine" role="cell">
+              {row.group === "ask" || row.group === "all" ? <svg viewBox="0 0 20 18" aria-hidden="true"><path d={TICKS[r % 3]} /></svg> : row.group === "data" ? <i class="dot" /> : null}
+              <span class="visually-hidden">{row.group === "pile" ? "" : zh ? "计划" : "planned"}</span>
+            </span>
+          </label>
+        </>
+      ))
+    }
+  </div>
+</Plate>
+
+<style>
+  .drawer {
+    --lab: 218px;
+    position: relative;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: var(--lab) repeat(11, minmax(0, 1fr));
+  }
+  /* ---------- the drawer ---------- */
+  .cards {
+    height: 178px;
+    padding-top: 52px;
+    overflow: hidden;
+    background: linear-gradient(var(--celadon), var(--celadon)) 0 100% / 100% 104px no-repeat;
+  }
+  .corner {
+    align-self: end;
+    padding: 0 14px 22px 16px;
+  }
+  .holder {
+    display: grid;
+    gap: 2px;
+    padding: 8px 11px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    background: var(--stock);
+    font-weight: 600;
+  }
+  .holder small {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .c {
+    position: relative;
+  }
+  .c .card {
+    position: absolute;
+    inset: 34px 2px -62px;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 3px;
+    padding-top: 15px;
+    border: 1.2px solid var(--ink);
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(var(--rule), var(--rule)) 0 62px / 100% 1px no-repeat, linear-gradient(var(--rule), var(--rule)) 0 82px / 100% 1px no-repeat, var(--stock);
+    transition: translate 420ms cubic-bezier(0.3, 1.25, 0.5, 1);
+  }
+  .c b {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .c small {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .sig {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 26px;
+    height: 11px;
+    margin-left: -13px;
+    border-radius: 2px;
+    background: var(--t);
+    outline: 1.2px solid var(--ink);
+  }
+  .sky {
+    --t: var(--sky-d);
+  }
+  .olive {
+    --t: var(--olive-d);
+  }
+  .kraft {
+    --t: var(--kraft-d);
+  }
+  .c.mine .card {
+    border: 1.6px dashed var(--red);
+    background: none;
+    color: var(--red);
+  }
+  .c.mine b {
+    font-family: var(--script);
+    font-weight: 400;
+    font-size: 15px;
+    white-space: normal;
+    text-align: center;
+  }
+  .c.mine b:lang(en) {
+    font-style: italic;
+    line-height: 1.05;
+  }
+  .c.mine small {
+    color: inherit;
+    font-family: inherit;
+  }
+  .lip {
+    height: 13px;
+    border: 1.4px solid var(--ink);
+    border-inline-width: 0;
+    background: var(--kraft-d);
+  }
+  /* the picked line pulls its cards up */
+  .drawer:has(.p0:checked) .r0 .card,
+  .drawer:has(.p1:checked) .r1 .card,
+  .drawer:has(.p2:checked) .r2 .card,
+  .drawer:has(.p3:checked) .r3 .card,
+  .drawer:has(.p4:checked) .r4 .card,
+  .drawer:has(.p5:checked) .r5 .card,
+  .drawer:has(.p6:checked) .r6 .card,
+  .drawer:has(.p7:checked) .r7 .card,
+  .drawer:has(.p8:checked) .r8 .card {
+    translate: 0 -48px;
+  }
+
+  /* ---------- the ledger ---------- */
+  .group {
+    margin: 0 !important;
+    padding: 17px 0 6px 16px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .line {
+    position: relative;
+    align-items: center;
+    min-height: 37px;
+    padding-block: 2px;
+    border-bottom: 1px solid var(--rule);
+    cursor: pointer;
+  }
+  /* the red margin of the page, between the names and the ticks */
+  .drawer::after {
+    content: "";
+    position: absolute;
+    top: 191px;
+    bottom: 0;
+    left: calc(var(--lab) - 7px);
+    border-left: 1px solid var(--margin);
+    pointer-events: none;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 18px 0 16px;
+  }
+  .name input {
+    appearance: none;
+    flex: none;
+    width: 11px;
+    height: 11px;
+    margin: 0;
+    border: 1.3px solid var(--fg-3);
+    border-radius: 50%;
+  }
+  .name input:checked {
+    border: 3.5px solid var(--ink);
+  }
+  .name input:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+  .k {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .line:has(input:checked) {
+    background: var(--bg-hover);
+  }
+  .line:has(input:checked) .t {
+    font-weight: 600;
+  }
+  .line:hover .t {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  .cell {
+    display: grid;
+    place-items: center;
+  }
+  .cell svg {
+    width: 20px;
+    height: 18px;
+    overflow: visible;
+  }
+  .cell path {
+    fill: none;
+    stroke: var(--note);
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cell.mine path {
+    stroke: var(--red);
+    stroke-width: 1.6;
+    stroke-linecap: butt;
+    stroke-dasharray: 3.4 1.9;
+  }
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1.6px solid var(--note);
+  }
+  .on .dot {
+    background: var(--note);
+  }
+  .mine .dot {
+    border: 1.6px dashed var(--red);
+  }
+  .all {
+    border-bottom: 1px solid var(--ink);
+    border-top: 1px solid var(--ink);
+    margin-top: -1px;
+  }
+  .all .k {
+    color: var(--red);
+    font-weight: 600;
+  }
+
+  @container plate (max-width: 760px) {
+    .drawer {
+      --lab: 186px;
+    }
+    .corner {
+      padding: 0 12px 22px 0;
+    }
+    .name {
+      padding-left: 6px;
+      padding-right: 14px;
+      font-size: 13px;
+    }
+    .group {
+      padding-left: 6px;
+    }
+    /* narrow cards: the name runs down */
+    .c .card {
+      inset: 24px 2px -62px;
+      background: var(--stock);
+    }
+    .c.mine .card {
+      background: none;
+    }
+    .c b,
+    .c.mine b {
+      writing-mode: vertical-rl;
+      font-size: 14.5px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .c small {
+      display: none;
+    }
+  }
+  /* phones: names on the cards' backs run down, a line's name stands over its ticks */
+  @container plate (max-width: 540px) {
+    .row {
+      grid-template-columns: repeat(11, minmax(0, 1fr));
+    }
+    .corner {
+      display: none;
+    }
+    .c .card {
+      inset: 20px 1.5px -62px;
+      padding-top: 12px;
+    }
+    .sig {
+      width: 15px;
+      margin-left: -7.5px;
+      height: 9px;
+    }
+    .drawer::after {
+      display: none;
+    }
+    .line {
+      padding: 9px 0 10px;
+      row-gap: 7px;
+    }
+    .name {
+      grid-column: 1 / -1;
+      padding: 0 4px;
+      font-size: 14px;
+    }
+    .group {
+      padding: 18px 4px 7px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .c .card {
+      transition: none;
+    }
+  }
+</style>

@@ -2,17 +2,22 @@
 /**
  * /research/field/[id], after the reference's research team pages (as StageView is for work):
  * a statement (the field's name in bold sans with its icon as a mark, then its description in
- * serif) → the seven fields as a link list beside two short facts (the question, the approach) →
- * the field's studies in an inset carousel → every study of the field in the usual index, or a
- * plain line that the field is in preparation.
+ * serif) → two short rows (how many studies, the way back to all of them) beside two short facts
+ * (the question, the approach) → the field's studies in an inset carousel, each with its cover →
+ * every study of the field in the usual index, or, while the field is in preparation, its picture
+ * (src/assets/collage/field-<id>.jpg) beside a plain line that says so →
+ * the other fields, as the strip /research opens with.
  */
 import Base from "../layouts/Base.astro";
 import InsetCarousel from "../components/InsetCarousel.astro";
 import PostIndex from "../components/PostIndex.astro";
 import FieldIcon from "../components/FieldIcon.astro";
+import FieldStrip from "../components/home/FieldStrip.astro";
+import CollageArt from "../components/CollageArt.astro";
 import { icon } from "../lib/icons";
-import { FIELDS, FIELD_NOTES, STUDIES, fieldPath, type FieldId } from "../data/research";
+import { FIELDS, FIELD_NOTES, STUDIES, type FieldId } from "../data/research";
 import { posts } from "../lib/posts";
+import { collages } from "../lib/collage";
 import { localize, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -26,13 +31,21 @@ const notes = FIELD_NOTES[id];
 const all = (await posts(lang)).filter((p) => p.kind === "study");
 const order = (slug: string) => STUDIES.findIndex((s) => s.slug === slug);
 const studies = all.filter((p) => p.group === id).sort((a, b) => order(a.slug) - order(b.slug));
-const countOf = (f: FieldId) => all.filter((p) => p.group === f).length;
+
+/** what the picture of a field without studies yet shows */
+const PICTURES: Partial<Record<FieldId, { zh: string; en: string }>> = {
+  politics: { zh: "一杆旧秤斜跨画面，杆上挂着实心的红砣和一只空白的绳圈", en: "An old steelyard across the page, a solid red weight and an empty ring of cord hung along its beam" },
+  sources: { zh: "黑底上一圈圈扩散的波纹，一条粗线从边缘一路折回中心的红点", en: "Ripples spreading over black, and one thick line winding back to the red dot at their centre" },
+  technology: { zh: "半架旧水车，一条折线从轮边逐级而下，落到一轮黄色半圆上", en: "Half of an old waterwheel; a line steps down from its rim to a yellow half-disc" },
+};
+const picture = studies.length === 0 ? collages[`field-${id}`] : undefined;
 
 const copy = zh
   ? {
       title: `${field.name.zh} · 研究 · Dongxu Lee`,
       fieldsLabel: "研究门类",
-      here: "本页",
+      studies: "研究",
+      overview: "总览",
       count: (k: number) => (k ? `${k} 项研究` : "筹备中"),
       question: "问题",
       approach: "做法",
@@ -48,7 +61,8 @@ const copy = zh
   : {
       title: `${field.name.en} · Research · Dongxu Lee`,
       fieldsLabel: "Research fields",
-      here: "This page",
+      studies: "Studies",
+      overview: "Overview",
       count: (k: number) => (k ? `${k} ${k === 1 ? "study" : "studies"}` : "In preparation"),
       question: "The question",
       approach: "The approach",
@@ -74,25 +88,19 @@ const copy = zh
 
   <section class="container grid info">
     <dl class="fields" aria-label={copy.fieldsLabel}>
-      {
-        FIELDS.map((f) => (
-          <div class="row">
-            <dt>{f.name[lang]}</dt>
-            <dd>
-              {f.id === id ? (
-                <span class="here" aria-current="page">
-                  {copy.here}
-                </span>
-              ) : (
-                <a href={localize(fieldPath(f.id), lang)}>
-                  {copy.count(countOf(f.id))}
-                  <Fragment set:html={icon("arrow-right", { size: 12 })} />
-                </a>
-              )}
-            </dd>
-          </div>
-        ))
-      }
+      <div class="row">
+        <dt>{copy.studies}</dt>
+        <dd class="here">{copy.count(studies.length)}</dd>
+      </div>
+      <div class="row">
+        <dt>{copy.fieldsLabel}</dt>
+        <dd>
+          <a href={localize("/research", lang)}>
+            {copy.overview}
+            <Fragment set:html={icon("arrow-right", { size: 12 })} />
+          </a>
+        </dd>
+      </div>
     </dl>
     <div class="fact">
       <h2>{copy.question}</h2>
@@ -111,15 +119,20 @@ const copy = zh
       studies.length > 0 ? (
         <PostIndex id="field-index" lang={lang} posts={studies} noun={copy.noun} groups={[{ id, label: field.name[lang] }]} groupLabel={copy.col} dateLabel={copy.when} label={copy.all} title={copy.all} />
       ) : (
-        <div class="soon">
-          <p>{copy.soon}</p>
-          <a href={localize("/research", lang)}>
-            {copy.back}
-            <Fragment set:html={icon("arrow-right", { size: 12 })} />
-          </a>
+        <div class:list={["soon", "grid", { pictured: !!picture }]}>
+          {picture && (
+            <div class="picture">
+              <CollageArt src={picture} ratio="3/2" alt={PICTURES[id]?.[lang] ?? ""} sizes="(min-width: 1024px) 58vw, 92vw" />
+            </div>
+          )}
+          <p class="line serif">{copy.soon}</p>
         </div>
       )
     }
+  </div>
+
+  <div class="others">
+    <FieldStrip lang={lang} label={copy.fieldsLabel} heading={copy.back} skip={id} />
   </div>
 </Base>
 
@@ -208,20 +221,26 @@ const copy = zh
     line-height: 1.75;
   }
   .soon {
-    display: grid;
-    gap: var(--space-12);
-    justify-items: start;
+    row-gap: var(--space-24);
     padding-top: var(--space-24);
     border-top: 1px solid var(--line-soft);
-    font-size: var(--fs-body-3);
-    color: var(--fg-2);
   }
-  .soon a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-4);
-    font-size: var(--fs-caption);
-    color: var(--fg-1);
+  .picture,
+  .line {
+    grid-column: 1 / -1;
+  }
+  .line {
+    max-width: 22em;
+    font-size: clamp(19px, calc(19px + 5 * (100vw - 390px) / 1050), 24px);
+    line-height: 1.45;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .line:lang(zh) {
+    line-height: 1.7;
+  }
+  .others {
+    padding-block: var(--section-md) var(--section-lg);
   }
   @media (min-width: 768px) {
     .head,
@@ -244,6 +263,14 @@ const copy = zh
     }
     .fields + .fact {
       grid-column: 5 / span 4;
+    }
+    /* the picture takes the wide side, the line sits at its foot */
+    .pictured .picture {
+      grid-column: 1 / span 8;
+    }
+    .pictured .line {
+      grid-column: 9 / -1;
+      align-self: end;
     }
   }
   @media (min-width: 1280px) {

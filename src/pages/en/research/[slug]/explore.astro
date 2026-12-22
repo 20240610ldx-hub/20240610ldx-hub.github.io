@@ -1,5 +1,6 @@
 ---
-import ExploreView from "../../../../views/ExploreView.astro";
+import PeopleExplore from "../../../../views/PeopleExplore.astro";
+import HeatExplore from "../../../../views/HeatExplore.astro";
 import { STUDIES, hasPage } from "../../../../data/research";
 
 export function getStaticPaths() {
@@ -8,4 +9,5 @@ export function getStaticPaths() {
 const { slug } = Astro.params as { slug: string };
 ---
 
-<ExploreView lang="en" slug={slug} />
+{slug === "urban-agriculture-cooling" && <HeatExplore lang="en" />}
+{slug === "liaoning-school-age" && <PeopleExplore lang="en" slug={slug} />}

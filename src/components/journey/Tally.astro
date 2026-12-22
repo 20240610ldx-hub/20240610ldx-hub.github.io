@@ -1,0 +1,106 @@
+---
+/**
+ * The 55 events, counted as people count votes by hand: each 正 is five strokes, five events.
+ * Set in the text column, ahead of the table of checked claims.
+ */
+import Plate from "./Plate.astro";
+import { n1, seeded } from "./ink";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const rnd = seeded(8);
+const j = (a = 1.6) => (rnd() - 0.5) * a;
+/** the five strokes of 正 in a 30 by 30 square, each a little different */
+const zheng = () =>
+  [
+    [4, 5, 26, 4],
+    [15, 5, 15, 26],
+    [15, 14.5, 24, 14],
+    [7, 14, 7, 26],
+    [2, 27, 28, 26],
+  ].map(([a, b, c, d]) => `M${n1(a + j())} ${n1(b + j())}Q${n1((a + c) / 2 + j())} ${n1((b + d) / 2 + j(2.4))} ${n1(c + j())} ${n1(d + j())}`).join("");
+const ROWS = [
+  { n: 20, tone: "sky", who: zh ? "阮成发 20 件" : "Ruan, 20 events", what: zh ? "官方简历与主流媒体报道" : "official résumé and mainstream reporting" },
+  { n: 30, tone: "clay", who: zh ? "陈行甲 30 件" : "Chen, 30 events", what: zh ? "A 级：主流媒体原始报道或官方通报" : "grade A: mainstream reporting or official notices" },
+  { n: 5, tone: "clay b", who: zh ? "陈行甲 5 件" : "Chen, 5 events", what: zh ? "B 级：本人自传或访谈，文中都已标明" : "grade B: his own memoir or interviews, always marked" },
+];
+---
+
+<Plate id="tally" narrow title={zh ? "55 件事，50 件有媒体或官方来源，5 件出自本人讲述" : "Of 55 events, 50 rest on press or official sources and 5 on his own account"}>
+  <ul class="ty" role="list">
+    {ROWS.map((r) => (
+      <li class={r.tone}>
+        <p><b>{r.who}</b><span>{r.what}</span></p>
+        <div>{Array.from({ length: r.n / 5 }, () => <svg viewBox="0 0 30 30" aria-hidden="true"><path d={zheng()} /></svg>)}</div>
+      </li>
+    ))}
+  </ul>
+  <Fragment slot="note">
+    {zh ? "一个“正”字五画，记五件事。C 级，即只见于自媒体的说法，一件也没有用。" : "Each 正 has five strokes and counts five events, as in a hand tally. No claim of grade C, found only on self-media, is used."}
+  </Fragment>
+</Plate>
+
+<style>
+  .ty {
+    list-style: none;
+    margin: 0;
+    padding: 0 !important;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 246px;
+    gap: 8px 20px;
+    align-items: center;
+    margin: 0 !important;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  li:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  li b {
+    display: block;
+    font-size: 15px;
+    font-weight: 620;
+  }
+  li span {
+    font-size: 13.5px;
+    color: var(--fg-3);
+  }
+  div {
+    display: flex;
+    gap: 9px;
+  }
+  svg {
+    flex: none;
+    width: 33px;
+    height: 33px;
+    overflow: visible;
+  }
+  path {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .sky {
+    --c: var(--j-sky);
+  }
+  .clay {
+    --c: var(--j-clay);
+  }
+  .b path {
+    stroke-width: 1.5;
+    stroke-dasharray: 2.6 2.8;
+  }
+  @media (max-width: 767px) {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

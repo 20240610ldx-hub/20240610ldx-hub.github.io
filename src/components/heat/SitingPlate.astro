@@ -1,0 +1,213 @@
+---
+/**
+ * Whom it cools and what moving it would do: a thousand residents with the sixteen who get a tenth
+ * of a kelvin or more, and the cooling of each scenario against today's, each with a small model of
+ * what it does to the city's edge.
+ */
+import { SITING } from "../../data/forms/heat-report";
+import type { Lang } from "../../i18n/ui";
+import IsoTiles from "./IsoTiles.astro";
+import type { Scene } from "../../lib/iso";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+// forty across, twenty-five down; the sixteen sit together at one edge, as they do in a city
+const COLS = 40, ROWS = 25;
+const SIXTEEN = new Set(["37,8", "38,8", "39,8", "36,9", "37,9", "38,9", "39,9", "36,10", "37,10", "38,10", "39,10", "37,11", "38,11", "39,11", "38,12", "39,12"]);
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
+const people = Array.from({ length: COLS * ROWS }, (_, i) => {
+  const c = i % COLS, r = Math.floor(i / COLS);
+  return { x: c * 13 + 8 + rnd() * 3.4, y: r * 13 + 8 + rnd() * 3.4, on: SIXTEEN.has(`${c},${r}`) };
+});
+const VIEW: Scene[] = ["now", "moved", "gross", "net"];
+const W = 4.8;
+const p = (v: number) => (v / W) * 100;
+---
+
+<div class="who">
+  <figure class="crowd">
+    <svg viewBox={`0 0 ${COLS * 13 + 4} ${ROWS * 13 + 4}`} role="img" aria-label={zh ? "一千个点，其中十六个是蓝色：每一千名居民里，有十六人住的地方凉了 0.1 K 以上。" : "A thousand dots, sixteen of them blue: of every thousand residents, sixteen live where it is cooler by 0.1 K or more."}>
+      {people.map((d) => <circle cx={d.x.toFixed(1)} cy={d.y.toFixed(1)} r={d.on ? 5.2 : 3.1} class={d.on ? "on" : undefined} />)}
+    </svg>
+    <figcaption>
+      <b>1.63%</b>
+      <span>{zh ? "的居民住处凉了 0.1 K 以上。每个点是一千人里的一个。" : "of residents live where it is cooler by 0.1 K or more. Each dot is one in a thousand."}</span>
+    </figcaption>
+  </figure>
+  <div class="bars">
+    <p class="bt">{zh ? "换个地方放，全城得到的降温变成几倍" : "What the city’s cooling becomes, as a multiple of today’s"}</p>
+    <ul role="list">
+      {
+        SITING.map((s, i) => (
+          <li class={s.tone}>
+            <span class="v"><IsoTiles scene={VIEW[i]} n={9} /></span>
+            <span class="n"><b>{s.name[lang]}</b><small>{s.note[lang]}</small></span>
+            <span class="t" style={`--one:${p(1)}%`}>
+              <i class="b" style={`width:${p(s.v[0])}%`} />
+              {s.v[1] !== s.v[2] && <i class="ci" style={`left:${p(s.v[1])}%;width:${p(s.v[2] - s.v[1])}%`} />}
+              <em style={`left:${p(Math.max(s.v[0], s.v[2]))}%`}>{s.v[0].toFixed(2)}</em>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</div>
+
+<style>
+  .who {
+    display: grid;
+    gap: var(--space-64);
+    font-family: var(--font-sans);
+  }
+  .crowd {
+    margin: 0;
+  }
+  .crowd svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  circle {
+    fill: var(--fg-3);
+    opacity: 0.55;
+  }
+  .on {
+    fill: #1f6fb5;
+    opacity: 1;
+  }
+  :global(html[data-mode="dark"]) .on {
+    fill: #8cc0f0;
+  }
+  .crowd figcaption {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-top: 18px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--fg-2);
+  }
+  .crowd b {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 1;
+    color: var(--fg-1);
+    white-space: nowrap;
+  }
+  .bars {
+    position: relative;
+    align-self: start;
+  }
+  .bt {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 18px;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: end;
+  }
+  .v {
+    grid-row: span 2;
+  }
+  .n {
+    position: relative;
+    z-index: 1;
+    align-self: end;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+  .n b {
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .n small {
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .t {
+    position: relative;
+    display: block;
+    height: 30px;
+  }
+  .t i {
+    position: absolute;
+  }
+  .b {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background: var(--c);
+  }
+  .now {
+    --c: var(--gray-400);
+  }
+  .cool {
+    --c: #6ba0a3;
+  }
+  .hot {
+    --c: #d96b47;
+  }
+  .ghost .b {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fg-3) 34%, transparent) 0 1px, transparent 1px 6px);
+    outline: 1px dashed var(--fg-3);
+    outline-offset: -1px;
+  }
+  .ci {
+    top: 14px;
+    height: 2px;
+    background: var(--fg-1);
+    opacity: 0.6;
+  }
+  em {
+    position: absolute;
+    z-index: 1;
+    top: 2px;
+    line-height: 26px;
+    padding: 0 6px;
+    margin-left: 4px;
+    background: var(--bg-1);
+    font-style: normal;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+  /* today's level, on every scenario */
+  li:not(.now) .t::after {
+    content: "";
+    position: absolute;
+    inset: -6px auto -6px var(--one);
+    border-left: 1px dashed var(--fg-1);
+    opacity: 0.5;
+  }
+  @media (max-width: 767px) {
+    li {
+      grid-template-columns: 92px minmax(0, 1fr);
+      column-gap: 14px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .who {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 72px;
+    }
+  }
+</style>

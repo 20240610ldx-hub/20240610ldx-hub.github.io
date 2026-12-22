@@ -1,0 +1,415 @@
+---
+/**
+ * The study's thesis as one drawing: what each man set going, as a line that starts on its date
+ * and meets the time he left. A line is drawn as the thing it stands for: dry brush strokes that
+ * give out (what hung on one person), a hatched band passed on (what others took over), a tunnel,
+ * rails and a road (what was built), a line of writing (what was written down).
+ */
+import Plate from "./Plate.astro";
+import { LEFT, SPAN, TRACES, type Trace } from "../../data/forms/journey-report";
+import { lerp, n1, person, seeded, smooth } from "./ink";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const X = (t: number) => (t - SPAN[0]) / (SPAN[1] - SPAN[0]);
+const cut = X(LEFT);
+const H = 36, M = 18;
+
+/** one line, W units long, as groups of paths: [class, d, opacity] */
+type Ink = [string, string, number?][];
+const draw = (r: Trace, W: number, seed: number): Ink => {
+  const rnd = seeded(seed), a = X(r.from) * W, b = r.to ? X(r.to) * W : W, c = cut * W;
+  const s = r.soft ? X(r.soft) * W : a;
+  /** how far a softly starting line has come in at x */
+  const in_ = (x: number) => (r.soft ? 0.12 + 0.88 * smooth(x, a, s) : 1);
+  // everything repeated along the line goes to one of three weights, so that it can fade in
+  const w3 = ["", "", ""];
+  const put = (x: number, d: string) => (w3[Math.min(2, Math.floor(in_(x) * 2.99))] += d);
+  const three = (cls: string): Ink => w3.map((d, i) => [cls, d, [0.3, 0.6, 1][i]] as [string, string, number]).filter((p) => p[1]);
+  const along = (step: number, f: (x: number) => void, to = b) => { for (let x = a + step / 2; x < to; x += step) f(x); };
+  const edge = (y: number) => along(14, (x) => put(x, `M${n1(x - 7)} ${n1(y)}h${n1(Math.min(14.4, b - x + 7))}`));
+
+  switch (r.mark) {
+    case "brush": {
+      // a loaded brush: a body of close hairs that enters at a slant, and dries only at the end
+      let body = "", hair = "", dry = "";
+      for (let k = 0; k < 15; k++) {
+        const u = k / 14, y = 7 + u * 21, edge = Math.abs(u - 0.5) * 2;
+        const end = c - 3 - rnd() ** 1.5 * W * (0.05 + edge * 0.05);
+        let x = a + u * 5 + rnd() * 3;
+        while (x < end) {
+          const t = (x - a) / (c - a), l = Math.min(end - x, lerp(W * 0.2, 7, smooth(t, 0.7, 0.98)) * (0.5 + rnd() * 0.9));
+          const seg = `M${n1(x)} ${n1(y)}q${n1(l / 2)} ${n1(rnd() * 1.8 - 0.9)} ${n1(l)} ${n1(rnd() * 0.8 - 0.4)}`;
+          if (t > 0.86) dry += seg;
+          else if (rnd() < 0.62 - edge * 0.3) body += seg;
+          else hair += seg;
+          x += l + (rnd() < 0.35 ? lerp(3, 12, smooth(t, 0.7, 1)) * rnd() : -4);
+          if (l < 1) break;
+        }
+      }
+      let spray = "";
+      for (let i = 0; i < W / 26; i++) spray += `M${n1(c - 6 + rnd() ** 2 * W * 0.055)} ${n1(8 + rnd() * 20)}h.1`;
+      return [["st b2", body, 0.85], ["st b1", hair, 0.6], ["st b1", dry, 0.75], ["st dot", spray, 0.5]];
+    }
+    case "relay": {
+      let one = "", two = "";
+      for (let x = a; x < b - 2; x += 4.4) x < c ? (one += `M${n1(x + 3)} ${n1(9 + rnd())}l-5 18`) : (two += `M${n1(x + 3)} ${n1(9 + rnd())}l-5 18`);
+      return [["st", `${one}M${n1(a)} 9H${n1(c)}M${n1(a)} 27H${n1(c)}`], ["ink", `${two}M${n1(c)} 9H${n1(b)}M${n1(c)} 27H${n1(b)}`], ["goal", `M${n1(b - 6.5)} 18a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0`]];
+    }
+    case "debt":
+      along(5.6, (x) => put(x, `M${n1(x - 5)} ${n1(26 + rnd())}l9 -16M${n1(x - 5)} ${n1(10 + rnd())}l9 16`));
+      return three("st thin");
+    case "tunnel": {
+      along(9, (x) => put(x, `M${n1(x - 4.5)} 27v-9a4.5 7 0 0 1 9 0v9`));
+      edge(27.6);
+      return three("st");
+    }
+    case "rail":
+      along(6.6, (x) => put(x, `M${n1(x)} 9.5v17`));
+      edge(13);
+      edge(23);
+      return three("st");
+    case "road":
+      edge(9);
+      edge(27);
+      along(17, (x) => put(x, `M${n1(x - 4)} 18h8`));
+      return three("st");
+    default: {
+      // writing: small signs of three to five strokes on a ruled line, not meant to be read
+      let i = 0;
+      along(11.5, (x) => {
+        if (++i % 9 === 0) return;
+        let d = "";
+        const q = 3 + Math.floor(rnd() * 3), l = x - 4;
+        for (let k = 0; k < q; k++) {
+          const v = rnd(), y = 10 + rnd() * 10;
+          d += v < 0.45 ? `M${n1(l + rnd() * 2)} ${n1(10.5 + k * 2.6)}h${n1(5 + rnd() * 3)}` : v < 0.75 ? `M${n1(l + 2 + rnd() * 5)} ${n1(9.5 + rnd() * 2)}v${n1(7 + rnd() * 3)}` : `M${n1(l + 4 + rnd() * 2)} ${n1(y)}l${n1(rnd() > 0.5 ? 3.6 : -3.6)} ${n1(3 + rnd() * 3)}`;
+        }
+        put(x, d);
+      });
+      edge(26);
+      return three("st");
+    }
+  }
+};
+const WIDE = 720, SLIM = 340;
+let seed = 5;
+const YEARS = [2008, 2010, 2012, 2014, 2016, 2018, 2020, 2022, 2024, 2026];
+const pc = (v: number) => `${(v * 100).toFixed(2)}%`;
+const MEN = [{ f: 5, x: 0.012 }, { f: 39, x: 0.062 }];
+---
+
+<Plate
+  id="afterwards"
+  title={zh ? "系于一人的，很难越过那道线；修进土地、写进规则的，一直画到今天" : "What hung on one person hardly gets past the line; what was built or written down runs on to today"}
+  sub={zh ? "每一笔，从开始那年画起。竖线是 2016 年底，两人先后离开。" : "Each stroke starts the year the thing began. The upright line is the end of 2016, when both men left."}
+>
+  <div class="aw" style={`--cut:${pc(cut)};--k:${cut.toFixed(4)}`}>
+    <div class="head">
+      <div class="field">
+        <span class="part l">{zh ? "人在" : "In office"}</span>
+        <span class="part r">{zh ? "人走以后" : "After they left"}</span>
+        <svg class="men" viewBox="0 0 90 48" aria-hidden="true">{MEN.map((m, i) => <path class={i ? "clay" : "sky"} d={person(m.f)} transform={`translate(${18 + i * 34} 47) scale(43)`} />)}</svg>
+      </div>
+    </div>
+    <div class="years">
+      <div class="field">{YEARS.map((y) => <span class:list={{ few: y % 4 }} style={`left:${pc(X(y))}`}>{y}</span>)}</div>
+    </div>
+    {
+      TRACES.map((g) => (
+        <section>
+          <h4><b>{g.group[lang]}</b><span>{g.note[lang]}</span></h4>
+          <ul role="list">
+            {g.rows.map((r) => {
+              seed += 31;
+              return (
+                <li class={r.tone}>
+                  <p class="what"><b>{r.name[lang]}</b><span>{r.how[lang]}</span></p>
+                  <div class="field">
+                    {[WIDE, SLIM].map((W) => (
+                      <svg class={W === WIDE ? "w" : "n"} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+                        {draw(r, W, seed).map(([c, d, o]) => <path class={c} d={d} opacity={o ?? 1} />)}
+                      </svg>
+                    ))}
+                    {r.after && <span class:list={["after", { goal: r.to }]} style={r.to ? `left:${pc(X(r.to))}` : undefined}>{r.after[lang]}</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))
+    }
+    <span class="cut" aria-hidden="true"></span>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "笔画的样子就是它所代表的东西：干笔、接力的斜纹、欠账的叉、隧道、铁轨、公路、一行字。蓝为武汉，橙红为巴东，绿为后来的公益；巴东脱贫过了竖线改为墨色，那一段是后来人跑的。起笔由淡转浓的，文中只有大概的时间。“难以复制”“可能松动”是本文的判断，不是核实过的事件。一直画到右端，表示文中没有写它终止。"
+      : "Each stroke looks like what it stands for: dry brush, a hatched relay, crossed-out debt, a tunnel, rails, a road, a line of writing. Blue is Wuhan, clay Badong, green the later charity work; Badong’s relay turns to ink past the line, the leg run by others. A stroke that fades in has only a rough date in the text. ‘Hard to hand on’ and ‘can loosen’ are this study’s judgement, not verified events. Running to the right edge means the text records no end."}
+  </Fragment>
+</Plate>
+
+<style>
+  .aw {
+    --lab: 212px;
+    position: relative;
+    isolation: isolate;
+  }
+  .field {
+    position: relative;
+  }
+  .head .field,
+  .years .field,
+  li .field {
+    margin-left: var(--lab);
+  }
+  .head .field {
+    height: 54px;
+  }
+  .part {
+    position: absolute;
+    bottom: 8px;
+    font-family: var(--font-serif);
+    font-size: 21px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .part.l {
+    right: calc(100% - var(--cut) + 14px);
+    color: var(--fg-3);
+  }
+  .part.r {
+    left: calc(var(--cut) + 100px);
+  }
+  .men {
+    position: absolute;
+    left: calc(var(--cut) + 4px);
+    bottom: 0;
+    width: 90px;
+    height: 48px;
+  }
+  .men path {
+    fill: var(--fg-1);
+  }
+  .years {
+    border-block: 1px solid var(--line);
+  }
+  .years .field {
+    height: 26px;
+  }
+  .years span {
+    position: absolute;
+    top: 4px;
+    translate: -50% 0;
+    font-size: 12.5px;
+    line-height: 18px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  h4 {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    margin: 0;
+    padding: 18px 0 4px;
+    font: inherit;
+    font-size: 13px;
+  }
+  h4 b {
+    font-weight: 620;
+    font-size: 14.5px;
+  }
+  h4 span {
+    color: var(--fg-3);
+  }
+  section + section h4 {
+    margin-top: 10px;
+    border-top: 1px solid var(--line-soft);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 !important;
+  }
+  li {
+    display: grid;
+    align-items: center;
+    min-height: 46px;
+    margin: 0 !important;
+  }
+  li > * {
+    grid-area: 1 / 1;
+  }
+  .what {
+    width: calc(var(--lab) - 14px);
+    line-height: 1.35;
+  }
+  .what b {
+    display: block;
+    font-weight: 500;
+    font-size: 14px;
+  }
+  .what span {
+    display: block;
+    font-size: 12.5px;
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  svg {
+    display: block;
+    max-width: none;
+  }
+  li svg {
+    width: 100%;
+    height: 36px;
+  }
+  .n {
+    display: none;
+  }
+  .sky {
+    --c: var(--j-sky);
+  }
+  .clay {
+    --c: var(--j-clay);
+  }
+  .leaf {
+    --c: var(--j-leaf);
+  }
+  .st,
+  .ink,
+  .goal {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .b2 {
+    stroke-width: 1.9;
+  }
+  .b1 {
+    stroke-width: 1.3;
+  }
+  .dot {
+    stroke-width: 2.4;
+  }
+  .thin {
+    stroke-width: 1;
+  }
+  .ink {
+    stroke: var(--j-ink);
+  }
+  path.goal {
+    stroke-width: 2.2;
+    fill: var(--bg-1);
+  }
+  .after {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--cut) + 44px);
+    translate: 0 -50%;
+    max-width: calc(100% - var(--cut) - 44px);
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--fg-2);
+    text-wrap: balance;
+  }
+  .after.goal {
+    margin-left: 18px;
+    font-weight: 560;
+    color: var(--fg-1);
+  }
+  .cut {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--lab) + (100% - var(--lab)) * var(--k));
+    right: 0;
+    background: color-mix(in srgb, var(--bg-2) 62%, transparent);
+    border-left: 2.5px solid var(--fg-1);
+  }
+  /* the strokes are laid on from left to right, once */
+  :global(html:not([data-focus]) [data-wait]:not([data-seen])) li svg {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+  :global([data-seen]) li svg {
+    clip-path: inset(-4px 0 -4px 0);
+    transition: clip-path 1100ms var(--ease-standard);
+  }
+  :global(html:not([data-focus]) [data-wait]:not([data-seen])) .after {
+    opacity: 0;
+  }
+  :global([data-seen]) .after {
+    opacity: 1;
+    transition: opacity 400ms 800ms;
+  }
+
+  @media (max-width: 767px) {
+    .aw {
+      --lab: 0px;
+    }
+    .w {
+      display: none;
+    }
+    .n {
+      display: block;
+    }
+    li {
+      margin-top: 6px !important;
+      min-height: 0;
+    }
+    li > * {
+      grid-area: auto;
+    }
+    .what {
+      width: auto;
+      padding-top: 4px;
+      background: none;
+    }
+    .what b,
+    .what span,
+    h4 span,
+    h4 b {
+      width: fit-content;
+      padding-right: 6px;
+      background: var(--bg-1);
+    }
+    .part {
+      font-size: 17px;
+    }
+    .part.r {
+      left: calc(var(--cut) + 66px);
+    }
+    .men {
+      width: 64px;
+      height: 34px;
+    }
+    .years .few {
+      display: none;
+    }
+    .years span:first-child {
+      translate: 0 0;
+    }
+    h4 {
+      flex-wrap: wrap;
+      gap: 0 8px;
+    }
+    .part:lang(en) {
+      font-size: 14.5px;
+    }
+    .after {
+      left: calc(var(--cut) + 14px);
+      max-width: calc(100% - var(--cut) - 14px);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .after.goal {
+      margin-left: 12px;
+    }
+  }
+</style>

@@ -1,0 +1,272 @@
+---
+/**
+ * The frame of a study figure: the finding as its title, a line on what is drawn and in what unit,
+ * the switch where there is one, the drawing, the numbers behind it folded under it, and the
+ * numbered caption. The drawing itself is hidden from screen readers, which get the text
+ * alternative and the table instead.
+ *
+ * Unlike the interactive cards (AnChart.astro) it has no box: drawings sit on the paper between two
+ * hairlines, so a page of figures does not read as a stack of tiles.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  n: number;
+  name: string;
+  id: string;
+  lang: Lang;
+  title: string;
+  /** what is drawn, in what unit */
+  sub?: string;
+  caption: string;
+  alt: string;
+  /** the switch: ids are set on the figure as data-s */
+  series?: { id: string; label: string }[];
+  switchLabel?: string;
+  /** the numbers behind the drawing */
+  table?: { head: string[]; rows: (string | number)[][] };
+}
+const { n, name, id, lang, title, sub, caption, alt, series, switchLabel, table } = Astro.props;
+const zh = lang === "zh";
+---
+
+<figure class="plate" id={id} data-chart data-fig={name} data-s={series?.[0].id}>
+  <header class="ph">
+    <div>
+      <p class="pt">{title.replace(/[。.]$/, "")}</p>
+      {sub && <p class="ps">{sub}</p>}
+    </div>
+    {
+      series && (
+        <div class="sw" role="group" aria-label={switchLabel}>
+          {series.map((s, i) => (
+            <button type="button" data-series={s.id} aria-pressed={i === 0 ? "true" : "false"}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )
+    }
+  </header>
+  <p class="visually-hidden">{alt}</p>
+  <div class="pb"><slot /></div>
+  {
+    table && (
+      <details class="pd">
+        <summary>{zh ? "查看图中的数" : "The numbers in this figure"}</summary>
+        <div class="pd-w">
+          <table>
+            <thead>
+              <tr>{table.head.map((h) => <th scope="col">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {table.rows.map((r) => (
+                <tr>{r.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td>{c}</td>))}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    )
+  }
+  <figcaption class="hint">
+    <a href={`#${id}`} class="fnum">{zh ? `图 ${n}.` : `Figure ${n}.`}</a>
+    <Fragment set:html={caption} />
+  </figcaption>
+</figure>
+
+<style>
+  .plate {
+    --c-farm: #6f8a4b;
+    --c-upa: var(--clay);
+    --c-water: #5b8fae;
+    --c-farm-t: #55703a;
+    --c-upa-t: #b0502f;
+    --hot: #b0432c;
+    --cool: #37727e;
+    container-type: inline-size;
+    max-width: 1096px;
+    margin-block: var(--space-64);
+    padding-top: var(--space-24);
+    border-top: 1px solid var(--line-strong);
+    scroll-margin-top: 84px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  :global(html[data-mode="dark"]) .plate {
+    --c-farm: #9bb36f;
+    --c-farm-t: #a9c07d;
+    --c-upa-t: #e58a6b;
+    --c-water: #86b4d0;
+    --hot: #e0785a;
+    --cool: #7fb6bd;
+  }
+  .ph {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 32px;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: var(--space-32);
+  }
+  .ph > div:first-child {
+    flex: 1 1 26em;
+  }
+  .pt {
+    max-width: 34em;
+    font-size: 20px;
+    line-height: 27px;
+    font-weight: 620;
+    text-wrap: balance;
+  }
+  .ps {
+    max-width: 56em;
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fg-3);
+  }
+  .sw {
+    display: inline-flex;
+    flex-wrap: wrap;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+  }
+  .sw button {
+    min-height: 28px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--fg-2);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.3;
+    cursor: pointer;
+  }
+  .sw button[aria-pressed="true"] {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .pb {
+    position: relative;
+  }
+  .pb :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  /* defaults without weight, so that a drawing's own rules win */
+  :global(:where(.plate .pb svg text)) {
+    font-family: var(--font-sans);
+    font-size: var(--fs, 13px);
+    fill: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+  :global(:where(.plate .pb svg .t1)) {
+    fill: var(--fg-1);
+    font-weight: 600;
+  }
+  :global(:where(.plate .pb svg .t3)) {
+    fill: var(--fg-3);
+  }
+  .pb :global(svg .halo) {
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .pb :global(svg .grid) {
+    stroke: var(--line-soft);
+    stroke-width: 1;
+  }
+  .pb :global(svg .ax) {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+  }
+  .pb :global(svg [data-tip]) {
+    cursor: default;
+  }
+  /* each drawing has a wide and a narrow setting; the one that fits is shown */
+  .pb :global(.narrow) {
+    display: none;
+    max-width: 480px;
+  }
+  /* a drawing scaled down keeps its text legible */
+  @container (max-width: 1010px) {
+    :global(:where(.plate .pb svg.wide text)) {
+      font-size: calc(var(--fs, 13px) * 1.12);
+    }
+  }
+  @container (max-width: 840px) {
+    .pb :global(.wide) {
+      display: none;
+    }
+    .pb :global(.narrow) {
+      display: block;
+    }
+  }
+  .pd {
+    margin-top: var(--space-24);
+    font-size: 13px;
+  }
+  .pd summary {
+    display: inline-block;
+    padding: 4px 0;
+    color: var(--fg-3);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-color: var(--line);
+    cursor: pointer;
+    list-style: none;
+  }
+  .pd summary::-webkit-details-marker {
+    display: none;
+  }
+  .pd summary:hover {
+    color: var(--fg-1);
+  }
+  .pd-w {
+    margin-top: 8px;
+    max-height: 420px;
+    overflow: auto;
+    border-block: 1px solid var(--line-soft);
+  }
+  .pd table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .pd th,
+  .pd td {
+    padding: 6px 14px 6px 0;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: end;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .pd th:first-child {
+    text-align: start;
+  }
+  .pd thead th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-1);
+    color: var(--fg-3);
+  }
+  .hint {
+    max-width: 56em;
+    margin-top: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fg-3);
+  }
+  .fnum {
+    margin-right: 0.35em;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+</style>

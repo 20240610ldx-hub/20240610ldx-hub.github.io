@@ -1,0 +1,280 @@
+---
+/**
+ * The opening of a study that has a form of its own: a pinned stage, the title over it, one line
+ * of text at a time as the page scrolls, three controls and a legend under it. After the
+ * reference's "Evidence from scaling agents". What is on the stage comes in the "art" slot and is
+ * driven by the view's script through scripts/opening.ts; its colours are the view's
+ * (--ground-paper, and --veil for what keeps the words clear).
+ *
+ * Without motion the title stands over the first picture and the lines run as text; in reading
+ * mode the whole opening is left out.
+ */
+import { icon } from "../lib/icons";
+import { formatDate, phrases } from "../lib/text";
+import type { Lang } from "../i18n/ui";
+import type { L, Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+  kind: string;
+  lines: L[];
+}
+const { lang, study: s, kind, lines } = Astro.props;
+const zh = lang === "zh";
+const cut = s.title[lang].search(/[：]|: /);
+const head = cut < 0 ? s.title[lang] : s.title[lang].slice(0, cut);
+const sub = cut < 0 ? "" : s.title[lang].slice(cut + 1).trim();
+const rest = sub.charAt(0).toUpperCase() + sub.slice(1);
+---
+
+{/* flat as it is written, for readers without scripts; with one, the stage is set at once */}
+<section class="opening" data-opening={kind} data-lang={lang} data-read-hide data-flat aria-label={zh ? "开场" : "Opening"}>
+  <script is:inline>document.currentScript.parentElement.removeAttribute("data-flat")</script>
+  <div class="stage" data-stage>
+    <slot name="art" />
+    <div class="words container">
+      <header class="title" data-title>
+        <p class="date">{formatDate(new Date(s.date), lang)}</p>
+        <h1>
+          <span class="lead">{zh ? phrases(head).map((p) => <span class="ph">{p}</span>) : head}</span>
+          {rest && <span class="rest">{zh ? phrases(rest).map((p) => <span class="ph">{p}</span>) : rest}</span>}
+        </h1>
+      </header>
+      <ol class="lines" role="list">
+        {lines.map((t) => <li data-step>{t[lang]}</li>)}
+      </ol>
+    </div>
+    <div class="under container">
+      <div class="ctl">
+        <button type="button" data-play aria-pressed="false">
+          <span class="i-play" set:html={icon("play-bare", { size: 16 })} />
+          <span class="i-pause" set:html={icon("pause-bare", { size: 16 })} />
+          {zh ? "自动播放" : "Auto-play"}
+        </button>
+        <a href="#report">{zh ? "跳过开场" : "Skip intro"}</a>
+        <span class="hint" aria-hidden="true"><Fragment set:html={icon("arrow-down", { size: 14 })} />{zh ? "向下滚动" : "Scroll to start"}</span>
+        <span class="ticks" aria-hidden="true">{lines.map(() => <i data-tick />)}</span>
+      </div>
+      <div class="legend" aria-hidden="true"><slot name="legend" /></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .opening {
+    --ground-paper: var(--bg-1);
+    --screens: 10;
+    position: relative;
+    height: calc(var(--screens) * 100svh);
+    margin-top: calc(var(--header-h) * -1);
+    background: var(--ground-paper);
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: var(--veil, none);
+  }
+  /* ---------- the words ---------- */
+  .words {
+    position: relative;
+    z-index: 4;
+    height: 100%;
+    display: grid;
+    align-items: center;
+    pointer-events: none;
+  }
+  .words > * {
+    grid-area: 1 / 1;
+    max-width: 480px;
+  }
+  .title .date {
+    margin-bottom: 18px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  h1 {
+    display: grid;
+    gap: 14px;
+    font-family: var(--font-serif);
+    font-weight: 400;
+  }
+  h1 .lead {
+    font-size: clamp(40px, 4vw, 58px);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  h1 .rest {
+    font-size: clamp(20px, 1.6vw, 24px);
+    line-height: 1.45;
+    color: var(--fg-2);
+  }
+  .ph {
+    display: inline-block;
+  }
+  .lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    max-width: 430px;
+  }
+  .lines li {
+    grid-area: 1 / 1;
+    align-self: center;
+    opacity: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(23px, 1.95vw, 29px);
+    line-height: 1.38;
+    text-wrap: balance;
+  }
+  .lines li:lang(zh) {
+    line-height: 1.6;
+  }
+
+  /* ---------- controls and legend ---------- */
+  .under {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 34px;
+    z-index: 4;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-24);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--fg-1);
+  }
+  .ctl,
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-24);
+  }
+  .ctl button,
+  .ctl a,
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+  }
+  .ctl :is(button, a):hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .i-pause,
+  [aria-pressed="true"] .i-play {
+    display: none;
+  }
+  [aria-pressed="true"] .i-pause {
+    display: contents;
+  }
+  .hint {
+    transition: opacity 300ms var(--ease-out);
+  }
+  .opening[data-begun] .hint {
+    display: none;
+  }
+  .ticks {
+    display: none;
+    gap: 3px;
+  }
+  .opening[data-begun] .ticks {
+    display: flex;
+  }
+  .ticks i {
+    position: relative;
+    width: 18px;
+    height: 2px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .ticks i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--fg-1);
+    scale: var(--p, 0) 1;
+    transform-origin: 0 0;
+  }
+  .legend {
+    color: var(--fg-2);
+    font-size: 12.5px;
+  }
+
+  /* ---------- phones: the words above, the stage below ---------- */
+  @media (max-width: 767px) {
+    .words {
+      align-items: start;
+      padding-top: 112px;
+    }
+    .lines li {
+      align-self: start;
+    }
+    .legend,
+    .hint {
+      display: none;
+    }
+    .under {
+      bottom: 22px;
+    }
+    .ctl {
+      gap: var(--space-16);
+    }
+    .ticks i {
+      width: 12px;
+    }
+  }
+
+  /* ---------- no motion, no WebGL, or no scripts ---------- */
+  .opening[data-flat] {
+    height: auto;
+    padding-bottom: var(--space-64);
+  }
+  .opening[data-flat] .stage {
+    position: relative;
+    height: auto;
+    min-height: 100svh;
+    overflow: visible;
+  }
+  .opening[data-flat] .words {
+    display: block;
+    padding-top: 34svh;
+    height: auto;
+  }
+  .opening[data-flat] .title {
+    min-height: 58svh;
+  }
+  .opening[data-flat] .lines {
+    max-width: 680px;
+    gap: 1em;
+  }
+  .opening[data-flat] .lines li {
+    grid-area: auto;
+    opacity: 1 !important;
+    visibility: visible !important;
+    translate: none !important;
+  }
+  .opening[data-flat] .under {
+    display: none;
+  }
+</style>

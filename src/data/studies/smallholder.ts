@@ -14,12 +14,11 @@ export const smallholder: Study = {
   topic: "rural",
   date: "2026-12-20",
   cover: { scene: "sh-adoption", tone: "cactus" },
-  pages: ["overview", "analysis"],
-  crowd: "folk",
+  pages: ["overview"],
   title: { zh: "小农何以行：数智赋能与小农户的响应", en: "How smallholders move: digital tools and the farmers who receive them" },
   dek: {
     zh: "数字技术到了黑土地上，小农户接不接、接到什么程度、靠什么接得住：十篇核心文献读下来，已经知道的，还不知道的，和这项研究要补的那一块。",
-    en: "When digital tools reach the black soil, do smallholders take them up, how far, and what helps them hold on? Ten core papers: what is known, what is not, and the gap this study sets out to fill.",
+    en: "When digital tools reach the black soil, do smallholders take them up, how far, and what makes them stick? Ten core papers: what is known, what is not, and the gap this study sets out to fill.",
   },
   period: { zh: "2026 年 · 研究设计阶段", en: "2026 · Design stage" },
   hero: [
@@ -28,7 +27,7 @@ export const smallholder: Study = {
       from: { zh: "发现 01 · 技术供给", en: "Finding 01 · Supply" },
     },
     {
-      text: { zh: "小农户接不接受、接受到什么程度，直接关系到赋能的成效。", en: "Whether smallholders accept it, and how far, decides what empowerment achieves." },
+      text: { zh: "小农户接不接受、接受到什么程度，直接关系到赋能的成效。", en: "Whether smallholders accept it, and how far, bears directly on what empowerment achieves." },
       from: { zh: "发现 02 · 接受程度", en: "Finding 02 · Acceptance" },
     },
     {
@@ -40,11 +39,11 @@ export const smallholder: Study = {
       from: { zh: "发现 03 · 黑土地", en: "Finding 03 · Black soil" },
     },
     {
-      text: { zh: "“有用”的认知，比“好用”的认知分量更重。", en: "Believing a technique is useful weighs more than believing it is easy." },
+      text: { zh: "觉得技术“有用”，比觉得它“好用”分量更重。", en: "Believing a technique is useful weighs more than believing it is easy." },
       from: { zh: "发现 03 · 认知", en: "Finding 03 · Perception" },
     },
     {
-      text: { zh: "管用的赋能往往不是一项技术硬推下去，而是一套组合拳。", en: "Empowerment that works is seldom one technology pushed down; it is a combination of measures." },
+      text: { zh: "管用的赋能，往往靠一套组合拳，单推一项技术不够。", en: "Empowerment that works is seldom one technology pushed down; it is a combination of measures." },
       from: { zh: "发现 04 · 措施", en: "Finding 04 · Measures" },
     },
   ],
@@ -94,12 +93,12 @@ export const smallholder: Study = {
       ],
       body: [
         {
-          zh: "数智赋能，指数字技术与智能技术渗入经济社会各领域、并重塑其运行逻辑。放到农业农村，它常被寄望为破解“大国小农”难题的突破口：数字化转型能变革生产方式、催生新业态、创新公共服务，可网络基础设施滞后、产业数字化偏慢、数字技能教育跟不上，又实实在在地拖了后腿。",
-          en: "Digital empowerment means digital and intelligent technologies entering every part of economic and social life and reshaping how it works. In farming and the countryside it is often hoped to break the problem of 'a large country of small farms': digital transformation can change production, create new businesses and renew public services, while lagging networks, slow digitalisation and too little digital-skills training hold it back.",
+          zh: "数智赋能，指数字技术与智能技术渗入经济社会各领域、并重塑其运行逻辑。放到农业农村，不少人把它看作破解“大国小农”难题的突破口：数字化转型能变革生产方式、催生新业态、创新公共服务，可网络基础设施滞后、产业数字化偏慢、数字技能教育跟不上，又实实在在地拖了后腿。",
+          en: "Digital empowerment means digital and intelligent technologies entering every part of economic and social life and reshaping how it works. In farming and the countryside many hope it will solve the problem of 'a large country of small farms': digital transformation can change production, create new businesses and renew public services, while lagging networks, slow digitalisation and too little digital-skills training hold it back.",
         },
         {
-          zh: "技术演进的脉络也很清楚：以物联网、大数据、人工智能为核心的智慧农业，正在长成农业新的增长点；具体到黑土地，有人提出用“农业模拟器”打通保护的数据流，让生产走向数据决策、智能农机执行。",
-          en: "The technical line is clear as well. Smart agriculture built on the internet of things, big data and artificial intelligence is growing into a new source of farm growth; for the black soil in particular, an 'agricultural simulator' has been proposed to connect the data of conservation, so that decisions come from data and smart machines carry them out.",
+          zh: "技术演进的脉络也很清楚：以物联网、大数据、人工智能为核心的智慧农业，正在成为农业新的增长点；具体到黑土地，有人提出用“农业模拟器”打通保护的数据流，让生产走向数据决策、智能农机执行。",
+          en: "The technical line is clear as well. Smart agriculture built on the internet of things, big data and artificial intelligence is becoming a new source of farm growth; for the black soil in particular, an 'agricultural simulator' has been proposed to connect the data of conservation, so that decisions come from data and smart machines carry them out.",
         },
         {
           zh: "这些研究回答的是“技术能做什么、该怎样布局”。处在赋能末端、真正要把技术用在自家地里的小农户，在这条线索里大多只是被赋能的对象，很少作为会选择、会讨价还价、也会拒绝的一方出场。",
@@ -137,7 +136,7 @@ export const smallholder: Study = {
       ],
       body: [
         {
-          zh: "小农户是赋能能不能落地的关键一环。叶敬忠等提醒，小农户与现代农业发展的有机衔接才是农业现代化的主要矛盾：外部再好的技术或制度，也得回到小农户的现实处境里去检验。",
+          zh: "小农户是赋能能不能落地的关键一环。叶敬忠等提醒，小农户与现代农业发展如何有机衔接，才是农业现代化的主要矛盾：外部再好的技术或制度，也得回到小农户的现实处境里去检验。",
           en: "Smallholders are the link on which empowerment lands or fails. Ye and colleagues warn that linking smallholders with modern agriculture is the main problem of farm modernisation: however good a technology or institution from outside, it has to be tested against the smallholder's actual situation.",
         },
         {
@@ -165,22 +164,22 @@ export const smallholder: Study = {
           source: { zh: "研究现状 · 引尤诗雨等（2024），“梨树模式”", en: "Literature review · after You et al. (2024), the Lishu model" },
         },
         {
-          quote: { zh: "农户要不要响应黑土地保护技术，背后并不只是一本经济账，社会网络、认知水平与外部支持同样在起作用。", en: "Whether farmers respond to black-soil conservation is not just a sum of money: social networks, understanding and outside support all play a part." },
+          quote: { zh: "农户要不要响应黑土地保护技术，背后并不只是一本经济账，社会网络、认知水平与外部支持同样在起作用。", en: "Whether farmers respond to black-soil conservation is not only a matter of money: social networks, understanding and outside support all play a part." },
           source: { zh: "研究现状 · 第三段", en: "Literature review · paragraph 3" },
         },
       ],
       body: [
         {
-          zh: "黑土地保护这一块，农户的技术接受与采纳已有专门的观察。李文欢、王桂霞用典型黑土区 625 户种植户做样本：社会资本与技术认知都正向推动农户采纳保护性耕作，“有用”的认知比“好用”的认知分量更重；而且种植规模不同、年龄不同，农户的响应机制也各不一样。",
+          zh: "黑土地保护这一块，农户的技术接受与采纳已有专门的研究。李文欢、王桂霞用典型黑土区 625 户种植户做样本：社会资本与技术认知都正向推动农户采纳保护性耕作，“有用”的认知比“好用”的认知分量更重；而且种植规模不同、年龄不同，农户的响应机制也各不一样。",
           en: "On black-soil conservation, how farmers accept and adopt techniques has been studied in its own right. Li and Wang, with 625 farming households in a typical black-soil area, find that social capital and perception both push adoption of conservation tillage, that perceived usefulness weighs more than perceived ease, and that the response works differently by farm size and by age.",
         },
         {
-          zh: "尤诗雨等以吉林“梨树模式”为例，识别出经济激励、技术培训、示范带动对采纳意愿的明显影响。邻居用了、示范田看得见、有人手把手教，常常比补贴的数额更能让人下决心。",
-          en: "You and colleagues, taking the Lishu model in Jilin as their case, identify clear effects of economic incentives, training and demonstration on the willingness to adopt. A neighbour who has tried it, a demonstration field one can see and someone to show how often decide more than the size of a subsidy.",
+          zh: "尤诗雨等以吉林“梨树模式”为例，识别出经济激励、技术培训、示范带动对采纳意愿的明显影响。",
+          en: "You Shiyu and colleagues, taking the Lishu model in Jilin as their case, identify clear effects of economic incentives, training and demonstration on the willingness to adopt.",
         },
         {
-          zh: "换句话说，小农户的响应是一个嵌在社会网络与认知里的决定。把赋能只当作价格或补贴问题，会漏掉一半。",
-          en: "In other words, a smallholder's response is a decision embedded in social networks and in how the technique is understood. To treat empowerment only as a matter of prices or subsidies misses half of it.",
+          zh: "换句话说，小农户的响应是一个嵌在社会网络与认知里的决定。把赋能只当作价格或补贴问题，会漏掉要紧的部分。",
+          en: "In other words, a smallholder's response is a decision embedded in social networks and in how the technique is understood. To treat empowerment only as a matter of prices or subsidies misses something essential.",
         },
       ],
     },
@@ -206,7 +205,7 @@ export const smallholder: Study = {
       body: [
         {
           zh: "什么样的措施能把数智赋能黑土地推起来？冯朝睿、徐宏宇把数字乡村建设的困境概括为“三难”，主张从缩小鸿沟、培育素养、完善制度几处协同发力；刘晓洁等从区域适宜性评估切入，强调推广要与当地禀赋和农户需求对上号。共识是：管用的赋能，是技术、培训、组织与政策的组合拳。",
-          en: "What measures can carry digital empowerment on the black soil? Feng and Xu sum up the troubles of building the digital village as three 'hards' and argue for closing the divide, building literacy and improving institutions together; Liu and colleagues start from regional suitability and stress that promotion must fit local conditions and farmers' needs. The consensus: empowerment that works combines technology, training, organisation and policy.",
+          en: "What measures can carry digital empowerment on the black soil? Feng and Xu sum up the troubles of building the digital village as three difficulties and argue for closing the divide, building literacy and improving institutions together; Liu and colleagues start from regional suitability and stress that promotion must fit local conditions and farmers' needs. The consensus: empowerment that works combines technology, training, organisation and policy.",
         },
         {
           zh: "文献留下三处缺口。其一，赋能多被当成单向的技术输入，很少从“赋能—响应”的双向互动里看小农户的能动性；其二，真正落在黑土地、又盯住小农户接受程度的实证还少；其三，哪些措施真正有效，缺一套系统的机制辨识与比较。",

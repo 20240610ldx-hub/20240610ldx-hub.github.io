@@ -1,0 +1,85 @@
+---
+/** How to read a block: one standing above the ground, one sunk into it, with what each part of it says. */
+import { heatColor } from "../../../lib/heat-scale";
+import type { Lang } from "../../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const A = 0.866, B = 0.5;
+/** a box on the ground plane: middle, half side, foot and head, in drawing units */
+const box = (x: number, y: number, r: number, lo: number, hi: number) => {
+  const p = (i: number, j: number, h: number) => `${(x + (i - j) * r * A).toFixed(1)} ${(y + (i + j) * r * B - h).toFixed(1)}`;
+  return {
+    top: `M${p(-1, -1, hi)}L${p(1, -1, hi)}L${p(1, 1, hi)}L${p(-1, 1, hi)}z`,
+    left: `M${p(-1, 1, hi)}L${p(1, 1, hi)}L${p(1, 1, lo)}L${p(-1, 1, lo)}z`,
+    right: `M${p(1, -1, hi)}L${p(1, 1, hi)}L${p(1, 1, lo)}L${p(1, -1, lo)}z`,
+  };
+};
+const g = box(118, 96, 62, 0, 0);
+const hot = box(92, 90, 19, 0, 44);
+const [warm, cool] = [heatColor(4.4), heatColor(-2.6)];
+const pit = box(148, 101, 19, 0, 0), floor = box(148, 101 + 13, 19, 0, 0);
+---
+
+<figure class="bk">
+  <svg viewBox="0 0 330 168" role="img" aria-label={zh ? "怎样看一个方块" : "How to read a block"}>
+    <path d={g.top} class="gr" />
+    <clipPath id="pit"><path d={pit.top} /></clipPath>
+    <g clip-path="url(#pit)">
+      <path d={pit.top} style={`fill:color-mix(in srgb, ${cool} 45%, #1d3a44)`} />
+      <path d={floor.top} style={`fill:${cool}`} />
+    </g>
+    <path d={hot.left} style={`fill:color-mix(in srgb, ${warm} 62%, #5a1c12)`} />
+    <path d={hot.right} style={`fill:color-mix(in srgb, ${warm} 86%, #7a2a18)`} />
+    <path d={hot.top} style={`fill:${warm}`} />
+    <path d="M92 46V20M88.5 20h7M75.5 55.5V77M71.6 74.8l7.800 4.500" class="post" />
+    <g class="lead">
+      <path d="M99 26H176" /><path d="M112 50H176" /><path d="M165 100L196 90H204" /><path d="M118 126.500L130 146H136" />
+    </g>
+    <g class="t">
+      <text x="181" y="30">{zh ? "细线：95% 置信区间" : "Post: 95% interval"}</text>
+      <text x="181" y="54">{zh ? "高出地面：降温弱于对照" : "Above ground: cools less"}</text>
+      <text x="209" y="94">{zh ? "陷入地面：" : "Sunk: cools more"}</text>
+      {zh && <text x="209" y="109">降温强于对照</text>}
+      <text x="141" y="150">{zh ? "地面：对照（农田，水产为水体）" : "Ground: the reference, farmland"}</text>
+      {!zh && <text x="141" y="164">(water for aquaculture)</text>}
+    </g>
+  </svg>
+</figure>
+
+<style>
+  .bk {
+    margin: 0;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    height: auto;
+    overflow: visible;
+  }
+  .gr {
+    fill: color-mix(in srgb, #bfd4b5 62%, var(--bg-1));
+  }
+  :global(html[data-mode="dark"]) .gr {
+    fill: color-mix(in srgb, #bfd4b5 40%, var(--bg-1));
+  }
+  .post {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 1.4;
+  }
+  .lead path {
+    fill: none;
+    stroke: var(--fg-3);
+    stroke-width: 0.8;
+  }
+  .t text {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    fill: var(--fg-2);
+  }
+</style>

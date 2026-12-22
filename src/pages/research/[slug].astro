@@ -1,11 +1,17 @@
 ---
 import StudyView from "../../views/StudyView.astro";
+import JourneyView from "../../views/JourneyView.astro";
+import DeskView from "../../views/DeskView.astro";
+import HeatView from "../../views/HeatView.astro";
 import { STUDIES } from "../../data/research";
 
 export function getStaticPaths() {
   return STUDIES.map((s) => ({ params: { slug: s.slug } }));
 }
 const { slug } = Astro.params as { slug: string };
+// each study is told in a form of its own; the particle narrative is the population study's
+const FORMS: Record<string, typeof StudyView> = { "local-governance": JourneyView, "smallholder-response": DeskView, "urban-agriculture-cooling": HeatView };
+const View = FORMS[slug] ?? StudyView;
 ---
 
-<StudyView lang="zh" slug={slug} />
+<View lang="zh" slug={slug} />

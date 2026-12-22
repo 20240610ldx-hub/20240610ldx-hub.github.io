@@ -1,0 +1,445 @@
+---
+/**
+ * The road from supply to the smallholder's own field, drawn as five small scenes on one line of
+ * ground: what the tools can do, the three places where Yin and colleagues see the road broken,
+ * and the field at its end. The papers of this line of research are pinned over the stretch they
+ * speak of; the way back, how the smallholder answers, is only a dashed pencil line. On a phone
+ * the road runs down the page.
+ */
+import Plate from "./Plate.astro";
+import { ROAD } from "../../data/forms/desk-report";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const G = 132; // the level of the road
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const f = (v: number) => v.toFixed(1);
+/** the earth under the road: short strokes, thinner as they go down */
+const earth = (hole: boolean) => {
+  let d = "";
+  for (let i = 0; i < 74; i++) {
+    const x = rnd() * 186, y = G + 19 + rnd() ** 1.6 * 26;
+    if (hole && x > 66 && x < 124 && y < G + 32) continue;
+    d += `M${f(x)} ${f(y)}l${f(4 + rnd() * 7)} ${f(-1.4 + rnd() * 2.8)}`;
+  }
+  return d;
+};
+/** the road's bed, whole or broken through */
+const bed = (hole: boolean) =>
+  hole
+    ? `M0 ${G}H74l-4 4 5 3 -6 4 3 3H0ZM190 ${G}H118l4 5 -5 2 6 4 -3 3H190Z`
+    : `M0 ${G}H190V${G + 14}H0Z`;
+const pit = `M71 ${G + 14}l5 9 8 5 9 -1 8 5 10 -3 7 -6 3 -9`;
+/** maize: a stalk and four leaves */
+const maize = (x: number, y: number, h: number) => `M${x} ${y}V${f(y - h)}M${x} ${f(y - h * 0.3)}q${f(-h * 0.26)} ${f(-h * 0.26)} ${f(-h * 0.4)} ${f(-h * 0.08)}M${x} ${f(y - h * 0.45)}q${f(h * 0.26)} ${f(-h * 0.28)} ${f(h * 0.42)} ${f(-h * 0.06)}M${x} ${f(y - h * 0.68)}q${f(-h * 0.2)} ${f(-h * 0.26)} ${f(-h * 0.34)} ${f(-h * 0.1)}M${x} ${f(y - h * 0.78)}q${f(h * 0.18)} ${f(-h * 0.26)} ${f(h * 0.32)} ${f(-h * 0.1)}`;
+const lattice = () => {
+  let d = `M36 ${G}L49 26M66 ${G}L53 26`;
+  for (let y = G - 12, k = 0; y > 34; y -= 15, k++) {
+    const u = (G - y) / (G - 26), l = 36 + 13 * u, r = 66 - 13 * u, v = (G - y + 15) / (G - 26), l2 = 36 + 13 * v, r2 = 66 - 13 * v;
+    d += `M${f(l)} ${y}H${f(r)}` + (y - 15 > 26 ? (k % 2 ? `L${f(l2)} ${y - 15}` : `M${f(l)} ${y}L${f(r2)} ${y - 15}`) : "");
+  }
+  return d;
+};
+---
+
+<Plate
+  lang={lang}
+  n={n}
+  title={zh ? "路修到了村口，起点一头说得多，地里那一头说得少" : "The road is drawn from its starting point; the far end, in the field, is little discussed"}
+  note={zh
+    ? "从技术供给到小农户自家地里，断在哪里。|示意，不按比例。三处断口出自殷浩栋等（2020）：网络基础设施相对滞后、产业数字化偏慢、数字技能教育跟不上。卡片是这条线索里的三篇文献，钉在它们各自讲到的路段上，归类出自作者的阅读。红铅笔的虚线是作者的批注。"
+    : "From supplying the technology to the smallholder’s own land, and where the road is broken.|Schematic, not to scale. The three breaks are those named by Yin and colleagues (2020): lagging networks, slow digitalisation of industry, too little digital-skills training. The cards are the three papers of this line of research, pinned over the stretch each speaks of; the sorting is the author’s own reading. The dashed line in red pencil is the author’s note."}
+>
+  <div class="road">
+    <div class="pins" aria-hidden="true">
+      <p class="pin a"><span class="slip"><b>{zh ? "赵春江" : "Zhao"}</b><small>2019</small></span><span class="slip"><b>{zh ? "孙凝晖等" : "Sun et al."}</b><small>2021</small></span></p>
+      <p class="pin b"><span class="slip"><b>{zh ? "殷浩栋等" : "Yin et al."}</b><small>2020</small></span></p>
+    </div>
+    <ol role="list">
+      {
+        ROAD.map((s) => (
+          <li class={s.art}>
+            <svg viewBox="0 0 190 180" aria-hidden="true">
+              {s.art === "mast" && (
+                <>
+                  <path class="ln" d={lattice()} />
+                  <circle class="fill sky" cx="51" cy="22" r="4.500" />
+                  <path class="ln thin" d="M40 13a14 14 0 0 0 0 18M62 13a14 14 0 0 1 0 18M33 7a24 24 0 0 0 0 30M69 7a24 24 0 0 1 0 30" />
+                  <path class="fill paper" d={`M92 ${G}V84H168V${G}Z`} /><path class="fill sky" d="M88 84 98 72H162L172 84Z" />
+                  <path class="fill paper" d="M101 93H131V113H101Z" /><path class="ln thin" d={`M105 108l6 -6 5 3 9 -8M142 ${G}V98H158V${G}M154 116v2`} />
+                  <path class="ln" d="M112 40h28M118 40v-5M134 40v-5M111 34h14M127 34h14" /><path class="fill sky" d="M119 40h14l-3 7h-8Z" />
+                </>
+              )}
+              {s.art === "wire" && (
+                <>
+                  <path class="ln" d={`M34 ${G}V44M22 54H46M25 54v-5M43 54v-5M158 ${G}L152 45M140 56l24 -2.500M143 56l-.500 -5M161 54l-.500 -5`} />
+                  <path class="ln thin" d="M0 40Q12 48 25 49M43 49Q66 66 74 88q3 8 -2 16M143 51Q126 60 119 72q-4 8 1 13M161 49Q176 46 190 38" />
+                  <path class="ln thin red" d="M84 62l5 7M95 57v9M107 61l-4 7" />
+                </>
+              )}
+              {s.art === "works" && (
+                <>
+                  <path class="fill paper" d={`M26 ${G}V76L56 58V76L86 58V76L116 58V76H164V${G}Z`} />
+                  <path class="fill kraft" d="M128 76V40H140V76Z" />
+                  <path class="ln thin" d="M26 76H164" />
+                  <path class="fill sky" d="M36 88H54V102H36Z" /><path class="fill dim" d="M64 88H82V102H64ZM92 88H110V102H92ZM120 88H138V102H120Z" />
+                  <path class="ln thin" d="M45 88v14M73 88v14M101 88v14M129 88v14M146 132V104H158V132" />
+                </>
+              )}
+              {s.art === "school" && (
+                <>
+                  <path class="ln" d={`M50 ${G}V58M140 ${G}V58`} />
+                  <path class="fill slate" d="M42 48H148V100H42Z" />
+                  <path class="chalk" d="M58 62h24M58 70h15M108 59h14v26h-14ZM112 81h6" />
+                  <path class="ln thin" d="M42 104H148" />
+                  <path class="fill paper" d={`M14 ${G - 18}H58V${G - 13}H14Z`} /><path class="ln" d={`M19 ${G - 13}V${G}M53 ${G - 13}V${G}`} />
+                  <path class="fill paper" d={`M132 ${G - 18}H176V${G - 13}H132Z`} /><path class="ln" d={`M137 ${G - 13}V${G}M171 ${G - 13}V${G}`} />
+                </>
+              )}
+              {s.art === "field" && (
+                <>
+                  <path class="fill paper" d={`M8 ${G}V100H50V${G}Z`} /><path class="fill kraft" d="M3 101 14 84H45L55 101Z" /><path class="ln thin" d={`M24 ${G}V112H34V${G}`} />
+                  <path class="maize" d={[116, 131, 146, 161, 176].map((x, i) => maize(x, G, 33 + (i % 2) * 5)).join("")} />
+                  <!-- the smallholder, hoe on the ground, looking down the road -->
+                  <path class="ln" d={`M71 ${G}L93 80`} /><path class="ln" d="M91 78l9 5" />
+                  <path class="fill olive" d="M78 94q9 -5 15 0l3 22H76Z" />
+                  <path class="ln" d={`M80 116L78 ${G}M92 116L94 ${G}M79 98l2 12M93 98l-7 0`} />
+                  <circle class="fill paper" cx="85.500" cy="86" r="5.500" /><path class="fill straw" d="M75 84q10 -11 21 0Z" />
+                </>
+              )}
+              <path class="bed" d={bed(!!s.broken)} />
+              <path class="earth" d={earth(!!s.broken)} />
+              {s.broken && <><path class="ln thin" d={pit} /><path class="ln red mark" d={`M62 ${G + 4}C62 ${G - 17} 129 ${G - 20} 130 ${G + 7}C131 ${G + 34} 64 ${G + 36} 60 ${G + 10}C59 ${G - 4} 74 ${G - 15} 92 ${G - 15}`} /></>}
+            </svg>
+            <div class="words">
+              <p class="nm">{s.name[lang]}</p>
+              <p class="tx">{s.text[lang]}{s.by && <span class="by">{s.by.map((b) => <>{" "}<span class="slip"><b>{b.who[lang]}</b></span></>)}</span>}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="back">
+      <svg viewBox="0 0 900 26" preserveAspectRatio="none" aria-hidden="true"><path d="M886 1C872 20 820 17 700 18S240 21 60 15C34 14 16 11 8 3" vector-effect="non-scaling-stroke" /></svg>
+      <span class="tip" aria-hidden="true"></span>
+      <p>{zh ? "小农户怎样回应？这条线索里讨论还不算充分" : "How do smallholders respond? In this line of research, still little discussed"}</p>
+    </div>
+  </div>
+</Plate>
+
+<style>
+  .road {
+    --rows: 5;
+  }
+  .road p {
+    margin: 0;
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    margin: 0 !important;
+    padding: 0;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .ln {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .thin {
+    stroke-width: 1.1;
+  }
+  .red {
+    stroke: var(--red);
+  }
+  .mark {
+    stroke-width: 1.7;
+    opacity: 0.9;
+  }
+  .fill {
+    stroke: var(--ink);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+  }
+  .paper {
+    fill: var(--stock);
+  }
+  .sky {
+    fill: var(--sky-d);
+  }
+  .olive {
+    fill: var(--olive-d);
+  }
+  .kraft {
+    fill: var(--kraft-d);
+  }
+  .straw {
+    fill: var(--manila);
+  }
+  .dim {
+    fill: color-mix(in srgb, var(--ink) 16%, var(--stock));
+  }
+  .slate {
+    fill: #35443d;
+  }
+  .chalk {
+    fill: none;
+    stroke: #eef0e6;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .maize {
+    fill: none;
+    stroke: color-mix(in srgb, var(--olive-d) 88%, var(--ink));
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .bed {
+    fill: var(--manila);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .earth {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 0.9;
+    opacity: 0.42;
+  }
+  /* the road's ends must not show between two scenes */
+  li {
+    overflow: hidden;
+  }
+  li svg {
+    width: calc(100% + 4px);
+    margin-inline: -2px;
+  }
+
+  .words {
+    padding: 14px 10px 0 4px;
+  }
+  .nm {
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 620;
+  }
+  .tx {
+    margin-top: 4px !important;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .by {
+    display: none;
+  }
+
+  /* ---------- the papers, pinned over what they speak of ---------- */
+  .pins {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: end;
+    margin-bottom: 14px;
+  }
+  .pin {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding-bottom: 14px;
+  }
+  .pin.b {
+    grid-column: 2 / span 3;
+  }
+  /* a pencil bracket over the stretch */
+  .pin::after {
+    content: "";
+    position: absolute;
+    inset: auto 7% 0;
+    height: 8px;
+    border: 1.2px solid var(--fg-3);
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+  }
+  .pin.b::after {
+    inset-inline: 5%;
+  }
+  .slip {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 6px 11px 6px;
+    border: 1.2px solid var(--ink);
+    border-radius: 3px;
+    background: var(--stock);
+    white-space: nowrap;
+  }
+  .pin .slip {
+    display: grid;
+    gap: 1px;
+    justify-items: center;
+    padding-top: 9px;
+  }
+  .slip::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 24px;
+    height: 9px;
+    margin-left: -12px;
+    border-radius: 2px;
+    background: var(--sky-d);
+    outline: 1.2px solid var(--ink);
+  }
+  .slip b {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .slip small {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+
+  /* ---------- the way back ---------- */
+  .back {
+    position: relative;
+    margin-top: 20px;
+    padding-bottom: 34px;
+  }
+  .back svg {
+    width: 100%;
+    height: 26px;
+  }
+  .back path {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 1.7;
+    stroke-dasharray: 8 7;
+    stroke-linecap: round;
+  }
+  .tip {
+    position: absolute;
+    left: 5px;
+    top: -3px;
+    width: 9px;
+    height: 9px;
+    border: solid var(--red);
+    border-width: 1.8px 0 0 1.8px;
+    rotate: 32deg;
+  }
+  .back p {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    translate: -50% 0;
+    font-family: var(--script);
+    font-size: 18px;
+    line-height: 1.3;
+    color: var(--red);
+    white-space: nowrap;
+  }
+  .back p:lang(en) {
+    font-style: italic;
+  }
+
+  @container plate (max-width: 760px) {
+    .words {
+      padding: 10px 6px 0 2px;
+    }
+    .tx {
+      font-size: 13px;
+    }
+    .pin {
+      gap: 4px;
+    }
+    .pin .slip {
+      padding-inline: 7px;
+    }
+    .pin .slip b {
+      font-size: 13px;
+    }
+  }
+  /* ---------- phones: the road runs down ---------- */
+  @container plate (max-width: 600px) {
+    .pins {
+      display: none;
+    }
+    ol {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+      border-left: 5px solid var(--manila);
+      padding-left: 14px;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+    }
+    .words {
+      padding: 0;
+    }
+    .by {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 6px;
+      margin-top: 14px;
+    }
+    .by .slip {
+      padding: 6px 8px 4px;
+    }
+    .by .slip b {
+      font-size: 13px;
+    }
+    .back {
+      margin-top: 18px;
+      padding: 0 0 0 26px;
+    }
+    .back svg {
+      display: none;
+    }
+    .back::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 4px;
+      bottom: 2px;
+      border-left: 1.8px dashed var(--red);
+    }
+    .tip {
+      left: 2.5px;
+      top: 3px;
+      rotate: 45deg;
+    }
+    .back p {
+      position: static;
+      translate: none;
+      font-size: 17px;
+      white-space: normal;
+    }
+  }
+</style>

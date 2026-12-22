@@ -78,6 +78,7 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
     transition:
       border-color var(--dd-duration) ease-in-out,
       background-color var(--dd-duration) ease-in-out,
+      box-shadow var(--dd-duration) ease-in-out,
       color var(--dd-duration) ease-in-out;
   }
   .trigger:hover,
@@ -86,11 +87,16 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
     border-color: var(--pill-line-active);
     color: var(--fg-1);
   }
+  .trigger:hover {
+    background: var(--pill-line-active);
+    box-shadow: 0 0 0 1px var(--pill-line-active);
+  }
   .trigger :global(svg) {
     transition: transform var(--dd-duration) ease-out;
   }
   /* open: the pill turns into a solid (primary) button */
   .trigger[aria-expanded="true"] {
+    box-shadow: none;
     background: var(--btn-primary-bg);
     border-color: var(--btn-primary-bg);
     color: var(--btn-primary-fg);
@@ -106,7 +112,7 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
   .pop {
     --dd-bg: #fff;
     --dd-line: var(--gray-250);
-    --dd-head: var(--gray-450);
+    --dd-head: var(--gray-550);
     --dd-hover: var(--gray-100);
     position: absolute;
     z-index: 60;
@@ -152,7 +158,7 @@ const { id, label, columns, active = false, colWidth = 180, align = "left" } = A
   :global([data-theme="slate"]) .pop {
     --dd-bg: var(--gray-900);
     --dd-line: var(--gray-750);
-    --dd-head: var(--gray-500);
+    --dd-head: var(--gray-450);
     --dd-hover: var(--gray-800);
   }
   :global(html[data-mode="dark"]) .pop {

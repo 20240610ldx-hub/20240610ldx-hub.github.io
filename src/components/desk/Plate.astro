@@ -1,0 +1,102 @@
+---
+/**
+ * A figure of the smallholder report: a title that says what it shows, the drawing, and under it
+ * the note, set and numbered by the shared rule for figures (base.css).
+ * It runs on into the empty columns at the right (class "out", ReportPage.astro), and carries the
+ * colours of the desk: paper, blue rules and red margin of a card, blue-black ink for the author's
+ * hand, red pencil for his marks and for whatever is only planned.
+ */
+import type { Lang } from "../../i18n/ui";
+import { glue } from "../../lib/text";
+
+interface Props {
+  lang: Lang;
+  /** its place on the page, for links; the number itself is counted by base.css */
+  n: number;
+  title: string;
+  /** the note; the part before the first "|" is set in bold */
+  note: string;
+}
+const { lang, n, title, note } = Astro.props;
+const [head, rest] = note.includes("|") ? note.split("|") : ["", note];
+---
+
+<figure class="plate out" id={`figure-${n}`}>
+  <p class="title">{title}</p>
+  <div class="box"><slot /></div>
+  <figcaption>
+    {head && <strong>{glue(head)}</strong>}
+    {glue(rest)}
+  </figcaption>
+</figure>
+
+<style>
+  .plate {
+    --stock: #fdfaf1;
+    --stock-2: #f3ecdb;
+    --edge: #b9b09a;
+    --rule: rgb(74 112 146 / 0.3);
+    --margin: rgb(190 74 52 / 0.55);
+    --ink: var(--fg-1);
+    --note: #263f63;
+    --red: #b0412a;
+    --sky-d: #4f86bd;
+    --olive-d: #70844f;
+    --kraft-d: #b8854a;
+    --manila: #e8dabb;
+    --celadon: #c9d8d0;
+    --script: "Punct SC Serif", "Kaiti SC", STKaiti, KaiTi, "AR PL UKai CN", var(--font-serif);
+    margin-block: var(--space-48) !important;
+    scroll-margin-top: calc(var(--header-h) + 64px);
+    font-family: var(--font-sans);
+    text-align: start;
+    letter-spacing: 0;
+  }
+  .plate:lang(en) {
+    --script: var(--font-serif);
+  }
+  :global(html[data-mode="dark"]) .plate {
+    --stock: #2d2b26;
+    --stock-2: #38352d;
+    --edge: #6b6555;
+    --rule: rgb(140 176 208 / 0.24);
+    --margin: rgb(229 138 102 / 0.5);
+    --note: #a9c3e2;
+    --red: #e58a66;
+    --sky-d: #6a9bcc;
+    --olive-d: #8fa56c;
+    --kraft-d: #c9975c;
+    --manila: #4a4232;
+    --celadon: #2f3d37;
+  }
+  .title {
+    max-width: 34em;
+    margin: 0 0 var(--space-24) !important;
+    font-size: 20px;
+    line-height: 1.35;
+    font-weight: 620;
+    text-wrap: balance;
+  }
+  .box {
+    container: plate / inline-size;
+  }
+  /* below 1440 px the columns either side of the text are empty: the drawing takes them in */
+  @media (min-width: 768px) and (max-width: 1439px) {
+    .plate {
+      --col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+    }
+    .plate.out {
+      margin-inline: calc(var(--side, -1) * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .plate {
+      --side: -2;
+    }
+  }
+  /* number, type and place come from the shared rule for figures (base.css) */
+  figcaption {
+    max-width: 720px;
+    text-wrap: pretty;
+  }
+</style>

@@ -25,6 +25,13 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   integrations: [sitemap({ i18n: { defaultLocale: "zh", locales: { zh: "zh-CN", en: "en" } }, filter: (page) => !page.includes("/styleguide") && !page.includes("/lab") })],
+  // studies whose overview and analysis have become one page (views/JourneyView.astro and kin)
+  redirects: {
+    "/research/local-governance/analysis": "/research/local-governance",
+    "/en/research/local-governance/analysis": "/en/research/local-governance",
+    "/research/smallholder-response/analysis": "/research/smallholder-response",
+    "/en/research/smallholder-response/analysis": "/en/research/smallholder-response",
+  },
   build: { format: "directory" },
   devToolbar: { enabled: false },
   fonts: [

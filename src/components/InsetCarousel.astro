@@ -10,6 +10,7 @@ import TopicMeta from "./TopicMeta.astro";
 import PostCover from "./PostCover.astro";
 import Button from "./Button.astro";
 import { icon } from "../lib/icons";
+import { phrases } from "../lib/text";
 import type { Post } from "../lib/posts";
 import type { Lang } from "../i18n/ui";
 
@@ -35,7 +36,7 @@ const two = (i: number) => String(i).padStart(2, "0");
             <div class="txt">
               <TopicMeta rel={p.key} title={p.title} category={p.category} when={p.when} lang={lang} />
               <h2 class="ft">
-                <a href={p.href}>{p.title}</a>
+                <a href={p.href}>{zh ? phrases(p.title).map((ph) => <span class="ph">{ph}</span>) : p.title}</a>
               </h2>
               <p class="fd">{p.dek}</p>
               <Button href={p.href} variant="tertiary" size="sm" class="more" tabindex="-1">
@@ -122,6 +123,9 @@ const two = (i: number) => String(i).padStart(2, "0");
     line-height: 1.25;
     font-weight: var(--weight-bold);
     text-wrap: balance;
+  }
+  .ph {
+    display: inline-block;
   }
   .ft a {
     transition: color var(--dur-fast) var(--ease-out);

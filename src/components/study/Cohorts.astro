@@ -1,0 +1,194 @@
+---
+/**
+ * Children moving up a year at a time (a Lexis grid): years across, ages up, so a birth cohort
+ * climbs one step to the right each year. Two windows, primary and lower secondary, stay where
+ * they are; what changes is who stands in them. Three cohorts carry the size the text gives them.
+ */
+import { NARROW, WIDE } from "./draw";
+import { PATH } from "./ln";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
+const val = (y: number, k: 0 | 1) => (y === 2025 ? PATH["2021—2025校准路径"]["2025"] : PATH["基准情景"][String(y)])[k];
+const fmt = (v: number) => (zh ? (v / 1e4).toFixed(1) : Math.round(v / 1e3).toLocaleString("en-US"));
+const COH = [
+  { a: 14, n: 316296, c: "s" },
+  { a: 11, n: 365767, c: "big" },
+  { a: 10, n: 284600, c: "s" },
+];
+const views = [
+  { cls: "wide", W: WIDE, x0: 150, cw: 116, rh: 27, top: 78, fs: 14 },
+  { cls: "narrow", W: NARROW, x0: 50, cw: 45, rh: 25, top: 84, fs: 12 },
+].map((v) => ({ ...v, H: v.top + 15 * v.rh + 62 }));
+---
+
+{
+  views.map((v) => {
+    const n = v.cls === "narrow";
+    const X = (i: number) => v.x0 + i * v.cw;
+    const Y = (age: number) => v.top + (14 - age) * v.rh;
+    const right = X(6);
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {/* totals above the grid */}
+        <text class="jr" x="0" y={n ? 28 : 40}>{zh ? "初中适龄" : n ? "12–14" : "Lower secondary"}</text>
+        {!n && <text class="t3" x="0" y="58">{zh ? "基准情景，万人" : "Baseline, thousand"}</text>}
+        {n && <text class="t3" x="0" y="10">{zh ? "基准情景，万人" : "Baseline, thousand"}</text>}
+        {YEARS.map((y, i) => {
+          const j = val(y, 1), up = i > 0 && j > val(YEARS[i - 1], 1);
+          return (
+            <>
+              <text class:list={["jr", { mark: up }]} x={X(i) + v.cw / 2} y={n ? 28 : 40} text-anchor="middle">{fmt(j)}</text>
+              <text class="t3" x={X(i) + v.cw / 2} y={v.top - 10} text-anchor="middle">{y}</text>
+              <text class="pr" x={X(i) + v.cw / 2} y={v.H - 34} text-anchor="middle">{fmt(val(y, 0))}</text>
+            </>
+          );
+        })}
+        <text class="pr" x="0" y={v.H - 34}>{zh ? "小学适龄" : n ? "6–11" : "Primary"}</text>
+        {/* the windows */}
+        <rect class="wj" x={v.x0} y={Y(14)} width={v.cw * 6} height={v.rh * 3} />
+        <rect class="wp" x={v.x0} y={Y(11)} width={v.cw * 6} height={v.rh * 6} />
+        {/* children not yet born at the end of 2025 */}
+        {YEARS.flatMap((_, i) => Array.from({ length: i }, (_, age) => <rect class="un" x={X(i)} y={Y(age)} width={v.cw} height={v.rh} />))}
+        {Array.from({ length: 16 }, (_, r) => <line class="g" x1={v.x0} x2={right} y1={v.top + r * v.rh} y2={v.top + r * v.rh} />)}
+        {Array.from({ length: 7 }, (_, i) => <line class="g" x1={X(i)} x2={X(i)} y1={v.top} y2={v.top + 15 * v.rh} />)}
+        {[14, 12, 11, 6, 0].map((a) => <text class="t3" x={v.x0 - 8} y={Y(a) + v.rh / 2 + 4} text-anchor="end">{zh ? `${a} 岁` : n ? a : `age ${a}`}</text>)}
+        {/* the last cohort to reach primary age by 2030 was one in 2025 */}
+        <path class="born" d={YEARS.map((_, i) => `${i ? "" : `M${X(0)} ${Y(-1)}`}${i ? `V${Y(i - 1)}` : ""}H${X(i + 1)}`).join("")} />
+        {/* the cohorts */}
+        {COH.map((c) => {
+          const steps = YEARS.map((_, i) => ({ i, a: c.a + i })).filter((s) => s.a <= 14);
+          const r = Math.sqrt(c.n / 365767) * (n ? 9.6 : 11);
+          return (
+            <g class={c.c}>
+              {steps.length > 1 && <path class="tr" d={steps.map((s, k) => `${k ? "L" : "M"}${X(s.i) + v.cw / 2} ${Y(s.a) + v.rh / 2}`).join("")} />}
+              {steps.map((s) => <circle cx={X(s.i) + v.cw / 2} cy={Y(s.a) + v.rh / 2} r={r.toFixed(1)} />)}
+              {!n && <text class="t1 halo" x={X(0) + v.cw / 2 - 18} y={Y(c.a) + v.rh / 2 + 5} text-anchor="end">{zh ? (c.n / 1e4).toFixed(1) : (c.n / 1e3).toFixed(0)}</text>}
+            </g>
+          );
+        })}
+        {/* what happens */}
+        {n ? (
+          COH.map((c, k) => <text class="t1 in" x={X(0) + v.cw / 2} y={Y(c.a) + v.rh / 2 + 4} text-anchor="middle">{["a", "b", "c"][k]}</text>)
+        ) : (
+          <>
+            <path class="lead" d={`M${right + 6} ${Y(14) + 13}h16`} />
+            <text class="t1" x={right + 28} y={Y(14) + 18}>{zh ? "14 岁：来年离开" : "Age 14: leave next year"}</text>
+            <text x={right + 28} y={Y(13) + 20}>{zh ? "31.6 万人，一小批" : "316,000, a small cohort"}</text>
+            <text class="t1" x={right + 28} y={Y(11) + 18}>{zh ? "11 岁：2026 年升入" : "Age 11: arrive in 2026"}</text>
+            <text x={right + 28} y={Y(10) + 20}>{zh ? "36.6 万人，一大批，先升" : "366,000, a large one: up"}</text>
+            <text class="t1" x={right + 28} y={Y(8) + 18}>{zh ? "10 岁：2027 年升入" : "Age 10: arrive in 2027"}</text>
+            <text x={right + 28} y={Y(7) + 20}>{zh ? "28.5 万人，又一小批，转降" : "285,000, small again: down"}</text>
+            <text class="t3" x={right + 28} y={Y(3) + 18}>{zh ? "灰格：2025 年底还没出生，" : "Grey: not yet born at the end"}</text>
+            <text class="t3" x={right + 28} y={Y(2) + 14}>{zh ? "到 2030 年也不到 6 岁。" : "of 2025, under 6 even in 2030."}</text>
+          </>
+        )}
+      </svg>
+    );
+  })
+}
+<ul class="key" role="list">
+  <li><b>a</b>{zh ? "14 岁，31.6 万人，来年离开" : "Age 14, 316,000: leave next year"}</li>
+  <li><b>b</b>{zh ? "11 岁，36.6 万人，2026 年升入，先升" : "Age 11, 366,000: arrive in 2026, up"}</li>
+  <li><b>c</b>{zh ? "10 岁，28.5 万人，2027 年升入，转降" : "Age 10, 285,000: arrive in 2027, down"}</li>
+  <li><i></i>{zh ? "2025 年底还没出生，到 2030 年也不到 6 岁" : "Not yet born at the end of 2025, under 6 even in 2030"}</li>
+</ul>
+
+<style>
+  svg .jr {
+    font-weight: 600;
+    fill: var(--c-jr);
+  }
+  svg .pr {
+    font-weight: 600;
+    fill: var(--c-pr);
+  }
+  svg {
+    --c-jr: #35697d;
+    --c-pr: #b0502f;
+  }
+  :global(html[data-mode="dark"]) svg {
+    --c-jr: #8cbccb;
+    --c-pr: #e58a6b;
+  }
+  svg .mark {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .wj {
+    fill: color-mix(in srgb, var(--c-water) 26%, var(--bg-1));
+  }
+  .wp {
+    fill: color-mix(in srgb, var(--clay) 20%, var(--bg-1));
+  }
+  .un {
+    fill: var(--fg-4);
+    opacity: 0.28;
+  }
+  .g {
+    stroke: var(--bg-1);
+    stroke-width: 1.5;
+  }
+  .born {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 3;
+  }
+  .tr {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 2;
+  }
+  circle {
+    fill: var(--bg-1);
+    stroke: var(--fg-1);
+    stroke-width: 1.6;
+  }
+  .big circle {
+    fill: var(--fg-1);
+  }
+  .big .tr {
+    stroke-width: 3;
+  }
+  g + text.in {
+    fill: var(--fg-1);
+  }
+  svg .in:nth-last-of-type(2) {
+    fill: var(--bg-1);
+  }
+  .lead {
+    stroke: var(--fg-1);
+  }
+  .key {
+    display: none;
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--fg-2);
+  }
+  .key b,
+  .key i {
+    display: inline-block;
+    width: 1.5em;
+  }
+  .key i {
+    width: 12px;
+    height: 12px;
+    margin-right: calc(1.5em - 12px);
+    vertical-align: -1px;
+    background: color-mix(in srgb, var(--fg-4) 32%, var(--bg-1));
+  }
+  @container (max-width: 840px) {
+    .key {
+      display: block;
+    }
+  }
+</style>

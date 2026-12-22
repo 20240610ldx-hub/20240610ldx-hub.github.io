@@ -198,7 +198,7 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
                     ))}
                   </svg>
                   {endsOf(spec.lines, s.id, sc).map((e) => (
-                    <span class="end" style={`left:${e.left.toFixed(2)}%;bottom:${e.at.toFixed(2)}%;--tone:${tv(e.tone)}`}>
+                    <span class:list={["end", { mid: e.left < 99 }]} style={`left:${e.left.toFixed(2)}%;bottom:${e.at.toFixed(2)}%;--tone:${tv(e.tone)}`}>
                       {e.label}
                     </span>
                   ))}
@@ -277,7 +277,7 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
                 <span class="rl">{g.label}</span>
                 <span class="track">
                   {g.dots.map((d) => (
-                    <span class="sd" tabindex="0" style={`left:${pct(d.v, spec.axis)};--tone:${tv(d.tone)}`} data-tip={`${d.label}: ${k1(d.v)}%`} />
+                    <span class="sd" tabindex="0" style={`left:${pct(d.v, spec.axis)};--tone:${tv(d.tone)}`} data-tip={`${d.label}: ${k1(d.v)}%`} data-name={d.label.replace(/ \(\d+\)$/, "")} data-href={d.href} />
                   ))}
                 </span>
               </li>
@@ -288,7 +288,7 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
             <span class="track">
               {spec.ticks.map((tk) => (
                 <span class="tick" style={`left:${pct(tk, spec.axis)}`}>
-                  {tk}%
+                  {String(tk).replace("-", "−")}%
                 </span>
               ))}
             </span>
@@ -302,7 +302,7 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
         <div class="vs">
           <div class="vline">
             {spec.dots.map((d, i) => (
-              <span class:list={["vd", { fin: d.final, rt: (d.v - spec.axis[0]) / (spec.axis[1] - spec.axis[0]) > 0.55 }]} tabindex="0" style={`left:${pct(d.v, spec.axis)};--tone:${tv(d.tone)};--k:${i}`} data-tip={`${d.label}: ${big(d.v)}`}>
+              <span class:list={["vd", { fin: d.final, rt: (d.v - spec.axis[0]) / (spec.axis[1] - spec.axis[0]) > 0.5 }]} tabindex="0" style={`left:${pct(d.v, spec.axis)};--tone:${tv(d.tone)};--k:${i}`} data-tip={`${d.label}: ${big(d.v)}`}>
                 <span class="vl">
                   <b>{big(d.v)}</b>
                   {d.label}
@@ -455,6 +455,9 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
     position: absolute;
     translate: -50% 0;
     white-space: nowrap;
+  }
+  .strip .tick:last-child {
+    translate: -100% 0;
   }
   .key {
     margin-top: var(--space-16);
@@ -700,6 +703,16 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
     font-size: 12px;
     color: var(--tone);
   }
+  /* a line that stops half-way carries its name before its end, above it */
+  .end.mid {
+    translate: calc(-100% - 6px) -5px;
+  }
+  .end:not(.mid) {
+    white-space: normal;
+    width: max-content;
+    max-width: 88px;
+    line-height: 1.2;
+  }
   /* long (English) line names wrap inside the 96px gutter instead of running off a phone screen */
   @media (max-width: 640px) {
     .end {
@@ -907,5 +920,32 @@ const first = spec.kind === "bars" || spec.kind === "lines" ? spec.series[0].id 
     display: block;
     height: 20px;
     margin-top: 10px;
+  }
+  /* a label keeps clear of its neighbours' stems */
+  .vd {
+    z-index: calc(9 - var(--k));
+  }
+  .vl {
+    background: var(--bg-1);
+  }
+  @media (max-width: 640px) {
+    /* a phone holds three years, not eleven, and a shorter gutter */
+    .xt span:not(:nth-child(5n + 1)) {
+      display: none;
+    }
+    .lplot {
+      padding-right: 78px;
+    }
+    .end:not(.mid) {
+      max-width: 70px;
+    }
+    .yt span {
+      right: 6px;
+      font-size: 11.5px;
+      letter-spacing: -0.01em;
+    }
+    .vl {
+      max-width: 158px;
+    }
   }
 </style>

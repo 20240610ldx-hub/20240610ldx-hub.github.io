@@ -1,0 +1,273 @@
+/*
+ * Reading mode, after the reference's focus mode (measured 2026-12-21 at 1440): the bar keeps only
+ * the seal, search, the eye and the menu; contents, facts, cover and related posts leave; the
+ * title drops to 26px at the head of the text column; figures shrink to numbered thumbnails in
+ * the left margin and open full screen (scripts/focus.ts). The state lives in the URL
+ * (?focus=true), so a link can carry it.
+ */
+html[data-focus] {
+  --read: 680px;
+}
+html[data-focus] :is(.studybar, .secbar, .report-toc, .report-facts, .report-hero, .relpop, .an .toc, .an .art, .an .num, .an .to-appendix, .topic, [data-read-hide]) {
+  display: none !important;
+}
+
+/* ---------- articles and project pages (components/ReportPage.astro) ---------- */
+html[data-focus] .report-head {
+  display: block;
+  justify-items: normal; /* block boxes obey it too */
+  max-width: none;
+  width: min(100% - 2 * var(--grid-margin), var(--read));
+  margin-inline: auto;
+  padding: 32px 0 40px;
+  text-align: left;
+}
+html[data-focus] .report-head > :not(.title) {
+  display: none;
+}
+html[data-focus] .report-head .title {
+  display: block;
+  max-width: none;
+  font-size: clamp(23px, calc(21px + 0.35vw), 27px);
+  text-align: left;
+}
+html[data-focus] .report-head .title :is(.lead, .rest) {
+  display: inline;
+  text-align: left;
+}
+html[data-focus] .report-body {
+  display: block;
+}
+html[data-focus] :is(.report-main, .report-col) {
+  display: block;
+}
+html[data-focus] .report-col {
+  width: min(100%, var(--read));
+  max-width: none;
+  margin-inline: auto;
+}
+html[data-focus] .report-col .prose {
+  margin-top: var(--space-32);
+}
+
+/* ---------- a study's analysis (views/AnalysisView.astro) ---------- */
+html[data-focus] .an {
+  --indent: 0px;
+}
+html[data-focus] .an .intro {
+  display: block;
+  padding-top: 32px;
+}
+html[data-focus] .an :is(.col, .an-prose, .an-prose.wide) {
+  max-width: var(--read);
+  margin-inline: auto;
+}
+html[data-focus] .an .intro .col .an-prose {
+  max-width: none;
+}
+html[data-focus] .an h1 {
+  font-size: clamp(23px, calc(21px + 0.35vw), 27px);
+  line-height: 1.35;
+  font-weight: 640;
+  letter-spacing: 0;
+}
+html[data-focus] .an .subhead {
+  font-size: 18px;
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+html[data-focus] .an .date {
+  font-size: 14px;
+  margin-bottom: 32px;
+}
+html[data-focus] .an .an-prose {
+  font-size: clamp(17px, calc(16.4px + 0.12vw), 18px);
+}
+html[data-focus] .an h2 {
+  font-size: 24px !important;
+  line-height: 1.4 !important;
+  font-weight: 640 !important;
+  letter-spacing: 0 !important;
+}
+html[data-focus] .an .fhead {
+  display: block;
+  min-height: 0;
+}
+html[data-focus] .an :is(.setup, .finding, .after) {
+  margin-top: 56px;
+  padding-top: 0;
+}
+
+/* ---------- figures: thumbnails in the margin ---------- */
+.fthumb {
+  display: none;
+}
+html[data-focus] [data-thumbed] {
+  display: none !important;
+}
+html[data-focus] .fthumb {
+  position: relative;
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-areas: "art top" "art cap";
+  grid-template-rows: auto 1fr;
+  gap: 6px 14px;
+  width: 100%;
+  margin-block: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: zoom-in;
+}
+.ft-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+}
+.ft-top i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--pill-bg-active);
+  color: var(--fg-1);
+}
+.ft-art {
+  grid-area: art;
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bg-2);
+}
+.ft-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* figures drawn twice, for the light and the dark page, show the one that fits */
+.ft-art .dk,
+html[data-mode="dark"] .ft-art .lt {
+  display: none;
+}
+html[data-mode="dark"] .ft-art .dk {
+  display: block;
+}
+.ft-art > .ft-live {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.ft-cap {
+  grid-area: cap;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: 13px;
+  line-height: 1.5;
+}
+/* wide enough for a margin: the thumbnail hangs there, level with where the figure was */
+html[data-focus] .fthumb[data-hang] {
+  position: absolute;
+  display: block;
+  width: var(--ft-w);
+  margin: 0;
+  z-index: 1;
+}
+.fthumb[data-hang] .ft-art {
+  margin-top: 4px;
+}
+.fthumb[data-hang] .ft-cap {
+  display: none;
+}
+.fthumb:hover .ft-top i {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+
+/* ---------- a figure, full screen ---------- */
+.fzoom {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg-1);
+  color: var(--fg-1);
+}
+.fzoom[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.fzoom::backdrop {
+  background: var(--bg-1);
+}
+.fz-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 620px) 1fr;
+  gap: 8px 32px;
+  align-items: start;
+  padding: 24px var(--grid-margin) 16px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.fz-no {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--fg-3);
+}
+.fz-close {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+}
+.fz-body {
+  overflow: auto;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 0 var(--grid-margin) 40px;
+}
+.fz-body > * {
+  display: block !important;
+  width: min(1040px, 100%);
+  max-width: none !important;
+  margin: 0 !important;
+}
+.fz-body figcaption {
+  display: none !important;
+}
+.fz-body img {
+  max-height: calc(100dvh - 170px);
+  object-fit: contain;
+}
+@media (max-width: 767px) {
+  .fz-head {
+    grid-template-columns: 1fr auto;
+  }
+  .fz-cap {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

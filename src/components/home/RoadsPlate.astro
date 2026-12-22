@@ -1,0 +1,100 @@
+---
+/**
+ * The governance study's plate: the gorge its river runs through, in ink, and the village roads
+ * running out from the county seat. A still of the study's own opening (tools/stills); the roads
+ * are a mask over it, in the page's clay, let out from the seat by a growing circle.
+ */
+import { PINS } from "../../data/forms/journey";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const pin = PINS[4].label[lang];
+---
+
+<div class="gorge" data-plate="roads" role="img" aria-label={zh ? `水墨画法的峡谷与江，红线是通村路。${pin}。地形为想象，不是地图。` : `A gorge and its river in ink; the red lines are village roads. ${pin}. An imagined landscape, not a map.`}>
+  {["day", "night"].map((m) => <img class={m} src={`/stills/gorge-${m}.webp`} alt="" width="1440" height="960" loading="lazy" decoding="async" />)}
+  <div class="roads"></div>
+  <p class="tag" aria-hidden="true">{pin}</p>
+</div>
+
+<script>
+  import { initPlates } from "./plates";
+  initPlates();
+</script>
+
+<style>
+  @property --reach {
+    syntax: "<percentage>";
+    inherits: false;
+    initial-value: 110%;
+  }
+  .gorge {
+    --clay-line: #c8522f;
+    position: relative;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+  }
+  :global(html[data-mode="dark"]) .gorge {
+    --clay-line: #e58a66;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+  }
+  /* the county seat stands at 59.8%, 55.3% of the picture (printed by the baker) */
+  .roads {
+    position: absolute;
+    inset: 0;
+    background: var(--clay-line);
+    mask-image: url("/stills/roads.webp"), radial-gradient(circle farthest-corner at 59.8% 55.3%, #000 calc(var(--reach) - 8%), transparent var(--reach));
+    mask-size: 100% 100%;
+    mask-composite: intersect;
+    transition: --reach 2600ms cubic-bezier(0.3, 0.1, 0.3, 1) 250ms;
+  }
+  .tag {
+    position: absolute;
+    left: 59.8%;
+    top: 55.3%;
+    translate: -50% -56px;
+    padding: 4px 9px 5px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-1);
+    color: var(--clay-line);
+    font-size: var(--fs-caption);
+    font-weight: var(--weight-semibold);
+    line-height: 1.35;
+    white-space: nowrap;
+    transition: opacity 500ms var(--ease-out) 1500ms;
+  }
+  .tag::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 1px;
+    height: 26px;
+    background: var(--clay-line);
+  }
+  .gorge[data-wait] .roads {
+    --reach: 0%;
+    transition: none;
+  }
+  .gorge[data-wait] .tag {
+    opacity: 0;
+    transition: none;
+  }
+</style>

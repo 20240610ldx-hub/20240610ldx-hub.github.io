@@ -1,0 +1,1127 @@
+---
+/**
+ * The cooling study's explore page: 525 estimates, one to a city and a kind of farm, as blocks on a
+ * plain (scripts/heat-explore/). Where a kind of farm cools its surroundings less than farmland
+ * would, its block stands up and is warm; where it cools more, the block is sunk and cool. Four
+ * questions sort the same blocks four ways; a group opens into its parts, a part into its blocks;
+ * seen from straight above they lie in the study's table of types by climates.
+ *
+ * Under the field, what is known of the group in view, and then every group as a plate: the same
+ * blocks from the side, with their numbers (components/heat/explore/). The plates and the table are
+ * written here, so all of it reads without the script or WebGL.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import BlockKey from "../components/heat/explore/BlockKey.astro";
+import Plate from "../components/heat/explore/Plate.astro";
+import { CLIMS, SORTS, TYPES, cellOf, model, typeOf } from "../data/explore/heat";
+import { STUDIES, type Study } from "../data/research";
+import { HEAT_STOPS, WARM, heatColor, signed } from "../lib/heat-scale";
+import { icon } from "../lib/icons";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const slug = "urban-agriculture-cooling";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+const m = model(lang);
+const tint = (v: number | null) => (v == null ? undefined : `--c:${heatColor(-v * WARM)}`);
+const span = HEAT_STOPS[HEAT_STOPS.length - 1].k - HEAT_STOPS[0].k;
+// the scale as the field uses it, warm at the left: a difference in kelvin against the reference
+const ramp = `linear-gradient(90deg, ${[...HEAT_STOPS].reverse().map((x) => `${x.c} ${(((HEAT_STOPS[HEAT_STOPS.length - 1].k - x.k) / span) * 100).toFixed(1)}%`).join(", ")})`;
+const zero = ((HEAT_STOPS[HEAT_STOPS.length - 1].k / span) * 100).toFixed(1);
+---
+
+<Base title={`${zh ? "探索" : "Explore"} · ${s.title[lang]} · Dongxu Lee`} description={m.h1} headerPinned={false}>
+  <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="explore" />
+  <div class="hx" data-hx lang={zh ? "zh-CN" : "en"} style={`--hx-ramp:${ramp}`}>
+    <header class="head container">
+      <h1>{m.h1}</h1>
+      <div class="ways" role="group" aria-label={zh ? "看法" : "Views"} data-ways hidden>
+        <i class="knob" data-knob aria-hidden="true"></i>
+        <button type="button" data-way="field" aria-pressed="true">{zh ? "立体" : "Field"}</button>
+        <button type="button" data-way="plan" aria-pressed="false">{zh ? "俯视" : "Plan"}</button>
+      </div>
+    </header>
+
+    <section class="stage" data-stage aria-label={zh ? "525 个估计" : "525 estimates"}>
+      <canvas data-canvas aria-hidden="true"></canvas>
+      <div class="veil" aria-hidden="true"></div>
+      <div class="in container">
+        <div class="panel" data-panel>
+          <nav class="qs" aria-label={zh ? "问题" : "Questions"} data-qs>
+            <i class="glow" data-glow aria-hidden="true"></i>
+            <ol role="list">
+              {
+                m.questions.map((q, i) => (
+                  <li>
+                    <a href={`#plates-${q.id}`} data-q={q.id} aria-current={i === 0 ? "true" : undefined}>
+                      <span class="qn">{i + 1}</span>
+                      <span class="qt">{q.ask}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ol>
+          </nav>
+          <div class="inside" data-inside hidden></div>
+          <div class="key" data-key><BlockKey lang={lang} /></div>
+        </div>
+      </div>
+      <div class="tags" data-tags></div>
+      <div class="foot container">
+        <p class="scale" aria-hidden="true">
+          <span>{zh ? "−1.8 K，降温更弱" : "−1.8 K, cools less"}</span>
+          <i><b style={`left:${zero}%`}>0</b></i>
+          <span>{zh ? "+1.1 K，更强" : "+1.1 K, more"}</span>
+        </p>
+      </div>
+      <p class="tip" data-tip aria-hidden="true" hidden></p>
+    </section>
+
+    <section class="read container" data-read aria-label={zh ? "读数" : "Reading"} hidden></section>
+    <p class="visually-hidden" data-live aria-live="polite"></p>
+
+    <section class="plates container" id="plates" data-plates aria-label={zh ? "逐组的数字" : "The numbers, group by group"}>
+      <p class="note">{m.note}</p>
+      {
+        m.questions.map((q, i) => (
+          <section class="set" id={`plates-${q.id}`} data-set={q.id} aria-labelledby={`set-${q.id}`}>
+            <h2 id={`set-${q.id}`}>{q.ask}</h2>
+            <p class="hint">
+              {zh
+                ? "同一批方块的侧立面：一柱是一座城市自己的估计（不具名），细线为 95% 置信区间，横线为对照。向上是降温更弱，向下是更强；柱越宽，斑块越多。区间极长的几处画到边界为止。"
+                : "The same blocks from the side: a column is one city’s own estimate (unnamed), the thin line its 95% interval, the level line the reference. Upward is less cooling, downward more; the wider the column, the more patches. The few longest intervals are cut at the edge."}
+              {q.id === "q4" && (zh ? "热带季风气候只有一座城市，它的 5 个组合计入总数，但不画方块。" : " The one tropical-monsoon city’s five pairs are in the counts but have no blocks.")}
+            </p>
+            {q.groups.map((g) => <Plate lang={lang} group={g} question={q.id} by={SORTS[i].by} />)}
+          </section>
+        ))
+      }
+      <a class="float" href="#plates" data-float hidden>
+        <span data-float-text></span>
+        <Fragment set:html={icon("arrow-down", { size: 16 })} />
+      </a>
+    </section>
+
+    <section class="table container" data-table aria-labelledby="mx-h">
+      <h2 id="mx-h">{m.plan.title}</h2>
+      <p class="hint">{m.plan.note}</p>
+      <div class="wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{zh ? "类型" : "Type"}</th>
+              {CLIMS.map((c) => <th scope="col">{c.name[lang]} <small>{c.code}</small></th>)}
+              <th scope="col">{m.plan.pooled}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              TYPES.map((t, i) => {
+                const b = typeOf(i).built;
+                return (
+                  <tr>
+                    <th scope="row">{t.name[lang]}</th>
+                    {CLIMS.map((_, j) => {
+                      const v = cellOf(i, j).coef;
+                      return <td style={tint(v)}>{v == null ? "" : signed(v)}</td>;
+                    })}
+                    <td style={tint(b[0])}>
+                      {signed(b[0])}
+                      <small>[{signed(b[1])}, {signed(b[2])}]</small>
+                    </td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { initHeatExplore } from "../scripts/heat-explore/main";
+  const root = document.querySelector<HTMLElement>("[data-hx]");
+  if (root) initHeatExplore(root);
+</script>
+
+<style>
+  .hx {
+    --hx-less: #b0432c;
+    --hx-more: #1f6a80;
+    --hx-flag: #b0432c;
+    --panel: 340px;
+    --spring: linear(0, 0.055, 0.182, 0.337, 0.491, 0.63, 0.745, 0.837, 0.904, 0.953, 0.984, 1.004, 1.015, 1.019, 1.02, 1.018, 1.015, 1.012, 1.009, 1.007, 1.004, 1.003, 1.002, 1.001, 1);
+    padding-bottom: var(--space-96);
+    font-family: var(--font-sans);
+  }
+  :global(html[data-mode="dark"]) .hx {
+    --hx-less: #ef9070;
+    --hx-more: #8cc3c9;
+    --hx-flag: #ef9070;
+  }
+  [hidden] {
+    display: none !important;
+  }
+
+  /* ---------- the lead and the switch ---------- */
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16) var(--space-32);
+    padding-block: 28px 12px;
+  }
+  h1 {
+    flex: 1 1 20em;
+    font-size: clamp(22px, calc(22px + 5.83 * (100vw - 390px) / 1050), 27.83px);
+    line-height: 1.25;
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  h1:lang(zh) {
+    line-height: 1.45;
+  }
+  .ways {
+    position: relative;
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .knob {
+    position: absolute;
+    inset: 3px auto 3px 0;
+    border-radius: 999px;
+    background: var(--fg-1);
+    transition:
+      translate 440ms var(--spring),
+      width 440ms var(--spring);
+  }
+  .ways button {
+    position: relative;
+    height: 34px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--fg-1);
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .ways button[aria-pressed="true"] {
+    color: var(--bg-1);
+  }
+
+  /* ---------- the field, from edge to edge, the questions laid on its paper ---------- */
+  .stage {
+    position: relative;
+    display: none;
+    overflow: hidden;
+  }
+  .hx[data-live] .stage {
+    display: block;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: pan-y;
+  }
+  .veil,
+  .tags {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .tags {
+    overflow: hidden;
+  }
+  .in {
+    position: relative;
+    pointer-events: none;
+  }
+  .panel {
+    position: relative;
+    width: var(--panel);
+    pointer-events: auto;
+  }
+  .panel :global(.ghost) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  /* the plate behind what is chosen slides from row to row; under the pointer there is only a wash */
+  .panel :global(.glow) {
+    position: absolute;
+    inset: 0 0 auto;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--hx-less) 9%, transparent);
+    opacity: 0;
+    transition:
+      translate 440ms var(--spring),
+      height 440ms var(--spring),
+      opacity var(--dur-base) var(--ease-out);
+  }
+  .qs {
+    position: relative;
+    margin-inline: -9px 8px;
+  }
+  .qs ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .qs a {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 6px 12px 6px 9px;
+    border-radius: 8px;
+    color: var(--fg-3);
+    font-size: 17px;
+    line-height: 24px;
+    text-decoration: none;
+    transition:
+      color var(--dur-base) var(--ease-out),
+      background var(--dur-base) var(--ease-out);
+  }
+  .qs a:hover {
+    color: var(--fg-1);
+    background: color-mix(in srgb, var(--fg-1) 5%, transparent);
+  }
+  .qs a[aria-current] {
+    color: var(--hx-less);
+    background: none;
+  }
+  .panel :global(.qn) {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transition:
+      background var(--dur-slow) var(--ease-out),
+      border-color var(--dur-slow) var(--ease-out),
+      color var(--dur-slow) var(--ease-out);
+  }
+  .panel :global(:is(a[aria-current], .asked) .qn) {
+    background: var(--hx-less);
+    border-color: var(--hx-less);
+    color: var(--bg-1);
+    font-weight: 500;
+  }
+  .key {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* an opened group: the way back, what was asked, and its list */
+  .inside :global(.back) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: -8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--fg-3);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .inside :global(.back:hover) {
+    color: var(--fg-1);
+  }
+  .inside :global(.asked) {
+    display: flex;
+    gap: 11px;
+    margin: 8px 0 12px;
+    font-size: 19px;
+    line-height: 25px;
+    font-weight: 500;
+  }
+  .inside :global(.list) {
+    position: relative;
+    margin-inline: -9px 8px;
+  }
+  .inside :global(.cube) {
+    display: grid;
+    width: 16px;
+    height: 16px;
+  }
+  .inside :global(.cube svg) {
+    transition: translate 440ms var(--spring);
+  }
+  .inside :global(li button:hover .cube svg) {
+    translate: 0 -2px;
+  }
+  .inside :global(ul) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .inside :global(li button) {
+    position: relative;
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto 16px;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    padding: 4px 9px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--fg-2);
+    font: inherit;
+    font-size: 15px;
+    line-height: 21px;
+    text-align: start;
+    cursor: pointer;
+    transition:
+      color var(--dur-base) var(--ease-out),
+      background var(--dur-base) var(--ease-out);
+  }
+  .inside :global(ul.plain > li > button) {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+  }
+  .inside :global(ul.plain > li > button > .cube) {
+    display: none;
+  }
+  .inside :global(li button:hover) {
+    background: color-mix(in srgb, var(--fg-1) 5%, transparent);
+  }
+  .inside :global(li button[aria-pressed="true"]) {
+    background: none;
+  }
+  .inside :global(li button:hover) {
+    color: var(--fg-1);
+  }
+  .inside :global(li button[aria-pressed="true"]) {
+    color: var(--hx-less);
+  }
+  .inside :global(.pc) {
+    color: var(--fg-3);
+    font-weight: 400;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .inside :global(li button[aria-pressed="true"] .pc) {
+    color: inherit;
+  }
+  /* the parts hang from their group on a line */
+  .inside :global(li ul) {
+    position: relative;
+    margin: 1px 0 3px;
+  }
+  .inside :global(li ul::before) {
+    content: "";
+    position: absolute;
+    left: 16.5px;
+    top: 0;
+    bottom: 14px;
+    width: 1px;
+    background: color-mix(in srgb, var(--fg-3) 34%, transparent);
+  }
+  .inside :global(li li button) {
+    padding-left: 30px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .inside :global(.x) {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+  }
+  .inside :global(.line) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: -4px;
+  }
+  .inside :global(.line .step) {
+    margin: 0;
+  }
+  .inside :global(.step) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .inside :global(.step button) {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--bg-1);
+    color: var(--fg-1);
+    cursor: pointer;
+  }
+  .inside :global(.step button:hover) {
+    background: var(--bg-2);
+  }
+  .inside :global(.step span) {
+    min-width: 5em;
+    text-align: center;
+  }
+
+  /* ---------- names on the field ---------- */
+  .tags :global(.tg) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    width: max-content;
+    max-width: var(--tg-w, 150px);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-1);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.25;
+    opacity: 0;
+    transition: opacity 260ms var(--ease-out);
+    /* legible on whatever the ground is doing */
+    text-shadow: 0 0 3px var(--bg-1), 0 0 3px var(--bg-1), 0 0 6px var(--bg-1), 0 0 10px var(--bg-1);
+  }
+  .tags :global(.tg.in) {
+    opacity: 1;
+  }
+  .tags :global(.tg.in.quiet) {
+    opacity: 0.35;
+  }
+  .tags :global(.tg.in.away) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .tags :global(button.tg) {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .tags :global(.under) {
+    text-align: center;
+    justify-items: center;
+  }
+  .tags :global(.tg b) {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .tags :global(.tg small) {
+    font-size: 13px;
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .tags :global(button.under:hover b) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .tags :global(.col) {
+    text-align: center;
+    justify-items: center;
+    font-size: 13.5px;
+    max-width: var(--col-w, 100px);
+  }
+  .tags :global(.rowname) {
+    text-align: right;
+    justify-items: end;
+    font-size: 13.5px;
+    max-width: 116px;
+  }
+  [data-tight] .tags :global(:is(.col, .rowname)) {
+    font-size: 11.5px;
+    letter-spacing: -0.01em;
+  }
+  .tags :global(.lane) {
+    font-size: 13.5px;
+    max-width: none;
+  }
+  /* a bed's number, printed on its own colour */
+  .tags :global(.bed),
+  .tags :global(.whole) {
+    width: var(--bed-w);
+    max-width: none;
+    height: var(--bed-h);
+    align-content: start;
+    justify-items: start;
+    text-align: start;
+    padding: 2px 0 0 5px;
+    color: #141413;
+    text-shadow: none;
+    font-size: var(--bed-f, 14px);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .tags :global(.bed b),
+  .tags :global(.whole b) {
+    font-weight: 600;
+  }
+  .tags :global(.whole small) {
+    font-size: 11px;
+    color: #141413;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .tags :global(.bed:hover),
+  .tags :global(.bed:focus-visible),
+  .tags :global(.whole:hover) {
+    outline: 1.5px solid var(--fg-1);
+    outline-offset: 0;
+  }
+  :global(html[data-mode="dark"]) .tags :global(:is(.bed, .whole).none) {
+    color: var(--fg-3);
+  }
+  .tags :global(.pin) {
+    padding: 3px 9px 4px;
+    border-radius: 6px;
+    background: var(--fg-1);
+    color: var(--bg-1);
+    text-shadow: none;
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .tags :global(.pin small) {
+    font-size: 14px;
+    color: inherit;
+  }
+  .tip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    padding: 6px 10px 7px;
+    border-radius: 6px;
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    box-shadow: var(--tip-shadow);
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .tip :global(b) {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .foot {
+    position: absolute;
+    inset: auto 0 14px;
+    pointer-events: none;
+  }
+  .scale {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 4px var(--bg-1), 0 0 8px var(--bg-1);
+  }
+  .scale i {
+    position: relative;
+    width: 168px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--hx-ramp);
+    font-style: normal;
+  }
+  .scale b {
+    position: absolute;
+    bottom: 100%;
+    translate: -50% 0;
+    padding-bottom: 5px;
+    font-weight: 400;
+    line-height: 1;
+  }
+  .scale b::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: calc(100% - 4px);
+    width: 1px;
+    height: 12px;
+    background: var(--fg-1);
+  }
+
+  /* ---------- what is known of the group in view ---------- */
+  .read :global(.r) {
+    display: grid;
+    gap: 14px 40px;
+    padding: 20px 0 22px;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line);
+  }
+  .read :global(.t) {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .read :global(.t small) {
+    margin-left: 6px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--fg-3);
+  }
+  .read :global(.b) {
+    margin-top: 8px;
+    font-family: var(--font-serif);
+    font-size: 44px;
+    line-height: 1.08;
+    font-variant-numeric: tabular-nums;
+  }
+  .read :global(.n) {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .read :global(.flag) {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--hx-flag);
+  }
+  .read :global(dl) {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    align-content: start;
+  }
+  .read :global(dt) {
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .read :global(dd) {
+    margin: 2px 0 0;
+    font-size: 19px;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+  .read :global(dd small) {
+    display: block;
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .read :global(.side) {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  /* the estimate on its own small scale */
+  .read :global(.est) {
+    position: relative;
+    height: 40px;
+    margin-right: 10px;
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  .read :global(.est i) {
+    position: absolute;
+  }
+  .read :global(.est .ax) {
+    left: 0;
+    right: 0;
+    top: 10px;
+    height: 1px;
+    background: var(--line);
+  }
+  .read :global(.est .z) {
+    top: 0;
+    height: 21px;
+    width: 1px;
+    background: var(--fg-1);
+  }
+  .read :global(.est .ci) {
+    top: 9px;
+    height: 3px;
+    background: var(--fg-1);
+  }
+  .read :global(.est .pt) {
+    top: 3px;
+    width: 15px;
+    height: 15px;
+    translate: -50% 0;
+    border: 1.5px solid var(--fg-1);
+    background: var(--c);
+  }
+  .read :global(.est span) {
+    position: absolute;
+    top: 24px;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+  .read :global(.vb) {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+  }
+  .read :global(.vb i) {
+    min-width: 3px;
+  }
+  .read :global(.vw) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .read :global(.vw b) {
+    color: var(--fg-1);
+    font-weight: 600;
+  }
+
+  /* ---------- the plates ---------- */
+  .plates {
+    position: relative;
+    padding-top: var(--space-64);
+    scroll-margin-top: 60px;
+  }
+  .note {
+    font-size: 14px;
+    color: var(--fg-3);
+  }
+  .set {
+    padding-top: 28px;
+  }
+  .set + .set {
+    padding-top: var(--space-64);
+  }
+  .hx[data-live] .set {
+    padding-top: 28px;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(26px, calc(26px + 10 * (100vw - 390px) / 1050), 36px);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .hint {
+    max-width: 56em;
+    margin: 12px 0 32px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  .float {
+    /* the same pill as on the population study's page, in this study's warm red */
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 30;
+    display: inline-flex;
+    gap: 12px;
+    align-items: center;
+    max-width: calc(100vw - 32px);
+    min-height: 38px;
+    padding: 6px 15px 6px 18px;
+    border: 1px solid var(--hx-less);
+    border-radius: 999px;
+    background: var(--bg-1);
+    box-shadow: 0 6px 22px rgb(20 20 19 / 0.1);
+    color: var(--hx-less);
+    font-size: 15.5px;
+    line-height: 24px;
+    text-decoration: none;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    translate: -50% 16px;
+    transition:
+      opacity 220ms var(--ease-out),
+      translate 440ms var(--spring),
+      background var(--dur-base) var(--ease-out),
+      visibility 0s 220ms;
+  }
+  .float:global(.on) {
+    opacity: 1;
+    visibility: visible;
+    translate: -50% 0;
+    transition-delay: 0s;
+  }
+  .float:hover {
+    background: color-mix(in srgb, var(--hx-less) 9%, var(--bg-1));
+  }
+  .float :global(svg) {
+    flex: none;
+    transition: translate 440ms var(--spring);
+  }
+  .float:hover :global(svg) {
+    translate: 0 2px;
+  }
+
+  /* a column pointed at, read as its block would be */
+  .set :global(.el) {
+    cursor: pointer;
+  }
+  .set :global(.probe) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--fg-1);
+    opacity: 0.9;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .set :global(.probe span) {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    translate: calc(-50% + var(--dx, 0px)) 0;
+    padding: 6px 10px 7px;
+    border-radius: 6px;
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    box-shadow: var(--tip-shadow);
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .set :global(.probe b) {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  /* ---------- the table: the plan in words ---------- */
+  .table {
+    padding-top: var(--space-96);
+  }
+  .hx[data-live] .table {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: 12px 10px;
+    text-align: center;
+    font-weight: 500;
+  }
+  thead th {
+    font-size: 13.5px;
+    color: var(--fg-2);
+    vertical-align: bottom;
+  }
+  thead th:first-child,
+  tbody th {
+    padding-left: 0;
+    text-align: start;
+  }
+  td {
+    background: var(--c, transparent);
+    color: #141413;
+  }
+  td small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  @media (min-width: 900px) {
+    .stage {
+      height: clamp(540px, calc(100svh - 336px), 820px);
+    }
+    .in {
+      padding-top: 26px;
+    }
+    .veil {
+      background:
+        linear-gradient(90deg, var(--bg-1) 0, var(--bg-1) calc(max(0px, 50vw - var(--grid-max) / 2) + var(--grid-margin) + 326px), transparent calc(max(0px, 50vw - var(--grid-max) / 2) + var(--grid-margin) + 440px)),
+        linear-gradient(180deg, var(--bg-1), transparent 7%),
+        linear-gradient(0deg, var(--bg-1) 1%, transparent 10%),
+        linear-gradient(270deg, var(--bg-1), transparent 5%);
+    }
+    .read :global(.r) {
+      grid-template-columns: minmax(0, 340px) minmax(0, 1fr) minmax(0, 330px);
+    }
+    .read :global(.r.two) {
+      grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    }
+  }
+  /* on a phone: the questions in a row to swipe, the field under them, the reading under that */
+  @media (max-width: 899px) {
+    .hx {
+      --panel: 100%;
+    }
+    .hx[data-plan] {
+      --field-h: 850px;
+    }
+    .stage {
+      display: none;
+      overflow: visible;
+    }
+    .hx[data-live] .stage {
+      scroll-margin-top: 60px;
+      display: flex;
+      flex-direction: column;
+    }
+    .in {
+      order: -1;
+      width: 100%;
+    }
+    .panel :global(.glow) {
+      display: none;
+    }
+    .qs {
+      margin-inline: 0;
+    }
+    .qs ol {
+      display: flex;
+      gap: 8px;
+      margin-inline: calc(var(--grid-margin) * -1);
+      padding: 4px var(--grid-margin) 10px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: var(--grid-margin);
+      scrollbar-width: none;
+    }
+    .qs li {
+      flex: none;
+      scroll-snap-align: start;
+    }
+    .qs a {
+      gap: 8px;
+      margin: 0;
+      padding: 8px 14px 8px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-size: 14.5px;
+      line-height: 22px;
+      white-space: nowrap;
+    }
+    .qs a[aria-current] {
+      border-color: var(--hx-less);
+    }
+    .panel :global(.qn) {
+      margin: 0;
+    }
+    canvas,
+    .tags,
+    .veil {
+      position: static;
+      flex: none;
+      width: 100%;
+      height: var(--field-h, 440px);
+    }
+    .tags,
+    .veil {
+      margin-top: calc(var(--field-h, 440px) * -1);
+      position: relative;
+    }
+    .veil {
+      background: linear-gradient(180deg, var(--bg-1), transparent 7%), linear-gradient(0deg, var(--bg-1) 1%, transparent 8%);
+    }
+    .tags :global(.tg) {
+      font-size: 13px;
+    }
+    .tags :global(.tg small) {
+      font-size: 12px;
+    }
+    .tags :global(.whole small) {
+      white-space: normal;
+      line-height: 1.3;
+    }
+    .foot {
+      position: static;
+      order: 5;
+      padding-bottom: 14px;
+    }
+    .scale {
+      justify-content: center;
+      font-size: 12px;
+      gap: 8px;
+    }
+    .scale i {
+      width: 110px;
+      margin-top: 16px;
+    }
+    .scale span {
+      margin-top: 16px;
+    }
+    .key {
+      display: none;
+    }
+    .inside :global(ul) {
+      display: flex;
+      gap: 6px;
+      margin-inline: calc(var(--grid-margin) * -1);
+      padding: 2px var(--grid-margin) 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .inside :global(li) {
+      flex: none;
+    }
+    .inside :global(li button) {
+      display: inline-flex;
+      gap: 6px;
+      padding: 6px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+    .inside :global(li button[aria-pressed="true"]) {
+      border-color: var(--hx-less);
+    }
+    .read :global(.b) {
+      font-size: 38px;
+    }
+    .read :global(dd) {
+      font-size: 17px;
+    }
+  }
+</style>

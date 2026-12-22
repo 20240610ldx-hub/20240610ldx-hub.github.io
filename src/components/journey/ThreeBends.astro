@@ -1,0 +1,364 @@
+---
+/**
+ * More than a century as one river with three bends, seen from a height as in the opening: the
+ * ironworks and its railway in the first, village houses and fields in the second, towers and a
+ * crane in the third. Under each bend, the same four questions. Upright on phones: a stretch of
+ * river beside each of the three.
+ */
+import Plate from "./Plate.astro";
+import { BENDS, BEND_ROWS, MARKS } from "../../data/forms/journey-report";
+import { crest, curve, hill, house, lerp, n1, path, pen, river, seeded, smooth, yAt, type P } from "./ink";
+import { glueHtml } from "../../lib/text";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const W = 960, H = 366;
+
+// ---- the land
+const rnd = seeded(41);
+const mid = curve([[-30, 268], [70, 250], [150, 170], [245, 133], [335, 170], [420, 262], [520, 296], [620, 258], [700, 168], [795, 131], [880, 168], [945, 236], [1000, 262]], 22);
+const wide = (t: number) => {
+  const y = mid[Math.round(t * (mid.length - 1))][1];
+  return lerp(15, 40, smooth(y, 120, 300));
+};
+const R = river(mid, wide, seeded(9), 6);
+/** clear of the river by d */
+const clear = (x: number, y: number, d = 5) => mid.every(([a, b], i) => i % 3 || Math.hypot(a - x, (b - y) * 1.25) > wide(i / (mid.length - 1)) * 0.62 + d);
+type Hill = { r: P[]; foot: number; step?: number; rows?: number };
+const far: Hill[] = [
+  { r: crest([[-10, 74], [50, 46], [110, 66], [170, 30], [232, 58], [300, 22], [360, 52], [420, 34], [480, 62], [540, 20], [600, 52], [668, 28], [730, 60], [790, 26], [850, 50], [910, 18], [970, 48]], 11, 0.8), foot: 112, step: 1.7, rows: 4 },
+  { r: crest([[-10, 112], [40, 84], [92, 104], [150, 72], [206, 100], [268, 78], [330, 104], [380, 74], [440, 100], [500, 66], [560, 98], [620, 76], [680, 102], [736, 72], [800, 98], [862, 70], [916, 96], [970, 80]], 23), foot: 150, step: 1.5, rows: 5 },
+];
+const near: Hill[] = [
+  { r: crest([[-14, 196], [20, 156], [54, 168], [86, 190], [118, 216]], 5), foot: 226, step: 1.4, rows: 5 },
+  { r: crest([[376, 214], [408, 160], [436, 174], [462, 160], [500, 196]], 8), foot: 218, step: 1.4, rows: 5 },
+  { r: crest([[572, 200], [606, 162], [634, 176], [660, 158], [676, 186]], 9), foot: 222, step: 1.4, rows: 5 },
+  { r: crest([[912, 178], [938, 150], [972, 168]], 14), foot: 196, step: 1.4, rows: 4 },
+];
+const inkOf = (h: Hill) => {
+  const foot = (x: number) => h.foot + Math.sin(x / 23) * 6 + Math.sin(x / 9) * 2, last = h.r[h.r.length - 1];
+  return { line: path(h.r.filter(([x, y]) => clear(x, y, 1))), body: `${path(h.r)}L${n1(last[0])} ${h.foot}L${n1(h.r[0][0])} ${h.foot}Z`, ink: hill(h.r, { foot, rnd, step: h.step, rows: h.rows, keep: (x, y) => clear(x, y, 2) }) };
+};
+const hills = [...far, ...near].map((h, i) => ({ ...inkOf(h), far: i === 0 }));
+// the plain: short strokes and scattered trees
+let plain = "", trees = "";
+for (let i = 0; i < 640; i++) {
+  const x = rnd() * W, y = 128 + rnd() * 196;
+  if (!clear(x, y, 6) || near.some((h) => x > h.r[0][0] - 4 && x < h.r[h.r.length - 1][0] + 4 && y > yAt(h.r, x) - 4 && y < h.foot + 4)) continue;
+  const bank = mid.some(([a, b], j) => !(j % 6) && Math.hypot(a - x, b - y) < 58);
+  if (!bank && rnd() > 0.5) continue;
+  if (rnd() < 0.2) trees += `M${n1(x)} ${n1(y)}v-3.4m-1.9 -1.2a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0`;
+  else plain += `M${n1(x)} ${n1(y)}q${n1(3 + rnd() * 3)} ${n1(-1.2 + rnd())} ${n1(6 + rnd() * 8)} ${n1(rnd() - 0.5)}`;
+}
+
+// ---- first bend: the ironworks and the railway
+const smoke = (x: number, y: number, k: number) => `M${x} ${y}c${3 * k} ${-6 * k} ${-6 * k} ${-8 * k} 0 ${-13 * k}s${11 * k} ${-4 * k} ${9 * k} ${-11 * k}`;
+const works = {
+  body: "M196 232v-26l13 -9v9l13 -9v9l13 -9v9l13 -9v35zM252 232v-19h34v19zM252 213l17 -9l17 9z",
+  stacks: "M262 207l1.5 -39h6l1.5 34M277 208l1.5 -31h5.5l1.5 35M205 200l1.2 -24h5l1.2 18",
+  dark: "M202 232v-11h7v11zM215 232v-11h7v11zM228 232v-11h7v11zM258 232v-10h6v10zM271 232v-10h6v10z",
+  smoke: smoke(267, 166, 0.6) + smoke(281, 175, 0.6) + smoke(208.6, 174, 0.6),
+};
+const rail = curve([[150, 262], [215, 246], [290, 243], [340, 226], [368, 186], [384, 140], [396, 118]], 14);
+let ties = "";
+for (let i = 2; i < rail.length - 1; i += 2) {
+  const [a, b] = [rail[i - 1], rail[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = lerp(2, 4.2, smooth(rail[i][1], 120, 250));
+  ties += `M${n1(rail[i][0] - ((b[1] - a[1]) / l) * k)} ${n1(rail[i][1] + ((b[0] - a[0]) / l) * k)}L${n1(rail[i][0] + ((b[1] - a[1]) / l) * k)} ${n1(rail[i][1] - ((b[0] - a[0]) / l) * k)}`;
+}
+// ---- second bend: houses, a school with its yard, fields
+const homes: P[] = [[474, 214], [490, 220], [508, 209], [527, 216], [545, 208], [562, 219], [480, 234], [571, 236], [554, 240]];
+const village = homes.map(([x, y], i) => house(x, y, 11 + (i % 3) * 2, 6.5)).join("");
+const school = "M507 243v-14h30v14zM505 229l17 -9l17 9zM522 220v-11m0 0h8v4.5h-8M512 243v-7h4v7M528 243v-7h4v7";
+let fields = "";
+for (let k = 0; k < 4; k++) for (let i = 0; i < 7; i++) fields += `M${n1(452 - k * 3 + i * 5)} ${n1(243 + i * 2.6 + k)}l${n1(14)} -5`;
+for (let i = 0; i < 9; i++) fields += `M${n1(578 + i * 4.6)} ${n1(252 - i * 1.4)}l9 7`;
+// ---- third bend: towers and a crane
+const towers = ([[738, 232, 15, 44], [757, 236, 19, 66], [780, 233, 14, 52], [798, 237, 21, 82], [823, 234, 15, 47], [842, 237, 18, 36]] as const).map(([x, y, w, h]) => ({
+  body: `M${x} ${y}v${-h}h${w}v${h}z`,
+  side: `M${x + w} ${y}v${-h}l5 -3.5v${h - 1}z`,
+  top: `M${x} ${y - h}l5 -3.5h${w}l-5 3.5z`,
+  win: Array.from({ length: Math.floor((h - 6) / 5) }, (_, i) => `M${x + 2.5} ${y - h + 5 + i * 5}h${w - 5}`).join(""),
+}));
+const crane = "M872 236v-74M876 236v-74M872 228l4 -8l-4 -8l4 -8l-4 -8l4 -8l-4 -8l4 -8l-4 -8M842 164h62M874 154l-28 9.5M874 154l26 9.5M874 154v8M850 164v19M847 183h6v4h-6zM900 164h6v5h-6z";
+
+// ---- the years on the river
+const marks = MARKS.map((m) => {
+  const i = Math.round(m.t * (mid.length - 1)), a = R.off(i, 1), b = R.off(i, -1), [u, d] = a[1] < b[1] ? [a, b] : [b, a];
+  const e = m.up ? u : d, s = m.up ? -1 : 1;
+  return { ...m, dx: m.t > 0.87 ? 8 : 0, line: `M${n1(d[0])} ${n1(d[1])}L${n1(u[0])} ${n1(u[1])}`, x: e[0], y: e[1] + s * 8, stem: `M${n1(e[0])} ${n1(e[1])}v${s * 7}` };
+});
+
+// ---- phones: one stretch of river for each of the three
+const slim = [0, 1, 2].map((k) => {
+  const m = curve([[34, -8], [34, 40], [k % 2 ? 14 : 54, 130], [k % 2 ? 14 : 54, 190], [34, 280], [34, 328]], 14);
+  return river(m, () => 19, seeded(70 + k), 4);
+});
+const ICON = [
+  { box: "190 146 112 92", d: [works.body, works.stacks, works.dark, works.smoke] },
+  { box: "464 198 120 50", d: [village, school] },
+  { box: "732 146 180 94", d: [] },
+];
+const cols = BENDS.map((b, i) => ({ ...b, i }));
+---
+
+<Plate
+  id="three-turns"
+  title={zh ? "一条河，三道弯：每一次都有人把一地推向前，每一次都留下同一个难题" : "One river, three bends: each time someone pushed a place forward, and each time the same problem was left"}
+  sub={zh ? "孔飞力称它为近代国家建设的“根本性议程”之一：国家的财政需要与地方社会的需要，如何调和。" : "Philip Kuhn counts it among the ‘constitutional agenda’ of modern state-building: how to reconcile the fiscal needs of the state with the needs of local society."}
+>
+  <div class="tb">
+    <svg class="land" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={zh ? "手绘的河流示意：河水自左向右转过三道弯，弯里依次是炼铁厂和铁路、村舍与学校、高楼与塔吊，河上标出 1889 年到 2014 年的八个年份。" : "A drawn river running left to right through three bends, past an ironworks and a railway, village houses and a school, then towers and a crane, with eight years marked on it from 1889 to 2014."}>
+      {hills.map((h) => <g class:list={{ far: h.far }}><path class="veil" d={h.body} />{h.ink.map((d, i) => <path class={`h h${i}`} d={d} />)}<path class="rg" d={h.line} /></g>)}
+      <path class="h h0" d={plain} />
+      <path class="tr" d={trees} />
+      <path class="water" d={R.body} />
+      <path class="flow" d={R.flow} />
+      <path class="bank" d={R.a} /><path class="bank" d={R.b} />
+      <path class="rl" d={path(rail)} /><path class="rl t" d={ties} />
+      <path class="b" d={works.body} /><path class="b" d={works.stacks} /><path class="k" d={works.dark} /><path class="sm" d={works.smoke} />
+      <path class="fd" d={fields} /><path class="b" d={village} /><path class="b" d={school} />
+      {towers.map((t) => <><path class="b" d={t.body} /><path class="k s" d={t.side} /><path class="b" d={t.top} /><path class="wn" d={t.win} /></>)}
+      <path class="cr" d={crane} />
+      {marks.map((m) => (
+        <>
+          <path class="gate" d={m.line} /><path class="stem" d={m.stem} />
+          <text x={n1(m.x + m.dx)} y={n1(m.up ? m.y - 17 : m.y + 11)} text-anchor={m.dx ? "end" : "middle"}><tspan class="y">{m.year[lang]}</tspan><tspan x={n1(m.x + m.dx)} dy="15">{m.what[lang]}</tspan></text>
+        </>
+      ))}
+    </svg>
+    <div class="cols">
+      {cols.map((b) => (
+        <section style={`--i:${b.i + 1}`}>
+          <svg class="stretch" viewBox="0 0 68 320" preserveAspectRatio="none" aria-hidden="true">
+            <path class="water" d={slim[b.i].body} /><path class="flow" d={slim[b.i].flow} /><path class="bank" d={slim[b.i].a} /><path class="bank" d={slim[b.i].b} />
+          </svg>
+          <header>
+            <svg class="icon" viewBox={ICON[b.i].box} aria-hidden="true">
+              {b.i < 2 ? ICON[b.i].d.map((d, j) => <path class={j === 2 ? "k" : j === 3 ? "sm" : "b"} d={d} />) : <>{towers.map((t) => <><path class="b" d={t.body} /><path class="k s" d={t.side} /><path class="b" d={t.top} /><path class="wn" d={t.win} /></>)}<path class="cr" d={crane} /></>}
+            </svg>
+            <p class="yrs">{b.years[lang]}</p>
+            <h4>{b.name[lang]}</h4>
+          </header>
+          <dl>
+            {b.cells.map((c, j) => <div><dt>{BEND_ROWS[j][lang]}</dt><dd set:html={glueHtml(c[lang])} /></div>)}
+          </dl>
+        </section>
+      ))}
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh ? "河道是示意，年份按先后排列，不按比例；“大规模投资”指 2008 年以后。表中各项都出自本节正文，括号里是提出概括的学者。" : "The river is schematic: years stand in order, not to scale, and ‘great investment’ means the years after 2008. Every entry comes from the text of this section; the scholar who proposed each term is in brackets."}
+  </Fragment>
+</Plate>
+
+<style>
+  .land {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  path {
+    fill: none;
+    stroke: var(--j-ink);
+    stroke-width: 1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .veil {
+    fill: var(--bg-1);
+    stroke: none;
+  }
+  .h0 {
+    opacity: 0.24;
+    stroke-width: 0.8;
+  }
+  .h1 {
+    opacity: 0.4;
+    stroke-width: 0.9;
+  }
+  .h2 {
+    opacity: 0.66;
+  }
+  .far {
+    opacity: 0.5;
+  }
+  .rg {
+    opacity: 0.6;
+    stroke-width: 0.9;
+  }
+  .water {
+    fill: color-mix(in srgb, var(--j-sky) 17%, var(--bg-1));
+    stroke: none;
+  }
+  .flow {
+    stroke: var(--j-sky);
+    stroke-width: 0.9;
+    opacity: 0.5;
+  }
+  .bank {
+    stroke: var(--j-sky);
+    stroke-width: 1.4;
+  }
+  .tr {
+    fill: var(--j-ink);
+    stroke-width: 0.8;
+    opacity: 0.55;
+  }
+  .rl {
+    stroke: var(--fg-1);
+    stroke-width: 1.1;
+  }
+  .t {
+    stroke-width: 0.9;
+    opacity: 0.7;
+  }
+  .b {
+    fill: var(--bg-1);
+    stroke: var(--fg-1);
+    stroke-width: 1.1;
+  }
+  .k {
+    fill: var(--j-ink);
+    stroke: none;
+    opacity: 0.85;
+  }
+  .s {
+    opacity: 0.45;
+  }
+  .sm {
+    stroke-width: 1.6;
+    opacity: 0.5;
+  }
+  .fd {
+    opacity: 0.6;
+    stroke-width: 0.9;
+  }
+  .wn {
+    opacity: 0.6;
+    stroke-width: 0.8;
+  }
+  .cr {
+    stroke: var(--fg-1);
+    stroke-width: 1;
+  }
+  .gate {
+    stroke: var(--fg-1);
+    stroke-width: 2;
+  }
+  .stem {
+    stroke: var(--fg-1);
+  }
+  text {
+    font-size: 13px;
+    fill: var(--fg-1);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  @media (max-width: 1279px) {
+    text {
+      font-size: 14.6px;
+    }
+  }
+  .y {
+    font-weight: 640;
+    font-variant-numeric: tabular-nums;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto repeat(4, auto);
+    column-gap: 28px;
+    margin-top: 14px;
+  }
+  section {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    margin: 0 !important;
+  }
+  dl {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    margin: 0;
+  }
+  .stretch,
+  .icon {
+    display: none;
+  }
+  header {
+    padding-bottom: 12px;
+  }
+  .yrs {
+    font-size: 13px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  h4 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 19px;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  dl div {
+    padding: 9px 0 11px;
+    border-top: 1px solid var(--line);
+  }
+  dt {
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  dd {
+    margin: 1px 0 0;
+    font-size: 14px;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  dd :global(b) {
+    font-weight: 640;
+  }
+  @media (max-width: 767px) {
+    .land {
+      display: none;
+    }
+    .cols {
+      display: block;
+      margin-top: 0;
+    }
+    section {
+      position: relative;
+      display: block;
+      padding: 26px 0 26px 88px;
+    }
+    .stretch {
+      display: block;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 68px;
+      height: 100%;
+      max-width: none;
+    }
+    .stretch path {
+      vector-effect: non-scaling-stroke;
+    }
+    .icon {
+      display: block;
+      width: auto;
+      height: 64px;
+      margin-bottom: 10px;
+    }
+    dl {
+      display: block;
+    }
+  }
+</style>

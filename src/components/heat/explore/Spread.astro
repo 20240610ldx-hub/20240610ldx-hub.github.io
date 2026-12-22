@@ -1,0 +1,92 @@
+---
+/**
+ * How strongly one kind of farm's patches cool the built-up land beside them: every patch, by its
+ * cooling intensity, over the outline of the reference's. The two columns set apart hold what lies
+ * beyond the scale.
+ */
+import { EDGES, FARMLAND } from "../../../data/explore/heat";
+import type { Lang } from "../../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  hist: number[];
+  /** farmland's outline; aquaculture's own reference has no distribution to draw */
+  ref_?: boolean;
+  median: number;
+}
+const { lang, hist, ref_ = true, median } = Astro.props;
+const zh = lang === "zh";
+const n = hist.length, W = 300, H = 74, GAP = 5;
+const part = (h: number[]) => {
+  const s = h.reduce((a, b) => a + b, 0);
+  return h.map((v) => v / s);
+};
+const a = part(hist), b = part(FARMLAND.hist);
+const top = Math.max(...a, ...b);
+const bw = (W - 2 * GAP) / n;
+const X = (i: number) => i * bw + (i > 0 ? GAP : 0) + (i >= n - 1 ? GAP : 0);
+const Y = (v: number) => H - (v / top) * (H - 4);
+const at = (k: number) => GAP + ((k - EDGES[0]) / (EDGES[n] - EDGES[0])) * (W - 2 * GAP);
+const step = b.slice(1, -1).map((v, i) => `${i ? "V" : `M${X(1).toFixed(1)} `}${Y(v).toFixed(1)}H${(X(i + 1) + bw).toFixed(1)}`).join("");
+const ends = [0, n - 1].map((i) => `M${X(i).toFixed(1)} ${H}V${Y(b[i]).toFixed(1)}h${bw.toFixed(1)}V${H}`).join("");
+const text = zh ? `降温强度分布，中位数 ${median.toFixed(2)} K` : `Distribution of cooling intensity, median ${median.toFixed(2)} K`;
+---
+
+<figure class="sp">
+  <svg viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={text}>
+    <path class="bars" d={a.map((v, i) => `M${(X(i) + 0.5).toFixed(1)} ${H}V${Y(v).toFixed(1)}h${(bw - 1).toFixed(1)}V${H}z`).join("")} />
+    {ref_ && <path class="ref" d={step + ends} />}
+    <path class="base" d={`M0 ${H}H${W}`} />
+    <path class="med" d={`M${at(median).toFixed(1)} 0V${H}`} />
+    {[0, 2, 4].map((k) => <text x={at(k).toFixed(1)} y={H + 13}>{k}</text>)}
+    <text x={W} y={H + 13} class="end">{zh ? "6 K 以上" : "over 6 K"}</text>
+  </svg>
+  <figcaption>
+    {zh ? `柱：全部斑块的降温强度，粗线为中位数${ref_ ? "；细线：普通农田" : ""}。` : `Columns: every patch’s cooling intensity, heavy line its median${ref_ ? "; outline: farmland" : ""}.`}
+  </figcaption>
+</figure>
+
+<style>
+  .sp {
+    margin: 0;
+    max-width: 320px;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .bars {
+    fill: var(--line);
+  }
+  .ref,
+  .base,
+  .med {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .base {
+    opacity: 0.4;
+  }
+  .med {
+    stroke-width: 2;
+  }
+  text {
+    font-size: 11.5px;
+    fill: var(--fg-3);
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+  }
+  .end {
+    text-anchor: end;
+  }
+  figcaption {
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--fg-3);
+  }
+</style>

@@ -1,0 +1,358 @@
+---
+/**
+ * How the three gaps become this study's questions: the author's working sheet, squared paper with
+ * the exchange of "empowerment" and "response" sketched on it. What earlier work looks at is in
+ * ink; the red pencil, numbered like the list in the text, is what this study plans to look at.
+ * Nothing on it is a result. Positions are percentages of the sheet; on a phone the loop is
+ * read downwards.
+ */
+import Plate from "./Plate.astro";
+import { BLANK } from "../../data/forms/desk";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+---
+
+<Plate
+  lang={lang}
+  n={n}
+  title={zh ? "三处缺口，三个要问的问题" : "Three gaps, three questions to ask"}
+  note={zh
+    ? "本研究的设计草图。|墨线是以往研究多看的一程，红铅笔是本研究计划看的；数字与上文三处缺口一一对应。这张纸上没有任何结果：本研究尚未收集数据，用什么材料、怎样测量，待研究设计完成后再写。"
+    : "A working sketch of the study’s design.|Ink marks the stretch earlier work has mostly looked at, red pencil what this study plans to look at; the numbers are those of the three gaps above. Nothing on this sheet is a result: no data have been collected, and what material will be used and how it will be measured will be written here once the design is complete."}
+>
+  <div class="sheet">
+    <svg class="lines" viewBox="0 0 960 420" aria-hidden="true">
+      <path class="frame" d="M34 60C300 55 660 57 926 60 931 160 929 270 927 367 640 373 300 370 35 368 31 270 30 160 34 60Z" />
+      <!-- empowerment, drawn in ink -->
+      <path class="ink" d="M286 158C400 96 560 94 664 146" /><path class="ink" d="M650 131Q658 140 668 148 656 148 644 152" />
+      <!-- the response, still in pencil -->
+      <path class="red" d="M668 272C560 326 400 328 290 274" /><path class="red solid" d="M304 292Q297 281 287 272 299 272 311 269" />
+      <!-- a loose ring round the smallholder's question -->
+      <path class="red solid thin" d="M640 172C660 146 884 142 906 200 922 262 850 286 760 284 660 282 622 246 630 204 636 172 700 150 770 150" />
+      <path class="ln" d="M820 266H912" /><path class="maize" d="M898 266v-34M898 256q-8 -9 -13 -3M898 251q8 -9 13 -2M898 243q-6 -8 -10 -3M898 240q6 -8 10 -3" />
+      <!-- the smallholder -->
+      <g transform="translate(858 269) scale(0.98)">
+        <path class="trouser" d="M-10 -44L-13 -3H-4L0 -30L5 -3H14L10 -44Z" /><path class="jacket" d="M-13 -80Q0 -87 13 -80L14 -40Q0 -36 -14 -40Z" />
+        <path class="ln" d="M0 -83V-39M-13 -78Q-23 -64 -19 -46" /><path class="jacket" d="M12 -80Q24 -72 22 -58L10 -54 9 -60 15 -63 9 -73Z" /><path class="phone" d="M4 -66l8 -2 3 12 -8 2Z" />
+        <circle class="skin" cx="1" cy="-93" r="8.500" /><path class="hat" d="M-19 -96Q-9 -100 -6 -109Q1 -114 8 -109Q11 -100 21 -96Q1 -89 -19 -96Z" />
+      </g>
+    </svg>
+
+    <p class="stamp">{BLANK.stamp[lang]}</p>
+    <p class="set">{zh ? "情境：黑土地保护" : "Setting: black-soil protection"}</p>
+    <div class="node a">
+      <b>{zh ? "数智赋能" : "Digital empowerment"}</b>
+      <span class="slips">{(zh ? ["技术", "培训", "组织", "政策"] : ["Technology", "Training", "Organisation", "Policy"]).map((t) => <span>{t}</span>)}</span>
+    </div>
+    <div class="way go">
+      <svg class="arr" viewBox="0 0 24 90" aria-hidden="true"><path class="ink" d="M12 2C10 30 14 60 12 86M4 75Q9 81 12 87 15 80 20 75" /></svg>
+      <p class="w1">{zh ? "赋能" : "Empowerment"}<small>{zh ? "以往研究多看这一程" : "what most work looks at"}</small></p>
+      <p class="g g3"><i>3</i>{BLANK.lines[2][lang]}</p>
+    </div>
+    <div class="node b">
+      <b>{zh ? "小农户" : "The smallholder"}</b>
+      <p class="g"><i>2</i>{zh ? "接受到什么程度？什么在影响他们？" : "How far do they accept it? What shapes that?"}</p>
+    </div>
+    <div class="way back">
+      <svg class="arr" viewBox="0 0 24 90" aria-hidden="true"><path class="red" d="M12 88C10 60 14 30 12 4" /><path class="red solid" d="M4 15Q9 9 12 3 15 10 20 15" /></svg>
+      <p class="g"><span><i>1</i>{zh ? "“赋能—响应”怎样双向互动？" : "How do empowerment and response interact?"}</span></p>
+      <p class="w1">{zh ? "响应" : "Response"}<small>{zh ? "较少有人看的一程" : "what is seldom looked at"}</small></p>
+    </div>
+    <p class="theory">{zh ? "用技术接受与采纳行为的理论，看小农户面对赋能时的真实决策" : "Theories of technology acceptance and adoption, built into the real decisions smallholders make"}</p>
+  </div>
+</Plate>
+
+<style>
+  .sheet {
+    position: relative;
+    aspect-ratio: 960 / 420;
+    border: 1.2px solid var(--edge);
+    border-radius: 3px;
+    background:
+      linear-gradient(var(--sq) 1px, transparent 1px) 0 -1px / 20px 20px,
+      linear-gradient(90deg, var(--sq) 1px, transparent 1px) -1px 0 / 20px 20px,
+      var(--stock);
+    --sq: rgb(74 112 146 / 0.13);
+    font-family: var(--script);
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  :global(html[data-mode="dark"]) .sheet {
+    --sq: rgb(140 176 208 / 0.09);
+  }
+  .sheet:lang(en) {
+    font-style: italic;
+    font-size: 16.5px;
+  }
+  .sheet p {
+    margin: 0;
+  }
+  .lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .frame {
+    fill: none;
+    stroke: var(--fg-3);
+    stroke-width: 1.2;
+    stroke-dasharray: 7 6;
+  }
+  .ink,
+  .red {
+    fill: none;
+    stroke: var(--note);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .red {
+    stroke: var(--red);
+    stroke-dasharray: 8 7;
+  }
+  .thin {
+    opacity: 0.75;
+  }
+  .maize {
+    fill: none;
+    stroke: var(--olive-d);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .solid {
+    stroke-dasharray: none;
+    stroke-width: 1.8;
+  }
+  .ln {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+  .trouser,
+  .jacket,
+  .phone,
+  .skin,
+  .hat {
+    stroke: var(--ink);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    fill: var(--olive-d);
+  }
+  .trouser {
+    fill: color-mix(in srgb, var(--ink) 34%, var(--stock));
+  }
+  .phone {
+    fill: var(--sky-d);
+  }
+  .skin {
+    fill: #e3b98f;
+  }
+  .hat {
+    fill: #ead3a0;
+  }
+  .sheet > :not(svg) {
+    position: absolute;
+  }
+  .arr {
+    display: none;
+  }
+  .stamp {
+    right: 3%;
+    top: 2.6%;
+    padding: 1px 11px;
+    border: 1.6px solid currentColor;
+    border-radius: 4px;
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--red);
+    rotate: 2.5deg;
+  }
+  .set {
+    left: 3.6%;
+    top: 4.6%;
+    color: var(--fg-2);
+  }
+  .node b {
+    display: block;
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-size: 19px;
+    font-weight: 620;
+    color: var(--fg-1);
+  }
+  .node.a {
+    left: 6.5%;
+    top: 34%;
+    width: 22%;
+    color: var(--note);
+  }
+  /* the measures as slips of card */
+  .slips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 8px;
+    max-width: 180px;
+    margin-top: 10px;
+  }
+  .slips > span {
+    padding: 2px 10px;
+    border: 1.2px solid var(--ink);
+    border-top: 5px solid var(--kraft-d);
+    border-radius: 2px;
+    background: var(--stock);
+  }
+  .slips > span:nth-child(odd) {
+    rotate: -1.6deg;
+  }
+  .slips > span:nth-child(3n + 1) {
+    rotate: 1.2deg;
+  }
+  .node.b {
+    left: 68%;
+    top: 40.5%;
+    width: 17.5%;
+  }
+  .way {
+    left: 31%;
+    width: 38%;
+    text-align: center;
+  }
+  .way.go {
+    top: 17%;
+  }
+  .way.go .g {
+    margin-top: 32px;
+  }
+  .way.back {
+    top: 55%;
+  }
+  .way.back .g {
+    height: 44px;
+    max-width: 17em;
+    margin-inline: auto;
+    display: grid;
+    align-items: end;
+  }
+  .way.back .g span {
+    display: block;
+  }
+  .way.back .w1 {
+    translate: 0 48px;
+  }
+  .w1 {
+    color: var(--note);
+    font-size: 1.12em;
+  }
+  .w1 small {
+    display: none;
+  }
+  .way.back .w1 {
+    color: var(--red);
+  }
+  .g {
+    color: var(--red);
+  }
+  .g i {
+    display: inline-grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    margin-right: 7px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1;
+    font-style: normal;
+    font-weight: 600;
+    vertical-align: 1px;
+  }
+  .theory {
+    left: 3.6%;
+    bottom: 3%;
+    color: var(--fg-2);
+  }
+
+  /* ---------- small sheets: down one side of the loop and up the other ---------- */
+  @container plate (max-width: 760px) {
+    .sheet {
+      aspect-ratio: auto;
+      display: grid;
+      gap: 10px;
+      padding: 14px 16px 18px;
+    }
+    .sheet > :not(svg) {
+      position: static;
+      width: auto;
+      max-width: none;
+      translate: none;
+      text-align: start;
+    }
+    .lines {
+      display: none;
+    }
+    .stamp {
+      justify-self: end;
+    }
+    .way {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 4px 14px !important;
+      align-items: center;
+    }
+    .way .g {
+      height: auto !important;
+      max-width: none !important;
+      margin: 0 !important;
+    }
+    .way.back .w1 {
+      translate: none;
+    }
+    .way.back .g {
+      grid-row: 2;
+    }
+    .way.back .w1 {
+      grid-row: 1;
+    }
+    .way > :is(p) {
+      grid-column: 2;
+    }
+    .slips {
+      max-width: none;
+    }
+    .way .arr {
+      display: block;
+      grid-row: 1 / span 2;
+      width: 24px;
+      height: 90px;
+    }
+    .way .w1 {
+      align-self: end;
+    }
+    .way .g {
+      align-self: start;
+    }
+    .w1 small {
+      display: inline;
+      margin-left: 0.7em;
+      font-size: 0.85em;
+      color: var(--fg-3);
+    }
+    .theory {
+      margin-top: 8px !important;
+      padding-top: 12px;
+      border-top: 1px dashed var(--fg-3);
+    }
+  }
+</style>

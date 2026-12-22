@@ -1,0 +1,466 @@
+---
+/**
+ * The two terms side by side in time, mirrored about one axis: Ruan's posts and events above it,
+ * Chen's below. Wuhan's bar runs like the river, Badong's is hatched like a slope. The two bars
+ * end together, at the end of 2016. Upright on phones: the axis down the middle, one man on either side.
+ */
+import Plate from "./Plate.astro";
+import { LEFT, SPAN, TERMS, type Tone } from "../../data/forms/journey-report";
+import { n1, seeded } from "./ink";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const X = (t: number) => ((t - SPAN[0]) / (SPAN[1] - SPAN[0])) * 100;
+const pc = (v: number) => `${v.toFixed(2)}%`;
+const YEARS = Array.from({ length: 19 }, (_, i) => 2008 + i);
+const both = TERMS[1].posts[0].from;
+
+/** what a bar is filled with, drawn on a 0..1000 by 0..34 field that stretches with it */
+const rnd = seeded(77);
+const fill = (tone: Tone, w: number) => {
+  let d = "";
+  if (tone === "sky")
+    for (let y = 4; y < 32; y += 4.6)
+      for (let x = rnd() * 20; x < w; ) {
+        const l = 26 + rnd() * 60;
+        d += `M${n1(x)} ${n1(y + rnd())}q${n1(Math.min(l, w - x) / 2)} ${n1(-2.4 + rnd())} ${n1(Math.min(l, w - x))} 0`;
+        x += l + 8 + rnd() * 22;
+      }
+  else if (tone === "clay") for (let x = 2; x < w; x += 2.6 + rnd() * 2.4) d += `M${n1(x)} ${n1(1 + rnd() * 5)}l${n1(-1 - rnd() * 3)} ${n1(9 + rnd() * 21)}`;
+  else if (tone === "leaf")
+    for (let x = 5; x < w; x += 9) for (let y = 6 + ((x / 9) % 2) * 5; y < 33; y += 10) d += `M${n1(x + rnd() * 2)} ${n1(y)}q1.5 -4 4 -4.5q0 4 -4 4.5`;
+  else for (let x = 6; x < w + 20; x += 8) d += `M${n1(x)} 0L${n1(x - 12)} 34`;
+  return d;
+};
+
+// ---- upright version: every label is pushed clear of the next, a thin elbow ties it to its year
+const PX = 47, H = Math.round((SPAN[1] - SPAN[0]) * PX);
+const Y = (t: number) => (t - SPAN[0]) * PX;
+const side = (k: number) => {
+  const p = TERMS[k];
+  const items = [
+    ...p.posts.map((q) => ({ y: Y(q.from) + 3, when: null as null | string, what: q.label[lang], post: true, tone: q.tone, hollow: false })),
+    ...p.events.map((e) => ({ y: Y(e.at), when: e.when[lang], what: e.what[lang], post: false, tone: p.tone, hollow: !!e.hollow })),
+  ].sort((a, b) => a.y - b.y);
+  const wide = (s: string) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 12.6 : 6.4), 0);
+  const h = items.map((i) => Math.ceil(wide(i.what) / 112) * 17 + (i.when ? 16 : 0) + 11);
+  const pos = items.map((i) => i.y - 8);
+  for (let r = 0; r < 400; r++)
+    for (let i = 1; i < pos.length; i++) {
+      const o = pos[i - 1] + h[i - 1] - pos[i];
+      if (o > 0) { pos[i - 1] -= o / 2; pos[i] += o / 2; }
+      if (pos[0] < 0) pos[0] = 0;
+    }
+  return items.map((i, j) => ({ ...i, top: Math.max(0, pos[j]), foot: pos[j] + h[j] }));
+};
+const SIDES = [side(0), side(1)];
+const TALL = Math.ceil(Math.max(H, ...SIDES.flat().map((i) => i.foot)));
+const END = zh ? "2016 年底，两人先后离开" : "End of 2016: both men leave";
+---
+
+<Plate id="two-terms" title={zh ? "两人同时在任五年，2016 年底先后离开；巴东摘帽，是三年多以后的事" : "They were in office together for five years and both left at the end of 2016; Badong left the poverty list over three years later"}>
+  <div class="tt">
+    <div class="zone up">
+      {TERMS[0].events.map((e) => (
+        <div class="ev" style={`left:${pc(X(e.at))};--r:${e.row}`}><b>{e.when[lang]}</b><span>{e.what[lang]}</span></div>
+      ))}
+      {TERMS[0].posts.filter((p) => p.out).map((p) => <div class="ev ink" style={`left:${pc(X(p.from))};--r:1`}><b>{zh ? "2020.11" : "Nov 2020"}</b><span>{p.label[lang]}</span></div>)}
+    </div>
+    {
+      TERMS.map((p, k) => (
+        <div class={`lane l${k}`}>
+          <p class="who"><b>{p.name[lang]}</b><span>{p.place[lang]}</span></p>
+          <div class="bars">
+            {p.posts.map((q) => {
+              const w = X(Math.min(q.to, SPAN[1])) - X(q.from);
+              return (
+                <div class:list={["bar", q.tone]} style={`left:${pc(X(q.from))};width:${pc(w)}`}>
+                  <svg viewBox={`0 0 ${n1(w * 8.5)} 34`} preserveAspectRatio="none" aria-hidden="true"><path d={fill(q.tone, w * 8.5)} /></svg>
+                  {!q.out && <span>{q.label[lang]}</span>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))
+    }
+    <div class="axis">
+      <span class="both" style={`left:${pc(X(both))};width:${pc(X(LEFT) - X(both))}`}>{zh ? "同时在任" : "in office together"}</span>
+      {YEARS.map((y) => <span class:list={["yr", { odd: y % 2 }]} style={`left:${pc(X(y))}`}>{y % 2 ? "" : y}</span>)}
+      <span class="close" style={`left:${pc(X(LEFT))}`}><b>{END}</b></span>
+    </div>
+    <div class="zone down">
+      {TERMS[1].events.map((e) => (
+        <div class:list={["ev", { end: e.end, hollow: e.hollow }]} style={`left:${pc(X(e.at))};--r:${e.row}`}><b>{e.when[lang]}</b><span>{e.what[lang]}</span></div>
+      ))}
+    </div>
+  </div>
+
+  <div class="tall" style={`--h:${TALL}px`}>
+    <div class="heads">{TERMS.map((p) => <p class="who"><b>{p.name[lang]}</b><span>{p.place[lang]}</span></p>)}</div>
+    <div class="col">
+      <span class="tboth" style={`top:${Y(both).toFixed(0)}px;height:${(Y(LEFT) - Y(both)).toFixed(0)}px`}></span>
+      {YEARS.filter((y) => y !== 2017).map((y) => <span class="ty" style={`top:${Y(y).toFixed(0)}px`}>{y}</span>)}
+      {TERMS.map((p, k) => p.posts.map((q) => {
+        const h = Y(Math.min(q.to, SPAN[1])) - Y(q.from);
+        return <span class:list={["tbar", `s${k}`, q.tone]} style={`top:${Y(q.from).toFixed(0)}px;height:${h.toFixed(0)}px`} />;
+      }))}
+      {SIDES.map((s, k) => (
+        <>
+          <svg class={`elb s${k}`} viewBox={`0 0 18 ${H}`} width="18" height={H} aria-hidden="true">
+            {s.map((i) => {
+              const a = n1(i.y), b = n1(i.top + (i.post ? 9 : 8));
+              return <><path class={i.tone} d={k ? `M0 ${a}L5 ${a}L12 ${b}H18` : `M18 ${a}L13 ${a}L6 ${b}H0`} /><circle class:list={[i.tone, { hollow: i.hollow }]} cx={k ? 1 : 17} cy={a} r="0" /></>;
+            })}
+          </svg>
+          {s.map((i) => (
+            <div class:list={["tev", `s${k}`, { post: i.post }]} style={`top:${n1(i.top)}px`}>{i.when && <b>{i.when}</b>}<span>{i.what}</span></div>
+          ))}
+        </>
+      ))}
+      <span class="tend" style={`top:${Y(LEFT).toFixed(0)}px`}><b>{zh ? "离开" : "left"}</b></span>
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "色带为任职：蓝为主政武汉，橙红为主政巴东，绿为公益，灰为其他职务。只知年份的事画在那一年的正中，阮成发改任市委书记也是如此。空心点为巴东脱贫摘帽。此处只用 A 级来源。"
+      : "Bars are posts: blue for running Wuhan, clay for running Badong, green for charity, gray for other offices. Events known only by year stand at the middle of it, as does Ruan’s move to party secretary. The hollow mark is Badong leaving the poverty list. Grade-A sources only."}
+  </Fragment>
+</Plate>
+
+<style>
+  .tt {
+    --row: 43px;
+    --who: 118px;
+    display: grid;
+    grid-template-rows: auto 38px auto 38px auto;
+    padding-left: var(--who);
+    position: relative;
+  }
+  .zone {
+    position: relative;
+  }
+  .up {
+    height: calc(6 * var(--row) + 8px);
+    grid-row: 1;
+  }
+  .down {
+    height: calc(4 * var(--row) + 14px);
+    grid-row: 5;
+  }
+  .l0 {
+    grid-row: 2;
+  }
+  .axis {
+    grid-row: 3;
+    position: relative;
+    height: 64px;
+  }
+  .l1 {
+    grid-row: 4;
+  }
+  .ev {
+    position: absolute;
+    bottom: 0;
+    height: calc(var(--r) * var(--row) + 4px);
+    padding-left: 8px;
+    border-left: 1px solid var(--j-sky);
+    white-space: nowrap;
+    line-height: 1.35;
+    font-size: 13.5px;
+  }
+  .ev::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    bottom: -4px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--j-sky);
+  }
+  .ev b,
+  .tev b {
+    display: block;
+    font-weight: 500;
+    font-size: 12px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .ev.ink {
+    border-color: var(--j-ink);
+  }
+  .ev.ink::before {
+    background: var(--j-ink);
+  }
+  .down .ev {
+    bottom: auto;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    border-color: var(--j-clay);
+  }
+  .down .ev::before {
+    bottom: auto;
+    top: -4px;
+    background: var(--j-clay);
+  }
+  .down .ev.hollow::before {
+    width: 10px;
+    height: 10px;
+    left: -5.5px;
+    top: -5px;
+    background: var(--bg-1);
+    border: 2px solid var(--j-clay);
+  }
+  .down .ev.end {
+    translate: -100% 0;
+    padding: 0 8px 0 0;
+    border-left: 0;
+    border-right: 1px solid var(--j-leaf);
+    text-align: right;
+  }
+  .down .ev.end::before {
+    left: auto;
+    right: -4px;
+    background: var(--j-leaf);
+  }
+  .lane {
+    position: relative;
+  }
+  .who {
+    line-height: 1.35;
+  }
+  .lane .who {
+    position: absolute;
+    right: calc(100% + 4px);
+    top: 50%;
+    translate: 0 -50%;
+    width: calc(var(--who) - 4px);
+  }
+  .who b {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 500;
+  }
+  .who:lang(en) b {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+  .who span {
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .bars {
+    position: absolute;
+    inset: 2px 0;
+  }
+  .bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: color-mix(in srgb, var(--c) 15%, var(--bg-1));
+    border-block: 1.5px solid var(--c);
+    border-right: 2px solid var(--bg-1);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .sky {
+    --c: var(--j-sky);
+  }
+  .clay {
+    --c: var(--j-clay);
+  }
+  .leaf {
+    --c: var(--j-leaf);
+  }
+  .ink {
+    --c: var(--j-ink);
+  }
+  .bar svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+  .bar path {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1;
+    opacity: 0.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .bar.ink path {
+    opacity: 0.22;
+  }
+  .bar.leaf path {
+    opacity: 0.4;
+  }
+  .bar span {
+    position: relative;
+    margin-left: 8px;
+    padding: 1px 7px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--c) 6%, var(--bg-1));
+    font-weight: 560;
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+  .bar.ink span {
+    font-weight: 450;
+    font-size: 13px;
+  }
+  .both {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    padding-top: 26px;
+    background: var(--bg-2);
+    font-size: 12.5px;
+    color: var(--fg-2);
+  }
+  .yr {
+    position: absolute;
+    top: 8px;
+    translate: -50% 0;
+    font-size: 12.5px;
+    line-height: 18px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .yr::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -8px;
+    height: 6px;
+    border-left: 1px solid var(--fg-3);
+  }
+  .close {
+    position: absolute;
+    top: -40px;
+    bottom: -40px;
+    border-left: 2.5px solid var(--fg-1);
+  }
+  .close b {
+    position: absolute;
+    left: 10px;
+    top: 69px;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 620;
+    line-height: 20px;
+  }
+
+  /* ---------- upright ---------- */
+  .tall {
+    display: none;
+    max-width: 480px;
+  }
+  .heads {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px;
+    margin-bottom: 14px;
+  }
+  .heads .who:first-child {
+    text-align: right;
+  }
+  .col {
+    position: relative;
+    height: calc(var(--h) + 8px);
+  }
+  .ty {
+    position: absolute;
+    left: 50%;
+    translate: -50% -50%;
+    font-size: 11.5px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .tboth {
+    position: absolute;
+    left: calc(50% - 18px);
+    width: 36px;
+    background: var(--bg-2);
+  }
+  .tbar {
+    position: absolute;
+    width: 9px;
+    background: color-mix(in srgb, var(--c) 82%, var(--bg-1));
+    border-bottom: 2px solid var(--bg-1);
+  }
+  .tbar.ink {
+    background: color-mix(in srgb, var(--c) 34%, var(--bg-1));
+  }
+  .tbar.s0 {
+    right: calc(50% + 19px);
+  }
+  .tbar.s1 {
+    left: calc(50% + 19px);
+  }
+  .elb {
+    position: absolute;
+    top: 0;
+    fill: none;
+    stroke-width: 1;
+    overflow: visible;
+  }
+  .elb path {
+    stroke: var(--c);
+    opacity: 0.7;
+  }
+  .elb.s0 {
+    right: calc(50% + 28px);
+  }
+  .elb.s1 {
+    left: calc(50% + 28px);
+  }
+  .tev {
+    position: absolute;
+    width: calc(50% - 50px);
+    font-size: 12.5px;
+    line-height: 17px;
+  }
+  .tev b {
+    font-size: 11.5px;
+    line-height: 16px;
+  }
+  .tev.post {
+    font-weight: 620;
+  }
+  .tev.s0 {
+    left: 0;
+    text-align: right;
+  }
+  .tev.s1 {
+    right: 0;
+  }
+  .tend {
+    position: absolute;
+    left: calc(50% - 30px);
+    width: 60px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 18px;
+    border-top: 2.5px solid var(--fg-1);
+  }
+  @media (max-width: 1279px) {
+    .tt {
+      display: none;
+    }
+    .tall {
+      display: block;
+    }
+  }
+</style>

@@ -1,12 +1,19 @@
 ---
 import NoteView from "../views/NoteView.astro";
+import { collages } from "../lib/collage";
+
+/** "404" in Hanken Grotesk Black Italic (OFL), as an outline */
+const FOUR_O_FOUR =
+  "M260 0 283 -163H-9L6 -278L378 -697H509L454 -303H564L544 -163H434L411 0ZM134 -271 127 -303H308L343 -565L353 -531ZM788 10Q721 10 678 -12Q635 -33 612 -70Q588 -106 579 -152Q570 -197 570 -244Q570 -275 572 -305Q575 -335 579 -362Q585 -400 595 -446Q605 -493 624 -539Q643 -585 675 -624Q707 -662 756 -686Q804 -709 873 -709Q941 -709 984 -688Q1026 -666 1050 -630Q1074 -593 1083 -548Q1092 -504 1092 -458Q1092 -427 1090 -398Q1087 -370 1083 -344Q1077 -303 1066 -256Q1056 -208 1036 -161Q1017 -114 985 -76Q953 -37 905 -14Q857 10 788 10ZM792 -134Q838 -134 866 -165Q893 -196 908 -248Q923 -299 931 -358Q935 -386 938 -412Q941 -438 941 -463Q941 -508 926 -536Q910 -564 869 -564Q823 -564 796 -534Q769 -503 754 -452Q739 -401 730 -339Q726 -311 724 -285Q721 -259 721 -236Q721 -206 728 -183Q734 -160 750 -147Q765 -134 792 -134ZM1332 0 1355 -163H1063L1078 -278L1450 -697H1581L1526 -303H1636L1616 -163H1506L1483 0ZM1206 -271 1199 -303H1380L1415 -565L1425 -531Z";
 ---
 
 <NoteView
   title="404 · Dongxu Lee"
-  label="404"
+  numeral={{ text: "404", box: "-9 -709 1645 719", d: FOUR_O_FOUR }}
   noindex
+  art={{ src: collages.lost, alt: "水面上三块石礅，第四块只剩一圈粉笔画的空框 · Three stepping stones in dark water; where the fourth should be, only a chalk outline" }}
   h1="这一页不在这里。"
-  paras={["可能是链接写错了，也可能它已经搬走。This page isn't here — the link may be wrong, or the page has moved."]}
+  typed
+  paras={["可能是链接写错了，也可能它已经搬走。", "This page isn't here — the link may be wrong, or the page has moved."]}
   links={[{ label: "回到首页", href: "/", primary: true }, { label: "作品", href: "/work" }, { label: "English", href: "/en/" }]}
 />

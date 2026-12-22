@@ -1,0 +1,109 @@
+---
+/** One small model of the city's edge (lib/iso.ts), in the look of the opening's measured ground. */
+import { blocks, type Scene } from "../../lib/iso";
+
+interface Props {
+  scene: Scene;
+  /** cells along a side */
+  n?: number;
+  /** a word on a stem over the farm */
+  word?: string;
+}
+const { scene, n = 10, word } = Astro.props;
+const m = blocks(scene, n);
+const over = word ? 16 : 0;
+---
+
+<svg class="iso" viewBox={`0 ${-over} ${m.w} ${(m.h + over).toFixed(0)}`} aria-hidden="true">
+  {
+    m.blocks.map((b) => (
+      <g class={b.on ? undefined : "off"}>
+        <path d={b.left} style={`--f:${b.fill[1]}`} />
+        <path d={b.right} style={`--f:${b.fill[2]}`} />
+        <path d={b.top} style={`--f:${b.fill[0]}`} />
+        {b.house && (
+          <>
+            <path d={b.house.left} class="h1" />
+            <path d={b.house.right} class="h2" />
+            <path d={b.house.top} class="h3" />
+          </>
+        )}
+        {b.trees.map((t) => (
+          <>
+            <circle cx={t.x.toFixed(1)} cy={t.y.toFixed(1)} r="2.9" class="t1" />
+            <circle cx={(t.x + 0.8).toFixed(1)} cy={(t.y - 0.8).toFixed(1)} r="1.7" class="t2" />
+          </>
+        ))}
+      </g>
+    ))
+  }
+  {
+    word && (
+      <g class="word">
+        <path d={`M${m.farm.x.toFixed(1)} ${(m.farm.y - (scene === "around" ? 0 : 6)).toFixed(1)}V2`} />
+        <circle cx={m.farm.x.toFixed(1)} cy={(m.farm.y - (scene === "around" ? 0 : 6)).toFixed(1)} r="2.2" />
+        <text x={m.farm.x.toFixed(1)} y="-4">{word}</text>
+      </g>
+    )
+  }
+</svg>
+
+<style>
+  .iso {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  g > :is(path, circle) {
+    fill: var(--f);
+  }
+  /* what the picture is not about steps back into the paper */
+  .off > :is(path, circle) {
+    fill: color-mix(in srgb, var(--f) 22%, var(--bg-1));
+  }
+  .h1 {
+    --f: #cfc4b4;
+  }
+  .h2 {
+    --f: #e9e2d5;
+  }
+  .h3 {
+    --f: #fdfbf6;
+  }
+  .t1 {
+    --f: #47693d;
+  }
+  .t2 {
+    --f: #86a864;
+  }
+  .word > path {
+    stroke: var(--fg-1);
+    stroke-width: 1;
+    fill: none;
+  }
+  .word > circle {
+    fill: var(--fg-1);
+  }
+  .word text {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    text-anchor: middle;
+    fill: var(--fg-1);
+  }
+  @media (max-width: 767px) {
+    .word text {
+      font-size: 17px;
+    }
+  }
+  :global(html[data-mode="dark"]) .h1 {
+    --f: #6d665b;
+  }
+  :global(html[data-mode="dark"]) .h2 {
+    --f: #a39b8d;
+  }
+  :global(html[data-mode="dark"]) .h3 {
+    --f: #c9c1b2;
+  }
+</style>

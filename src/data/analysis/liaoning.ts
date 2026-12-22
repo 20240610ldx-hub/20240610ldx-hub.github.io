@@ -25,7 +25,7 @@ const E = {
 };
 
 /* the 14 cities: primary 2025, 2030 baseline, change; lower secondary 2025, 2030, change */
-const CITY = [
+export const CITY = [
   ["466,821", "330,206", "−29.3", "230,617", "250,335", "+8.6"],
   ["381,662", "253,518", "−33.6", "202,791", "201,673", "−0.6"],
   ["123,193", "76,152", "−38.2", "72,163", "58,590", "−18.8"],
@@ -44,7 +44,7 @@ const CITY = [
 ];
 /* the 14 cities' residents: 2025 calibrated, 2030 baseline, change %, 2030 low, 2030 high
    (three-scenario tables of 2026-11-03, table 2) */
-const TOTAL = [
+export const TOTAL = [
   ["9,250,795", "9,210,121", "−0.4", "9,055,926", "9,363,779"],
   ["7,576,487", "7,648,323", "+0.9", "7,529,434", "7,863,830"],
   ["3,160,983", "2,967,110", "−6.1", "2,919,369", "2,995,200"],
@@ -52,7 +52,7 @@ const TOTAL = [
   ["1,206,197", "1,080,263", "−10.4", "1,062,292", "1,089,393"],
   ["2,042,209", "1,882,299", "−7.8", "1,852,660", "1,898,354"],
   ["2,568,235", "2,411,002", "−6.1", "2,371,898", "2,429,609"],
-  ["2,221,679", "2,091,662", "−5.8", "2,057,300", "2,120,561"],
+  ["2,221,679", "2,091,662", "−5.9", "2,057,300", "2,120,561"],
   ["1,518,469", "1,387,969", "−8.6", "1,365,533", "1,396,583"],
   ["1,486,785", "1,359,432", "−8.6", "1,337,423", "1,372,564"],
   ["1,373,267", "1,338,481", "−2.5", "1,317,453", "1,354,226"],
@@ -61,8 +61,8 @@ const TOTAL = [
   ["2,293,103", "2,140,182", "−6.7", "2,104,989", "2,155,953"],
   ["41,310,000", "39,615,220", "−4.1", "38,976,453", "40,178,523"],
 ];
-const CITY_ZH = ["沈阳", "大连", "鞍山", "抚顺", "本溪", "丹东", "锦州", "营口", "阜新", "辽阳", "盘锦", "铁岭", "朝阳", "葫芦岛", "全省"];
-const CITY_EN = ["Shenyang", "Dalian", "Anshan", "Fushun", "Benxi", "Dandong", "Jinzhou", "Yingkou", "Fuxin", "Liaoyang", "Panjin", "Tieling", "Chaoyang", "Huludao", "Province"];
+export const CITY_ZH = ["沈阳", "大连", "鞍山", "抚顺", "本溪", "丹东", "锦州", "营口", "阜新", "辽阳", "盘锦", "铁岭", "朝阳", "葫芦岛", "全省"];
+export const CITY_EN = ["Shenyang", "Dalian", "Anshan", "Fushun", "Benxi", "Dandong", "Jinzhou", "Yingkou", "Fuxin", "Liaoyang", "Panjin", "Tieling", "Chaoyang", "Huludao", "Province"];
 const rows = (labels: string[], cells: string[][]) => labels.map((l, i) => [l, ...cells[i]]);
 
 const MIG = [
@@ -74,14 +74,14 @@ const MIG = [
 
 const zh: Analysis = {
   title: "辽宁会少多少人、多少孩子：从县到乡镇的人口推算",
-  dek: "到 2030 年，辽宁常住人口比 2025 年少 4.1%，小学适龄的孩子少三分之一以上。这里把它们怎样算出来写清楚：每个县只有三个数据点时，模型能做什么、不能做什么；情景为什么只放在迁移上；乡镇怎样分；同一个数为什么前后改了四版。",
+  dek: "到 2030 年，辽宁常住人口比 2025 年少 4.1%，小学适龄的孩子少三分之一以上。这里把这些数字怎样算出来写清楚：每个县只有三个数据点时，模型能做什么、不能做什么；情景为什么只放在迁移上；乡镇怎样分；同一个数为什么前后有过四版。",
   date: "2026 年 12 月",
   minutes: 35,
   blocks: [
     { h: "问题与约束", id: "why" },
-    "学龄人口的推算，决定着学校怎么撤并、教师编制怎么配、学位要不要扩。辽宁的出生人数从 2021 年的 20 万降到 2025 年的 14.1 万[^1]，这几批孩子恰好在 2026—2030 年陆续进入小学。全省常住人口 2010—2020 年两次普查之间减少 2.64%，2020—2024 年又减少 2.45%，年均 −0.59%，是前十年的两倍多。",
-    "规划需要的是分学段、落到县以下、并且把不确定性和数据来源说清楚的推算。可公开的研究里，近年的学龄人口预测都只到全国或省级；涉及辽宁的省级、市级人口预测，多以 2010 年普查为起点，既没用上 2020 年普查，也没赶上 2021—2025 年出生数的下跌。没有一份公开预测给出了辽宁各县、各乡镇的学龄人口。",
-    "数据本身给模型的复杂度划了一条硬线。每个县级单元最多只有三个人口基准：2010 年普查、2020 年普查和 2024 年的抽样估计。能用来学习“变化”的信息，实质上只是 100 个单元乘一段普查间隔。长序列或高维的机器学习模型，参数会比观测还多；没有第二段独立的县级间隔来检验它能否外推；也不保证队列连续、县—市—省逐级闭合；还容易把行政区划调整读成人口趋势。所以研究用人口学的账目、透明的趋势、对官方总量的校准和情景，只把灵活的学习器留给乡镇往下的那一层。",
+    "学龄人口的推算，关系到学校怎么撤并、教师编制怎么配、学位要不要扩。辽宁的出生人数从 2021 年的 20 万降到 2025 年的 14.1 万[^1]，这几批孩子从 2027 年起陆续到入学年龄。全省常住人口 2010—2020 年两次普查之间减少 2.64%，2020—2024 年又减少 2.45%，年均 −0.59%，速度是前十年的两倍多。",
+    "规划需要的是分学段、落到县以下、并且把不确定性和数据来源说清楚的推算。可公开的研究里，近年的学龄人口预测都只到全国或省级；涉及辽宁的省级、市级人口预测，多以 2010 年普查为起点，既没用上 2020 年普查，也没赶上 2021—2025 年出生数的下跌。就本研究所见，还没有公开预测给出辽宁各县、各乡镇的学龄人口。",
+    "数据本身给模型的复杂度划了一条硬线。每个县级单元最多只有三个人口基准：2010 年普查、2020 年普查和 2024 年的抽样估计。能用来学习“变化”的信息，实质上只是 100 个单元乘一段普查间隔。长序列或高维的机器学习模型，参数会比观测还多；没有第二段独立的县级间隔来检验它能否外推；也不保证队列连续、县—市—省逐级闭合；还容易把行政区划调整读成人口趋势。所以研究用的是人口核算、透明的趋势、对官方总量的校准和情景，灵活的机器学习模型只用在乡镇往下的那一层。",
     "两个口径先说明：<b>小学适龄</b>指常住的 6—11 岁人口，<b>初中适龄</b>指常住的 12—14 岁人口（六三学制）。它们都不等于在校生，也不等于学位需求：在校生按学校所在地登记，包含寄宿和跨区就读，只用作对照。",
     {
       title: "所有推算值的身份",
@@ -100,13 +100,13 @@ const zh: Analysis = {
         "<b>无法识别</b>：没有可靠公开来源、也无法从现有字段推出的量，例如县级净迁移、乡镇分年龄人口。",
       ],
     },
-    "建模之前，先把输入重新审了一遍。两次普查的县级表各 115 行（全省 1 行、地市 14 行、县 100 行），县的加总分别为 43,746,323 人和 42,591,407 人，与全省行完全相等；地市行与所辖县之和的最大差为 0；男女、城乡合计都能精确复原总数。两次普查的行政区划代码只交集出 97 个单元；把辽中县、普兰店市、大洼县映射为对应的区，并把 210112（东陵区改名浑南区）视为更名，得到 100 个稳定单元。映射只改变对应关系，不改人口数。",
+    "建模之前，先把输入重新审了一遍。两次普查的县级表各 115 行（全省 1 行、地市 14 行、县 100 行），县的加总分别为 43,746,323 人和 42,591,407 人，与全省行完全相等；地市行与所辖县之和的最大差为 0；男女、城乡合计都能精确复原总数。两次普查的行政区划代码，只有 97 个单元对得上；把辽中县、普兰店市、大洼县映射为对应的区，并把 210112（东陵区改名浑南区）视为更名，得到 100 个稳定单元。映射只改变对应关系，不改人口数。",
     "审计也发现了三处问题。其一，建昌县 2010 年 35—39 岁女性记为 48,236 人，而女性合计与葫芦岛市行共同推出应为 18,236 人：一处疑似录入错误，多了整整 3 万人；原文件保留不动，队列模型使用更正值，并标注为“规则更正”。其二，官方 2020 年地市数据把沈抚示范区单列（171,820 人），县级表却把它分摊给沈阳（42,312 人）和抚顺（129,508 人）；县级推算沿用闭合的县级表，与官方地市数据对比时另设“沈阳加抚顺”对照组，且永不计入 14 市之和。其三，2024 年县级估计里沈抚示范区人口怎样分到各区，无法识别；涉及的四个区只做水平校准，不外推它们 2020—2024 年的偏离。",
-    "还有一类陷阱藏在变化率里。2010—2020 年人口变化超过 25% 的 21 个单元中，有 11 个带有“代码不变、边界已调”的迹象：鞍山的千山区（−65.6%）与铁西区（+44.7%）、辽阳县（−35.1%）与白塔区（+60.2%）、大连的金州区（+40.1%）与普兰店区（−15.1%），都在同一座城市里此消彼长。这些变化不能读作真实的人口流失或集聚，估计队列变化率时把它们并成 7 个“边界稳健簇”。",
+    "还有一类陷阱藏在变化率里。2010—2020 年人口变化超过 25% 的 21 个单元中，有 11 个带有“代码不变、边界已调”的迹象：鞍山的千山区（−65.6%）与铁西区（+44.7%）、辽阳县（−35.1%）与白塔区（+60.2%）、以及大连的金州区（+40.1%），它增加的同时，同城的普兰店区少了 15.1%（本身不到 25%，不在这 21 个之内）：同一座城市里此消彼长。这些变化不能读作真实的人口流失或集聚，估计队列变化率时把它们并成 7 个“边界稳健簇”。",
     "每个县的结果最后都带一个证据等级：A 为官方直接观测，B 为官方抽样估计或宏观约束，C 为有 2024 年校准点支撑、无边界或口径风险的模型估计（75 个单元），D 为受边界调整、快速扩张、沈抚口径或较大校准偏差影响的模型估计（25 个单元），E 为无法识别、只给情景范围。",
 
     { h: "县的总人口：三个点能撑起什么", id: "county", n: "02" },
-    "县级总量比较了四个候选模型：M0 按 2010—2020 年的县级趋势做对数线性外推，最透明；M0b 外推 2020—2024 年的趋势；M2 对近期增长做经验贝叶斯的部分合并；M1 是下面的主模型。在 2024 年回测中，各县的平均绝对百分比误差（MAPE）M0 为 5.81%，保持 2020 年不变为 6.32%，M1 的推进引擎为 3.44%。",
+    "县级总量比较了四个候选模型：M0 按 2010—2020 年的县级趋势做对数线性外推，最透明；M0b 外推 2020—2024 年的趋势；M2 对近期增长做经验贝叶斯的部分合并；M1 是下面的主模型。在 2024 年回测中，各县的平均绝对百分比误差（MAPE）M0 为 5.81%，保持 2020 年不变为 6.32%，M1 校准之前的推进值为 3.44%。",
     r`M1 先用 2010→2020 年各县五岁组的队列变化比推进人口（Hamilton–Perry 方法[^2]），再以经验贝叶斯收缩校准到 2024 年县级估计，加上全省情景迁移差在本县的份额，最后让各县之和等于全省的分要素模型：`,
     { eq: E.county, n: "1" },
     r`$T_i^{s}(t)$ 是单元 $i$ 在情景 $s$ 下的年末人口，$P_i^{HP}$ 是队列推进引擎给出的值，$\tilde{k}_i$ 是收缩后的 2024 年校准因子，$\delta_i=\ln\tilde{k}_i/4.167$ 是 2020—2024 年县级偏离的年化速率（普查标准时点 11 月 1 日到 2024 年末，正好 4.167 年），$w$ 是这份偏离继续延续的权重，$A_i^{s}$ 是全省情景迁移差分到本县的部分，$C^{s}(t)$ 是让各县加总等于全省 $P^{s}(t)$ 的一致性因子。`,
@@ -135,7 +135,7 @@ const zh: Analysis = {
     r`$g$ 为性别，$a$ 为单岁年龄，$\mathrm{SMR}_i$ 是本县的标准化死亡比，$\bar{r}_{i,g,a}$ 是由 2010—2020 年估计的县际年龄偏离，$s_i(t)$ 是为闭合而迭代求解的一个标量，$\rho_a$ 是 Rogers–Castro 模型迁移年龄表[^4]：`,
     { eq: E.rc, n: "5" },
     r`第一项是“儿童分量”（孩子随父母迁移，年龄越小越多），第二项是劳动年龄的迁移高峰（基准峰值 $\mu_2=22$ 岁），$c$ 是常数项。小学与初中适龄人口就是单岁结果的加总：$E^{P}_i=\sum_g\sum_{a=6}^{11}X_{i,g,a}$，$E^{J}_i=\sum_g\sum_{a=12}^{14}X_{i,g,a}$；市和全省的确定性值都是县级整数之和。`,
-    "第五版先把上一次交付的流水线逐格重跑，差为 0，然后做了两处修正。",
+    "定稿之前，先把上一次交付的流水线逐格重跑，差为 0，然后做了两处修正。",
     { h3: "修正一：让县际偏离只搬人，不造人" },
     "旧模型的县际年龄偏离项在全省加总并不为零。它在 2026 年凭空造出约 +11,097 名 0—14 岁儿童，同时少了 24,048 名 50 岁以上的人，相当于一笔虚假的全省净迁入。修正办法是对每个性别、每个单岁年龄做中心化：",
     { eq: E.centre, n: "6" },
@@ -162,13 +162,14 @@ const zh: Analysis = {
     },
     "单岁结构有多要紧，可以用一个数说明：若在五岁组内均匀拆分，2030 年初中适龄人口的基准值会是 841,785，而不是 920,482，差了近 8 万人。",
 
-    { h: "情景：为什么只有迁移要紧", id: "scenarios", n: "04" },
-    "2026—2030 年 6—14 岁的孩子，生于 2012—2024 年，到 2025 年底已经全部在册。生育情景只改变 2025 年以后的出生，也就是 2030 年 0—4 岁的人；学龄儿童的死亡率又低到几乎不起作用。所以学龄人口的情景差异，几乎全部来自迁移。这是由人口学的账目推出的，不是模型选择的结果；第 05 节的分解也证实了这一点。生育和死亡情景仍然照常设定，只为让总人口、学龄和乡镇三层彼此一致。",
+    { h: "情景：为什么只在迁移上分开", id: "scenarios", n: "04" },
+    "2026—2030 年 6—14 岁的孩子，生于 2012—2024 年，到 2025 年底已经全部出生。生育情景只改变 2025 年以后的出生，也就是 2030 年 0—4 岁的人；学龄儿童的死亡率又低到几乎不起作用。所以学龄人口的情景差异，几乎全部来自迁移。这是由人口核算推出的，不是模型选择的结果；第 05 节的分解也证实了这一点。生育和死亡情景仍然照常设定，只为让总人口、学龄和乡镇三层彼此一致。",
     "全省年度净迁移，取人口平衡方程的余项：",
     { eq: E.resid, n: "7" },
     {
       table: {
         head: ["年份", "年末人口；较上年 (千人)", "出生；死亡；自然增长 (千人)", "净迁移 $\\hat M$ (千人)"],
+        stack: true,
         num: [1, 2, 3],
         rows: rows(["2022", "2023", "2024", "2025"], MIG),
         caption: "表 3. 由统计公报推出的全省净迁移。2023 年与 2025 年的值与公报公布的跨省净流入（8.6 万和 4.5 万人）相同，说明余项与官方口径一致；2022 年与 2024 年公报未公布，是平衡方程的余项（规则估计）。",
@@ -176,7 +177,7 @@ const zh: Analysis = {
     },
     "情景规则也是事先定下的：",
     { eq: E.rule, n: "8" },
-    "低情景假设 2022 年那样的净流出（−11.5 万人）在 2026—2030 年每年重演；高情景假设 2023 年跨省净流出连续十一年后的那次反转（+8.6 万人）持续下去；基准情景假设四年的均值（−8,250 人）持续，流出与流入大体相抵。这条规则有四个理由：",
+    "低情景假设 2022 年那样的净流出（−11.5 万人）在 2026—2030 年每年重演；高情景假设 2023 年的反转（+8.6 万人）持续下去，在那之前跨省人口已连续十一年净流出；基准情景假设四年的均值（−8,250 人）持续，流出与流入大体相抵。这条规则有四个理由：",
     {
       ordered: true,
       list: [
@@ -186,7 +187,7 @@ const zh: Analysis = {
         "基准与一个独立来源吻合：2020 年普查长表显示，2015—2020 年 5 岁以上跨省迁入 908,170 人、迁出 973,554 人，净迁移约 −6.5 万，年均约 −1.3 万，同样是大体平衡、略有净流出。",
       ],
     },
-    "规则也有两处局限。2010 年普查长表显示 2005—2010 年跨省净迁移年均约 +10 万人，略高于高情景；但那是 2012 年开始连续净流出之前的事，且只统计 5 岁以上的迁移者，所以只作历史参照，不作情景边界。另外，2024 年抽样比从 1‰ 改为 5‰，可能给 2024 年的余项（−4.9 万）混进了口径成分，所以 2024 年只进入基准的均值，从不充当边界。",
+    "规则也有两处局限。2010 年普查长表显示 2005—2010 年跨省净迁移年均约 +10 万人，略高于高情景；但那是 2012 年开始连续净流出之前的事，且只统计 5 岁以上的迁移者，所以只作历史参照，不作情景边界。另外，2024 年抽样比从 1‰ 改为 5‰，可能给 2024 年的余项（−4.9 万）混进了口径变动的成分，所以 2024 年只进入基准的均值，从不充当边界。",
     "其余要素：2021—2025 年隐含的总和生育率为 0.796、0.722、0.749、0.831 和 0.678（规则估计）。低情景每年降 3%，基准保持 2025 年水平，高情景到 2030 年线性回到 2023 年水平；2030 年隐含的总和生育率分别约为 0.583、0.678 和 0.749，其中 0.583 低于观测到的最低值，是趋势的延伸，不在观测范围之内。死亡改善率分别为每年 0%、1% 和 2%。这些参数都不影响 2026—2030 年的 6—14 岁人口。",
     "全省情景差怎样分到各县：低情景多出的流出，按各县 2020 年 15—39 岁人口的份额分；高情景多出的流入，按各县 2020 年户籍在外省的常住人口份额分；基准不做额外分配。分下去的是全省的情景差，不是观测到的县级迁移：县级净迁移在现有数据下无法识别。",
     r`要说清迁移到底贡献了多少，再构造一个“零迁移”反事实：从校准后的 2025 年状态出发，生育和死亡取基准，净迁移设为 0，记其 2030 年的学龄人口为 $Z(2030)$。于是任一情景的变化可以拆成两块：`,
@@ -195,38 +196,48 @@ const zh: Analysis = {
 
     { h: "结果：常住人口", id: "residents", n: "05" },
     "基准情景下，2030 年辽宁常住人口为 39,615,220 人（低—高情景 38,976,453—40,178,523），比 2025 年的 4,131 万少 4.1%。全省总量的方差约 97.2% 来自全省净迁移。",
-    "总量这一层先给出常住人口。五年里全省出生约 62.3 万人、死亡约 227.6 万人，自然减少 165.4 万；基准情景下净迁移合计只有 −4.1 万。也就是说，2030 年比 2025 年少的约 169 万人，九成七以上来自出生少于死亡，而不是人走了；低、高情景把净迁移放到 −57.5 万和 +43.0 万，降幅也只在 2.7% 到 5.7% 之间。",
+    "五年里全省出生约 62.3 万人、死亡约 227.6 万人，自然减少 165.4 万；基准情景下净迁移合计只有 −4.1 万。也就是说，2030 年比 2025 年少的约 169 万人，九成七以上来自出生少于死亡，而不是人走了；低、高情景把净迁移放到 −57.5 万和 +43.0 万，降幅也只在 2.7% 到 5.7% 之间。",
     "城市之间差别很大。只有大连在增长（+0.9%），沈阳基本持平（−0.4%），盘锦降 2.5%；其余 11 市降 5.8% 到 10.4%，本溪最深，铁岭、抚顺、阜新、辽阳都在 −8.6% 以下。100 个县级单元里有 15 个增长，全是市辖区，其中 10 个在沈阳、大连；县级变化的中位数为 −7.9%，从 −15.5% 到 +11.1%。",
     {
       fig: "total",
-      kind: "chart",
-      title: "14 个地级市的常住人口变化，2025—2030 年。",
-      note: "圆点为基准情景，灰条为低—高情景的范围，虚线为全省的 −4.1%。全部为规则估计，不是官方统计。",
-      alt: "点图：大连 +0.9%、沈阳 −0.4%、盘锦 −2.5%，其余 11 市在 −5.8% 到 −10.4% 之间，本溪最低。",
+      kind: "plate",
+      title: "只有大连还在增长，本溪降得最多。",
+      note: "条的高度是 2025 年的常住人口，长度是到 2030 年的变化，所以面积就是增减的人数；细线从低情景到高情景。增减人数由表 1 相减得到。全部为规则估计，不是官方统计。",
+      alt: "横条图：大连 +0.9%、沈阳 −0.4%、盘锦 −2.5%，其余 11 市在 −5.9% 到 −10.4% 之间，本溪降幅最大；全省 −4.1%。",
     },
     {
       table: {
         head: ["城市", "2025 校准", "2030 基准", "变化 (%)", "2030 低", "2030 高"],
         num: [1, 2, 3, 4, 5],
+        viz: { 3: { k: "bar", lo: -11, hi: 2 } },
+        fold: 5,
+        total: true,
         rows: rows(CITY_ZH, TOTAL),
         caption: "表 1. 各市年末常住人口（人），2025 年为校准路径（全省合计校准到官方 4,131.0 万），2030 年为三个情景。县→市→省逐年闭合，差 0 人。",
       },
     },
     { h: "结果：学龄人口，全省、城市与县", id: "results", n: "05" },
-    "学龄人口的图景则几乎与迁移无关。校准后的 2025 年，全省有 6—11 岁儿童 1,840,394 人、12—14 岁 1,006,285 人。到 2030 年，小学适龄人口在低、基准、高三个情景下分别为 1,179,930、1,200,197 和 1,218,815 人，基准比 2025 年少 34.8%；初中适龄人口为 909,193、920,482 和 930,924 人，少 8.5%。",
-    "初中的路径先升后降，原因就在单岁结构里：2026 年，2025 年底 11 岁的那一大批孩子（365,767 人）升入初中年龄，替换掉 14 岁的一小批（316,296 人），所以先升；2027 年起，2025 年底 10 岁的小批孩子（284,600 人）进来，转而下降。",
+    "学龄人口的走势则几乎与迁移无关。校准后的 2025 年，全省有 6—11 岁儿童 1,840,394 人、12—14 岁 1,006,285 人。到 2030 年，小学适龄人口在低、基准、高三个情景下分别为 1,179,930、1,200,197 和 1,218,815 人，基准比 2025 年少 34.8%；初中适龄人口为 909,193、920,482 和 930,924 人，少 8.5%。",
+    "初中的路径先升后降，原因就在单岁结构里：2025 年底 11 岁的那一大批孩子（365,767 人），2026 年升入初中年龄，替换掉 14 岁的一小批（316,296 人），所以先升；2025 年底 10 岁的那一小批（284,600 人）从 2027 年起进来，人数转而下降。",
+    {
+      fig: "cohorts",
+      kind: "plate",
+      title: "一大批升上去，一小批跟着来：初中先升后降。",
+      note: "每往右一年，同一批孩子就往上一岁。圆的大小按 2025 年底的人数，之后的死亡和迁移没有画；上下两行合计取自基准情景。",
+      alt: "年龄与年份的方格图：2025 年底 11 岁的 36.6 万人在 2026 年升入初中年龄，换下 14 岁的 31.6 万人，初中适龄人口从 100.6 万升到 105.5 万；2027 年 10 岁的 28.5 万人升入，降到 98.5 万，2030 年为 92.0 万。小学适龄人口从 184.0 万降到 120.0 万。2025 年底以后出生的孩子到 2030 年都不满 6 岁。",
+    },
     {
       fig: "path",
       kind: "chart",
-      title: "全省学龄人口，2020—2030 年。",
-      note: "2020 年为全省单岁校正后的普查值，2021—2025 年为校准路径，2026—2030 年为三个情景（均为规则估计），阴影为蒙特卡洛区间。情景不是概率区间。",
+      title: "小学适龄一路下行，初中 2026 年到顶后回落。",
+      note: "2020 年为全省单岁校正后的普查值，2021—2025 年为校准路径，2026—2030 年为三个情景（均为规则估计）。情景不是概率区间。",
       alt: "折线图：小学从 2020 年约 202 万降到 2025 年 184 万，2030 年约 120 万；初中在 100 万上下，2026 年升到约 106 万后降到 2030 年约 92 万。",
     },
-    "按式 (9) 分解，2025—2030 年全省小学适龄人口的变化里，出生队列更替与死亡在每个情景下都贡献 −34.72 个百分点，净迁移在低、基准、高情景下只贡献 −1.17、−0.06 和 +0.95 个百分点。初中适龄人口，队列更替贡献 −8.39 个百分点，迁移在 −1.26 到 +0.90 之间。<b>小学学位需求的下降，主要由已经发生的出生下降决定；迁移情景只决定其中很小的一部分。</b>",
+    "按式 (9) 分解，2025—2030 年全省小学适龄人口的变化里，出生队列更替与死亡在每个情景下都贡献 −34.72 个百分点，净迁移在低、基准、高情景下只贡献 −1.17、−0.06 和 +0.95 个百分点。初中适龄人口，队列更替贡献 −8.39 个百分点，迁移在 −1.26 到 +0.90 之间。<b>小学适龄人口的下降，主要由已经发生的出生下降决定；迁移情景只决定其中很小的一部分。</b>",
     {
       fig: "decomp",
       kind: "chart",
-      title: "14 个地级市小学适龄人口的变化分解，2025—2030 年。",
+      title: "十四座城市的降幅几乎都来自出生，迁移只添减几个百分点。",
       note: "灰色为出生队列更替（零迁移反事实的变化），彩色为净迁移的贡献。沈阳、盘锦、大连的迁移为正、总降幅最小；铁岭、抚顺、本溪降得最多。",
       alt: "分解条形图：队列更替约 −31 到 −38 个百分点，迁移 −4.6 到 +2.9 个百分点。",
     },
@@ -235,6 +246,9 @@ const zh: Analysis = {
       table: {
         head: ["城市", "6—11 岁 2025", "2030 基准", "变化 (%)", "12—14 岁 2025", "2030 基准", "变化 (%)"],
         num: [1, 2, 3, 4, 5, 6],
+        viz: { 3: { k: "bar", lo: -45, hi: 10 }, 6: { k: "bar", lo: -45, hi: 10 } },
+        fold: 5,
+        total: true,
         rows: rows(CITY_ZH, CITY),
         caption: "表 2. 各市学龄人口（人），2025 年为校准状态，2030 年为基准情景。确定性值是县级整数之和，与全省精确闭合。学龄人口为常住人口，不是在校生。",
       },
@@ -242,11 +256,10 @@ const zh: Analysis = {
     "每座城市的小学适龄人口都在下降，从铁岭的 −41.3% 到沈阳的 −29.3%。初中适龄人口只有沈阳（+8.6%）和盘锦（+6.6%）增长，葫芦岛降得最多（−24.7%）。基准情景下，迁移对 6—14 岁人口的贡献只在大连、沈阳和盘锦为正（盘锦只有 510 人，接近零），其余 11 市为负。",
     {
       fig: "cities",
-      kind: "method",
-      zhOnly: true,
-      title: "14 个地级市的小学适龄人口路径。",
-      note: "灰线为 2020 年普查与 2021—2025 年校准路径，彩线为三个情景，阴影为 P10—P90 与 P5—P95，绿色菱形为在校生（未参与校准）。",
-      alt: "14 幅小图，每市一幅，2025 年后三个情景几乎重合、一路下行。",
+      kind: "plate",
+      title: "十四座城市走的是同一条下坡路，只是深浅不同。",
+      note: "小学适龄人口（6—11 岁），图中数字单位为万人；每幅从零画到本市的最高点，按降幅由小到大排。2026—2030 年为规则估计，在校生没有参与校准。",
+      alt: "14 幅小图，每市一幅：2025 年后三个情景几乎重合、一路下行，从沈阳的 −29.3% 到铁岭的 −41.3%；在校生的点贴着校准路径。",
     },
     { h3: "100 个县级单元" },
     "基准情景下，各县 2025—2030 年小学适龄人口变化的中位数为 −38.6%，从南票区的 −50.9% 到沈北新区的 −13.6%；100 个单元在三个情景下全部下降。初中适龄人口变化的中位数为 −16.5%，从南票区的 −47.2% 到浑南区的 +49.6%，基准下有 20 个单元增长，增幅最大的五个是浑南区、沈北新区、旅顺口区、于洪区和文圣区。",
@@ -254,20 +267,27 @@ const zh: Analysis = {
     {
       fig: "counties",
       kind: "chart",
-      title: "100 个县级单元小学适龄人口的变化，2025—2030 年。",
+      title: "一百个县级单元全部下降，没有例外。",
       note: "每点一个县级单元。深灰为迁移净流入的单元，集中在降幅较轻的一端；橙色为净流出的单元，集中在降幅较重的一端。",
       alt: "蜂群图：变化从约 −51% 到 −14%，净流入的 32 个单元偏向降幅较轻一端。",
     },
 
     { h: "乡镇：只知道 0—14 岁时怎样分", id: "townships", n: "06" },
-    "县往下分到乡镇，难处在于乡镇只有三个粗年龄组（0—14、15—64、65 岁以上），没有单岁，也没有五岁组。研究比较了三条路线：<b>路线 B</b>（固定份额）按基年各乡镇的份额切分县级控制数；<b>路线 A</b>（独立推算）用县的生育与存活参数和乡镇的基年年龄结构单独推算各乡镇，再校准到县；<b>路线 C</b>（动态份额）保留县的控制数，让各乡镇的份额随乡镇特征演变。路线 C 的份额模型是一个县内的条件多项式形式：",
+    "县往下分到乡镇，难处在于乡镇只有三个粗年龄组（0—14、15—64、65 岁以上），没有单岁，也没有五岁组。研究比较了三条路线：<b>路线 B</b>（固定份额）按基年各乡镇的份额切分县级控制数；<b>路线 A</b>（独立推算）用县的生育与存活参数和乡镇的基年年龄结构单独推算各乡镇，再校准到县；<b>路线 C</b>（动态份额）保留县的控制数，让各乡镇的份额随乡镇特征演变。路线 C 的份额模型是一个县内的条件多项模型：",
     { eq: E.share, n: "10" },
     r`$s_i$ 是乡镇 $i$ 在所属县 $c(i)$ 的 0—14 岁人口中的份额，$z_{ik}$ 是六个标准化协变量：少儿与成人之比、65 岁以上占比、是否街道、人口密度的对数、GURS 聚落扩张，以及夜间灯光的对数。份额在县内归一化，所以任何全县一致的水平偏移（例如夜光传感器换代）都会自行抵消。`,
     "选哪条路线，在任何协变量算出来、任何模型拟合之前就写定了规则，并把协议文件的 SHA-256 存档[^6]。回测只用 2010 年的乡镇信息，把 2020 年各县的 0—14 岁总数当作已知，预测 2020 年各可比组的 0—14 岁人口，全部参数按“留一个城市”估计（14 折）。主要指标是县内错配率：",
     { eq: E.mis, n: "11" },
     r`$E_c$ 是县 $c$ 2020 年的 0—14 岁人口。$\tfrac12\sum_i|\hat s_i-s_i|$ 是县内需要“搬动”才能把预测份额变成真实份额的人口比例，再按县的儿童人口加权。规则：若 C 的错配率低于 B，且两者之差经 2,000 次县级整群自助法得到的 95% 区间上界小于 0，就采用 C，否则采用 B；A 只有在按同样标准同时胜过 B 和 C 时才采用。`,
-    "结果：在主评分域的 1,320 个可比组中，路线 C 错配 12.70%（95% 区间 11.55—13.95%），路线 B 错配 16.82%（15.44—18.28%），差为 −4.12 个百分点（−5.16 到 −3.12），区间不含 0，按规则采用 C。路线 A 比 B 好 0.75 个百分点，却比 C 差 3.37 个，不采用。一个辅助的梯度提升版本与 C 相差 +0.32 个百分点（−0.86 到 +1.46），并不比透明的六协变量模型更好。C 在 79 个县胜过 B；其余 21 个县多是老城区，城市更新的方向很难从 2010 年的特征预见。",
-    "推算时，协变量整体向前挪十年：基年为 2020 年的 1,382 个乡镇。基准情景下，1,362 个乡镇的 6—14 岁人口在 2025—2030 年减少，变化的中位数为 −39.9%（P5—P95 −53.6% 到 −13.1%）。乡镇的中位降幅大于全省（−25.5%），因为人口多的街道降得少、人口少的乡村降得多。只有 10 个乡镇的小学适龄人口增长，初中则有 160 个，其中 121 个在初中总量上升的 20 个县里。",
+    "结果：在主评分域的 1,320 个可比组中，路线 C 错配 12.70%（95% 区间 11.55—13.95%），路线 B 错配 16.82%（15.44—18.28%），差为 −4.12 个百分点（−5.16 到 −3.12），区间不含 0，按规则采用 C。路线 A 比 B 好 0.75 个百分点，却比 C 差 3.37 个，不采用。一个辅助的梯度提升模型与 C 相差 +0.32 个百分点（−0.86 到 +1.46），并不比透明的六协变量模型更好。C 在 79 个县胜过 B；其余 21 个县多是老城区，城市更新的方向很难从 2010 年的特征预见。",
+    {
+      fig: "split",
+      kind: "plate",
+      title: "让份额动起来，放错乡镇的孩子最少。",
+      note: "五个乡镇和它们的宽窄都是虚构的，示意，不按比例；三个百分数是回测的县内错配率（式 11），越低越好。",
+      alt: "三联示意图，县的控制数切分到乡镇：份额不变时回测错配 16.82%，各乡镇单独推算时 16.07%，份额随特征演变时 12.70%，采用最后一种。",
+    },
+    "推算时，各项乡镇特征（协变量）整体向前挪十年：基年为 2020 年的 1,382 个乡镇。基准情景下，1,362 个乡镇的 6—14 岁人口在 2025—2030 年减少，变化的中位数为 −39.9%（P5—P95 −53.6% 到 −13.1%）。乡镇的中位降幅大于全省（−25.5%），因为人口多的街道降得少、人口少的乡村降得多。只有 10 个乡镇的小学适龄人口增长，初中则有 160 个，其中 121 个在初中总量上升的 20 个县里。",
     "乡镇的区间很宽：2030 年 6—14 岁 P10—P90 宽度的中位数是基准值的 75%，若只传递县级不确定性则为 19%，可见乡镇的不确定性主要来自县内份额。还有一个容易被误用的现象：乡镇 P50 系统性地低于确定性基准值（100 名以上儿童的乡镇，中位比为 0.964），全部乡镇 P50 之和为 2,036,069，而确定性总数是 2,120,679。",
     {
       derive: "为什么乡镇 P50 加起来小于确定性总数",
@@ -277,13 +297,14 @@ const zh: Analysis = {
         r`取县的典型值 $\sigma\approx0.263$，$e^{-0.263^2/2}\approx0.966$，与观测到的中位比 0.964 几乎相同。每个乡镇的 P50 都略低于自己的确定性值，加起来自然小于总数。教训是：<b>分位数不能相加</b>，要汇总就用确定性值，或者对总量本身重新求分位数。`,
       ],
     },
-    "283 个 E 级乡镇装着 2030 年基准 39.65% 的 6—14 岁儿童；在回测中路线 C 不如固定份额的 21 个县共有 202 个乡镇。这些乡镇的结果，应当与固定份额的敏感性结果一起看。",
+    "283 个 E 级乡镇，占 2030 年基准 39.65% 的 6—14 岁儿童；在回测中路线 C 不如固定份额的 21 个县共有 202 个乡镇。这些乡镇的结果，应当与固定份额的敏感性结果一起看。",
 
     { h: "检验：哪些算本事，哪些不算", id: "validation", n: "07" },
-    "检验证据分三类分开报告。<b>样本内</b>只说明约束满足了，比如校准到公报的全省年末人口误差为 0，这是构造出来的，不是本事。<b>准样本外</b>是没有参与校准、但影响过修正的采纳或识别的检验，说明模型在未校准的维度上表现良好，却不算严格的预测能力。只有<b>样本外</b>的回测与留出检验，才是预测能力的证据。",
+    "检验证据分三类报告。<b>样本内</b>只说明约束满足了，比如校准到公报的全省年末人口误差为 0，这是构造出来的，不是本事。<b>准样本外</b>是没有参与校准、但影响过修正的采纳或识别的检验，说明模型在未校准的维度上表现良好，却不算严格的预测能力。只有<b>样本外</b>的回测与留出检验，才是预测能力的证据。",
     {
       table: {
         head: ["类别", "检验", "本研究", "对照"],
+        stack: true,
         rows: [
           ["样本内", "全省年末人口 MAPE，2021—2025", "0.0%", "按公报校准"],
           ["样本内", "县级人口 2024 MAPE（100 个单元）", "0.36%", "锚定 2024 估计，差来自收缩"],
@@ -301,29 +322,27 @@ const zh: Analysis = {
     "结果里有好也有坏，坏的照样留着。全省总量的严格回测（0.99%）与一条朴素的 2010—2020 年趋势（1.07%）几乎一样；全省总量的可信度来自对 2021—2025 年公报的校准，不来自模型的外推本领。县级的 3.84% 明显好于趋势基准和 WorldPop，但 2024 年的县级“真值”本身是 5‰ 抽样估计，带着抽样误差。",
     {
       fig: "enrolment",
-      kind: "method",
-      zhOnly: true,
-      title: "14 个市的在校生变化与模型对应年龄人口的变化。",
-      note: "a 小学，b 初中。本研究的点贴着对角线（小学 r = 0.97，初中 r = 0.98）；Zhang 2023 与 WorldPop 的点较散。",
-      alt: "两幅散点图，每点一个地级市，横轴为在校生变化，纵轴为模型变化。",
+      kind: "plate",
+      title: "在校生涨跌多少，本研究的孩子就涨跌多少，别的来源不是这样。",
+      note: "每点一个地级市，横轴是 2021—2024 年在校生的变化，纵轴是同一时期各来源里对应年龄人口的变化；落在虚线上就是完全一致。WorldPop 由插值和均匀拆分得到，是近似值；Zhang 2023 取 SSPFer2_SSPMigr2 情景。",
+      alt: "六幅小散点图：本研究的点贴着对角线，小学 r = 0.97、初中 r = 0.98；Zhang 2023 为 0.71 和 0.34，WorldPop 为 0.33 和 0.45，点大多偏离对角线。",
     },
     "与几套公开预测（Chen 2020、Zhang 2023、WorldPop）相比，本研究的全省总量和小学适龄人口都偏低，与在校生也更吻合。但要说句公道话：这份优势相当一部分来自更新的信息。本研究用上了 2020 年普查和 2021—2025 年的出生数据，外部预测多以 2010 年普查为基期；换了同样的数据，别的方法也许能得到相近的结果[^7]。",
     {
       fig: "external",
-      kind: "method",
-      zhOnly: true,
-      title: "与外部预测对照。",
-      note: "a 全省常住人口，b 小学适龄，c 初中适龄。规划目标是目标，不是预测。",
-      alt: "三联折线图，2020—2030 年，本研究与 Chen 2020、Zhang 2023 和在校生对照。",
+      kind: "plate",
+      title: "到 2030 年，外部预测几乎都比本研究高。",
+      note: "单位为万人，三幅的纵轴都不从零开始。S04 是一套年龄结构数据集。规划目标是目标，不是预测。",
+      alt: "三联折线图，2020—2030 年：全省常住人口上本研究低于 Chen 2020、Zhang 2023、WorldPop 和 S04；小学适龄人口上本研究到 2030 年约 120 万，Zhang 约 126 万，Chen 约 180 万；初中适龄人口上各来源 2030 年在约 90 万到 116 万之间，本研究约 92 万。",
     },
 
-    { h: "同一个数，改了四版", id: "versions", n: "08" },
+    { h: "同一个数，前后四版", id: "versions", n: "08" },
     "第一次交付时，2030 年基准情景的小学适龄人口是 1,299,240 人。那一版把普查五岁组平均拆到每一岁，也没有让县际偏离在全省加总为零。此后一步步改：改用单岁队列，降到 1,240,745；做县际偏离中心化，降到 1,192,879；再校正到 2020 年普查的全省单岁结构，定稿为 1,200,197。",
     "若在定稿上把单岁拆分改回均匀拆分，数字会回到 1,247,971。单这一个处理，就动了近 4.8 万人，比高低两个迁移情景之间的差距（约 3.9 万）还大。最大的不确定，有时不在未来，而在怎样处理过去的数据。",
     {
       fig: "versions",
       kind: "chart",
-      title: "2030 年全省小学适龄人口的五个版本（基准情景）。",
+      title: "从第一版到定稿，同一个数少了近十万。",
       note: "首次交付、改用单岁队列、县际偏离中心化、定稿（橙色），以及一个敏感性：定稿改回均匀拆分。",
       alt: "点图：1,299,240；1,240,745；1,192,879；定稿 1,200,197；均匀拆分 1,247,971。",
     },
@@ -373,9 +392,9 @@ const en: Analysis = {
   minutes: 35,
   blocks: [
     { h: "The question and its constraints", id: "why" },
-    "Projections of the school-age population decide how schools are merged, how teaching posts are allotted and whether places should be added. Births in Liaoning fell from 200,000 in 2021 to 141,000 in 2025[^1], and these cohorts reach primary-school age during 2026–2030. The resident population fell 2.64% between the 2010 and 2020 censuses, then a further 2.45% from 2020 to 2024, −0.59% a year, more than twice the earlier rate.",
-    "Planners need projections broken down by school stage, resolved below the county, and explicit about uncertainty and the status of the evidence. Recent published school-age projections for China stop at national or provincial level; provincial and city projections that include Liaoning mostly start from the 2010 census, missing both the 2020 census and the fall in births in 2021–2025. No published projection gives school-age figures for Liaoning's counties or townships.",
-    "The data put a hard limit on model complexity. Each county-level unit has at most three population benchmarks: the 2010 and 2020 censuses and a 2024 sample-based estimate. The information available for learning change is essentially 100 units times one intercensal interval. A long-sequence or high-dimensional machine-learning model would have more parameters than observations, no second independent county interval to test whether it generalises, no guarantee of cohort continuity or of county–city–province closure, and a tendency to read boundary changes as trends. So the study uses demographic accounting, transparent trends, calibration to official totals and scenarios, and keeps flexible learners for the layer below the township.",
+    "Projections of the school-age population bear on how schools are merged, how teaching posts are allotted and whether places should be added. Births in Liaoning fell from 200,000 in 2021 to 141,000 in 2025[^1], and these cohorts start reaching primary-school age in 2027. The resident population fell 2.64% between the 2010 and 2020 censuses, then a further 2.45% from 2020 to 2024, −0.59% a year, more than twice the earlier rate.",
+    "Planners need projections broken down by school stage, resolved below the county, and explicit about uncertainty and the status of the evidence. Recent published school-age projections for China stop at national or provincial level; provincial and city projections that include Liaoning mostly start from the 2010 census, missing both the 2020 census and the fall in births in 2021–2025. This study found no published projection that gives school-age figures for Liaoning's counties or townships.",
+    "The data put a hard limit on model complexity. Each county-level unit has at most three population benchmarks: the 2010 and 2020 censuses and a 2024 sample-based estimate. The information available for learning change is essentially 100 units times one intercensal interval. A long-sequence or high-dimensional machine-learning model would have more parameters than observations, no second independent county interval to test whether it generalises, no guarantee of cohort continuity or of county–city–province closure, and a tendency to read boundary changes as trends. So the study uses demographic accounting, transparent trends, calibration to official totals and scenarios, and uses flexible machine-learning models only for the layer below the township.",
     "Two definitions first. <b>Primary-school age</b> means resident children aged 6–11 and <b>lower-secondary age</b> resident children aged 12–14 (the 6-3 system). Neither equals enrolment or demand for school places: enrolment is recorded where the school is and includes boarders and pupils from other districts, so it is used only for comparison.",
     {
       title: "What every projected value is",
@@ -383,7 +402,7 @@ const en: Analysis = {
     },
 
     { h: "Data: audit first, model later", id: "data", n: "01" },
-    "The study area is the whole of Liaoning. The basic unit is a set of 100 stable county-level units (59 urban districts, 16 county-level cities, 25 counties and autonomous counties), summed person by person to the 14 prefecture-level cities and the province; below the county are the 1,382 township-level units of 2020. The formal projection period is 2026–2030, with the emphasis on 2030. County and township values for 2021–2025 are calibration paths or model-implied states, neither forecasts nor annual observations.",
+    "The study area is the whole of Liaoning. The basic units are 100 stable county-level units (59 urban districts, 16 county-level cities, 25 counties and autonomous counties), summed person by person to the 14 prefecture-level cities and the province; below the county are the 1,382 township-level units of 2020. The formal projection period is 2026–2030, with the emphasis on 2030. County and township values for 2021–2025 are calibration paths or model-implied states, neither forecasts nor annual observations.",
     "Every input carries one of five data-status labels, which the whole study uses to separate facts, estimates, assumptions and judgements:",
     {
       list: [
@@ -396,11 +415,11 @@ const en: Analysis = {
     },
     "Before modelling, the inputs were audited again. Each census county table has 115 rows (one province, 14 cities, 100 counties). County sums are 43,746,323 and 42,591,407 and equal the provincial rows; the largest difference between a city row and its counties is 0; male plus female and urban plus rural reproduce the totals exactly. The 2010 and 2020 administrative codes overlap in only 97 units; mapping Liaozhong County, Pulandian City and Dawa County to their districts, and treating code 210112 (Dongling renamed Hunnan) as a renaming, gives 100 stable units. Mapping changes the linkage, never the population values.",
     "The audit also found three problems. First, Jianchang County records 48,236 women aged 35–39 in 2010, while the female total and the Huludao city row together imply 18,236: a suspected entry error of exactly 30,000 people. The original file is left as it is; the cohort model uses the corrected value, labelled a rule-based correction. Second, official 2020 city data list the Shenfu Demonstration Zone separately (171,820 people), while the county table splits it between Shenyang (42,312) and Fushun (129,508). County projections keep the closed county table; comparisons with official city data use a combined Shenyang-plus-Fushun group that is never added to the 14-city sum. Third, how the zone's population is assigned among districts in the 2024 county estimates cannot be identified; the four districts concerned get level calibration only, without extrapolating their 2020–2024 deviations.",
-    "Another trap hides in rates of change. Of the 21 units whose population changed by 25% or more in 2010–2020, 11 show signs of boundary transfers without a change of code: Qianshan District (−65.6%) and Tiexi District (+44.7%) in Anshan, Liaoyang County (−35.1%) and Baita District (+60.2%), Jinzhou District (+40.1%) and Pulandian District (−15.1%) in Dalian, each pair moving in opposite directions within one city. These changes cannot be read as real loss or concentration of people, and the units are pooled into seven boundary-robust clusters for estimating cohort-change ratios.",
+    "Another trap hides in rates of change. Of the 21 units whose population changed by 25% or more in 2010–2020, 11 show signs of boundary transfers without a change of code: Qianshan District (−65.6%) and Tiexi District (+44.7%) in Anshan, Liaoyang County (−35.1%) and Baita District (+60.2%), and Jinzhou District (+40.1%) in Dalian, which grew as Pulandian District in the same city lost 15.1% (under 25%, so not one of the 21): opposite moves within one city. These changes cannot be read as real loss or concentration of people, and the units are pooled into seven boundary-robust clusters for estimating cohort-change ratios.",
     "Every county result ends with an evidence grade: A, official direct observation; B, official sample-based estimate or macro constraint; C, a model estimate backed by a 2024 calibration point with no boundary or definitional risk (75 units); D, a model estimate affected by boundary transfer, rapid expansion, the Shenfu definition or a large calibration deviation (25 units); E, unidentifiable, scenario range only.",
 
     { h: "County totals: what three points can carry", id: "county", n: "02" },
-    "Four candidate models for county totals were compared: M0, log-linear extrapolation of the 2010–2020 county trend, the most transparent; M0b, extrapolating the 2020–2024 trend; M2, empirical-Bayes partial pooling of recent growth; and M1, the main model below. In a 2024 hindcast, the mean absolute percentage error (MAPE) across counties was 5.81% for M0, 6.32% for holding 2020 constant and 3.44% for the M1 engine.",
+    "Four candidate models for county totals were compared: M0, log-linear extrapolation of the 2010–2020 county trend, the most transparent; M0b, extrapolating the 2020–2024 trend; M2, empirical-Bayes partial pooling of recent growth; and M1, the main model below. In a 2024 hindcast, the mean absolute percentage error (MAPE) across counties was 5.81% for M0, 6.32% for holding 2020 constant and 3.44% for the M1 engine, its projection before calibration.",
     r`M1 advances each county's 2010→2020 five-year cohort-change ratios (the Hamilton–Perry method[^2]), calibrates the result to the 2024 county estimates with empirical-Bayes shrinkage, adds the county's share of the provincial scenario migration difference, and finally makes the counties sum to a provincial component model:`,
     { eq: E.county, n: "1" },
     r`$T_i^{s}(t)$ is the year-end population of unit $i$ in scenario $s$; $P_i^{HP}$ the value from the cohort engine; $\tilde{k}_i$ the shrunken 2024 calibration factor; $\delta_i=\ln\tilde{k}_i/4.167$ the annual rate of the 2020–2024 county deviation (from the census date of 1 November 2020 to the end of 2024 is exactly 4.167 years); $w$ the weight with which that deviation persists; $A_i^{s}$ the county's share of the provincial scenario migration difference; and $C^{s}(t)$ the factor that makes the counties add up to the provincial $P^{s}(t)$.`,
@@ -429,7 +448,7 @@ const en: Analysis = {
     r`$g$ is sex, $a$ single year of age, $\mathrm{SMR}_i$ the county's standardised mortality ratio, $\bar{r}_{i,g,a}$ the inter-county age deviation estimated from 2010–2020, $s_i(t)$ a scalar solved iteratively for closure, and $\rho_a$ the Rogers–Castro model migration schedule[^4]:`,
     { eq: E.rc, n: "5" },
     r`The first term is the child component (children moving with their parents, more at younger ages), the second the labour-force peak (baseline $\mu_2=22$ years), and $c$ a constant. Primary and lower-secondary populations are sums of the single-year results, $E^{P}_i=\sum_g\sum_{a=6}^{11}X_{i,g,a}$ and $E^{J}_i=\sum_g\sum_{a=12}^{14}X_{i,g,a}$; city and provincial values are sums of county integers.`,
-    "The fifth version first reran the previous delivery's pipeline cell by cell, with a difference of 0, and then made two corrections.",
+    "The final version first reran the previous delivery's pipeline cell by cell, with a difference of 0, and then made two corrections.",
     { h3: "Correction 1: deviations that move people, not make them" },
     "In the old model the inter-county age deviation did not sum to zero across the province. In 2026 it conjured up about 11,097 extra children aged 0–14 and removed 24,048 people aged 50 and over, a spurious provincial net inflow. The fix is to centre it for every sex and single year of age:",
     { eq: E.centre, n: "6" },
@@ -456,13 +475,14 @@ const en: Analysis = {
     },
     "One number shows how much single-year structure matters: split each five-year group evenly and the 2030 baseline for lower-secondary age would be 841,785 instead of 920,482, a difference of nearly 80,000.",
 
-    { h: "Scenarios: why only migration matters", id: "scenarios", n: "04" },
+    { h: "Scenarios: why they differ only in migration", id: "scenarios", n: "04" },
     "Children aged 6–14 in 2026–2030 were born in 2012–2024 and are all on the books by the end of 2025. Fertility scenarios change only births after 2025, that is, those aged 0–4 in 2030; and mortality at school ages is too low to matter. So scenario differences in school-age populations come almost entirely from migration. This follows from demographic accounting, not from a modelling choice, and the decomposition in section 05 confirms it. Fertility and mortality scenarios are still set, so that the total-population, school-age and township layers stay consistent.",
     "Provincial annual net migration is the residual of the balancing equation:",
     { eq: E.resid, n: "7" },
     {
       table: {
         head: ["Year", "Year-end population; change (thousand)", "Births; deaths; natural increase (thousand)", "Net migration $\\hat M$ (thousand)"],
+        stack: true,
         num: [1, 2, 3],
         rows: rows(["2022", "2023", "2024", "2025"], MIG.map((row) => row.map((c) => c.replace(/；/g, "; ")))),
         caption: "Table 3. Provincial net migration derived from the statistical bulletins. The 2023 and 2025 values equal the inter-provincial net inflows published in the bulletins (86,000 and 45,000), showing that the residual agrees with the official measure; 2022 and 2024 were not published and are balancing-equation residuals (rule-based estimates).",
@@ -470,7 +490,7 @@ const en: Analysis = {
     },
     "The scenario rule was also set in advance:",
     { eq: E.rule, n: "8" },
-    "The low scenario assumes a net outflow like 2022's (−115,000) recurs every year of 2026–2030; the high scenario that 2023's reversal, after eleven straight years of inter-provincial net outflow (+86,000), persists; the baseline that the four-year mean (−8,250), with outflows and inflows nearly offsetting, persists. There are four reasons for this rule:",
+    "The low scenario assumes a net outflow like 2022's (−115,000) recurs every year of 2026–2030; the high scenario that 2023's reversal (+86,000), after eleven straight years of inter-provincial net outflow, persists; the baseline that the four-year mean (−8,250), with outflows and inflows nearly offsetting, persists. There are four reasons for this rule:",
     {
       ordered: true,
       list: [
@@ -489,19 +509,22 @@ const en: Analysis = {
 
     { h: "Results: residents", id: "residents", n: "05" },
     "In the 2030 baseline Liaoning has 39,615,220 residents (low–high 38,976,453 to 40,178,523), 4.1% fewer than the 41.31 million of 2025. About 97.2% of the variance of the provincial total comes from provincial net migration.",
-    "The total layer gives the resident population first. Over the five years the province has about 623,000 births and 2,276,000 deaths, a natural decrease of 1.65 million; in the baseline, net migration adds up to only −41,000. So of the roughly 1.69 million fewer people in 2030 than in 2025, more than 97% come from births falling short of deaths, not from people leaving; the low and high scenarios put net migration at −575,000 and +430,000, and the fall still only ranges from 2.7% to 5.7%.",
+    "Over the five years the province has about 623,000 births and 2,276,000 deaths, a natural decrease of 1.65 million; in the baseline, net migration adds up to only −41,000. So of the roughly 1.69 million fewer people in 2030 than in 2025, more than 97% come from births falling short of deaths, not from people leaving; the low and high scenarios put net migration at −575,000 and +430,000, and the fall still only ranges from 2.7% to 5.7%.",
     "The cities differ widely. Only Dalian grows (+0.9%), Shenyang holds roughly level (−0.4%) and Panjin falls 2.5%; the other 11 fall by 5.8% to 10.4%, Benxi the most, with Tieling, Fushun, Fuxin and Liaoyang all below −8.6%. Of the 100 county units 15 grow, every one a city district and 10 of them in Shenyang or Dalian; the county median change is −7.9%, ranging from −15.5% to +11.1%.",
     {
       fig: "total",
-      kind: "chart",
-      title: "Change in the resident population of the 14 cities, 2025–2030.",
-      note: "Dots are the baseline, grey bars the low-to-high range, the dashed line the province's −4.1%. All are rule-based estimates, not official statistics.",
-      alt: "Dot chart: Dalian +0.9%, Shenyang −0.4%, Panjin −2.5%, the other 11 cities between −5.8% and −10.4%, Benxi lowest.",
+      kind: "plate",
+      title: "Only Dalian still grows; Benxi loses the largest share.",
+      note: "A bar's height is the city's residents in 2025 and its length the change to 2030, so its area is the number of people; the thin line runs from the low to the high scenario. Differences in persons are subtracted from Table 1. All are rule-based estimates, not official statistics.",
+      alt: "Bar chart: Dalian +0.9%, Shenyang −0.4%, Panjin −2.5%, the other 11 cities between −5.9% and −10.4%, Benxi lowest; the province −4.1%.",
     },
     {
       table: {
         head: ["City", "2025 calibrated", "2030 baseline", "Change (%)", "2030 low", "2030 high"],
         num: [1, 2, 3, 4, 5],
+        viz: { 3: { k: "bar", lo: -11, hi: 2 } },
+        fold: 5,
+        total: true,
         rows: rows(CITY_EN, TOTAL),
         caption: "Table 1. Year-end resident population by city (persons); 2025 is the calibrated path (the province calibrated to the official 41.31 million), 2030 the three scenarios. County, city and province close exactly each year.",
       },
@@ -510,17 +533,24 @@ const en: Analysis = {
     "School ages are a different picture, almost untouched by migration. The calibrated 2025 state has 1,840,394 children aged 6–11 and 1,006,285 aged 12–14. By 2030 the primary-age population is 1,179,930, 1,200,197 and 1,218,815 in the low, baseline and high scenarios, 34.8% below 2025 in the baseline; the lower-secondary population is 909,193, 920,482 and 930,924, down 8.5%.",
     "The lower-secondary path rises before it falls, and the reason lies in single-year structure. In 2026 the large cohort aged 11 at the end of 2025 (365,767) moves into lower-secondary age and replaces the small cohort aged 14 (316,296), so numbers rise; from 2027 the small cohort aged 10 at the end of 2025 (284,600) comes through, and they fall.",
     {
+      fig: "cohorts",
+      kind: "plate",
+      title: "A large cohort moves up, a small one follows: lower secondary rises, then falls.",
+      note: "Each year to the right, the same children are a year older. Circles are sized by the count at the end of 2025; later deaths and migration are not drawn. The totals above and below are the baseline scenario.",
+      alt: "A grid of ages by years: the 366,000 aged 11 at the end of 2025 reach lower secondary age in 2026 and replace the 316,000 aged 14, so the total rises from 1,006,000 to 1,055,000; in 2027 the 285,000 aged 10 follow and it falls to 985,000, reaching 920,000 in 2030. Primary ages fall from 1,840,000 to 1,200,000. Children born after 2025 are all under 6 in 2030.",
+    },
+    {
       fig: "path",
       kind: "chart",
-      title: "Liaoning's school-age population, 2020–2030.",
-      note: "2020 is the census value after provincial single-year raking, 2021–2025 the calibrated path, 2026–2030 the three scenarios (all rule-based estimates); bands are Monte Carlo ranges. Scenarios are not probability intervals.",
+      title: "Primary ages keep falling; lower secondary peaks in 2026 and turns down.",
+      note: "2020 is the census value after provincial single-year raking, 2021–2025 the calibrated path, 2026–2030 the three scenarios (all rule-based estimates). Scenarios are not probability intervals.",
       alt: "Line chart: primary falls from about 2.02 million in 2020 to 1.84 million in 2025 and about 1.20 million in 2030; lower secondary hovers near 1 million, peaks at about 1.06 million in 2026 and falls to about 0.92 million in 2030.",
     },
     "Decomposed by equation (9), of the 2025–2030 change in the provincial primary-age population, cohort replacement and mortality contribute −34.72 percentage points in every scenario, and net migration only −1.17, −0.06 and +0.95 points in the low, baseline and high scenarios. For lower-secondary age, cohort replacement contributes −8.39 points and migration −1.26 to +0.90. <b>The fall in demand for primary places is decided mainly by the fall in births that has already happened; migration scenarios decide only a small part of it.</b>",
     {
       fig: "decomp",
       kind: "chart",
-      title: "Change in primary-age population by city, 2025–2030, decomposed.",
+      title: "In all fourteen cities the fall comes from births; migration moves it by a few points.",
       note: "Grey is cohort replacement (the change in the zero-migration counterfactual); colour is the net-migration contribution. Shenyang, Panjin and Dalian gain from migration and fall least; Tieling, Fushun and Benxi fall most.",
       alt: "Decomposition bars: cohort replacement about −31 to −38 points, migration −4.6 to +2.9 points.",
     },
@@ -529,6 +559,9 @@ const en: Analysis = {
       table: {
         head: ["City", "Ages 6–11, 2025", "2030 baseline", "Change (%)", "Ages 12–14, 2025", "2030 baseline", "Change (%)"],
         num: [1, 2, 3, 4, 5, 6],
+        viz: { 3: { k: "bar", lo: -45, hi: 10 }, 6: { k: "bar", lo: -45, hi: 10 } },
+        fold: 5,
+        total: true,
         rows: rows(CITY_EN, CITY),
         caption: "Table 2. School-age populations by city (people): calibrated 2025 state and 2030 baseline. Deterministic values are sums of county integers and close exactly to the province. School-age populations are residents, not enrolment.",
       },
@@ -536,11 +569,10 @@ const en: Analysis = {
     "Primary-age populations fall in every city, from −41.3% in Tieling to −29.3% in Shenyang. Lower-secondary age grows only in Shenyang (+8.6%) and Panjin (+6.6%), and falls most in Huludao (−24.7%). In the baseline, migration adds to the 6–14 population only in Dalian, Shenyang and Panjin (510 people in Panjin, close to zero) and subtracts in the other 11 cities.",
     {
       fig: "cities",
-      kind: "method",
-      zhOnly: true,
-      title: "Primary-age population paths of the 14 cities.",
-      note: "Grey lines are the 2020 census and the 2021–2025 calibrated path, coloured lines the three scenarios, bands P10–P90 and P5–P95, green diamonds enrolment (not used for calibration). Labels in Chinese.",
-      alt: "Fourteen small panels, one per city; after 2025 the three scenarios nearly coincide and fall steadily.",
+      kind: "plate",
+      title: "Fourteen cities on the same way down, some steeper than others.",
+      note: "Primary-age children (6–11), figures in thousands; each panel runs from zero to the city's own peak, ordered from the smallest fall to the largest. 2026–2030 are rule-based estimates; pupils enrolled were not used in calibration.",
+      alt: "Fourteen small charts, one per city: after 2025 the three scenarios almost coincide and fall, from −29.3% in Shenyang to −41.3% in Tieling; the marks for pupils enrolled follow the calibrated path.",
     },
     { h3: "The 100 county units" },
     "In the baseline, the median county change in primary-age population over 2025–2030 is −38.6%, from −50.9% in Nanpiao District to −13.6% in Shenbei New District; all 100 units decline in all three scenarios. For lower-secondary age the median is −16.5%, from −47.2% in Nanpiao to +49.6% in Hunnan District; 20 units grow in the baseline, the five largest gains being Hunnan, Shenbei, Lüshunkou, Yuhong and Wensheng.",
@@ -548,7 +580,7 @@ const en: Analysis = {
     {
       fig: "counties",
       kind: "chart",
-      title: "Change in primary-age population in 100 county units, 2025–2030.",
+      title: "All one hundred county units fall, without exception.",
       note: "One dot per county unit. Dark grey marks units with net migration in, clustered at the milder end; orange marks units with net migration out, clustered at the steeper end.",
       alt: "Beeswarm: changes from about −51% to −14%, the 32 units with net inflow towards the milder end.",
     },
@@ -561,7 +593,14 @@ const en: Analysis = {
     { eq: E.mis, n: "11" },
     r`$E_c$ is county $c$'s 2020 population aged 0–14. $\tfrac12\sum_i|\hat s_i-s_i|$ is the fraction of a county's children who would have to be “moved” to turn the predicted shares into the true ones, weighted by the county's child population. The rule: adopt C if its misallocation is below B's and the upper bound of the 95% interval of the difference, from 2,000 county-cluster bootstrap replicates, is below 0; otherwise adopt B. Adopt A only if it beats both B and C by the same standard.`,
     "The result: in the 1,320 comparable groups of the main scoring domain, route C misallocates 12.70% (95% interval 11.55–13.95%) and route B 16.82% (15.44–18.28%), a difference of −4.12 points (−5.16 to −3.12) whose interval excludes 0, so C is adopted under the rule. Route A is 0.75 points better than B but 3.37 worse than C, and is not adopted. An auxiliary gradient-boosting version differs from C by +0.32 points (−0.86 to +1.46), no better than the transparent six-covariate model. C beats B in 79 counties; the other 21 are mostly old urban districts, where the direction of urban renewal is hard to foresee from 2010 characteristics.",
-    "For projection the covariates shift forward ten years, with the 1,382 townships of 2020 as the base. In the baseline, 1,362 townships lose 6–14-year-olds over 2025–2030, with a median change of −39.9% (P5–P95 −53.6% to −13.1%). The township median falls further than the province (−25.5%) because populous urban subdistricts decline less and small rural townships more. Only 10 townships gain primary-age children, whereas 160 gain lower-secondary-age children, 121 of them in the 20 counties whose 12–14 totals rise.",
+    {
+      fig: "split",
+      kind: "plate",
+      title: "Letting the shares move puts the fewest children in the wrong township.",
+      note: "The five townships and their widths are invented, schematic and not to scale; the three percentages are the backtest’s misallocation (equation 11), lower being better.",
+      alt: "Three schematic bars split from a county total: with shares held, 16.82% of children are misplaced in the backtest; with every township projected alone, 16.07%; with shares that move, 12.70%, and that route is adopted.",
+    },
+    "For projection, the township characteristics (the covariates) shift forward ten years, with the 1,382 townships of 2020 as the base. In the baseline, 1,362 townships lose 6–14-year-olds over 2025–2030, with a median change of −39.9% (P5–P95 −53.6% to −13.1%). The township median falls further than the province (−25.5%) because populous urban subdistricts decline less and small rural townships more. Only 10 townships gain primary-age children, whereas 160 gain lower-secondary-age children, 121 of them in the 20 counties whose 12–14 totals rise.",
     "Township intervals are wide: the median P10–P90 width for ages 6–14 in 2030 is 75% of the baseline value, against 19% when only county uncertainty is propagated, so township uncertainty comes mainly from within-county shares. There is also an easily misused effect: township P50 values sit systematically below the deterministic baseline (median ratio 0.964 for townships with 100 or more children), and the township P50s sum to 2,036,069 against a deterministic total of 2,120,679.",
     {
       derive: "Why township P50s add up to less than the deterministic total",
@@ -578,6 +617,7 @@ const en: Analysis = {
     {
       table: {
         head: ["Class", "Test", "This study", "Comparison"],
+        stack: true,
         rows: [
           ["In-sample", "Provincial year-end population, MAPE 2021–2025", "0.0%", "Calibrated to bulletins"],
           ["In-sample", "County population 2024, MAPE (100 units)", "0.36%", "Anchored to 2024; difference from shrinkage"],
@@ -595,20 +635,18 @@ const en: Analysis = {
     "The results include bad news as well as good, and the bad is kept. The strict hindcast of the provincial total (0.99%) is about the same as a naive 2010–2020 trend (1.07%); the credibility of the provincial totals comes from calibration to the 2021–2025 bulletins, not from the model's skill at extrapolation. The county error of 3.84% is clearly better than the trend benchmark and WorldPop, but the 2024 county “truth” is itself a 5‰ sample estimate with sampling error.",
     {
       fig: "enrolment",
-      kind: "method",
-      zhOnly: true,
-      title: "Enrolment change in 14 cities against the modelled change of matching ages.",
-      note: "(a) Primary, (b) lower secondary. This study's points hug the diagonal (primary r = 0.97, lower secondary r = 0.98); Zhang 2023 and WorldPop scatter more widely. Labels in Chinese.",
-      alt: "Two scatter plots, one dot per city: enrolment change on the x-axis, modelled change on the y-axis.",
+      kind: "plate",
+      title: "Where school rolls rose or fell, this study's children did too; other sources' did not.",
+      note: "One dot per city: across, the change in pupils enrolled from 2021 to 2024; up, the change in the matching ages in each source. On the dashed line the two agree. WorldPop is interpolated and split evenly, an approximation; Zhang 2023 is scenario SSPFer2_SSPMigr2.",
+      alt: "Six small scatter plots: this study's dots hug the diagonal, r = 0.97 for primary and 0.98 for lower secondary; Zhang 2023 has 0.71 and 0.34, WorldPop 0.33 and 0.45, most of their dots off the line.",
     },
     "Against several published projections (Chen 2020, Zhang 2023, WorldPop), this study's provincial total and primary-age population are lower, and agree better with enrolment. In fairness, much of that advantage comes from newer information: this study uses the 2020 census and births for 2021–2025, while the external projections mostly start from the 2010 census. Given the same data, other methods might do about as well[^7].",
     {
       fig: "external",
-      kind: "method",
-      zhOnly: true,
-      title: "Against external projections.",
-      note: "(a) Provincial resident population, (b) primary age, (c) lower-secondary age. Planning targets are targets, not projections. Labels in Chinese.",
-      alt: "Three line charts, 2020–2030, this study against Chen 2020, Zhang 2023 and enrolment.",
+      kind: "plate",
+      title: "By 2030 nearly every outside projection is higher than this study.",
+      note: "Millions of people; none of the three vertical axes starts at zero. S04 is an age-structure data set. The plan target is a target, not a projection.",
+      alt: "Three line charts, 2020–2030: for residents this study lies below Chen 2020, Zhang 2023, WorldPop and S04; for primary ages it reaches about 1.20 million in 2030 against about 1.26 in Zhang and 1.80 in Chen; for lower secondary ages the sources range from about 0.90 to 1.16 million in 2030, this study at about 0.92.",
     },
 
     { h: "One number, four versions", id: "versions", n: "08" },
@@ -617,7 +655,7 @@ const en: Analysis = {
     {
       fig: "versions",
       kind: "chart",
-      title: "Five versions of the 2030 provincial primary-age population (baseline).",
+      title: "From the first delivery to the final, one number fell by almost 100,000.",
       note: "First delivery, single-year cohorts, county deviations centred, final (orange), and one sensitivity: the final model with an even split.",
       alt: "Dot chart: 1,299,240; 1,240,745; 1,192,879; final 1,200,197; even split 1,247,971.",
     },
@@ -635,7 +673,7 @@ const en: Analysis = {
         "County and township migration contributions are model allocations of provincial scenario differences, not observations of migration.",
         "The 2024 county values are 5‰ sample estimates; 2020→2024 county changes contain sampling error, and districts around Shenyang and Fushun may contain changes in the Shenfu assignment.",
         "The 2010–2020 changes of Qianshan District, Liaoyang County, Jinzhou District and similar units come mainly from boundary transfers and should not be read as real loss or concentration of people.",
-        "Inter-provincial net inflows in 2023 and 2025 are only two years and do not show that the migration trend has reversed.",
+        "Inter-provincial net inflows in 2023 and 2025 cover only two years and do not show that the migration trend has reversed.",
         "County and township annual values for 2021–2025 are model-implied states and must not be cited as annual statistics.",
       ],
     },

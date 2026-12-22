@@ -146,7 +146,8 @@ def upa() -> None:
     )
     write_csv(
         pub / "upa_lci_distribution.csv",
-        ["group", *[f"[{edges[i]},{edges[i + 1]})" for i in range(len(edges) - 1)]],
+        # the end bins are open: hist() puts what lies beyond them there
+        ["group", f"(-inf,{edges[1]})", *[f"[{edges[i]},{edges[i + 1]})" for i in range(1, len(edges) - 2)], f"[{edges[-2]},inf)"],
         [["REF_CROP", *out["ref"]["hist"]], *[[t, *v["hist"]] for t, v in types.items()]],
     )
     write_csv(
@@ -214,7 +215,12 @@ def liaoning() -> None:
         e["total"] = total["LN_" + e["code"]]
     out = {"years": YEARS, "province": prov, "cities": cities, "counties": counties, "accounts": accounts}
     dst = ROOT / "src/data/explore/liaoning.json"
-    dst.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # the pages show one decimal: they round from the counts, not from the files' two decimals (-5.85 is -5.852)
+    fine = json.loads(json.dumps(out))
+    for u in [fine["province"], *fine["cities"], *fine["counties"]]:
+        for s in ("primary", "junior", "total"):
+            u[s]["change"] = round((u[s]["base"][-1] / u[s]["y2025"] - 1) * 100, 4)
+    dst.write_text(json.dumps(fine, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     pub = ROOT / "public/data/research/liaoning-school-age"
     head = ["level", "code", "name", "city", "stage", "year", "calibrated_2025", "low", "baseline", "high", "zero_migration", "p10", "p50", "p90", "baseline_change_vs_2025_pct", "evidence_grade"]

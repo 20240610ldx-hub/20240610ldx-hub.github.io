@@ -27,8 +27,11 @@ interface Props {
   toc: { id: string; text: string }[];
   tocLabel: string;
   factsLabel: string;
+  /** the page has already been opened by something of its own: the title shows only in reading mode */
+  opened?: boolean;
 }
-const { title, lang, toc, tocLabel, factsLabel } = Astro.props;
+const { title, lang, toc, tocLabel, factsLabel, opened = false } = Astro.props;
+const Title = opened ? "p" : "h1";
 const cut = title.search(/[，：]|: /);
 const lead = cut < 0 ? title : title.slice(0, cut + 1);
 const rest = cut < 0 ? "" : title.slice(cut + 1).trim();
@@ -36,11 +39,11 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
 ---
 
 <SectionBar items={toc} label={tocLabel} autohide />
-<header class="container report-head">
-  <h1 class="title">
+<header class:list={["container report-head", { opened }]}>
+  <Title class="title">
     <span class="lead">{words(lead).map((ph) => <span class="ph">{ph}</span>)}</span>
     {rest && <span class="rest">{words(rest).map((ph) => <span class="ph">{ph}</span>)}</span>}
-  </h1>
+  </Title>
   <slot name="actions" />
 </header>
 
@@ -49,7 +52,7 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
     {toc.length > 1 && <Toc label={tocLabel} items={toc} />}
   </aside>
   <div class="report-main">
-    <figure class="report-hero"><slot name="hero" /></figure>
+    {Astro.slots.has("hero") && <figure class="report-hero"><slot name="hero" /></figure>}
     <div class="report-col"><slot /></div>
   </div>
   <aside class="report-facts" aria-label={factsLabel}>
@@ -92,7 +95,7 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
   .report-head :global(.ph) {
     display: inline-block;
   }
-  .report-head > :global(:not(h1)) {
+  .report-head > :global(:not(.title)) {
     margin-top: var(--space-32);
   }
   .report-head :global(.btn) {
@@ -106,6 +109,10 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
     .report-head :global(.title) {
       justify-self: center;
     }
+  }
+
+  :global(html:not([data-focus])) .report-head.opened {
+    display: none;
   }
 
   /* ---------- body ---------- */
@@ -191,6 +198,11 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
     .report-facts {
       display: block;
       grid-column: 11 / span 2;
+    }
+    /* a figure of class "out" runs on into the three columns right of the text */
+    .report-col :global(.out) {
+      --col: calc((min(100vw, var(--grid-max)) - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+      margin-right: calc(-3 * (var(--col) + var(--grid-gutter)));
     }
     /* the facts column carries the meta line on wide screens */
     .report-col :global(.topic) {

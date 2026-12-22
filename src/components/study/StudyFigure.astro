@@ -1,0 +1,124 @@
+---
+/**
+ * The study figures by name: a "plate" block of an analysis (data/analysis/types.ts) is drawn by
+ * its own component inside the shared frame, with the line on what is drawn, the switch and the
+ * numbers behind it.
+ */
+import CityPaths from "./CityPaths.astro";
+import Cohorts from "./Cohorts.astro";
+import EnrolCheck from "./EnrolCheck.astro";
+import External from "./External.astro";
+import ResidentMoves from "./ResidentMoves.astro";
+import SplitRoutes from "./SplitRoutes.astro";
+import CityDots from "./CityDots.astro";
+import ClimatePairs from "./ClimatePairs.astro";
+import CoolingRuler from "./CoolingRuler.astro";
+import Counterfactual from "./Counterfactual.astro";
+import Exposure from "./Exposure.astro";
+import GroupTests from "./GroupTests.astro";
+import GrowFigure from "./GrowFigure.astro";
+import LayoutFactors from "./LayoutFactors.astro";
+import PatchSlope from "./PatchSlope.astro";
+import Plate from "./Plate.astro";
+import RingFigure from "./RingFigure.astro";
+import Route from "./Route.astro";
+import Siting from "./Siting.astro";
+import { median } from "./draw";
+import { LF, city, pct } from "./ln";
+import { CLIMS, F, TYPES, tn } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  slug: string;
+  fig: string;
+  title: string;
+  caption: string;
+  alt: string;
+  n: number;
+  id: string;
+  lang: Lang;
+}
+const { fig, title, caption, alt, n, id, lang } = Astro.props;
+const zh = lang === "zh";
+const P = { n, name: fig, id, lang, title, caption, alt };
+const t = (z: string, e: string) => (zh ? z : e);
+const sg = (v: number, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}`;
+const clim = CLIMS.map((c) => ({ id: c.code as string, label: zh ? c.zh : c.en }));
+type Table = { head: string[]; rows: (string | number)[][] };
+const tables: Record<string, () => Table> = {
+  ring: () => ({
+    head: [t("离斑块边缘 (m)", "Distance from the edge (m)"), t("建成区地表温度 (°C)", "Built-up surface temperature (°C)")],
+    rows: (F.ring.t as number[]).map((v, i) => [15 + 30 * i, v.toFixed(2)]),
+  }),
+  absolute: () => ({
+    head: [t("降温强度中位数 (K)", "Median cooling (K)"), ...CLIMS.map((c) => c[lang])],
+    rows: Object.entries(F.absolute as unknown as Record<string, ([number, number] | null)[]>).map(([c, v]) => [
+      c === "REF_CROP" ? t("普通农田", "Farmland") : c === "REF_WATER" ? t("小水体", "Small water bodies") : tn(c, lang),
+      ...v.map((x) => (x?.[0] == null ? "–" : x[0].toFixed(1))),
+    ]),
+  }),
+  climate: () => ({
+    head: [t("城市中位数 (K)", "Median city (K)"), t("普通农田", "Farmland"), t("城郊农业", "Urban agriculture")],
+    rows: CLIMS.map((c) => {
+      const v = (F.cities as unknown as Record<string, { farm: number[]; upa: number[] }>)[c.code];
+      return [c[lang], median(v.farm).toFixed(2), median(v.upa).toFixed(2)];
+    }),
+  }),
+  exposure: () => ({
+    head: [t("降温量（百万人·K）", "Cooling delivered (million person-K)"), t("眼下", "Now"), t("换成农田", "As fields")],
+    rows: TYPES.map((x) => [x[lang], ...(F.exposure.byType as unknown as Record<string, number[]>)[x.code].map((v) => v.toFixed(2))]),
+  }),
+  cities: () => ({
+    head: [t("小学适龄，基准，千人", "Primary age, baseline, thousand"), "2020", "2025", "2026", "2027", "2028", "2029", "2030"],
+    rows: LF.cities.map((c) => [city(c.name, lang), ...[c.path[0], c.path[5], ...c.base].map((v) => v.toFixed(1))]),
+  }),
+  enrolment: () => ({
+    head: [t("2021—2024 年变化", "Change, 2021–2024"), t("在校生", "Pupils"), t("本研究", "This study"), "Zhang 2023", "WorldPop"],
+    rows: (["primary", "junior"] as const).flatMap((l) => LF.enrolment[l].map((d) => [`${city(d[0], lang)}${zh ? "，" : ", "}${l === "primary" ? t("小学", "primary") : t("初中", "lower secondary")}`, ...d.slice(1).map((v) => pct(v as number))])),
+  }),
+  groups: () => ({
+    head: [t("组间差值 (K)", "Group difference (K)"), t("建成区降温", "Built-up cooling"), "p (CR / RI-t / WCR)", t("斑块温度", "Patch temperature"), "p (CR / RI-t / WCR)"],
+    rows: (["arid", "mega7", "mega21"] as const).flatMap((g) =>
+      ["pooled", "PICK", "LEIS", "EDU", "HORT", "LIVE", "PROD"].map((c) => {
+        const G = F.groups as unknown as Record<string, Record<string, Record<string, { b: number; p: number[] }>>>;
+        const p = (v: number[]) => v.map((x) => (x < 0.001 ? "<0.001" : x.toFixed(3))).join(" / ");
+        const a = G.built[g][c], b = G.patch[g][c];
+        const name = { arid: t("干旱区", "Arid"), mega7: t("超大城市", "Megacities"), mega21: t("超大与特大", "Mega and super-large") }[g];
+        return [`${name}${zh ? "，" : ", "}${c === "pooled" ? t("六种合并", "six pooled") : tn(c, lang)}`, sg(a.b), p(a.p), sg(b.b), p(b.p)];
+      }),
+    ),
+  }),
+};
+const table = tables[fig]?.();
+---
+
+{fig === "workflow" && <Plate {...P}><Route lang={lang} /></Plate>}
+{fig === "grow" && <Plate {...P} sub={t("示意：地块是虚构的，斑块由论文的规则在上面真正长出来", "Schematic: the land is invented, the patches are what the study's rule grows on it")}><GrowFigure lang={lang} /></Plate>}
+{fig === "ring" && <Plate {...P} table={table} sub={t("一块 5 公顷的采摘园，只作示例", "One 5 ha pick-your-own patch, as an example only")}><RingFigure lang={lang} /></Plate>}
+{fig === "contrast" && <Plate {...P} sub={t("各类型对周边建成区的降温，减去同城对照，K；一点一城", "Cooling of built-up land around each type, less the reference in the same city, K; one dot a city")}><CityDots lang={lang} /></Plate>}
+{fig === "absolute" && <Plate {...P} table={table} sub={t("斑块对周边建成区的降温强度，中位数，K", "Median cooling intensity over built-up land around the patches, K")}><CoolingRuler lang={lang} /></Plate>}
+{fig === "patch" && <Plate {...P} sub={t("都与同城的普通农田相比，K；降温强度是周边建成区的平均温度减去斑块自己的", "Both against farmland in the same city, K; cooling intensity is the mean of built-up land around less the patch")}><PatchSlope lang={lang} /></Plate>}
+{fig === "climate" && <Plate {...P} table={table} sub={t("各城斑块对周边建成区降温强度的中位数", "Median cooling intensity over built-up land, each city's patches")}><ClimatePairs lang={lang} /></Plate>}
+{
+  fig === "layout" && (
+    <Plate {...P} sub={t("40,257 块陆地型斑块；菱形为全部城市，圆点为五个气候组", "40,257 land-based patches; diamonds are all cities, dots the five climate groups")} series={[{ id: "all", label: t("全部", "All") }, ...clim]} switchLabel={t("突出一个气候组", "Pick out a climate group")}>
+      <LayoutFactors lang={lang} />
+    </Plate>
+  )
+}
+{fig === "counter" && <Plate {...P}><Counterfactual lang={lang} /></Plate>}
+{fig === "exposure" && <Plate {...P} table={table}><Exposure lang={lang} /></Plate>}
+{fig === "siting" && <Plate {...P}><Siting lang={lang} /></Plate>}
+{
+  fig === "groups" && (
+    <Plate {...P} table={table} sub={t("该组城市的差值减去其余城市的差值，K；每行三条区间，三种推断", "The group's difference less the other cities', K; three intervals a row, one per kind of inference")} series={[{ id: "built", label: t("建成区降温", "Built-up cooling") }, { id: "patch", label: t("斑块温度", "Patch temperature") }]} switchLabel={t("换一个指标", "Change the measure")}>
+      <GroupTests lang={lang} />
+    </Plate>
+  )
+}
+{fig === "total" && <Plate {...P} sub={t("常住人口的变化，2025—2030 年，基准情景", "Change in residents, 2025–2030, baseline scenario")}><ResidentMoves lang={lang} /></Plate>}
+{fig === "cohorts" && <Plate {...P} sub={t("横看是年份，竖看是年龄；人数单位为万人", "Years across, ages up; counts in thousands")}><Cohorts lang={lang} /></Plate>}
+{fig === "cities" && <Plate {...P} table={table} sub={t("小学适龄人口，万人；右上角是 2025—2030 年的变化", "Primary-age children, thousand; top right, the change from 2025 to 2030")}><CityPaths lang={lang} /></Plate>}
+{fig === "split" && <Plate {...P}><SplitRoutes lang={lang} /></Plate>}
+{fig === "enrolment" && <Plate {...P} table={table} sub={t("2021—2024 年的变化，一点一城", "Change from 2021 to 2024, one dot a city")}><EnrolCheck lang={lang} /></Plate>}
+{fig === "external" && <Plate {...P} sub={t("万人", "Million people")}><External lang={lang} /></Plate>}

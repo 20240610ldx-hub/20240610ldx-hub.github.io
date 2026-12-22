@@ -22,6 +22,8 @@ export type IconName =
   | "chevron-left"
   | "chevron-right"
   | "arrow-down"
+  | "grid"
+  | "list"
   | "pause"
   | "play"
   | "home"
@@ -55,6 +57,8 @@ export const ICONS: Record<IconName, Def> = {
   more: { grid: [12, 2], size: 12, fill: "M1 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm5 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" },
   download: { grid: 20, size: 16, d: "M10 3.5v9M6 8.5l4 4 4-4M3.5 13.5v2a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2" },
   search: { grid: 20, size: 20, d: "M8.5 2.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM13 13l4.5 4.5" },
+  eye: { grid: 20, size: 20, d: "M1.8 10S4.8 4.9 10 4.9 18.2 10 18.2 10 15.2 15.1 10 15.1 1.8 10 1.8 10zM10 7.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8z" },
+  expand: { grid: 20, size: 14, d: "M11.8 3.5h4.7v4.7M16.2 3.8l-5 5M8.2 16.5H3.5v-4.7M3.8 16.2l5-5" },
   menu: { grid: 20, size: 20, d: "M3.5 5.5h13M3.5 10h13M3.5 14.5h6.5" },
   return: { grid: 20, size: 16, d: "M16.5 4.5v4a2.5 2.5 0 0 1-2.5 2.5H3.5M7.5 7l-4 4 4 4" },
   sun: {
@@ -66,6 +70,8 @@ export const ICONS: Record<IconName, Def> = {
   moon: { grid: 20, size: 20, d: "M16.6 12.4A7 7 0 0 1 7.6 3.4a7 7 0 1 0 9 9z" },
   "chevron-left": { grid: 20, size: 16, d: "M12.25 5.5L7.5 10l4.75 4.5" },
   "chevron-right": { grid: 20, size: 16, d: "M7.75 5.5L12.5 10l-4.75 4.5" },
+  grid: { grid: 20, size: 20, d: "M3.5 3.5h5v5h-5zM11.5 3.5h5v5h-5zM3.5 11.5h5v5h-5zM11.5 11.5h5v5h-5z" },
+  list: { grid: 20, size: 20, d: "M3.5 5.5h13M3.5 10h13M3.5 14.5h13" },
   "arrow-down": { grid: 20, size: 20, d: "M10 3.5v13M5 11.5l5 5 5-5" },
   pause: { grid: 20, size: 20, d: "M10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM8.5 7.5v5M11.5 7.5v5" },
   play: { grid: 20, size: 20, d: "M10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM8.5 7.25v5.5l4.25-2.75z" },

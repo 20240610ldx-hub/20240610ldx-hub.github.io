@@ -4,12 +4,12 @@
  *   - each finding's source deck shuffles its cards (‹ • • • ›);
  *   - the study bar marks the section on screen;
  *   - dot fields and findings fade in once, as they enter;
- *   - a particle field (scripts/dust.ts) carries the hero's wall into the dot field and on into
+ *   - a particle field (scripts/field.ts) carries the hero's wall into the dot field and on into
  *     each finding's figure; while it runs, it decides when figures show.
  * Reduced motion: sentences appear whole, nothing advances on its own, nothing slides, no dust.
  */
 
-import { initDust } from "./dust";
+import { initField, paintStill } from "./field";
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -84,7 +84,7 @@ const seeded = (seed: number) => () => {
  * the whole turn, so the reader can see that it will move on and when; pausing stops the fuse, the
  * turn and the arrow's bob, and the button shows play. ‹ and › finish the sentence on screen at
  * once and go on, the carousel still turning. It waits while it is off screen, while keyboard focus
- * is inside it, while the tab is hidden, and while the opening's wall is out (scripts/dust.ts).
+ * is inside it, while the tab is hidden, and while the opening's wall is out (scripts/field.ts).
  */
 function initHero(root: HTMLElement) {
   const slides = Array.from(root.querySelectorAll<HTMLElement>("[data-slide]"));
@@ -269,5 +269,7 @@ export function initStudy() {
   document.querySelectorAll<HTMLElement>("[data-deck]").forEach(initDeck);
   document.querySelectorAll<HTMLElement>("[data-studybar]").forEach(initBar);
   const study = document.querySelector<HTMLElement>(".study");
-  initReveal(study ? initDust(study) : false);
+  const flying = study ? initField(study) : false;
+  if (study && !flying) paintStill(study);
+  initReveal(flying);
 }

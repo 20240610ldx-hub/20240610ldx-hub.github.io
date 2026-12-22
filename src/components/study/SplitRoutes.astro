@@ -1,0 +1,131 @@
+---
+/**
+ * Three ways of splitting a county's children among its townships: hold the shares, let every
+ * township grow by itself and then fit the sum, or let the shares drift and rescale them. The
+ * widths are invented; the misallocation under each route is the backtest's.
+ */
+import { NARROW, WIDE, f1 } from "./draw";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const BASE = [0.34, 0.24, 0.18, 0.14, 0.1];
+const DRIFT = [0.45, 0.25, 0.14, 0.1, 0.06];
+const GROW = [0.31, 0.2, 0.155, 0.12, 0.08]; // township by township, before fitting: does not add to the county
+const R = [
+  { id: "B", t: zh ? "路线 B：份额不变" : "Route B: shares held", s: zh ? ["照基年各乡镇的份额，", "切分县的控制数。"] : ["The base year's shares", "cut up the county's total."], end: BASE, mid: null as null | number[], e: 16.82 },
+  { id: "A", t: zh ? "路线 A：各算各的" : "Route A: each by itself", s: zh ? ["每个乡镇单独推算，", "再整体校准到县。"] : ["Every township is projected", "alone, then fitted to the county."], end: GROW.map((g) => g / GROW.reduce((a, b) => a + b)), mid: GROW, e: 16.07 },
+  { id: "C", t: zh ? "路线 C：份额会动" : "Route C: shares that move", s: zh ? ["份额随乡镇特征演变，", "在县内归一。采用。"] : ["Shares drift with township traits,", "adding to one. Adopted."], end: DRIFT, mid: null, e: 12.7 },
+];
+const W = 332, SH = 0.78; // the county's children shrink between the two years, in every route alike
+const views = [
+  { cls: "wide", W: WIDE, dx: 382, dy: 0, H: 338, fs: 14 },
+  { cls: "narrow", W: NARROW, dx: 0, dy: 330, H: 980, fs: 12.5 },
+];
+const segs = (s: number[], w: number) => {
+  let x = 0;
+  return s.map((q) => {
+    const a = x;
+    x += q * w;
+    return { x: a, w: q * w };
+  });
+};
+---
+
+{
+  views.map((v) => {
+    const n = v.cls === "narrow";
+    const k = n ? NARROW / W : 1;
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${n ? v.fs / k : v.fs}px`}>
+        {R.map((r, i) => {
+          const a = segs(BASE, W), b = segs(r.end, W * SH), m = r.mid && segs(r.mid, W);
+          return (
+            <g transform={`translate(${i * v.dx} ${i * v.dy})${n ? ` scale(${k.toFixed(4)})` : ""}`} class:list={{ win: r.id === "C" }}>
+              <text class="t1" x="0" y="14">{r.t}</text>
+              <text class="t3" x="0" y="46">{zh ? "基年，五个乡镇" : "Base year, five townships"}</text>
+              {a.map((s, j) => <rect class={`s s${j}`} x={f1(s.x)} y="54" width={f1(s.w - 2)} height="26" />)}
+              {a.map((s, j) => {
+                const t = m ? m[j] : b[j];
+                const y = m ? 118 : 156;
+                return <path class={`f s${j}`} d={`M${f1(s.x)} 80L${f1(t.x)} ${y}H${f1(t.x + t.w - 2)}L${f1(s.x + s.w - 2)} 80Z`} />;
+              })}
+              {m && m.map((s, j) => <rect class={`s s${j}`} x={f1(s.x)} y="118" width={f1(s.w - 2)} height="14" />)}
+              {m && m.map((s, j) => <path class={`f s${j}`} d={`M${f1(s.x)} 132L${f1(b[j].x)} 156H${f1(b[j].x + b[j].w - 2)}L${f1(s.x + s.w - 2)} 132Z`} />)}
+              {b.map((s, j) => <rect class={`s s${j}`} x={f1(s.x)} y="156" width={f1(s.w - 2)} height="26" />)}
+              <path class="br" d={`M0 188v6h${W * SH - 2}v-6`} />
+              <text class="t3" x="0" y="211">{zh ? "县的控制数，三条路线都一样" : "The county's total, the same in all three"}</text>
+              {r.s.map((w, j) => <text x="0" y={236 + j * 20}>{w}</text>)}
+              {/* the backtest */}
+              <rect class="tr" x="0" y="284" width={W} height="10" />
+              <rect class="er" x="0" y="284" width={f1((r.e / 20) * W)} height="10" />
+              <text class="ev" x="0" y="316">{r.e.toFixed(2)}%</text>
+              <text class="t3" x={n ? 76 : 66} y="316">{zh ? "2010→2020 年回测，放错乡镇的儿童" : "of children misplaced, 2010→2020"}</text>
+            </g>
+          );
+        })}
+      </svg>
+    );
+  })
+}
+
+<style>
+  .s0 {
+    --c: color-mix(in srgb, var(--fg-1) 72%, var(--bg-1));
+  }
+  .s1 {
+    --c: color-mix(in srgb, var(--fg-1) 54%, var(--bg-1));
+  }
+  .s2 {
+    --c: color-mix(in srgb, var(--fg-1) 40%, var(--bg-1));
+  }
+  .s3 {
+    --c: color-mix(in srgb, var(--fg-1) 29%, var(--bg-1));
+  }
+  .s4 {
+    --c: color-mix(in srgb, var(--fg-1) 20%, var(--bg-1));
+  }
+  .win .s0 {
+    --c: color-mix(in srgb, var(--clay) 100%, var(--bg-1));
+  }
+  .win .s1 {
+    --c: color-mix(in srgb, var(--clay) 78%, var(--bg-1));
+  }
+  .win .s2 {
+    --c: color-mix(in srgb, var(--clay) 60%, var(--bg-1));
+  }
+  .win .s3 {
+    --c: color-mix(in srgb, var(--clay) 44%, var(--bg-1));
+  }
+  .win .s4 {
+    --c: color-mix(in srgb, var(--clay) 30%, var(--bg-1));
+  }
+  .s {
+    fill: var(--c);
+  }
+  .f {
+    fill: var(--c);
+    opacity: 0.22;
+  }
+  .br {
+    fill: none;
+    stroke: var(--fg-3);
+  }
+  .tr {
+    fill: var(--bg-2);
+  }
+  .er {
+    fill: var(--fg-3);
+  }
+  .win .er {
+    fill: var(--clay);
+  }
+  svg .ev {
+    font-size: calc(var(--fs) + 3px);
+    font-weight: 600;
+    fill: var(--fg-1);
+  }
+</style>

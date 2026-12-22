@@ -1,0 +1,182 @@
+---
+/**
+ * A study's report on the reference's long-form page (components/ReportPage.astro): contents on
+ * the left, a narrow serif column, facts on the right. For the studies whose opening has a form of
+ * its own (a landscape, a desk of cards); the opening carries the title, so here it only shows in
+ * reading mode. The text is the analysis (data/analysis/<slug>.ts), section by section.
+ *
+ * Slots, for figures the study's page draws itself: "lead" after the opening points,
+ * "top-<section id>" / "after-<section id>" under a section's heading and at its end, and any name
+ * a { slot: "…" } block in the text asks for, which sets the figure between two paragraphs. A figure
+ * with the class "out" runs on past the text into the empty columns at the right (ReportPage).
+ */
+import ReportPage from "./ReportPage.astro";
+import AnBlocks from "./AnBlocks.astro";
+import MetaList from "./MetaList.astro";
+import { formatDate, phrases } from "../lib/text";
+import type { Lang } from "../i18n/ui";
+import { FIELDS, type Study } from "../data/research";
+import { ANALYSES } from "../data/analysis";
+import { LAYOUTS } from "../data/analysis/layout";
+import { chartsFor } from "../data/analysis/charts";
+import type { Block } from "../data/analysis/types";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+  facts?: { label: string; value: string }[];
+}
+const { lang, study: s, facts = [] } = Astro.props;
+const zh = lang === "zh";
+const a = ANALYSES[s.slug][lang];
+const L = LAYOUTS[s.slug][lang];
+const charts = chartsFor(s.slug, lang);
+
+type Sec = { id: string; h: string; blocks: Block[] };
+const secs = new Map<string, Sec>();
+let cur: Sec | null = null;
+for (const b of a.blocks) {
+  if (typeof b === "object" && "h" in b) {
+    cur = { id: b.id, h: b.h, blocks: [] };
+    secs.set(b.id, cur);
+  } else cur?.blocks.push(b);
+}
+const sec = (id: string) => secs.get(id) ?? { id, h: id, blocks: [] };
+const plain = (h: string) => h.replace(/<[^>]+>/g, "").replace(/^附录：|^Appendix: /, "").replace(/^[a-z]/, (c) => c.toUpperCase());
+const figNo = new Map<Block, number>();
+let fn = 0;
+for (const list of [sec(L.intro).blocks, L.setup, ...[...L.findings.map((f) => f.id), ...L.after, ...L.appendix].map((id) => sec(id).blocks)])
+  for (const b of list) if (typeof b === "object" && "fig" in b) figNo.set(b, ++fn);
+const parts = [
+  { id: "setup", h: zh ? "怎样做这项研究" : "How the study was done", blocks: L.setup },
+  ...L.findings.map((f) => ({ id: f.id, h: f.h, blocks: sec(f.id).blocks })),
+  ...L.after.map((id) => ({ id, h: plain(sec(id).h), blocks: sec(id).blocks })),
+  ...L.appendix.map((id) => ({ id: `a-${id}`, h: plain(sec(id).h), blocks: sec(id).blocks, app: true })),
+];
+const short = (h: string) => h.replace(/[。.]$/, "").split(/[，；：]|, |; |: /)[0];
+const toc = parts.map((p) => ({ id: p.id, text: short(p.h) }));
+const slot = (name: string) => (Astro.slots.has(name) ? Astro.slots.render(name) : "");
+/** a section's text, cut where a figure of the page's own stands between two paragraphs */
+type Run = { slot?: string; blocks: Block[] };
+const runs = (blocks: Block[]) =>
+  blocks.reduce<Run[]>((out, b) => {
+    if (typeof b === "object" && "slot" in b) out.push({ slot: b.slot, blocks: [] });
+    else out[out.length - 1].blocks.push(b);
+    return out;
+  }, [{ blocks: [] }]);
+const names = parts.flatMap((p) => [`top-${p.id}`, `after-${p.id}`, ...runs(p.blocks).flatMap((r) => r.slot ?? [])]);
+const own = new Map(await Promise.all(names.map(async (n) => [n, await slot(n)] as const)));
+const field = FIELDS.find((f) => f.id === s.topic);
+const rows = [
+  { label: zh ? "发布于" : "Published", value: formatDate(new Date(s.date), lang) },
+  ...(field ? [{ label: zh ? "门类" : "Field", value: field.name[lang] }] : []),
+  { label: zh ? "作者" : "Author", value: "Dongxu Lee" },
+  { label: zh ? "篇幅" : "Length", value: zh ? `约 ${a.minutes} 分钟` : `${a.minutes} min` },
+  ...facts,
+];
+---
+
+<div class="study-report" id="report">
+  <ReportPage title={s.title[lang]} lang={lang} toc={toc} tocLabel={zh ? "目录" : "Contents"} factsLabel={zh ? "研究信息" : "Study facts"} opened>
+    <div class="prose rep">
+      <p class="rep-dek">{a.dek}</p>
+      <AnBlocks blocks={sec(L.intro).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
+      <ul class="rep-points">{L.patterns.map((p) => <li set:html={p} />)}</ul>
+      <slot name="lead" />
+      {
+        parts.map((p) => (
+          <section id={p.id} class:list={{ app: "app" in p }}>
+            <h2>{zh ? phrases(p.h).map((q) => <span class="ph">{q}</span>) : p.h}</h2>
+            <Fragment set:html={own.get(`top-${p.id}`)} />
+            {
+              runs(p.blocks).map((r) => (
+                <>
+                  {r.slot && <Fragment set:html={own.get(r.slot)} />}
+                  {r.blocks.length > 0 && <AnBlocks blocks={r.blocks} study={s} lang={lang} figNo={figNo} charts={charts} shift={"app" in p} />}
+                </>
+              ))
+            }
+            <Fragment set:html={own.get(`after-${p.id}`)} />
+          </section>
+        ))
+      }
+      <section id="authors">
+        <h2>{zh ? "作者与致谢" : "Authors and acknowledgments"}</h2>
+        <AnBlocks blocks={L.authors} study={s} lang={lang} figNo={figNo} charts={charts} />
+      </section>
+      {
+        a.notes.length > 0 && (
+          <section class="rep-notes">
+            <h2>{zh ? "注释" : "Notes"}</h2>
+            <ol>
+              {a.notes.map((n, i) => (
+                <li id={`fn-${i + 1}`}>
+                  <Fragment set:html={n} />{" "}
+                  <a href={`#fnref-${i + 1}`} aria-label={zh ? "回到正文" : "Back to the text"}>↩</a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
+      <p class="rep-caveat">{s.caveat[lang]}</p>
+    </div>
+    <Fragment slot="facts"><MetaList rows={rows} /></Fragment>
+  </ReportPage>
+</div>
+
+<script>
+  import { initCharts } from "../scripts/charts";
+  initCharts();
+</script>
+
+<style>
+  .rep {
+    margin-top: 0 !important;
+  }
+  .rep-dek {
+    font-size: 1.22em;
+    line-height: 1.6;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .rep-points {
+    margin-block: var(--space-32);
+    padding: var(--space-24) 0 var(--space-24) 1.1em;
+    border-block: 1px solid var(--line);
+    display: grid;
+    gap: 0.7em;
+  }
+  .rep section {
+    margin-top: var(--space-64);
+    scroll-margin-top: calc(var(--header-h) + 60px);
+  }
+  .rep section > h2 {
+    margin-top: 0;
+    text-wrap: balance;
+  }
+  .rep .ph {
+    display: inline-block;
+  }
+  .rep .app {
+    font-size: 0.94em;
+  }
+  .rep-notes ol {
+    padding-left: 1.4em;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--fg-3);
+    display: grid;
+    gap: 0.5em;
+  }
+  .rep-caveat {
+    margin-top: var(--space-64);
+    padding-top: var(--space-24);
+    border-top: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--fg-3);
+  }
+</style>

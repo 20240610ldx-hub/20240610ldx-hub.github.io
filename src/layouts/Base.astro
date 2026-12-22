@@ -5,6 +5,7 @@
 import { Font } from "astro:assets";
 import "../styles/tokens.css";
 import "../styles/base.css";
+import "../styles/focus.css";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import RelatedPopover from "../components/RelatedPopover.astro";
@@ -23,8 +24,10 @@ interface Props {
   noindex?: boolean;
   /** false lets the site header scroll away, for pages that pin their own bar */
   headerPinned?: boolean;
+  /** long-form pages: offer the reading mode */
+  focusable?: boolean;
 }
-const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true } = Astro.props;
+const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true, focusable = false } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -48,10 +51,11 @@ const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
     {description && <meta name="description" content={description} />}
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#faf9f5" />
-    <script is:inline>
+    <script is:inline data-focusable={focusable || undefined}>
       // Light unless the reader chose dark (header toggle, scripts/mode.ts); applied before first paint.
       try {
         if (localStorage.getItem("mode") === "dark") document.documentElement.dataset.mode = "dark";
+        if (document.currentScript.dataset.focusable && new URLSearchParams(location.search).get("focus") === "true") document.documentElement.dataset.focus = "";
       } catch (e) {}
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -83,7 +87,7 @@ const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
   </head>
   <body>
     <a class="skip-link" href="#main">{tr("skip")}</a>
-    <SiteHeader theme={headerTheme} pinned={headerPinned} />
+    <SiteHeader theme={headerTheme} pinned={headerPinned} focusable={focusable} />
     <main id="main">
       <slot />
     </main>

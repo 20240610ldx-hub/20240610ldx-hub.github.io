@@ -1,0 +1,129 @@
+---
+/**
+ * Two measures for each kind of farm, both against farmland: how much hotter the patch itself is,
+ * and how much weaker its cooling intensity (built-up surroundings less the patch) is. A line that
+ * starts below zero and ends above it is a cool patch that still cools less than a field.
+ */
+import { T2 } from "../../data/analysis/upa";
+import { NARROW, WIDE, f1, heatDiff, scale, spread } from "./draw";
+import { TYPES, est } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const k = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
+const items = TYPES.filter((t) => t.code !== "AQUA").map((t) => {
+  const i = TYPES.indexOf(t);
+  return { ...t, own: est(T2[i][3])[0], weak: -est(T2[i][2])[0] };
+});
+const layouts = [
+  { cls: "wide", W: WIDE, H: 470, xa: 330, xb: 800, top: 84, bot: 440, fs: 14, gap: 20 },
+  { cls: "narrow", W: NARROW, H: 420, xa: lang === "zh" ? 104 : 113, xb: lang === "zh" ? 214 : 205, top: 78, bot: 398, fs: 12, gap: 17 },
+].map((l) => {
+  const Y = scale(-0.5, 0.75, l.bot, l.top);
+  return { ...l, Y, narrow: l.cls === "narrow", la: spread(items.map((d) => Y(d.own)), l.gap), lb: spread(items.map((d) => Y(d.weak)), l.gap) };
+});
+---
+
+{
+  layouts.map((l) => {
+    const { Y, xa, xb } = l;
+    return (
+      <svg class={l.cls} viewBox={`0 0 ${l.W} ${l.H}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+        {/* the two heads: a patch, and the ring around it */}
+        <g transform={`translate(${xa} 22)`}>
+          <circle r="17" class="ringo" />
+          <rect x="-7" y="-7" width="14" height="14" class="fillp" />
+          <text class="t1" x="0" y="40" text-anchor="middle">{zh ? (l.narrow ? "斑块热多少" : "斑块自身，比农田热多少") : l.narrow ? "Patch hotter by" : "The patch: how much hotter"}</text>
+        </g>
+        <g transform={`translate(${xb} 22)`}>
+          <circle r="17" class="fillr" />
+          <rect x="-7" y="-7" width="14" height="14" class="fillp" />
+          <text class="t1" x="0" y="40" text-anchor="middle">{zh ? (l.narrow ? "降温弱多少" : "降温强度，比农田弱多少") : l.narrow ? "Cooling weaker by" : "Its cooling intensity: how much weaker"}</text>
+        </g>
+        <line class="pole" x1={xa} x2={xa} y1={l.top} y2={l.bot} />
+        <line class="pole" x1={xb} x2={xb} y1={l.top} y2={l.bot} />
+        <line class="zero" x1={l.narrow ? 0 : 120} x2={l.narrow ? l.W : 1010} y1={Y(0)} y2={Y(0)} />
+        <text class="farmt" x={l.narrow ? l.W : 1010} y={Y(0) + 18} text-anchor="end">{zh ? "普通农田 = 0" : "Farmland = 0"}</text>
+        {!l.narrow && (
+          <>
+            <text class="t3" x="0" y={Y(0) - 12}>{zh ? "↑ 比农田热" : "↑ Hotter"}</text>
+            <text class="t3" x="0" y={Y(0) + 24}>{zh ? "↓ 比农田凉" : "↓ Cooler"}</text>
+            <text class="t3" x="1010" y={Y(0) - 12} text-anchor="end">{zh ? "↑ 比农田弱" : "↑ Weaker"}</text>
+          </>
+        )}
+        {items.map((d, i) => {
+          const hi = d.own < 0;
+          return (
+            <g class:list={["it", { hi }]} data-tip={zh ? `${d.zh}：斑块自身 ${k(d.own)} K，降温强度弱 ${d.weak.toFixed(2)} K` : `${d.en}: patch ${k(d.own)} K, cooling intensity weaker by ${d.weak.toFixed(2)} K`}>
+              <line class="hit" x1={xa} y1={Y(d.own)} x2={xb} y2={Y(d.weak)} />
+              <line class="ln" x1={xa} y1={f1(Y(d.own))} x2={xb} y2={f1(Y(d.weak))} />
+              <path class="tie" d={`M${xa - 6} ${f1(Y(d.own))}L${xa - (l.narrow ? 12 : 20)} ${l.la[i]}M${xb + 6} ${f1(Y(d.weak))}L${xb + (l.narrow ? 12 : 20)} ${l.lb[i]}`} />
+              <circle cx={xa} cy={f1(Y(d.own))} r={l.narrow ? 5 : 7} fill={heatDiff(d.own)} />
+              <circle class="weak" cx={xb} cy={f1(Y(d.weak))} r={l.narrow ? 5 : 7} />
+              <text class={hi ? "t1" : undefined} x={xa - (l.narrow ? 15 : 26)} y={l.la[i] + 4} text-anchor="end">{l.narrow ? d[lang].replace("-your-own", "").replace(" farms", "").replace("Other production", "Other") : d[lang]}{" "}{k(d.own)}</text>
+              <text class={hi ? "t1" : undefined} x={xb + (l.narrow ? 15 : 26)} y={l.lb[i] + 4}>{d.weak.toFixed(2)}{" "}{l.narrow ? (zh ? d.zh : d.en.replace("-your-own", "").replace(" farms", "").replace("Other production", "Other")) : d[lang]}</text>
+            </g>
+          );
+        })}
+      </svg>
+    );
+  })
+}
+
+<style>
+  .pole {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .zero {
+    stroke: var(--c-farm);
+    stroke-width: 2.5;
+  }
+  svg .farmt {
+    fill: var(--c-farm-t);
+    font-weight: 600;
+  }
+  .ln {
+    stroke: var(--fg-4);
+    stroke-width: 1.3;
+  }
+  .hi .ln {
+    stroke: var(--fg-1);
+    stroke-width: 2.4;
+  }
+  .hit {
+    stroke: transparent;
+    stroke-width: 14;
+  }
+  .it:hover .ln {
+    stroke: var(--fg-1);
+    stroke-width: 2.4;
+  }
+  .tie {
+    stroke: var(--line);
+    fill: none;
+  }
+  circle {
+    stroke: var(--fg-1);
+    stroke-width: 1.2;
+  }
+  .ringo {
+    fill: none;
+    stroke: var(--fg-4);
+    stroke-dasharray: 2 3;
+  }
+  .fillp {
+    fill: var(--c-upa);
+  }
+  .fillr {
+    fill: color-mix(in srgb, var(--c-upa) 40%, var(--bg-1));
+    stroke: none;
+  }
+  .weak {
+    fill: var(--bg-1);
+  }
+</style>

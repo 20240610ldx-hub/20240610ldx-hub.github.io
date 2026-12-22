@@ -1,0 +1,259 @@
+---
+/**
+ * The population study's explore page, after the reference's (studied 2026-12-19 and 12-21 at
+ * 1440: a 28px lead and a pill switch on one row; numbered questions at the left of a field of
+ * dots about 540px high; a cell opens onto the cells inside it, the lead then turning into the
+ * question with a way back and the questions into a list with shares; cards under the field for
+ * whatever is chosen; a card opens a page of its own to read, with the ones before and after it).
+ *
+ * What is ours: a dot stands for a fixed number of children, belongs to a county and travels with
+ * it from question to question, and a year control counts the dots out from 2025 to 2030.
+ *
+ * The field is drawn by scripts/people. The cards are rendered here and read without it, as does a
+ * table of every question's groups; the reading pages are made by scripts/people/reader.ts.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import type { Lang } from "../i18n/ui";
+import { icon } from "../lib/icons";
+import { STUDIES, type Study } from "../data/research";
+import { peopleModel, type Unit } from "../data/explore/people";
+import { strip } from "../scripts/people/strip";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+const m = peopleModel(lang);
+const f = (x: number) => x.toLocaleString(zh ? "zh-CN" : "en-US");
+const pct = (x: number, d = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}%`;
+const pts = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}`;
+
+let no = 0;
+const qs = m.questions.map((q) => ({ ...q, no: q.sub ? 0 : ++no }));
+const sum = (us: number[], val: (u: Unit) => number) => us.reduce((a, i) => a + val(m.counties[i]), 0);
+const value = (q: (typeof qs)[number]) => (u: Unit) => u[q.series].y2025;
+const of = {
+  total: zh ? "全省 2025 年常住人口" : "of the province's residents in 2025",
+  primary: zh ? "全省 2025 年小学适龄人口" : "of the province's primary-age children in 2025",
+  junior: zh ? "全省 2025 年初中适龄人口" : "of the province's lower-secondary-age children in 2025",
+};
+
+/** the cards: a city or a county each; the script rewrites the figures for the question on screen */
+const cards = [...m.cities.map((u, i) => ({ u, key: `t${i}` })), ...m.counties.map((u, i) => ({ u, key: `c${i}` }))].map(({ u, key }) => {
+  const p = u.primary, county = u.city != null;
+  return {
+    u,
+    key,
+    where: county ? m.cities[u.city!].name : zh ? "地级市" : "City",
+    sub: county ? (zh ? `证据 ${u.grade} 级` : `${u.id} · grade ${u.grade}`) : zh ? `${m.counties.filter((c) => m.cities[c.city!] === u).length} 个县级单元` : `${m.counties.filter((c) => m.cities[c.city!] === u).length} county units`,
+    search: `${u.name} ${u.id} ${county ? `${m.cities[u.city!].name} ${m.cities[u.city!].id}` : ""}`.toLowerCase(),
+    more: [
+      zh ? `队列更替 ${pts(p.decomp[0])}，净迁移 ${pts(p.decomp[1])} 个百分点` : `Cohort replacement ${pts(p.decomp[0])}, net migration ${pts(p.decomp[1])} points`,
+      zh ? `P10—P90：${f(p.p10)}—${f(p.p90)}；零迁移对照 ${f(p.zero)}` : `P10–P90: ${f(p.p10)}–${f(p.p90)}; zero migration ${f(p.zero)}`,
+      zh ? `初中 ${f(u.junior.y2025)} → ${f(u.junior.base[4])}（${pct(u.junior.change)}）` : `Lower secondary ${f(u.junior.y2025)} → ${f(u.junior.base[4])} (${pct(u.junior.change)})`,
+      zh ? `常住人口 ${f(u.total.y2025)} → ${f(u.total.base[4])}（${pct(u.total.change)}）` : `Residents ${f(u.total.y2025)} → ${f(u.total.base[4])} (${pct(u.total.change)})`,
+    ],
+  };
+});
+
+const slim = (u: Unit) => ({ ...u, primary: { ...u.primary, change: undefined }, junior: { ...u.junior, change: undefined }, total: { ...u.total, change: undefined } });
+const data = { lang, years: m.years, province: m.province, cities: m.cities.map(slim), counties: m.counties.map(slim), questions: qs, note: m.note };
+
+const ways = [
+  { id: "map", label: zh ? "分布" : "Groups" },
+  { id: "compare", label: zh ? "对比" : "Compare" },
+];
+const ranked = m.counties.map((u, i) => ({ u, i })).sort((a, b) => a.u.primary.change - b.u.primary.change);
+const rowOf = (u: Unit) => {
+  const b = u.primary.y2025;
+  return { v: u.primary.change, lo: (u.primary.p10 / b - 1) * 100, hi: (u.primary.p90 / b - 1) * 100 };
+};
+const deepest = Math.max(...ranked.map(({ u }) => -rowOf(u).lo));
+---
+
+<Base title={`${zh ? "探索" : "Explore"} · ${s.title[lang]} · Dongxu Lee`} description={m.h1} headerPinned={false}>
+  <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="explore" />
+  <div class="px" data-people lang={zh ? "zh-CN" : "en"}>
+    <div data-main>
+      <header class="head">
+        <div class="lead">
+          <h1 data-lead>{m.h1}</h1>
+          <div class="here" data-here hidden></div>
+        </div>
+        <div class="ways" role="tablist" aria-label={zh ? "看法" : "Views"}>
+          <i class="knob" data-knob aria-hidden="true"></i>
+          {ways.map((w, i) => (
+            <button type="button" role="tab" id={`way-${w.id}`} aria-controls={`pane-${w.id}`} aria-selected={i === 0 ? "true" : "false"} data-way={w.id}>
+              {w.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div id="pane-map" role="tabpanel" aria-labelledby="way-map" data-pane="map">
+        <section class="stage" aria-label={zh ? "按问题分组" : "Grouped by question"}>
+          <div class="side">
+            <div class="deck">
+            <nav class="level" aria-label={zh ? "问题" : "Questions"} data-qlist>
+              <i class="glow" data-glow aria-hidden="true"></i>
+              <ol class="qlist" role="list">
+                {qs.map((q, i) => (
+                  <li class:list={{ sub: q.sub }}>
+                    <button type="button" class="row" data-q={q.id} data-tooltip={q.ask} data-tooltip-side="right" aria-pressed={i === 0 ? "true" : "false"}>
+                      {q.no > 0 && <span class="qn">{q.no}</span>}
+                      <span class="qt">{q.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <div class="level inside" data-inside hidden></div>
+            </div>
+            <div class="reading" data-reading></div>
+          </div>
+          <div class="field">
+            <div class="map" data-map>
+              <canvas class="cv" data-cv aria-hidden="true"></canvas>
+              <div class="labels" data-labels></div>
+            </div>
+            <div class="years" data-years>
+              <button type="button" class="play" data-play aria-label={zh ? "从 2025 年播放到 2030 年" : "Play from 2025 to 2030"}>
+                <span class="i-play" set:html={icon("play-bare", { size: 16 })} />
+                <span class="i-pause" aria-hidden="true"><i></i><i></i></span>
+              </button>
+              <div class="track">
+                <input type="range" min="2025" max="2030" step="1" value="2025" data-year aria-label={zh ? "年份" : "Year"} />
+                <ol class="ticks" role="list" aria-hidden="true">
+                  {m.years.map((y) => <li data-tick={y}>{y}</li>)}
+                </ol>
+              </div>
+              <div class="said">
+                <p class="tally" data-tally aria-live="polite"></p>
+                <p class="key" data-key></p>
+              </div>
+            </div>
+          </div>
+          <div class="shares">
+            {qs.map((q) => (
+              <table>
+                <caption>{q.label}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{zh ? "分组" : "Group"}</th>
+                    <th scope="col">{zh ? "县级单元" : "County units"}</th>
+                    <th scope="col">{zh ? "占比" : "Share"}</th>
+                    <th scope="col">{zh ? "2025—2030 年变化" : "Change 2025–2030"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {q.groups.map((g) => {
+                    const a = sum(g.units, value(q));
+                    const all = m.counties.reduce((x, u) => x + value(q)(u), 0);
+                    return (
+                      <tr>
+                        <th scope="row">{g.label}</th>
+                        <td>{g.units.length}</td>
+                        <td>
+                          {((a / all) * 100).toFixed(1)}% {of[q.series]}
+                        </td>
+                        <td>{pct((sum(g.units, (u) => u[q.series].base[4]) / a - 1) * 100)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            ))}
+          </div>
+        </section>
+
+        <section class="pile" aria-labelledby="pile-h" id="cards">
+          <div class="bar">
+            <h2 class="ph" id="pile-h" aria-live="polite">
+              <span class="qn solid" data-crumb-no>1</span>
+              <span data-crumb>{zh ? "14 座城市" : "14 cities"}</span>
+            </h2>
+            <div class="tools">
+              <div class="as" role="group" aria-label={zh ? "卡片排法" : "Card layout"}>
+                <button type="button" data-as="grid" aria-pressed="true" aria-label={zh ? "卡片" : "Cards"} set:html={icon("grid", { size: 16 })} />
+                <button type="button" data-as="list" aria-pressed="false" aria-label={zh ? "列表" : "List"} set:html={icon("list", { size: 16 })} />
+              </div>
+              <label class="find">
+                <span class="visually-hidden">{zh ? "搜索县级单元" : "Search the county units"}</span>
+                <input type="search" data-find placeholder={zh ? "搜索县、区、市" : "Search units"} autocomplete="off" />
+                <Fragment set:html={icon("search", { size: 16 })} />
+              </label>
+            </div>
+          </div>
+          <p class="note">{m.note}</p>
+          <ul class="cards" role="list" data-cards>
+            {cards.map(({ u, key, where, sub, search, more }) => (
+              <li class="card" id={`unit-${u.id}`} data-u={key} data-search={search} hidden={key[0] === "c"}>
+                <a class="hit" href={`#unit-${u.id}`}>
+                  <span class="ct">{u.name}</span>
+                  <span class="cg">{sub}</span>
+                  <span class="big" data-big>{pct(u.primary.change)}</span>
+                  <svg class="strip" viewBox="0 0 200 14" aria-hidden="true" data-strip set:html={strip(u.primary.change)} />
+                  <span class="bn" data-bn>
+                    {f(u.primary.y2025)} → {f(u.primary.base[4])}
+                  </span>
+                  <span class="cw">{where}</span>
+                </a>
+                <ul class="cl" role="list">
+                  {more.map((l) => (
+                    <li>{l}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <a class="pill" href="#cards" data-pill tabindex="-1">
+            <span data-pill-text></span>
+            <Fragment set:html={icon("arrow-down", { size: 16 })} />
+          </a>
+          <p class="empty" data-empty hidden>{zh ? "没有符合的县级单元。" : "No county unit matches."}</p>
+        </section>
+      </div>
+
+      <section id="pane-compare" role="tabpanel" aria-labelledby="way-compare" data-pane="compare" class="cmp" hidden>
+        <h2 class="cmp-h">{zh ? "100 个县级单元：2025—2030 年小学适龄人口变化（基准情景）" : "All 100 county units: change in primary-age population, 2025–2030 (baseline)"}</h2>
+        <p class="note">{zh ? "点为基准情景的变化率，浅条为 P10—P90 区间（不可跨县相加）。" : "Dots are the baseline change; the pale bar spans P10–P90 (which cannot be summed across counties)."}</p>
+        <ol class="rk" role="list">
+          {ranked.map(({ u }) => {
+            const r = rowOf(u);
+            const x = (v: number) => `${((-v / deepest) * 100).toFixed(2)}%`;
+            return (
+              <li>
+                <a href={`#unit-${u.id}`}>
+                  <span class="rl">
+                    {u.name} <span class="mt">{m.cities[u.city!].name}</span>
+                  </span>
+                  <span class="rb" aria-hidden="true">
+                    <i class="ci" style={`left:${x(Math.min(0, r.hi))};width:${(((Math.min(0, r.hi) - r.lo) / deepest) * 100).toFixed(2)}%`} />
+                    <i class="to" style={`width:${x(r.v)}`} />
+                    <i class="pt" style={`left:${x(r.v)}`} />
+                  </span>
+                  <span class="rv">{pct(r.v)}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
+    <article class="read" data-read tabindex="-1" hidden></article>
+  </div>
+  <script type="application/json" id="people-data" set:html={JSON.stringify(data)} />
+</Base>
+
+<script>
+  import { initPeople } from "../scripts/people/explore";
+  initPeople();
+</script>
+
+<style is:global>
+  @import "../styles/people.css";
+</style>

@@ -1,0 +1,412 @@
+---
+/**
+ * What has been tested, as the front of a catalogue cabinet: a row of drawers for every factor the
+ * surveys looked at, a column for every outcome they measured. A drawer stands open where a survey
+ * in the review tested that factor for that outcome; no column is open from top to bottom, so the
+ * parts of the "combination" cannot be weighed against each other. On top lie the cards of the two
+ * papers that argue for measures; at the side, in pencil, the comparison this study plans.
+ */
+import Plate from "./Plate.astro";
+import { ARGUED, FACTORS, OUTCOMES, TESTED } from "../../data/forms/desk-report";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const at = (f: number, o: number) => TESTED.find((t) => t[0] === f && t[1] === o)?.[2];
+---
+
+<Plate
+  lang={lang}
+  n={n}
+  title={zh ? "六样因素，四种结果：各家开各家的抽屉，没有一列是全开的" : "Six factors, four outcomes: each survey opened its own drawers, and no column is open all the way down"}
+  note={zh
+    ? "拉开的抽屉，是这十篇里用农户调查数据检验过的一格。|竖着看一列，才能比较几样因素对同一个结果各起多大作用；现在每一列都只开了一部分，样本、地区与年份也不同。抽屉关着，只说明这十篇里没有，不代表别处没人做过。归类出自作者的阅读；尤诗雨等识别的因素不止这三样。柜顶两张是没有用农户调查数据、提出主张的文献。红铅笔一列是本研究的计划，尚未收集数据。"
+    : "An open drawer is a pair that one of the ten papers tested on household survey data.|Only by reading down one column could factors be compared for the same outcome; every column is open only in part, and the samples, regions and years differ. A closed drawer speaks only for these ten papers, not for research elsewhere. The sorting is the author’s own reading; You and colleagues name these three among other factors. The two cards on top are papers that argue for measures without survey data. The column in red pencil is what this study plans; no data have been collected."}
+>
+  <div class="scene">
+    <ul class="top" role="list">
+      {
+        ARGUED.map((a) => (
+          <li>
+            <i class="sig"></i>
+            <b>{a.who[lang]}<sup class="fn"><a href={`#fn-${a.note}`}>{a.note}</a></sup></b>
+            <span>{a.text[lang]}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <table class="cab">
+      <thead>
+        <tr>
+          <td></td>
+          {OUTCOMES.map((o) => <th scope="col">{o[lang]}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          FACTORS.map((x, i) => (
+            <tr>
+              <th scope="row">{x[lang]}</th>
+              {OUTCOMES.map((_, o) => {
+                const by = at(i, o);
+                return (
+                  <td>
+                    <div class:list={["dr", { open: by }]}>
+                      {by && <span class="tops" aria-hidden="true"><i /><i /><i /></span>}
+                      <span class="front">{by ? <span class="lab">{by[lang]}</span> : <><span class="lab none" aria-hidden="true"></span><span class="visually-hidden">{zh ? "这十篇里没有" : "none of the ten"}</span></>}<span class="pull" aria-hidden="true"></span></span>
+                    </div>
+                  </td>
+                );
+              })}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+    <div class="mine">
+      <p class="st">{zh ? "本研究 · 计划" : "This study · planned"}</p>
+      <p class="q">{zh ? "放在同一套框架里比：哪些措施，对小农户的接受确有正向作用？" : "Within one frame: which measures really help smallholders accept?"}</p>
+      <span class="blank" aria-hidden="true">{[0, 1, 2, 3].map(() => <i />)}</span>
+    </div>
+  </div>
+</Plate>
+
+<style>
+  .scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 176px;
+    column-gap: 20px;
+  }
+  p {
+    margin: 0;
+  }
+
+  /* ---------- the cards on top ---------- */
+  .top {
+    grid-column: 1;
+    display: flex;
+    gap: 18px;
+    margin: 0 !important;
+    padding: 0 26px 0 128px !important;
+    list-style: none;
+  }
+  .top li {
+    position: relative;
+    flex: 1;
+    margin: 0 !important;
+    padding: 13px 14px 10px;
+    border: 1.3px solid var(--ink);
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+    background: var(--stock);
+  }
+  .top b {
+    display: block;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .top span {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--script);
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--note);
+  }
+  .top span:lang(en) {
+    font-style: italic;
+    font-size: 15px;
+  }
+  .sig {
+    position: absolute;
+    top: -6px;
+    right: 22px;
+    width: 28px;
+    height: 11px;
+    border-radius: 2px;
+    background: var(--kraft-d);
+    outline: 1.2px solid var(--ink);
+  }
+
+  /* ---------- the cabinet ---------- */
+  .cab {
+    grid-column: 1;
+    width: 100%;
+    margin: 0 !important;
+    border-collapse: separate;
+    border-spacing: 7px;
+    table-layout: fixed;
+    border: 1.6px solid var(--ink);
+    border-top-width: 9px;
+    border-top-color: var(--kraft-d);
+    outline: 1.4px solid var(--ink);
+    outline-offset: -1px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--celadon) 46%, var(--bg-1));
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .cab :is(th, td) {
+    padding: 0 !important;
+    border: 0 !important;
+    vertical-align: middle;
+    font-family: var(--font-sans) !important;
+    font-weight: 500;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    color: var(--fg-1);
+  }
+  .cab thead td {
+    width: 112px;
+  }
+  .cab thead th {
+    height: 48px;
+    padding: 4px 4px 2px !important;
+    font-size: 13px;
+    text-align: center !important;
+    text-wrap: balance;
+  }
+  .cab tbody th {
+    padding-left: 10px !important;
+    font-size: 14px;
+    text-align: start;
+  }
+  .dr {
+    position: relative;
+    height: 58px;
+    border: 1.2px solid color-mix(in srgb, var(--ink) 48%, var(--celadon));
+    border-radius: 2px;
+    background: var(--celadon);
+  }
+  .front {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 6px;
+  }
+  .lab {
+    padding: 2px 9px;
+    border: 1.2px solid var(--ink);
+    border-radius: 2px;
+    background: var(--stock);
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+  .lab.none {
+    width: 46px;
+    height: 13px;
+    padding: 0;
+    border-color: color-mix(in srgb, var(--ink) 38%, var(--celadon));
+    background: none;
+  }
+  .pull {
+    width: 15px;
+    height: 7px;
+    border: 1.3px solid color-mix(in srgb, var(--ink) 48%, var(--celadon));
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+  }
+  /* an open one: its cards show, and its front stands out from the cabinet */
+  .open {
+    border-color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 78%, var(--celadon));
+  }
+  :global(html[data-mode="dark"]) .open {
+    background: #151a17;
+  }
+  .open .front {
+    inset: 13px -5px -6px;
+    gap: 5px;
+    border: 1.5px solid var(--ink);
+    border-radius: 2px;
+    background: var(--manila);
+  }
+  .open .pull {
+    border-color: var(--ink);
+  }
+  .tops i {
+    position: absolute;
+    left: 9px;
+    right: 9px;
+    height: 20px;
+    border: 1.1px solid var(--ink);
+    border-radius: 2px 2px 0 0;
+    background: var(--stock);
+  }
+  .tops i:nth-child(1) {
+    top: -4px;
+  }
+  .tops i:nth-child(1)::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 24%;
+    width: 20px;
+    height: 7px;
+    border-radius: 1.5px;
+    background: var(--olive-d);
+    outline: 1.1px solid var(--ink);
+  }
+  .tops i:nth-child(2) {
+    top: 1px;
+    left: 6px;
+    right: 6px;
+  }
+  .tops i:nth-child(3) {
+    top: 6px;
+    left: 3px;
+    right: 3px;
+  }
+
+  /* ---------- the comparison still to be made ---------- */
+  .mine {
+    grid-column: 2;
+    grid-row: 2;
+    display: grid;
+    align-content: space-between;
+    gap: 6px;
+    padding: 10px 8px 8px;
+    border: 1.7px dashed var(--red);
+    border-radius: 4px;
+    color: var(--red);
+  }
+  .q {
+    align-self: start;
+    padding-inline: 6px;
+    font-family: var(--script);
+    font-size: 17.5px;
+    line-height: 1.5;
+  }
+  .q:lang(en) {
+    font-style: italic;
+    line-height: 1.35;
+  }
+  .st {
+    padding-inline: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  /* its drawers, still only pencilled in, level with the cabinet's */
+  .blank {
+    display: grid;
+    gap: 7px;
+  }
+  .blank i {
+    position: relative;
+    height: 56px;
+    border: 1.2px dashed color-mix(in srgb, var(--red) 62%, transparent);
+    border-radius: 2px;
+  }
+  .blank i::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    width: 46px;
+    height: 13px;
+    margin-left: -23px;
+    border: 1px dashed color-mix(in srgb, var(--red) 62%, transparent);
+  }
+
+  @container plate (max-width: 860px) {
+    .scene {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 14px;
+    }
+    .top {
+      margin-bottom: -14px !important;
+      padding-inline: 20px !important;
+    }
+    .mine {
+      grid-column: 1;
+      grid-row: auto;
+      padding: 12px 10px 14px;
+    }
+    .blank {
+      display: none;
+    }
+  }
+  /* phones: a factor's name stands over its row of drawers */
+  @container plate (max-width: 540px) {
+    .top {
+      gap: 8px;
+      padding-inline: 8px !important;
+    }
+    .top li {
+      padding: 12px 9px 8px;
+    }
+    .top b {
+      font-size: 13.5px;
+    }
+    .top span,
+    .top span:lang(en) {
+      font-size: 14px;
+    }
+    .cab,
+    .cab thead,
+    .cab tbody {
+      display: block;
+    }
+    .cab {
+      padding: 6px 8px 14px;
+      box-sizing: border-box;
+    }
+    .cab tr {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px 7px;
+      margin-top: 13px;
+    }
+    .cab thead tr {
+      margin-top: 4px;
+      align-items: end;
+    }
+    .cab thead td {
+      display: none;
+    }
+    .cab thead th {
+      height: auto;
+      padding: 0 !important;
+      font-size: 12px;
+      hyphens: auto;
+    }
+    .cab tbody th {
+      grid-column: 1 / -1;
+      padding-left: 1px !important;
+    }
+    .dr {
+      height: 46px;
+    }
+    .open .front {
+      inset: 11px -2px -4px;
+    }
+    .open .pull {
+      display: none;
+    }
+    .lab {
+      padding: 1px 4px;
+      font-size: 11.5px;
+      line-height: 14px;
+      white-space: normal;
+      text-align: center;
+    }
+    .lab:not(.none) {
+      width: calc(100% - 8px);
+      box-sizing: border-box;
+    }
+    .lab.none {
+      width: 34px;
+    }
+  }
+</style>

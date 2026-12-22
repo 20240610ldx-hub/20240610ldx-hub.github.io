@@ -1,0 +1,431 @@
+---
+/**
+ * The local-governance study, told as a journey along one river: an ink landscape under the
+ * opening's lines (components/Opening.astro), then the report on the long-form page. The form
+ * follows the reference's "Evidence from scaling agents"; the landscape, the story and the drawing
+ * are this study's own. Not the population study's template: no particles, no findings beside
+ * pictures.
+ */
+import Base from "../layouts/Base.astro";
+import Opening from "../components/Opening.astro";
+import StudyReport from "../components/StudyReport.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+import { PINS, STEPS } from "../data/forms/journey";
+import TwoTerms from "../components/journey/TwoTerms.astro";
+import ThreeBends from "../components/journey/ThreeBends.astro";
+import Levels from "../components/journey/Levels.astro";
+import Sites from "../components/journey/Sites.astro";
+import SaturdayTable from "../components/journey/SaturdayTable.astro";
+import Valley from "../components/journey/Valley.astro";
+import Tally from "../components/journey/Tally.astro";
+import Afterwards from "../components/journey/Afterwards.astro";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable>
+  <article class="journey">
+    <Opening lang={lang} study={s} kind="journey" lines={STEPS.map((k) => k.text)}>
+      <Fragment slot="art">
+        <canvas aria-hidden="true"></canvas>
+        <svg class="over" data-over aria-hidden="true"></svg>
+        {
+          PINS.map((p, i) => (
+            <div class:list={["pin", p.tone]} data-pin={i} aria-hidden="true">
+              <span class="stem" />
+              <span class="tag">
+                <b>{p.label[lang]}</b>
+                {p.note && <small>{p.note[lang]}</small>}
+              </span>
+            </div>
+          ))
+        }
+      </Fragment>
+      <ul class="legend" role="list" slot="legend">
+        <li><i class="k-dot" />{zh ? "10 个工地" : "10 building sites"}</li>
+        <li><i class="k-sky" />{zh ? "地铁" : "Metro"}</li>
+        <li><i class="k-clay" />{zh ? "通村路" : "Village road"}</li>
+        <li class="k-note">{zh ? "地形为想象，不是地图" : "An imagined landscape, not a map"}</li>
+      </ul>
+    </Opening>
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Material", value: zh ? "两份人物档案，55 件事" : "Two dossiers, 55 events" }]}>
+      <TwoTerms lang={lang} slot="lead" />
+      <ThreeBends lang={lang} slot="bends" />
+      <Levels lang={lang} slot="after-history" />
+      <Sites lang={lang} slot="top-city" />
+      <SaturdayTable lang={lang} slot="saturday" />
+      <Valley lang={lang} slot="top-after" />
+      <Afterwards lang={lang} slot="after-after" />
+      <Tally lang={lang} slot="top-a-sources" />
+    </StudyReport>
+  </article>
+</Base>
+
+<script>
+  import { initJourney } from "../scripts/journey";
+  const el = document.querySelector<HTMLElement>('[data-opening="journey"]');
+  if (el) initJourney(el);
+</script>
+
+<style>
+  /* ---------- the report's figures: ink, the river, the county, the later work ---------- */
+  /* on the root, since reading mode opens a figure in a layer outside the article */
+  :global(:root) {
+    --j-ink: #55534e;
+    --j-sky: #3a74b8;
+    --j-clay: #b94a28;
+    --j-leaf: #1f7f5c;
+  }
+  :global(html[data-mode="dark"]) {
+    --j-ink: #bdb9ac;
+    --j-sky: #5b9ad6;
+    --j-clay: #d8714a;
+    --j-leaf: #57ab80;
+  }
+  /* ---------- the report's own pieces, set for this page ---------- */
+  /* tables: an ink rule above, hairlines between, the note under them like a figure's */
+  .journey :global(.tbl table) {
+    border-top: 1px solid var(--line-strong);
+    font-size: 14.5px;
+    line-height: 1.55;
+    letter-spacing: 0;
+  }
+  .journey :global(.tbl :is(th, td)) {
+    padding: 11px 20px 12px 0;
+    font-family: var(--font-sans);
+    text-transform: none;
+    letter-spacing: 0;
+    vertical-align: top;
+  }
+  .journey :global(.tbl tbody th) {
+    color: var(--fg-1);
+    font-weight: 560;
+    font-variant-numeric: tabular-nums;
+    text-wrap: balance;
+  }
+  .journey :global(.tbl thead th) {
+    padding-block: 9px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--fg-3);
+  }
+  .journey :global(.tbl caption) {
+    padding-top: 14px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.55;
+    letter-spacing: 0;
+    text-wrap: pretty;
+  }
+  /* the milestones: dates in one column, never broken */
+  .journey :global(#city .tbl tbody th) {
+    width: 10.6em;
+    white-space: nowrap;
+  }
+  /* the checked claims: what was said in the serif voice, what was found in the plain one */
+  .journey :global(#a-sources .tbl tbody th) {
+    width: 31%;
+    font-family: var(--font-serif);
+    font-size: 16px;
+    font-weight: 400;
+  }
+  .journey :global(#a-sources .tbl td:last-child) {
+    width: 27%;
+    padding-right: 0;
+    color: var(--fg-2);
+  }
+  .journey :global(#a-sources .tbl td b) {
+    font-weight: 640;
+  }
+  /* a pull quote is no figure: no number, no figure's indent */
+  .journey :global(.prose .quote) {
+    counter-increment: none;
+    margin: var(--space-64) 0 !important;
+    padding-left: 28px;
+    border-left: 2px solid var(--j-sky);
+  }
+  .journey :global(.quote blockquote p) {
+    font-size: clamp(25px, calc(25px + 8 * (100vw - 390px) / 1050), 33px);
+    letter-spacing: 0;
+  }
+  .journey :global(.quote figcaption) {
+    padding-left: 0;
+    font-size: 14px;
+  }
+  .journey :global(.quote figcaption::before) {
+    content: none;
+  }
+  .journey :global(.callout) {
+    padding: 16px 0 18px;
+    border: 0;
+    border-block: 1px solid var(--line);
+    background: none;
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    line-height: 1.7;
+    letter-spacing: 0;
+    color: var(--fg-2);
+  }
+  .journey :global(.callout .ct) {
+    margin-bottom: 4px;
+    color: var(--fg-1);
+  }
+  /* table 2, drawn: one square for every 100,000 yuan (data/forms/journey-ledger.ts) */
+  .journey :global(#county .tbl tbody th) {
+    width: 9.5em;
+  }
+  .journey :global(.lg-t),
+  .journey :global(.lg-b small) {
+    display: block;
+  }
+  .journey :global(.lg) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 14px 24px;
+    margin-top: 10px;
+  }
+  .journey :global(.lg-b small) {
+    margin-top: 5px;
+    max-width: 130px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--fg-3);
+  }
+  .journey :global(.lg svg) {
+    width: calc(var(--w) * var(--lg-k, 1));
+    height: auto;
+  }
+  .journey :global(.lg path) {
+    fill: none;
+    stroke: var(--j-ink);
+  }
+  .journey :global(.lg .lg-clay) {
+    stroke: var(--j-clay);
+  }
+  .journey :global(.lg .lg-ring) {
+    stroke-width: 1.1;
+  }
+  @media (max-width: 767px) {
+    .journey :global(.tbl table) {
+      font-size: 14px;
+    }
+    .journey :global(.tbl :is(th, td)) {
+      padding-right: 14px;
+    }
+    .journey :global(#city .tbl tbody th) {
+      width: 7em;
+      white-space: normal;
+    }
+    .journey :global(#county .tbl tbody th) {
+      width: 6.2em;
+    }
+    /* the squares shrink together, so the three rows keep one scale and the blocks one line */
+    .journey :global(.lg) {
+      --lg-k: 0.55;
+      gap: 12px 10px;
+    }
+    .journey :global(#county .lg-b small) {
+      max-width: 70px;
+      font-size: 12px;
+    }
+    /* three columns of prose do not fit: each claim becomes a small stack */
+    .journey :global(#a-sources .tbl :is(table, tbody, tr, th, td, caption)) {
+      display: block;
+      width: auto !important;
+    }
+    .journey :global(#a-sources .tbl table) {
+      display: flex;
+      flex-direction: column;
+    }
+    .journey :global(#a-sources .tbl caption) {
+      order: 2;
+    }
+    .journey :global(#a-sources .tbl thead) {
+      display: none;
+    }
+    .journey :global(#a-sources .tbl tr) {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .journey :global(#a-sources .tbl :is(th, td)) {
+      padding: 0 0 4px;
+      border: 0;
+    }
+  }
+
+  /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
+  .journey :global(.report-col .out) {
+    --col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .journey :global(.report-col .out) {
+      margin-inline: calc(-1 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .journey :global(.report-col .out) {
+      margin-inline: calc(-2 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+
+  :global([data-opening="journey"]) {
+    --ground-paper: #faf9f5 !important;
+    --ground-ink: #55534e;
+    --ground-sky: #3a74b8;
+    --ground-clay: #c8522f;
+    /* the ground dissolves into the paper under the words, and at the foot, where the report begins */
+    --veil: linear-gradient(90deg, var(--ground-paper) 6%, transparent 46%), linear-gradient(0deg, var(--ground-paper) 1%, transparent 17%),
+      linear-gradient(180deg, var(--ground-paper) var(--header-h), transparent calc(var(--header-h) + 20%));
+  }
+  :global(html[data-mode="dark"] [data-opening="journey"]) {
+    --ground-paper: #1f1e1c !important;
+    --ground-ink: #bdb9ac;
+    --ground-sky: #7fb1e2;
+    --ground-clay: #e58a66;
+  }
+  canvas,
+  .over {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  canvas {
+    opacity: 0;
+    transition: opacity 900ms var(--ease-out);
+  }
+  :global([data-opening][data-ready]) canvas {
+    opacity: 1;
+  }
+  .over {
+    z-index: 2;
+    pointer-events: none;
+  }
+  .over :global(.walker path) {
+    fill: var(--ground-ink);
+    filter: brightness(0.5);
+  }
+  :global(html[data-mode="dark"]) .over :global(.walker path) {
+    filter: brightness(1.25);
+  }
+  .over :global(.wsh) {
+    fill: var(--ground-ink);
+    opacity: 0.35;
+  }
+  .over :global(text) {
+    text-anchor: middle;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    fill: var(--fg-2);
+    paint-order: stroke;
+    stroke: var(--ground-paper);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  /* ---------- places ---------- */
+  .pin {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    visibility: hidden;
+    pointer-events: none;
+    --c: var(--fg-1);
+  }
+  .pin.clay {
+    --c: var(--ground-clay);
+  }
+  .pin.sky {
+    --c: var(--ground-sky);
+  }
+  .stem {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 46px;
+    background: var(--c);
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    bottom: 46px;
+    translate: -8px 0;
+    display: grid;
+    white-space: nowrap;
+    padding: 5px 10px 6px;
+    border-radius: 6px;
+    background: var(--ground-paper);
+    border: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--c);
+  }
+  .tag b {
+    font-weight: 600;
+  }
+  .tag small {
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .legend i {
+    width: 16px;
+    height: 2px;
+    background: var(--ground-clay);
+  }
+  .legend .k-sky {
+    background: var(--ground-sky);
+  }
+  .legend .k-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .k-note {
+    color: var(--fg-3);
+  }
+
+  @media (max-width: 767px) {
+    :global([data-opening="journey"]) {
+      --veil: linear-gradient(180deg, var(--ground-paper) 40%, transparent 62%), linear-gradient(0deg, var(--ground-paper) 2%, transparent 16%);
+    }
+    .tag {
+      font-size: 12px;
+      padding: 3px 7px;
+    }
+    .tag small {
+      font-size: 11px;
+    }
+  }
+  :global([data-opening][data-flat]) :is(canvas, .over) {
+    height: 100svh;
+  }
+  :global([data-opening][data-flat]) .pin {
+    display: none;
+  }
+</style>

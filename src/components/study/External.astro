@@ -1,0 +1,174 @@
+---
+/**
+ * This study beside other people's projections, three panels: residents, primary age, lower
+ * secondary age. Lines carry their names at their ends; pupils enrolled are the outside check.
+ */
+import { NARROW, WIDE, f1, scale, spread } from "./draw";
+import { LF } from "./ln";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const E = LF.external;
+const PAN = [
+  { k: "total" as const, t: zh ? "全省常住人口" : "Residents", dom: [38.4, 45.6], ticks: [39, 41, 43, 45], d: 0 },
+  { k: "primary" as const, t: zh ? "小学适龄，6—11 岁" : "Primary age, 6–11", dom: [1.1, 2.22], ticks: [1.2, 1.4, 1.6, 1.8, 2, 2.2], d: 1 },
+  { k: "junior" as const, t: zh ? "初中适龄，12—14 岁" : "Lower secondary age, 12–14", dom: [0.88, 1.18], ticks: [0.9, 1, 1.1], d: 1 },
+];
+const tick = (v: number, d: number) => (zh ? `${Math.round(v * 100)}` : v.toFixed(d));
+const views = [
+  { cls: "wide", W: WIDE, w: 240, gx: 118, h: 330, dx: 1, fs: 13 },
+  { cls: "narrow", W: NARROW, w: 208, gx: 0, h: 220, dx: 0, fs: 12 },
+].map((v) => ({ ...v, H: v.dx ? v.h + 76 : 3 * (v.h + 78) }));
+const path = (p: [number, number][]) => p.map(([x, y], i) => `${i ? "L" : "M"}${f1(x)} ${f1(y)}`).join("");
+---
+
+{
+  views.map((v) => (
+    <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+      {PAN.map((p, i) => {
+        const X = scale(2020, 2030, 34, 34 + v.w);
+        const Y = scale(p.dom[0], p.dom[1], 40 + v.h, 40);
+        const D = E[p.k];
+        const yrs = (a: number[], y0 = 2020) => a.map((q, k) => [X(y0 + k), Y(q)] as [number, number]);
+        const band = (lo: number[], hi: number[], y0 = 2020) => path([...yrs(hi, y0), ...yrs(lo, y0).reverse()]) + "Z";
+        const o = D.ours;
+        const ends = [
+          { n: "Chen 2020", v: D.chen.mid[10], c: "ce" },
+          { n: "Zhang 2023", v: D.zhang.mid[10], c: "zh" },
+          { n: zh ? "本研究" : "This study", v: o.base[4], c: "oe" },
+          { n: "WorldPop", v: E.worldpop[p.k]["2030"], c: "we" },
+          { n: "S04", v: E.s04[p.k]["2030"], c: "we" },
+          ...(p.k === "total" ? [{ n: zh ? "规划目标" : "Plan target", v: 45, c: "te" }] : []),
+        ];
+        const ly = spread(ends.map((e) => Y(e.v)), v.fs + 2.5, 40, 40 + v.h + 4);
+        return (
+          <g transform={`translate(${i * v.dx * (v.w + v.gx)} ${v.dx ? 0 : i * (v.h + 78)})`}>
+            <text class="t1" x="0" y="14">{p.t}</text>
+            {p.ticks.map((t) => (
+              <>
+                <line class="grid" x1="34" x2={34 + v.w} y1={Y(t)} y2={Y(t)} />
+                <text class="t3" x="28" y={Y(t) + 4} text-anchor="end">{tick(t, p.d)}</text>
+              </>
+            ))}
+            {[2020, 2025, 2030].map((y) => <text class="t3" x={X(y)} y={v.h + 60} text-anchor="middle">{y}</text>)}
+            <path class="bd" d={band(D.chen.lo, D.chen.hi)} />
+            <path class="bd" d={band(D.zhang.lo, D.zhang.hi)} />
+            <path class="bo" d={band([o.path[5], ...o.low], [o.path[5], ...o.high], 2025)} />
+            <path class="chen" d={path(yrs(D.chen.mid))} />
+            <path class="zhang" d={path(yrs(D.zhang.mid))} />
+            <path class="ours" d={path(yrs([...o.path, ...o.base]))} />
+            {Object.entries(E.worldpop[p.k]).map(([y, q]) => <path class="wp" d={`M${f1(X(+y))} ${f1(Y(q) - 5)}l5 5l-5 5l-5 -5z`} />)}
+            {Object.entries(E.s04[p.k]).map(([y, q]) => <rect class="wp" x={f1(X(+y) - 4)} y={f1(Y(q) - 4)} width="8" height="8" />)}
+            {p.k === "total"
+              ? E.obs.map((q, k) => <circle class="ob" cx={f1(X(2020 + k))} cy={f1(Y(q))} r="3.4" />)
+              : E.enrol[p.k].map((q, k) => <circle class="enr" cx={f1(X(2020 + k))} cy={f1(Y(q))} r="3.8" />)}
+            {p.k === "total" && <path class="tg" d={`M${X(2030) - 5} ${Y(45)}h10M${X(2030)} ${Y(45) - 5}v10`} />}
+            {ends.map((e, k) => (
+              <>
+                <path class="tie" d={`M${X(2030) + 7} ${f1(Y(e.v))}L${X(2030) + 15} ${ly[k]}`} />
+                <text class:list={["el", e.c]} x={X(2030) + 18} y={ly[k] + 4}>{e.n}</text>
+              </>
+            ))}
+          </g>
+        );
+      })}
+    </svg>
+  ))
+}
+<ul class="key" role="list">
+  <li><i class="a"></i>{zh ? "本研究：校准路径与基准情景，阴影为低—高" : "This study: calibrated path and baseline, shading low to high"}</li>
+  <li><i class="b"></i>{zh ? "Chen 2020（SSP2，阴影 SSP1—5）" : "Chen 2020 (SSP2, shading SSP1–5)"}</li>
+  <li><i class="c"></i>{zh ? "Zhang 2023（15 个情景的中位数与范围）" : "Zhang 2023 (median and range of 15 scenarios)"}</li>
+  <li><i class="p ob"></i>{zh ? "普查与公报，已用作约束" : "Census and bulletins, used as constraints"}</li>
+  <li><i class="p en"></i>{zh ? "在校生，未参与校准" : "Pupils enrolled, not used in calibration"}</li>
+</ul>
+
+<style>
+  .bd {
+    fill: var(--fg-4);
+    opacity: 0.2;
+  }
+  .bo {
+    fill: var(--clay);
+    opacity: 0.25;
+  }
+  .chen,
+  .zhang,
+  .ours {
+    fill: none;
+    stroke: var(--fg-3);
+    stroke-width: 1.6;
+  }
+  .zhang {
+    stroke-dasharray: 5 3;
+  }
+  .ours {
+    stroke: var(--clay);
+    stroke-width: 3;
+  }
+  .wp {
+    fill: var(--bg-1);
+    stroke: var(--fg-3);
+    stroke-width: 1.4;
+  }
+  .ob {
+    fill: var(--fg-1);
+  }
+  .enr {
+    fill: var(--bg-1);
+    stroke: var(--c-farm);
+    stroke-width: 2;
+  }
+  .tg {
+    stroke: var(--fg-1);
+    stroke-width: 1.6;
+  }
+  .tie {
+    fill: none;
+    stroke: var(--line);
+  }
+  svg .oe {
+    font-weight: 600;
+    fill: var(--c-upa-t);
+  }
+  .key {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .key i {
+    display: inline-block;
+    width: 20px;
+    margin-right: 7px;
+    vertical-align: 4px;
+    border-top: 1.8px solid var(--fg-3);
+  }
+  .key .a {
+    border-top: 3px solid var(--clay);
+  }
+  .key .c {
+    border-top-style: dashed;
+  }
+  .key .p {
+    width: 9px;
+    height: 9px;
+    vertical-align: -1px;
+    border: 0;
+    border-radius: 50%;
+  }
+  .key .en {
+    border: 2px solid var(--c-farm);
+  }
+  .key .ob {
+    background: var(--fg-1);
+  }
+</style>

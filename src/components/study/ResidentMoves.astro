@@ -1,0 +1,95 @@
+---
+/**
+ * The 14 cities' residents, 2025 to 2030: each city a bar as tall as its population and as long as
+ * its change in percent, so the area is the number of people gained or lost. The thin line spans
+ * the low and the high migration scenario.
+ */
+import { TOTAL, CITY_EN, CITY_ZH } from "../../data/analysis/liaoning";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import { pct } from "./ln";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const n = (s: string) => Number(s.replace(/,/g, "").replace("−", "-"));
+const rows = TOTAL.slice(0, 14)
+  .map((r, i) => {
+    const [a, b, d, lo, hi] = r.map(n);
+    return { name: (zh ? CITY_ZH : CITY_EN)[i], a, b, d, lo: (lo / a - 1) * 100, hi: (hi / a - 1) * 100 };
+  })
+  .sort((p, q) => q.d - p.d);
+const sum = rows.reduce((s, r) => s + r.a, 0);
+const man = (v: number) => (zh ? `${(v / 1e4).toFixed(0)} 万` : `${(v / 1e6).toFixed(2)} m`);
+const diff = (r: { a: number; b: number }) => (zh ? `${r.b > r.a ? "+" : "−"}${(Math.abs(r.b - r.a) / 1e4).toFixed(1)} 万人` : `${r.b > r.a ? "+" : "−"}${(Math.abs(r.b - r.a) / 1e3).toFixed(0)},000`.replace(/^([+−])0,000$/, "$10"));
+const views = [
+  { cls: "wide", W: WIDE, x0: 176, x1: 980, top: 48, h: 620, gap: 3, fs: 14 },
+  { cls: "narrow", W: NARROW, x0: 58, x1: 262, top: 42, h: 640, gap: 2, fs: 12 },
+].map((v) => ({ ...v, X: scale(-13, 4.2, v.x0, v.x1), H: v.top + v.h + 14 * v.gap + 10 }));
+---
+
+{
+  views.map((v) => {
+    const nar = v.cls === "narrow";
+    let y = v.top;
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {[-12, -8, -4, 0, 4].map((t) => (
+          <>
+            <line class={t ? "grid" : "ax"} x1={v.X(t)} x2={v.X(t)} y1={v.top - 8} y2={v.H - 6} />
+            <text class="t3" x={v.X(t)} y={v.top - 16} text-anchor="middle">{t ? pct(t, 0) : "0"}</text>
+          </>
+        ))}
+        {!nar && <text class="t3" x="0" y={v.top - 16}>{zh ? "2025 年常住人口" : "Residents, 2025"}</text>}
+        {!nar && <text class="t3" x={v.W} y={v.top - 16} text-anchor="end">{zh ? "五年增减" : "Change"}</text>}
+        {rows.map((r) => {
+          const h = (r.a / sum) * v.h;
+          const top = y;
+          const cy = top + h / 2;
+          y += h + v.gap;
+          const up = r.d > 0;
+          return (
+            <g data-tip={zh ? `${r.name}：${r.a.toLocaleString("en-US")} → ${r.b.toLocaleString("en-US")} 人，低—高 ${pct(r.lo)} 到 ${pct(r.hi)}` : `${r.name}: ${r.a.toLocaleString("en-US")} → ${r.b.toLocaleString("en-US")}, low–high ${pct(r.lo)} to ${pct(r.hi)}`}>
+              <rect class:list={["b", { up }]} x={f1(Math.min(v.X(0), v.X(r.d)))} y={f1(top)} width={f1(Math.abs(v.X(r.d) - v.X(0)))} height={f1(h)} />
+              <line class="rg" x1={f1(v.X(r.lo))} x2={f1(v.X(r.hi))} y1={f1(cy)} y2={f1(cy)} />
+              <circle class="pt" cx={f1(v.X(r.d))} cy={f1(cy)} r={nar ? 2.6 : 3.4} />
+              <text class="t1" x="0" y={f1(cy + 4.5)}>{r.name}</text>
+              {!nar && <text class="t3" x="148" y={f1(cy + 4.5)} text-anchor="end">{man(r.a)}</text>}
+              <text class="t1 halo" x={nar ? v.W : f1(Math.max(v.X(r.hi), v.X(0)) + 10)} y={f1(cy + 4.5)} text-anchor={nar ? "end" : "start"}>{pct(r.d)}</text>
+              {!nar && <text x={v.W} y={f1(cy + 4.5)} text-anchor="end">{diff(r)}</text>}
+            </g>
+          );
+        })}
+        <line class="prov" x1={v.X(-4.1)} x2={v.X(-4.1)} y1={v.top - 8} y2={v.H - 6} />
+        <text class="pl halo" x={v.X(-4.1) - 6} y={v.top + (nar ? 12 : 18)} text-anchor="end">{zh ? "全省 −4.1%" : "Province −4.1%"}</text>
+      </svg>
+    );
+  })
+}
+
+<style>
+  .b {
+    fill: color-mix(in srgb, var(--clay) 62%, var(--bg-1));
+  }
+  .b.up {
+    fill: color-mix(in srgb, var(--c-farm) 80%, var(--bg-1));
+  }
+  .rg {
+    stroke: var(--fg-1);
+    stroke-width: 1.3;
+  }
+  .pt {
+    fill: var(--fg-1);
+    stroke: var(--bg-1);
+    stroke-width: 1;
+  }
+  .prov {
+    stroke: var(--fg-1);
+    stroke-dasharray: 2 3;
+  }
+  svg .pl {
+    fill: var(--fg-1);
+  }
+</style>

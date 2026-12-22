@@ -1,0 +1,48 @@
+---
+/** How many cities stand on either side of the reference, and how many cannot be told from it. */
+import { heatColor } from "../../../lib/heat-scale";
+import type { Lang } from "../../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  v: [number, number, number];
+}
+const { lang, v } = Astro.props;
+const zh = lang === "zh";
+const words = zh ? ["更弱", "看不出差别", "更强"] : ["weaker", "no clear difference", "stronger"];
+---
+
+<div class="vd">
+  <span class="bar" aria-hidden="true">{v.map((n, i) => n > 0 && <i style={`flex-grow:${n};--c:${["var(--hx-less)", "var(--hx-same)", "var(--hx-more)"][i]}`} />)}</span>
+  <span class="ws">{v.map((n, i) => <span><b>{n}</b> {words[i]}</span>)}</span>
+</div>
+
+<style define:vars={{ "hx-less": heatColor(4.4), "hx-more": heatColor(-2.6) }}>
+  .vd {
+    display: grid;
+    gap: 6px;
+    max-width: 320px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .bar {
+    --hx-same: var(--line);
+    display: flex;
+    gap: 2px;
+    height: 10px;
+  }
+  .bar i {
+    min-width: 3px;
+    background: var(--c);
+  }
+  .ws {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ws b {
+    font-weight: 600;
+    color: var(--fg-1);
+  }
+</style>

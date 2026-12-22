@@ -1,0 +1,252 @@
+---
+/**
+ * Badong's poverty rate before and after, on the two slopes of one valley: a thousand people on
+ * each side, gathered in hamlets, those in poverty in clay. The river between them carries the
+ * date the county secretary left.
+ */
+import Plate from "./Plate.astro";
+import { crest, curve, hill, lerp, n1, path, seeded, yAt, type P } from "./ink";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const PER = 1000, BEFORE = 391, AFTER = 3;
+
+/** one slope of width w, falling to the right to the river; the other bank is its mirror */
+function slope(w: number, h: number, seed: number, poor: number) {
+  const rnd = seeded(seed);
+  const top = crest([[-6, h * 0.17], [w * 0.13, h * 0.06], [w * 0.27, h * 0.17], [w * 0.42, h * 0.2], [w * 0.58, h * 0.4], [w * 0.74, h * 0.56], [w * 0.88, h * 0.79], [w, h * 0.93]], seed + 2, 0.9);
+  const foot = (x: number) => lerp(h * 1.0, h * 0.97, x / w);
+  // hamlets: loose clusters on the slope, below the ridge
+  const cx: { x: number; y: number; r: number }[] = [];
+  for (let tries = 0; cx.length < 38 && tries < 6000; tries++) {
+    const x = 14 + rnd() * (w * 0.9), y0 = yAt(top, x) + h * 0.085, y1 = foot(x) - h * 0.035;
+    if (y1 - y0 < 6) continue;
+    const y = lerp(y0, y1, rnd()), r = (0.75 + rnd() * 0.5) * Math.sqrt((w * h) / 620);
+    if (cx.every((c) => Math.hypot(c.x - x, (c.y - y) * 1.5) > (c.r + r) * 0.86)) cx.push({ x, y, r });
+  }
+  const pts: P[] = [], gap = Math.sqrt((w * h) / 4900);
+  for (let i = 0, tries = 0; pts.length < PER && tries < 400000; tries++, i++) {
+    const c = cx[i % cx.length], a = rnd() * 6.283, q = Math.sqrt(rnd()) * c.r * (1 + tries / 60000);
+    const p: P = [c.x + Math.cos(a) * q, c.y + Math.sin(a) * q * 0.62];
+    if (p[0] < 4 || p[0] > w - 4 || p[1] < yAt(top, p[0]) + 7 || p[1] > foot(p[0]) + 1) continue;
+    if (pts.every((o) => Math.hypot(o[0] - p[0], (o[1] - p[1]) * 1.1) > gap)) pts.push(p);
+  }
+  if (pts.length !== PER) throw new Error(`the slope holds ${pts.length} people, not ${PER}`);
+  const order = pts.map((p) => ({ p, k: rnd() })).sort((a, b) => a.k - b.k).map((o) => o.p);
+  const dot = (l: P[]) => l.map(([x, y]) => `M${n1(x)} ${n1(y)}h.1`).join("");
+  // a road from the river up through the hamlets, turning back on itself
+  const near = [...cx].sort((a, b) => b.y - a.y);
+  const road: P[] = [[w * 0.97, h * 0.965]];
+  for (let i = 0; i < near.length; i += 3) road.push([near[i].x, near[i].y + 5]);
+  const spurs = near.filter((_, i) => i % 3).map((c) => {
+    const [a] = [...road].sort((p, q) => Math.hypot(p[0] - c.x, (p[1] - c.y) * 1.6) - Math.hypot(q[0] - c.x, (q[1] - c.y) * 1.6));
+    return `M${n1(a[0])} ${n1(a[1])}Q${n1((a[0] + c.x) / 2 + (rnd() - 0.5) * 16)} ${n1((a[1] + c.y) / 2 + (rnd() - 0.5) * 7)} ${n1(c.x)} ${n1(c.y + 4)}`;
+  });
+  return {
+    body: `${path(top)}L${w} ${h}L-6 ${h}Z`, ridge: path(top),
+    ink: hill(top, { foot, rnd: seeded(seed + 9), step: w > 300 ? 1.7 : 2, rows: 5, keep: (x, y) => x < w - 3 && y > yAt(top, x) - 1 && y < lerp(h * 1.02, h * 0.96, x / w) }),
+    few: order.slice(0, 3).map(([x, y]) => `M${n1(x - 9)} ${n1(y)}a9 9 0 1 0 18 0a9 9 0 1 0 -18 0`).join(""),
+    poor: dot(order.slice(0, poor)), rest: dot(order.slice(poor)),
+    road: path(curve(road, 7)) + spurs.join(""),
+  };
+}
+const VIEWS = [
+  { cls: "w", w: 424, h: 310, W: 944, H: 372, r: 4.6, s: 2.4 },
+  { cls: "n", w: 163, h: 250, W: 340, H: 286, r: 2.6, s: 1.4 },
+].map((v) => ({ ...v, L: slope(v.w, v.h, 21, BEFORE), R: slope(v.w, v.h, 57, AFTER) }));
+const rw = seeded(4);
+/** the current between the two banks, seen along the valley */
+const water = (v: (typeof VIEWS)[number]) => {
+  const a = v.w - 6, b = v.W - a, y = v.h * 0.925, lean = v.w * 0.2;
+  const side = (t: number) => lean * t ** 1.7; // how far the banks have parted at depth t
+  let f = "";
+  for (let i = 0; i < (v.cls === "w" ? 70 : 44); i++) {
+    const t = rw() ** 0.8, y0 = lerp(y + 5, v.H - 3, t), l = (6 + rw() * 26) * (0.5 + t * 0.7), x = lerp(a - side(t) + 5, b + side(t) - l - 5, rw());
+    f += `M${n1(x)} ${n1(y0)}q${n1(l / 2)} ${n1(-1.6 + rw() * 3)} ${n1(l)} 0`;
+  }
+  const bank = Array.from({ length: 13 }, (_, i) => [side(i / 12), lerp(y, v.H, i / 12)] as P);
+  const L = bank.map(([d, q]) => [a - d, q] as P), R = bank.map(([d, q]) => [b + d, q] as P);
+  return { body: path([...L].reverse()) + path(R).replace("M", "L") + "Z", flow: f, a: path(L), b: path(R) };
+};
+const nf = (n: number) => n.toLocaleString("en-US");
+---
+
+<Plate
+  id="valley"
+  title={zh ? "巴东的贫困发生率，折成每一千人：2014 年初约 391 人，2020 年约 3 人" : "Badong's poverty rate, counted per thousand people: about 391 at the start of 2014, about 3 in 2020"}
+  sub={zh ? "两面山坡各有一千个点，一个点代表一个人。橙红是贫困人口。" : "A thousand dots on each slope, one for each person. Clay marks the poor."}
+>
+  {VIEWS.map((v) => {
+    const wt = water(v);
+    return (
+      <div class={`vl ${v.cls}`}>
+        <svg viewBox={`0 0 ${v.W} ${v.H}`} role={v.cls === "w" ? "img" : undefined} aria-hidden={v.cls === "w" ? undefined : "true"} aria-label={v.cls === "w" ? (zh ? "一道峡谷的两面山坡，各有一千个点。左坡代表 2014 年初，其中 391 个点为橙红；右坡代表 2020 年，只有 3 个。谷底是江水。" : "The two slopes of a gorge, a thousand dots on each. The left stands for early 2014, with 391 dots in clay; the right for 2020, with only 3. The river runs between them.") : undefined}>
+                    {[v.L, v.R].map((s, i) => (
+            <g transform={i ? `translate(${v.W} 0) scale(-1 1)` : undefined}>
+              <path class="veil" d={s.body} />
+              {s.ink.map((d, k) => <path class={`h h${k}`} d={d} />)}
+              <path class="rg" d={s.ridge} />
+              {i === 1 && <><path class="rd o" d={s.road} /><path class="rd" d={s.road} /></>}
+              <path class="rest" d={s.rest} stroke-width={v.s} />
+              <path class="ring" d={s.poor} stroke-width={v.r + 2} /><path class="poor" d={s.poor} stroke-width={v.r} />
+              {i === 1 && <path class="eye" d={s.few} />}
+            </g>
+          ))}
+          <path class="water" d={wt.body} /><path class="flow" d={wt.flow} /><path class="bank" d={wt.a} /><path class="bank" d={wt.b} />
+        </svg>
+      </div>
+    );
+  })}
+  <div class="say">
+    <p class="a"><span>{zh ? "2014 年初" : "Early 2014"}</span><b>39.09%</b></p>
+    <p class="m"><b>{zh ? "2016 年底" : "End of 2016"}</b><span>{zh ? "陈行甲离开" : "Chen leaves"}</span></p>
+    <p class="z"><span>{zh ? "2020 年" : "2020"}</span><b>0.34%</b></p>
+  </div>
+  <div class="under">
+    <p>{zh ? "他任内的一棒：三年投资 26 亿多元，322 个村通了水泥路。" : "His leg: more than 2.6 billion yuan in three years, and concrete roads to 322 villages."}</p>
+    <p>{zh ? "后来人的一棒：2020 年 4 月经省政府批准退出贫困县，那时他已离开三年多。" : "The next leg: off the list in April 2020 with the provincial government’s approval, over three years after he had gone."}</p>
+  </div>
+  <Fragment slot="note">
+    {zh ? `贫困发生率换算成每 ${nf(PER)} 人中的人数：39.09% 约合 391 人，0.34% 约合 3 人。贫困发生率通常以农村人口为分母，与前文“50 万人里 16.7 万贫困人口”不是同一个比，不能互相换算。山势、村落与道路是示意，不是地图；右坡的路表示后来已经修通的村路，不是 322 条。` : `The poverty rate as people per ${nf(PER)}: 39.09% is about 391, 0.34% about 3. The rate is usually taken over the rural population, so it is not the same ratio as the 167,000 poor among 500,000 residents given above. Hills, hamlets and roads are schematic, not a map; the roads on the right stand for those built by then, not a count of 322.`}
+  </Fragment>
+</Plate>
+
+<style>
+  .vl.n {
+    display: none;
+  }
+  .art,
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  path {
+    fill: none;
+    stroke: var(--j-ink);
+    stroke-linecap: round;
+  }
+  .veil {
+    fill: var(--bg-1);
+    stroke: none;
+  }
+  .h {
+    stroke-width: 0.8;
+    opacity: 0.17;
+  }
+  .h1 {
+    opacity: 0.26;
+  }
+  .h2 {
+    opacity: 0.4;
+  }
+  .rg {
+    stroke-width: 1.2;
+    opacity: 0.75;
+  }
+  .water {
+    fill: color-mix(in srgb, var(--j-sky) 17%, var(--bg-1));
+    stroke: none;
+  }
+  .flow {
+    stroke: var(--j-sky);
+    opacity: 0.55;
+  }
+  .rest {
+    stroke: var(--fg-1);
+    opacity: 0.75;
+  }
+  .poor {
+    stroke: var(--j-clay);
+  }
+  .eye {
+    stroke: var(--j-clay);
+    stroke-width: 1.4;
+  }
+  .bank {
+    stroke: var(--j-sky);
+    stroke-width: 1.4;
+  }
+  .ring {
+    stroke: var(--bg-1);
+  }
+  .rd {
+    stroke: var(--bg-1);
+    stroke-width: 1.6;
+  }
+  .o {
+    stroke: var(--j-ink);
+    stroke-width: 3.2;
+    opacity: 0.8;
+  }
+  .say {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    margin-top: 12px;
+    line-height: 1.3;
+  }
+  .say span {
+    display: block;
+    font-size: 13.5px;
+    color: var(--fg-3);
+  }
+  .a b,
+  .z b {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(34px, 4vw, 52px);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .a b {
+    color: var(--j-clay);
+  }
+  .z {
+    text-align: right;
+  }
+  .m {
+    text-align: center;
+    padding-inline: 10px;
+  }
+  .m b {
+    display: block;
+    font-size: 14px;
+    font-weight: 620;
+  }
+  .under {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 64px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--fg-2);
+  }
+  .under p {
+    text-wrap: balance;
+  }
+  .under p + p {
+    text-align: right;
+  }
+  @media (max-width: 767px) {
+    .vl.w {
+      display: none;
+    }
+    .vl.n {
+      display: block;
+    }
+    .under {
+      grid-template-columns: 1fr;
+    }
+    .under p + p {
+      text-align: left;
+    }
+  }
+</style>

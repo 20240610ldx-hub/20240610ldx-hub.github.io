@@ -12,11 +12,10 @@
 import Base from "../layouts/Base.astro";
 import PostIndex from "../components/PostIndex.astro";
 import FeatureCarousel from "../components/FeatureCarousel.astro";
-import FieldIcon from "../components/FieldIcon.astro";
+import FieldStrip from "../components/home/FieldStrip.astro";
 import { posts } from "../lib/posts";
 import { phrases } from "../lib/text";
-import { icon } from "../lib/icons";
-import { FIELDS, STUDIES, fieldPath, type FieldId } from "../data/research";
+import { FIELDS, STUDIES, type FieldId } from "../data/research";
 import { localize, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -30,7 +29,6 @@ const studies = (await posts(lang)).filter((p) => p.kind === "study");
 const featured = STUDIES.map((s) => studies.find((p) => p.slug === s.slug)!);
 const countOf = (id: FieldId) => studies.filter((p) => p.group === id).length;
 const groups = FIELDS.filter((f) => countOf(f.id) > 0).map((f) => ({ id: f.id, label: f.name[lang] }));
-const two = (i: number) => String(i).padStart(2, "0");
 
 const copy = {
   zh: {
@@ -38,7 +36,6 @@ const copy = {
     h1: "我的研究横跨自然科学与人文社科：从卫星看城市的热，从普查看人口的去向，从村口和县城看制度怎样落地，每个结论都回到它的出处。",
     lede: "横跨自然科学与人文社科的研究：城市与气候、人口与社会、农业与乡村、国际政治、地方治理、信息与溯源、技术与社会。",
     fields: "研究门类",
-    count: (n: number) => (n ? `${n} 项研究` : "筹备中"),
     noun: "项研究",
     field: "门类",
     date: "日期",
@@ -50,7 +47,6 @@ const copy = {
     h1: "My research crosses the natural and social sciences, from a city's heat seen by satellite and a province's children in its censuses to how rules land in a village or a county, and traces every conclusion to its source.",
     lede: "Research across the natural and social sciences: cities and climate, population, farming and rural life, international politics, local governance, information and sources, technology and society.",
     fields: "Research fields",
-    count: (n: number) => (n ? `${n} ${n === 1 ? "study" : "studies"}` : "In preparation"),
     noun: "studies",
     field: "Field",
     date: "Date",
@@ -67,38 +63,9 @@ const display = (text: string) => (zh ? phrases(text) : [text]);
     <h1 class="t-subhead-1 statement">{display(copy.h1).map((ph) => <span class="ph">{ph}</span>)}</h1>
   </header>
 
-  <section class="fields" data-fields aria-label={copy.fields}>
-    <div class="f-view" data-track tabindex="-1">
-      <ul class="f-list" role="list">
-        {
-          FIELDS.map((f) => {
-            const n = countOf(f.id);
-            return (
-              <li class="f-item">
-                <a class="f-card" href={localize(fieldPath(f.id), lang)} data-fi-host>
-                  <span class="f-top">
-                    <span class:list={["f-ico", { idle: !n }]}>
-                      <FieldIcon id={f.id} />
-                    </span>
-                    <span class="f-name">
-                      <span class="f-h">{f.name[lang]}</span>
-                      <span class="f-n">{copy.count(n)}</span>
-                    </span>
-                  </span>
-                  <span class="f-d">{f.desc[lang]}</span>
-                </a>
-              </li>
-            );
-          })
-        }
-      </ul>
-    </div>
-    <div class="f-nav" data-nav hidden>
-      <button class="pb" type="button" data-prev aria-label={zh ? "上一个门类" : "Previous field"} set:html={icon("arrow-left")} />
-      <span class="pc" aria-live="polite"><span data-cur>01</span> / {two(FIELDS.length)}</span>
-      <button class="pb" type="button" data-next aria-label={zh ? "下一个门类" : "Next field"} set:html={icon("arrow-right")} />
-    </div>
-  </section>
+  <div class="fields">
+    <FieldStrip lang={lang} label={copy.fields} />
+  </div>
 
   <FeatureCarousel posts={featured} lang={lang} label={copy.featured} />
 
@@ -106,39 +73,6 @@ const display = (text: string) => (zh ? phrases(text) : [text]);
     <PostIndex id="research-index" lang={lang} posts={featured} noun={copy.noun} groups={groups} groupLabel={copy.field} dateLabel={copy.date} label={copy.all} />
   </div>
 </Base>
-
-<script>
-  /* the fields strip scrolls natively (and snaps); the arrows step one card, the count follows the
-     first card in view, and the pager only shows when the cards overflow */
-  for (const root of document.querySelectorAll<HTMLElement>("[data-fields]")) {
-    const track = root.querySelector<HTMLElement>("[data-track]")!;
-    const nav = root.querySelector<HTMLElement>("[data-nav]")!;
-    const cur = root.querySelector<HTMLElement>("[data-cur]")!;
-    const prev = root.querySelector<HTMLButtonElement>("[data-prev]")!;
-    const next = root.querySelector<HTMLButtonElement>("[data-next]")!;
-    const items = Array.from(root.querySelectorAll<HTMLElement>(".f-item"));
-    const step = () => (items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : track.clientWidth);
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      const max = track.scrollWidth - track.clientWidth;
-      nav.hidden = max < 4;
-      const i = Math.min(items.length - 1, Math.round(track.scrollLeft / step()));
-      cur.textContent = String(i + 1).padStart(2, "0");
-      prev.disabled = track.scrollLeft < 4;
-      next.disabled = track.scrollLeft > max - 4;
-    };
-    const go = (d: number) => track.scrollBy({ left: d * step(), behavior: reduce.matches ? "auto" : "smooth" });
-    prev.addEventListener("click", () => go(-1));
-    next.addEventListener("click", () => go(1));
-    let raf = 0;
-    track.addEventListener("scroll", () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(sync);
-    }, { passive: true });
-    new ResizeObserver(sync).observe(track);
-    sync();
-  }
-</script>
 
 <style>
   /* Measured on the reference's /research: statement 48 under the header, field cards 64 under
@@ -166,147 +100,6 @@ const display = (text: string) => (zh ? phrases(text) : [text]);
   /* ───────── fields ───────── */
   .fields {
     padding-block: var(--space-64) var(--space-96);
-  }
-  .f-view {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--grid-margin);
-    scrollbar-width: none;
-    outline: none;
-  }
-  .f-view::-webkit-scrollbar {
-    display: none;
-  }
-  .f-list {
-    list-style: none;
-    display: flex;
-    gap: var(--space-32);
-    width: max-content;
-    margin: 0;
-    padding: 0 var(--grid-margin);
-  }
-  .f-item {
-    flex: none;
-    width: min(280px, 78vw);
-    scroll-snap-align: start;
-  }
-  /* the whole card is the link; as on the reference, hovering one card plays its icon, adds an
-     arrow to its name and fades the others (text to the fourth grey, icons to 0.3) */
-  .f-card {
-    display: grid;
-    align-content: start;
-    gap: var(--space-12);
-    height: 100%;
-    padding-top: var(--space-24);
-    border-top: 1px solid var(--line-soft);
-    color: inherit;
-  }
-  .f-card:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 4px;
-  }
-  .f-top {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-  }
-  .f-ico {
-    display: grid;
-    flex: none;
-    color: var(--fg-1);
-    transition: opacity 0.3s;
-  }
-  .f-ico.idle {
-    color: var(--fg-3);
-  }
-  .f-name {
-    display: grid;
-  }
-  .f-h {
-    font-size: clamp(18px, calc(18px + 3.35 * (100vw - 390px) / 1050), 21.35px);
-    line-height: 1.25;
-    font-weight: var(--weight-bold);
-  }
-  .f-h::after {
-    content: " →";
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .f-card:hover .f-h::after,
-  .f-card:focus-visible .f-h::after {
-    opacity: 1;
-  }
-  .f-n {
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--fg-3);
-  }
-  .f-d {
-    font-size: 13px;
-    line-height: 1.54;
-    letter-spacing: 0.01em;
-    color: var(--fg-3);
-    text-wrap: pretty;
-  }
-  .f-d:lang(zh) {
-    line-height: 1.7;
-    letter-spacing: 0;
-  }
-  @media (hover: hover) {
-    .f-h,
-    .f-n,
-    .f-d {
-      transition: color 0.3s;
-    }
-    .f-list:has(.f-card:hover) .f-item:not(:hover) :is(.f-h, .f-n, .f-d) {
-      color: var(--fg-4);
-    }
-    .f-list:has(.f-card:hover) .f-item:not(:hover) .f-ico {
-      opacity: 0.3;
-    }
-  }  .f-nav {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-12);
-    margin-top: var(--space-32);
-  }
-  .f-nav[hidden] {
-    display: none;
-  }
-  .pb {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
-    border: 1px solid var(--btn-tertiary-line);
-    background: var(--btn-tertiary-bg);
-    color: var(--fg-1);
-    cursor: pointer;
-    transition:
-      background-color var(--dur-fast) ease-in-out,
-      opacity var(--dur-fast) ease-in-out;
-  }
-  .pb:hover:not(:disabled) {
-    background: var(--btn-tertiary-line);
-  }
-  .pb:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-  .pb:focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 4px;
-  }
-  .pc {
-    min-width: 4.5em;
-    text-align: center;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    color: var(--fg-3);
   }
 
   .index {

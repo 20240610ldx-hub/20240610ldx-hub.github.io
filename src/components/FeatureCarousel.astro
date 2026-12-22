@@ -11,6 +11,7 @@
 import TopicMeta from "./TopicMeta.astro";
 import PostCover from "./PostCover.astro";
 import { icon } from "../lib/icons";
+import { phrases } from "../lib/text";
 import type { Post } from "../lib/posts";
 import type { Lang } from "../i18n/ui";
 
@@ -44,7 +45,7 @@ const two = (i: number) => String(i).padStart(2, "0");
           <article class="slide" data-active={i === 0 || undefined} inert={i > 0 || undefined} aria-roledescription={zh ? "幻灯片" : "slide"} aria-label={`${i + 1} / ${n}`}>
             <TopicMeta rel={p.key} title={p.title} category={p.category} when={p.when} date={p.kind !== "work" ? p.date : undefined} lang={lang} />
             <h2 class="ft">
-              <a href={p.href}>{p.title}</a>
+              <a href={p.href}>{zh ? phrases(p.title).map((ph) => <span class="ph">{ph}</span>) : p.title}</a>
             </h2>
             <p class="fd">{p.dek}</p>
           </article>
@@ -137,6 +138,9 @@ const two = (i: number) => String(i).padStart(2, "0");
     line-height: 1.25;
     font-weight: var(--weight-bold);
     text-wrap: balance;
+  }
+  .ph {
+    display: inline-block;
   }
   .ft a {
     transition: color var(--dur-fast) var(--ease-out);

@@ -12,6 +12,8 @@ export interface DataFile {
   format: "CSV" | "JSON";
   about: L;
   fields?: [string, L][];
+  /** shown as histograms, these being the names of the groups */
+  hist?: Record<string, L>;
 }
 export interface DownloadInfo {
   intro: L[];
@@ -67,19 +69,45 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
         path: `${upaBase}/upa_lci_distribution.csv`,
         title: { zh: "降温强度分布", en: "Cooling intensity distribution" },
         format: "CSV",
-        about: { zh: "每种类型与普通农田的建成区降温强度直方图，0.25 K 一档，−3 到 +3 K。", en: "Histograms of built-up cooling intensity for each type and for farmland, in 0.25 K bins from −3 to +3 K." },
+        about: { zh: "每种类型与普通农田的建成区降温强度直方图，从 −1 K 到 6 K，0.25 K 一档；头尾两档开口，超出范围的都归在里面。", en: "Histograms of built-up cooling intensity for each type and for farmland, from −1 to 6 K in 0.25 K bins; the first and last bins are open and hold everything beyond." },
+        fields: [
+          ["group", { zh: "REF_CROP 普通农田，其余为类型代码", en: "REF_CROP is ordinary farmland; the rest are type codes" }],
+          ["[a,b)", { zh: "降温强度落在这一档的斑块数；一行之和等于类型结果里的 built_n", en: "Patches whose cooling intensity falls in the bin; a row adds up to built_n in the results by type" }],
+          ["(-inf,-0.75), [5.75,inf)", { zh: "头尾两档：低于 −0.75 K 与 5.75 K 以上的全部斑块", en: "The end bins: every patch below −0.75 K, and every patch at 5.75 K or more" }],
+        ],
+        hist: {
+          REF_CROP: { zh: "普通农田", en: "Farmland" },
+          PICK: { zh: "采摘园", en: "Pick-your-own" },
+          LEIS: { zh: "休闲农庄", en: "Leisure" },
+          EDU: { zh: "科教基地", en: "Teaching" },
+          HORT: { zh: "园艺苗圃", en: "Horticulture" },
+          LIVE: { zh: "畜禽养殖", en: "Livestock" },
+          PROD: { zh: "其他生产基地", en: "Other prod." },
+          ALLOT: { zh: "市民农园", en: "Allotments" },
+          AQUA: { zh: "水产养殖", en: "Aquaculture" },
+        },
       },
       {
         path: `${upaBase}/upa_groups.csv`,
         title: { zh: "样本构成", en: "Sample composition" },
         format: "CSV",
         about: { zh: "分析样本按气候组和城市规模的斑块数与城市数。", en: "Patches and cities in the sample by climate group and by city size." },
+        fields: [
+          ["dimension", { zh: "climate 按柯本气候组，city_size 按城市规模", en: "climate, by Köppen group; city_size, by size of city" }],
+          ["group", { zh: "气候组代码同上；规模：super 超大、mega 特大、large1 Ⅰ 型大、large2 Ⅱ 型大、medium 中等城市", en: "Climate codes as above; sizes: super megacities, mega super-large, large1 and large2 large cities of type I and II, medium medium-sized" }],
+          ["patches_analysed, cities", { zh: "这一组的斑块数与城市数；热带季风只有一座城市，不单列，所以五个气候组相加少 283 块、1 城", en: "Patches and cities in the group; the one tropical-monsoon city has no row of its own, so the five climates add up to 283 patches and one city fewer than the sample" }],
+        ],
       },
       {
         path: `${upaBase}/upa_results.json`,
         title: { zh: "全部汇总（JSON）", en: "All aggregates (JSON)" },
         format: "JSON",
-        about: { zh: "以上各表合在一个 JSON 里。", en: "All of the above in one JSON file." },
+        about: { zh: "以上各表合在一个 JSON 里，不必再拼表。", en: "All of the above in one JSON file, so nothing needs to be joined." },
+        fields: [
+          ["types", { zh: "每种类型：n 斑块、cities 城市；built 与 all 依次为差值、区间下限、上限、模型斑块数、城市数；lci 中位数；hist 直方图；byClim、byTier 斑块数；verdict 更弱、看不出差别、更强的城市数", en: "Each type: n patches, cities; built and all give the difference, the interval's ends, the model's patches and its cities; lci the median; hist the histogram; byClim and byTier patches; verdict the cities weaker, unclear and stronger" }],
+          ["clims, tiers", { zh: "样本构成，按气候组与城市规模", en: "The sample by climate group and by city size" }],
+          ["cells", { zh: "类型 × 气候组，键如 PICK|Cfa；coef 为差值，null 表示样本不足", en: "Type by climate, keyed like PICK|Cfa; coef is the difference, null where there are too few" }],
+        ],
       },
     ],
     steps: [
@@ -173,6 +201,12 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
         title: { zh: "全部推算（JSON）", en: "All projections (JSON)" },
         format: "JSON",
         about: { zh: "探索页用的同一份数据：每个县与市的学龄与常住人口，逐年基准值、情景、区间与分解，以及全省要素账。", en: "The data the explore page draws: each county and city's school-age and resident population, with yearly baselines, scenarios, ranges and decomposition, and the provincial accounts." },
+        fields: [
+          ["province, cities, counties", { zh: "三个层级，各含 primary 小学、junior 初中、total 常住人口；counties 另有 code 代码、city 所属地市、grade 证据等级", en: "The three levels, each with primary, junior (lower secondary) and total (residents); counties also carry their code, city and evidence grade" }],
+          ["y2025, base, low, high, zero", { zh: "2025 年校准值；base 为 2026—2030 年基准情景逐年；low、high、zero 为 2030 年低、高情景与零迁移对照", en: "The calibrated 2025 value; base, the baseline for each year 2026–2030; low, high and zero, the 2030 scenarios and the zero-migration reference" }],
+          ["p10, p90, change, decomp", { zh: "2030 年模拟分布的分位数；2025→2030 年变化率（%）；队列更替与净迁移的贡献（百分点）", en: "Quantiles of the simulated 2030 distribution; the change 2025→2030 (%); what cohort replacement and net migration contribute (points)" }],
+          ["accounts", { zh: "全省要素账，三个情景各 10 年；单位为万人", en: "The provincial accounts, ten years for each scenario; in units of 10,000" }],
+        ],
       },
     ],
     steps: [

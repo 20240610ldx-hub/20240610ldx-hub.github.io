@@ -1,6 +1,6 @@
 ---
 /**
- * Home: statement → feature (kaleidoscope) → latest three → selected work → the intelligence
+ * Home: statement → feature (kaleidoscope) → the four studies, each in its own form → latest three → selected work → the intelligence
  * cycle → how I work.
  * One view, two languages; pages/index.astro and pages/en/index.astro only pick the language.
  */
@@ -10,6 +10,7 @@ import { icon } from "../lib/icons";
 import TopicMeta from "../components/TopicMeta.astro";
 import GridArt from "../components/GridArt.astro";
 import PostGallery from "../components/PostGallery.astro";
+import ResearchHome from "../components/home/ResearchHome.astro";
 import { posts as allPosts } from "../lib/posts";
 import { STAGES, WORKS, featured, byStage, hasPage, stagePath } from "../data/works";
 import { artFor } from "../lib/art";
@@ -168,6 +169,9 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
       </div>
     </Kaleidoscope>
   </section>
+
+  <!-- ───────── Research: each study in its own form ───────── -->
+  <ResearchHome lang={lang} />
 
   <!-- ───────── Latest: three cards ───────── -->
   <section class="container latest" aria-label={copy.latestLabel}>

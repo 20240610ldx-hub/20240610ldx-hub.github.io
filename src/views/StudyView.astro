@@ -5,7 +5,7 @@
  * viewport-tall hero types the study's key sentences one by one (‹ n / N ›, pause); a counted
  * intro sits over a dot field; four numbered findings alternate sides, each with a stacked deck
  * of source excerpts and a figure; a closing statement and large arrow links end the page.
- * Behind it all, a particle field (scripts/dust.ts) carries a wall of text lines from the hero
+ * Behind it all, a particle field (scripts/field.ts) carries a wall of text lines from the hero
  * into the dot field, then on into each finding's figure. A methods section, with the report's
  * own figures, comes before the closing.
  */
@@ -61,6 +61,8 @@ let dotIndex = 0;
 // inside itself, and a balanced heading then splits it mid-word (从晚清督抚到今 / 天的…). Long
 // phrases set inline and break normally.
 const LONG = 12;
+/** a phrase's width in Chinese characters; digits and Latin letters take about half */
+const ems = (p: string) => [...p].reduce((n, c) => n + (c < "\u2000" ? 0.55 : 1), 0);
 const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [text]);
 
 ---
@@ -177,7 +179,7 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
             <div class="txt">
               <h2 id={`${f.id}-h`}>
                 <span class="n">{n2(i)}</span>
-                <span class="t">{phrases(f.title[lang]).map((p) => <span class:list={["ph", { long: [...p].length > LONG }]}>{p}</span>)}</span>
+                <span class="t">{phrases(f.title[lang]).map((p) => <span class:list={["ph", { long: ems(p) > LONG }]}>{p}</span>)}</span>
               </h2>
               <div class="deck" data-deck>
                 <div class="cards">
@@ -229,7 +231,7 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
     </div>
 
     <!-- The data, after the reference's "N people made their interviews available": the count, three
-         ways in, and a last particle formation under them (scripts/dust.ts fills the slot) -->
+         ways in, and a last particle formation under them (scripts/field.ts fills the slot) -->
     <section class="avail" id="data" aria-labelledby="avail-h">
       <h2 id="avail-h" class="avail-h">{s.avail.line[lang]}</h2>
       <ul class="pills" role="list">
@@ -244,7 +246,7 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
     <!-- Closing, after the reference's thanks: a statement, what a reader must not over-read, three big
          ways on and a few smaller ones beside them -->
     <section class="close" id="notes">
-      <p class="statement">{phrases(s.closing.statement[lang]).map((p) => <span class:list={["ph", { long: [...p].length > LONG }]}>{p}</span>)}</p>
+      <p class="statement">{phrases(s.closing.statement[lang]).map((p) => <span class:list={["ph", { long: ems(p) > LONG }]}>{p}</span>)}</p>
       <div class="close-grid">
         <ul class="big" role="list">
           <li>
@@ -312,6 +314,8 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
     /* a stacking context, so the particle canvas (z-index -1) sits above the page background and
        below everything in the study */
     isolation: isolate;
+    /* a scene's canvas is 40px larger than its box on every side */
+    overflow-x: clip;
     /* accents for dot fields and the particle field: the site's illustration colours, plus a
        kraft and a deeper heather so six groups can each have one */
     --t-clay: var(--clay);
@@ -320,11 +324,31 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
     --t-fig: var(--fig);
     --t-kraft: #c99a6b;
     --t-heather: #8f8db5;
+    /* the pictures' dots (tools/stipple's colour slots): one soft black, two greys behind it, and
+       accents a step deeper than the site's flats, since a dot of colour reads paler than a field */
+    --dot-ink: #55534e;
+    --dot-soft: #8b8982;
+    --dot-haze: #b7b5ab;
+    --dot-clay: #c8522f;
+    --dot-olive: #55803a;
+    --dot-sky: #3a74b8;
+    --dot-fig: #b04a7a;
+    --dot-kraft: #b27f45;
     --t-gray: var(--gray-500);
+  }
+  :global(html[data-mode="dark"]) .study {
+    --dot-ink: #c9c6bb;
+    --dot-soft: #918f86;
+    --dot-haze: #605e58;
+    --dot-clay: #e58a66;
+    --dot-olive: #9dbf6e;
+    --dot-sky: #7fb1e2;
+    --dot-fig: #d98aae;
+    --dot-kraft: #d3a672;
   }
 
   /* ---------- the opening: with the field running, the hero is pinned under the study bar for
-     a zoom of its own (scripts/dust.ts), then lets go ---------- */
+     a zoom of its own (scripts/field.ts), then lets go ---------- */
   .study[data-dust] .opening {
     height: calc(100svh - 60px + var(--zoom, 1800px));
   }
@@ -540,7 +564,7 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
   .globe {
     display: none;
   }
-  /* pinned: the sentence over the globe (placed by scripts/dust.ts), in when the strokes gather */
+  /* pinned: the sentence over the globe (placed by scripts/field.ts), in when the strokes gather */
   .study[data-dust] .pin-lead {
     position: absolute;
     top: 8%;
@@ -679,7 +703,7 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
     scale: 1;
   }
   /* the wall's quotes, off screen and unseen: set exactly as the hero's sentence and caption, one
-     cell wide, for scripts/dust.ts to measure line by line and word by word */
+     cell wide, for scripts/field.ts to measure line by line and word by word */
   .dust-wall {
     position: absolute;
     top: 0;
@@ -879,53 +903,46 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
      to the analysis. Without it (reduced motion, no script) the chart stays. */
   .scene {
     display: none;
-    width: 100%;
-    aspect-ratio: 1 / 0.86;
-  }
-  .scene {
     position: relative;
-  }
-  /* the art canvas is made by the script, so it carries no scoped attribute: style it as global */
-  .scene :global(.scene-art) {
-    position: absolute;
-    inset: 0;
     width: 100%;
-    height: 100%;
-    opacity: 0;
-    transition: opacity 600ms var(--ease-out);
+    max-width: 620px;
+    margin-inline: auto;
+    aspect-ratio: 1;
   }
-  .fig.in :global(.scene-art) {
-    opacity: 1;
-  }
-  /* a scene's labels: real text in a study tone, after the reference's ("AI opened doors 76%") */
+  /* a picture's labels: real text in a dot tone, after the reference's ("AI opened doors 76%"),
+     in once the last dot has sat down */
   .scene :global(.scene-label) {
     position: absolute;
     translate: -50% -50%;
     font-size: clamp(12px, calc(12px + 3 * (100vw - 390px) / 1050), 15px);
-    line-height: 1.25;
+    line-height: 1.35;
     font-weight: var(--weight-medium);
     color: var(--fg-2);
-    white-space: nowrap;
+    white-space: pre;
+    text-align: center;
     opacity: 0;
-    transition: opacity 600ms var(--ease-out) 150ms;
+    transition: opacity 500ms var(--ease-out);
   }
-  .scene :global(.scene-label[data-align="left"]) {
+  .scene :global(.scene-label[data-align="start"]) {
     translate: 0 -50%;
+    text-align: left;
   }
-  .scene :global(.scene-label[data-align="right"]) {
+  .scene :global(.scene-label[data-align="end"]) {
     translate: -100% -50%;
+    text-align: right;
   }
+  .scene :global(.scene-label[data-big]) {
+    font-size: clamp(16px, 5vw, 24px);
+    font-variant-numeric: tabular-nums;
+  }
+  .study[data-still] .scene :global(.scene-label),
   .fig.in :global(.scene-label) {
     opacity: 1;
   }
-  .study[data-dust] .fig:has(.scene) .scene {
+  .study:is([data-dust], [data-still]) .fig:has(.scene) .scene {
     display: block;
   }
-  .study[data-dust] .fig:has(.scene) img {
-    display: none;
-  }
-  /* a finding with no chart has nothing to show without the particle field: the text runs alone */
-  .study:not([data-dust]) .fig.nofig {
+  .study:is([data-dust], [data-still]) .fig:has(.scene) img {
     display: none;
   }
   /* the figures are transparent; each has a twin drawn for the dark theme (grays turned over,
@@ -1067,17 +1084,6 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
     .study[data-coda="crowd"] .coda-slot {
       margin-top: -118px;
     }
-  }
-  .coda-slot :global(.scene-art) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    transition: opacity 600ms var(--ease-out);
-  }
-  .coda-slot:global(.in) :global(.scene-art) {
-    opacity: 1;
   }
 
   /* ---------- closing: the statement left, at 40/48; under it the big links and, beside them, what a

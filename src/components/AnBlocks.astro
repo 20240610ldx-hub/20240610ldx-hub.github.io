@@ -9,8 +9,10 @@
 import { glueHtml } from "../lib/text";
 import temml from "temml";
 import AnChart from "./AnChart.astro";
+import StudyFigure from "./study/StudyFigure.astro";
 import { figureSrc, type Study } from "../data/research";
-import type { Block } from "../data/analysis/types";
+import DataTable from "./study/DataTable.astro";
+import type { Block, TableSpec } from "../data/analysis/types";
 import type { ChartSpec } from "../data/analysis/charts";
 import type { Lang } from "../i18n/ui";
 
@@ -33,6 +35,8 @@ const rich = (html: string) =>
       .replace(/\$([^$\n]+?)\$/g, (_, t: string) => tex(t, false))
       .replace(/\[\^(\d+)\]/g, (_, n: string) => `<sup class="fn"><a href="#fn-${n}" id="fnref-${n}">${n}</a></sup>`),
   );
+/** {fig:name} in a note: the number of that figure on this page */
+const refs = (t: string) => t.replace(/\{fig:(\w+)\}/g, (_, f: string) => `${[...figNo].find(([b]) => typeof b === "object" && "fig" in b && b.fig === f)?.[1] ?? ""}`);
 const methodSrc = (name: string, zhOnly?: boolean) => `/figures/research/${study.slug}/m-${name}-${zhOnly ? "zh" : lang}.webp`;
 const KINDS = ["h", "h3", "eq", "derive", "fig", "quote", "table", "list", "note"] as const;
 const kind = (b: Block) => (typeof b === "string" ? "p" : (KINDS.find((k) => k in b) ?? "p"));
@@ -51,7 +55,7 @@ const H3 = shift ? "h4" : "h3";
           const e = b as { eq: string; n?: string };
           return (
             <div class="eq">
-              <Fragment set:html={tex(e.eq, true)} />
+              <div class="eq-b"><Fragment set:html={tex(e.eq, true)} /></div>
               {e.n && <span class="eq-n">({e.n})</span>}
             </div>
           );
@@ -73,9 +77,10 @@ const H3 = shift ? "h4" : "h3";
           );
         }
         case "fig": {
-          const f = b as { fig: string; kind: "chart" | "method"; title: string; note: string; alt: string; zhOnly?: boolean };
+          const f = b as { fig: string; kind: "chart" | "method" | "plate"; title: string; note: string; alt: string; zhOnly?: boolean };
           const n = figNo.get(b) ?? 0;
           const id = `figure-${n}`;
+          if (f.kind === "plate") return <StudyFigure slug={study.slug} fig={f.fig} title={f.title} caption={rich(refs(f.note))} alt={f.alt} n={n} id={id} lang={lang} />;
           const spec = f.kind === "chart" ? charts[f.fig] : undefined;
           if (spec) return <AnChart spec={spec} title={f.title} caption={rich(f.note)} n={n} id={id} lang={lang} />;
           return (
@@ -112,23 +117,8 @@ const H3 = shift ? "h4" : "h3";
           );
         }
         case "table": {
-          const t = (b as { table: { head: string[]; rows: string[][]; caption: string; num?: number[] } }).table;
-          const num = new Set(t.num ?? []);
-          return (
-            <div class="tbl">
-              <table>
-                <caption set:html={rich(t.caption)} />
-                <thead>
-                  <tr>{t.head.map((c, i) => <th scope="col" class:list={{ r: num.has(i) }} set:html={rich(c)} />)}</tr>
-                </thead>
-                <tbody>
-                  {t.rows.map((r) => (
-                    <tr>{r.map((c, i) => (i === 0 ? <th scope="row" set:html={rich(c)} /> : <td class:list={{ r: num.has(i) }} set:html={rich(c)} />))}</tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          );
+          const { table } = b as { table: TableSpec };
+          return <DataTable t={table} lang={lang} rich={rich} id={`t${blocks.indexOf(b)}-${figNo.size}`} />;
         }
         case "list": {
           const l = b as { list: string[]; ordered?: boolean };
@@ -191,21 +181,24 @@ const H3 = shift ? "h4" : "h3";
 
   /* equations: the number at the right edge; wide ones scroll on a phone, never up and down */
   .eq {
-    position: relative;
+    /* the number has its own place: a long equation scrolls beside it, not under it */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
     max-width: 720px;
     margin-block: var(--space-32) !important;
-    padding: 6px 3em 6px 0;
+  }
+  .eq-b {
+    padding-block: 6px;
     overflow-x: auto;
     overflow-y: hidden;
+    scrollbar-width: thin;
   }
   .eq :global(math) {
     font-size: 1.12em;
   }
   .eq-n {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    translate: 0 -50%;
     font-size: var(--fs-caption);
     color: var(--fg-3);
     font-variant-numeric: tabular-nums;
@@ -356,41 +349,8 @@ const H3 = shift ? "h4" : "h3";
     color: var(--fg-3);
   }
 
-  .tbl {
-    margin-block: var(--space-48) !important;
-    overflow-x: auto;
-  }
-  .tbl table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--fs-caption);
-    line-height: 1.45;
-    font-variant-numeric: tabular-nums;
-  }
-  .tbl caption {
-    caption-side: bottom;
-    text-align: start;
-    padding-top: var(--space-12);
-    color: var(--fg-3);
-  }
-  .tbl th,
-  .tbl td {
-    padding: 10px 12px 10px 0;
-    border-bottom: 1px solid var(--line-soft);
-    text-align: start;
-    vertical-align: top;
-  }
-  .tbl thead th {
-    border-bottom-color: var(--line-strong);
-    font-weight: var(--weight-semibold);
-    color: var(--fg-2);
-  }
-  .tbl tbody th {
-    font-weight: var(--weight-medium);
-  }
-  .tbl .r {
-    text-align: end;
-    white-space: nowrap;
+  .blocks > :global(.tbl) {
+    margin-block: var(--space-48);
   }
 
   .callout {

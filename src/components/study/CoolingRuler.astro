@@ -1,0 +1,141 @@
+---
+/**
+ * How much each kind of ground cools the built-up land beside it, laid on one ruler per climate
+ * group: a bead for every farm type, carrying its initial, a rule for ordinary farmland, and water
+ * far out on its own. A bead's colour is the cooling on the study's heat scale.
+ */
+import { heatColor } from "../../lib/heat-scale";
+import { NARROW, WIDE, f1, scale, swarm } from "./draw";
+import { CLIMS, F, TYPES } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const A = F.absolute as unknown as Record<string, [number, number][]>;
+const nf = new Intl.NumberFormat(zh ? "zh-CN" : "en-US");
+const lanes = CLIMS.map((c, j) => ({
+  ...c,
+  farm: A.REF_CROP[j],
+  water: A.REF_WATER[j],
+  beads: TYPES.map((t) => ({ ...t, v: A[t.code][j][0], n: A[t.code][j][1] })),
+}));
+const layouts = [
+  { cls: "wide", W: WIDE, x0: 178, x1: 1086, r: 12.5, fs: 13 },
+  { cls: "narrow", W: NARROW, x0: 8, x1: 312, r: 9.5, fs: 12 },
+].map((l) => {
+  const X = scale(0, 6.2, l.x0, l.x1);
+  const narrow = l.cls === "narrow";
+  let y = narrow ? 8 : 16;
+  const body = lanes.map((c) => {
+    const xs = [...c.beads.map((b) => X(b.v)), X(c.water[0])];
+    const off = swarm(xs, l.r, 1.4);
+    const up = Math.max(l.r, ...off.map((o) => -o + l.r));
+    const dn = Math.max(l.r, ...off.map((o) => o + l.r));
+    const cy = y + (narrow ? 44 : 20) + up;
+    const top = y;
+    y = cy + dn + (narrow ? 14 : 16);
+    return { ...c, xs, off, up, dn, cy, top, bottom: y - (narrow ? 8 : 10) };
+  });
+  return { ...l, X, narrow, body, H: y + 24, end: y };
+});
+const ink = (v: number) => (v > 3 ? "#ffffff" : "#141413");
+---
+
+{
+  layouts.map((l) => (
+    <svg class={l.cls} viewBox={`0 0 ${l.W} ${f1(l.H)}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+      {[0, 1, 2, 3, 4, 5, 6].map((v) => (
+        <>
+          <line class="grid" x1={l.X(v)} x2={l.X(v)} y1={l.body[0].top + (l.narrow ? 22 : 4)} y2={l.end - 4} />
+          <text class="t3" x={l.X(v)} y={l.end + 14} text-anchor="middle">{v}{v === 6 ? " K" : ""}</text>
+        </>
+      ))}
+      {l.body.map((c, j) => (
+        <g>
+          {j > 0 && <line class="grid" x1="0" x2={l.W} y1={c.top - (l.narrow ? 2 : 2)} y2={c.top - 2} />}
+          {l.narrow ? (
+            <text class="t1 halo" x="0" y={c.top + 15}>{c[lang]}<tspan class="t3 lt">{` ${c.code}`}</tspan></text>
+          ) : (
+            <>
+              <text class="t1" x="0" y={c.cy - 2}>{c[lang]}</text>
+              <text class="t3" x="0" y={c.cy + 15}>{c.code}{zh ? `，${c.n} 城` : `, ${c.n} cities`}</text>
+            </>
+          )}
+          <line class="farm" x1={l.X(c.farm[0])} x2={l.X(c.farm[0])} y1={c.cy - c.up - 6} y2={c.bottom} />
+          <text class="t1 farmt halo" x={l.X(c.farm[0])} y={c.cy - c.up - 11} text-anchor="middle">{zh ? `农田 ${c.farm[0].toFixed(1)}` : `Farmland ${c.farm[0].toFixed(1)}`}</text>
+          {c.beads.map((b, i) => (
+            <g data-tip={`${b[lang]}${zh ? "：" : ": "}${b.v.toFixed(1)} K${zh ? "，" : ", "}${nf.format(b.n)} ${zh ? "块斑块" : "patches"}`}>
+              <circle class={b.code === "AQUA" ? "pond" : "bead"} cx={f1(c.xs[i])} cy={f1(c.cy + c.off[i])} r={l.r} fill={heatColor(-b.v)} />
+              <text class="in" x={f1(c.xs[i])} y={f1(c.cy + c.off[i] + 4)} text-anchor="middle" style={`fill:${ink(b.v)}`}>{zh ? b.z1 : b.e2}</text>
+            </g>
+          ))}
+          <g data-tip={`${zh ? "小水体（对照）：" : "Small water bodies (reference): "}${c.water[0].toFixed(1)} K`}>
+            <rect class="pond" x={f1(c.xs[8] - l.r)} y={f1(c.cy + c.off[8] - l.r)} width={l.r * 2} height={l.r * 2} rx="3" fill={heatColor(-c.water[0])} />
+            <text class="in" x={f1(c.xs[8])} y={f1(c.cy + c.off[8] + 4)} text-anchor="middle" style="fill:#ffffff">{zh ? "水" : "Wa"}</text>
+          </g>
+        </g>
+      ))}
+    </svg>
+  ))
+}
+<p class="keys">
+  {TYPES.map((t) => <span><b>{zh ? t.z1 : t.e2}</b>{t[lang]}</span>)}
+  <span><b class="sq">{zh ? "水" : "Wa"}</b>{zh ? "小水体（对照）" : "Small water bodies (reference)"}</span>
+</p>
+
+<style>
+  .lt {
+    font-weight: 400;
+  }
+  .bead,
+  .pond {
+    stroke: var(--bg-1);
+    stroke-width: 1.2;
+  }
+  .in {
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .narrow .in {
+    font-size: 11px;
+  }
+  @container (max-width: 1010px) {
+    .wide .in {
+      font-size: 14px;
+    }
+  }
+  .farm {
+    stroke: var(--c-farm);
+    stroke-width: 3;
+  }
+  svg .farmt {
+    fill: var(--c-farm);
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .keys b {
+    display: inline-grid;
+    place-items: center;
+    min-width: 21px;
+    height: 21px;
+    margin-right: 6px;
+    border: 1px solid var(--fg-3);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg-1);
+  }
+  .keys .sq {
+    border-radius: 4px;
+  }
+</style>

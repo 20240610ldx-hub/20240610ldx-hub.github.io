@@ -1,0 +1,287 @@
+---
+/**
+ * How strongly each kind of patch cools the built-up land beside it: every patch's value as a
+ * ridge, farmland's own ridge drawn behind each for comparison, and on the right the study's
+ * estimate of the difference with its interval.
+ */
+import { EDGES, FARMLAND, TYPES } from "../../data/forms/heat-report";
+import { heatColor, signed } from "../../lib/heat-scale";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const [lo, hi] = [EDGES[0], EDGES[EDGES.length - 1]];
+const W = 800, H = 90;
+const X = (k: number) => ((k - lo) / (hi - lo)) * W;
+/** the ridge: shares per bin, without the two end bins that gather everything beyond the scale */
+function ridge(hist: number[]) {
+  const total = hist.reduce((a, b) => a + b, 0);
+  const inner = hist.map((v, i) => (i === 0 || i === hist.length - 1 ? 0 : v / total));
+  // a light 1-2-1 smoothing, so that small samples read as a shape
+  const v = inner.map((_, i) => ((inner[i - 1] ?? 0) + 2 * inner[i] + (inner[i + 1] ?? 0)) / 4);
+  const p = v.map((s, i) => [X((EDGES[i] + EDGES[i + 1]) / 2), H - (s / 0.066) * (H - 4)]);
+  const pts = [[0, H], ...p, [W, H]];
+  let d = `M${pts[0].join(" ")}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], e = pts[Math.min(pts.length - 1, i + 2)];
+    d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)} ${Math.min(H, b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)} ${Math.min(H, c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`;
+  }
+  return d;
+}
+const ghost = ridge(FARMLAND.hist);
+const nf = new Intl.NumberFormat(zh ? "zh-CN" : "en-US");
+const rows = [
+  { name: zh ? "普通农田" : "Ordinary farmland", n: FARMLAND.n, lci: FARMLAND.lci, d: ghost, all: null as null | number[], note: undefined as string | undefined },
+  ...[...TYPES].sort((a, b) => b.lci - a.lci).map((t) => ({ name: t.name[lang], n: t.n, lci: t.lci, d: ridge(t.hist), all: t.all as null | number[], note: t.note?.[lang] })),
+];
+const F = (k: number) => ((k + 0.9) / 1.05) * 100; // the estimates' axis: −0.9 to +0.15 K
+const px = (k: number) => `${((k - lo) / (hi - lo)) * 100}%`;
+---
+
+<div class="ridge" style={`--mid:${px(FARMLAND.lci)}`}>
+  <svg width="0" height="0" aria-hidden="true" class="defs">
+    <linearGradient id="cooling" gradientUnits="userSpaceOnUse" x1="0" x2={W}>
+      {Array.from({ length: 15 }, (_, i) => lo + (i / 14) * (hi - lo)).map((c) => <stop offset={(c - lo) / (hi - lo)} stop-color={heatColor(-c)} />)}
+    </linearGradient>
+  </svg>
+  <div class="head" aria-hidden="true">
+    <span class="hx">{zh ? "降温强度，K" : "Cooling intensity, K"}</span>
+    <span class="axis">{[0, 1, 2, 3, 4, 5].map((k) => <i style={`left:${px(k)}`}>{k}</i>)}</span>
+    <span class="hm">{zh ? "中位数" : "Median"}</span>
+    <span class="hf">{zh ? "与农田之差，K" : "Against farmland, K"}<i style={`left:calc((100% - 66px) * ${F(0) / 100})`}>0</i></span>
+  </div>
+  <ol role="list">
+    {
+      rows.map((r, i) => (
+        <li class:list={{ ref: i === 0 }}>
+          <span class="name">
+            <b>{r.name}</b>
+            <small>{nf.format(r.n)} {zh ? "块" : "patches"}{r.note ? (zh ? `，${r.note}` : `; ${r.note}`) : ""}</small>
+          </span>
+          <span class="plot">
+            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+              <path class="fill" d={r.d} fill="url(#cooling)" />
+              {i > 0 && <path class="ghost" d={ghost} />}
+              <path class="edge" d={r.d} />
+            </svg>
+            <i class="med" style={`left:${px(r.lci)}`} />
+          </span>
+          <span class="num">{r.lci.toFixed(2)}</span>
+          <span class="est">
+            {r.all ? (
+              <Fragment>
+                <span class="ax" aria-hidden="true">
+                  <i class="zero" style={`left:${F(0)}%`} />
+                  <i class="ci" style={`left:${F(r.all[1])}%;right:${100 - F(r.all[2])}%`} />
+                  <i class="pt" style={`left:${F(r.all[0])}%`} tabindex="0" data-tip={`${r.name}: ${signed(r.all[0])} K [${signed(r.all[1])}, ${signed(r.all[2])}]`} />
+                </span>
+                <span class="ev">{signed(r.all[0])}</span>
+              </Fragment>
+            ) : (
+              <span class="base">{zh ? "对照" : "Reference"}</span>
+            )}
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+  <span class="line" aria-hidden="true"></span>
+</div>
+
+<style>
+  .ridge {
+    --cols: 200px minmax(0, 1fr) 84px 270px;
+    --gap: 24px;
+    position: relative;
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+  .defs {
+    position: absolute;
+  }
+  .head,
+  li {
+    display: grid;
+    grid-template-columns: var(--cols);
+    column-gap: var(--gap);
+  }
+  .head {
+    font-size: 13px;
+    color: var(--fg-3);
+    margin-bottom: 8px;
+  }
+  .axis {
+    position: relative;
+    height: 20px;
+  }
+  .axis i {
+    position: absolute;
+    translate: -50% 0;
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  .hf {
+    position: relative;
+  }
+  .hf i {
+    position: absolute;
+    translate: -50% 0;
+    font-style: normal;
+  }
+  .hm {
+    text-align: right;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    align-items: end;
+    border-bottom: 1px solid var(--line);
+    padding-top: 6px;
+  }
+  .name {
+    display: grid;
+    padding-bottom: 10px;
+    line-height: 1.35;
+  }
+  .name b {
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .name small {
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .plot {
+    position: relative;
+    height: 78px;
+  }
+  .plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 1.4px;
+  }
+  .ghost {
+    fill: none;
+    stroke: var(--fg-3);
+    stroke-width: 1px;
+    stroke-dasharray: 2 3;
+  }
+  .med {
+    position: absolute;
+    bottom: -4px;
+    width: 9px;
+    height: 9px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: var(--fg-1);
+    box-shadow: 0 0 0 2px var(--bg-1);
+  }
+  .num {
+    text-align: right;
+    padding-bottom: 8px;
+    font-family: var(--font-serif);
+    font-size: 26px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .ref .num {
+    font-size: 34px;
+  }
+  .est {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 52px;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 12px;
+  }
+  .base {
+    grid-column: 1 / -1;
+    color: var(--fg-3);
+    font-size: 13px;
+  }
+  .ax {
+    position: relative;
+    height: 18px;
+  }
+  .ax i {
+    position: absolute;
+  }
+  .zero {
+    top: -8px;
+    bottom: -8px;
+    width: 1px;
+    background: var(--fg-3);
+  }
+  .ci {
+    top: 8px;
+    height: 2px;
+    background: currentColor;
+    opacity: 0.55;
+  }
+  .pt {
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: #b0432c;
+  }
+  .ev {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  /* farmland's median, down through every row */
+  .line {
+    position: absolute;
+    top: 24px;
+    bottom: 0;
+    width: 0;
+    border-left: 1px solid var(--fg-1);
+    opacity: 0.45;
+    pointer-events: none;
+    left: calc(200px + var(--gap) + (100% - 200px - 84px - 270px - 3 * var(--gap)) * var(--f, 0.514));
+  }
+  @media (max-width: 1099px) {
+    .ridge {
+      --cols: minmax(0, 1fr) 64px;
+      --gap: 12px;
+    }
+    .hx,
+    .hf,
+    .est,
+    .line {
+      display: none;
+    }
+    .name {
+      grid-column: 1 / -1;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      align-items: baseline;
+      padding: 10px 0 0;
+    }
+    .plot {
+      height: 60px;
+    }
+    .num,
+    .ref .num {
+      font-size: 22px;
+      padding-bottom: 4px;
+    }
+  }
+</style>

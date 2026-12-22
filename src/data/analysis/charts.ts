@@ -7,8 +7,8 @@
  * 3 and 4), Liaoning from the projection files (tools/data/liaoning.json and the explore data).
  * A figure without an entry here stays the report's own image.
  */
-import type { Lang } from "../../i18n/ui";
-import type { L, Tone } from "../research";
+import { localize, type Lang } from "../../i18n/ui";
+import { studyPagePath, type L, type Tone } from "../research";
 import { T2, T3 } from "./upa";
 import lnTools from "../../../tools/data/liaoning.json";
 import lnEx from "../explore/liaoning.json";
@@ -20,7 +20,7 @@ export type ChartSpec =
   | { kind: "scatter"; sub: string; x: string; y: string; unit: string; points: { label: string; x: number; y: number; n: number; tone: Tone }[]; axis: { x: [number, number]; y: [number, number] }; quads?: [string, string, string, string] }
   | { kind: "lines"; sub: string; unit: string; series: { id: string; label: string }[]; years: number[]; lines: { label: string; tone: Tone; dash?: boolean; band?: boolean; v: Record<string, (number | null)[]> }[]; split: number }
   | { kind: "diverge"; sub: string; unit: string; parts: { label: string; tone: Tone }[]; rows: { label: string; a: number; b: number; total: number; strong?: boolean }[]; axis: [number, number] }
-  | { kind: "strip"; sub: string; unit: string; legend: { label: string; tone: Tone }[]; groups: { label: string; dots: { label: string; v: number; tone: Tone }[] }[]; axis: [number, number]; ticks: number[] }
+  | { kind: "strip"; sub: string; unit: string; legend: { label: string; tone: Tone }[]; groups: { label: string; dots: { label: string; v: number; tone: Tone; href?: string }[] }[]; axis: [number, number]; ticks: number[] }
   | { kind: "versions"; sub: string; unit: string; dots: { label: string; v: number; tone: Tone; final?: boolean }[]; axis: [number, number] };
 
 /** "−0.56 [−0.64, −0.47]" from the tables, as numbers */
@@ -156,7 +156,7 @@ export function chartsFor(slug: string, lang: Lang): Record<string, ChartSpec> {
         ],
         groups: cityRows.map((c) => ({
           label: zh ? c.name : (CITY_EN[c.name] ?? c.name),
-          dots: LX.counties.filter((k) => k.city === c.name).map((k) => ({ label: zh ? k.name : `${k.name} (${k.code})`, v: k.primary.change, tone: ((k.primary.decomp?.[1] ?? 0) >= 0 ? "gray" : "clay") as Tone })),
+          dots: LX.counties.filter((k) => k.city === c.name).map((k) => ({ label: zh ? k.name : `${k.name} (${k.code})`, href: `${localize(studyPagePath("liaoning-school-age", "explore"), lang)}#unit-${k.code}`, v: k.primary.change, tone: ((k.primary.decomp?.[1] ?? 0) >= 0 ? "gray" : "clay") as Tone })),
         })),
         axis: [-55, -10],
         ticks: [-50, -40, -30, -20, -10],

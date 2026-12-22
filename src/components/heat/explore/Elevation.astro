@@ -1,0 +1,82 @@
+---
+/**
+ * The blocks of one part of the field seen from the side: a column to a city's estimate, from the
+ * one that cools least to the one that cools most, standing above the ground line where the farms
+ * cool less than their reference and hanging below it where they cool more; the thin line through
+ * each is its 95% interval, its width the patches behind it. A kelvin is as tall in every drawing.
+ */
+import { ESTIMATES } from "../../../data/explore/heat";
+import { WARM, heatColor, signed } from "../../../lib/heat-scale";
+import type { Lang } from "../../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  blocks: number[];
+  /** how many places the drawing has */
+  slots: number;
+  /** how far it reaches above and below the ground line, K */
+  reach: [number, number];
+}
+const { lang, blocks, slots, reach } = Astro.props;
+const zh = lang === "zh";
+const [UP, DOWN] = reach, P = 10;
+const H = (UP + DOWN) * 100;
+const Y = (k: number) => Math.round((UP + Math.max(-UP, Math.min(DOWN, k))) * 100);
+const es = blocks.map((b) => ESTIMATES[b]);
+// one path to a shade: the field's own colours, a sixth of a kelvin to a step
+const shades = new Map<number, string>();
+es.forEach((e, i) => {
+  const s = Math.round(e.d * 6), w = 5 + 4 * Math.sqrt(Math.min(1, (e.n - 10) / 330)), x = i * P + (P - w) / 2;
+  shades.set(s, `${shades.get(s) ?? ""}M${x.toFixed(1)} ${Y(0)}V${Y(e.d)}h${w.toFixed(1)}V${Y(0)}z`);
+});
+const lines = es.map((e, i) => `M${i * P + P / 2} ${Y(e.lo)}V${Y(e.hi)}`).join("");
+const alt = es.length
+  ? zh
+    ? `${es.length} 座城市的估计，从 ${signed(es[0].d)} K 到 ${signed(es[es.length - 1].d)} K`
+    : `${es.length} ${es.length === 1 ? "city’s estimate" : "cities’ estimates"}, from ${signed(es[0].d)} K to ${signed(es[es.length - 1].d)} K`
+  : zh
+    ? "没有单独估计的城市"
+    : "No city has an estimate of its own";
+---
+
+<div class="el" data-blocks={blocks.join(",")} style={`--slots:${slots};--k:${(UP + DOWN).toFixed(2)};--zero:${((UP / (UP + DOWN)) * 100).toFixed(1)}%`}>
+  <svg viewBox={`0 0 ${slots * P} ${H}`} preserveAspectRatio="none" role="img" aria-label={alt}>
+    {[...shades].map(([s, d]) => <path d={d} fill={heatColor((-s / 6) * WARM)} />)}
+    <path class="ci" d={lines} />
+    <path class="ground" d={`M0 ${Y(0)}H${slots * P}`} />
+  </svg>
+  {!es.length && <span class="none">{alt}</span>}
+</div>
+
+<style>
+  .el {
+    position: relative;
+    /* pixels to a kelvin, set by the plate */
+    height: calc(var(--k) * var(--kelvin, 30px));
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .ci,
+  .ground {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke: var(--fg-1);
+    stroke-width: 1px;
+  }
+  .ci {
+    opacity: 0.5;
+  }
+  .none {
+    position: absolute;
+    left: 0;
+    top: calc(var(--zero) + 6px);
+    width: max(100%, 112px);
+    line-height: 1.45;
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+</style>

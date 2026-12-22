@@ -1,0 +1,217 @@
+---
+/**
+ * Two questions about one patch, on two axes: is its own surface hotter than farmland's (across),
+ * and how much less does it cool what is around it (down). The ground runs from cool to hot, on
+ * the study's scale. Beside it, what each of the two measures looks at.
+ */
+import { TYPES } from "../../data/forms/heat-report";
+import { heatColor, signed } from "../../lib/heat-scale";
+import IsoTiles from "./IsoTiles.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const [x0, x1, y0, y1] = [-0.76, 0.76, -0.92, 0.08];
+const X = (v: number) => ((v - x0) / (x1 - x0)) * 100;
+const Y = (v: number) => ((y1 - v) / (y1 - y0)) * 100;
+const pts = TYPES.filter((t) => t.code !== "ALLOT").map((t) => ({ ...t, r: 7 + Math.sqrt(t.n) * 0.17 }));
+// where each name goes, so that none sits on another
+const SIDE: Record<string, string> = { PICK: "r", LEIS: "r", EDU: "r", HORT: "l", LIVE: "r", PROD: "l" };
+const nf = new Intl.NumberFormat(zh ? "zh-CN" : "en-US");
+---
+
+<div class="two">
+  <div class="field" style={`--cool:${heatColor(-2.4)};--mid:${heatColor(0.8)};--hot:${heatColor(4.6)}`}>
+    <span class="v0" style={`left:${X(0)}%`}></span>
+    <span class="h0" style={`top:${Y(0)}%`}><b>{zh ? "农田" : "Farmland"}</b></span>
+    {[-0.25, -0.5, -0.75].map((k) => <span class="gy" style={`top:${Y(k)}%`}>{signed(k)}</span>)}
+    {[-0.5, -0.25, 0.25, 0.5].map((k) => <span class="gx" style={`left:${X(k)}%`}>{signed(k)}</span>)}
+    <span class="q ql">{zh ? <>斑块比农田凉，<br />周边降温仍不如农田</> : <>Cooler than farmland,<br />yet cools its surroundings less</>}</span>
+    <span class="q qr">{zh ? <>斑块比农田热，<br />周边降温也不如农田</> : <>Hotter than farmland,<br />and cools its surroundings less</>}</span>
+    {
+      pts.map((t) => (
+        <span class="pt" style={`left:${X(t.patch[0])}%;top:${Y(t.all[0])}%`}>
+          <i class="cx" style={`--a:${((t.patch[1] - t.patch[0]) / (x1 - x0)) * 100}cqw;--b:${((t.patch[2] - t.patch[0]) / (x1 - x0)) * 100}cqw`} />
+          <i class="cy" style={`--a:${((t.all[0] - t.all[2]) / (y1 - y0)) * 100}cqh;--b:${((t.all[0] - t.all[1]) / (y1 - y0)) * 100}cqh`} />
+          <i class="dot" tabindex="0" style={`--r:${t.r.toFixed(1)}px;--c:${heatColor(2.4 + t.patch[0] * 5)}`} data-tip={`${t.name[lang]}${zh ? "：斑块" : ": patch "} ${signed(t.patch[0])} K${zh ? "，周边降温" : ", surroundings "}${signed(t.all[0])} K${zh ? "，" : ", "}${nf.format(t.n)} ${zh ? "块" : "patches"}`} />
+          <b class={SIDE[t.code]} style={`--r:${t.r.toFixed(1)}px`}><span class="w">{t.name[lang]}</span><span class="s">{t.short[lang]}</span></b>
+        </span>
+      ))
+    }
+    <span class="ax ax-x">{zh ? "斑块自己的地表温度，与农田之差（K） →" : "The patch’s own surface, against farmland (K) →"}</span>
+    <span class="ax ax-y">{zh ? "对周边的降温，与农田之差（K）" : "Cooling of the surroundings, against farmland (K)"}</span>
+  </div>
+  <div class="keys">
+    <figure>
+      <IsoTiles scene="patch" word={zh ? "它自己多热" : "How hot it is"} />
+      <figcaption>{zh ? "横轴只看斑块内部：这块地的表面，比农田热还是凉。" : "Across: inside the patch only. Is its surface hotter or cooler than farmland’s?"}</figcaption>
+    </figure>
+    <figure>
+      <IsoTiles scene="around" word={zh ? "四周比它热多少" : "How much hotter outside"} />
+      <figcaption>{zh ? "纵轴看内外之差：四周 480 米的地表，平均比斑块热多少，差得越多，降温强度越大。" : "Down: outside against inside. How much hotter is the ground within 480 metres than the patch? The wider the gap, the stronger the cooling intensity."}</figcaption>
+    </figure>
+  </div>
+</div>
+
+<style>
+  .two {
+    display: grid;
+    gap: var(--space-32);
+    font-family: var(--font-sans);
+  }
+  .field {
+    container-type: size;
+    position: relative;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 34px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--cool) 62%, var(--bg-1)), color-mix(in srgb, var(--mid) 62%, var(--bg-1)) 50%, color-mix(in srgb, var(--hot) 62%, var(--bg-1)));
+    font-size: 13px;
+  }
+  .field > span {
+    position: absolute;
+  }
+  .v0 {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--fg-1);
+    opacity: 0.5;
+  }
+  .h0 {
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--fg-1);
+  }
+  .h0 b {
+    position: absolute;
+    right: 10px;
+    top: 5px;
+    font-weight: 600;
+  }
+  .gy {
+    left: 10px;
+    translate: 0 -50%;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+  }
+  .gx {
+    bottom: 8px;
+    translate: -50% 0;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+  }
+  .q {
+    top: 13%;
+    line-height: 1.5;
+    opacity: 0.75;
+  }
+  .ql {
+    left: 3%;
+  }
+  .qr {
+    right: 3%;
+    text-align: right;
+  }
+  .pt i {
+    position: absolute;
+    display: block;
+  }
+  .cx,
+  .cy {
+    background: #141413;
+    opacity: 0.45;
+  }
+  .cx {
+    left: var(--a);
+    width: calc(var(--b) - var(--a));
+    height: 1.5px;
+  }
+  .cy {
+    top: var(--a);
+    height: calc(var(--b) - var(--a));
+    width: 1.5px;
+  }
+  .dot {
+    width: calc(2 * var(--r));
+    height: calc(2 * var(--r));
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--c);
+    border: 1.5px solid #141413;
+  }
+  .pt b {
+    position: absolute;
+    top: calc(-0.72 * var(--r) - 11px);
+    translate: 0 -50%;
+    left: calc(0.72 * var(--r) + 4px);
+    white-space: nowrap;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .pt .s {
+    display: none;
+  }
+  .pt b.l {
+    left: auto;
+    right: calc(0.72 * var(--r) + 4px);
+  }
+  .field > .ax {
+    top: calc(100% + 10px);
+    right: 0;
+    color: var(--fg-3);
+  }
+  .field > .ax-y {
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: auto;
+  }
+  .keys {
+    display: grid;
+    gap: var(--space-32);
+    align-content: center;
+  }
+  .keys figure {
+    margin: 0;
+  }
+  .keys figcaption {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  @media (min-width: 1024px) {
+    .two {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 3fr);
+      gap: 72px;
+    }
+  }
+  @media (max-width: 767px) {
+    .field {
+      aspect-ratio: 5 / 6;
+    }
+    .field > .q,
+    .pt .w {
+      display: none;
+    }
+    .pt .s {
+      display: inline;
+    }
+    .pt b {
+      font-size: 12px;
+    }
+    .keys {
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .keys figcaption {
+      font-size: 13px;
+    }
+  }
+</style>

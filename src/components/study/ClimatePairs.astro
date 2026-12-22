@@ -1,0 +1,143 @@
+---
+/**
+ * Farmland and urban agriculture side by side in each climate group: one dot per city, at the
+ * median cooling of its patches, with the group's median as a bar. The number between the two is
+ * the study's estimate of the difference at equal setting, not the gap between the bars.
+ */
+import { T3 } from "../../data/analysis/upa";
+import { NARROW, WIDE, f1, median, scale, swarm } from "./draw";
+import { CLIMS, F, est } from "./upa";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const C = F.cities as unknown as Record<string, { farm: number[]; upa: number[] }>;
+const T3ROW: Record<string, number> = { Cfa: 1, Cw: 2, Dwa: 3, "Dwb/c": 4, B: 5 };
+const k = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
+const groups = CLIMS.map((c) => ({ ...c, ...C[c.code], fit: est(T3[T3ROW[c.code]][2]) }));
+const layouts = [
+  { cls: "wide", W: WIDE, x0: 44, x1: 1096, top: 30, bot: 400, r: 4.4, H: 492, fs: 14 },
+  { cls: "narrow", W: NARROW, x0: 18, x1: 320, top: 24, bot: 300, r: 2.1, H: 372, fs: 12 },
+].map((l) => ({ ...l, narrow: l.cls === "narrow", Y: scale(0, 4.8, l.bot, l.top), cw: (l.x1 - l.x0) / 5 }));
+---
+
+{
+  layouts.map((l) => (
+    <svg class={l.cls} viewBox={`0 0 ${l.W} ${l.H}`} aria-hidden="true" style={`--fs:${l.fs}px`}>
+      <text class="t3" x="0" y="12">{zh ? "降温强度，K" : "Cooling intensity, K"}</text>
+      {[0, 1, 2, 3, 4].map((v) => (
+        <>
+          <line class={v ? "grid" : "ax"} x1={l.x0} x2={l.x1} y1={l.Y(v)} y2={l.Y(v)} />
+          <text class="t3" x={l.x0 - 8} y={l.Y(v) + 4} text-anchor="end">{v}</text>
+        </>
+      ))}
+      {groups.map((g, i) => {
+        const cx = l.x0 + l.cw * (i + 0.5);
+        const d = l.cw * 0.21;
+        const side = [
+          { v: g.farm, x: cx - d, c: "f" },
+          { v: g.upa, x: cx + d, c: "u" },
+        ];
+        const mf = median(g.farm), mu = median(g.upa);
+        const bw = l.cw * 0.17;
+        return (
+          <g>
+            {side.map((s) => {
+              const off = swarm(s.v.map((v) => l.Y(v)), l.r);
+              const m = s.c === "f" ? mf : mu;
+              return (
+                <>
+                  {s.v.map((v, j) => <circle class={s.c} cx={f1(s.x + off[j])} cy={f1(l.Y(v))} r={l.r} />)}
+                  <line class="med" x1={s.x - bw} x2={s.x + bw} y1={l.Y(m)} y2={l.Y(m)} />
+                </>
+              );
+            })}
+            <path class="drop" d={`M${f1(cx - d + bw)} ${f1(l.Y(mf))}L${f1(cx + d - bw)} ${f1(l.Y(mu))}`} />
+            <text class="t1" x={cx} y={l.bot + (l.narrow ? 18 : 24)} text-anchor="middle">{l.narrow ? g.code : g[lang]}</text>
+            <text class="t3" x={cx} y={l.bot + (l.narrow ? 33 : 43)} text-anchor="middle">{l.narrow ? (zh ? `${g.n} 城` : `n ${g.n}`) : zh ? `${g.code}，${g.n} 城` : `${g.code}, ${g.n} cities`}</text>
+            <text class:list={["t1", "fit", { ns: g.fit[2] > 0 }]} x={cx} y={l.bot + (l.narrow ? 56 : 74)} text-anchor="middle">{k(g.fit[0])}{l.narrow ? "" : " K"}</text>
+            {!l.narrow && <text class="t3" x={cx} y={l.bot + 91} text-anchor="middle">[{k(g.fit[1])}, {k(g.fit[2])}]</text>}
+          </g>
+        );
+      })}
+    </svg>
+  ))
+}
+<ul class="key" role="list">
+  <li><i class="f"></i>{zh ? "普通农田，一点一城" : "Farmland, one dot a city"}</li>
+  <li><i class="u"></i>{zh ? "六种陆地型城郊农业合并" : "Six land-based farm types pooled"}</li>
+  <li><i class="m"></i>{zh ? "组内城市的中位数" : "Median city of the group"}</li>
+  <li class="w">{zh ? "最下一行是同等条件下的差值（模型 A），灰色的区间跨过零。" : "Bottom row: the difference at equal setting (Model A); grey where the interval spans zero."}</li>
+</ul>
+
+<style>
+  circle.f {
+    fill: none;
+    stroke: var(--c-farm);
+    stroke-width: 1.5;
+  }
+  .narrow circle.f {
+    stroke-width: 1;
+  }
+  circle.u {
+    fill: var(--c-upa);
+    opacity: 0.85;
+  }
+  .med {
+    stroke: var(--fg-1);
+    stroke-width: 2.6;
+  }
+  .drop {
+    stroke: var(--fg-1);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    fill: none;
+  }
+  svg .fit {
+    font-size: 17px;
+    fill: var(--hot);
+  }
+  .narrow .fit {
+    font-size: 13px;
+  }
+  svg .fit.ns {
+    fill: var(--fg-3);
+  }
+  .key {
+    list-style: none;
+    margin: 26px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .key i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    border-radius: 50%;
+  }
+  .key .f {
+    border: 1.6px solid var(--c-farm);
+  }
+  .key .u {
+    background: var(--c-upa);
+  }
+  .key .m {
+    width: 16px;
+    height: 2.6px;
+    border-radius: 0;
+    vertical-align: 3px;
+    background: var(--fg-1);
+  }
+  .key .w {
+    flex-basis: 100%;
+    color: var(--fg-3);
+  }
+</style>

@@ -7,6 +7,9 @@
  * Any element with `title` or `data-tooltip` gets it; a `title` is moved to `data-tooltip` on
  * first contact, so the native box never opens. The bubble is linked with aria-describedby
  * while it shows. A `\n` in the text breaks the line.
+ * `data-tooltip-side="right"` puts a longer hint, a sentence in the text face, beside a row of a
+ * list instead of over its neighbours (the reference's explore page: 14/20px on near-black, 8px
+ * corners, to the right of the row); where there is no room beside it, it goes above as usual.
  */
 const GAP = 8;
 const EDGE = 8;
@@ -37,6 +40,12 @@ export function initTooltip() {
     if (!target) return;
     const r = target.getBoundingClientRect();
     const b = tip.getBoundingClientRect();
+    if (target.dataset.tooltipSide === "right" && r.right + 14 + b.width <= innerWidth - EDGE) {
+      tip.dataset.side = "right";
+      tip.style.left = `${Math.round(r.right + 14)}px`;
+      tip.style.top = `${Math.round(Math.max(EDGE, Math.min(r.top + (r.height - b.height) / 2, innerHeight - b.height - EDGE)))}px`;
+      return;
+    }
     const side = r.top >= b.height + GAP + EDGE ? "top" : "bottom";
     const top = side === "top" ? r.top - b.height - GAP : r.bottom + GAP;
     const left = Math.max(EDGE, Math.min(r.left + (r.width - b.width) / 2, innerWidth - b.width - EDGE));
@@ -66,6 +75,7 @@ export function initTooltip() {
       prevDescribedBy = el.getAttribute("aria-describedby");
       el.setAttribute("aria-describedby", prevDescribedBy ? `${prevDescribedBy} ${tip.id}` : tip.id);
       tip.textContent = text;
+      tip.classList.toggle("is-long", el.dataset.tooltipSide === "right");
       tip.classList.add("is-visible");
       place();
     }, delay);
