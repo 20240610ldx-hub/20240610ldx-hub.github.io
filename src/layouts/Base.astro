@@ -1,9 +1,8 @@
 ---
-// Latin faces come from Astro's font API (astro.config.mjs) with metric-matched fallbacks;
-// CJK faces load as unicode-range chunks so a page only fetches the glyphs it uses.
+// Latin faces come from Astro's font API (astro.config.mjs) with metric-matched fallbacks.
+// Chinese text uses the fonts already on the reader's device (see the stacks in astro.config.mjs):
+// the two Noto SC webfonts cost about 1 MB each per page.
 import { Font } from "astro:assets";
-import "@fontsource-variable/noto-sans-sc/wght.css";
-import "@fontsource-variable/noto-serif-sc/wght.css";
 import "../styles/tokens.css";
 import "../styles/base.css";
 import SiteHeader from "../components/SiteHeader.astro";
