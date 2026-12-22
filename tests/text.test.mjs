@@ -17,3 +17,16 @@ test("quotes joined by 和 / 与 stay together, and a leading quote does not spl
 test("text without punctuation passes through whole", () => {
   assert.deepEqual(phrases("思维蒸馏工厂"), ["思维蒸馏工厂"]);
 });
+
+test("a figure stays on the line with its unit or measure word", async () => {
+  const { glue } = await import("../src/lib/text.ts");
+  assert.equal(glue("弱 0.42 到 0.69 K，"), "弱 0.42\u00a0到 0.69\u00a0K，");
+  assert.equal(glue("30 m grid, 103 座城市"), "30\u00a0m grid, 103\u00a0座城市");
+  assert.equal(glue("Landsat 8 and 9"), "Landsat 8 and 9");
+  assert.equal(glue("0.5 means"), "0.5 means");
+});
+
+test("glueHtml leaves tags and attributes alone", async () => {
+  const { glueHtml } = await import("../src/lib/text.ts");
+  assert.equal(glueHtml('<a href="/x 2 年">2 年</a> 30 m'), '<a href="/x 2 年">2\u00a0年</a> 30\u00a0m');
+});

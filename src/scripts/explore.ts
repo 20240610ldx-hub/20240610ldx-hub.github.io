@@ -517,6 +517,14 @@ export function initExplore() {
         return b;
       }),
     );
+    // a tag centred on a cell near the edge can stick out past the map and push a
+    // phone-width page sideways: shift any such tag back inside
+    const box = labels.getBoundingClientRect();
+    for (const b of Array.from(labels.children) as HTMLElement[]) {
+      const r = b.getBoundingClientRect();
+      const dx = r.left < box.left ? box.left - r.left : r.right > box.right ? box.right - r.right : 0;
+      if (dx) b.style.left = `${parseFloat(b.style.left) + dx}px`;
+    }
   };
   const setHover = (l: number) => {
     if (l === hover) return;

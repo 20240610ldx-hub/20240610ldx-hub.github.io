@@ -34,7 +34,7 @@ Measuring catches what looking misses. The home statement measures 40.8px — a 
 **Editorial layout, not a full grid.** The 12-column grid is used asymmetrically: small and large images alternate, the right side stays empty, and cards are staggered. It reads like a magazine spread, not a shelf. The grid itself, though, is exact: margins, gutters and column counts live in a handful of variables, and every block starts on one column and ends on another.
 
 <figure>
-  <img src="/figures/learning-layout-from-anthropic/grid-en.png" width="1600" height="980" loading="lazy" alt="Two screenshots of this site's home page with orange column bands drawn over them. On the left, 1440px wide: 12 columns, an 80px margin and 16px gutters, with the statement and the featured carousel aligned to the columns. On the right, 390px wide: 4 columns, a 32px margin and 16px gutters." />
+  <img src="/figures/learning-layout-from-anthropic/grid-en.webp" width="1600" height="980" loading="lazy" alt="Two screenshots of this site's home page with orange column bands drawn over them. On the left, 1440px wide: 12 columns, an 80px margin and 16px gutters, with the statement and the featured carousel aligned to the columns. On the right, 390px wide: 4 columns, a 32px margin and 16px gutters." />
   <figcaption><strong>The grid under this site's home page</strong>Screenshots from this site's own build, with orange column bands drawn from the grid variables in the page's CSS. Twelve columns on a wide screen, four on a phone; the gutter stays the same while the margin steps at each breakpoint.</figcaption>
 </figure>
 

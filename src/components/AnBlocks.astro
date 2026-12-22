@@ -6,6 +6,7 @@
  * rule, a serif quote, its source), and figures as numbered cards: an interactive chart where one
  * is defined (data/analysis/charts.ts), otherwise the study's own image.
  */
+import { glueHtml } from "../lib/text";
 import temml from "temml";
 import AnChart from "./AnChart.astro";
 import { figureSrc, type Study } from "../data/research";
@@ -26,10 +27,12 @@ const { blocks, study, lang, figNo, charts, shift } = Astro.props;
 const zh = lang === "zh";
 const tex = (src: string, display: boolean) => temml.renderToString(src, { displayMode: display, throwOnError: false, annotate: false });
 const rich = (html: string) =>
-  html
-    .replace(/\$\$([\s\S]+?)\$\$/g, (_, t: string) => `<span class="eq-in">${tex(t, true)}</span>`)
-    .replace(/\$([^$\n]+?)\$/g, (_, t: string) => tex(t, false))
-    .replace(/\[\^(\d+)\]/g, (_, n: string) => `<sup class="fn"><a href="#fn-${n}" id="fnref-${n}">${n}</a></sup>`);
+  glueHtml(
+    html
+      .replace(/\$\$([\s\S]+?)\$\$/g, (_, t: string) => `<span class="eq-in">${tex(t, true)}</span>`)
+      .replace(/\$([^$\n]+?)\$/g, (_, t: string) => tex(t, false))
+      .replace(/\[\^(\d+)\]/g, (_, n: string) => `<sup class="fn"><a href="#fn-${n}" id="fnref-${n}">${n}</a></sup>`),
+  );
 const methodSrc = (name: string, zhOnly?: boolean) => `/figures/research/${study.slug}/m-${name}-${zhOnly ? "zh" : lang}.webp`;
 const KINDS = ["h", "h3", "eq", "derive", "fig", "quote", "table", "list", "note"] as const;
 const kind = (b: Block) => (typeof b === "string" ? "p" : (KINDS.find((k) => k in b) ?? "p"));

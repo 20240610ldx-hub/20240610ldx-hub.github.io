@@ -34,7 +34,7 @@ coverLabel: 一把墨线标尺量着下方三块剪纸版面
 **按刊物排版，不填满网格**。12 列上故意不对称：小图与大图交错，右侧留空，卡片错位起排。像刊物的版面，不像货架。网格本身却一丝不苟：页边距、栏距、列数，都写在几个变量里，每一块内容都从某一列起、到某一列止。
 
 <figure>
-  <img src="/figures/learning-layout-from-anthropic/grid-zh.png" width="1600" height="980" loading="lazy" alt="本站首页的两张截图，叠着橙色的栏位。左边是 1440px 宽，12 列，页边距 80，栏距 16，宣言与作品轮播都对齐在栏位上；右边是 390px 宽，4 列，页边距 32，栏距 16。" />
+  <img src="/figures/learning-layout-from-anthropic/grid-zh.webp" width="1600" height="980" loading="lazy" alt="本站首页的两张截图，叠着橙色的栏位。左边是 1440px 宽，12 列，页边距 80，栏距 16，宣言与作品轮播都对齐在栏位上；右边是 390px 宽，4 列，页边距 32，栏距 16。" />
   <figcaption><strong>本站首页的网格</strong>截图来自这个网站自己的构建产物，橙色栏位按页面 CSS 里的网格变量画出。宽屏 12 列，手机 4 列；栏距不变，页边距随断点分档。</figcaption>
 </figure>
 

@@ -97,5 +97,7 @@ export function alternate(url: URL): { lang: Lang; href: string } {
   const lang = langFromUrl(url);
   const bare = lang === "en" ? url.pathname.replace(/^\/en(?=\/|$)/, "") || "/" : url.pathname;
   const other: Lang = lang === "zh" ? "en" : "zh";
+  // the 404 page exists once, in Chinese: its "other language" is the other home page
+  if (/^\/404(?:\/|\.html)?$/.test(bare)) return { lang: other, href: localize("/", other) };
   return { lang: other, href: localize(bare, other) };
 }
