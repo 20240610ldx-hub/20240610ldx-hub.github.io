@@ -392,7 +392,7 @@ html[data-mode="dark"] .prose figure img { filter: brightness(0.93); }
   background: var(--tip-bg);
   color: var(--tip-fg);
   box-shadow: var(--tip-shadow);
-  font-family: var(--font-mono), "Noto Sans SC Variable", sans-serif;
+  font-family: var(--font-mono), "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   font-size: 13px;
   font-weight: 400;
   line-height: 18px;
