@@ -1,16 +1,13 @@
 ---
 /**
- * The opening of the home page: a valley of paper sheets drawn in signs (scripts/land), with the
+ * The opening of the home page: a valley in flat blocks and signs (scripts/land), with the
  * statement in its sky. Scrolling walks into it while the day goes by. Every place in it stands for
  * a study or a work and speaks a sentence of it at a time. Without WebGL or JavaScript a still of the
  * first moment stands behind the statement.
  */
 import places_ from "../../data/land-places.json";
 import META from "../../data/scenes.json";
-import cliff from "../../assets/land/cliff.webp?url";
-import tree from "../../assets/land/tree.webp?url";
-import hill from "../../assets/land/hill.webp?url";
-import spit from "../../assets/land/spit.webp?url";
+import sheets from "../../assets/land/sheets.png?url";
 import { posts } from "../../lib/posts";
 import { studyPath } from "../../data/research";
 import { CARDS } from "../../data/forms/desk";
@@ -80,19 +77,21 @@ const data = {
 const say = zh
   ? { name: "用符号画的山水。每处代表一项研究或作品：", back: "回到原文这一句", hold: "停住画面", play: "让画面动起来", scroll: "往下走，天会黑" }
   : { name: "A landscape drawn in signs. Each place stands for a study or a work:", back: "Back to this sentence", hold: "Hold the picture still", play: "Let the picture move", scroll: "Walk on; night falls" };
-/** the torn upper edge of the sheet that follows, the same at every build */
-const tear = (() => {
-  let s = 11, y = 50;
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const pts = Array.from({ length: 121 }, (_, i) => {
-    y = Math.max(18, Math.min(88, y + (r() - 0.5) * 26));
-    return `${((i / 120) * 100).toFixed(2)}% ${(y * 0.6 + r() * 14).toFixed(1)}%`;
-  });
+/** the upper edge of the sheet that follows goes in steps of a cell, the same at every build */
+const steps = (() => {
+  let s = 11, y = 2;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), pts: string[] = [], N = 144;
+  for (let i = 0; i < N; ) {
+    const from = i;
+    i = Math.min(N, i + 1 + Math.floor(r() * r() * 9));
+    y = Math.max(0, Math.min(3, y + (r() < 0.5 ? -1 : 1)));
+    pts.push(`${((from / N) * 100).toFixed(2)}% ${y * 25}%`, `${((i / N) * 100).toFixed(2)}% ${y * 25}%`);
+  }
   return `polygon(${pts.join(",")},100% 100%,0 100%)`;
 })();
 ---
 
-<section class="land" data-land data-words={`/land/${lang}.json`} data-cliff={cliff} data-tree={tree} data-hill={hill} data-spit={spit} data-theme="ivory">
+<section class="land" data-land data-words={`/land/${lang}.json`} data-sheets={sheets} data-theme="ivory">
   <div class="pin" data-pin>
     <canvas aria-hidden="true"></canvas>
     <div class="words container" data-words><slot /></div>
@@ -112,7 +111,7 @@ const tear = (() => {
       </button>
     </div>
   </div>
-  <span class="tear" style={`clip-path:${tear}`} aria-hidden="true"></span>
+  <span class="steps" style={`clip-path:${steps}`} aria-hidden="true"></span>
   <script type="application/json" data-text set:html={JSON.stringify(data)} is:inline />
 </section>
 <!-- before first paint, so that nothing below moves when the picture comes alive -->
@@ -136,7 +135,7 @@ const tear = (() => {
     background: #faf9f5;
   }
   :global(html[data-mode="dark"]) .land:is(.is-arming, [data-live]) {
-    background: #0d1322;
+    background: #141413;
   }
   .land[data-theme="slate"] {
     color: #f0eee6;
@@ -158,6 +157,7 @@ const tear = (() => {
   }
   canvas {
     position: absolute;
+    font-family: var(--font-mono);
     inset: 0;
     width: 100%;
     height: 100%;
@@ -269,7 +269,7 @@ const tear = (() => {
     line-height: 1.5;
   }
   .land[data-theme="slate"] .tally {
-    --ground: #0d1322;
+    --ground: #141413;
   }
   .pause {
     display: grid;
@@ -285,22 +285,23 @@ const tear = (() => {
     pointer-events: auto;
   }
   .land[data-theme="slate"] .pause {
-    background: color-mix(in srgb, #0d1322 70%, transparent);
+    background: color-mix(in srgb, #141413 70%, transparent);
   }
   .pause[aria-pressed="true"] .i-pause,
   .pause[aria-pressed="false"] .i-play {
     display: none;
   }
-  .tear {
+  .steps {
     position: absolute;
     z-index: 4;
     right: 0;
     bottom: -1px;
     left: 0;
-    height: 34px;
-    background: var(--bg-page, var(--bg-1));
+    height: 4.4svh;
+    max-height: 48px;
+    background: var(--gray-050);
   }
-  :global(html[data-mode="dark"]) .tear {
+  :global(html[data-mode="dark"]) .steps {
     background: var(--dk-page);
   }
 </style>

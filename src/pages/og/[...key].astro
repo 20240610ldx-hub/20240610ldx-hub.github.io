@@ -37,7 +37,7 @@ export async function getStaticPaths() {
       title: zh ? "我用 AI 做情报工作。" : "I build AI for intelligence work.",
       sub: zh ? "采集信号、核验来源、形成判断——并让每个结论都能回到它的出处。" : "Collecting signals, checking sources, forming judgments — each traceable to where it came from.",
       // the first moment of the home page's landscape (tools/land/still.py)
-      art: { kind: "full", src: "/land/still.webp" },
+      art: { kind: "full", src: "/land/card.webp" },
     });
     cards.push({
       key: p("work"),
@@ -216,8 +216,9 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
   }
   .ground {
     position: absolute;
-    inset: 44px 0 auto;
+    inset: 0;
     width: 100%;
+    height: 100%;
   }
   .full .url {
     display: none;

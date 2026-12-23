@@ -1,203 +1,174 @@
 /**
- * The landscape's stage: loads the painted sheets, keeps the hour, the eye and the things in it, and
- * draws one frame when asked. It knows nothing of the page around it (index.ts does).
+ * The landscape's stage: keeps the hour, the eye and the things in it, sets them down one behind the
+ * other on two grids (flat blocks and signs, signs.ts) and has them printed (press.ts). Nothing in it
+ * is shaded: a thing has one flat colour or two, and what lies far off is dots. It knows nothing of the
+ * page around it (index.ts does).
+ *
+ * Lengths are cells; x runs from the middle of the picture to the right, y from its foot upward.
  */
-import { program, type Prog } from "../gl";
-import { atlas, BLUE, COLS, FLAT_H, FLAT_W, flats, ROWS, shapes, at } from "./signs";
-import { PAGE, SCENE, VERT } from "./shader";
-import { ARCH, BOAT, BOAT_SMALL, CAT, CITY, CRANE, HOUSE, INK, KITE, STONES, TRAIN, windowAt, type Thing } from "./sprites";
+import SHEETS from "../../data/land-sheets.json";
+import { press } from "./press";
+import { at } from "./signs";
+import { BOAT, BOAT_SMALL, CAT, CRANE, FARMER, FLYER, house, HUT, INK, INKS, KITE, LETTER, STONES, TOWN, TRAIN, type House, type Sprite } from "./sprites";
 
-type V2 = [number, number];
-type RGB = [number, number, number];
-const hex = (s: string): RGB => [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255) as RGB;
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => t * t * (3 - 2 * t);
+const rgb = (s: string) => [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
 
-/** the four hours. First what the sheets are painted with, in the shader's order; then the inks. */
+/** the four hours, each a poster of its own: a colour for every ink (sprites.ts), in their order */
+//        ground disc   halo   far    mid    rock   field  stroke crop   ink    paper  lamp   seal   glint  wave   wall   pane   star   town   crater bridge
 const HOURS = [
-  /* dawn  */ "faf9f5 fbebd8 fad0a4 f7b876 f8efe3 dfe3e0 9db4b8 eae6dc 2f5450 b9c4ae 23413e 8fae9c 1d3247 b4bcbf|2b3a44 8c979c b5611f 3c4650 c8472c c9b9a0 5b6b73 f8f2e4 3f6b57 9aa3a3 aab2ae dcd6c8 6f7b80 a8502a",
-  /* day   */ "faf9f5 eef4f2 fae9cb fbd79c f5f7f3 d9e5e6 86acb4 dfeaea 2c6156 c3d3ac 1e4d42 93b88f 1f3f58 c3cdd0|24434e 88a0a8 c07a2c 41515a c8472c b8c4c4 4e6b78 f8f4e8 3f7a55 93a9ae b2bcbb dcd6c8 6a7f86 a8502a",
-  /* dusk  */ "39457a f0a878 f78f58 ffd48a d9977f a47588 5a5580 8d6a8a 1d2646 b9808a 1a1f3e a4707c 141a35 9a7088|1a1c36 6a527c ffd27a 2a2a4c ff6a48 ffe9c8 ffe6d0 ffe9d2 e89a78 ffe6da 85698c c9b0c8 8a6a8a ffb35c",
-  /* night */ "0d1322 1d2c50 4f74ac f3ecd2 25365e 2a3d68 16223f 131e38 070c1a 24375a 060b17 263a5c 050914 22324f|b9c8e4 86a2d4 ffcf6b 1a2542 ff6a4a dfe8ff c8d6f2 e9e4d4 7fa58f eef4ff 2b3b5e 6d82ac 8398c0 ffb55a",
-].map((s) => s.split("|").map((p) => p.trim().split(" ").map(hex)));
-const PAPER: RGB[] = [hex("faf9f5"), hex("faf9f5"), hex("232a50"), hex("0d1322")];
-const NIGHT = [0, 0, 0.72, 1];
+  /* dawn  */ "faf9f5 d97757 e8ac95 aab4ab 6f837b 1f2d2c 7f9672 5c776d 5f7654 1f2d2c faf9f5 f2b94b c8412c d97757 bcc5bd efe3cc 3c4f4c faf9f5 7a3426 d97757 1f2d2c",
+  /* day   */ "bcd5cd faf9f5 e6f0eb 8fb1a8 5c897d 14352f 6c9f86 3a6c5f 4b7d67 14352f faf9f5 f2b94b c8412c faf9f5 8bada3 f3e9d6 2f5a50 faf9f5 3f7065 faf9f5 14352f",
+  /* dusk  */ "d97757 f8dfae f0b38b bd5e42 98432e 2a1416 8f3f2c 73302a 6b2c24 2a1416 fbeed2 ffd56b 2a1416 f8dfae b9593d 612721 2a1416 fbeed2 7a3426 f8dfae 2a1416",
+  /* night */ "141413 e8e6dc 5c5b54 53524c 86847b 2b2b28 4d4c46 77756c 6f6d64 b9b7ad e8e6dc ffc857 d97757 d6d4c9 41403b 3d3c37 1c1c1a b9b7ad 66645c c6c3b6 4b4a44",
+].map((h) => new Float32Array(h.split(" ").flatMap(rgb)));
+if (HOURS.some((h) => h.length !== INKS.length * 3)) throw new Error("an ink without a colour");
+/** how much of the lights is on */
+const LIT = [0, 0, 0.72, 1];
+const NIGHT = 3;
 
-export interface Files {
-  cliff: string;
-  tree: string;
-  hill: string;
-  spit: string;
-}
-export type Place = "gorge" | "fields" | "steles" | "city" | "mountains" | "viaduct" | "dormitory" | "tree" | "boat" | "crane" | "cat" | "kite" | "disc" | "water" | "train" | "window";
+const PLACES = ["", "gorge", "fields", "steles", "city", "mountains", "viaduct", "dormitory", "tree", "boat", "crane", "cat", "kite", "disc", "water", "train", "window"] as const;
+export type Place = Exclude<(typeof PLACES)[number], "">;
+const NO = Object.fromEntries(PLACES.map((p, i) => [p, i])) as Record<Place, number>;
+/** a window says which one it is */
+const WINDOW = 32;
+/** small things are given some room around them for the pointer */
+const SMALL: Place[] = ["window", "cat", "crane", "kite", "train", "boat", "steles", "city"];
+/** … as long as the pointer is on one of these, and not on something nearer */
+const BEHIND: Place[] = ["mountains", "water", "disc", "dormitory", "fields", "city"];
 
 export interface Hit {
   place: Place;
   n?: number;
+  /** where a made thing begins and ends, in CSS pixels */
   top?: number;
   foot?: number;
 }
 
-/** how far into the picture each named thing stands (the shader's sheets: cliff 1 … ridges 2.7–13) */
-const Z = { city: 11, bridge: 8.6, crane: 6, kite: 3, house: 2.7, stones: 1.9, boat: 2.4, leaf: 1.15 };
+/** how far off each layer stands: the eye's steps aside move it by so much less */
+const Z = { disc: 40, far: 14, mid: 9, town: 9, bridge: 7, hill: 2.7, boat: 2.4, spit: 2, cliff: 1.4, bank: 1.25, bough: 1.1 };
 
 interface Bit {
   x: number;
   y: number;
   vx: number;
   vy: number;
-  c: string;
   ink: number;
-  dep: number;
   life: number;
   sway: number;
 }
+interface Range {
+  w: number;
+  h: number;
+  /** how high it stands over each column, and the size of the dot in every cell */
+  top: Uint8Array;
+  dot: Uint8Array;
+}
 
-export async function stage(canvas: HTMLCanvasElement, files: Files, family: string) {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
-  if (!gl) throw new Error("no webgl2");
-  const load = async (url: string) => {
-    const im = new Image();
-    im.src = url;
-    await im.decode();
-    return im;
-  };
-  const names = ["cliff", "tree", "hill", "spit"] as const;
-  const [ims] = await Promise.all([Promise.all(names.map((n) => load(files[n]))), document.fonts.load(`500 16px ${family}`)]);
-  const scene = program(gl, VERT, SCENE), page = program(gl, VERT, PAGE);
-  gl.bindVertexArray(gl.createVertexArray());
+// ---- even noise
+const table = (seed: number) => {
+  let s = seed;
+  return Float32Array.from({ length: 1024 }, () => (s = (s * 16807) % 2147483647) / 2147483647);
+};
+const RND = table(7919);
+const n1 = (x: number, k = 0) => {
+  const i = Math.floor(x), f = ease(x - i);
+  return mix(RND[(i + k * 97) & 1023], RND[(i + 1 + k * 97) & 1023], f);
+};
+const n2 = (x: number, y: number, k = 0) => {
+  const j = Math.floor(y);
+  return mix(n1(x, k + j * 13), n1(x, k + (j + 1) * 13), ease(y - j));
+};
+const hash = (i: number, j = 0) => RND[(i * 131 + j * 719 + ((i * j) % 61)) & 1023];
 
-  // ---- textures
-  const tex = (unit: number, filter: number, wrap: number = gl.CLAMP_TO_EDGE) => {
-    const t = gl.createTexture()!;
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter === gl.NEAREST ? gl.NEAREST : gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-    return t;
-  };
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  ims.forEach((im, i) => {
-    tex(i, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-    gl.generateMipmap(gl.TEXTURE_2D);
-  });
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-
-  // which way the brush went, read off each sheet once: the direction the light changes least in.
-  // The same small pictures say later what the pointer is on.
-  const F = 128, flow = new Uint8Array(F * F * 4), cover: Uint8Array[] = [];
-  ims.forEach((im, n) => {
-    const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true })!, B = F * 2;
-    [c.width, c.height] = [B, B];
-    x.drawImage(im, 0, 0, B, B);
-    const d = x.getImageData(0, 0, B, B).data, g = (i: number, j: number) => d[(clamp(j, 0, B - 1) * B + clamp(i, 0, B - 1)) * 4];
-    const jx = new Float32Array(F * F), jy = new Float32Array(F * F), jz = new Float32Array(F * F), a = new Uint8Array(F * F);
-    const [sx, sy] = [B / im.width, B / im.height];
-    for (let j = 0; j < F; j++)
-      for (let i = 0; i < F; i++) {
-        const k = j * F + i, u = i * 2, v = j * 2, dx = (g(u + 1, v) - g(u - 1, v)) * sx, dy = (g(u, v + 1) - g(u, v - 1)) * sy;
-        [jx[k], jy[k], jz[k]] = [dx * dx - dy * dy, 2 * dx * dy, 1];
-        a[k] = d[(v * B + u) * 4 + 3];
+/** a range of mountains as dots: the side of each that looks to the sun is thick with them */
+function range(w: number, peaks: [x: number, h: number, half: number][], light: number, seed: number, most: number): Range {
+  const h = Math.ceil(Math.max(...peaks.map((p) => p[1])) + 6), top = new Uint8Array(w), dot = new Uint8Array(w * h);
+  for (let i = 0; i < w; i++) {
+    let high = 0;
+    for (const [x, ph, half] of peaks) high = Math.max(high, ph * (1 - (Math.abs(i - x) / half) ** 1.15));
+    top[i] = Math.round(Math.max(0, high + (n1(i * 0.42, seed) - 0.5) * 2.6 + (n1(i * 0.13, seed + 1) - 0.5) * 3));
+  }
+  for (let i = 0; i < w; i++)
+    for (let y = 0; y < top[i]; y++) {
+      let t = 0;
+      // the mountain in front is the lower one
+      for (const [k, [x, ph, half]] of peaks.entries()) {
+        const here = ph * (1 - (Math.abs(i - x) / half) ** 1.15);
+        if (y > here + 1.5) continue;
+        const side = Math.sign(light - x) || 1, crest = x + (n1((ph - y) * 0.33, seed + 5 + k) - 0.5) * half * 0.5, s = (i - crest) * side, down = (ph - y) / ph;
+        const rib = n1((s - (ph - y) * 0.9) * 0.34 + 40, seed + 9 + k);
+        const lit = s >= 0 ? (1.05 - s / (half * 0.62)) * (0.35 + 1.05 * rib) : 0.13 + 0.2 * rib * (1 - down);
+        t = Math.max(t, lit * mix(1, 0.32, down ** 1.6));
       }
-    cover.push(a);
-    const R = 4;
-    for (let j = 0; j < F; j++)
-      for (let i = 0; i < F; i++) {
-        let p = 0, q = 0;
-        for (let y = -R; y <= R; y++) for (let e = -R; e <= R; e++) {
-          const k = clamp(j + y, 0, F - 1) * F + clamp(i + e, 0, F - 1);
-          p += jx[k];
-          q += jy[k];
-        }
-        // along the stroke, 0 flat … ¼ rising … ½ upright … ¾ falling, as the eye sees it (y upward)
-        const along = -(Math.atan2(q, p) / 2 + Math.PI / 2), turn = (((along / Math.PI + 0.125) % 1) + 1) % 1;
-        flow[(j * F + i) * 4 + n] = Math.floor(turn * 4) * 64 + 32;
-      }
-  });
-  tex(4, gl.NEAREST);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, F, F, 0, gl.RGBA, gl.UNSIGNED_BYTE, flow);
-  const table = (unit: number, w: number, h: number, data: Uint8Array) => {
-    tex(unit, gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, w, h, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, data);
-  };
-  table(5, FLAT_W, FLAT_H, flats());
-  table(6, 32, 32, BLUE);
-  const washT = tex(7, gl.LINEAR), inkT = tex(8, gl.NEAREST);
-  tex(9, gl.NEAREST); // the signs' atlas
-  tex(10, gl.NEAREST); // the signs by shape
-  const thingsT = tex(11, gl.NEAREST);
-  const target = (t: WebGLTexture) => {
-    const f = gl.createFramebuffer()!;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-    return f;
-  };
-  const washF = target(washT), inkF = target(inkT);
-  const one = (p: Prog, n: string, v: number) => gl.uniform1i(p.u[n], v);
-  gl.useProgram(scene.p);
-  ["uCliff", "uTree", "uHill", "uSpit", "uFlow"].forEach((n, i) => one(scene, n, i));
-  gl.useProgram(page.p);
-  Object.entries({ uFlats: 5, uBlue: 6, uWash: 7, uInkMap: 8, uAtlas: 9, uShapes: 10, uThings: 11 }).forEach(([n, i]) => one(page, n, i));
+      if (y === top[i] - 1) t = Math.max(t, 0.3);
+      dot[y * w + i] = Math.min(most, t > 0.82 ? 5 : t > 0.62 ? 4 : t > 0.42 ? 3 : t > 0.24 ? 2 : t > 0.1 ? 1 : 0);
+    }
+  return { w, h, top, dot };
+}
 
-  // ---- the page it lies on
-  let W = 0, H = 0, dpr = 1, cw = 8, ch = 14, C = 0, R = 0, asp = 1.6, wash: V2 = [0, 0], things = new Uint8Array(0), boxes = new Float32Array(20);
-  const sun: V2 = [0, 0], hor = 0.355;
-  /** on a tall or squarish screen only the tree's crown is in the picture, its trunk stands outside */
-  let crown = 1;
-  /** where the sheets stand: x, y of the lower left corner, width, height; wide screens and tall ones */
+type Sheet = keyof typeof SHEETS;
+/** the signs a sheet carries where its paint was busy: in its dark, in its light */
+const SIGNED: Record<string, [string, string]> = { cliff: ["\\\\;", "\\'\\"], hill: ["//'", "\"'\""], bough: ["*'", "\"*^"], spit: ["'", "\"'"], bank: ["'/", "\"'"] };
+/** which edges of a sheet go on for ever */
+const L = 1, Rt = 2, U = 4, D = 8;
+/** farmhouses on the hill, by the points of its sheet */
+const HUTS = [[84, 71], [46, 84]];
+/** bars of cloud about the disc: where each begins its way past it, and at what height, in its own radii */
+const CLOUD = [[0.44, -0.62], [0.62, -0.4], [0.3, -0.12], [0.7, 0.06], [0.1, 0.3]];
+
+export async function stage(canvas: HTMLCanvasElement, sheets: string, family: string) {
+  const im = new Image();
+  im.src = sheets;
+  await Promise.all([im.decode(), document.fonts.load(`600 16px ${family}`)]);
+  const cut = document.createElement("canvas"), cx = cut.getContext("2d", { willReadFrequently: true })!;
+  [cut.width, cut.height] = [im.width, im.height];
+  cx.drawImage(im, 0, 0);
+  const paper = Uint8Array.from({ length: im.width * im.height }, ((d) => (_, i) => Math.round(d[i * 4] / 60))(cx.getImageData(0, 0, im.width, im.height).data));
+  const plate = press(canvas, INKS.length, family);
+
+  // ---- the grid
+  let W = 0, H = 0, dpr = 1, q = 10, C = 0, R = 0, half = 0, narrow = false;
+  let blocks = new Uint8Array(0), marks = new Uint8Array(0), whose = new Uint8Array(0), place = 0;
+  let far: Range, mid: Range, home: House;
+  /** x and y of each layer when the eye is at rest, and where it goes as one walks in */
+  let set: Record<"cliff" | "hill" | "bough" | "spit" | "bank" | "boat" | "bridge" | "town" | "stones", [x: number, y: number]>;
+  let hor = 30, sunX = 18, discs: [up: number, r: number][] = [];
   const setting = () => {
-    const wide = clamp((asp - 0.62) / 0.7), R_ = asp / 2;
-    crown = wide < 0.8 ? 0.46 : 1;
-    const put = (i: number, x: number, y: number, h: number, of = i) => {
-      const w = (h * ims[of].width) / ims[of].height;
-      boxes.set([x, y, w, h], i * 4);
-      return w;
-    };
-    const ch_ = mix(0.86, 1.18, wide);
-    put(0, -R_ - mix(0.24, 0.20, wide), -0.12, ch_);
-    const th = mix(0.34, 0.80, wide), tw = th * 1.479, top = mix(1.02, 1.04, wide);
-    // (the tree and the hill were given more ground below than was painted: tools/land/cut.py)
-    boxes.set([R_ + mix(0.23, 0.27, wide) - tw, top - th * 1.42, tw, th * 1.42], 4);
-    const hh = mix(0.30, 0.50, wide) * 1.35, hw = mix(0.38, 0.95, wide);
-    put(2, R_ + mix(0.035, 0.06, wide) - hw, 0.115 - hh * 0.26, hh);
-    boxes[10] = hw;
-    const sh = mix(0.10, 0.175, wide);
-    put(3, -R_ + mix(-0.06, 0.12, wide), 0.10, sh);
-    // the near bank at the right is the same tongue of land, turned round and closer
-    const bw = mix(0.50, 1.12, wide);
-    put(4, R_ + mix(0.12, 0.14, wide) - bw, mix(-0.08, -0.13, wide), mix(0.26, 0.42, wide), 3);
-    boxes[18] = bw;
-    [sun[0], sun[1]] = [mix(0.055, 0.185, wide) + (asp - 1.6) * 0.06 * wide, mix(0.45, 0.455, wide)];
+    half = C / 2;
+    narrow = C < 96;
+    if (narrow) {
+      hor = Math.round(R * 0.34);
+      sunX = Math.round(half * 0.12);
+      discs = [[8, 17], [17, 12], [4, 19], [18, 12]];
+      set = { cliff: [-half - 11, -4], hill: [half - 45, hor + 28 - 46], bough: [half + 30 - 62, R + 5 - 25], spit: [-half + 2, hor - 22], bank: [half - 46, 0], boat: [0, 14], bridge: [sunX + 16, hor + 6], town: [sunX - 5, hor], stones: [-half + 17, hor - 18] };
+      home = house(2, 2);
+    } else {
+      hor = Math.round(R * 0.335);
+      sunX = Math.round(16 + (half - 72) * 0.5);
+      discs = [[13, 27], [35, 17], [6, 30], [31, 19]];
+      set = { cliff: [-half - 24, -12], hill: [half - 80, hor + 42 - 70], bough: [half + 39 - 99, R + 5 - 40], spit: [-half + 4, 9], bank: [half - 80, -14], boat: [sunX - 22, 12], bridge: [sunX + 22, hor + 8], town: [sunX - 8, hor], stones: [-half + 31, 17] };
+      home = house(4, 3);
+    }
+    const w = C + 24, k = narrow ? 0.62 : 1, sun = sunX + w / 2;
+    far = range(w, ([[-64, 22, 26], [-46, 26, 24], [-27, 21, 20], [-98, 27, 34], [-128, 22, 30]] as const).map(([x, h, b]) => [x * k + w / 2, h * k, b * k]), sun, 3, 4);
+    mid = range(w, ([[-58, 22, 20], [-37, 15, 17], [-78, 17, 24], [-18, 8, 14], [-112, 20, 30]] as const).map(([x, h, b]) => [x * k + w / 2, h * k, b * k]), sun, 21, 5);
   };
   const fit = () => {
     const b = canvas.getBoundingClientRect();
     if (!b.width || !b.height) return false;
     dpr = Math.min(devicePixelRatio || 1, 2);
-    const w = Math.round(b.width * dpr), h = Math.round(b.height * dpr), nw = Math.round((b.width < 700 ? 5.6 : 7) * dpr);
-    if (w === W && h === H && nw === cw) return false;
-    [W, H, cw] = [w, h, nw];
-    ch = Math.round(cw * 1.72);
-    [canvas.width, canvas.height] = [W, H];
-    [C, R, asp] = [Math.ceil(W / cw), Math.ceil(H / ch), W / H];
+    const w = Math.round(b.width * dpr), h = Math.round(b.height * dpr);
+    // ninety cells to the height, or some sixty to the width of a narrow screen; always an even number of points
+    const cell = Math.max(4, Math.round((clamp(Math.min(b.height / 90, b.width / 60), 5, 20) * dpr) / 2) * 2);
+    if (w === W && h === H && cell === q) return false;
+    [W, H, q] = [w, h, cell];
+    [C, R] = [Math.ceil(W / q), Math.ceil(H / q)];
+    [blocks, marks, whose] = [new Uint8Array(C * R * 4), new Uint8Array(C * R * 2), new Uint8Array(C * R * 4)];
+    plate.size(W, H, q);
     setting();
-    wash = [Math.ceil(W / (2 * dpr)), Math.ceil(H / (2 * dpr))];
-    gl.activeTexture(gl.TEXTURE7);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, wash[0], wash[1], 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.activeTexture(gl.TEXTURE8);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, C * 2, R * 3, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.activeTexture(gl.TEXTURE9);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, atlas(cw, ch, family, 450));
-    gl.activeTexture(gl.TEXTURE10);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, 64, 64, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, shapes(family, 500, ch / cw));
-    gl.activeTexture(gl.TEXTURE11);
-    things = new Uint8Array(C * R * 4);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8UI, C, R, 0, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, things);
     return true;
   };
 
@@ -205,13 +176,15 @@ export async function stage(canvas: HTMLCanvasElement, files: Files, family: str
   const s = {
     /** 0 dawn … 3 night */
     hour: 0,
+    /** how far one has walked in, 0..1 */
     dolly: 0,
-    pan: [0, 0] as V2,
+    /** the eye's steps aside, in screen heights */
+    pan: [0, 0] as [number, number],
     time: 0,
+    /** 0 an empty sheet … 1 all is there */
     born: 0,
     focus: [0, 0, 1, 1] as [number, number, number, number],
     clear: 0,
-    wind: 1,
     /** windows lit by hand, by number */
     lit: new Set<number>(),
     /** the train's place on the bridge, 0..1; off it otherwise */
@@ -219,186 +192,328 @@ export async function stage(canvas: HTMLCanvasElement, files: Files, family: str
     snow: 0,
     fled: 0,
     catUp: 0,
+    /** where the page's own words stand, in CSS pixels: no dots there */
+    quiet: [0, 0, 0, 0] as [number, number, number, number],
   };
   const leaves: Bit[] = [], lanterns: { x: number; y: number; t: number }[] = [], puffs: Bit[] = [];
-  const nightness = () => {
-    const i = Math.min(2, Math.floor(s.hour)), u = s.hour - i;
-    return mix(NIGHT[i], NIGHT[i + 1], u);
+  const hourly = (list: number[]) => {
+    const i = Math.min(2, Math.floor(s.hour));
+    return mix(list[i], list[i + 1], s.hour - i);
+  };
+  const sun = () => ({ x: sunX - (s.pan[0] * R) / Z.disc, y: hor + hourly(discs.map((d) => d[0])), r: hourly(discs.map((d) => d[1])) * ease(clamp(s.born * 1.6)) });
+  /** the wave the next hour comes in as: its middle in cells from the upper left, and how far it is */
+  const wave = (): [number, number, number] => {
+    const d = sun(), x = half + d.x, y = R - d.y, u = s.hour - Math.min(2, Math.floor(s.hour)), reach = Math.hypot(Math.max(x, C - x), Math.max(y, R - y)) + 3;
+    return [x, y, u <= 0 ? -9 : ease(u) * reach];
+  };
+  /** which hour's colours a point has, in CSS pixels */
+  const hourOf = (x: number, y: number) => {
+    const w = wave(), i = Math.min(2, Math.floor(s.hour));
+    return Math.hypot((x * dpr) / q - w[0], (y * dpr) / q - w[1]) < w[2] ? i + 1 : i;
   };
 
-  // ---- setting things down on the grid
-  const spots: { place: Place; n?: number; x0: number; y0: number; x1: number; y1: number; dep: number }[] = [];
-  /** a point of the picture as it was laid out, at depth z, to where it is seen now */
-  const seen = (x: number, y: number, z: number): V2 => {
-    const k = z / Math.max(0.05, z - s.dolly);
-    return [sun[0] + (x - sun[0]) * k - s.pan[0] / z, sun[1] + (y - sun[1]) * k - s.pan[1] / z];
+  // ---- setting things down. (px, py) count half cells from the upper left
+  const spots = new Map<number, [x0: number, y0: number, x1: number, y1: number]>();
+  const block = (px: number, py: number, ink: number) => {
+    if (px < 0 || py < 0 || px >= C * 2 || py >= R * 2) return;
+    const i = py * C * 2 + px;
+    blocks[i] = ink;
+    whose[i] = place;
+    marks[((py >> 1) * C + (px >> 1)) * 2] = 0;
   };
-  const cell = (x: number, y: number, z: number): V2 => {
-    const p = seen(x, y, z);
-    return [Math.round((p[0] / asp + 0.5) * (W / cw)), Math.round((1 - p[1]) * (H / ch))];
-  };
-  const put = (x: number, y: number, c: string, ink: number, dep: number, a = 1, ground = 15) => {
+  const mark = (x: number, y: number, sign: number, ink: number) => {
     if (x < 0 || y < 0 || x >= C || y >= R) return;
-    const i = (y * C + x) * 4;
-    if (things[i] && things[i + 2] < dep) return;
-    things[i] = (c === "·" ? 0 : at(c)) + 1;
-    things[i + 1] = ink | (ground << 4);
-    things[i + 2] = dep;
-    things[i + 3] = clamp(a) * 255;
+    const i = (y * C + x) * 2;
+    [marks[i], marks[i + 1]] = [sign, ink];
   };
-  /** sets a thing with the middle of its last row at (x, y) */
-  const set = (t: Thing, [x, y]: V2, ink: number, dep: number, o: { a?: number; ground?: number; place?: Place } = {}) => {
-    const w = Math.max(...t.rows.map((r) => r.length)), x0 = x - (w >> 1), y0 = y - t.rows.length + 1;
-    t.rows.forEach((r, j) =>
-      [...r].forEach((c, i) => {
-        if (c === " ") return;
-        const k = t.inks?.[j]?.[i];
-        put(x0 + i, y0 + j, c, k && k in INK ? INK[k] : ink, dep, o.a ?? 1, k === "l" ? 15 : (o.ground ?? 15));
-      }),
-    );
-    if (o.place) spots.push({ place: o.place, x0, y0, x1: x0 + w, y1: y0 + t.rows.length, dep });
-    return [x0, y0] as V2;
+  /** only where nothing has been set down yet */
+  const bare = (x: number, y: number) => x >= 0 && y >= 0 && x < C && y < R && !blocks[(y * 4 * C) + x * 2] && !blocks[(y * 4 + 2) * C + x * 2 + 1] && !marks[(y * C + x) * 2];
+  const spot = (n: number, x0: number, y0: number, x1: number, y1: number) => spots.set(n, [x0 / 2, y0 / 2, x1 / 2, y1 / 2]);
+  /** from the picture's own lengths to half cells: `z` away, moved by (ax, ay) as one walks in, and coming
+   *  in from (fx, fy) off its place when the picture is first set up, the far things before the near */
+  const to = (x: number, y: number, z: number, ax = 0, ay = 0, fx = 0, fy = -10): [number, number] => {
+    const off = 1 - ease(clamp(s.born * 1.9 - (z > 5 ? 0.1 : z > 2.2 ? 0.45 : 0.75)));
+    return [Math.round((half + x - (s.pan[0] * R) / z + ax * s.dolly + fx * off) * 2), Math.round((R - y + (s.pan[1] * R) / z - ay * s.dolly - fy * off) * 2)];
+  };
+  const stamp = (g: Sprite, x: number, y: number, inks: Record<string, number> = LETTER) =>
+    g.forEach((r, j) => {
+      for (let i = 0; i < r.length; i++) if (r[i] !== " ") block(x + i, y + j, inks[r[i]]);
+    });
+  /** a painted sheet, its lower left corner at (px, py) */
+  const lay = (name: Sheet, [px, py]: [number, number], more: number, sway = 0) => {
+    const [top, w, h] = SHEETS[name], [dark, light] = SIGNED[name.replace("-s", "")], y0 = py - h;
+    // where the foot of the sheet begins: below it the shore draws back
+    const foot = (top + h - 1) * im.width, rim = more & Rt ? paper.subarray(foot, foot + w).findIndex((v) => v > 0) : 0;
+    const [from, till] = [more & L ? 0 : Math.max(0, px), more & Rt ? C * 2 : Math.min(C * 2, px + w)];
+    for (let y = more & U ? 0 : Math.max(0, y0); y < (more & D ? R * 2 : Math.min(R * 2, py)); y++) {
+      const row = (top + clamp(y - y0, 0, h - 1)) * im.width;
+      for (let x = from; x < till; x++) {
+        const o = x - px + (sway && y < y0 + h * 0.5 ? Math.round(sway * (1 - (y - y0) / (h * 0.5))) : 0);
+        // past its right edge a sheet goes on as in a mirror
+        if (y >= y0 + h && more & Rt && o < rim + (y - y0 - h) * 0.8 + 3 * n1(y * 0.4, 12)) continue;
+        const u = clamp(o < w ? o : w * 2 - 1 - o, 0, w - 1), v = paper[row + u];
+        if (!v) continue;
+        // and under its foot there is only rock
+        block(x, y, v & 1 || y >= y0 + h ? INK.rock : INK.field);
+        if (v > 2 && y < y0 + h && x & 1 && y & 1) {
+          const k = hash((o + 512) >> 1, (y - y0 + 512) >> 1), list = v === 3 ? dark : light;
+          if (k < 0.8) mark(x >> 1, y >> 1, at(list[Math.floor((k / 0.8) * list.length)]), v === 3 ? INK.stroke : INK.crop);
+        }
+      }
+    }
+  };
+  /** whether a cell lies under the page's own words */
+  const hushed = (x: number, y: number) => ((k) => x > s.quiet[0] * k && y > s.quiet[1] * k && x < s.quiet[2] * k && y < s.quiet[3] * k)(dpr / q);
+  const ridge = (g: Range, ink: number, z: number, rise: number) => {
+    const [ox, oy] = to(-g.w / 2, hor, z, 0, 0, 0, -32), x0 = ox >> 1, foot = (oy >> 1) + rise;
+    for (let x = Math.max(0, x0); x < Math.min(C, x0 + g.w); x++)
+      for (let y = 0; y < g.top[x - x0]; y++) {
+        const j = foot - 1 - y;
+        if (j < 0 || j >= R) continue;
+        for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) block(x * 2 + a, j * 2 + b, INK.ground);
+        const d = g.dot[y * g.w + x - x0];
+        if (d && !hushed(x, j)) mark(x, j, d, ink);
+      }
   };
 
   const furnish = () => {
-    things.fill(0);
-    spots.length = 0;
-    const night = nightness(), T = s.time, small = C < 110;
-    const R_ = asp / 2;
+    blocks.fill(0);
+    marks.fill(0);
+    whose.fill(NO.mountains);
+    spots.clear();
+    const T = s.time, on = hourly(LIT), small = narrow, d = sun(), dx = half + d.x, dy = R - d.y, water = R - hor;
+    const [, , q2, q3] = s.quiet.map((v) => (v * dpr) / q);
 
-    // stars, and one that falls now and then
-    if (night > 0.35)
-      for (let i = 0; i < 90; i++) {
-        const h = (n: number) => (((Math.sin(i * 127.1 + n * 311.7) * 43758.5453) % 1) + 1) % 1, x = Math.floor(h(1) * C), y = Math.floor(h(2) ** 1.4 * R * 0.5);
-        const tw = 0.5 + 0.5 * Math.sin(T * (0.6 + h(3) * 1.4) + i);
-        put(x, y, h(4) > 0.93 ? "+" : h(4) > 0.7 ? "*" : h(4) > 0.35 ? "." : "'", INK.s, 15, (night - 0.35) * 1.5 * (0.25 + 0.6 * tw));
+    // ---- the sky
+    const dark = clamp((s.hour - 2.1) * 2);
+    if (dark) {
+      for (let i = 0; i < C * 0.9; i++) {
+        const x = Math.floor(hash(i, 1) * C), y = Math.floor(hash(i, 2) ** 1.3 * water), tw = Math.sin(T * (0.5 + hash(i, 3)) + i * 2.4);
+        if (hash(i, 5) < dark && !hushed(x, y)) mark(x, y, hash(i, 4) > 0.8 ? (tw > 0 ? 3 : 2) : hash(i, 4) > 0.4 ? (tw > -0.5 ? 2 : 1) : 1, INK.star);
       }
-
-    const at_ = cell(sun[0] + 0.004, hor + 0.022, Z.city);
-    set(CITY, at_, INK.f, 9, { place: "city", a: 0.95 });
-    if (night > 0.3)
-      for (let i = 0; i < 26; i++) {
-        const x = at_[0] - 14 + ((i * 11) % 29), y = at_[1] - (i % 4);
-        const q = (y * C + x) * 4;
-        if (y > 0 && things[q] === at(":") + 1) put(x, y, ":", INK.l, 9, night);
-      }
-
-    // the viaduct from the left ridge to the middle of the valley, and the train on it
-    const b1 = cell(sun[0] - 0.13, hor + 0.075, Z.bridge), n = Math.ceil(Math.min(small ? 5 : 9, (b1[0] + 4) / 8));
-    for (let k = 0; k < n; k++)
-      ARCH.forEach((r, j) => [...r].forEach((c, i) => c !== " " && put(b1[0] - 8 * (k + 1) + i, b1[1] + j, c, INK.f, 9, 1 - j * 0.13)));
-    spots.push({ place: "viaduct", x0: b1[0] - 8 * n, y0: b1[1] - 1, x1: b1[0], y1: b1[1] + 6, dep: 9 });
-    if (s.train >= 0) {
-      const len = TRAIN.rows[0].length, x0 = Math.round(mix(b1[0] - 8 * n - len, b1[0] + 1, s.train));
-      [...TRAIN.rows[0]].forEach((c, i) => {
-        const x = x0 + i;
-        if (x >= b1[0] - 8 * n && x < b1[0]) put(x, b1[1] - 1, c, TRAIN.inks![0][i] === "l" && night > 0.2 ? INK.l : INK.i, 9, 1);
-      });
-      spots.push({ place: "train", x0: Math.max(x0, b1[0] - 8 * n), y0: b1[1] - 2, x1: Math.min(x0 + len, b1[0]), y1: b1[1], dep: 9 });
+      // and one near enough to have points
+      const [x, y] = [Math.round(half + (small ? 0.5 : 0.1) * half) - 34, Math.round(R * (small ? 0.5 : 0.12))], arm = Math.sin(T * 0.8) > 0.2 ? 4 : 3;
+      if (dark > 0.6) for (let k = -arm; k <= arm; k++) for (const [a, b] of [[k, 0], [0, k]]) mark(x + a, y + b, Math.max(1, 4 - Math.abs(k)), INK.star);
     }
-    for (const p of puffs) put(...cell(p.x, p.y, Z.bridge), p.life > 0.66 ? "o" : p.life > 0.33 ? "O" : "(", INK.t, 9, p.life * 0.8);
+    // rings of dots going out from the disc, smaller the farther they are
+    const step = small ? 4 : 5, go = (T * 0.22) % 1, reach = d.r + step * 5;
+    if (s.born > 0.5)
+      for (let y = Math.max(0, Math.floor(dy - reach)); y < Math.min(water, dy + reach); y++)
+        for (let x = Math.max(0, Math.floor(dx - reach)); x < Math.min(C, dx + reach); x++) {
+          const u = (Math.hypot(x + 0.5 - dx, y + 0.5 - dy) - d.r) / step - go, k = Math.round(u);
+          if (k < 0 || u * step < 0.6 - go * step || Math.abs(u - k) * step > 0.55 || k > 4 * clamp(s.born * 2 - 1) || hushed(x, y) || hushed(x, y - 7)) continue;
+          // a disc that is half set has its rings above it only
+          if (d.y - hor < d.r && dy - y < (u * step + d.r) * 0.3) continue;
+          mark(x, y, clamp(Math.round(4.5 - (k + go) * 0.85), 1, 4), INK.halo);
+        }
+    place = NO.disc;
+    const r2 = d.r * d.r;
+    for (let y = Math.max(0, Math.floor((dy - d.r) * 2)); y < Math.min(water * 2, (dy + d.r) * 2); y++)
+      for (let x = Math.max(0, Math.floor((dx - d.r) * 2)); x < Math.min(C * 2, (dx + d.r) * 2); x++) {
+        const a = (x + 0.5) / 2 - dx, b = (y + 0.5) / 2 - dy;
+        if (a * a + b * b > r2) continue;
+        // what the moon has on its face; by day the two inks are one
+        const u = a / d.r, v = b / d.r, sea = Math.hypot(u + 0.36, v + 0.3) < 0.27 || Math.hypot(u + 0.12, v + 0.06) < 0.24 || Math.hypot(u - 0.34, v - 0.34) < 0.2 || Math.hypot(u + 0.42, v - 0.38) < 0.12 || Math.hypot(u - 0.36, v + 0.42) < 0.1;
+        block(x, y, sea ? INK.crater : INK.disc);
+      }
+    // bars of cloud: cut out of the disc, drawn in dashes beside it
+    place = NO.mountains;
+    for (let i = 0; i < CLOUD.length; i++) {
+      const len = Math.round(d.r * (0.7 + hash(i, 40) * 0.6)), span = d.r * 4.4, x0 = Math.floor(dx - span / 2 - len / 2 + ((CLOUD[i][0] * span + T * (0.3 + hash(i, 42) * 0.4)) % span)), y = Math.round(dy + CLOUD[i][1] * d.r);
+      for (let x = Math.max(0, x0); x < Math.min(C, x0 + len); x++) {
+        if (y < 0 || y >= water || (hash(x - x0, 50 + i) < 0.12 && x > x0 + 2)) continue;
+        const inside = Math.hypot(x + 0.5 - dx, y + 0.5 - dy) < d.r - 0.4;
+        if (inside) for (const k of [0, 1]) block(x * 2 + k, y * 2, INK.ground);
+        else if (!hushed(x, y) && bare(x, y)) mark(x, y, at("-"), INK.halo);
+      }
+    }
+    ridge(far, INK.far, Z.far, 0);
+
+    // ---- across the water: the town, the nearer hills, the viaduct
+    const [tx, ty] = to(...set.town, Z.town, 0, 0, 0, -22), k = small ? 0.6 : 1;
+    place = NO.city;
+    for (const [i, [x, w, h]] of TOWN.entries()) {
+      const x0 = tx + Math.round((x - 45) * k), hh = Math.round(h * (small ? 0.7 : 1)), ww = Math.max(1, Math.round(w * k));
+      for (let a = 0; a < ww; a++)
+        for (let b = 1; b <= hh; b++) {
+          const lamp = on > 0.3 && ww > 2 && a > 0 && a < ww - 1 && a % 2 === 1 && b % 2 === 0 && b < hh && hash(i * 7 + a, b) < on * 0.62;
+          block(x0 + a, ty - b, lamp ? INK.lamp : INK.town);
+        }
+    }
+    spot(NO.city, tx - 45 * k, ty - 30 * k, tx + 45 * k, ty);
+    place = NO.mountains;
+    ridge(mid, INK.mid, Z.mid, 0);
+
+    const [bx, by] = to(...set.bridge, Z.bridge, 0, 0, -C, 0), arch = small ? 10 : 16, deep = small ? 9 : 16, n = Math.ceil((bx + 4) / arch);
+    place = NO.viaduct;
+    for (let x = Math.max(0, bx - n * arch); x < bx; x++) {
+      const u = (((bx - x) % arch) + arch) % arch, a = Math.abs(u - arch / 2), pier = a > arch / 2 - (small ? 1.5 : 2);
+      block(x, by, INK.bridge);
+      block(x, by + 1, INK.bridge);
+      for (let y = 2; y < deep; y++) if (pier || (y < arch / 2 && Math.hypot(a, arch / 2 - y + 1) > arch / 2 - 1)) block(x, by + y, INK.bridge);
+    }
+    spot(NO.viaduct, bx - n * arch, by - 2, bx, by + deep);
+    if (s.train >= 0) {
+      place = NO.train;
+      const len = TRAIN[1].length, x0 = Math.round(mix(-len, bx, s.train));
+      TRAIN.forEach((r, j) => {
+        for (let i = 0; i < r.length; i++) if (r[i] !== " " && x0 + i < bx) block(x0 + i, by - TRAIN.length + j, r[i] === "l" ? (on > 0.2 ? INK.lamp : INK.paper) : LETTER[r[i]]);
+      });
+      spot(NO.train, x0, by - 6, Math.min(bx, x0 + len), by);
+    }
+    place = NO.mountains;
+    for (const p of puffs) {
+      const [x, y] = to(p.x, p.y, Z.bridge), size = p.life > 0.7 ? 2 : p.life > 0.35 ? 3 : 2;
+      for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) if (p.life > 0.35 || (a + b) & 1) block(x + a, y - b, INK.far);
+    }
+
+    // ---- the water: the disc in it, one bar under another
+    place = NO.water;
+    for (let i = water * 4 * C; i < blocks.length; i++) [blocks[i], whose[i]] = [0, place];
+    marks.fill(0, water * C * 2);
+    const up = d.y - hor, chord = up < d.r ? Math.sqrt(r2 - up * up) : 0, wide = Math.max(chord, d.r * 0.62);
+    for (let y = water; y < R; y++) {
+      const e = y - water, deepness = e / hor;
+      if (e < 1 || e % 2 === 0) {
+        const w = wide * (1 - 0.35 * deepness) * (e < 1 ? 1.02 : 0.5 + 0.62 * n1(y * 3.1 + T * 0.35, 4)), mid_ = dx + 0.7 * Math.sin(y * 0.9 + T * 0.5);
+        for (let x = Math.floor((mid_ - w) * 2); x < (mid_ + w) * 2; x++)
+          if (n1(x * 0.12 + y * 7.7 + T * (y & 2 ? 0.28 : -0.22), 6) > 0.14 + 0.72 * deepness) for (const a of [0, 1]) block(x, y * 2 + a, INK.glint);
+      } else
+        for (let x = 0; x < C; x++) {
+          const u = x + Math.floor(T * (y & 2 ? 0.9 : -0.7)) + 4000, seg = Math.floor(u / 5);
+          if (hash(seg, y) < 0.17 && bare(x, y)) mark(x, y, at("-"), INK.wave);
+        }
+    }
 
     // cranes: five in a loose line, and off in all directions when they are startled
-    for (let i = 0; i < 5; i++) {
-      const u = ((T * 0.011 + 0.32) % 1.25) - 0.12, x = -R_ + u * asp + i * 0.036 - Math.abs(i - 1.6) * 0.012 + s.fled * Math.cos(i * 2.2) * 0.35;
-      const y = 0.55 + 0.02 * Math.sin(T * 0.23 + i * 0.7) + (i % 2) * 0.026 + s.fled * (0.12 + 0.3 * Math.abs(Math.sin(i * 1.7)));
-      const p = cell(x, y, Z.crane), fr = CRANE[Math.floor(T * (s.fled > 0.05 ? 7 : 2.2) + i * 1.3) % 4];
-      [...fr].forEach((c, j) => put(p[0] + j - 1, p[1], c, INK.p, 7, 1 - s.fled * 0.9));
-      if (s.fled < 0.4) spots.push({ place: "crane", x0: p[0] - 2, y0: p[1] - 1, x1: p[0] + 3, y1: p[1] + 2, dep: 7 });
+    // they pass under the page's words where there is room above the bridge, all by as much; else behind them
+    place = NO.crane;
+    const high = hor + (small ? 24 : 17), dip = q3 + 8 < water - 9 ? Math.max(0, q3 + 4 - (R - high - 5)) : 0;
+    for (let i = 0; i < (small ? 3 : 5); i++) {
+      const u = ((T * 0.012 + 0.36) % 1.25) - 0.12, x = -half + u * C + i * (small ? 7 : 8.4) - Math.abs(i - 1.6) * 2 + s.fled * Math.cos(i * 2.2) * 30;
+      const y = high - dip * ease(clamp((q2 + 14 - half - x) / 14)) + 1.6 * Math.sin(T * 0.23 + i * 0.7) + (i % 2) * 3.4 + s.fled * (10 + 26 * Math.abs(Math.sin(i * 1.7)));
+      const [px, py] = to(x, y, 6), g = CRANE[Math.floor(T * (s.fled > 0.05 ? 9 : 3.2) + i * 1.3) % 4];
+      if (!dip && hushed((px - 7) / 2, (py - 3) / 2)) continue;
+      stamp(g, px - 6, py - 3);
+      if (s.fled < 0.4) spot(WINDOW + 20 + i, px - 7, py - 4, px + 8, py + 4);
     }
 
-    // the dormitory on its terrace; windows come on one by one as it gets dark
-    const [hx, hy, hw, hh] = boxes.subarray(8, 12), terrace = cell(hx + hw * mix(0.60, 0.755, clamp((asp - 0.62) / 0.7)), hy + hh * mix(0.70, 0.778, clamp((asp - 0.62) / 0.7)), Z.house);
-    const home = set(HOUSE, terrace, INK.h, 5, { ground: INK.w, place: "dormitory" });
-    for (let k = 0; k < 16; k++) {
-      const [x, y] = windowAt(k), on = s.lit.has(k) !== night * 1.25 > ((k * 7) % 16) / 16 + 0.12;
-      put(home[0] + x, home[1] + y, on ? "#" : "[", on ? INK.l : INK.h, 4, 1, on ? INK.y : INK.w);
-      put(home[0] + x + 1, home[1] + y, on ? "#" : "]", on ? INK.l : INK.h, 4, 1, on ? INK.y : INK.w);
-      spots.push({ place: "window", n: k, x0: home[0] + x, y0: home[1] + y, x1: home[0] + x + 2, y1: home[1] + y + 1, dep: 5 });
+    // ---- the hill with its fields, the dormitory on top; windows come on one by one as it gets dark
+    const n_ = small ? "-s" : "", [hx, hy] = to(...set.hill, Z.hill, 0, small ? 0 : -2, 90, -8);
+    place = NO.fields;
+    lay(`hill${n_}` as Sheet, [hx, hy], Rt | D);
+    const scale = small ? 0.66 : 1, field = (x: number, y: number) => [hx + Math.round(x * scale), hy - (small ? 92 : 140) + Math.round(y * scale)] as const;
+    for (const [x, y] of small ? HUTS.slice(0, 1) : HUTS) {
+      const [a, b] = field(x, y);
+      stamp(HUT, a, b - HUT.length, { ...LETTER, n: on > 0.25 ? INK.lamp : INK.pane });
     }
+    const step_ = Math.sin(T * 0.07), [ax, ay] = field(66 + 9 * step_, 70);
+    stamp(FARMER[Math.abs(Math.cos(T * 0.07)) > 0.2 ? Math.floor(T * 2.5) & 1 : 0], ax, ay - 4);
+    const [sw, sh] = [home.rows[0].length, home.rows.length], [rx, ry] = small ? [Math.round(hx + 64), hy - 92 + 27 - sh] : [Math.round(hx + 88), hy - 140 + 41 - sh];
+    place = NO.dormitory;
+    stamp(home.rows, rx, ry);
+    spot(NO.dormitory, rx, ry, rx + sw, ry + sh);
+    home.windows.forEach(([x, y], k) => {
+      const lit = s.lit.has(k) !== on * 1.25 > ((k * 7) % 16) / 16 + 0.12;
+      place = WINDOW + k;
+      for (let a = 0; a < home.pane; a++) for (let b = 0; b < home.pane; b++) block(rx + x + a, ry + y + b, lit ? INK.lamp : INK.pane);
+      spot(place, rx + x - 1, ry + y - 1, rx + x + home.pane + 1, ry + y + home.pane + 1);
+    });
     // on its roof, by day asleep
-    const wake = night > 0.6 || s.catUp > 0, walk = wake ? Math.round(7 + 6 * Math.sin(T * 0.35)) : 15;
-    const cat = !wake ? CAT.asleep : T % 4 < 0.18 ? CAT.blink : CAT.awake;
-    [...cat].forEach((c, i) => put(home[0] + walk + i, home[1] - (wake && s.catUp > 0.6 ? 1 : 0), c, INK.i, 4));
-    spots.push({ place: "cat", x0: home[0] + walk, y0: home[1] - 1, x1: home[0] + walk + cat.length, y1: home[1] + 1, dep: 4 });
+    const wake = on > 0.6 || s.catUp > 0, u = T * 0.3, walk = wake ? Math.round(sw * (0.42 + 0.14 * Math.sin(u))) : Math.round(sw * 0.44), roof = ry + (small ? 2 : 6);
+    place = NO.cat;
+    const cat = !wake ? CAT.asleep : Math.abs(Math.cos(u)) > 0.3 && Math.floor(T * 5) & 1 ? CAT.step : CAT.awake, left = Math.cos(u) > 0;
+    stamp(cat.map((r) => (left && wake ? [...r.padEnd(9)].reverse().join("") : r)), rx + walk, roof - cat.length - (s.catUp > 0.6 ? 2 : 0), { i: on > 0.6 ? INK.paper : INK.ink });
+    spot(NO.cat, rx + walk - 1, roof - 8, rx + walk + 10, roof + 1);
 
     // a kite over the fields, on a line
-    const field = cell(hx + hw * 0.30, hy + hh * 0.51, Z.house);
-    if (night < 0.75) {
-      const k = cell(hx + hw * 0.40 + 0.02 * Math.sin(T * 0.5), hy + hh * 1.0 + 0.014 * Math.sin(T * 0.83), Z.kite);
-      const steps = Math.max(Math.abs(k[0] - field[0]), Math.abs(k[1] - field[1]));
-      for (let i = 2; i < steps; i += 2) {
-        const u = i / steps, sag = Math.sin(u * Math.PI) * 1.6;
-        put(Math.round(mix(k[0], field[0], u)), Math.round(mix(k[1], field[1], u) + sag), i % 4 ? "." : "'", INK.t, 5, 0.7);
-      }
-      KITE.forEach((r, j) => [...r].forEach((c, i) => c !== " " && put(k[0] - 2 + i, k[1] + j, c, j < 2 ? INK.b : INK.r, 3, 1, j < 2 ? INK.r : 15)));
-      spots.push({ place: "kite", x0: k[0] - 3, y0: k[1] - 1, x1: k[0] + 3, y1: k[1] + 2, dep: 3 });
+    if (s.hour < 2.8) {
+      place = NO.kite;
+      const top = ry + (small ? 2 : 6), [fx, fy] = [rx + Math.round(sw * 0.36), top - 4], up_ = top - (small ? 14 : 16) + Math.round(3 * Math.sin(T * 0.83)), over = up_ < q3 * 2 + 2;
+      // it keeps clear of the page's words: beside them on a wide screen, under them on a narrow one
+      const [kx, ky] = [Math.max(rx - (small ? 30 : 84), over && !small ? Math.round(q2 * 2) + 12 : 0) + Math.round(4 * Math.sin(T * 0.5)), over && small ? Math.round(q3 * 2) + 2 : up_];
+      stamp(FLYER, fx, top - 5);
+      const steps = Math.max(Math.abs(kx - fx), Math.abs(ky - fy));
+      for (let i = 0; i < steps; i += 3) block(Math.round(mix(kx, fx, i / steps)), Math.round(mix(ky + 11, fy, i / steps) + Math.sin((i / steps) * 3.14) * (small ? 4 : 9)), INK.ink);
+      stamp(KITE, kx - 6, ky);
+      for (let i = 1; i < 6; i++) for (const a of [0, 1]) block(kx + a + Math.round(2 * Math.sin(T * 3 + i * 1.3)), ky + 10 + i * 2, INK.seal);
+      spot(NO.kite, kx - 8, ky - 2, kx + 9, ky + 12);
     }
 
-    const [px, py, pw, ph] = boxes.subarray(12, 16);
-    set(STONES, cell(px + pw * mix(0.60, 0.50, clamp(asp - 0.6)), py + ph * 0.56, Z.stones), INK.i, 3, { ground: INK.o, place: "steles" });
-
-    // the paper boat, its lanterns and what the water keeps of it
-    const bob = Math.sin(T * 0.6) > 0.55 ? 1 : 0, by = mix(0.262, 0.165, clamp((asp - 0.6) * 1.6)), bx = sun[0] - mix(0.14, 0.21, clamp(asp - 0.6)) + 0.02 * Math.sin(T * 0.11), here = cell(bx, by, Z.boat), boat = small ? BOAT_SMALL : BOAT;
-    here[1] += bob;
-    const o = set(boat, here, INK.w, 3, { ground: INK.b, place: "boat" }), w = boat.rows[boat.rows.length - 1].trimEnd().length;
-    for (let j = 1; j < 4; j++)
-      for (let i = j + 1; i < w - j; i++) {
-        const c = Math.sin(i * 2.7 + j * 5 + Math.floor(T * 1.6) * (1 + (i % 3)));
-        if (c > 0.1) put(o[0] + i, here[1] + j, c > 0.6 ? "~" : "-", INK.t, 7, 0.75 - j * 0.15);
-      }
-
+    // ---- the boat, its lanterns, and what the water keeps of it
+    const [ox, oy] = to(set.boat[0] + 1.6 * Math.sin(T * 0.11), set.boat[1], Z.boat, small ? 0 : -6, 1, 0, -30), boat = small ? BOAT_SMALL : BOAT, bw = boat[boat.length - 1].length, bob = Math.sin(T * 1.1) > 0.3 ? 1 : 0;
+    place = NO.boat;
+    for (let j = 1; j < 7; j += 2) {
+      const w = bw * (0.62 - j * 0.07) + 2 * Math.sin(T * 1.7 + j);
+      for (let i = -w; i < w; i++) if (n1(i * 0.3 + j * 9 + T, 8) > 0.3) block(Math.round(ox + i * 0.8), oy + j + 1, INK.rock);
+    }
+    stamp(boat, ox - (bw >> 1), oy - boat.length + bob);
+    spot(NO.boat, ox - (bw >> 1), oy - boat.length, ox + (bw >> 1), oy + 1);
     for (const l of lanterns) {
-      const u = l.t, y = mix(l.y, hor - 0.012, 1 - (1 - u) ** 1.6), x = mix(l.x, sun[0] - 0.02, u) + 0.012 * Math.sin(u * 14 + l.x * 40), p = cell(x, y, mix(1.6, 7, u)), a = Math.min(1, (1 - u) * 4);
-      (u < 0.28 ? "(*)" : u < 0.6 ? "(*" : "*").split("").forEach((c, i) => put(p[0] + i - 1, p[1], c, INK.l, 7, a));
-      if (u < 0.5) put(p[0], p[1] + 1, "'", INK.l, 7, a * 0.5);
+      const v = l.t, y = mix(l.y, hor - 0.6, 1 - (1 - v) ** 1.6), x = mix(l.x, sunX - 12, v) + 1.1 * Math.sin(v * 14 + l.x), [px, py] = to(x, y, mix(1.6, 7, v)), a = v < 0.3 ? 4 : v < 0.65 ? 3 : 2;
+      place = NO.water;
+      for (let i = 0; i < a; i++) for (let j = 0; j < a; j++) block(px + i, py - j, INK.lamp);
+      if (Math.floor(T * 3 + l.x) % 3) for (let i = 0; i < a; i++) block(px + i, py + 2, INK.lamp);
     }
-    for (const l of leaves) put(...cell(l.x, l.y, Z.leaf), l.c, l.ink, l.dep, Math.min(1, l.life));
+
+    // ---- the banks and the rock at the sides, and the bough overhead
+    place = NO.steles;
+    lay(`spit${n_}` as Sheet, to(...set.spit, Z.spit, -12, -2, -70, 0), L);
+    const [qx, qy] = to(...set.stones, Z.spit, -12, -2, -70, 0);
+    stamp(STONES, qx - 14, qy - STONES.length);
+    spot(NO.steles, qx - 14, qy - 14, qx + 15, qy);
+    place = NO.gorge;
+    lay(`cliff${n_}` as Sheet, to(...set.cliff, Z.cliff, -20, 0, -34, 0), L | D);
+    place = NO.fields;
+    lay(`bank${n_}` as Sheet, to(...set.bank, Z.bank, 12, -9, 20, -26), Rt | D, Math.round(1.4 * Math.sin(T * 0.9)));
+    place = NO.tree;
+    lay(`bough${n_}` as Sheet, to(...set.bough, Z.bough, 26, 16, 24, 34), U | Rt);
+    place = NO.mountains;
+    for (const l of leaves) {
+      const [x, y] = to(l.x, l.y, 1.15);
+      block(x, y, l.ink);
+      if (Math.sin(T * 5 + l.sway) > 0) block(x + 1, y, l.ink);
+    }
     if (s.snow > 0.02)
-      for (let i = 0; i < C * 0.7 * s.snow; i++) {
-        const h = (n: number) => (((Math.sin(i * 91.7 + n * 47.3) * 24634.6345) % 1) + 1) % 1, near = h(3), sp = 0.035 + near * 0.06;
-        const y = 1 - ((h(2) + T * sp) % 1), x = h(1) + 0.018 * Math.sin(T * 0.6 + i) - T * 0.004 * near;
-        put(Math.floor((((x % 1) + 1) % 1) * C), Math.floor((1 - y) * R), near > 0.75 ? "*" : near > 0.4 ? "." : "'", INK.n, near > 0.75 ? 1 : near > 0.4 ? 5 : 12, 0.85);
+      for (let i = 0; i < C * 0.75 * s.snow; i++) {
+        const near = hash(i, 63), y = ((hash(i, 62) + T * (0.03 + near * 0.06)) % 1) * R * 2, x = (((hash(i, 61) + 0.014 * Math.sin(T * 0.6 + i) - T * 0.004 * near) % 1) + 1) % 1;
+        const [px, py] = [Math.floor(x * C * 2), Math.floor(y)];
+        if (!hushed(px / 2, py / 2)) for (let a = 0; a < (near > 0.93 ? 2 : 1); a++) for (let b = 0; b < (near > 0.93 ? 2 : 1); b++) block(px + a, py + b, INK.paper);
       }
-  };
 
-  /** what stands at a point of the canvas, and where a made thing begins and ends, in CSS pixels */
-  const find = (cx: number, cy: number): Hit => {
-    const x = Math.floor((cx * dpr) / cw), y = Math.floor((cy * dpr) / ch);
-    const qx = ((cx * dpr) / W - 0.5) * asp, qy = 1 - (cy * dpr) / H;
-    const on = (i: number, z: number) => {
-      const px = sun[0] + ((qx + s.pan[0] / z - sun[0]) * (z - s.dolly)) / z, py = sun[1] + ((qy + s.pan[1] / z - sun[1]) * (z - s.dolly)) / z;
-      const u = (px - boxes[i * 4]) / boxes[i * 4 + 2], v = 1 - (py - boxes[i * 4 + 1]) / boxes[i * 4 + 3];
-      return u >= 0 && u < 1 && v >= 0 && v < (i === 1 ? crown : 1) && cover[i][Math.floor(v * F) * F + Math.floor(u * F)] > 128;
-    };
-    const sheetAt = on(0, 1) ? 1 : on(1, 1.22) ? 2 : on(3, 1.9) ? 4 : on(2, 2.7) ? 6 : 99;
-    const hits = spots.filter((p) => x >= p.x0 && x < p.x1 && y >= p.y0 && y < p.y1 && p.dep <= sheetAt).sort((a, b) => a.dep - b.dep || (a.x1 - a.x0) - (b.x1 - b.x0));
-    if (hits[0]) {
-      const whole = (hits[0].place === "window" && spots.find((p) => p.place === "dormitory")) || hits[0];
-      return { place: hits[0].place, n: hits[0].n, top: (whole.y0 * ch) / dpr, foot: (whole.y1 * ch) / dpr };
+    // ---- room for a sentence: whole cells step back
+    if (s.clear > 0.02) {
+      const [fx, fy, fw, fh] = s.focus.map((v) => (v * dpr) / q), e = ease(clamp(s.clear));
+      for (let y = Math.max(0, Math.floor(fy - fh - 3)); y < Math.min(R, fy + fh + 3); y++)
+        for (let x = Math.max(0, Math.floor(fx - fw - 3)); x < Math.min(C, fx + fw + 3); x++) {
+          const a = Math.max(0, Math.abs(x + 0.5 - fx) - fw * e + 2), b = Math.max(0, Math.abs(y + 0.5 - fy) - fh * e + 2);
+          if (Math.hypot(a, b) + (hash(x, y) - 0.5) * 1.6 > 2.4) continue;
+          marks[(y * C + x) * 2] = 0;
+          for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) blocks[(y * 2 + j) * C * 2 + x * 2 + i] = 255;
+        }
     }
-    if (sheetAt === 1) return { place: "gorge" };
-    if (sheetAt === 2) return { place: "tree" };
-    if (sheetAt === 6) return { place: "fields" };
-    if (sheetAt === 4) return { place: "steles" };
-    if (Math.hypot(qx - sun[0], qy - sun[1]) < 0.1) return { place: "disc" };
-    return { place: qy < hor ? "water" : "mountains" };
   };
 
-  // ---- one frame
-  const pal = new Float32Array(48), cols = new Float32Array(42), shift = new Int32Array(32);
-  const DEPTH = [1, 1, 1.22, 1.5, 1.9, 2.4, 2.7, 1.6, 3.4, 3.6, 5.95, 8.3, 10.65, 13, 1e4, 1e4];
+  /** what stands at a point of the canvas, in CSS pixels */
+  const find = (cx_: number, cy: number): Hit => {
+    const x = (cx_ * dpr) / q, y = (cy * dpr) / q, i = clamp(Math.floor(y * 2), 0, R * 2 - 1) * C * 2 + clamp(Math.floor(x * 2), 0, C * 2 - 1);
+    const css = (v: number) => (v * q) / dpr, name = (n: number): Place => (n >= WINDOW + 20 ? "crane" : n >= WINDOW ? "window" : (PLACES[n] as Place));
+    const near = [...spots].filter(([n, b]) => SMALL.includes(name(n)) && x >= b[0] - 0.5 && x < b[2] + 0.5 && y >= b[1] - 0.5 && y < b[3] + 0.5).sort((a, b) => (a[1][2] - a[1][0]) * (a[1][3] - a[1][1]) - (b[1][2] - b[1][0]) * (b[1][3] - b[1][1]));
+    const n = whose[i], hit = near.find(([k]) => k === n || n >= WINDOW || BEHIND.includes(name(n)))?.[0] ?? n, frame = spots.get(name(hit) === "window" ? NO.dormitory : hit);
+    return { place: name(hit), n: name(hit) === "window" ? hit - WINDOW : undefined, top: frame && css(frame[1]), foot: frame && css(frame[3]) };
+  };
+
+  const card = new Float32Array(3);
   const draw = (dt: number) => {
     s.time += dt;
-    // things that fall, float and blow away
     for (const l of leaves) {
-      l.x += (l.vx + 0.018 * Math.sin(s.time * 2.1 + l.sway)) * dt;
+      l.x += (l.vx + 1.6 * Math.sin(s.time * 2.1 + l.sway)) * dt;
       l.y -= l.vy * dt;
       l.life -= dt * 0.09;
-      if (l.y < 0.12 + (l.sway % 1) * 0.08) l.vy = l.vx = 0;
+      if (l.y < 9 + (l.sway % 1) * 10) l.vy = l.vx = 0;
     }
     for (const l of lanterns) l.t += dt * 0.028;
-    for (const p of puffs) [p.x, p.y, p.life] = [p.x + p.vx * dt, p.y + p.vy * dt, p.life - dt * 0.5];
+    for (const p of puffs) [p.x, p.y, p.life] = [p.x + p.vx * dt, p.y + p.vy * dt, p.life - dt * 0.4];
     const sweep = <T>(a: T[], gone: (x: T) => boolean) => {
       for (let i = a.length; i--; ) if (gone(a[i])) a.splice(i, 1);
     };
@@ -407,83 +522,33 @@ export async function stage(canvas: HTMLCanvasElement, files: Files, family: str
     sweep(puffs, (p) => p.life <= 0);
     s.fled = Math.max(0, s.fled - dt * 0.16);
     s.catUp = Math.max(0, s.catUp - dt * 0.25);
-
     furnish();
-    gl.activeTexture(gl.TEXTURE11);
-    gl.bindTexture(gl.TEXTURE_2D, thingsT);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C, R, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, things);
-
-    const i = Math.min(2, Math.floor(s.hour)), u = ease(s.hour - i), blend = (a: RGB, b: RGB, k: number) => mix(a[k], b[k], u);
-    HOURS[i][0].forEach((c, n) => [0, 1, 2].forEach((k) => (cols[n * 3 + k] = blend(c, HOURS[i + 1][0][n], k))));
-    HOURS[i][1].forEach((c, n) => [0, 1, 2].forEach((k) => (pal[n * 3 + k] = blend(c, HOURS[i + 1][1][n], k))));
-    const night = nightness();
-    gl.useProgram(scene.p);
-    gl.uniform1f(scene.u.uAspect, asp);
-    gl.uniform1f(scene.u.uHor, hor);
-    gl.uniform1f(scene.u.uDolly, s.dolly);
-    gl.uniform1f(scene.u.uTime, s.time);
-    gl.uniform1f(scene.u.uNight, night);
-    gl.uniform1f(scene.u.uWind, s.wind);
-    gl.uniform1f(scene.u.uDisc, 1);
-    gl.uniform1f(scene.u.uCrown, crown);
-    gl.uniform2f(scene.u.uPan, ...s.pan);
-    gl.uniform2f(scene.u.uSun, ...sun);
-    gl.uniform3fv(scene.u["uC[0]"], cols);
-    gl.uniform4fv(scene.u["uBox[0]"], boxes);
-    for (const [f, w, h, ink] of [[washF, wash[0], wash[1], 0], [inkF, C * 2, R * 3, 1]] as const) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-      gl.viewport(0, 0, w, h);
-      // the grid runs a little past the canvas; the wash does not
-      gl.uniform2f(scene.u.uSize, ink ? (W / cw) * 2 : w, ink ? (H / ch) * 3 : h);
-      gl.uniform1f(scene.u.uDrop, ink ? 1 - (R * ch) / H : 0);
-      gl.uniform1f(scene.u.uInk, ink);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, W, H);
-    gl.useProgram(page.p);
-    DEPTH.forEach((z, k) => {
-      shift[k * 2] = Math.round((-s.pan[0] / z / asp) * (W / cw));
-      shift[k * 2 + 1] = Math.round((s.pan[1] / z) * (H / ch));
-    });
-    gl.uniform2i(page.u.uCell, cw, ch);
-    gl.uniform2i(page.u.uGrid, C, R);
-    gl.uniform2f(page.u.uSize, W, H);
-    gl.uniform2iv(page.u["uShift[0]"], shift);
-    gl.uniform3fv(page.u["uPal[0]"], pal);
-    gl.uniform4f(page.u.uFocus, s.focus[0] * dpr, s.focus[1] * dpr, Math.max(1, s.focus[2] * dpr), Math.max(1, s.focus[3] * dpr));
-    gl.uniform1f(page.u.uClear, s.clear);
-    gl.uniform1f(page.u.uNight, night);
-    gl.uniform1f(page.u.uBorn, s.born);
-    gl.uniform1f(page.u.uTime, s.time);
-    gl.uniform3f(page.u.uSky, cols[0], cols[1], cols[2]);
-    gl.uniform1f(page.u.uTop, (W / dpr < 768 ? 64 : 84) * dpr);
-    gl.uniform3f(page.u.uPaper, blend(PAPER[i], PAPER[i + 1], 0), blend(PAPER[i], PAPER[i + 1], 1), blend(PAPER[i], PAPER[i + 1], 2));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const i = Math.min(2, Math.floor(s.hour));
+    card.set(HOURS[night() ? NIGHT : Math.min(2, hourOf(s.focus[0], s.focus[1]))].subarray(0, 3));
+    plate.print(blocks, marks, HOURS[i], HOURS[i + 1], card, wave(), INK.disc);
   };
+  /** whether the page's own words, at the head of the picture, stand on the night */
+  const night = () => hourOf(W / dpr / 2, 40) === NIGHT;
 
   return {
     state: s,
     fit,
     draw,
     find,
-    night: nightness,
+    night,
     /** a handful of leaves comes down */
     shake(n: number) {
-      const [x, y, w, h] = boxes.subarray(4, 8);
       for (let i = 0; i < n; i++) {
-        const r = Math.random();
-        leaves.push({ x: x + w * (0.08 + 0.6 * r), y: y + h * (0.70 + 0.22 * r + 0.05 * Math.random()), vx: -0.03 - Math.random() * 0.04, vy: 0.06 + Math.random() * 0.07, c: "'`,\"*^"[Math.floor(Math.random() * 6)], ink: INK.g, dep: 1, life: 1.6 + Math.random(), sway: Math.random() * 9 });
+        const r = Math.random(), w = narrow ? 44 : 78;
+        leaves.push({ x: set.bough[0] + 4 + r * w, y: R - (narrow ? 2 : 8) - Math.random() * (narrow ? 8 : 16) * r, vx: -2.6 - Math.random() * 3.4, vy: 5 + Math.random() * 6, ink: Math.random() < 0.5 ? INK.rock : INK.field, life: 1.6 + Math.random(), sway: Math.random() * 9 });
       }
     },
     /** a lantern is set on the water at a point of the canvas, in CSS pixels */
-    float(cx: number, cy: number) {
-      const y = 1 - (cy * dpr) / H;
-      if (lanterns.length < 24) lanterns.push({ x: ((cx * dpr) / W - 0.5) * asp, y: Math.min(y, hor - 0.03), t: 0 });
+    float(cx_: number, cy: number) {
+      if (lanterns.length < 24) lanterns.push({ x: (cx_ * dpr) / q - half, y: Math.min(R - (cy * dpr) / q, hor - 2), t: 0 });
     },
     puff() {
-      const b = [sun[0] - 0.13, hor + 0.105];
-      puffs.push({ x: mix(b[0] - 0.55, b[0], s.train), y: b[1], vx: -0.03, vy: 0.05, c: "o", ink: INK.t, dep: 9, life: 1, sway: 0 });
+      puffs.push({ x: mix(-half - 18, set.bridge[0], s.train) + 17, y: set.bridge[1] + 4, vx: -2.6, vy: 3.4, ink: INK.far, life: 1, sway: 0 });
     },
   };
 }

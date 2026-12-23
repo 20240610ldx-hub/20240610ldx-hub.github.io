@@ -40,7 +40,7 @@ export async function initLand(root: HTMLElement) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let st: Stage;
   try {
-    st = await stage(canvas, { cliff: root.dataset.cliff!, tree: root.dataset.tree!, hill: root.dataset.hill!, spit: root.dataset.spit! }, getComputedStyle(root).getPropertyValue("--font-mono"));
+    st = await stage(canvas, root.dataset.sheets!, getComputedStyle(canvas).fontFamily);
   } catch {
     root.classList.remove("is-arming");
     root.dataset.failed = "";
@@ -50,7 +50,7 @@ export async function initLand(root: HTMLElement) {
   root.classList.remove("is-arming");
   root.dataset.live = "";
   st.fit();
-  if (still) s.born = 2;
+  if (still) s.born = 1;
 
   // ---- walking in
   const dark = () => html.dataset.mode === "dark";
@@ -69,13 +69,15 @@ export async function initLand(root: HTMLElement) {
     far += (to - far) * (dt > 0.5 ? 1 : k);
     bias += (biasTo - bias) * (1 - Math.exp(-dt * 2.2));
     s.hour = hourAt(far);
-    s.dolly = 0.60 * smooth(0, 1, far);
-    walk = 0.29 * clamp((innerWidth / innerHeight) / 1.6, 0.22, 1) * smooth(0.1, 1, far); // towards the lit windows
+    s.dolly = smooth(0, 1, far);
+    walk = 0.5 * clamp((innerWidth / innerHeight) / 1.6, 0.22, 1) * smooth(0.1, 1, far); // towards the lit windows
     const gone = smooth(0.10, 0.30, far);
     words_.style.opacity = String(1 - gone);
     words_.style.translate = `0 ${(-far * 34).toFixed(2)}vh`;
     words_.style.visibility = gone > 0.99 ? "hidden" : "";
-    const now = st.night() > 0.42 ? "slate" : "ivory";
+    const b = canvas.getBoundingClientRect(), t = words_.firstElementChild?.getBoundingClientRect();
+    s.quiet = t && gone < 0.6 ? [t.left - b.left - 16, t.top - b.top - 16, t.right - b.left + 8, t.bottom - b.top + 12] : [0, 0, 0, 0];
+    const now = st.night() ? "slate" : "ivory";
     if (now !== theme) {
       root.dataset.theme = theme = now;
       dispatchEvent(new Event("scroll")); // the header looks again at what it lies on
@@ -105,9 +107,12 @@ export async function initLand(root: HTMLElement) {
     // above what is pointed at where there is room, else below it
     const [top, foot] = [at.top ?? y, at.foot ?? y], over = top - h - 44 > head ? top - h / 2 - 44 : foot + h / 2 + 52;
     on = { x: clamp(x, w / 2 + 28, box.width - w / 2 - 28), y: clamp(over, h / 2 + head, box.height - h / 2 - 56) };
+    // never over the page's own words: under them instead
+    const [l, t, r, b] = s.quiet;
+    if (r > l && on.x - w / 2 < r && on.x + w / 2 > l && on.y - h / 2 < b && on.y + h / 2 > t) on.y = Math.min(b + h / 2 + 18, box.height - h / 2 - 56);
     note.style.left = `${on.x}px`;
     note.style.top = `${on.y}px`;
-    s.focus = [on.x, on.y, w / 2 + Math.max(70, w * 0.24), h / 2 + Math.max(56, h * 0.42)];
+    s.focus = [on.x, on.y, w / 2 + 30, h / 2 + 24];
     clearTo = 1;
     note.dataset.on = "";
     if (still) return;
@@ -226,7 +231,7 @@ export async function initLand(root: HTMLElement) {
     then = now;
     settle(dt);
     const run = held ? 0 : dt;
-    s.born = Math.min(2, s.born + dt * 0.62);
+    s.born = Math.min(1, s.born + dt * 0.62);
     s.pan[0] += (aim[0] + walk - s.pan[0]) * (1 - Math.exp(-dt * 3.2));
     s.pan[1] += (aim[1] - s.pan[1]) * (1 - Math.exp(-dt * 3.2));
     s.clear += (clearTo - s.clear) * (1 - Math.exp(-dt * 9));
@@ -239,9 +244,9 @@ export async function initLand(root: HTMLElement) {
       next = s.time + 34;
     }
     if (!held && Math.random() < run * 0.22) st.shake(1);
-    s.snow += ((winter ? smooth(0.55, 1, st.night()) : 0) - s.snow) * (1 - Math.exp(-dt * 0.8));
+    s.snow += ((winter ? smooth(2.4, 3, s.hour) : 0) - s.snow) * (1 - Math.exp(-dt * 0.8));
     st.draw(run);
-    if (shown && (!held || Math.abs(far - (still ? 0 : walked())) > 1e-4 || s.born < 2 || Math.abs(s.clear - clearTo) > 0.004 || Math.abs(bias - biasTo) > 0.004)) frame = requestAnimationFrame(tick);
+    if (shown && (!held || Math.abs(far - (still ? 0 : walked())) > 1e-4 || s.born < 1 || Math.abs(s.clear - clearTo) > 0.004 || Math.abs(bias - biasTo) > 0.004)) frame = requestAnimationFrame(tick);
   };
   function wake() {
     if (frame || !shown) return;

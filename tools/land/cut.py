@@ -1,7 +1,8 @@
 """Cuts the painted sheets of the home page's landscape out of their magenta ground.
 
 python tools/land/cut.py <folder with L-cliff.png, L-tree.png, L-hill.png, L-spit.png>
-  → src/assets/land/{cliff,tree,hill,spit}.webp   grey: how light the paint is; clear outside the sheet
+  → tools/land/sheets/{cliff,tree,hill,spit}.webp, which cells.py turns into flat blocks
+    grey: how light the paint is; clear outside the sheet
 """
 import sys
 from pathlib import Path
@@ -46,6 +47,6 @@ for name, h in HEIGHT.items():
         a_ = np.array(out)
         a_[:396, 150:, 3] = 0
         out = Image.fromarray(a_)
-    p = ROOT / f"src/assets/land/{name}.webp"
+    p = ROOT / f"tools/land/sheets/{name}.webp"
     out.save(p, quality=70, alpha_quality=70, method=6, exact=True)
     print(name, "cut to", box, "of", im.size, "→", out.size, p.stat().st_size // 1024, "KB")
