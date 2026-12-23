@@ -1,7 +1,7 @@
 ---
 /**
- * Home: statement → feature (kaleidoscope) → the four studies, each in its own form → latest three → selected work → the intelligence
- * cycle → how I work.
+ * Home: statement over the landscape → the studies, each in its own form → an essay (kaleidoscope) and the latest three → selected
+ * work → the intelligence cycle → how I work, with what can be checked.
  * One view, two languages; pages/index.astro and pages/en/index.astro only pick the language.
  */
 import Base from "../layouts/Base.astro";
@@ -16,9 +16,11 @@ import { STAGES, WORKS, featured, byStage, hasPage, stagePath } from "../data/wo
 import { artFor } from "../lib/art";
 import { phrases } from "../lib/text";
 import Kaleidoscope from "../components/Kaleidoscope.astro";
+import Land from "../components/home/Land.astro";
 import { Picture } from "astro:assets";
 import { scrollPanels } from "../lib/collage";
 import { articles, slugOf, minutes, relatedWork } from "../lib/writing";
+import { receipts } from "../lib/receipts";
 import { site } from "../site.config";
 import { localize, t, type Lang } from "../i18n/ui";
 
@@ -125,7 +127,8 @@ const postCard = (a: (typeof posts)[number]): LatestCard => {
   };
 };
 const cards: LatestCard[] = [
-  ...ordered.slice(0, 2).map(postCard),
+  // the lead essay has the film above them
+  ...ordered.slice(1, 3).map(postCard),
   {
     key: `w:${newestWork.slug}`,
     category: copy.workKind,
@@ -141,12 +144,27 @@ const cards: LatestCard[] = [
   },
 ];
 
+const repo = `${site.github}/20240610ldx-hub.github.io`;
+/** each way of working, and where to check it */
+const proof: ({ text: string; href: string } | undefined)[] =
+  lang === "zh"
+    ? [
+        { text: "这个网站动手前写的方案", href: `${repo}/blob/main/docs/02-personal-site-plan.md` },
+        receipts.commits && { text: `${receipts.commits.all} 次提交，${receipts.commits.withClaude} 次有 Claude 的署名`, href: `${repo}/commits/main` },
+        { text: `${receipts.tests} 项测试和全站链接，每次发布前重跑`, href: `${repo}/actions` },
+      ]
+    : [
+        { text: "The plan written before this site was built", href: `${repo}/blob/main/docs/02-personal-site-plan.md` },
+        receipts.commits && { text: `${receipts.commits.all} commits, ${receipts.commits.withClaude} of them signed by Claude too`, href: `${repo}/commits/main` },
+        { text: `${receipts.tests} tests and every link, run again before each release`, href: `${repo}/actions` },
+      ];
+
 const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 ---
 
 <Base title={copy.title} description={`${copy.fact} ${copy.why}`}>
-  <!-- ───────── Statement ───────── -->
-  <section class="container hero">
+  <!-- ───────── The statement, in the sky of the landscape ───────── -->
+  <Land lang={lang}>
     <h1 class="t-subhead-1 statement">
       <b class="ink" style="--i:0">{copy.fact}</b>{lang === "en" && " "}<span class="serif">
         {
@@ -156,7 +174,10 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
         }
       </span>
     </h1>
-  </section>
+  </Land>
+
+  <!-- ───────── Research: each study in its own form ───────── -->
+  <ResearchHome lang={lang} />
 
   <!-- ───────── Feature: kaleidoscope ───────── -->
   <section class="feature">
@@ -169,9 +190,6 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
       </div>
     </Kaleidoscope>
   </section>
-
-  <!-- ───────── Research: each study in its own form ───────── -->
-  <ResearchHome lang={lang} />
 
   <!-- ───────── Latest: three cards ───────── -->
   <section class="container latest" aria-label={copy.latestLabel}>
@@ -299,6 +317,12 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
               <p class="t-label">{String(i + 1).padStart(2, "0")}</p>
               <h3 class="t-subhead-3">{p.t}</h3>
               <p class="t-body-3 serif secondary">{p.b}</p>
+              {proof[i] && (
+                <a class="proof t-caption" href={proof[i].href} rel="noopener" target="_blank">
+                  {proof[i].text}
+                  <Fragment set:html={icon("arrow-up-right", { size: 10 })} />
+                </a>
+              )}
             </li>
           ))
         }
@@ -309,13 +333,15 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
 
 <style>
   /* ───────── Statement ───────── */
-  .hero {
-    padding-block: var(--page-top) var(--section-md);
-  }
-  /* After the reference: the statement runs the full width of the container. */
+  /* narrow enough to leave the picture its trees */
   .statement {
-    max-width: 32em;
+    max-width: 15.4em;
+    font-size: clamp(27px, 2.36vw, 42px);
     text-wrap: pretty;
+  }
+  .statement:lang(en) {
+    max-width: 21em;
+    font-size: clamp(26px, 2.2vw, 40px);
   }
   .statement .serif {
     font-weight: 400;
@@ -324,7 +350,7 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
     display: inline-block;
   }
   /* On a phone a phrase can be wider than the line: let the characters wrap freely there. */
-  @media (max-width: 767px) {
+  @media (max-width: 479px) {
     .ph {
       display: inline;
     }
@@ -732,6 +758,20 @@ const display = (text: string) => (lang === "zh" ? phrases(text) : [text]);
   }
   .how-list p.serif {
     text-wrap: pretty;
+  }
+  .proof {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-8);
+    justify-self: start;
+    color: var(--fg-1);
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  }
+  .proof:hover {
+    text-decoration-color: currentColor;
   }
 
   /* ───────── ≥768: two columns ───────── */

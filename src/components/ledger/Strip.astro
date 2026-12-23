@@ -1,0 +1,1005 @@
+---
+/**
+ * The study's form: one long strip of ledger paper, a column for each side, a ruler of days down the
+ * middle. Every document is a typed slip stapled at the date it was announced and stamped with where
+ * it stands today; three pixels of ruler are one day, so the paper between slips is the waiting time.
+ *
+ * All of it is laid out at build time (data/forms/ledger-strip.ts). The index tabs are radio buttons:
+ * following one material through the strip is CSS alone (:has), and works without a script.
+ * scripts/ledger/strip.ts adds the date in the bar, the stamping as slips come into view, and keeps
+ * the reader's place when the material changes.
+ */
+import { formatDate, phrases } from "../../lib/text";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import { MEASURES, READ, THREADS, by, count, inThread } from "../../data/forms/ledger";
+import { GAPS, OTHER, ROWS, SAYS, TS, type T } from "../../data/forms/ledger-strip";
+import type { Measure } from "../../data/studies/politics-measures";
+import Stamp from "./Stamp.astro";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+const cut = s.title[lang].search(/[：]|: /);
+const head = s.title[lang].slice(0, cut);
+const rest = s.title[lang].slice(cut + 1).trim();
+const sub = rest.charAt(0).toUpperCase() + rest.slice(1);
+const n = (side: "us" | "cn", t: T = "all") => count((m) => m.side === side && inThread(m, t));
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** a date as it is typed: 2023-07-03, or 3 Jul 2023 */
+const typed = (d: string) => (zh ? d : `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`);
+const md = (d: string) => (zh ? d.slice(5) : `${+d.slice(8)} ${MON[+d.slice(5, 7) - 1]}`);
+/** a small, steady irregularity: the same slip always lies the same way */
+const lay = (id: string, k = 1) => {
+  let h = 7 * k;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return (h % 1000) / 500 - 1;
+};
+const tilt = (id: string) => (lay(id) * 0.55).toFixed(2);
+const press = (id: string) => (lay(id, 3) * 5 - 1).toFixed(1);
+/** how one slip refers to another */
+const ref = (id: string) => {
+  const m = by(id);
+  if (/-draft$/.test(id)) return zh ? `${m.no.zh.replace("公开征求意见 ", "")}征求意见稿` : `the draft of ${m.no.en.replace("Call for comments, ", "")}`;
+  return m.no[lang].replace(/^公告 |^联邦公报 |^Announcement /, "");
+};
+const force = (m: Measure) => {
+  if (!m.force) return zh ? "征求意见，不设生效日" : "Out for comment, no date in force";
+  const never = m.pause && m.state === "paused" && m.force >= m.pause[0];
+  if (never) return zh ? `原定 ${typed(m.force)} 生效` : `Was due on ${typed(m.force)}`;
+  if (m.force === m.announced) return zh ? "公布当日生效" : "In force the same day";
+  return zh ? `${typed(m.force)} 生效` : `In force ${typed(m.force)}`;
+};
+const thr = (ts: string[]) => ["x-all", ...ts.map((t) => `x-${t}`)];
+/** the waiting number grows with the wait */
+const size = (d: number) => Math.round(Math.min(46, 13 + d * 0.36));
+/** the rules that leave one material on the strip: written out per tab, since a selector cannot loop */
+const follow = TS.filter((t) => t !== "all")
+  .map((t) => {
+    const on = `.ledger[data-ledger]:has(#t-${t}:checked)`;
+    return `${on}{--k:var(--k-one)}${on} :is(.slip:not(.x-${t}),.day:not(.x-${t})>:is(.on,.slips),.o-all){display:none}${on} .slips{--span:var(--s-${t})}${on} .o-${t}{display:inline}${on} .gap.o-${t}{display:grid}${on} .say.x-${t}{display:block}`;
+  })
+  .join("\n");
+---
+
+<style is:inline set:html={follow} />
+
+{/* the worn edge of a stamp, and the slight unevenness of a typed letter */}
+<svg class="defs" width="0" height="0" aria-hidden="true">
+  <filter id="ledger-worn" x="-5%" y="-10%" width="110%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="4" result="n" />
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.7" />
+  </filter>
+</svg>
+
+<section class="ledger" data-ledger data-lang={lang} data-read-hide aria-label={zh ? "登记纸带" : "The ledger strip"}>
+  <div class="paper">
+    <header class="head">
+      <p class="date">{formatDate(new Date(s.date), lang)}</p>
+      <h1>
+        <span class="lead">{head}</span>
+        <span class="rest">{zh ? phrases(sub).map((p) => <span class="ph">{p}</span>) : sub}</span>
+      </h1>
+      <p class="dek">{s.dek[lang]}</p>
+      <p class="skip"><a href="#report">{zh ? "直接看结论" : "Go straight to the findings"}</a></p>
+      <p class="scale">
+        <i aria-hidden="true"></i>
+        <span>{zh ? "中缝是一把尺子，一小格是一天。纸条钉在公布的那一天，印章盖的是它在 2026 年 12 月 22 日的状态。两张纸条挤不下的地方，尺子断开，断开的一段不算时间。" : "The line down the middle is a ruler, one small mark a day. Each slip is stapled to the day it was announced, and its stamp says where it stood on 22 December 2026. Where slips are too long for the days between them the marks stop, and that stretch is not time."}</span>
+      </p>
+      <div class="sum">
+        <p class="us"><b>{n("us")}</b><span>{zh ? <>美国：工业和安全局登在《联邦公报》<br />上的规则和拟议规则</> : <>United States: rules and proposed rules <br />of the Bureau of Industry and Security</>}</span></p>
+        <p class="cn"><b>{n("cn")}</b><span>{zh ? <>中国：商务部单独或会同其他部门<br />发布的公告和征求意见稿</> : <>China: announcements and drafts of the <br />Ministry of Commerce, alone or with others</>}</span></p>
+      </div>
+    </header>
+
+    <div class="bar" data-bar>
+      <fieldset class="tabs">
+        <legend>{zh ? "只看一种物项" : "Follow one item"}</legend>
+        {
+          THREADS.map((t) => (
+            <label>
+              <input type="radio" name="item" id={`t-${t.id}`} value={t.id} checked={t.id === "all"} />
+              <span>
+                {t.name[lang]}
+                <small>{count((m) => inThread(m, t.id))}</small>
+              </span>
+            </label>
+          ))
+        }
+      </fieldset>
+      <div class="cols" aria-hidden="true">
+        <span>{zh ? "美国" : "United States"}</span>
+        <span class="now" data-now>{zh ? "公布日" : "Announced"}</span>
+        <span>{zh ? "中国" : "China"}</span>
+      </div>
+    </div>
+
+    {TS.filter((t) => t !== "all").map((t) => <p class:list={["say", `x-${t}`]}>{SAYS[t][lang]}</p>)}
+
+    <ol class="rows" role="list">
+      {
+        ROWS.map((r) => (
+          <li class:list={["day", r.side, ...thr(r.threads.filter((t) => t !== "all"))]} style={`--r:${r.r};--g:${r.g};${r.threads.map((t) => `--s-${t}:${r.span[t]}`).join(";")}`} data-day={r.date}>
+            <span class="tick" aria-hidden="true">
+              {r.months.map((k) => <i style={`--at:${k}`} />)}
+            </span>
+            <time class="on" datetime={r.date}>
+              <span>{md(r.date)}</span>
+            </time>
+            <div class="slips">
+              {r.items.map((m) => (
+                <article class:list={["slip", m.state, ...thr(m.threads)]} id={`d-${m.id}`} style={`--tilt:${tilt(m.id)}deg;--x:${Math.round(lay(m.id, 2) * 7)}px`} data-slip>
+                  <div class="sheet">
+                    <p class="no">
+                      <span>{m.no[lang]}</span>
+                      <span class="when">{typed(m.announced)}</span>
+                    </p>
+                    <h2><a href={m.url} rel="noopener">{m.title[lang]}</a></h2>
+                    <p class="by">{m.by[lang]}</p>
+                    <p class="what">{m.what[lang]}</p>
+                    <div class="foot">
+                      <p>
+                        <span>{force(m)}</span>
+                        {TS.filter((t) => OTHER[m.id]?.[t] !== undefined).map((t) => (
+                          <span class:list={["o", `o-${t}`]}>{zh ? `距对方上一份 ${OTHER[m.id][t]} 天` : `${OTHER[m.id][t]} ${OTHER[m.id][t] === 1 ? "day" : "days"} after the other side's last`}</span>
+                        ))}
+                        {m.note && <span class="note">{m.note[lang]}</span>}
+                        {m.refs && m.refs.length < 3 && (
+                          <span class="refs">
+                            {zh ? "见 " : "See "}
+                            {m.refs.map((id, i) => <>{i > 0 && (zh ? "、" : ", ")}<a href={`#d-${id}`}>{ref(id)}</a></>)}
+                          </span>
+                        )}
+                      </p>
+                      <Stamp lang={lang} state={m.state} date={m.stateDate} tilt={+press(m.id)} />
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+            {r.year && (
+              <span class="year" aria-hidden="true" style={`--at:${r.year.at}`}>
+                <b>{r.year.y}</b>
+              </span>
+            )}
+          </li>
+        ))
+      }
+      {
+        GAPS.map((g) => (
+          <li class:list={["gap", `o-${g.t}`, g.side]} aria-hidden="true" style={`--a:${g.from};--b:${g.to};--n:${g.days};--fs:${size(g.days)}px`}>
+            <span>{g.days}<small>{zh ? "天" : g.days === 1 ? "day" : "days"}</small></span>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="end"><span>{zh ? `纸带到 ${READ} 为止` : `The strip ends on ${typed(READ)}`}</span></p>
+  </div>
+</section>
+
+<script>
+  import { initStrip } from "../../scripts/ledger/strip";
+  const el = document.querySelector<HTMLElement>("[data-ledger]");
+  if (el) initStrip(el);
+</script>
+
+<style lang="css" is:global>
+  /* the study's paper, inks and faces: on the root, since the report's figures use them too */
+  :root {
+    --board: #cdb48d;
+    --board-2: #c3a87f;
+    --strip: #f6f1e3;
+    --strip-band: #ebe6d2;
+    --strip-line: #d9d1b8;
+    --slip: #fffdf6;
+    --slip-line: rgb(60 50 30 / 0.16);
+    --type: #26241f;
+    --type-2: #5e594c;
+    --type-3: #7b7462;
+    --hole: #a88f67;
+    --ink-violet: #51409a;
+    --ink-red: #b23a26;
+    --ink-green: #2f6a4c;
+    --ink-blue: #2f5f8f;
+    --ink-gray: #6b675c;
+    --press: multiply;
+    --shade: rgb(70 48 16 / 0.2);
+    --typed: "Courier New", Courier, "Nimbus Mono PS", "Cutive Mono", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", monospace;
+    --stamp-face: "Punct SC", "Hanken Grotesk Variable", var(--font-sans);
+    --patchy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5.500 4.150'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    --inked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 4.500'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+    --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .12 0 0 0 .4 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  :lang(zh) {
+    --typed-text: "Punct SC Serif", "Courier New", FangSong, STFangsong, "FangSong_GB2312", var(--font-serif);
+  }
+  :lang(en) {
+    --typed-text: var(--font-serif);
+  }
+  /* dark: the same sheets as a photostat, light type on a dark ground */
+  html[data-mode="dark"] {
+    --board: #15130f;
+    --board-2: #1b1813;
+    --strip: #25221c;
+    --strip-band: #2b2821;
+    --strip-line: #3a362c;
+    --slip: #332f27;
+    --slip-line: rgb(240 230 205 / 0.14);
+    --type: #ece5d3;
+    --type-2: #bdb5a1;
+    --type-3: #9c947f;
+    --hole: #100e0b;
+    --ink-violet: #b5a6f2;
+    --ink-red: #f08a6e;
+    --ink-green: #8fc9a4;
+    --ink-blue: #93bde6;
+    --ink-gray: #a8a190;
+    --press: normal;
+    --shade: rgb(0 0 0 / 0.5);
+  }
+  html:has([data-ledger]):not([data-past-opening], [data-focus]) .site-header {
+    background-color: var(--board);
+  }
+</style>
+
+<style>
+  .defs {
+    position: absolute;
+  }
+  .ledger {
+    --k: 3px;
+    --k-one: 2px;
+    --spine: 172px;
+    --edge: 46px;
+    position: relative;
+    margin-top: calc(var(--header-h) * -1);
+    padding: calc(var(--header-h) + 24px) 0 96px;
+    background: var(--fibre), var(--board);
+    color: var(--type);
+    overflow-x: clip;
+  }
+  .paper {
+    position: relative;
+    width: min(1220px, 100% - 64px);
+    margin-inline: auto;
+    padding: 0 var(--edge) 90px;
+    /* sprocket holes and the perforation beside them, then the printed bands and rules */
+    background:
+      radial-gradient(circle at 50% 50%, var(--hole) 0 5.2px, var(--slip-line) 5.6px 6.2px, transparent 6.6px) 4px 0 / 30px 24px repeat-y,
+      radial-gradient(circle at 50% 50%, var(--hole) 0 5.2px, var(--slip-line) 5.6px 6.2px, transparent 6.6px) calc(100% - 4px) 0 / 30px 24px repeat-y,
+      repeating-linear-gradient(180deg, var(--strip-line) 0 3px, transparent 3px 7px) 38px 0 / 1px 100% no-repeat,
+      repeating-linear-gradient(180deg, var(--strip-line) 0 3px, transparent 3px 7px) calc(100% - 38px) 0 / 1px 100% no-repeat,
+      var(--fibre),
+      var(--strip);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.18) inset,
+      0 0 0 0.5px var(--slip-line),
+      0 2px 3px var(--shade),
+      0 22px 60px -12px var(--shade);
+  }
+
+  /* ---------- the head of the strip ---------- */
+  .head {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding: 72px 0 0;
+    text-align: center;
+  }
+  .head .date {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--type-2);
+  }
+  h1 {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+    font-family: var(--font-serif);
+    font-weight: 400;
+  }
+  h1 .lead {
+    font-size: clamp(54px, 7.4vw, 108px);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+  }
+  h1 .lead:lang(zh) {
+    letter-spacing: 0.02em;
+  }
+  h1 .rest {
+    font-size: clamp(20px, 1.9vw, 27px);
+    line-height: 1.4;
+    color: var(--type-2);
+    text-wrap: balance;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .dek {
+    max-width: 39em;
+    margin-top: 26px;
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--type);
+    text-wrap: pretty;
+  }
+  .skip {
+    margin-top: 16px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+  }
+  .skip a {
+    color: var(--type-2);
+    text-decoration: underline;
+    text-decoration-color: var(--type-3);
+    text-underline-offset: 4px;
+  }
+  .sum {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 34px;
+  }
+  .sum p {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 30px 30px 46px 0;
+    text-align: left;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--type-2);
+  }
+  .sum .us {
+    flex-direction: row-reverse;
+    text-align: right;
+    border-right: 1px solid var(--type);
+  }
+  .sum .cn {
+    padding: 30px 0 46px 30px;
+  }
+  .sum b {
+    font-family: var(--typed);
+    font-size: clamp(76px, 9vw, 128px);
+    line-height: 0.8;
+    letter-spacing: -0.07em;
+    font-weight: 700;
+    color: var(--type);
+    mask: var(--inked) 0 0 / 240px;
+  }
+  .scale {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 47em;
+    margin-top: 36px;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.65;
+    text-align: left;
+    color: var(--type-2);
+    text-wrap: pretty;
+  }
+  .scale i {
+    flex: none;
+    width: 22px;
+    height: 46px;
+    background: repeating-linear-gradient(180deg, var(--type-2) 0 1px, transparent 1px 3px) 50% 0 / 9px 100% no-repeat;
+    border-left: 1px solid var(--type-2);
+  }
+
+  /* ---------- the index tabs, and the two columns' names ---------- */
+  .bar {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 8;
+    margin-inline: calc(var(--edge) * -1);
+    background: var(--board-2);
+    box-shadow: 0 6px 14px -8px var(--shade);
+  }
+  .tabs {
+    display: flex;
+    align-items: end;
+    gap: 3px;
+    margin: 0;
+    padding: 9px var(--edge) 0;
+    border: 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--fibre), var(--board);
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs legend {
+    float: left;
+    align-self: center;
+    margin-right: 14px;
+    padding: 0;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--type-2);
+    white-space: nowrap;
+  }
+  .tabs label {
+    position: relative;
+    flex: none;
+    cursor: pointer;
+  }
+  .tabs input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .tabs label > span {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 8px 20px 8px;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--type-2);
+    background: var(--strip-band);
+    clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
+    translate: 0 5px;
+    transition: translate 0.18s var(--ease-out);
+  }
+  .tabs small {
+    font-family: var(--typed);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--type-3);
+  }
+  .tabs label:hover > span {
+    translate: 0 2px;
+    color: var(--type);
+  }
+  .tabs input:checked + span {
+    translate: 0 0;
+    background: var(--strip);
+    color: var(--type);
+    font-weight: 640;
+  }
+  .tabs input:checked + span small {
+    color: var(--ink-red);
+  }
+  .tabs input:focus-visible + span {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .cols:lang(zh) > :not(.now) {
+    letter-spacing: 0.06em;
+  }
+  .cols {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr var(--spine) 1fr;
+    padding: 9px var(--edge) 10px;
+    background: var(--strip);
+    border-bottom: 1px solid var(--type);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 640;
+    line-height: 1.35;
+  }
+  .cols span:first-child {
+    text-align: right;
+  }
+  .cols .now {
+    text-align: center;
+    font-family: var(--typed);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-red);
+  }
+  .cols .now:lang(zh):not([data-live]) {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: 13px;
+  }
+  .say {
+    display: none;
+    max-width: 47em;
+    margin: 40px auto 0;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+
+  /* ---------- the strip itself ---------- */
+  .rows {
+    position: relative;
+    margin-inline: calc(39px - var(--edge)) !important;
+    padding-inline: calc(var(--edge) - 39px) !important;
+    background: repeating-linear-gradient(180deg, transparent 0 71px, var(--strip-line) 71px 72px, var(--strip-band) 72px 143px, var(--strip-line) 143px 144px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--spine) minmax(0, 1fr);
+    margin: 0;
+    padding: 56px 0 0;
+    list-style: none;
+  }
+  /* one line down the middle, through every row */
+  .rows::before {
+    content: "";
+    position: absolute;
+    top: 56px;
+    bottom: 0;
+    left: calc(50% - 0.5px);
+    width: 1px;
+    background: var(--type);
+  }
+  .day {
+    display: contents;
+  }
+  .tick {
+    position: relative;
+    grid-column: 2;
+    grid-row: var(--r);
+    justify-self: center;
+    width: 24px;
+    height: calc(var(--g) * var(--k));
+    background: repeating-linear-gradient(180deg, var(--type-3) 0 1px, transparent 1px var(--k)) 50% 0 / 9px 100% no-repeat;
+  }
+  .tick i {
+    position: absolute;
+    top: calc(var(--at) * var(--k));
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--type);
+  }
+  .on {
+    grid-column: 2;
+    grid-row: var(--r);
+    align-self: start;
+    width: 50%;
+    height: 0;
+    display: flex;
+    align-items: center;
+    font-family: var(--typed);
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    border-top: 1px solid var(--type);
+    text-shadow: 0 0 0.5px currentColor;
+  }
+  .on span {
+    padding-inline: 6px;
+    background: var(--strip);
+    translate: 0 -0.5px;
+  }
+  .us .on {
+    justify-self: start;
+    justify-content: flex-start;
+    padding-left: 10px;
+  }
+  .cn .on {
+    justify-self: end;
+    justify-content: flex-end;
+    padding-right: 10px;
+  }
+  .slips {
+    grid-row: var(--r) / span var(--span, var(--s-all));
+    align-self: start;
+    display: grid;
+    gap: 14px;
+    margin-top: -22px;
+    padding-bottom: 40px;
+    z-index: 2;
+  }
+  .us .slips {
+    grid-column: 1;
+  }
+  .cn .slips {
+    grid-column: 3;
+  }
+  .slip {
+    position: relative;
+    translate: var(--x) 0;
+    rotate: var(--tilt);
+    filter: drop-shadow(0 1px 0.6px var(--shade)) drop-shadow(0 7px 9px var(--shade));
+    scroll-margin-top: calc(var(--header-h) + 130px);
+  }
+  .sheet {
+    position: relative;
+    padding: 17px 20px 15px;
+    background: var(--fibre), var(--slip);
+    /* torn off a pad: small bites along the top edge */
+    mask: radial-gradient(circle at 50% 0, transparent 1.9px, #000 2.4px) 0 0 / 8px 100% repeat-x;
+  }
+  /* the staple */
+  .slip::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 9px;
+    left: 14px;
+    width: 19px;
+    height: 2.4px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #f4f4f2, #8b8d90 60%, #5b5d60);
+    box-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+    rotate: calc(var(--tilt) * -9 - 6deg);
+  }
+  .us .slip::before {
+    left: auto;
+    right: 14px;
+  }
+  .no {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-inline: 26px 0;
+    font-family: var(--typed);
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--type-2);
+  }
+  .no:lang(zh) {
+    font-family: var(--typed-text);
+    font-size: 14.5px;
+    letter-spacing: 0;
+    -webkit-text-stroke: 0.25px currentColor;
+  }
+  .us .no {
+    padding-inline: 0 30px;
+  }
+  .slip h2 {
+    margin-top: 9px;
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.32;
+    text-wrap: balance;
+  }
+  .slip h2 a {
+    color: inherit;
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.25s var(--ease-out);
+  }
+  .slip h2 a:hover {
+    background-size: 100% 1px;
+  }
+  .by {
+    margin-top: 3px;
+    font-family: var(--typed);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--type-3);
+  }
+  .by:lang(zh) {
+    font-family: var(--typed-text);
+    font-size: 13.5px;
+  }
+  .what {
+    margin-top: 9px;
+    font-family: var(--typed-text);
+    font-size: 15.5px;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .paper :is(.what, .no, .by):lang(zh) {
+    word-spacing: -0.32em;
+  }
+  .what:lang(zh) {
+    font-size: 16.5px;
+    line-height: 1.6;
+    -webkit-text-stroke: 0.2px currentColor;
+  }
+  .foot {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 11px;
+    padding-top: 9px;
+    border-top: 1px solid var(--slip-line);
+  }
+  .foot p {
+    display: grid;
+    gap: 1px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--type-2);
+  }
+  .foot .stamp-wrap {
+    flex: none;
+  }
+  .foot :global(.stamp) {
+    flex: none;
+    margin: -10px -4px -2px 0;
+  }
+  .refs a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--type-3);
+    text-underline-offset: 3px;
+  }
+  .o {
+    display: none;
+  }
+  .o-all {
+    display: inline;
+  }
+
+  /* laid down from its own side, then the stamp comes down on it */
+  .slip {
+    transition:
+      translate 0.5s var(--ease-out),
+      opacity 0.3s linear;
+  }
+  .slip :global(.stamp) {
+    transition:
+      scale 0.2s cubic-bezier(0.5, 0, 0.9, 0.5) 0.42s,
+      opacity 0.08s linear 0.42s;
+  }
+  .slip[data-wait] {
+    opacity: 0;
+  }
+  .us .slip[data-wait] {
+    translate: -34px 0;
+  }
+  .cn .slip[data-wait] {
+    translate: 34px 0;
+  }
+  .slip[data-wait] :global(.stamp) {
+    scale: 1.7;
+    opacity: 0;
+  }
+  .slip.called .sheet {
+    animation: called 1.8s var(--ease-out);
+  }
+  @keyframes called {
+    0%,
+    40% {
+      background-color: var(--strip-band);
+      box-shadow: inset 0 0 0 2px var(--ink-red);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slip,
+    .slip :global(.stamp),
+    .slip.called .sheet {
+      transition: none;
+      animation: none;
+    }
+  }
+
+  /* ---------- the wait, typed in the red half of the ribbon ---------- */
+  .gap {
+    grid-column: 2;
+    grid-row: var(--a) / var(--b);
+    align-self: start;
+    display: none;
+    width: 50%;
+    height: 0;
+    margin-top: max(24px, calc(var(--n) * var(--k) / 2));
+    font-family: var(--typed);
+    font-size: var(--fs);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: var(--ink-red);
+    pointer-events: none;
+  }
+  .gap.o-all {
+    display: grid;
+  }
+  .gap span {
+    justify-self: center;
+    translate: 0 -50%;
+    white-space: nowrap;
+  }
+  .gap small {
+    margin-left: 4px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  /* it stands under the last document of the side that spoke before */
+  .gap.us {
+    justify-self: end;
+  }
+
+  /* ---------- the fold at each new year ---------- */
+  .year {
+    grid-column: 1 / -1;
+    grid-row: var(--r);
+    align-self: start;
+    height: 0;
+    margin: calc(var(--at) * var(--k)) calc(var(--edge) * -1) 0;
+    display: grid;
+    justify-items: center;
+    border-top: 1px dashed var(--type-3);
+    box-shadow: 0 -9px 14px -4px var(--slip-line);
+    z-index: 1;
+  }
+  .year b {
+    translate: 0 -50%;
+    padding: 1px 4px;
+    background: var(--type);
+    font-family: var(--typed);
+    font-size: 13.5px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--strip);
+  }
+  /* ---------- one column: slips hug their own side, and the ruler shows between them ---------- */
+  @media (max-width: 899px) {
+    .ledger {
+      --k: 2px;
+      --edge: 27px;
+      padding-top: calc(var(--header-h) + 10px);
+    }
+    .paper {
+      width: calc(100% - 20px);
+      background:
+        radial-gradient(circle at 50% 50%, var(--hole) 0 3.7px, var(--slip-line) 4px 4.6px, transparent 5px) 3px 0 / 18px 24px repeat-y,
+        radial-gradient(circle at 50% 50%, var(--hole) 0 3.7px, var(--slip-line) 4px 4.6px, transparent 5px) calc(100% - 3px) 0 / 18px 24px repeat-y,
+        repeating-linear-gradient(180deg, var(--strip-line) 0 3px, transparent 3px 7px) 23px 0 / 1px 100% no-repeat,
+        repeating-linear-gradient(180deg, var(--strip-line) 0 3px, transparent 3px 7px) calc(100% - 23px) 0 / 1px 100% no-repeat,
+        var(--fibre),
+        var(--strip);
+    }
+    .head {
+      padding-top: 44px;
+    }
+    .dek {
+      font-size: 16.5px;
+      text-align: left;
+    }
+    .scale {
+      margin-top: 28px;
+    }
+    .sum {
+      margin-top: 24px;
+    }
+    .sum p,
+    .sum .us,
+    .sum .cn {
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 16px;
+      padding: 18px 12px 30px;
+      text-align: center;
+      font-size: 13px;
+    }
+    .sum br {
+      display: none;
+    }
+    .tabs {
+      padding-inline: 12px;
+    }
+    .tabs legend {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .tabs label > span {
+      padding: 8px 16px;
+    }
+    .cols {
+      grid-template-columns: 1fr auto 1fr;
+      padding-inline: 14px;
+      font-size: 15.5px;
+      white-space: nowrap;
+    }
+    .cols span:first-child {
+      text-align: left;
+    }
+    .cols span:last-child {
+      text-align: right;
+    }
+    .say {
+      margin-top: 28px;
+      font-size: 16.5px;
+    }
+    .rows {
+      grid-template-columns: minmax(0, 1fr);
+      margin-inline: calc(24px - var(--edge)) !important;
+      padding: 34px calc(var(--edge) - 24px) 0 !important;
+    }
+    .rows::before {
+      top: 34px;
+    }
+    .tick {
+      grid-column: 1;
+      align-self: end;
+    }
+    .on {
+      display: none;
+    }
+    .us .slips,
+    .cn .slips {
+      grid-column: 1;
+      grid-row: var(--r);
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      margin: 0 26px calc(var(--g) * var(--k) + 12px) -17px;
+      padding: 0;
+    }
+    .cn .slips {
+      margin-inline: 26px -17px;
+    }
+    .slip {
+      --x: 0px !important;
+      scroll-margin-top: calc(var(--header-h) + 110px);
+    }
+    .sheet {
+      padding: 16px 15px 13px;
+    }
+    .slip h2 {
+      font-size: 19.5px;
+    }
+    .no,
+    .no:lang(zh) {
+      flex-wrap: wrap;
+      gap: 0 8px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .no:lang(en) {
+      font-size: 12px;
+      letter-spacing: -0.04em;
+    }
+    .gap {
+      grid-column: 1;
+      align-self: end;
+      justify-self: center !important;
+      width: 0;
+      margin: 0 0 calc(var(--n) * var(--k) / 2);
+      font-size: min(var(--fs), 34px);
+      /* a wait of a few days has no room for its number, which is on the slip as well */
+      opacity: calc(var(--n) - 13);
+    }
+    .gap span {
+      justify-self: start;
+      margin-left: 24px;
+    }
+    .year {
+      align-self: end;
+      margin: 0 calc(var(--edge) * -1 + 1px) calc((var(--g) - var(--at)) * var(--k));
+    }
+  }
+
+  .end {
+    display: grid;
+    justify-items: center;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--type-2);
+    border-top: 1px solid var(--type);
+  }
+  .end span {
+    padding-top: 12px;
+  }
+  /* the strip has been torn off here */
+  .paper::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 12px;
+    background: var(--board);
+    clip-path: polygon(0 60%, 2% 30%, 5% 70%, 8% 35%, 12% 62%, 15% 25%, 19% 66%, 24% 42%, 28% 74%, 33% 30%, 38% 58%, 42% 24%, 47% 68%, 52% 38%, 56% 72%, 61% 32%, 66% 60%, 70% 28%, 75% 66%, 80% 36%, 84% 70%, 89% 30%, 93% 62%, 97% 34%, 100% 58%, 100% 100%, 0 100%);
+  }
+</style>

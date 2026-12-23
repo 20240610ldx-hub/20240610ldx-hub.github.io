@@ -1,0 +1,129 @@
+---
+/**
+ * A rubber stamp with the state of a document and the day that goes with it. The shapes and inks are
+ * drawn for this study and belong to no office; the shape differs by state, so that the ink's colour
+ * is never the only sign. The patchy ink is a mask, the worn edge a filter (Strip.astro defines it).
+ */
+import type { Lang } from "../../i18n/ui";
+import { STATES, type State } from "../../data/forms/ledger";
+
+interface Props {
+  lang: Lang;
+  state: State;
+  /** YYYY-MM-DD */
+  date?: string;
+  /** degrees */
+  tilt?: number;
+}
+const { lang, state, date, tilt = 0 } = Astro.props;
+const zh = lang === "zh";
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = date && (zh ? date : `${+date.slice(8)} ${MON[+date.slice(5, 7) - 1]} ${date.slice(0, 4)}`);
+const when: Record<State, [string, string]> = {
+  force: ["% 起", "from %"],
+  part: ["至 %", "until %"],
+  paused: ["至 %", "until %"],
+  due: ["% 起", "from %"],
+  draft: ["% 起", "since %"],
+  adopted: ["%", "%"],
+  replaced: ["%", "%"],
+  withdrawn: ["%", "%"],
+};
+---
+
+<span class:list={["stamp", state]} style={`--tilt:${tilt}deg`}>
+  <b>{STATES[state].name[lang]}</b>
+  {date && <i>{when[state][zh ? 0 : 1].replace("%", day!)}</i>}
+</span>
+
+<style>
+  .stamp {
+    --c: var(--ink-violet);
+    display: inline-grid;
+    justify-items: center;
+    padding: 4px 10px 5px;
+    rotate: var(--tilt);
+    color: var(--c);
+    border: 1.5px solid var(--c);
+    outline: 1px solid var(--c);
+    outline-offset: 2px;
+    line-height: 1.15;
+    white-space: nowrap;
+    filter: url(#ledger-worn);
+    mask-image: var(--patchy);
+    mask-size: 180px;
+    -webkit-text-stroke: 0.15px currentColor;
+    mask-position: calc(var(--tilt) / 1deg * 23px) 0;
+    mix-blend-mode: var(--press, multiply);
+  }
+  b {
+    font-family: var(--stamp-face);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    margin-right: -0.1em;
+  }
+  b:lang(en) {
+    font-size: 13.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  i {
+    font-family: var(--typed);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  /* a dater: a bar above and below, open at the sides */
+  .paused,
+  .part {
+    --c: var(--ink-red);
+    border-inline: 0;
+    border-block-width: 3px;
+    outline: 0;
+  }
+  .part {
+    border-block-style: double;
+    border-block-width: 4px;
+  }
+  .due {
+    --c: var(--ink-green);
+    padding: 6px 18px 7px;
+    border-radius: 50%;
+    outline: 0;
+    border-width: 2px;
+  }
+  .draft {
+    --c: var(--ink-blue);
+    border-radius: 999px;
+    padding-inline: 16px;
+    outline: 0;
+  }
+  .adopted {
+    --c: var(--ink-green);
+    outline: 0;
+    border-width: 2.5px;
+  }
+  .replaced {
+    --c: var(--ink-gray);
+    outline: 0;
+  }
+  .withdrawn {
+    --c: var(--ink-red);
+    outline: 0;
+    border-width: 3px;
+  }
+  /* a line struck through what no longer applies */
+  :is(.replaced, .withdrawn)::after {
+    content: "";
+    grid-area: 1 / 1;
+    align-self: center;
+    width: calc(100% + 14px);
+    height: 1.5px;
+    background: var(--c);
+  }
+  .stamp > b {
+    grid-area: 1 / 1;
+  }
+</style>

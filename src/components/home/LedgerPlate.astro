@@ -1,0 +1,170 @@
+---
+/**
+ * The export-control study's plate: all its documents on one strip of paper, each a slip on the day it
+ * was published, the American ones standing on the line and the Chinese ones hanging from it. The ink
+ * says where a document stands today, as on the study's own ledger. They are set down in order of date.
+ */
+import { MEASURES, FIRST, SPAN, days, type State } from "../../data/forms/ledger";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const W = 400, H = 300, AX = 150, X0 = 100, X1 = 366, w = 9, h = 11.5;
+const INK: Record<State, string> = { force: "on", part: "held", paused: "held", due: "due", draft: "draft", adopted: "gone", replaced: "gone", withdrawn: "gone" };
+const x = (d: string) => X0 + (days(FIRST, d) / SPAN) * (X1 - X0);
+const taken: Record<string, { x: number; k: number }[]> = { us: [], cn: [] };
+const slips = MEASURES.map((m, i) => {
+  const cx = x(m.announced), row = taken[m.side];
+  let k = 0;
+  while (row.some((q) => q.k === k && Math.abs(q.x - cx) < w + 0.8)) k++;
+  row.push({ x: cx, k });
+  return { cx, y: m.side === "us" ? AX - 5 - k * (h + 1.6) - h : AX + 5 + k * (h + 1.6), up: m.side === "us", c: INK[m.state], r: ((i * 37) % 7) - 3, t: days(FIRST, m.announced) / SPAN };
+});
+const count = (s: string) => MEASURES.filter((m) => m.side === s).length;
+const years = [2023, 2024, 2025, 2026];
+---
+
+<div class="ledger" data-ledger-plate>
+  <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    <defs>
+      <pattern id="home-held" width="3.4" height="3.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.7" height="3.4" class="held-ink" /></pattern>
+    </defs>
+    <path class="strip" d="M20 22.5L130 21L262 22.2L381 21.2L380 150L381.4 278.4L240 277.6L118 279L19.4 277.8L20.4 140Z" />
+    {Array.from({ length: 24 }, (_, i) => [32, 268].map((y) => <circle class="hole" cx={31 + i * 14.7} cy={y} r="3.1" />))}
+    {years.map((y) => <><path class="year" d={`M${x(`${y}-01-01`)} 46V254`} /><text class="yr" x={x(`${y}-01-01`) + 3} y="253">{y}</text></>)}
+    <path class="axis" d={`M${X0 - 6} ${AX}H${X1 + 6}`} />
+    <text class="n" x="33" y="138">{count("us")}</text>
+    <text class="n" x="33" y="197">{count("cn")}</text>
+    <text class="side" x="34.5" y="99">{zh ? "美国" : "US"}</text>
+    <text class="side" x="34.5" y="212">{zh ? "中国" : "China"}</text>
+    {slips.map((s) => <g class:list={["slip", s.up ? "up" : "down"]} style={`--t:${s.t.toFixed(3)}`}><rect class={s.c} x={(s.cx - w / 2).toFixed(1)} y={s.y.toFixed(1)} width={w} height={h} transform={`rotate(${s.r} ${s.cx.toFixed(1)} ${(s.y + h / 2).toFixed(1)})`} /></g>)}
+  </svg>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-ledger-plate]").forEach((el) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.dataset.wait = "";
+    new IntersectionObserver(
+      ([e], o) => {
+        if (!e.isIntersecting) return;
+        o.disconnect();
+        delete el.dataset.wait;
+      },
+      { threshold: 0.6 },
+    ).observe(el);
+  });
+</script>
+
+<style>
+  .ledger {
+    --board: #cdb48d;
+    --strip: #f6f1e3;
+    --line: #d3c9ac;
+    --type: #26241f;
+    --type-2: #6d6654;
+    --hole: #b39a72;
+    --violet: #51409a;
+    --red: #b23a26;
+    --green: #2f6a4c;
+    --blue: #2f5f8f;
+    --gray: #8d8672;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-media);
+    background: var(--board);
+    overflow: hidden;
+  }
+  :global(html[data-mode="dark"]) .ledger {
+    --board: #4a3f2d;
+    --strip: #25221c;
+    --line: #453f32;
+    --type: #ece5d3;
+    --type-2: #a79f8b;
+    --hole: #4a3f2d;
+    --violet: #b5a6f2;
+    --red: #f08a6e;
+    --green: #8fc9a4;
+    --blue: #93bde6;
+    --gray: #8f8876;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .strip {
+    fill: var(--strip);
+    filter: drop-shadow(2px 3px 0 rgb(0 0 0 / 0.14));
+  }
+  .hole {
+    fill: var(--hole);
+  }
+  .year {
+    stroke: var(--line);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+  .axis {
+    stroke: var(--type);
+    stroke-width: 1.4;
+  }
+  .yr {
+    fill: var(--type-2);
+    font: 9.5px var(--font-mono);
+  }
+  .n {
+    fill: var(--type);
+    font-family: var(--font-sans);
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .side {
+    fill: var(--type-2);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .on {
+    fill: var(--violet);
+  }
+  .held {
+    fill: url(#home-held);
+    stroke: var(--red);
+  }
+  .held-ink {
+    fill: var(--red);
+  }
+  .due {
+    fill: var(--strip);
+    stroke: var(--green);
+    stroke-width: 1.6;
+  }
+  .draft {
+    fill: var(--strip);
+    stroke: var(--blue);
+    stroke-dasharray: 2 1.4;
+  }
+  .gone {
+    fill: var(--strip);
+    stroke: var(--gray);
+  }
+  .slip {
+    transition:
+      transform 380ms cubic-bezier(0.3, 0, 0.3, 1.3) calc(var(--t) * 1700ms),
+      opacity 160ms linear calc(var(--t) * 1700ms);
+  }
+  .ledger[data-wait] .slip {
+    opacity: 0;
+    transition: none;
+  }
+  .ledger[data-wait] .up {
+    transform: translateY(-22px);
+  }
+  .ledger[data-wait] .down {
+    transform: translateY(22px);
+  }
+</style>

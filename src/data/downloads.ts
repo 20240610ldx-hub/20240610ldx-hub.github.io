@@ -4,6 +4,8 @@
  * left out and why, and how to cite it.
  */
 import type { L } from "./research";
+import { TECH_DOWNLOAD } from "./studies/technology-download";
+import { politicsDownload } from "./studies/politics-download";
 
 export interface DataFile {
   /** under public/ */
@@ -28,6 +30,7 @@ const upaBase = "/data/research/urban-agriculture-cooling";
 const lnBase = "/data/research/liaoning-school-age";
 
 export const DOWNLOADS: Record<string, DownloadInfo> = {
+  "promised-years": TECH_DOWNLOAD,
   "urban-agriculture-cooling": {
     intro: [
       {
@@ -227,4 +230,5 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
   url    = {https://20240610ldx-hub.github.io/en/research/liaoning-school-age/download}
 }`,
   },
+  "us-china-export-controls": politicsDownload,
 };

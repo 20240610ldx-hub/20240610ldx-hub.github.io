@@ -1,0 +1,676 @@
+---
+/**
+ * Pictures in characters. First the landscape "山海寻讯" as a hanging scroll, in the hour and season it
+ * is in Wuhan (or any other the reader asks for); the band takes the colour of its paper, so the
+ * picture has no edge. Then how a cell finds its character, a machine to try it with, and where
+ * else on the site characters are used for drawing.
+ */
+import Base from "../layouts/Base.astro";
+import { getImage } from "astro:assets";
+import { arrow } from "../lib/icons";
+import { localize, type Lang } from "../i18n/ui";
+import { HOURS, SEASONS, skyAt } from "../scripts/ascii/sky";
+import { DORM } from "../data/studies/dorm";
+import base from "../assets/ascii/shanhai.webp";
+import dorm from "../data/studies/dorm-still.txt?raw";
+import abacus from "../assets/collage/procurement-intelligence.jpg";
+import sphere from "../assets/collage/novalab.jpg";
+import stars from "../assets/collage/stellarview.jpg";
+import chairs from "../assets/collage/study-liaoning-school-age.jpg";
+import windows from "../assets/collage/study-dormitory-life.jpg";
+import earth from "../assets/collage/study-smallholder-response.jpg";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const title = zh ? "字符画" : "Drawn in characters";
+const lead = zh
+  ? "拿键盘上的字作画。墨的浓淡靠字的疏密，山的走势靠笔画的方向。"
+  : "Pictures made of the characters on a keyboard. How dark the ink is depends on how thickly they stand, how a mountain runs on which way their strokes lean.";
+const HOUR = zh ? { dawn: "晨", day: "昼", dusk: "暮", night: "夜" } : { dawn: "Dawn", day: "Day", dusk: "Dusk", night: "Night" };
+const SEASON = zh ? { spring: "春", summer: "夏", autumn: "秋", winter: "冬" } : { spring: "Spring", summer: "Summer", autumn: "Autumn", winter: "Winter" };
+const now = skyAt(Date.now());
+const SAMPLES = [
+  { src: windows, name: zh ? "窗" : "Window" },
+  { src: abacus, name: zh ? "算盘" : "Abacus" },
+  { src: sphere, name: zh ? "浑仪" : "Armillary" },
+  { src: stars, name: zh ? "星图" : "Star chart" },
+  { src: chairs, name: zh ? "课椅" : "Chairs" },
+  { src: earth, name: zh ? "黑土" : "Furrows" },
+];
+const samples = await Promise.all(
+  SAMPLES.map(async (s) => ({ ...s, big: (await getImage({ src: s.src, width: 900, format: "webp", quality: 72 })).src, thumb: (await getImage({ src: s.src, width: 160, height: 120, fit: "cover", format: "webp", quality: 65 })).src })),
+);
+const shot = dorm.split("\n").slice(4, 62).join("\n");
+---
+
+<Base title={`${title} · Dongxu Lee`} description={lead} headerPinned={false}>
+  <div class="ascii" data-ascii>
+    <span class="face" data-face aria-hidden="true"></span>
+    <section class="scroll" data-scroll data-theme={now.phase === "night" ? "slate" : "ivory"}>
+      <div class="container hang">
+        <div class="beside">
+          <h1>{title}</h1>
+          <p class="lead">{lead}</p>
+          <h2>{zh ? "山海寻讯" : "Shan hai xun xun"}{!zh && <small>Seeking word among hills and water</small>}</h2>
+          <p>{zh ? "一条河从远山里出来，绕过村舍，流到近岸。河面上几乎不着一字，水是留出来的。船、赶路的牛和牛背上的人，都是一行一行排好的字。" : "A river comes out of the far hills, passes a hamlet and arrives at the near bank. Hardly a character is set on it: the water is what was left blank. The boat, the ox on its way and the rider on its back are lines of type."}</p>
+          <p class="now" data-now aria-live="polite"></p>
+          <div class="sets">
+            <div class="set" role="group" aria-label={zh ? "时辰" : "Hour"}>
+              {HOURS.map((h) => <button type="button" data-hour={h} aria-pressed="false">{HOUR[h]}</button>)}
+            </div>
+            <div class="set" role="group" aria-label={zh ? "季节" : "Season"}>
+              {SEASONS.map((s) => <button type="button" data-season={s} aria-pressed="false">{SEASON[s]}</button>)}
+            </div>
+            <div class="set">
+              <button type="button" data-here aria-pressed="true">{zh ? "此刻的武汉" : "Wuhan, now"}</button>
+              <button type="button" data-hold aria-pressed="false">{zh ? "暂停" : "Pause"}</button>
+            </div>
+          </div>
+          <p class="hint">{zh ? "点一下河面，放一盏河灯。" : "Click the river to set a lantern on it."}</p>
+          <p class="by">{zh ? "题目、取舍和每一轮的挑剔是我的，代码大半是 Claude Fable 写的。" : "The subject, the choices and the fault-finding in every round are mine; most of the code is Claude Fable's."}</p>
+        </div>
+        <figure>
+          <i class="glow" data-glow aria-hidden="true"></i>
+          <img src={base.src} width={960} height={1212} alt={zh ? "用字符画成的山水：远山、村舍、田地，一条留白的河，近岸是浓墨" : "A landscape in characters: far hills, a hamlet and fields, a river left blank, dark ink on the near bank"} data-base />
+          <canvas width="960" height="1212" data-art aria-hidden="true"></canvas>
+        </figure>
+      </div>
+    </section>
+
+    <section class="part container" aria-labelledby="how">
+      <header>
+        <h2 id="how">{zh ? "一个格子怎样选字" : "How a cell finds its character"}</h2>
+        <p>{zh ? "最省事的办法是量一量格子有多亮，从“ .:-=+*#%@”里取一个，边缘就糊成一片。这里把一格分成六处，横二竖三，去找笔画最像它的那个字：下坡的山脊找到 \\，月亮的两侧找到 { 和 }。" : "The easy way is to measure how bright a cell is and take one from “ .:-=+*#%@”, and every edge turns to fog. Here a cell is read in six places, two across and three down, and gets the character whose own strokes lie most like that: a slope going down finds \\, and the two sides of the moon find { and }."}</p>
+      </header>
+      <div class="lesson" data-lesson>
+        <div class="three">
+          <figure><div><canvas data-panel="picture" aria-hidden="true"></canvas></div><figcaption>{zh ? "画" : "The picture"}</figcaption></figure>
+          <figure><div><canvas data-panel="tone" aria-hidden="true"></canvas></div><figcaption>{zh ? "只看明暗" : "By brightness"}</figcaption></figure>
+          <figure><div><canvas data-panel="shape" aria-hidden="true"></canvas></div><figcaption>{zh ? "也看形状" : "By shape"}</figcaption></figure>
+        </div>
+        <div class="cell" data-cell></div>
+      </div>
+    </section>
+
+    <section class="part container" aria-labelledby="machine">
+      <header>
+        <h2 id="machine">{zh ? "字符机" : "The character machine"}</h2>
+        <p>{zh ? "换成你自己的图，或者写几个字。图只在你的浏览器里处理，不会传到别处。" : "Give it a picture of your own, or a few words. The picture is worked on in your browser and goes nowhere else."}</p>
+      </header>
+      <div class="machine" data-machine data-ink="colour">
+        <div class="bench">
+          <div class="samples" role="group" aria-label={zh ? "现成的图" : "Pictures to start with"}>
+            {samples.map((s) => (
+              <button type="button" data-sample={s.big} data-name={s.name} aria-pressed="false" aria-label={s.name}>
+                <img src={s.thumb} width="160" height="120" alt="" loading="lazy" />
+              </button>
+            ))}
+          </div>
+          <label class="open">
+            <input type="file" accept="image/*" data-file />
+            <span>{zh ? "打开一张图" : "Open a picture"}</span>
+            <small>{zh ? "也可以拖进来，或者粘贴" : "or drop one here, or paste it"}</small>
+          </label>
+          <label class="line">
+            <span>{zh ? "写几个字" : "Write something"}</span>
+            <input type="text" maxlength="24" autocomplete="off" data-words placeholder={zh ? "山海寻讯" : "Hello"} />
+          </label>
+          <div class="line">
+            <span>{zh ? "选字" : "Chosen by"}</span>
+            <div class="as" role="group">
+              <button type="button" data-way="shape" aria-pressed="true">{zh ? "形状" : "Shape"}</button>
+              <button type="button" data-way="tone" aria-pressed="false">{zh ? "明暗" : "Tone"}</button>
+            </div>
+          </div>
+          <div class="line">
+            <span>{zh ? "墨色" : "Ink"}</span>
+            <div class="as" role="group">
+              <button type="button" data-ink-as="paper" aria-pressed="false">{zh ? "白纸" : "Paper"}</button>
+              <button type="button" data-ink-as="night" aria-pressed="false">{zh ? "夜里" : "Night"}</button>
+              <button type="button" data-ink-as="colour" aria-pressed="true">{zh ? "原色" : "Colour"}</button>
+            </div>
+          </div>
+          <label class="line">
+            <span>{zh ? "粗细" : "Fineness"}</span>
+            <input type="range" min="48" max="220" step="2" value="132" data-cols />
+          </label>
+          <label class="line">
+            <span>{zh ? "反差" : "Contrast"}</span>
+            <input type="range" min="0.6" max="2.4" step="0.05" value="1.25" data-contrast />
+          </label>
+          <div class="take">
+            <button type="button" data-copy>{zh ? "复制文字" : "Copy the text"}</button>
+            <button type="button" data-txt>{zh ? "存文本" : "Save text"}</button>
+            <button type="button" data-png>{zh ? "存图片" : "Save picture"}</button>
+          </div>
+          <p class="said"><span data-size></span><span data-say role="status"></span></p>
+        </div>
+        <div class="plate"><canvas data-out role="img" aria-label={zh ? "排成字符的图" : "The picture in characters"}></canvas></div>
+      </div>
+    </section>
+
+    <section class="also" data-theme="slate" aria-labelledby="also">
+      <a class="container" href={localize(`/research/${DORM}`, lang)}>
+        <div>
+          <h2 id="also">{zh ? "十六扇窗" : "Sixteen windows"}</h2>
+          <p>{zh ? "另一幅画在一项研究里：夜里的宿舍楼，每扇亮着的窗填满了住在里面的人说过的话。往下读，天会亮。" : "The other picture belongs to a study: a dormitory at night, each lit window filled with what the person in it said. Read on and it gets light."}</p>
+          <span class="go">{zh ? "去看《论宅》" : "Go to Staying in"} <Fragment set:html={arrow({ bold: true })} /></span>
+        </div>
+        <pre aria-hidden="true">{shot}</pre>
+      </a>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { initAscii } from "../scripts/ascii/page";
+  document.querySelectorAll<HTMLElement>("[data-ascii]").forEach(initAscii);
+</script>
+
+<style>
+  .face {
+    position: absolute;
+    visibility: hidden;
+    font-family: var(--font-mono);
+  }
+  .ascii :global(button) {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  /* ---- the scroll: the band is the picture's own paper ---- */
+  :global(body:has([data-ascii]) .site-header) {
+    background: transparent;
+  }
+  .scroll {
+    --paper: #e7e8dc;
+    --ink: #242522;
+    margin-top: calc(-1 * var(--header-h));
+    padding-top: var(--header-h);
+    overflow-x: clip;
+    background: var(--paper);
+    color: var(--ink);
+    transition:
+      background-color 900ms ease-in-out,
+      color 900ms ease-in-out;
+  }
+  .hang {
+    display: grid;
+    gap: var(--space-32);
+  }
+  .beside {
+    z-index: 1;
+    padding-top: var(--space-32);
+  }
+  h1 {
+    font-size: clamp(52px, 6.2vw, 92px);
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  h1:lang(en) {
+    font-size: clamp(44px, 4.5vw, 66px);
+  }
+  .lead {
+    max-width: 22em;
+    margin-top: 20px;
+    font-family: var(--font-serif);
+    font-size: 21px;
+    line-height: 1.6;
+  }
+  .beside h2 {
+    margin-top: 44px;
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  .beside small {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    opacity: 0.72;
+  }
+  .beside h2 ~ p {
+    max-width: 24em;
+    margin-top: 8px;
+    font-size: 15.5px;
+    line-height: 1.75;
+  }
+  .beside .now {
+    min-height: 1.75em;
+    margin-top: 18px;
+    opacity: 0.8;
+  }
+  .sets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .set {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+    border-radius: 999px;
+  }
+  .set button {
+    min-width: 38px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 15px;
+    line-height: 32px;
+    transition:
+      background-color 240ms var(--ease-out),
+      color 240ms var(--ease-out);
+  }
+  .set button:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .set button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .set button:focus-visible,
+  .machine :global(button):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .beside .hint {
+    margin-top: 22px;
+  }
+  .beside .by {
+    margin-top: 22px;
+    font-size: 13.5px;
+    opacity: 0.72;
+  }
+  .scroll figure {
+    position: relative;
+    width: min(100%, 960px);
+    aspect-ratio: 960 / 1212;
+    margin: 0;
+  }
+  .scroll figure :is(img, canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .scroll canvas {
+    opacity: 0;
+  }
+  .glow {
+    position: absolute;
+    inset: 0 -100vw;
+    opacity: 0;
+    transition: opacity 900ms ease-in-out;
+    pointer-events: none;
+  }
+  .ascii[data-ready] .scroll canvas {
+    opacity: 1;
+  }
+  .ascii[data-ready] .scroll img {
+    visibility: hidden;
+  }
+  .scroll[data-over] canvas {
+    cursor: pointer;
+  }
+  @media (max-width: 999.98px) {
+    .scroll figure {
+      width: auto;
+      margin-inline: calc(-1 * var(--grid-margin));
+    }
+  }
+  @media (min-width: 1000px) {
+    .hang {
+      grid-template-columns: minmax(270px, 340px) minmax(0, 960px);
+      justify-content: space-between;
+      gap: clamp(32px, 4vw, 72px);
+    }
+    .beside {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      padding-block: clamp(20px, 5vh, 56px) 32px;
+    }
+  }
+  /* ---- the parts below ---- */
+  .part {
+    padding-top: var(--space-96);
+  }
+  .part header {
+    max-width: 44em;
+  }
+  .part h2 {
+    font-size: clamp(28px, 2.7vw, 40px);
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  .part header p {
+    margin-top: 14px;
+    font-family: var(--font-serif);
+    font-size: 18.5px;
+    line-height: 1.75;
+    color: var(--fg-2);
+  }
+  .lesson {
+    margin-top: var(--space-48);
+  }
+  .three {
+    display: grid;
+    gap: 24px;
+  }
+  @media (min-width: 900px) {
+    .three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .three figure {
+    min-width: 0;
+    margin: 0;
+  }
+  .three canvas {
+    display: block;
+    outline: 1px solid color-mix(in srgb, var(--fg-1) 22%, transparent);
+  }
+  .three figcaption {
+    margin-top: 10px;
+    color: var(--fg-3);
+    font-size: 14.5px;
+  }
+  .cell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 40px;
+    align-items: center;
+    min-height: 118px;
+    margin-top: 28px;
+    padding: 20px 0;
+    border-block: 1px solid var(--line-soft);
+  }
+  .cell :global(.own) {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    color: var(--fg-3);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .cell :global(.own p) {
+    max-width: 9em;
+  }
+  .cell :global(ol) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cell :global(li) {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 12px;
+    align-items: center;
+    color: var(--fg-3);
+  }
+  .cell :global(li b) {
+    min-width: 1ch;
+    font: 500 40px/1 var(--font-mono);
+  }
+  .cell :global(li.won) {
+    color: var(--fg-1);
+  }
+  .cell :global(li.won b) {
+    color: #c6613f;
+  }
+  .cell :global(li small) {
+    grid-column: 1 / -1;
+    margin-top: 5px;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cell :global(.six) {
+    display: grid;
+    grid-template-columns: 13px 13px;
+    gap: 2px;
+  }
+  .cell :global(.six i) {
+    height: 13px;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--fg-1) calc(8% + var(--v) * 92%), var(--bg-1));
+  }
+  /* ---- the machine ---- */
+  .machine {
+    display: grid;
+    gap: 32px;
+    margin-top: var(--space-48);
+  }
+  @media (min-width: 1000px) {
+    .machine {
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 48px;
+    }
+    .plate {
+      order: 2;
+    }
+  }
+  @media (max-width: 999.98px) {
+    .plate {
+      order: -1;
+    }
+  }
+  .bench {
+    display: grid;
+    align-content: start;
+  }
+  .samples {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .samples button {
+    padding: 0;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .samples img {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: scale 500ms var(--ease-out);
+  }
+  .samples button:hover img {
+    scale: 1.05;
+  }
+  .samples button[aria-pressed="true"] {
+    outline: 2px solid var(--fg-1);
+    outline-offset: 2px;
+  }
+  .open {
+    display: grid;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px dashed var(--fg-3);
+    border-radius: 8px;
+    font-size: 15.5px;
+    line-height: 22px;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-base) var(--ease-out),
+      background-color var(--dur-base) var(--ease-out);
+  }
+  .open small {
+    color: var(--fg-3);
+    font-size: 13.5px;
+  }
+  .open:hover,
+  .machine[data-over] .open,
+  .open:focus-within {
+    border-color: var(--fg-1);
+    background: var(--bg-2);
+  }
+  .open input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: 5.2em minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    min-height: 52px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 15px;
+  }
+  .line > span {
+    color: var(--fg-3);
+  }
+  .line:lang(en) {
+    grid-template-columns: 7.4em minmax(0, 1fr);
+  }
+  .line input[type="text"] {
+    width: 100%;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-1);
+    font: inherit;
+    outline: 0;
+  }
+  .line:focus-within {
+    border-bottom-color: var(--fg-1);
+  }
+  .line input::placeholder {
+    color: var(--fg-3);
+    opacity: 0.6;
+  }
+  .line input[type="range"] {
+    width: 100%;
+    accent-color: var(--fg-1);
+  }
+  .as {
+    display: inline-flex;
+    gap: 2px;
+    justify-self: start;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--bg-2);
+  }
+  .as button {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 7px;
+    color: var(--fg-3);
+    font-size: 14px;
+  }
+  .as button[aria-pressed="true"] {
+    background: var(--bg-1);
+    color: var(--fg-1);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  }
+  .take {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .take button {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: var(--bg-2);
+    font-size: 14.5px;
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+  .take button:first-child {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .take button:not(:first-child):hover {
+    background: var(--bg-3);
+  }
+  .said {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 12px;
+    min-height: 22px;
+    color: var(--fg-3);
+    font-size: 13.5px;
+    line-height: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+  .plate {
+    min-width: 0;
+  }
+  .plate canvas {
+    display: block;
+    width: 100%;
+    border-radius: 4px;
+  }
+  .machine[data-ink="paper"] .plate canvas {
+    border-radius: 0;
+  }
+  :global(html[data-mode="dark"]) .machine[data-ink="paper"] .plate {
+    background: #faf9f5;
+  }
+  /* ---- elsewhere ---- */
+  .also {
+    margin-top: var(--space-128);
+    overflow: hidden;
+    background: #161614;
+  }
+  .also a {
+    display: grid;
+    gap: 32px;
+    align-items: center;
+    padding-block: var(--space-64);
+    color: #f4f2ea;
+    text-decoration: none;
+  }
+  .also h2 {
+    font-size: clamp(28px, 2.7vw, 40px);
+    font-weight: 600;
+  }
+  .also p {
+    max-width: 24em;
+    margin: 14px 0 22px;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    line-height: 1.7;
+    color: #cbc8bd;
+  }
+  .go {
+    font-weight: 600;
+  }
+  .also :global(.arw) {
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .also a:hover :global(.arw) {
+    translate: 4px 0;
+  }
+  .also pre {
+    margin: 0;
+    overflow: hidden;
+    font: 500 clamp(4.6px, 0.72vw, 10px) / 1.2 var(--font-mono);
+    font-variant-ligatures: none;
+    color: #a5a196;
+    transition: color 500ms var(--ease-out);
+  }
+  .also a:hover pre {
+    color: #f0b46a;
+  }
+  @media (min-width: 900px) {
+    .also a {
+      grid-template-columns: minmax(280px, 1fr) auto;
+    }
+  }
+</style>

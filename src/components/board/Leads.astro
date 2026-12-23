@@ -1,0 +1,105 @@
+---
+/** What became of promises made for a near year and for a far one, card by card. */
+import Frame from "./Frame.astro";
+import Card from "./Card.astro";
+import Key from "./Key.astro";
+import { BINS, N, inBin, tally } from "../../data/forms/board";
+import type { Lang } from "../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const order = { kept: 0, late: 1, missed: 2, given: 3, open: 4 };
+const rows = BINS.map((b) => {
+  const list = inBin(b).sort((p, q) => order[p.st] - order[q.st] || p.t.localeCompare(q.t));
+  return { name: b.name[lang], list, n: tally(list) };
+});
+---
+
+<Frame
+  id="fig-leads"
+  tips
+  title={zh ? `说两年以内的事，${N.near.due} 项里 ${N.near.kept} 项按时；说三年以后的事，${N.far.due} 项里只有 ${N.far.kept} 项` : `For a date within two years, ${N.near.kept} of ${N.near.due} came on time; for a date three or more years off, ${N.far.kept} of ${N.far.due}`}
+  sub={zh ? "按说话那年到所说年份的间隔分行。" : "Rows by the years between saying it and the year named."}
+>
+  <Key lang={lang} has={["kept", "late", "missed", "given"]} bare />
+  <ul class="rows" role="list">
+    {
+      rows.map((r) => (
+        <li>
+          <b class="nm">{r.name}</b>
+          <span class="cards">{r.list.map((p) => <Card p={p} lang={lang} />)}</span>
+          <span class="sum">
+            <b>{r.n.kept}</b>
+            <span>{zh ? `／${r.n.due} 按时` : `of ${r.n.due} on time`}</span>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+  <Fragment slot="note">
+    {
+      zh
+        ? "间隔按年份相减，2018 年 1 月说“今年之内”算 0 年。未到期的不算在内，而未到期的多半正是说得远的，所以远期这几行以后还会变长。"
+        : "The gap is one year minus the other, so “this year”, said in January 2018, counts as 0. Promises not yet due are left out; most of those are the far ones, so the lower rows will grow."
+    }
+  </Fragment>
+</Frame>
+
+<style>
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    --w: 23px;
+    --h: 30px;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr) 128px;
+    gap: 16px;
+    align-items: center;
+    margin: 0 !important;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+  }
+  li::before {
+    content: none !important;
+  }
+  .nm {
+    font-size: 15px;
+    font-weight: 620;
+  }
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .sum {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .sum b {
+    font-family: "Board Cut", var(--font-sans);
+    font-size: 34px;
+    line-height: 1;
+    font-weight: 400;
+    color: var(--b-kept);
+  }
+  @media (max-width: 1199px) {
+    li {
+      grid-template-columns: 1fr auto;
+      gap: 8px 16px;
+    }
+    .cards {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .sum b {
+      font-size: 26px;
+    }
+  }
+</style>

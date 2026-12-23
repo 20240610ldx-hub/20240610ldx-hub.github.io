@@ -1,0 +1,337 @@
+---
+/**
+ * Every published figure for the iron in spinach on one scale, and a strip of film exactly ten times
+ * long. A misplaced decimal point would put two of them at its two ends; the reader can slide it to
+ * any figure and look (scripts/copies/ruler.ts). Where there is no script it stands on Bunge's.
+ */
+import Frame from "./Frame.astro";
+import type { Lang } from "../../i18n/ui";
+import { ASSAYS } from "../../data/forms/copies";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+/** the scale: 1 to 1000 mg, each step of ten a third of it */
+const at = (v: number) => `${((Math.log10(v) / 3) * 100).toFixed(3)}%`;
+const START = 32.7;
+const kinds = [["fresh", zh ? "鲜" : "fresh"], ["dry", zh ? "干" : "dry"]] as const;
+---
+
+<Frame
+  id="ruler"
+  lang={lang}
+  title={zh ? "拿一把正好十倍长的尺去量" : "Measured with a ruler exactly ten times long"}
+  sub={zh ? "菠菜的含铁量，每 100 克，毫克。横轴每一大格是十倍。拖动黄色的尺，或点任意一个数，让尺的左端对准它。" : "Iron in spinach, mg per 100 g; each large step of the scale is a factor of ten. Drag the yellow ruler, or press any figure to set the ruler's left end on it."}
+>
+  <div class="rl" data-ruler data-lang={lang}>
+    <div class="scale" aria-hidden="true">
+      {[1, 10, 100, 1000].map((v) => <span style={`left:${at(v)}`}>{v}</span>)}
+    </div>
+    <div class="plot">
+      {[1, 10, 100, 1000].map((v) => <i class="tick" style={`left:${at(v)}`} />)}
+      {[2, 3, 4, 5, 6, 7, 8, 9].flatMap((k) => [k, k * 10, k * 100]).map((v) => <i class="tick s" style={`left:${at(v)}`} />)}
+      <div class="film" data-film style={`left:${at(START)}`} aria-hidden="true"><b>1</b><b>10</b></div>
+      <ul role="list">
+        {
+          ASSAYS.map((a) => (
+            <li class:list={{ story: a.story }}>
+              <span class="nm">{a.who[lang]}{a.year && <em>{a.year === 2026 ? (zh ? "现行" : "current") : a.year}</em>}</span>
+              {a.fresh && a.dry && <span class="join" style={`left:${at(a.fresh)}; right:calc(100% - ${at(a.dry)})`} aria-hidden="true" />}
+              {kinds.map(([k, w]) => {
+                const v = a[k];
+                return (
+                  v && (
+                    <button
+                      type="button"
+                      class:list={[k, { lone: !a.fresh }]}
+                      style={`left:${at(v)}`}
+                      data-v={v}
+                      data-n={a.story ? a.who[lang] : `${a.who[lang]}${zh ? "，" : ", "}${w}`}
+                      aria-label={zh ? `${a.who.zh}${a.story ? "" : `，${w}菠菜`} ${v} 毫克：把尺对准这里` : `${a.who.en}${a.story ? "" : `, ${w} spinach`}, ${v} mg: set the ruler here`}
+                    >
+                      <span>{v}</span>
+                    </button>
+                  )
+                );
+              })}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="foot">
+      <label>
+        <span>{zh ? "移动尺" : "Move the ruler"}</span>
+        <input type="range" min="0" max="2000" value={Math.round(Math.log10(START) * 1000)} data-slide />
+      </label>
+      <p class="read" data-read aria-live="polite">
+        {zh ? "左端：邦格，干 32.7。右端：327。离得最近的是亨泽尔，干 311，为 9.5 倍。" : "Left end: Bunge, dry, 32.7. Right end: 327. Nearest figure: Haensel, dry, 311, a factor of 9.5."}
+      </p>
+    </div>
+    <p class="key" aria-hidden="true"><i class="k f"></i>{zh ? "鲜菠菜" : "fresh spinach"}<i class="k d"></i>{zh ? "干菠菜" : "dried spinach"}</p>
+  </div>
+  <Fragment slot="note">
+    {zh ? "扎尔米勒与理查森就是 Wolff 书里的两行。尺对准邦格的 32.7 时，右端是 327：扎尔米勒的数还不到，理查森的数已经过了。改对谢尔曼的鲜菠菜 3.8，右端几乎正落在他自己的干菠菜上，差的只是水分。" : "Saalmüller and Richardson are the two rows in Wolff's book. With the ruler on Bunge's 32.7 its right end is at 327: one row falls short of it and the other lies beyond. Set on Sherman's fresh 3.8, it ends almost exactly on his own dry figure, and the difference between those is water."}
+  </Fragment>
+</Frame>
+
+<script>
+  import { initRuler } from "../../scripts/copies/ruler";
+  document.querySelectorAll<HTMLElement>("[data-ruler]").forEach(initRuler);
+</script>
+
+<style>
+  .rl {
+    padding: 22px 40px 22px 26px;
+    background: var(--c-board-pale);
+  }
+  .scale,
+  .plot {
+    margin-left: 156px;
+  }
+  .scale {
+    position: relative;
+    height: 26px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .scale span {
+    position: absolute;
+    translate: -50% 0;
+  }
+  .plot {
+    position: relative;
+    border-top: 1.5px solid var(--fg-1);
+    padding-bottom: 6px;
+    touch-action: pan-y;
+  }
+  .tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--fg-1) 26%, transparent);
+  }
+  .tick.s {
+    top: -1px;
+    bottom: auto;
+    height: 7px;
+    background: var(--fg-1);
+  }
+  .film {
+    position: absolute;
+    z-index: 1;
+    top: -13px;
+    bottom: -8px;
+    width: 33.3333%;
+    background: color-mix(in srgb, var(--c-pen) 78%, transparent);
+    border-inline: 2px solid var(--c-toner);
+    cursor: grab;
+    mix-blend-mode: multiply;
+  }
+  :global(html[data-mode="dark"]) .film {
+    mix-blend-mode: normal;
+    background: color-mix(in srgb, var(--c-pen) 34%, transparent);
+    border-color: var(--c-pen);
+  }
+  .film:active {
+    cursor: grabbing;
+  }
+  .film b {
+    position: absolute;
+    bottom: 5px;
+    left: 7px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--fg-1);
+  }
+  .film b::before {
+    content: "×";
+  }
+  .film b + b {
+    left: auto;
+    right: 7px;
+  }
+  .plot ul {
+    position: relative;
+    z-index: 2;
+    list-style: none;
+    margin: 0;
+    padding: 12px 0 26px !important;
+    pointer-events: none;
+  }
+  li {
+    position: relative;
+    height: 39px;
+    margin: 0 !important;
+  }
+  .nm {
+    position: absolute;
+    left: -156px;
+    top: 50%;
+    translate: 0 -50%;
+    font-size: 14.5px;
+    line-height: 1.2;
+  }
+  .nm em {
+    margin-left: 7px;
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .join {
+    position: absolute;
+    top: 50%;
+    height: 1.5px;
+    background: var(--c-bar);
+    opacity: 0.55;
+  }
+  button {
+    position: absolute;
+    top: 50%;
+    width: 30px;
+    height: 34px;
+    translate: -50% -50%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-1);
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  button::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 15px;
+    height: 15px;
+    margin: -7.500px;
+    border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%;
+    background: var(--c-bar);
+    transition: scale 160ms var(--ease-out);
+  }
+  button.fresh::before {
+    background: var(--c-board-pale);
+    box-shadow: inset 0 0 0 2.6px var(--c-bar);
+  }
+  .story button::before {
+    border-radius: 0;
+    rotate: 45deg;
+    scale: 0.8;
+  }
+  button:hover::before,
+  button[data-hit]::before {
+    scale: 1.3;
+  }
+  button span {
+    position: absolute;
+    left: calc(50% + 13px);
+    top: 50%;
+    translate: 0 -50%;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1;
+  }
+  button:is(.fresh, .lone) span {
+    left: auto;
+    right: calc(50% + 13px);
+  }
+  .story {
+    margin-top: 6px !important;
+    border-top: 1px dashed color-mix(in srgb, var(--fg-1) 45%, transparent);
+  }
+  .foot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 28px;
+    align-items: center;
+    margin: 24px 0 0 156px;
+    font-size: 14px;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    color: var(--fg-3);
+  }
+  input {
+    width: 130px;
+    accent-color: var(--c-leaf);
+  }
+  .read {
+    min-height: 3em;
+    display: flex;
+    align-items: center;
+    text-wrap: pretty;
+  }
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 10px 0 0 156px !important;
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .k {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--c-bar);
+  }
+  .k.d {
+    margin-left: 14px;
+  }
+  .k.f {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--c-bar);
+  }
+  @media (max-width: 767px) {
+    .rl {
+      padding: 18px 26px 18px 18px;
+    }
+    .scale,
+    .plot {
+      margin-left: 0;
+    }
+    li {
+      height: 58px;
+    }
+    .nm {
+      left: 0;
+      top: 9px;
+      font-size: 13.5px;
+    }
+    button,
+    .join {
+      top: 68%;
+    }
+    button span {
+      font-size: 12.5px;
+      left: calc(50% + 11px);
+    }
+    button:is(.fresh, .lone) span {
+      right: calc(50% + 11px);
+    }
+    .foot {
+      grid-template-columns: minmax(0, 1fr);
+      margin-left: 0;
+    }
+    .read {
+      min-height: 4.6em;
+    }
+    input {
+      flex: 1;
+    }
+    .key {
+      margin-left: 0 !important;
+    }
+  }
+</style>

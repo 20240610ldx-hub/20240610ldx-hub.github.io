@@ -1,0 +1,329 @@
+---
+/**
+ * The spinach study: one story told ten times, each telling a photocopy of the one before it. The
+ * opening runs the copier (scripts/copies/stage.ts) and ends on an empty glass; the report under it
+ * keeps the material: sheets on a light table, cut strips, and a ruler exactly ten times long.
+ * How worn a word looks is not drawn, it is copied: once for every telling it has been through.
+ */
+import Base from "../layouts/Base.astro";
+import Opening from "../components/Opening.astro";
+import StudyReport from "../components/StudyReport.astro";
+import LightTable from "../components/copies/LightTable.astro";
+import Hedges from "../components/copies/Hedges.astro";
+import Threads from "../components/copies/Threads.astro";
+import TenRuler from "../components/copies/TenRuler.astro";
+import Slips from "../components/copies/Slips.astro";
+import Ledger from "../components/copies/Ledger.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+import { LINES, SHEETS } from "../data/forms/copies";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable>
+  <article class="copies">
+    <div data-theme="slate" class="glasshouse">
+      <Opening lang={lang} study={s} kind="copies" lines={LINES.map((l) => l.text)}>
+        <Fragment slot="art">
+          <svg class="glass" data-glass aria-hidden="true">
+            <rect data-plate rx="2" />
+            <path data-scale />
+            <path data-corner />
+            <g data-dust></g>
+            <g data-words>
+              <text y="-8">{zh ? "原件面朝下" : "Original"}</text>
+              <text y="18">{zh ? "放在这里" : "face down here"}</text>
+            </g>
+          </svg>
+          {/* before the copier has warmed up, and where there is no script: the first page, printed */}
+          <svg class="print" viewBox="0 0 1000 1414" aria-hidden="true">
+            <filter id="toner" x="0" y="0" width="1" height="1">
+              <feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="3" seed="4" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="16" />
+            </filter>
+            <filter id="worn" x="-0.1" y="-0.1" width="1.2" height="1.2">
+              <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="8" result="n" />
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" />
+            </filter>
+            <rect class="sheet" width="1000" height="1414" />
+            <ellipse class="pen" cx="520" cy="565" rx="112" ry="104" />
+            <g filter="url(#toner)"><text x="500" y="610">3.5</text><text x="500" y="1200">35</text></g>
+          </svg>
+          <canvas aria-hidden="true"></canvas>
+          {SHEETS.map((k) => <p class="tab" data-tab aria-hidden="true"><b>{k.year}</b><span>{k.who[lang]}</span></p>)}
+        </Fragment>
+        <ul class="legend" role="list" slot="legend">
+          <li><i class="k-pen" />{zh ? "这一份新写进来的字" : "Words new on this copy"}</li>
+          <li><i class="k-old">{zh ? "字" : "a"}</i>{zh ? "字越糊，抄过的次数越多" : "The rougher a word, the more often it has been copied"}</li>
+        </ul>
+      </Opening>
+    </div>
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Material", value: zh ? "十种讲法" : "Ten tellings" }, { label: zh ? "年代" : "Years", value: "1972–2026" }]}>
+      <LightTable lang={lang} slot="lead" />
+      <Hedges lang={lang} slot="hedges" />
+      <Threads lang={lang} slot="threads" />
+      <TenRuler lang={lang} slot="ruler" />
+      <Slips lang={lang} slot="slips" />
+      <Ledger lang={lang} slot="after-a-ledger" />
+    </StudyReport>
+  </article>
+</Base>
+
+<script>
+  import { initStage } from "../scripts/copies/stage";
+  const el = document.querySelector<HTMLElement>('[data-opening="copies"]');
+  if (el) initStage(el);
+</script>
+
+<style>
+  /* the report's colours; on the root, since reading mode opens a figure outside the article */
+  :global(:root) {
+    --c-sheet: #fdfcf6;
+    --c-toner: #1b1a18;
+    --c-pen: #e6f24f;
+    --c-first: #1c62c4;
+    --c-last: #e0432a;
+    --c-leaf: #2f6b43;
+    --c-bar: #1b1a18;
+    /* the board things are pasted on, and the pale one the drawn figures lie on */
+    --c-board: #2d5a3d;
+    --c-board-ink: #f0f2e6;
+    --c-board-pale: #e4eadb;
+  }
+  :global(html[data-mode="dark"]) {
+    --c-sheet: #e9e6da;
+    --c-leaf: #7fb58c;
+    --c-pen: #d9e93c;
+    --c-bar: #e9e6da;
+    --c-board: #18291f;
+    --c-board-pale: #1a2820;
+  }
+  /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
+  .copies :global(.report-col .out) {
+    --col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .copies :global(.report-col .out) {
+      margin-inline: calc(-1 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .copies :global(.report-col .out) {
+      margin-inline: calc(-2 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  :global([data-opening="copies"]) {
+    --ground-paper: #2d5a3d !important;
+    --fg-1: #f6f4ea;
+    --fg-2: #dce4d6;
+    --fg-3: #b7c7b3;
+    --line: rgb(246 244 234 / 0.28);
+    --sheet: #fbfaf4;
+    --toner: #1a1918;
+    --pen: #e4f34a;
+    --first: #1c62c4;
+    --last: #e0432a;
+    color: var(--fg-1);
+  }
+  :global(html[data-mode="dark"] [data-opening="copies"]) {
+    --ground-paper: #14211a !important;
+    --sheet: #efece0;
+    --pen: #dcec3e;
+  }
+  /* the bar at the top lies on the glass until the glass is left behind */
+  :global(html:has([data-opening="copies"]):not([data-past-opening], [data-focus]) .site-header) {
+    background-color: #2d5a3d;
+  }
+  :global(html[data-mode="dark"]:has([data-opening="copies"]):not([data-past-opening], [data-focus]) .site-header) {
+    background-color: #14211a;
+  }
+  /* without a script nothing turns the bar's lettering light, and the bar stays green */
+  @media (scripting: none) {
+    :global(html:has([data-opening="copies"]) .site-header .wordmark) {
+      color: #f6f4ea;
+    }
+  }
+  .glasshouse {
+    background: none;
+  }
+  canvas,
+  .glass {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .glass {
+    overflow: visible;
+  }
+  .glass [data-plate] {
+    fill: rgb(255 255 255 / 0.045);
+    stroke: rgb(255 255 255 / 0.1);
+  }
+  .glass [data-scale] {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-opacity: 0.55;
+  }
+  .glass [data-corner] {
+    fill: var(--fg-1);
+    opacity: calc(0.7 * var(--bare, 0));
+  }
+  .glass [data-dust] {
+    fill: var(--fg-1);
+    opacity: calc(0.5 * var(--bare, 0));
+  }
+  .glass text {
+    text-anchor: middle;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    fill: var(--fg-1);
+    opacity: calc(0.62 * var(--bare, 0));
+  }
+  canvas {
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 500ms var(--ease-out);
+  }
+  :global([data-opening][data-ready]) canvas {
+    opacity: 1;
+  }
+  .print {
+    position: absolute;
+    left: 69%;
+    top: calc(var(--header-h) + 20px);
+    height: min(100svh - var(--header-h) - 104px, 40vw * 1.414);
+    translate: -50% 0;
+    rotate: -0.5deg;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .print .sheet {
+    fill: var(--sheet);
+  }
+  .print .pen {
+    fill: var(--pen);
+  }
+  .print text {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 660px;
+    text-anchor: middle;
+    fill: var(--toner);
+  }
+  :global([data-opening][data-ready]) .print {
+    opacity: 0;
+  }
+  /* index tabs along the right edge, one for each copy on the pile */
+  .tab {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    max-width: 168px;
+    padding: 0 11px 0 9px;
+    border-radius: 0 5px 5px 0;
+    background: color-mix(in oklab, var(--sheet) 34%, var(--ground-paper));
+    color: var(--fg-1);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    line-height: 1.2;
+    opacity: 0;
+    transition: background-color 200ms, color 200ms;
+  }
+  .tab b {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .tab[data-on] {
+    background: var(--sheet);
+    color: var(--toner);
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: var(--space-24);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .k-pen {
+    width: 18px;
+    height: 10px;
+    background: var(--pen);
+  }
+  .k-old {
+    font-family: var(--font-serif);
+    font-style: normal;
+    font-weight: 700;
+    font-size: 17px;
+    filter: url(#worn);
+  }
+  @media (max-width: 1279px) {
+    .tab span {
+      display: none;
+    }
+  }
+  @media (max-width: 767px), (max-aspect-ratio: 105/100) {
+    .print {
+      left: 50%;
+      --top: min(352px, 42svh);
+      top: var(--top);
+      height: min(100svh - var(--top) - 74px, 80vw * 1.414);
+    }
+    .print {
+      translate: calc(-50% - 10px) 0;
+    }
+    .tab {
+      padding: 0 5px 0 4px;
+    }
+    .tab b {
+      font-size: 11px;
+    }
+  }
+  /* an upright tablet is laid out as a phone is: the words above, the pile below */
+  @media (min-width: 768px) and (max-aspect-ratio: 105/100) {
+    .print {
+      --top: min(330px, 42svh);
+    }
+    :global([data-opening="copies"]:not([data-flat]) .words) {
+      align-items: start;
+      padding-top: calc(var(--header-h) + 56px);
+    }
+    :global([data-opening="copies"]:not([data-flat]) .lines li) {
+      align-self: start;
+    }
+    .legend {
+      display: none;
+    }
+  }
+  /* standing still, a narrow screen keeps the same order: title, sheet, then the lines as text */
+  @media (max-width: 767px), (max-aspect-ratio: 105/100) {
+    :global([data-opening="copies"][data-flat] .words) {
+      padding-top: 112px !important;
+    }
+    :global([data-opening="copies"][data-flat] .title) {
+      min-height: calc(100svh - 112px) !important;
+    }
+  }
+  :global([data-opening][data-flat]) :is(canvas, .glass) {
+    height: 100svh;
+  }
+  :global([data-opening][data-flat]) :is(.tab, .glass) {
+    display: none;
+  }
+</style>

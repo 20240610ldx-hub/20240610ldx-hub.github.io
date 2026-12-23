@@ -9,6 +9,10 @@
 import type { Lang } from "../i18n/ui";
 import { smallholder } from "./studies/smallholder";
 import { governance } from "./studies/governance";
+import { dorm } from "./studies/dorm";
+import { sources } from "./studies/sources";
+import { technology } from "./studies/technology";
+import { politics } from "./studies/politics";
 
 export type L = Record<Lang, string>;
 
@@ -68,7 +72,7 @@ export const FIELDS: ResearchField[] = [
     id: "population",
     branch: "social",
     name: { zh: "人口与社会", en: "Population and society" },
-    desc: { zh: "从普查与户籍推算人口的去向，以及它对学校、医院和就业意味着什么。", en: "Projects where people go from censuses and registers, and what that means for schools, hospitals and jobs." },
+    desc: { zh: "从普查与户籍推算人口的去向，也坐下来听人说自己的日子。", en: "Projects where people go from censuses and registers, and sits down to hear them describe their days." },
   },
   {
     id: "rural",
@@ -1079,7 +1083,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning, smallholder, governance];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>

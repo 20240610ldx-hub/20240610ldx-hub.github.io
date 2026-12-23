@@ -1,0 +1,286 @@
+---
+/**
+ * The promised-years study's plate: five trains from its arrivals board (data/forms/board.ts), turned
+ * from 2012 to today as it comes into view, and again under the pointer. The faces of every year are
+ * worked out here, so the page carries none of the study's table.
+ */
+import Flap from "../board/Flap.astro";
+import { LAST, RUNS, TRAINS, TECHS, rowAt, tagText } from "../../data/forms/board";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const YEARS = [2012, 2017, 2020, 2024, LAST];
+const trains = ["nasa", "iter", "waymo", "tesla", "toyota"].map((key) => TRAINS.findIndex((t) => t.key === key));
+const faces = YEARS.map((y) => ({
+  y,
+  rows: trains.map((i) => {
+    const r = rowAt(RUNS[i], y);
+    return { due: r.due.padStart(4, " "), text: tagText(r, lang), tag: r.tag };
+  }),
+}));
+const now = faces.at(-1)!;
+---
+
+<div class="plate" data-board-plate data-faces={JSON.stringify(faces)}>
+  <div class="case">
+    <p class="top"><b>{lang === "zh" ? "到达" : "Arrivals"}</b><span class="yr" data-clock>{[...String(LAST)].map((c) => <Flap v={c} />)}</span></p>
+    {
+      trains.map((i, k) => (
+        <p class="row" data-line>
+          <i class="mark">{TECHS[TRAINS[i].t].mark[lang]}</i>
+          <span class="who"><b>{TRAINS[i].who[lang]}</b> {TRAINS[i].to[lang]}</span>
+          <span class="yr">{[...now.rows[k].due].map((c) => <Flap v={c} />)}</span>
+          <Flap v={now.rows[k].text} wide tone={now.rows[k].tag} />
+        </p>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  import { Flap } from "../../scripts/board/flaps";
+  interface Face {
+    y: number;
+    rows: { due: string; text: string; tag: string }[];
+  }
+  document.querySelectorAll<HTMLElement>("[data-board-plate]").forEach((el) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const faces: Face[] = JSON.parse(el.dataset.faces!);
+    const flaps = (n: Element) => Array.from(n.querySelectorAll<HTMLElement>("[data-fl]"), (f) => new Flap(f));
+    const clock = flaps(el.querySelector("[data-clock]")!), rows = Array.from(el.querySelectorAll("[data-line]"), flaps);
+    const show = (f: Face, still = false) => {
+      [...String(f.y)].forEach((c, i) => clock[i].to(c, "", i * 26, still));
+      f.rows.forEach((r, i) => [...r.due, r.text].forEach((v, k) => rows[i][k].to(v, k === 4 ? r.tag : "", 30 + i * 46 + k * 19, still)));
+    };
+    let at = 0, timer = 0;
+    const run = () => {
+      show(faces[at]);
+      if (at < faces.length - 1) {
+        at++;
+        timer = window.setTimeout(run, 1500);
+      } else timer = 0;
+    };
+    show(faces[0], true);
+    new IntersectionObserver(
+      ([e], o) => {
+        if (!e.isIntersecting) return;
+        o.disconnect();
+        at = 1;
+        timer = window.setTimeout(run, 700);
+      },
+      { threshold: 0.6 },
+    ).observe(el);
+    el.closest("article")?.addEventListener("pointerenter", () => {
+      if (timer) return;
+      at = 0;
+      run();
+    });
+  });
+</script>
+
+<style>
+  .plate {
+    --card: #2a2926;
+    --card-lo: #242320;
+    --ivory: #f4f1e6;
+    --dim: #a8a497;
+    position: relative;
+    display: grid;
+    align-items: center;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-media);
+    background: #e4dccb;
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  :global(html[data-mode="dark"]) .plate {
+    background: #33302a;
+  }
+  .case {
+    position: relative;
+    display: grid;
+    gap: 1.5cqi;
+    margin-inline: 5.5cqi;
+    padding: 3.4cqi 3.4cqi 4cqi;
+    background: #171614;
+    color: var(--ivory);
+    box-shadow: 1.6cqi 1.8cqi 0 rgb(0 0 0 / 0.13);
+    rotate: -0.5deg;
+  }
+  /* the two rods it hangs from */
+  .case::before,
+  .case::after {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 14%;
+    width: 1.1cqi;
+    height: 30cqi;
+    background: #171614;
+  }
+  .case::after {
+    left: auto;
+    right: 14%;
+  }
+  p {
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+  .top {
+    justify-content: space-between;
+    padding-bottom: 1cqi;
+  }
+  .top b {
+    font-size: 6.4cqi;
+    line-height: 1;
+    font-weight: 700;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 6cqi minmax(0, 1fr) auto 19cqi;
+    gap: 1.6cqi;
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    height: 6cqi;
+    background: var(--ivory);
+    color: #171614;
+    font-size: 3.3cqi;
+    font-style: normal;
+    font-weight: 700;
+  }
+  .who {
+    overflow: hidden;
+    font-size: 3.4cqi;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .who:lang(en) {
+    font-size: 3.05cqi;
+    letter-spacing: -0.01em;
+  }
+  .who b {
+    font-weight: 700;
+  }
+  .yr {
+    display: flex;
+    gap: 0.4cqi;
+  }
+
+  /* ---------- the flaps (components/board/Flap.astro, scripts/board/flaps.ts) ---------- */
+  .plate :global(.fl) {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 4.5cqi;
+    height: 6.8cqi;
+    height: round(6.8cqi, 2px);
+    font-size: 5.6cqi;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    perspective: 26cqi;
+  }
+  .top :global(.fl) {
+    width: 6cqi;
+    height: 8.8cqi;
+    height: round(8.8cqi, 2px);
+    font-size: 7.6cqi;
+  }
+  .plate :global(.fl b) {
+    position: absolute;
+    right: 0;
+    left: 0;
+    display: block;
+    height: calc(50% - 0.5px);
+    overflow: hidden;
+    background: var(--face, var(--card));
+    color: var(--ink, var(--ivory));
+    font-weight: inherit;
+  }
+  .plate :global(.fl .u) {
+    top: 0;
+    border-radius: 0.5cqi 0.5cqi 0 0;
+  }
+  .plate :global(.fl .d) {
+    bottom: 0;
+    border-radius: 0 0 0.5cqi 0.5cqi;
+    background: var(--face, var(--card-lo));
+  }
+  .plate :global(.fl i) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    height: calc(200% + 1px);
+    font-style: normal;
+    white-space: pre;
+  }
+  .plate :global(.fl .d i) {
+    top: auto;
+    bottom: 0;
+  }
+  .plate :global(.fl.wide) {
+    width: auto;
+    font-size: 3.1cqi;
+    font-weight: 600;
+  }
+  .plate :global(.fl.wide b) {
+    height: 50%;
+  }
+  .plate :global(.fl.wide i) {
+    height: 200%;
+  }
+  .plate :global(b[data-c="came"]) {
+    --face: #2f7d53;
+  }
+  .plate :global(b[data-c="late"]) {
+    --face: #c8472c;
+  }
+  .plate :global(b[data-c="moved"]) {
+    --face: #dda63a;
+    --ink: #1a1918;
+  }
+  .plate :global(b[data-c="now"]) {
+    --face: #f4f1e6;
+    --ink: #1a1918;
+  }
+  .plate :global(b[data-c="off"]) {
+    --face: #8d897e;
+    --ink: #12110f;
+  }
+  .plate :global(.leaf) {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
+    height: 50%;
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
+  }
+  .plate :global(.fl .leaf b) {
+    inset: 0;
+    height: auto;
+    backface-visibility: hidden;
+  }
+  .plate :global(.leaf .d) {
+    transform: rotateX(180deg);
+  }
+  .plate :global(.shade) {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 50%;
+    background: linear-gradient(#000, rgb(0 0 0 / 0.35));
+    opacity: 0;
+  }
+</style>

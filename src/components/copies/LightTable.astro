@@ -1,0 +1,343 @@
+---
+/**
+ * The light table: any two of the ten sheets laid over each other, the lower printed in blue, the
+ * upper in red on film (scripts/copies/table.ts). What both say comes out black; what one of them
+ * changed stands apart in its own colour. The words are also compared line by line in text beside
+ * it, and all ten sheets can be read in full underneath; both work without a script.
+ */
+import Frame from "./Frame.astro";
+import type { Lang } from "../../i18n/ui";
+import { SHEETS, SLOTS, compare, trace } from "../../data/forms/copies";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const A = 1, B = 2;
+const diff = compare(A, B, lang);
+const words = trace(lang);
+const GAP = zh ? "" : " ";
+const clean = (t: string) => (zh ? t : t.trim());
+---
+
+<Frame
+  id="light-table"
+  lang={lang}
+  title={zh ? "任取两份，叠起来看" : "Lay any two copies over each other"}
+  sub={zh ? "下面一张印成蓝色，上面一张是红色的胶片。两张都有的字叠成黑色，改过的字各露各的颜色。选两份，或者直接拖动上面那张。" : "The lower sheet is printed in blue, the upper one in red on film. Words on both come out black; words that were changed show in their own colour. Choose two, or drag the upper sheet."}
+>
+  <div class="lt" data-table data-lang={lang}>
+    <div class="bed">
+      <div class="paper" data-fallback aria-hidden="true">
+        {diff.map((d) => (
+          <p>
+            <span class="a">{d.words.filter((w) => w.at !== "b").map((w) => clean(w.t)).join(GAP)}</span>
+            <span class="b">{d.words.filter((w) => w.at !== "a").map((w) => clean(w.t)).join(GAP)}</span>
+          </p>
+        ))}
+      </div>
+      <canvas data-bed aria-hidden="true"></canvas>
+    </div>
+    {/* a form of its own, so that the copy reading mode makes of the figure keeps its own choice */}
+    <form class="side">
+      <fieldset class="pick">
+        <legend>{zh ? "选两份" : "Choose two"}</legend>
+        <p class="hd" aria-hidden="true"><span>{zh ? "下" : "Lower"}</span><span>{zh ? "上" : "Upper"}</span></p>
+        <ol role="list">
+          {
+            SHEETS.map((s, i) => (
+              <li>
+                <input type="radio" class="ra" name={`lt-a-${lang}`} value={i} checked={i === A} aria-label={zh ? `下面一张：${s.year} 年，${s.who.zh}` : `Lower sheet: ${s.year}, ${s.who.en}`} />
+                <input type="radio" class="rb" name={`lt-b-${lang}`} value={i} checked={i === B} aria-label={zh ? `上面一张：${s.year} 年，${s.who.zh}` : `Upper sheet: ${s.year}, ${s.who.en}`} />
+                <b>{s.year}</b>
+                <span>{s.who[lang]}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </fieldset>
+      <label class="shift">
+        <span>{zh ? "挪开上面那张" : "Move the upper sheet"}</span>
+        <input type="range" min="-100" max="100" value="0" data-shift />
+      </label>
+    </form>
+    <div class="cmp" data-compare aria-live="polite">
+      {diff.filter((d) => d.words.length).map((d) => <p>{d.words.map((w) => <><span class={w.at}>{clean(w.t)}</span>{GAP}</>)}</p>)}
+    </div>
+  </div>
+  <details class="all">
+    <summary>{zh ? "十份全文，逐份读" : "Read all ten in full"}</summary>
+    <ol>
+      {
+        SHEETS.map((s, g) => (
+          <li>
+            <p class="h"><b>{s.year}</b> {s.who[lang]}{zh ? "，" : ", "}{s.where[lang]}</p>
+            <p>
+              {SLOTS.filter((k) => words[g][k].length && k !== "note").map((k) => words[g][k].map((w) => <>{g > 0 && w.born === g ? <mark>{clean(w.t)}</mark> : clean(w.t)}{GAP}</>))}
+            </p>
+            <p class="n">{words[g].note.length ? words[g].note.map((w) => clean(w.t)).join(GAP) : zh ? (s.tie === "unseen" ? "公开节选里没有注。" : "没有注。") : s.tie === "unseen" ? "No note in the published excerpt." : "No note."}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </details>
+  <Fragment slot="note">
+    {zh ? "每张都是本研究按同样的顺序改写的，不是原文；脚注一行写的是它自己交代的来历。两张叠放时去掉了复印造成的歪斜，字迹的磨损照旧。" : "Each sheet is this study's restatement in a fixed order, not the source's own text; the footnote holds whatever origin the source itself gives. For the overlay the skew added by copying is taken out, and the wear is left in."}
+  </Fragment>
+</Frame>
+
+<script>
+  import { initTable } from "../../scripts/copies/table";
+  document.querySelectorAll<HTMLElement>("[data-table]").forEach(initTable);
+</script>
+
+<style>
+  .lt {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    background: var(--c-board);
+    color: var(--c-board-ink);
+  }
+  .bed {
+    position: relative;
+    grid-row: 1 / span 2;
+    aspect-ratio: 0.735;
+    overflow: hidden;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  canvas:active {
+    cursor: grabbing;
+  }
+  .lt[data-ready] canvas {
+    opacity: 1;
+  }
+  .lt[data-ready] .paper {
+    visibility: hidden;
+  }
+  /* the same overlay in plain type, for when there is no copier */
+  .paper {
+    position: absolute;
+    inset: 4.4% 6%;
+    display: grid;
+    align-content: space-between;
+    padding: 9% 7.6%;
+    background: var(--c-sheet);
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: clamp(16px, 1.75vw, 25px);
+    line-height: 1.36;
+  }
+  .paper p {
+    display: grid;
+    min-height: 2.6em;
+  }
+  .paper span {
+    grid-area: 1 / 1;
+    mix-blend-mode: multiply;
+  }
+  .paper p:last-child {
+    min-height: 3em;
+    font-size: 0.5em;
+  }
+  .paper .a {
+    color: var(--c-first);
+  }
+  .paper .b {
+    color: var(--c-last);
+  }
+  /* reading mode's thumbnail is a copy of the figure, and a copied canvas is empty */
+  :global(.ft-live) .lt[data-ready] .paper {
+    visibility: visible;
+  }
+  :global(.ft-live) .lt[data-ready] canvas {
+    display: none;
+  }
+  .side {
+    padding: 26px 28px 0 6px;
+  }
+  .pick {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .hd,
+  .pick li {
+    display: grid;
+    grid-template-columns: 34px 34px 46px minmax(0, 1fr);
+    align-items: center;
+  }
+  .hd {
+    padding-bottom: 5px !important;
+    font-size: 12.5px;
+    text-align: center;
+    opacity: 0.85;
+  }
+  .hd:lang(en) {
+    font-size: 11.5px;
+  }
+  .pick ol {
+    list-style: none;
+    margin: 0;
+    padding: 0 !important;
+  }
+  .pick li {
+    margin: 0 !important;
+    min-height: 31px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .pick b {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .pick input {
+    appearance: none;
+    justify-self: center;
+    width: 19px;
+    height: 19px;
+    margin: 0;
+    border: 1.6px solid color-mix(in srgb, var(--c-board-ink) 62%, transparent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  /* a target of 28 px around a ring of 19 */
+  .pick input::after {
+    content: "";
+    display: block;
+    width: 31px;
+    height: 31px;
+    margin: -7.500px;
+  }
+  .pick input:checked {
+    border-color: var(--c-sheet);
+    border-width: 2.4px;
+  }
+  .ra:checked {
+    background: var(--c-first);
+  }
+  .rb:checked {
+    background: var(--c-last);
+  }
+  .shift {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding-left: 8px;
+    font-size: 13.5px;
+  }
+  .shift input {
+    flex: 1;
+    min-width: 0;
+    max-width: 190px;
+    accent-color: var(--c-pen);
+  }
+  .cmp {
+    align-self: end;
+    display: grid;
+    gap: 3px;
+    margin: 18px 28px 28px 14px;
+    padding-top: 14px;
+    border-top: 1px solid color-mix(in srgb, var(--c-board-ink) 32%, transparent);
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+  .cmp :global(.both) {
+    opacity: 0.74;
+  }
+  .cmp :global(:is(.a, .b)) {
+    padding: 1px 4px 2px;
+    background: var(--c-sheet);
+    font-weight: 560;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .cmp :global(.a) {
+    color: #1450a6;
+    text-decoration: line-through;
+    text-decoration-thickness: 1.3px;
+  }
+  .cmp :global(.b) {
+    color: #b52a14;
+  }
+  .all {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  summary {
+    width: fit-content;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.24em;
+  }
+  .all ol {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0 !important;
+    columns: 2;
+    column-gap: 40px;
+  }
+  .all li {
+    margin: 0 0 20px !important;
+    break-inside: avoid;
+  }
+  .all .h {
+    font-size: 13.5px;
+    color: var(--fg-3);
+  }
+  .all .h b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--fg-1);
+  }
+  .all .n {
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  mark {
+    padding: 1px 0;
+    background: var(--c-pen);
+    color: var(--c-toner);
+  }
+  @media (max-width: 1023px) {
+    .lt {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bed {
+      grid-row: auto;
+      max-height: 92svh;
+    }
+    .side {
+      padding: 4px 18px 0 10px;
+    }
+    .cmp {
+      margin: 16px 18px 22px;
+    }
+    .paper {
+      font-size: clamp(16px, 4.4vw, 26px);
+    }
+    .all ol {
+      columns: 1;
+    }
+  }
+</style>

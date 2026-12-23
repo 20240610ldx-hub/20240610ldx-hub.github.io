@@ -4,6 +4,9 @@
  * Download"): 60px, pinned at the top once the site header has scrolled away; the study's name
  * on the left, linking to its overview, and its four pages on the right (from 768px), the page
  * on screen marked.
+ * The site header scrolls away on these pages, and its seal with it, so the bar carries the seal:
+ * once pinned, the DL mark comes down into the middle (or, where there is no room, takes the
+ * place of the clay square on the left), as the wordmark folds into it on every other page.
  */
 import { icon } from "../lib/icons";
 import { localize, type Lang } from "../i18n/ui";
@@ -14,16 +17,19 @@ interface Props {
   slug: string;
   lang: Lang;
   current: StudyPage;
+  /** the colours of what it lies on, where that is not the page's own paper */
+  theme?: "ivory" | "slate";
 }
-const { name, slug, lang, current } = Astro.props;
+const { name, slug, lang, current, theme } = Astro.props;
 const zh = lang === "zh";
 const study = STUDIES.find((x) => x.slug === slug);
 const items = STUDY_PAGES.filter((p) => !study || hasPage(study, p.page)).map((p) => ({ href: localize(studyPagePath(slug, p.page), lang), label: p.label[lang], icon: p.icon, current: p.page === current }));
 const home = localize(studyPagePath(slug, "overview"), lang);
 ---
 
-<div class="studybar" data-studybar>
+<div class="studybar" data-studybar data-theme={theme}>
   <div class="sb-in">
+    <a class="sb-seal" href={localize("/", lang)} aria-label={zh ? "Dongxu Lee，回到首页" : "Dongxu Lee, home page"}>DL</a>
     <a class="sb-home" href={home}>
       <span class="sb-mark" aria-hidden="true"></span>
       <span class="sb-name">{name}</span>
@@ -41,6 +47,15 @@ const home = localize(studyPagePath(slug, "overview"), lang);
   </div>
 </div>
 
+<script>
+  for (const bar of document.querySelectorAll<HTMLElement>("[data-studybar]")) {
+    const sync = () => bar.toggleAttribute("data-stuck", scrollY > 0 && bar.getBoundingClientRect().top <= 0.5);
+    addEventListener("scroll", sync, { passive: true });
+    addEventListener("resize", sync, { passive: true });
+    sync();
+  }
+</script>
+
 <style>
   .studybar {
     position: sticky;
@@ -52,6 +67,7 @@ const home = localize(studyPagePath(slug, "overview"), lang);
     transition: border-color var(--dur-base) var(--ease-out);
   }
   .sb-in {
+    position: relative;
     height: 100%;
     max-width: var(--grid-max);
     margin: 0 auto;
@@ -72,6 +88,68 @@ const home = localize(studyPagePath(slug, "overview"), lang);
     line-height: 20px;
     min-width: 0;
   }
+  /* the same seal the site header folds into (SiteHeader.astro) */
+  .sb-seal {
+    position: absolute;
+    top: 50%;
+    left: var(--grid-margin);
+    padding: 6px 5px 6px 7px;
+    border-radius: 3px;
+    background: #c8452d;
+    color: #faf9f5;
+    font: 800 17px/1 var(--font-sans);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    text-decoration: none;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(var(--sx, 0), calc(-50% - 14px));
+    transition:
+      transform 420ms var(--ease-out),
+      opacity 200ms var(--ease-out),
+      visibility 0s 420ms;
+  }
+  .studybar[data-stuck] .sb-seal {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(var(--sx, 0), -50%);
+    transition:
+      transform 420ms var(--ease-out),
+      opacity 240ms var(--ease-out),
+      visibility 0s;
+  }
+  .sb-mark,
+  .sb-name {
+    transition:
+      transform 420ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+  @media (max-width: 1159.98px) {
+    .studybar[data-stuck] .sb-mark {
+      opacity: 0;
+    }
+    .studybar[data-stuck] .sb-name {
+      transform: translateX(22px);
+    }
+    .sb-home {
+      padding-right: 22px;
+    }
+  }
+  @media (min-width: 1160px) {
+    .sb-seal {
+      left: 50%;
+      --sx: -50%;
+      font-size: 21px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sb-seal,
+    .studybar[data-stuck] .sb-seal,
+    .sb-mark,
+    .sb-name {
+      transition: none;
+    }
+  }
   .sb-name {
     white-space: nowrap;
     overflow: hidden;
@@ -85,7 +163,8 @@ const home = localize(studyPagePath(slug, "overview"), lang);
     background: var(--clay);
   }
   .sb-nav {
-    display: none;
+    display: flex;
+    flex: none;
     align-items: center;
     gap: 32px;
   }
@@ -106,9 +185,21 @@ const home = localize(studyPagePath(slug, "overview"), lang);
   .sb-nav a[aria-current] {
     font-weight: var(--weight-medium);
   }
-  @media (min-width: 768px) {
+  /* on a phone the pages of a study keep their signs and leave their names to be read out */
+  @media (max-width: 767.98px) {
     .sb-nav {
-      display: flex;
+      gap: 6px;
+      margin-right: -9px;
+    }
+    .sb-nav a {
+      padding: 9px;
+    }
+    .sb-nav span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
 

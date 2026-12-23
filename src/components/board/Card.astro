@@ -1,0 +1,56 @@
+---
+/** One promise as a small flap: its technology's character, its outcome's colour, its story on hover. */
+import { OUTCOMES, TECHS, slip, type Promised } from "../../data/forms/board";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  p: Promised;
+  lang: Lang;
+}
+const { p, lang } = Astro.props;
+const zh = lang === "zh", i = zh ? 0 : 1, n = slip(p);
+const out = OUTCOMES.find((o) => o.id === p.st)!.name[lang];
+const yrs = (k: number) => (zh ? `${k} 年` : `${k} year${k > 1 ? "s" : ""}`);
+const tail = p.st === "late" ? (zh ? `晚了 ${yrs(n)}` : `${yrs(n)} late`) : p.st === "missed" ? (zh ? `已过 ${yrs(n)}，还没有做到` : `${yrs(n)} past and not done`) : out;
+const tip = zh ? `${p.who[i]}：${p.what[i]}。${p.said.slice(0, 4)} 年说，${p.y} 年之内。${tail}。` : `${p.who[i]}: ${p.what[i]}. Said in ${p.said.slice(0, 4)}, for ${p.y}. ${tail[0].toUpperCase()}${tail.slice(1)}.`;
+---
+
+<span class:list={["cd", p.st]} data-tip={tip}>{TECHS[p.t].mark[lang]}</span>
+
+<style>
+  .cd {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--w, 100%);
+    height: var(--h, 24px);
+    border-radius: 2px;
+    /* the fold lies behind the character */
+    background: linear-gradient(var(--hue) calc(50% - 0.5px), color-mix(in srgb, var(--hue) 72%, #000) 0 calc(50% + 0.5px), var(--hue) 0);
+    color: var(--on);
+    font-size: var(--f, 12.5px);
+    line-height: 1;
+    font-weight: 680;
+    --on: #fff;
+  }
+  .cd:nth-child(3n) {
+    rotate: 0.5deg;
+  }
+  .cd:nth-child(4n + 1) {
+    rotate: -0.6deg;
+  }
+  .kept {
+    --hue: var(--b-kept);
+  }
+  .late {
+    --hue: var(--b-late);
+    --on: #16261d;
+  }
+  .missed {
+    --hue: var(--b-missed);
+  }
+  .given {
+    --hue: var(--b-given);
+    --on: #1a1918;
+  }
+</style>

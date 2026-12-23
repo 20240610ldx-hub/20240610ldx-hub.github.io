@@ -1,0 +1,18 @@
+---
+/**
+ * One split flap at rest: an upper and a lower half, each showing its half of the same face. The
+ * script (scripts/board/flaps.ts) hangs a falling leaf over it when it turns. `v` may hold two
+ * parts, "name|rest". The face is spoken by the board's caption, not flap by flap.
+ */
+interface Props {
+  v: string;
+  /** a wide flap with words on it */
+  wide?: boolean;
+  /** the colour of the card */
+  tone?: string;
+}
+const { v, wide, tone } = Astro.props;
+const [a, b] = v.split("|");
+---
+
+<span class:list={["fl", { wide }]} data-fl data-v={v} data-c={tone}><b class="u" data-c={tone}><i>{b ? <><em>{a}</em>{b}</> : a}</i></b><b class="d" data-c={tone}><i>{b ? <><em>{a}</em>{b}</> : a}</i></b></span>

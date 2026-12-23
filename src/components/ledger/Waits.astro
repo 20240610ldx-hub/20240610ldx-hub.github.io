@@ -1,0 +1,155 @@
+---
+/**
+ * The 26 times the strip changes side, as 26 pieces of its ruler cut out and stood up in order:
+ * upwards when an American document follows a Chinese one, downwards when it is the other way.
+ */
+import type { Lang } from "../../i18n/ui";
+import { by, median, turns } from "../../data/forms/ledger";
+import Plate from "./Plate.astro";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const T = turns();
+const med = median(T.map((t) => t.days));
+const year = (d: string) => d.slice(0, 4);
+---
+
+<Plate
+  id="fig-waits"
+  title={zh ? "从一边换到另一边，26 次，每次隔几天" : "Twenty-six changes of side, and the days between"}
+  sub={zh ? "把纸带上换边时的那段尺子剪下来，按先后竖着排开。向上，是美国的文件排在中国的后面；向下，是中国的排在美国的后面。" : "The piece of ruler at each change of side, cut from the strip and stood up in order. Upwards, an American document follows a Chinese one; downwards, a Chinese follows an American."}
+>
+  <div class="ws">
+    <p class="w up">{zh ? "下一份是美国的" : "Next, the United States"}</p>
+    <ol role="list">
+      {
+        T.map((t, i) => {
+          const up = by(t.to).side === "us";
+          return (
+            <li class:list={[up ? "up" : "dn", { yr: i === 0 || year(T[i - 1].date) !== year(t.date) }]} style={`--n:${t.days}`} data-y={year(t.date)}>
+              <a href={`#d-${t.to}`} aria-label={zh ? `${t.date}，${by(t.to).title.zh}，隔 ${t.days} 天` : `${t.date}, ${by(t.to).title.en}, ${t.days} days`}>
+                <i />
+                <b>{t.days}</b>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ol>
+    <p class="w dn">{zh ? "下一份是中国的" : "Next, China"}</p>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? `一小格是一天。中位数是 ${med} 天。这里只量日期：长短都不说明一份文件是另一份引出来的。`
+      : `One small mark is one day. The median is ${med} days. Only dates are measured here: no length, short or long, says that one document led to another.`}
+  </Fragment>
+</Plate>
+
+<style>
+  .ws {
+    --d: 2px;
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(26, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    height: calc(var(--d) * 190 + 60px);
+  }
+  li {
+    position: relative;
+    margin: 0;
+    background: linear-gradient(var(--type), var(--type)) 0 50% / 100% 1px no-repeat;
+  }
+  li a {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    text-decoration: none;
+    color: var(--ink-red);
+  }
+  .up a {
+    bottom: 50%;
+    flex-direction: column-reverse;
+  }
+  .dn a {
+    top: 50%;
+  }
+  li i {
+    width: 18px;
+    height: calc(var(--n) * var(--d));
+    border-inline: 1px solid var(--type);
+    background:
+      repeating-linear-gradient(180deg, var(--type) 0 0.75px, transparent 0.75px var(--d)) 0 0 / 7px 100% no-repeat,
+      repeating-linear-gradient(180deg, var(--type) 0 1px, transparent 1px calc(var(--d) * 10)) 0 0 / 13px 100% no-repeat,
+      var(--slip);
+  }
+  .up i {
+    border-top: 1px solid var(--type);
+  }
+  .dn i {
+    border-bottom: 1px solid var(--type);
+  }
+  li b {
+    font-family: var(--typed);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 26px;
+  }
+  li a:hover i,
+  li a:focus-visible i {
+    background-color: var(--ink-red);
+  }
+  li.yr::after {
+    content: attr(data-y);
+    position: absolute;
+    left: 0;
+    padding-left: 5px;
+    border-left: 1px solid var(--type);
+    font-family: var(--typed);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    color: var(--type);
+  }
+  li.yr.up::after {
+    top: calc(50% + 1px);
+  }
+  li.yr.dn::after {
+    bottom: calc(50% + 1px);
+  }
+  .w {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  @media (max-width: 767px) {
+    .ws {
+      --d: 1.6px;
+    }
+    li i {
+      width: 9px;
+      background: repeating-linear-gradient(180deg, var(--type) 0 1px, transparent 1px calc(var(--d) * 5)) 0 0 / 5px 100% no-repeat;
+    }
+    li b {
+      font-size: 11.5px;
+      line-height: 18px;
+      letter-spacing: -0.08em;
+    }
+    li.yr.up::after,
+    li.yr.dn::after {
+      top: auto;
+      bottom: 0;
+      font-size: 11.5px;
+      padding-left: 3px;
+    }
+    /* one column wide: no room beside 2023 */
+    li:first-child::after {
+      display: none;
+    }
+  }
+</style>

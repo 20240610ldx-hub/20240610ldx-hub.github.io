@@ -1,0 +1,107 @@
+---
+/** How late: every promise with a result, stacked by the years between its year and its arrival, or
+ *  between its year and today while it is still awaited. */
+import Frame from "./Frame.astro";
+import Card from "./Card.astro";
+import Key from "./Key.astro";
+import { DUE, N, slip } from "../../data/forms/board";
+import type { Lang } from "../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const order = { kept: 0, late: 1, missed: 2, given: 3, open: 4 };
+const cols = Array.from({ length: N.missMax + 1 }, (_, n) => ({
+  n,
+  list: DUE.filter((p) => p.st !== "given" && slip(p) === n).sort((a, b) => order[a.st] - order[b.st] || a.t.localeCompare(b.t)),
+}));
+const off = DUE.filter((p) => p.st === "given");
+---
+
+<Frame
+  id="fig-slips"
+  tips
+  title={zh ? `${N.due} 项里 ${N.kept} 项按时；晚到的晚 1—${N.lateMax} 年，没到的已经过了 1—${N.missMax} 年` : `Of ${N.due}, ${N.kept} came on time; the late ones took 1–${N.lateMax} more years, and those still awaited are 1–${N.missMax} years past`}
+  sub={zh ? "一张牌是一项承诺，横向是比说好的年份晚了几年。" : "Each card is one promise; across, the years beyond the year it named."}
+>
+  <Key lang={lang} has={["kept", "late", "missed", "given"]} />
+  <div class="cols">
+    {
+      cols.map((c) => (
+        <div class="col">
+          <div class="pile">{c.list.map((p) => <Card p={p} lang={lang} />)}</div>
+          <span class="no">{c.list.length || ""}</span>
+          <b>{c.n}</b>
+        </div>
+      ))
+    }
+    <div class="col off">
+      <div class="pile">{off.map((p) => <Card p={p} lang={lang} />)}</div>
+      <span class="no">{off.length}</span>
+      <b>—</b>
+    </div>
+  </div>
+  <p class="ax"><span>{zh ? "晚了几年" : "Years late"}</span><span>{zh ? "撤回" : "Withdrawn"}</span></p>
+  <Fragment slot="note">
+    {
+      zh
+        ? `到期未到的只知道“至少晚了这么多”，以后还会往右移。晚到的 ${N.late} 项中位数是 ${N.lateMid} 年，到期未到的 ${N.missed} 项已等的中位数是 ${N.missMid} 年。${N.open} 项未到期的承诺不在图里。判定日 2026 年 12 月 22 日。`
+        : `For those still awaited the figure is a minimum and will move right. The median delay of the ${N.late} that came late is ${N.lateMid} years; the ${N.missed} still awaited have waited a median of ${N.missMid}. The ${N.open} promises not yet due are left out. Judged on 22 December 2026.`
+    }
+  </Fragment>
+</Frame>
+
+<style>
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr)) 10px minmax(0, 1fr);
+    gap: clamp(3px, 0.7vw, 8px);
+    align-items: end;
+    --h: 25px;
+  }
+  .col {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+  .off {
+    grid-column: 13;
+  }
+  .pile {
+    width: 100%;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+    padding-bottom: 7px;
+    border-bottom: 2px solid var(--fg-1);
+  }
+  .no {
+    margin-top: 6px;
+    min-height: 1.4em;
+    font-size: 12px;
+    color: var(--fg-3);
+    order: 3;
+  }
+  .col b {
+    margin-top: 7px;
+    font-family: "Board Cut", var(--font-sans);
+    font-size: 21px;
+    line-height: 1;
+    font-weight: 400;
+  }
+  .ax {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px !important;
+    color: var(--fg-3);
+  }
+  @media (max-width: 767px) {
+    .cols {
+      --h: 20px;
+      --f: 11px;
+      grid-template-columns: repeat(11, minmax(0, 1fr)) 3px minmax(0, 1fr);
+    }
+    .col b {
+      font-size: 16px;
+    }
+  }
+</style>

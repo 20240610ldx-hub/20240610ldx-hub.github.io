@@ -1,0 +1,261 @@
+---
+/**
+ * Every document's course as one line on one calendar: American documents stacked upwards from the
+ * ruler, Chinese ones downwards, the earliest nearest to it. Drawn as boxes in percent of the
+ * calendar, so the picture is exact at every width.
+ */
+import type { Lang } from "../../i18n/ui";
+import { MEASURES, READ, STATES, days, life, type Measure } from "../../data/forms/ledger";
+import Plate from "./Plate.astro";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const FROM = "2022-10-01";
+const TO = "2027-01-15";
+const W = days(FROM, TO);
+const x = (d: string) => (days(FROM, d) / W) * 100;
+const pc = (v: number) => `${v.toFixed(3)}%`;
+const us = MEASURES.filter((m) => m.side === "us").reverse();
+const cn = MEASURES.filter((m) => m.side === "cn");
+const spans = (m: Measure) => life(m);
+const never = (m: Measure) => m.state === "paused" && !life(m).some((s) => s.kind === "force");
+const YEARS = [2023, 2024, 2025, 2026, 2027];
+const short = (m: Measure) => m.title[lang].replace(/（拟议）| \(proposed\)/, "");
+---
+
+<Plate
+  id="fig-life"
+  title={zh ? "57 份文件，各自走到了哪里" : "Where each of the 57 documents has got to"}
+  sub={zh ? "每条线是一份文件，从公布那天画起。点它可以回到纸带上的那张纸条。" : "Each line is one document, drawn from the day it was announced. Select one to go back to its slip on the strip."}
+>
+  <ul class="key" role="list">
+    <li><i class="b wait" />{zh ? "已公布，未到生效日" : "Announced, not yet in force"}</li>
+    <li><i class="b force" />{zh ? "有效" : "In force"}</li>
+    <li><i class="b pause" />{zh ? "暂停" : "Suspended"}</li>
+    <li><i class="b draft" />{zh ? "征求意见" : "Out for comment"}</li>
+  </ul>
+  <div class="cal">
+    {YEARS.map((y) => <span class="yl" style={`left:calc((100% - var(--lab)) * ${(x(`${y}-01-01`) / 100).toFixed(5)})`} aria-hidden="true" />)}
+    {
+      [us, cn].map((list, k) => (
+        <>
+          <p class:list={["side", k ? "dn" : "up"]}>{k ? (zh ? "中国 32 份" : "China, 32") : (zh ? "美国 25 份" : "United States, 25")}</p>
+          <ul class="set" role="list">
+            {list.map((m) => (
+              <li>
+                <a href={`#d-${m.id}`} aria-label={`${m.announced} ${m.title[lang]}${zh ? "，" : ", "}${STATES[m.state].name[lang]}`}>
+                  <span class="lane">
+                    {spans(m).map((s) => <i class:list={["b", s.kind]} style={`left:${pc(x(s.from))};width:${pc(x(s.to) - x(s.from))}`} />)}
+                    {m.ended && <i class="stop" style={`left:${pc(x(m.ended))}`} />}
+                  </span>
+                  <span class:list={["lab", { off: !!m.ended || never(m) }]}>{short(m)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {k === 0 && (
+            <div class="ruler" aria-hidden="true">
+              {YEARS.map((y) => <b style={`left:${pc(x(`${y}-01-01`))}`}>{y}</b>)}
+              <b class="today" style={`left:${pc(x(READ))}`}>{zh ? "今天" : "Today"}</b>
+            </div>
+          )}
+        </>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "短竖线表示已被取代、定稿或撤销。只停了一款的 2024 年第 46 号按有效画；第 61 号当时只有一部分实施，也按有效画。右侧浅色的标题，是已不适用或从未生效的文件。"
+      : "A short upright marks a document replaced, adopted or withdrawn. No. 46 of 2024, of which one paragraph is suspended, is drawn as in force; so is No. 61, only part of which had been applied. Titles in a lighter ink are of documents that no longer apply or never took effect."}
+  </Fragment>
+</Plate>
+
+<style>
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 26px;
+    margin: 0 0 20px;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .key li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .key .b {
+    position: static;
+    width: 42px;
+  }
+  .cal {
+    --lab: 232px;
+    --row: 14px;
+    position: relative;
+  }
+  .side {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 640;
+  }
+  .side.up {
+    margin-bottom: 6px !important;
+  }
+  .side.dn {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+  }
+  .set {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+  }
+  .set li {
+    margin: 0;
+  }
+  .set a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--lab);
+    height: var(--row);
+    text-decoration: none;
+    color: inherit;
+  }
+  .lane {
+    position: relative;
+  }
+  .b {
+    position: absolute;
+    top: calc((var(--row) - 8px) / 2);
+    display: block;
+    height: 8px;
+    min-width: 2px;
+  }
+  .force {
+    background: var(--ink-violet);
+    mask: var(--inked) 0 0 / 240px;
+  }
+  .wait {
+    border: 1.5px solid var(--ink-violet);
+  }
+  .pause {
+    background: repeating-linear-gradient(115deg, var(--ink-red) 0 2px, transparent 2px 5px);
+    box-shadow: inset 0 0 0 1px var(--ink-red);
+  }
+  .draft {
+    height: 3px;
+    margin-top: 2.5px;
+    background: repeating-linear-gradient(90deg, var(--ink-blue) 0 3px, transparent 3px 6px);
+  }
+  .stop {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: var(--row);
+    margin-left: -1px;
+    background: var(--type);
+  }
+  .lab {
+    overflow: hidden;
+    padding-left: 12px;
+    font-size: 11.5px;
+    line-height: var(--row);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--type);
+  }
+  .lab.off {
+    color: var(--fg-3);
+  }
+  .set a:hover .lane,
+  .set a:focus-visible .lane {
+    background: color-mix(in srgb, var(--type) 9%, transparent);
+  }
+  .set a:hover .lab {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .yl {
+    position: absolute;
+    top: 30px;
+    bottom: 0;
+    width: 0;
+    border-left: 1px dashed var(--line-strong);
+    opacity: 0.55;
+  }
+  .ruler {
+    position: relative;
+    height: 26px;
+    margin: 6px var(--lab) 6px 0;
+    border-block: 1px solid var(--type);
+    background: var(--bg-1);
+  }
+  .ruler b {
+    position: absolute;
+    top: 0;
+    translate: 6px 0;
+    font-family: var(--typed);
+    font-size: 14px;
+    line-height: 24px;
+    font-weight: 700;
+  }
+  .ruler b::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 0;
+    height: 24px;
+    border-left: 1px solid var(--type);
+  }
+  .ruler .today {
+    translate: 0 0;
+    width: 0;
+    color: var(--ink-red);
+    direction: rtl;
+    white-space: nowrap;
+    font-family: var(--font-sans);
+    font-size: 13px;
+  }
+  .ruler .today::before {
+    left: 0;
+    border-color: var(--ink-red);
+    border-width: 2px;
+  }
+  /* 2027 stands too near today's mark to be written */
+  .ruler b:nth-of-type(5) {
+    font-size: 0;
+  }
+  @media (max-width: 767px) {
+    .cal {
+      --lab: 0px;
+      --row: 10px;
+    }
+    .lab {
+      display: none;
+    }
+    .set a {
+      grid-template-columns: 1fr;
+    }
+    .b {
+      height: 6px;
+    }
+    .draft {
+      height: 3px;
+      margin-top: 1.5px;
+    }
+    .side.dn {
+      position: static;
+      margin-bottom: 4px !important;
+    }
+    .ruler b {
+      font-size: 12px;
+      translate: 3px 0;
+    }
+    .ruler b::before {
+      left: -3px;
+    }
+  }
+</style>

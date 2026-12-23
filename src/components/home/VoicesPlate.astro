@@ -1,0 +1,78 @@
+---
+/**
+ * The dormitory study's plate: the question everyone was asked and three of the sixteen answers, as
+ * they were said (data/studies/dorm.ts). Each opens that person's interview in the reading room.
+ */
+import { dorm } from "../../data/studies/dorm";
+import { studyPath } from "../../data/research";
+import { localize, type Lang } from "../../i18n/ui";
+import { icon } from "../../lib/icons";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const said = dorm.hero.map((h) => ({ text: h.text[lang], from: h.from[lang], n: h.from.zh.match(/\d+/)![0] }));
+---
+
+<ol class="voices" role="list">
+  {
+    said.map((q) => (
+      <li>
+        <a href={`${localize(studyPath(dorm.slug), lang)}/explore#p-${q.n}`}>
+          <q>{q.text}</q>
+          <span class="who">{q.from}<Fragment set:html={icon("arrow-right", { size: 14 })} /></span>
+        </a>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .voices {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li + li {
+    border-top: 1px solid var(--line);
+  }
+  a {
+    display: grid;
+    gap: var(--space-8) var(--space-32);
+    align-items: baseline;
+    padding-block: var(--space-24);
+    color: var(--fg-1);
+  }
+  li:first-child a {
+    padding-top: 0;
+  }
+  q {
+    font-family: var(--font-serif);
+    font-size: clamp(20px, 2vw, 28px);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .who {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .who :global(svg) {
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  a:hover .who {
+    color: var(--fg-1);
+  }
+  a:hover .who :global(svg) {
+    translate: 4px 0;
+  }
+  @media (min-width: 768px) {
+    a {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+</style>

@@ -507,6 +507,19 @@ html[data-mode-switch]::view-transition-new(root) {
   flex: none;
   vertical-align: middle;
 }
+/* the arrow after a word is a letter: baseline to cap height, in the word's own weight */
+.arw {
+  display: inline-block;
+  flex: none;
+  width: auto;
+  height: 0.7em;
+  margin-left: 0.32em;
+  vertical-align: baseline;
+  overflow: visible;
+}
+.arw-left {
+  margin: 0 0.32em 0 0;
+}
 .ext {
   display: inline-flex;
   align-items: center;

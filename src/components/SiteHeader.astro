@@ -33,7 +33,10 @@ const menus = {
       heading: zh ? "按情报周期" : "By stage",
       items: [{ label: zh ? "总览" : "Overview", href: workHref }, ...STAGES.map((s) => ({ label: s.name[lang], href: localize(stagePath(s.id), lang) }))],
     },
-    { heading: zh ? "精选" : "Featured", items: featured.map((w) => ({ label: w.title[lang], href: localize(`/work/${w.slug}`, lang) })) },
+    {
+      heading: zh ? "精选" : "Featured",
+      items: [...featured.map((w) => ({ label: w.title[lang], href: localize(`/work/${w.slug}`, lang) })), { label: zh ? "字符画" : "Drawn in characters", href: localize("/ascii", lang) }],
+    },
   ],
   research: [
     {
@@ -214,6 +217,10 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
   }
   .site-header.unpinned {
     position: relative;
+  }
+  /* over the home page's landscape it lies on the picture itself (scripts/land) */
+  :global(html[data-over-land]) .site-header.site-header.site-header {
+    background: transparent;
   }
   .bar {
     height: 100%;

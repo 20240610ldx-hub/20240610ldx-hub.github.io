@@ -1,0 +1,161 @@
+---
+/** Days from announcement to force: one mark per document, American above the ruler, Chinese below. */
+import type { Lang } from "../../i18n/ui";
+import { MEASURES, notice } from "../../data/forms/ledger";
+import Plate from "./Plate.astro";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const MAX = 44;
+const all = MEASURES.flatMap((m) => {
+  const d = notice(m);
+  return d === undefined ? [] : [{ m, d }];
+});
+const cols = (side: "us" | "cn") => {
+  const by = new Map<number, typeof all>();
+  for (const k of all) if (k.m.side === side) by.set(k.d, [...(by.get(k.d) ?? []), k]);
+  return [...by.entries()];
+};
+---
+
+<Plate
+  id="fig-notice"
+  title={zh ? "美国多在几天之内，中国不是当天，就是约一个月" : "Mostly days for the United States; for China, the same day or about a month"}
+  sub={zh ? "横轴是从公布到生效的天数，一格是一份文件。" : "Across: days from announcement to force. One square is one document."}
+>
+  <div class="nt">
+    {
+      (["us", "cn"] as const).map((side) => (
+        <div class:list={["half", side]}>
+          <p class="who">{side === "us" ? (zh ? "美国 22 份" : "United States, 22") : (zh ? "中国 29 份" : "China, 29")}</p>
+          {cols(side).map(([d, ms]) => (
+            <div class="c" style={`left:${((d + 0.5) / MAX) * 100}%`}>
+              {ms.map((k) => <a href={`#d-${k.m.id}`} aria-label={`${k.m.title[lang]}${zh ? `，${d} 天` : `, ${d} days`}`} />)}
+              {ms.length > 2 && <span>{ms.length}</span>}
+            </div>
+          ))}
+        </div>
+      ))
+    }
+    <div class="ax" aria-hidden="true">
+      {[0, 7, 14, 21, 30, 42].map((d) => <span style={`left:${((d + 0.5) / MAX) * 100}%`}>{d === 0 ? (zh ? "当天" : "0") : d}{d === 42 && <small>{zh ? " 天" : " days"}</small>}</span>)}
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "征求意见的文件没有生效日，不在图里。第 61 号公告按当天实施的一部分计 0 天；从未生效的四份按原定的生效日计。"
+      : "Proposals have no date in force and are not shown. No. 61 counts as 0 for the part that applied at once; the four announcements that never took effect are counted by the date first set."}
+  </Fragment>
+</Plate>
+
+<style>
+  .nt {
+    --q: 17px;
+    display: grid;
+    grid-template-rows: auto auto auto;
+  }
+  .half {
+    position: relative;
+    height: calc(var(--q) * 11 + 24px);
+  }
+  .half.us {
+    grid-row: 1;
+    height: calc(var(--q) * 9 + 24px);
+  }
+  .ax {
+    grid-row: 2;
+  }
+  .half.cn {
+    grid-row: 3;
+  }
+  .who {
+    position: absolute;
+    right: 0;
+    font-size: 15px;
+    font-weight: 640;
+  }
+  .us .who {
+    top: 0;
+  }
+  .cn .who {
+    bottom: 0;
+  }
+  .c {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    translate: -50% 0;
+  }
+  .us .c {
+    bottom: 0;
+    flex-direction: column-reverse;
+  }
+  .cn .c {
+    top: 0;
+  }
+  .c a {
+    width: calc(var(--q) - 2px);
+    height: calc(var(--q) - 2px);
+    margin: 1px 0;
+    background: var(--type);
+  }
+  .c a:hover,
+  .c a:focus-visible {
+    background: var(--ink-red);
+  }
+  .c span {
+    font-family: var(--typed);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 22px;
+  }
+  .ax {
+    position: relative;
+    height: 34px;
+    margin-block: 5px;
+    border-block: 1px solid var(--type);
+    background:
+      repeating-linear-gradient(90deg, var(--type-3) 0 1px, transparent 1px calc(100% / 44)) 0 0 / 100% 6px no-repeat,
+      repeating-linear-gradient(90deg, var(--type-3) 0 1px, transparent 1px calc(100% / 44)) 0 100% / 100% 6px no-repeat;
+  }
+  .ax span {
+    position: absolute;
+    translate: -50% 0;
+    font-family: var(--typed);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 32px;
+    white-space: nowrap;
+  }
+  .ax span:first-child {
+    translate: 0 0;
+    margin-left: -11px;
+  }
+  .ax small {
+    position: absolute;
+    left: 100%;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 400;
+    margin-left: 4px;
+  }
+  @media (max-width: 767px) {
+    .nt {
+      --q: 11px;
+    }
+    .c a {
+      width: 6.4px;
+    }
+    .ax span {
+      font-size: 12.5px;
+    }
+    .ax small {
+      display: none;
+    }
+    .c span {
+      font-size: 12px;
+      line-height: 17px;
+    }
+  }
+</style>

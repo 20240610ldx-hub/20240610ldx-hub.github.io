@@ -1,0 +1,321 @@
+---
+/** The board handed to the reader: a rail that sets the clock to any year from 2004 to today, and
+ *  under it every date the chosen train has been given, with its source. */
+import Frame from "./Frame.astro";
+import Board from "./Board.astro";
+import { icon } from "../../lib/icons";
+import { FIRST, LAST, OUTCOMES, TRAINS, callsOf, saysAt, slip } from "../../data/forms/board";
+import type { Lang } from "../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh", i = zh ? 0 : 1;
+const day = (d: string) => {
+  const [y, m, k] = d.split("-").map(Number);
+  return zh ? `${y} 年 ${m} 月 ${k} 日` : `${k} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${y}`;
+};
+const years = Array.from({ length: LAST - FIRST + 1 }, (_, k) => FIRST + k);
+const named = new Set([2004, 2008, 2012, 2016, 2020, 2024, 2026]);
+---
+
+<Frame
+  id="fig-board"
+  title={zh ? "把钟拨到任何一年，看牌子上当时怎么写" : "Set the clock to any year and read what the board said then"}
+  sub={zh ? "十六趟车，每趟是一个人或一家机构说过年份的一件事。点一行，看它前后说过哪些日期。" : "Sixteen trains, each one thing that one party has put a year to. Press a row to see every date it has been given."}
+>
+  <div class="desk" data-desk data-lang={lang}>
+    <div class="ctl" data-ctl hidden>
+      <button type="button" class="step" data-by="-1" aria-label={zh ? "前一年" : "One year back"} set:html={icon("arrow-left", { size: 18 })} />
+      <div class="rail">
+        <input type="range" min={FIRST} max={LAST} value={LAST} step="1" aria-label={zh ? "牌子上的年份" : "Year on the board"} data-rail />
+        <div class="marks" aria-hidden="true">{years.map((y) => <i class:list={{ n: named.has(y) }}>{named.has(y) && <span>{y}</span>}</i>)}</div>
+      </div>
+      <button type="button" class="step" data-by="1" aria-label={zh ? "后一年" : "One year on"} set:html={icon("arrow-right", { size: 18 })} />
+      <button type="button" class="play" data-run aria-pressed="false">
+        <span class="i-play" set:html={icon("play-bare", { size: 15 })} /><span class="i-pause" set:html={icon("pause-bare", { size: 15 })} />{zh ? "播放" : "Play"}
+      </button>
+    </div>
+    <div class="hang"><Board lang={lang} pick /></div>
+    <p class="say" data-say aria-live="polite">{saysAt(LAST, lang)}</p>
+    <div class="cards">
+      {
+        TRAINS.map((t, k) => (
+          <section class="dates" data-dates={k} hidden={k > 0}>
+            <h3>{t.who[lang]}{zh ? "：" : ": "}{t.to[lang]}</h3>
+            <ol role="list">
+              {[...callsOf(t.key).map((p) => ({ on: p.said, p })), ...(t.stop ? [{ on: t.stop.from, p: null }] : [])]
+                .sort((a, b) => a.on.localeCompare(b.on))
+                .map(({ p }) => {
+                  if (!p)
+                    return (
+                      <li>
+                        <b class="y">—</b>
+                        <p>{t.stop!.why[lang]} <a href={t.stop!.src} rel="noopener">{zh ? "出处" : "Source"}</a></p>
+                      </li>
+                    );
+                  const n = slip(p), o = OUTCOMES.find((x) => x.id === p.st)!.name[lang];
+                  const how = p.st === "late" ? (zh ? `晚到 ${n} 年` : `${n} year${n > 1 ? "s" : ""} late`) : o;
+                  return (
+                    <li>
+                      <b class="y">{p.y}</b>
+                      <p>
+                        {day(p.said)}{zh ? "说：" : ": "}{p.what[i]}{zh ? "，" : ", "}{p.term[i]}{zh ? "。" : ". "}
+                        <span class={`o ${p.st}`}>{how}</span>{" "}
+                        <a href={p.src} rel="noopener">{zh ? "出处" : "Source"}</a>
+                      </p>
+                    </li>
+                  );
+                })}
+            </ol>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+  <Fragment slot="note">
+    {
+      zh
+        ? "每一年显示的是年底时的情形，2026 年是 12 月 22 日。“最初说”是第一次说的年份，“现在说”是当时最近一次说的年份，都取原话允许的最晚一年；“改点”是改过几次。后来的日期说的有时不完全是同一件事，例如 ITER 2024 年说的是开始科研运行，差别写在每条日期里。"
+        : "Each year shows the board as it stood at year’s end; for 2026, on 22 December. “First said” is the first year named and “Now said” the latest at the time, both the last year the words allow; “Moves” counts the changes. A later date is sometimes for a slightly different thing, as when ITER in 2024 spoke of starting research operation; each entry says which."
+    }
+  </Fragment>
+</Frame>
+
+<script>
+  import { initDesk } from "../../scripts/board/desk";
+  document.querySelectorAll<HTMLElement>("[data-desk]").forEach(initDesk);
+</script>
+
+<style>
+  .desk {
+    display: grid;
+    gap: var(--space-24);
+  }
+  .hang {
+    max-width: 860px;
+    padding: 26px 12px 14px 0;
+    overflow: hidden;
+  }
+  @media (max-width: 767px) {
+    .hang {
+      padding: 20px 8px 8px 0;
+    }
+  }
+
+  /* ---------- the rail ---------- */
+  .ctl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 14px;
+    max-width: 860px;
+  }
+  .ctl[hidden] {
+    display: none;
+  }
+  .step,
+  .play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0;
+    border: 1.5px solid var(--fg-1);
+    border-radius: 3px;
+    background: none;
+    color: var(--fg-1);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .step {
+    width: 40px;
+  }
+  .play {
+    gap: 7px;
+    padding: 0 14px 0 11px;
+    white-space: nowrap;
+  }
+  .step:hover,
+  .play:hover {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .step:disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .play span {
+    display: contents;
+  }
+  .play .i-pause,
+  .play[aria-pressed="true"] .i-play {
+    display: none;
+  }
+  .play[aria-pressed="true"] .i-pause {
+    display: contents;
+  }
+  .rail {
+    position: relative;
+    height: 52px;
+    --thumb: 22px;
+  }
+  .rail input {
+    appearance: none;
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 30px;
+    margin: 0;
+    background: linear-gradient(var(--fg-1), var(--fg-1)) 0 50% / 100% 3px no-repeat;
+    cursor: ew-resize;
+  }
+  .rail input::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--thumb);
+    height: 30px;
+    border: 0;
+    border-radius: 2px;
+    background:
+      linear-gradient(var(--bg-1), var(--bg-1)) 50% 50% / 100% 1px no-repeat,
+      #c4523a;
+    transform: rotate(-1.5deg);
+  }
+  .rail input::-moz-range-thumb {
+    width: var(--thumb);
+    height: 30px;
+    border: 0;
+    border-radius: 2px;
+    background:
+      linear-gradient(var(--bg-1), var(--bg-1)) 50% 50% / 100% 1px no-repeat,
+      #c4523a;
+  }
+  .marks {
+    position: absolute;
+    inset: 22px calc(var(--thumb) / 2) auto;
+    display: flex;
+    justify-content: space-between;
+  }
+  .marks i {
+    position: relative;
+    width: 0;
+    height: 5px;
+    outline: 0.5px solid var(--fg-4);
+    font-style: normal;
+  }
+  .marks .n {
+    height: 9px;
+    outline-color: var(--fg-1);
+  }
+  .marks span {
+    position: absolute;
+    top: 10px;
+    left: 0;
+    translate: -50% 0;
+    font-size: 12px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 767px) {
+    .ctl {
+      grid-template-columns: auto auto 1fr;
+      gap: 10px 8px;
+    }
+    .rail {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .play {
+      justify-self: end;
+    }
+    .marks .n:nth-child(4n + 1):not(:first-child):nth-child(21) span {
+      display: none;
+    }
+  }
+
+  .say {
+    max-width: 46em;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--fg-1);
+    min-height: 3.2em;
+  }
+
+  /* ---------- the dates of one train ---------- */
+  .dates {
+    max-width: 860px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .dates h3 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 620;
+    letter-spacing: 0;
+  }
+  ol {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    align-items: baseline;
+    margin: 0 !important;
+    padding: 5px 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--fg-2);
+  }
+  li::before {
+    content: none !important;
+  }
+  li p {
+    margin: 0 !important;
+  }
+  .y {
+    font-family: "Board Cut", var(--font-sans);
+    font-size: 23px;
+    line-height: 1;
+    font-weight: 400;
+    color: var(--fg-1);
+  }
+  .o {
+    font-weight: 620;
+    color: var(--fg-1);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .o::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin: 0 5px 0 3px;
+    border-radius: 50%;
+    background: var(--c, transparent);
+  }
+  .o.kept {
+    --c: var(--b-kept);
+  }
+  .o.late {
+    --c: var(--b-late);
+  }
+  .o.missed {
+    --c: var(--b-missed);
+  }
+  .o.given {
+    --c: var(--b-given);
+  }
+  .o.open::before {
+    box-shadow: inset 0 0 0 1.5px var(--fg-1);
+  }
+  li a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+</style>

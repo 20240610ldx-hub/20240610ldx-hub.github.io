@@ -11,6 +11,7 @@
  */
 import type { Series, Unit } from "../../data/explore/people";
 import { rgb } from "../gl";
+import { arrow } from "../../lib/icons";
 import { Field, type Counts } from "./field";
 import { readUnit, type Book } from "./reader";
 import { solve, type Req, type Solved, type Tag } from "./solve";
@@ -470,7 +471,9 @@ export function initPeople() {
       const bk = el("button", "back") as HTMLButtonElement;
       bk.type = "button";
       bk.setAttribute("aria-label", zh ? `回到全部问题；现在的问题是：${q.label}` : `Back to all questions; this one is: ${q.label}`);
-      bk.append(el("span", "ar", "←"));
+      const back = el("span", "ar");
+      back.innerHTML = arrow({ dir: "left" });
+      bk.append(back);
       if (q.no) bk.append(el("span", "qn", String(q.no)));
       bk.append(el("span", "qt", q.label));
       bk.addEventListener("click", up);
@@ -565,7 +568,8 @@ export function initPeople() {
     const city = q.cities && open >= 0 && !cell && pick < 0 ? M.cities[open] : null;
     const unit = us.length === 1 ? M.counties[us[0]] : city;
     const id = `${s}:${us.join()}`;
-    rGo.textContent = !unit ? "" : zh ? `读${unit.name} →` : `Read ${unit.name} →`;
+    rGo.textContent = !unit ? "" : zh ? `读${unit.name}` : `Read ${unit.name}`;
+    if (unit) rGo.insertAdjacentHTML("beforeend", arrow());
     if (unit) rGo.href = `#unit-${unit.id}`;
     // the link keeps its room, so the column never changes height
     rGo.classList.toggle("none", !unit || (hot >= 0 && us[0] !== pick));

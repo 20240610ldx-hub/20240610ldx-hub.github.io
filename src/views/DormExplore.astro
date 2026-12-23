@@ -1,0 +1,241 @@
+---
+/**
+ * The sixteen interviews, to be read by question, by theme or one person at a time, after the
+ * reference's interview reader. What is new here is the score: every interview a strip as long as
+ * what was said, each answer a stretch of it in the colour of its theme. Choosing a question slides
+ * the strips until that answer stands in one line for everybody.
+ *
+ * The interviews themselves are in the page as plain text (`.talk`) and are all it needs to be read
+ * without a script; scripts/dorm/voices.ts makes the cards, the comparison and the reading view
+ * out of them.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import { DORM } from "../data/studies/dorm";
+import { CODES, PEOPLE, QUESTIONS, THEMES, plain, themesOf, type Answer, type Person } from "../data/studies/dorm-interviews";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const two = (n: number) => String(n).padStart(2, "0");
+const chars = PEOPLE.reduce((n, p) => n + p.a.reduce((m, a) => m + plain(a.zh).replace(/\s/g, "").length, 0), 0);
+const round = Math.floor(chars / 100) * 100;
+const lead = zh
+  ? `十六个人，九个问题，${round.toLocaleString("zh-CN")} 多个字。选一个问题，听十六个人怎样回答；或者点开一个人，从头读到尾。`
+  : `Sixteen people, nine questions. Choose a question and hear all sixteen answer it, or open one person and read from beginning to end.`;
+
+const size = (a: Answer) => plain(a[lang]).length;
+const longest = Math.max(...PEOPLE.map((p) => p.a.reduce((n, a) => n + size(a), 0)));
+/** each answer as a stretch of its strip, in characters */
+const strip = (p: Person) => {
+  let at = 0;
+  return p.a.map((a) => {
+    const seg = { q: a.q, at, w: size(a), t: themesOf(a) };
+    at += seg.w;
+    return seg;
+  });
+};
+const html = (s: string) =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/==(.+?)==/g, "<mark>$1</mark>")
+    .replace(/［……］|\[…\]/g, `<span class="cut" title="${zh ? "此处删去" : "Cut here"}">［…］</span>`)
+    .replace(/［(.+?)］|\[(.+?)\]/g, (m, a, b) => (a ?? b ? `<span class="guess" title="${zh ? "听不清，猜的字；或改动过的字" : "Unclear in the recording, or altered"}">［${a ?? b}］</span>` : m));
+const clock = (h: number) => `${Math.floor(h) % 24}:${h % 1 ? "30" : "00"}`;
+const SELF = { yes: zh ? "自认宅" : "says he stays in", no: zh ? "自认不宅" : "says he does not" };
+const TOLD = { yes: zh ? "听来宅" : "sounds like one who stays in", no: zh ? "听来不宅" : "sounds like one who does not" };
+const NEXT = { keep: zh ? "想保持" : "would keep it so", change: zh ? "想改变" : "wants to change", open: zh ? "留给将来" : "leaves it open" };
+const facts = (p: Person) =>
+  [
+    (p.selfBy === "said" ? SELF : TOLD)[p.self],
+    p.next && NEXT[p.next],
+    p.up && (zh ? `没课的日子 ${[...new Set(p.up)].map(clock).join("—")} 起床` : `up at ${[...new Set(p.up)].map(clock).join("–")} on a free day`),
+  ].filter(Boolean).join(" · ");
+const counted = THEMES.map((t) => ({ ...t, who: PEOPLE.filter((p) => p.a.some((a) => themesOf(a).includes(t.id))).length }));
+const first = "why";
+---
+
+<Base title={`${zh ? "访谈" : "The interviews"} · ${zh ? "论宅" : "Staying in"} · Dongxu Lee`} description={lead} headerPinned={false}>
+  <StudyBar name={zh ? "论宅" : "Staying in"} slug={DORM} lang={lang} current="explore" />
+  <div class="dx" data-voices lang={zh ? "zh-CN" : "en"} style={`--longest:${longest}`}>
+    <script is:inline>
+      document.currentScript.parentElement.dataset.live = "";
+    </script>
+    <div data-main>
+      <header class="head">
+        <h1>{lead}</h1>
+        <div class="ways" role="tablist" aria-label={zh ? "读法" : "Ways to read"}>
+          <i class="knob" data-knob aria-hidden="true"></i>
+          <button type="button" role="tab" id="way-ask" aria-controls="pane-ask" aria-selected="true" data-way="ask">{zh ? "逐题" : "By question"}</button>
+          <button type="button" role="tab" id="way-pair" aria-controls="pane-pair" aria-selected="false" data-way="pair">{zh ? "对照" : "Compare"}</button>
+        </div>
+      </header>
+
+      <div id="pane-ask" role="tabpanel" aria-labelledby="way-ask" data-pane="ask">
+        <section class="stage" aria-label={zh ? "九个问题与十六份访谈" : "Nine questions, sixteen interviews"}>
+          <div class="side">
+            <nav class="deck" aria-label={zh ? "问题" : "Questions"}>
+              <i class="glow" data-glow aria-hidden="true"></i>
+              <ol class="qlist" role="list">
+                {
+                  QUESTIONS.map((q, i) => (
+                    <li>
+                      <button type="button" class="row" data-q={q.id} aria-pressed={q.id === first ? "true" : "false"}>
+                        <span class="qn">{i + 1}</span>
+                        <span>{q.h[lang]}</span>
+                      </button>
+                    </li>
+                  ))
+                }
+              </ol>
+            </nav>
+            <div class="asked">
+              <p class="al" data-al>{zh ? "提纲上的问法" : "As the guide puts it"}</p>
+              <p class="aq" data-asked>{QUESTIONS.find((q) => q.id === first)!.ask[lang]}</p>
+            </div>
+          </div>
+          <div class="field">
+            <div class="score" data-score>
+              {
+                PEOPLE.map((p) => (
+                  <div class="voice" data-n={p.n}>
+                    <a class="who" href={`#p-${two(p.n)}`}>
+                      <i class:list={["win", p.self]} aria-hidden="true" />
+                      <span class="vn">{two(p.n)}</span>
+                      <span class="vm">{p.name[lang]}</span>
+                    </a>
+                    <div class="tape" aria-hidden="true">
+                      <div class="reel">
+                        {strip(p).map((x, i) => (
+                          <a
+                            href={`#p-${two(p.n)}-${x.q}`}
+                            tabindex="-1"
+                            data-seg={x.q}
+                            data-i={i}
+                            data-t={x.t.join(" ")}
+                            style={`--at:${x.at};--w:${x.w};--c:var(--t-${x.t[0] ?? "plain"});--d:var(--t-${x.t[1] ?? x.t[0] ?? "plain"})`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              }
+              <i class="axis" data-axis aria-hidden="true"></i>
+              <div class="tip" data-tip hidden></div>
+            </div>
+            <div class="legend" role="group" aria-label={zh ? "按话题看" : "By theme"}>
+              {
+                counted.map((t) => (
+                  <button type="button" data-theme-of={t.id} data-name={t.name[lang]} aria-pressed="false" style={`--c:var(--t-${t.id})`}>
+                    <i aria-hidden="true" />
+                    {t.name[lang]}
+                    <span>{zh ? `${t.who} 人` : t.who}</span>
+                  </button>
+                ))
+              }
+            </div>
+            <p class="note">{zh ? "一条是一份访谈，长短按字数；一段是一个回答，颜色是它主要谈到的事，灰色是没有归类的话。点一段，从那里读起。" : "Each strip is one interview, as long as what was said; each stretch is one answer in the colour of what it mainly speaks of, grey where nothing was marked. Open a stretch to read from there."}</p>
+          </div>
+        </section>
+
+        <section class="pile" aria-labelledby="pile-h">
+          <div class="bar">
+            <h2 id="pile-h" aria-live="polite"><span class="qn solid" data-no>5</span><span data-crumb>{QUESTIONS.find((q) => q.id === first)!.h[lang]}</span><span class="count" data-count></span></h2>
+            <div class="as" role="group" aria-label={zh ? "排法" : "Layout"}>
+              <button type="button" data-as="cards" aria-pressed="true">{zh ? "卡片" : "Cards"}</button>
+              <button type="button" data-as="list" aria-pressed="false">{zh ? "列表" : "List"}</button>
+            </div>
+          </div>
+          <p class="note">{zh ? "都是各人自己的话，只去掉了口头语。方括号里是听不清而猜的字，或为不指向具体的人删改过的地方；标出颜色的，是归类所依据的那几个字。" : "These are people's own words, translated, with only the fillers removed. Square brackets hold words that could only be guessed at, or were altered so as not to point to anyone; the marked words are the ones the themes rest on."}</p>
+          <ul class="cards" role="list" data-cards data-layout="cards"></ul>
+        </section>
+      </div>
+
+      <div id="pane-pair" role="tabpanel" aria-labelledby="way-pair" data-pane="pair" hidden>
+        <div class="picks">
+          {
+            [0, 1].map((side) => (
+              <div class="pick" data-side={side}>
+                <div class="strip16" role="group" aria-label={side ? (zh ? "右边的人" : "The person on the right") : zh ? "左边的人" : "The person on the left"}>
+                  {PEOPLE.map((p) => (
+                    <button type="button" data-pick={p.n} class={p.self} aria-pressed="false" aria-label={`${two(p.n)} ${p.name[lang]}`}>
+                      {p.n}
+                    </button>
+                  ))}
+                </div>
+                <div data-who />
+              </div>
+            ))
+          }
+        </div>
+        <div class="pairs" data-pairs></div>
+      </div>
+    </div>
+
+    <article class="read" data-read tabindex="-1" hidden>
+      <div class="rside">
+        <button type="button" class="rback" data-back></button>
+        <div class="rwho" data-rwho></div>
+        <nav class="rt" aria-label={zh ? "九个问题" : "The nine questions"}><ol role="list" data-rt></ol></nav>
+        <div class="turn">
+          <p class="tag" data-tag></p>
+          <div class="turns"><a data-prev></a><span data-of></span><a data-next></a></div>
+        </div>
+      </div>
+      <div class="rtext" data-rtext></div>
+    </article>
+
+    <div class="talks" data-talks>
+      {
+        PEOPLE.map((p) => (
+          <article class="talk" id={`p-${two(p.n)}`} data-n={p.n}>
+            <header>
+              <h2>
+                <span class="tn">{two(p.n)}</span> {p.name[lang]}
+              </h2>
+              <p class="tf">{facts(p)}</p>
+              <p class="tl">{zh ? `“${p.line.zh}”` : `“${p.line.en}”`}</p>
+              {p.gap && <p class="gap">{p.gap[lang]}</p>}
+            </header>
+            {p.a.map((a, i) => {
+              const k = QUESTIONS.findIndex((q) => q.id === a.q), q = QUESTIONS[k], again = p.a.findIndex((x) => x.q === a.q) !== i;
+              return (
+                <section id={again ? undefined : `p-${two(p.n)}-${a.q}`} data-of={a.q} data-t={themesOf(a).join(" ")} class:list={{ again }}>
+                  {!again && (
+                    <h3>
+                      <span class="qn">{k + 1}</span>
+                      {q.h[lang]}
+                    </h3>
+                  )}
+                  <p class="ask">{(a.ask ?? (a.alt && q.alt ? q.alt : q.ask))[lang]}</p>
+                  <p class="say" set:html={html(a[lang])} />
+                  {a.codes && (
+                    <ul class="codes" role="list">
+                      {a.codes.map((c) => (
+                        <li style={`--c:var(--t-${THEMES.find((t) => t.codes.includes(c))?.id ?? "plain"})`}>{CODES[c][lang]}</li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { initVoices } from "../scripts/dorm/voices";
+  document.querySelectorAll<HTMLElement>("[data-voices]").forEach(initVoices);
+</script>
+
+<style is:global>
+  @import "../styles/voices.css";
+</style>

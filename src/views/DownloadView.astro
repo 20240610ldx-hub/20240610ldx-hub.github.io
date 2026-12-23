@@ -12,7 +12,7 @@ import StudyBar from "../components/StudyBar.astro";
 import FilePreview from "../components/study/FilePreview.astro";
 import { localize, type Lang } from "../i18n/ui";
 import { icon } from "../lib/icons";
-import { STUDIES, studyPagePath, type Study } from "../data/research";
+import { STUDIES, hasPage, studyPagePath, type Study } from "../data/research";
 import { DOWNLOADS } from "../data/downloads";
 import { site } from "../site.config";
 
@@ -136,8 +136,10 @@ const toc = [
       <h2>{zh ? "怎样用" : "How to use it"}</h2>
       <ol class="steps">{d.steps.map((p) => <li>{p[lang]}</li>)}</ol>
       <p class="more">
-        <a href={localize(studyPagePath(slug, "explore"), lang)}>{zh ? "先在探索页里看一遍" : "Look through it on the explore page first"} <Fragment set:html={icon("arrow-right", { size: 16 })} /></a>
-        <a href={localize(studyPagePath(slug, "analysis"), lang)}>{zh ? "每个数怎么来的，见分析" : "Where each number comes from: the analysis"} <Fragment set:html={icon("arrow-right", { size: 16 })} /></a>
+        {hasPage(s, "explore") && <a href={localize(studyPagePath(slug, "explore"), lang)}>{zh ? "先在探索页里看一遍" : "Look through it on the explore page first"} <Fragment set:html={icon("arrow-right", { size: 16 })} /></a>}
+        {hasPage(s, "analysis")
+          ? <a href={localize(studyPagePath(slug, "analysis"), lang)}>{zh ? "每个数怎么来的，见分析" : "Where each number comes from: the analysis"} <Fragment set:html={icon("arrow-right", { size: 16 })} /></a>
+          : <a href={localize(studyPagePath(slug, "overview"), lang)}>{zh ? "每个数怎么来的，见报告" : "Where each number comes from: the report"} <Fragment set:html={icon("arrow-right", { size: 16 })} /></a>}
       </p>
     </section>
 

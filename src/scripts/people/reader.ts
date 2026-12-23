@@ -10,6 +10,7 @@
  * numbers; sentences only read them out.
  */
 import type { Series, Total, Unit } from "../../data/explore/people";
+import { arrow } from "../../lib/icons";
 
 export interface Book {
   lang: "zh" | "en";
@@ -249,13 +250,13 @@ export function readUnit(root: HTMLElement, B: Book, key: string, lit: string, w
 
   const sub = county ? (zh ? `${cityName} · 证据 ${u.grade} 级` : `${cityName} · code ${u.id} · evidence grade ${u.grade}`) : zh ? `${B.counties.filter((c) => c.city === i).length} 个县级单元` : `${B.counties.filter((c) => c.city === i).length} county units`;
   root.innerHTML = `
-    <button type="button" class="rback" data-back><span aria-hidden="true">←</span> ${zh ? "回到" : "Back to"} ${esc(way.from)}</button>
+    <button type="button" class="rback" data-back>${arrow({ dir: "left" })}${zh ? "回到" : "Back to"} ${esc(way.from)}</button>
     <header class="rh"><h1>${esc(name)}</h1><p>${esc(sub)}</p></header>
     <div class="rb2">
       <nav class="rt" aria-label="${zh ? "这一页的内容" : "On this page"}"><ol role="list">${S.map((s, k) => `<li><a href="#r-${s.id}" data-to="${s.id}"><i>${k + 1}</i>${esc(s.h)}</a></li>`).join("")}</ol></nav>
       <div class="rs">${S.map((s, k) => `<section id="r-${s.id}" class="${s.id === lit ? "lit" : ""}" data-sec="${s.id}"><p class="rn"><i>${k + 1}</i><span>${esc(s.tag)}</span></p><h2>${esc(s.h)}</h2><p class="rp">${esc(s.p)}</p>${s.fig ? `<figure>${s.fig}</figure>` : ""}<p class="rx">${esc(s.note)}</p></section>`).join("")}</div>
     </div>
-    <nav class="rf" aria-label="${zh ? "前后单元" : "Units before and after"}"><a href="${way.prev}">← ${zh ? "上一个" : "Previous"}</a><span>${way.at}</span><a href="${way.next}">${zh ? "下一个" : "Next"} →</a><button type="button" data-top>${zh ? "回到顶部" : "Back to top"}</button></nav>`;
+    <nav class="rf" aria-label="${zh ? "前后单元" : "Units before and after"}"><a href="${way.prev}">${arrow({ dir: "left" })}${zh ? "上一个" : "Previous"}</a><span>${way.at}</span><a href="${way.next}">${zh ? "下一个" : "Next"}${arrow()}</a><button type="button" data-top>${zh ? "回到顶部" : "Back to top"}</button></nav>`;
 
   root.querySelector("[data-back]")!.addEventListener("click", way.close);
   root.querySelector("[data-top]")!.addEventListener("click", () => scrollTo({ top: root.getBoundingClientRect().top + scrollY - 60 }));

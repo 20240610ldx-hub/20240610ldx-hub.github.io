@@ -1,0 +1,222 @@
+---
+/**
+ * The controls of autumn 2025 on one calendar: how long each applied, the first suspension and its
+ * extension, up to the last day now written for it.
+ */
+import type { Lang } from "../../i18n/ui";
+import { READ, by, days } from "../../data/forms/ledger";
+import Plate from "./Plate.astro";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const FROM = "2025-09-15";
+const TO = "2027-02-12";
+const W = days(FROM, TO);
+const x = (d: string) => `${((days(FROM, d) / W) * 100).toFixed(3)}%`;
+const wd = (a: string, b: string) => `${((days(a, b) / W) * 100).toFixed(3)}%`;
+const end = by("cn-2025-55").pause![1];
+const ROWS = [
+  {
+    side: "us",
+    name: { zh: "美国：关联公司规则", en: "United States: the affiliates rule" },
+    from: by("us-2025-19001").force!,
+    kind: "force",
+    stop: by("us-2025-19846").announced,
+    first: by("us-2026-22793").force!,
+    end: by("us-2025-19001").pause![1],
+    said: { zh: "实施 42 天", en: "applied 42 days" },
+  },
+  {
+    side: "cn",
+    name: { zh: "中国：第 62 号和第 61 号的一部分", en: "China: No. 62 and part of No. 61" },
+    from: by("cn-2025-62").force!,
+    kind: "force",
+    stop: by("cn-2025-70").announced,
+    first: by("cn-2026-58").force!,
+    end,
+    said: { zh: "实施 29 天", en: "applied 29 days" },
+  },
+  {
+    side: "cn",
+    name: { zh: "中国：第 55、56、57、58 号", en: "China: No. 55, 56, 57 and 58" },
+    from: by("cn-2025-55").announced,
+    kind: "wait",
+    stop: by("cn-2025-70").announced,
+    first: by("cn-2026-58").force!,
+    end,
+    said: { zh: "没有实施", en: "never applied" },
+  },
+  {
+    side: "cn",
+    name: { zh: "中国：2024 年第 46 号第二款", en: "China: paragraph 2 of No. 46 of 2024" },
+    from: FROM,
+    kind: "force",
+    open: true,
+    stop: by("cn-2025-72").announced,
+    first: by("cn-2026-59").force!,
+    end: by("cn-2024-46").pause![1],
+    said: { zh: `实施 ${days(by("cn-2024-46").force!, by("cn-2025-72").announced)} 天`, en: `applied ${days(by("cn-2024-46").force!, by("cn-2025-72").announced)} days` },
+  },
+] as const;
+const MON = ["2025-10-01", "2026-01-01", "2026-04-01", "2026-07-01", "2026-10-01", "2027-01-01"];
+const mon = (d: string) => (zh ? `${d.slice(0, 4)}-${d.slice(5, 7)}` : `${{ "10": "Oct", "01": "Jan", "04": "Apr", "07": "Jul" }[d.slice(5, 7)]} ${d.slice(0, 4)}`);
+const E = ["Jan"];
+const last = (d: string) => (zh ? d : `${+d.slice(8)} ${E[0]} ${d.slice(0, 4)}`);
+---
+
+<Plate
+  id="fig-pause"
+  title={zh ? "先后停下，现在写明到同一天" : "Suspended in turn, now to the same day"}
+  sub={zh ? "实心是有效，空心是等待生效，斜纹是暂停。深色斜纹是第一次写明的期限，浅色斜纹是 2026 年 11 月延长的一段。" : "Solid is in force, hollow is waiting to take effect, hatched is suspended: the darker hatching is the term first set, the lighter the extension of November 2026."}
+>
+  <div class="cal">
+    <span class="today" style={`left:${x(READ)}`}><b>{zh ? "今天" : "Today"}</b></span>
+    {
+      ROWS.map((r) => (
+        <div class="row">
+          <p class="name">{r.name[lang]}<span>{r.said[lang]}</span></p>
+          <div class="lane">
+            <i class:list={["b", r.kind, { open: "open" in r }]} style={`left:${x(r.from)};width:${wd(r.from, r.stop)}`} />
+            <i class="b first" style={`left:${x(r.stop)};width:${wd(r.stop, r.first)}`} />
+            <i class="b more" style={`left:${x(r.first)};width:${wd(r.first, r.end)}`} />
+            <b class="end" style={`left:${x(r.end)}`}><span>{last(r.end)}</span></b>
+          </div>
+        </div>
+      ))
+    }
+    <div class="axis" aria-hidden="true">{MON.map((d) => <span style={`left:${x(d)}`}>{mon(d)}</span>)}</div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "依据：美国规则 2025-19001、2025-19846、2026-22793；中国 2025 年第 70、72 号，2026 年第 58、59 号公告。第 46 号自 2024 年 12 月 3 日起实施，图上左端没有画全。"
+      : "Sources: US rules 2025-19001, 2025-19846 and 2026-22793; China's Announcements No. 70 and 72 of 2025 and No. 58 and 59 of 2026. No. 46 had applied since 3 December 2024; its left end is cut off here."}
+  </Fragment>
+</Plate>
+
+<style>
+  .cal {
+    position: relative;
+    padding-top: 26px;
+  }
+  .row {
+    padding-bottom: 26px;
+  }
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin-bottom: 7px !important;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .name span {
+    font-weight: 400;
+    color: var(--ink-violet);
+  }
+  .lane {
+    position: relative;
+    height: 40px;
+  }
+  .b {
+    position: absolute;
+    top: 0;
+    height: 40px;
+  }
+  .force {
+    background: var(--ink-violet);
+    mask: var(--inked) 0 0 / 240px;
+  }
+  .force.open {
+    clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 7px 75%, 0 50%, 7px 25%);
+  }
+  .wait {
+    border: 2px solid var(--ink-violet);
+    border-right: 0;
+  }
+  .first {
+    background: repeating-linear-gradient(115deg, var(--ink-red) 0 4px, transparent 4px 9px);
+  }
+  .more {
+    background: repeating-linear-gradient(115deg, var(--ink-red) 0 1.5px, transparent 1.5px 9px);
+    border-left: 2px solid var(--ink-red);
+  }
+  .end {
+    position: absolute;
+    z-index: 2;
+    top: -8px;
+    height: 56px;
+    border-left: 3px solid var(--type);
+  }
+  .end span {
+    position: absolute;
+    right: 9px;
+    top: 18px;
+    padding: 2px 7px;
+    background: var(--bg-1);
+    font-family: var(--typed);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .today {
+    position: absolute;
+    z-index: 1;
+    top: 14px;
+    bottom: 22px;
+    border-left: 1.5px dashed var(--type);
+    pointer-events: none;
+  }
+  .today b {
+    position: absolute;
+    top: -16px;
+    left: 0;
+    translate: -50% 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .axis {
+    position: relative;
+    height: 26px;
+    border-top: 1px solid var(--type);
+    font-family: var(--typed);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--fg-2);
+  }
+  .axis span {
+    position: absolute;
+    padding: 4px 0 0 5px;
+    border-left: 1px solid var(--type);
+    white-space: nowrap;
+  }
+  @media (max-width: 767px) {
+    .axis {
+      font-size: 11px;
+    }
+    .axis span:is(:nth-child(odd):not(:first-child), :last-child) {
+      color: transparent;
+    }
+    .axis {
+      overflow: hidden;
+    }
+    .end span {
+      font-size: 12.5px;
+      padding: 1px 4px;
+      right: 6px;
+      top: 19px;
+    }
+    .lane,
+    .b {
+      height: 34px;
+    }
+    .end {
+      height: 50px;
+    }
+    .end span {
+      top: 16px;
+    }
+  }
+</style>

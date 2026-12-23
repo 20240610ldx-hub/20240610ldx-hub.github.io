@@ -1,0 +1,11 @@
+[
+  { "id": "gorge", "pages": ["/research/local-governance/"] },
+  { "id": "fields", "pages": ["/research/smallholder-response/"] },
+  { "id": "steles", "pages": ["/research/spinach-decimal-point/", "/work/claimmap/"] },
+  { "id": "city", "pages": ["/research/urban-agriculture-cooling/analysis/"] },
+  { "id": "mountains", "pages": ["/writing/mind-distill-factory-retrospective/", "/writing/procurement-intelligence-retrospective/", "/writing/learning-layout-from-anthropic/"] },
+  { "id": "viaduct", "pages": ["/research/promised-years/", "/work/procurement-intelligence/"] },
+  { "id": "dormitory", "pages": ["/research/dormitory-life/"] },
+  { "id": "tree", "pages": ["/research/liaoning-school-age/analysis/"] },
+  { "id": "boat", "pages": ["/research/us-china-export-controls/", "/work/opinion-collection/"] }
+]

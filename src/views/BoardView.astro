@@ -1,0 +1,194 @@
+---
+/**
+ * The study of promised years, told on a station's arrivals board: every technology's promise is a
+ * train, the year it was promised for is its time, and the flaps turn each time it is put back. The
+ * board hangs beside the opening's lines (components/Opening.astro) and is handed to the reader at
+ * the head of the report, which is set on the long-form page.
+ */
+import Base from "../layouts/Base.astro";
+import Opening from "../components/Opening.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Board from "../components/board/Board.astro";
+import BoardDesk from "../components/board/BoardDesk.astro";
+import Slips from "../components/board/Slips.astro";
+import Leads from "../components/board/Leads.astro";
+import Distance from "../components/board/Distance.astro";
+import Ledger from "../components/board/Ledger.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+import { N, STEPS } from "../data/forms/board";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable>
+  <article class="platform">
+    <Opening lang={lang} study={s} kind="board" lines={STEPS.map((k) => k.text)}>
+      <div class="hang" slot="art"><Board lang={lang} /></div>
+    </Opening>
+    <StudyReport
+      lang={lang}
+      study={s}
+      facts={[
+        { label: zh ? "材料" : "Material", value: zh ? `${N.all} 项承诺，${N.makers} 个承诺人` : `${N.all} promises by ${N.makers} parties` },
+        { label: zh ? "判定日" : "Judged on", value: zh ? "2026 年 12 月 22 日" : "22 December 2026" },
+      ]}
+    >
+      <BoardDesk lang={lang} slot="lead" />
+      <Slips lang={lang} slot="slips" />
+      <Leads lang={lang} slot="leads" />
+      <Distance lang={lang} slot="distance" />
+      <Ledger lang={lang} slot="after-a-sources" />
+    </StudyReport>
+  </article>
+</Base>
+
+<script>
+  import { initBoard } from "../scripts/board/opening";
+  const el = document.querySelector<HTMLElement>('[data-opening="board"]');
+  if (el) initBoard(el);
+</script>
+
+<style>
+  /* ---------- outcomes: green has come, clay has not ---------- */
+  /* on the root, since reading mode opens a figure in a layer outside the article */
+  :global(:root) {
+    --b-kept: #2f6f4e;
+    --b-late: #93c3a3;
+    --b-missed: #c4523a;
+    --b-given: #b3afa3;
+  }
+  :global(html[data-mode="dark"]) {
+    --b-kept: #46916a;
+    --b-late: #a5d0b3;
+    --b-missed: #cf5f46;
+    --b-given: #8d8a80;
+  }
+
+  /* ---------- the board on the stage ---------- */
+  .hang {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--header-h) + 26px);
+    right: var(--grid-margin);
+    /* as wide as half the screen, or as its height allows */
+    width: min(50vw, calc((100svh - var(--header-h) - 116px) / 1.02), 880px);
+  }
+  /* between a phone and a wide screen the words take a narrower column */
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .platform :global(.words > *) {
+      max-width: 36vw;
+    }
+    .hang {
+      width: min(52vw, calc((100svh - var(--header-h) - 116px) / 1.02));
+    }
+  }
+  @media (max-width: 767px) {
+    .hang {
+      top: auto;
+      right: auto;
+      bottom: 66px;
+      left: 16px;
+      width: calc(100vw - 38px);
+    }
+    .hang :global(.minor) {
+      display: none;
+    }
+    /* it hangs from a rail under the words, not from the ceiling through them */
+    .hang :global(.rods) {
+      height: 17px;
+    }
+    .hang :global(.rods)::before {
+      content: "";
+      position: absolute;
+      inset: 0 -40px auto;
+      height: 5px;
+      background: var(--fg-1);
+      clip-path: polygon(0 10%, 38% 0, 71% 30%, 100% 5%, 100% 90%, 62% 100%, 24% 78%, 0 100%);
+    }
+    .platform :global(.words) {
+      padding-top: 96px;
+    }
+    .platform :global(.lines li) {
+      font-size: 21px;
+      line-height: 1.5;
+    }
+    .platform :global(.lines li:lang(en)) {
+      line-height: 1.34;
+    }
+  }
+  @media (max-width: 767px) and (max-height: 760px) {
+    .hang :global(.tiny) {
+      display: none;
+    }
+  }
+
+  /* ---------- without motion or scripts: the board stands beside the words, or above them ---------- */
+  .platform :global(.opening[data-flat] .words) {
+    padding-top: 26svh;
+  }
+  .platform :global(.opening[data-flat] .title) {
+    min-height: 46svh;
+  }
+  .platform :global(.opening[data-flat] .lines) {
+    max-width: 480px;
+  }
+  @media (max-width: 767px) {
+    .platform :global(.opening[data-flat] .stage) {
+      min-height: 0;
+      overflow-x: clip;
+    }
+    .platform :global(.opening[data-flat]) .hang {
+      position: relative;
+      bottom: auto;
+      margin: calc(var(--header-h) + 34px) 0 44px;
+    }
+    .platform :global(.opening[data-flat] .words) {
+      padding-top: 0;
+    }
+    .platform :global(.opening[data-flat] .title) {
+      min-height: 0;
+      margin-bottom: 36px;
+    }
+  }
+
+  /* ---------- the report's tables: an ink rule above, hairlines between ---------- */
+  .platform :global(.tbl table) {
+    border-top: 1px solid var(--line-strong);
+    font-size: 14.5px;
+    line-height: 1.55;
+    letter-spacing: 0;
+  }
+  .platform :global(.tbl :is(th, td)) {
+    padding: 11px 20px 12px 0;
+    font-family: var(--font-sans);
+    text-transform: none;
+    letter-spacing: 0;
+    vertical-align: top;
+  }
+  .platform :global(.tbl tbody th) {
+    color: var(--fg-1);
+    font-weight: 560;
+    text-wrap: balance;
+  }
+  .platform :global(.tbl thead th) {
+    padding-block: 9px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--fg-3);
+  }
+  .platform :global(.tbl caption) {
+    padding-top: 14px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--fg-3);
+  }
+</style>

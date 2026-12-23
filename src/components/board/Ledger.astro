@@ -1,0 +1,230 @@
+---
+/** Every promise with its words, its result and where both were read; one fold to a technology. */
+import { OUTCOMES, PROMISES, TECHS, slip, tally, type Promised, type Tech } from "../../data/forms/board";
+import type { Lang } from "../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh", i = zh ? 0 : 1;
+const out = (p: Promised) => {
+  const name = OUTCOMES.find((o) => o.id === p.st)!.name[lang], n = slip(p);
+  if (p.st === "late") return zh ? `晚到 ${n} 年` : `${n} year${n > 1 ? "s" : ""} late`;
+  if (p.st === "missed") return zh ? `到期未到，已过 ${n} 年` : `Overdue by ${n} year${n > 1 ? "s" : ""}`;
+  return name;
+};
+const SC = { P: { zh: "样机或实验", en: "prototype" }, L: { zh: "小范围", en: "limited" }, S: { zh: "成规模", en: "at scale" } };
+const groups = (Object.keys(TECHS) as Tech[]).map((t) => {
+  const list = PROMISES.filter((p) => p.t === t);
+  return { t, list, n: tally(list.filter((p) => p.st !== "open")) };
+});
+---
+
+<div class="ledger out">
+  {
+    groups.map((g, k) => (
+      <details open={k === 0}>
+        <summary>
+          <b class="mk">{TECHS[g.t].mark[lang]}</b>
+          <span class="nm">{TECHS[g.t].name[lang]}</span>
+          <span class="ct">{zh ? `${g.list.length} 项，到期 ${g.n.due}，按时 ${g.n.kept}` : `${g.list.length} promises, ${g.n.due} due, ${g.n.kept} on time`}</span>
+        </summary>
+        <ul role="list">
+          {g.list.map((p) => (
+            <li id={`p-${p.id}`}>
+              <time datetime={p.said}>{p.said}</time>
+              <p class="w">
+                <b>{p.who[i]}</b>
+                <span>{p.what[i]}{zh ? "，" : ", "}{p.term[i]}</span>
+                <small>{SC[p.sc][lang]}</small>
+              </p>
+              <p class="o">
+                <b class={p.st}>{out(p)}</b>
+                {p.done && <span>{p.done}</span>}
+                {p.note[i] && <span>{p.note[i]}</span>}
+              </p>
+              <p class="s">
+                <a href={p.src} rel="noopener">{zh ? "承诺" : "Promise"}</a>
+                {p.out && p.out !== p.src && <a href={p.out} rel="noopener">{zh ? "结果" : "Outcome"}</a>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </details>
+    ))
+  }
+</div>
+
+<script>
+  // an address that names a promise opens the fold it is in
+  const go = () => {
+    const el = /^#p-/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+    const fold = el?.closest("details");
+    if (!el || !fold) return;
+    fold.open = true;
+    el.scrollIntoView({ block: "center" });
+  };
+  addEventListener("hashchange", go);
+  go();
+</script>
+
+<style>
+  .ledger {
+    margin-top: var(--space-32);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.55;
+    letter-spacing: 0;
+    text-align: start;
+  }
+  details {
+    border-top: 1px solid var(--line-strong);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .mk {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    background: var(--fg-1);
+    color: var(--bg-1);
+    font-size: 16px;
+    line-height: 1;
+    clip-path: polygon(3% 0, 98% 4%, 100% 97%, 5% 100%);
+  }
+  .nm {
+    font-size: 17px;
+    font-weight: 620;
+  }
+  .ct {
+    margin-left: auto;
+    color: var(--fg-3);
+    text-align: end;
+  }
+  summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin: 0 4px 4px 2px;
+    border: solid var(--fg-2);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+    flex: none;
+  }
+  details[open] summary::after {
+    rotate: 225deg;
+    margin-bottom: -4px;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1.25fr) minmax(0, 1fr) 72px;
+    gap: 4px 18px;
+    margin: 0 !important;
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 140px;
+  }
+  li::before {
+    content: none !important;
+  }
+  li:target {
+    background: var(--bg-2);
+  }
+  li p {
+    margin: 0 !important;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  li b {
+    font-weight: 620;
+  }
+  time,
+  small,
+  .o span {
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  small {
+    font-size: 12px;
+  }
+  .o b::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--c);
+  }
+  .kept {
+    --c: var(--b-kept);
+  }
+  .late {
+    --c: var(--b-late);
+  }
+  .missed {
+    --c: var(--b-missed);
+  }
+  .given {
+    --c: var(--b-given);
+  }
+  .o b.open::before {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--fg-1);
+  }
+  .s {
+    justify-content: end;
+    align-content: start;
+  }
+  .s a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 1199px) {
+    li {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    time {
+      grid-column: 1;
+    }
+    .s {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .w,
+    .o {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 767px) {
+    summary {
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    .ct {
+      order: 4;
+      width: 100%;
+      margin: 0 0 0 44px;
+      text-align: start;
+    }
+    .nm {
+      flex: 1;
+    }
+  }
+</style>

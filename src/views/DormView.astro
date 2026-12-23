@@ -1,0 +1,489 @@
+---
+/**
+ * The dormitory study. Its form comes from its material: a building at night drawn entirely in
+ * characters, in which every lit window is filled with the words of the person in it. Scrolling
+ * asks the sixteen windows one question after another; at the end six people walk out and it gets
+ * light. A window is a link to its interview (views/DormExplore.astro).
+ *
+ * scripts/dorm draws it; without a script or WebGL the building stands as a block of text, made
+ * once by that same drawing (data/studies/dorm-still.txt).
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import ReportPage from "../components/ReportPage.astro";
+import MetaList from "../components/MetaList.astro";
+import Rows from "../components/dorm/Rows.astro";
+import { arrow } from "../lib/icons";
+import { formatDate, phrases } from "../lib/text";
+import { localize, type Lang } from "../i18n/ui";
+import { FIELDS } from "../data/research";
+import { DORM, REPORT, SAID, dorm as s } from "../data/studies/dorm";
+import { CODES, PEOPLE, WHY, plain, reasons, type Person } from "../data/studies/dorm-interviews";
+import still from "../data/studies/dorm-still.txt?raw";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const R = REPORT[lang];
+const explore = localize(`/research/${DORM}/explore`, lang);
+const two = (n: number) => String(n).padStart(2, "0");
+const nums = (f: (p: Person) => unknown) => PEOPLE.filter(f).map((p) => p.n);
+const answer = (p: Person, q: string) => p.a.find((x) => x.q === q)?.[lang] ?? "";
+const says = (p: Person, q: string) => plain(answer(p, q)).replace(/［……］|\[…\] ?/g, "").trim();
+
+// ---- what each window shows, step by step
+const SIGN: Record<string, string[]> = {
+  shelter: ["   /\\   ", "  /  \\  ", " /____\\ "],
+  charge: [".-------. ", "|####   |]", "'-------' "],
+  home: ["  _/\\_  ", " | [] | ", " |_[]_| "],
+  nest: ["  .--.  ", " ( () ) ", "  '--'  "],
+  sponge: ["$  $  $", " \\ | / ", "  \\_/  "],
+};
+const LIKE: Record<string, { zh: string; en: string }> = {
+  shelter: { zh: "避难所", en: "a shelter" },
+  charge: { zh: "充电区", en: "a charger" },
+  home: { zh: "家", en: "home" },
+  nest: { zh: "舒适圈", en: "a comfort zone" },
+  sponge: { zh: "啃老族", en: "sponging" },
+};
+const pulled = reasons("pull").map((p) => p.n);
+const steps = [
+  { panes: PEOPLE.map(() => ({ lit: 1 })) },
+  { panes: PEOPLE.map((p) => ({ lit: 1, cold: p.self === "no", say: SAID.define[p.n][lang] })) },
+  { panes: PEOPLE.map((p) => (pulled.includes(p.n) ? { lit: 1, say: SAID.pull[p.n][lang] } : { lit: 0.8, cold: true, say: says(p, "day") })) },
+  { panes: PEOPLE.map((p) => (p.like ? { lit: 1, cold: p.like === "charge", sign: [...SIGN[p.like], LIKE[p.like][lang]] } : { lit: 0.16, sign: [zh ? "没有打比方" : "no comparison"] })) },
+  { panes: PEOPLE.map((p) => (SAID.good[p.n] ? { lit: 1, say: SAID.good[p.n][lang] } : SAID.bad[p.n] ? { lit: 0.85, cold: true, say: SAID.bad[p.n][lang] } : { lit: 0.12, sign: [""] })) },
+  { dawn: true, panes: PEOPLE.map((p) => ({ lit: p.next === "change" ? -1 : p.next === "keep" ? 0.9 : 0.3, cold: p.next !== "change", say: SAID.next[p.n][lang] })) },
+];
+const wins = PEOPLE.map((p) => ({ n: p.n, line: p.line[lang], flow: p.a.map((x) => plain(x[lang])).join(zh ? "　" : "  ") }));
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
+
+const upper = (t: string) => t.replace(/^a /, "").replace(/^./, (c) => c.toUpperCase());
+const rows = [
+  [
+    { label: zh ? "算宅" : "Stays in", who: nums((p) => p.self === "yes") },
+    { label: zh ? "不算" : "Does not", who: nums((p) => p.self === "no"), cool: true },
+  ],
+  WHY.map((c) => ({ label: CODES[c][lang], who: reasons(c).map((p) => p.n), cool: c !== "pull" })).sort((a, b) => b.who.length - a.who.length),
+  ["shelter", "charge", "home", "nest", "sponge"].map((k) => ({ label: upper(LIKE[k][lang]), who: nums((p) => p.like === k), cool: k === "charge" })),
+  [
+    { label: zh ? "好的一次" : "A good time", who: Object.keys(SAID.good).map(Number) },
+    { label: zh ? "其中有人一起" : "in company", who: [4, 5, 11] },
+    { label: zh ? "糟的一次" : "A bad time", who: Object.keys(SAID.bad).map(Number), cool: true },
+    { label: zh ? "其中误了吃饭" : "without meals", who: [2, 3], cool: true },
+  ],
+  [
+    { label: zh ? "想改变" : "Would change", who: nums((p) => p.next === "change") },
+    { label: zh ? "想保持 · 自认宅" : "Would keep · stays in", who: nums((p) => p.next === "keep" && p.self === "yes"), cool: true },
+    { label: zh ? "想保持 · 不宅" : "Would keep · does not", who: nums((p) => p.next === "keep" && p.self === "no"), cool: true },
+    { label: zh ? "留给将来" : "Leaves it open", who: nums((p) => p.next === "open"), cool: true },
+  ],
+];
+const notes = zh
+  ? ["有三位没有直接回答，由他们讲的作息判断。", "问为什么不出去，一人可说几样；十五人有记录。", "十一人打了比方。11 号说像家，又说是避难所，按后一句计。", "五人讲了好的，四人讲了糟的；其余的人想不起哪一次特别。", "十五人有记录。"]
+  : ["Three did not answer directly; read from how they describe their days.", "Asked why they do not go out; one person can give several reasons. Fifteen recorded.", "Eleven made a comparison. Number 11 said home, then a shelter; the second is counted.", "Five told of a good time, four of a bad one; the rest recalled nothing special.", "Fifteen recorded."];
+
+const toc = R.sections.map((x) => ({ id: x.id, text: x.h }));
+const field = FIELDS.find((f) => f.id === s.topic)!;
+const facts = [
+  { label: zh ? "发布于" : "Published", value: formatDate(new Date(s.date), lang) },
+  { label: zh ? "门类" : "Field", value: field.name[lang] },
+  { label: zh ? "作者" : "Author", value: "Dongxu Lee" },
+  { label: zh ? "材料" : "Material", value: zh ? "十六次半结构访谈" : "Sixteen semi-structured interviews" },
+  { label: zh ? "访谈" : "Fieldwork", value: zh ? "四人小组，2025 年秋" : "A group of four, autumn 2025" },
+];
+const [t1, t2] = zh ? ["论宅", "十六个大学生为什么待在宿舍"] : ["Staying in", "Why sixteen students keep to their rooms"];
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} headerTheme="slate" focusable>
+  <article class="dorm" data-dorm>
+    <StudyBar name={t1} slug={DORM} lang={lang} current="overview" theme="slate" />
+    <div class="night">
+      <span class="face" data-face aria-hidden="true"></span>
+      <div class="stage" data-stage data-theme="slate">
+        <pre class="still" aria-hidden="true">{still}</pre>
+        <canvas data-night aria-hidden="true"></canvas>
+        <nav class="windows" aria-label={zh ? "十六扇窗，每扇通向一份访谈" : "Sixteen windows, each leading to an interview"}>
+          {
+            PEOPLE.map((p) => (
+              <a href={`${explore}#p-${two(p.n)}`} data-win={p.n}>
+                <span>
+                  {two(p.n)} {p.name[lang]}
+                </span>
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+      <div class="steps">
+        <section class="step open" data-step="0">
+          <div class="card">
+            <h1><span class="big">{t1}</span><span class="sub">{t2}</span></h1>
+            <p class="dek">{s.dek[lang]}</p>
+            <p class="how">{zh ? "夜里十一点四十分，十六扇窗，每扇窗里是一个人说过的话。点一扇，读他的访谈；往下，看十六个人怎样回答同一个问题。" : "Twenty to midnight. Sixteen windows, each filled with what one person said. Open one to read the interview, or go on down to hear all sixteen answer the same question."}</p>
+          </div>
+        </section>
+        {
+          s.findings.map((f, i) => (
+            <section class="step" data-step={i + 1} id={f.id}>
+              <div class="card">
+                <p class="no">{two(i + 1)}</p>
+                <h2>{zh ? phrases(f.title.zh).map((q) => <span class="ph">{q}</span>) : f.title.en}</h2>
+                <p class="body">{f.body[0][lang]}</p>
+                <Rows rows={rows[i]} note={notes[i]} lang={lang} />
+              </div>
+            </section>
+          ))
+        }
+      </div>
+    </div>
+
+    <ReportPage title={s.title[lang]} lang={lang} toc={toc} tocLabel={zh ? "目录" : "Contents"} factsLabel={zh ? "研究信息" : "Study facts"} opened>
+      <div class="prose rep">
+        <p class="rep-dek">{R.dek}</p>
+        <a class="all" href={explore}>
+          <span>{zh ? "读十六份访谈" : "Read the sixteen interviews"} <Fragment set:html={arrow({ bold: true })} /></span>
+          <small>{s.avail.line[lang]}</small>
+        </a>
+        {
+          R.sections.map((x) => (
+            <Fragment>
+              <h2 id={x.id}>{x.h}</h2>
+              {x.ps.map((p) => (
+                <p set:html={p} />
+              ))}
+              {x.quote && (
+                <blockquote>
+                  <p>“{x.quote.text}”</p>
+                  <footer>
+                    {two(x.quote.n)} · {PEOPLE[x.quote.n - 1].name[lang]}
+                  </footer>
+                </blockquote>
+              )}
+            </Fragment>
+          ))
+        }
+        <section class="rep-notes">
+          <h3>{R.refsH}</h3>
+          <ol>{R.refs.map((r) => <li>{r}</li>)}</ol>
+        </section>
+        <p class="rep-caveat">{s.caveat[lang]}</p>
+      </div>
+      <Fragment slot="facts"><MetaList rows={facts} /></Fragment>
+    </ReportPage>
+    <script type="application/json" data-wins set:html={json(wins)} />
+    <script type="application/json" data-steps set:html={json(steps)} />
+  </article>
+</Base>
+
+<script>
+  import { initNight } from "../scripts/dorm/night";
+  document.querySelectorAll<HTMLElement>("[data-dorm]").forEach(initNight);
+</script>
+
+<style>
+  /* the night begins at the very top of the page, behind both bars */
+  .dorm {
+    margin-top: calc(-1 * var(--header-h));
+    padding-top: var(--header-h);
+  }
+  :global(body:has([data-dorm]) .site-header) {
+    background: transparent;
+  }
+  .dorm :global(.studybar) {
+    background: transparent;
+    transition: background-color 400ms var(--ease-out);
+  }
+  .dorm :global(.studybar[data-stuck]) {
+    background: color-mix(in srgb, var(--bg-1) 88%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .night {
+    margin-top: calc(-1 * (var(--header-h) + 60px));
+    --lamp: #f0b46a;
+    --cold: #8fb8d6;
+    --paper: #161614;
+    --fg-1: #f4f2ea;
+    --fg-2: #cbc8bd;
+    --fg-3: #928f85;
+    position: relative;
+    background: var(--paper);
+    color: var(--fg-1);
+    transition: background-color 600ms var(--ease-out), color 500ms var(--ease-out);
+  }
+  .dorm[data-day] .night {
+    --lamp: #d97757;
+    --cold: #6a9bcc;
+    --paper: #faf9f5;
+    --fg-1: #1a1a18;
+    --fg-2: #4a4944;
+    --fg-3: #75736b;
+  }
+  .face {
+    position: absolute;
+    font-family: var(--font-jetbrains), monospace;
+    visibility: hidden;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    background: transparent;
+  }
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 900ms var(--ease-out);
+  }
+  .dorm[data-ready] .stage canvas {
+    opacity: 1;
+  }
+  .still {
+    position: absolute;
+    left: 39.8%;
+    bottom: 0;
+    margin: 0;
+    font: 500 0.809vw / 1.2 var(--font-jetbrains), monospace;
+    color: color-mix(in srgb, var(--fg-1) 62%, transparent);
+    white-space: pre;
+    font-variant-ligatures: none;
+    transition: opacity 600ms;
+  }
+  .dorm[data-live] .still {
+    opacity: 0;
+  }
+  .windows {
+    position: absolute;
+    inset: 0;
+  }
+  .windows a {
+    position: absolute;
+    outline-offset: 3px;
+  }
+  .windows a:not([style]) {
+    display: none;
+  }
+  /* the name hangs under its window */
+  .windows span {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 5px);
+    padding: 3px 8px 4px;
+    border-radius: 4px;
+    background: var(--fg-1);
+    color: var(--paper);
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+    opacity: 0;
+    translate: 0 -4px;
+    transition: opacity 160ms var(--ease-out), translate 200ms var(--ease-out);
+    pointer-events: none;
+  }
+  .windows a:is(:hover, :focus-visible) span {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .steps {
+    position: relative;
+    margin-top: -100vh;
+    margin-top: -100svh;
+    pointer-events: none;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    min-height: 130vh;
+    padding: 0 var(--grid-margin);
+  }
+  .step.open {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+  .step:last-child {
+    min-height: 260vh;
+    align-items: flex-start;
+    padding-top: 30vh;
+  }
+  .card {
+    color: var(--fg-1);
+    width: min(100%, 27em);
+    pointer-events: auto;
+  }
+  /* while it gets light the last card stands half on night and half on day, so its ink is
+     the opposite of whatever lies under it */
+  .step:last-child .card {
+    position: sticky;
+    top: 20vh;
+    --fg-1: #f1efe8;
+    --fg-2: #c9c6bc;
+    --fg-3: #94918a;
+    mix-blend-mode: difference;
+  }
+  .dorm[data-day] .step:last-child .card {
+    --lamp: #21829e;
+    --cold: #905e29;
+  }
+  h1 {
+    display: grid;
+    gap: 14px;
+    font-weight: 400;
+  }
+  .big {
+    font-family: var(--font-sans);
+    font-size: clamp(64px, 9.2vw, 148px);
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .big:lang(en) {
+    font-size: clamp(56px, 6.4vw, 108px);
+  }
+  .sub {
+    font-family: var(--font-serif);
+    font-size: clamp(22px, 2vw, 30px);
+    line-height: 1.35;
+  }
+  .dek {
+    margin-top: 26px;
+    max-width: 24em;
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--fg-2);
+  }
+  .how {
+    margin-top: 18px;
+    max-width: 27em;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--fg-3);
+  }
+  .no {
+    font-family: var(--font-jetbrains), monospace;
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .card h2 {
+    margin-top: 10px;
+    font-size: clamp(25px, 2.15vw, 33px);
+    line-height: 1.32;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .body {
+    margin: 18px 0 28px;
+    font-family: var(--font-serif);
+    font-size: 17.5px;
+    line-height: 1.75;
+    color: var(--fg-2);
+  }
+  /* ---- the report ---- */
+  .rep-dek {
+    font-size: 1.22em;
+    line-height: 1.6;
+    color: var(--fg-2);
+  }
+  .all {
+    display: grid;
+    gap: 6px;
+    margin-block: var(--space-48);
+    padding-block: 20px;
+    border-block: 1px solid var(--line);
+    font-family: var(--font-sans);
+    color: var(--fg-1);
+    text-decoration: none;
+  }
+  .all span {
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .all small {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+  .rep blockquote {
+    margin: var(--space-48) 0;
+    padding: 0;
+    border: 0;
+    font-size: 1.5em;
+    line-height: 1.5;
+  }
+  .rep blockquote footer {
+    margin-top: 8px;
+    font: 400 14px/1.5 var(--font-sans);
+    color: var(--fg-3);
+  }
+  .rep-notes {
+    margin-top: var(--space-64);
+    font-size: 0.86em;
+    color: var(--fg-2);
+  }
+  .rep-caveat {
+    margin-top: var(--space-48);
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    font: 400 14px/1.7 var(--font-sans);
+    color: var(--fg-3);
+  }
+  @media (max-width: 899px) {
+    .still {
+      left: 0;
+      font-size: 1.42vw;
+    }
+    .stage {
+      height: 54vh;
+      height: 54svh;
+      z-index: 1;
+      background: var(--paper);
+    }
+    .steps {
+      margin-top: 0;
+    }
+    .step,
+    .step:last-child {
+      align-items: flex-start;
+      min-height: 0;
+      padding-block: var(--space-32) 34vh;
+    }
+    .step.open {
+      min-height: 0;
+      padding-top: var(--space-24);
+    }
+    .step:last-child {
+      padding-bottom: 90vh;
+    }
+    .step:last-child .card {
+      position: static;
+      --fg-1: inherit;
+      --fg-2: inherit;
+      --fg-3: inherit;
+      mix-blend-mode: normal;
+    }
+    .card {
+      width: 100%;
+    }
+    .body {
+      font-size: 17px;
+    }
+  }
+  :global(html[data-focus]) .night {
+    display: none;
+  }
+  :global(html[data-focus]) .dorm {
+    margin-top: 0;
+    padding-top: 0;
+  }
+</style>

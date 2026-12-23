@@ -15,10 +15,14 @@ import { STAGES, featured, type Work } from "../../data/works";
 import { artFor } from "../../lib/art";
 import { tiles } from "../../lib/tiles";
 import { articles, slugOf } from "../../lib/writing";
+import { collages } from "../../lib/collage";
+import { STUDIES } from "../../data/research";
+// the dormitory cover as the ASCII page's own machine sets it, 74 characters wide
+import drawn from "../../assets/ascii/card.webp?url";
 import { phrases } from "../../lib/text";
 import type { Lang } from "../../i18n/ui";
 
-type Art = { kind: "work"; work: Work } | { kind: "tile"; name: string; tone: "peach" | "cactus" | "heather" | "gray" } | { kind: "cycle" };
+type Art = { kind: "work"; work: Work } | { kind: "tile"; name: string; tone: "peach" | "cactus" | "heather" | "gray" } | { kind: "cycle" } | { kind: "cover"; src: string } | { kind: "full"; src: string };
 type Card = { key: string; lang: Lang; title: string; sub: string; art: Art };
 
 export async function getStaticPaths() {
@@ -32,7 +36,8 @@ export async function getStaticPaths() {
       lang,
       title: zh ? "我用 AI 做情报工作。" : "I build AI for intelligence work.",
       sub: zh ? "采集信号、核验来源、形成判断——并让每个结论都能回到它的出处。" : "Collecting signals, checking sources, forming judgments — each traceable to where it came from.",
-      art: { kind: "cycle" },
+      // the first moment of the home page's landscape (tools/land/still.py)
+      art: { kind: "full", src: "/land/still.webp" },
     });
     cards.push({
       key: p("work"),
@@ -51,6 +56,21 @@ export async function getStaticPaths() {
     });
     for (const a of await articles(lang))
       cards.push({ key: p(`writing-${slugOf(a)}`), lang, title: a.data.title, sub: a.data.description, art: { kind: "tile", name: a.data.cover, tone: a.data.tone } });
+    cards.push({
+      key: p("research"),
+      lang,
+      title: zh ? "研究" : "Research",
+      sub: zh ? "横跨自然科学与人文社科，每项研究有自己的样子，每个结论都回到它的出处。" : "Across the natural and the social sciences: each study in a form of its own, each conclusion traced to its source.",
+      art: { kind: "cover", src: collages["study-us-china-export-controls"].src },
+    });
+    for (const s of STUDIES) cards.push({ key: p(`research-${s.slug}`), lang, title: s.title[lang], sub: s.dek[lang], art: { kind: "cover", src: collages[`study-${s.slug}`].src } });
+    cards.push({
+      key: p("ascii"),
+      lang,
+      title: zh ? "字符画" : "Drawn in characters",
+      sub: zh ? "拿键盘上的字作画。墨的浓淡靠字的疏密，山的走势靠笔画的方向。" : "Pictures made of the characters on a keyboard.",
+      art: { kind: "cover", src: drawn },
+    });
     cards.push({
       key: p("about"),
       lang,
@@ -76,7 +96,8 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
     <Font cssVariable="--font-jetbrains" />
   </head>
   <body>
-    <div class="card">
+    <div class:list={["card", art.kind === "full" && "full", title.length > (lang === "zh" ? 14 : 30) && "long"]}>
+      {art.kind === "full" && <img class="ground" src={art.src} alt="" />}
       <div class="text">
         <p class="t-label who">Dongxu Lee · {role}</p>
         <div class="words">
@@ -87,6 +108,7 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
       </div>
       <div class="art">
         {art.kind === "work" && <WorkArt work={art.work} lang={lang} ratio="1/1" grid />}
+        {art.kind === "cover" && <img class="photo" src={art.src} alt="" />}
         {art.kind === "tile" && <Tile svg={tiles[art.name]} tone={art.tone} />}
         {
           art.kind === "cycle" && (
@@ -145,6 +167,9 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .long h1 {
+    font-size: 46px;
+  }
   .words p {
     font-family: var(--font-serif);
     font-size: 26px;
@@ -161,6 +186,41 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
   }
   .art {
     align-self: center;
+  }
+  .photo {
+    display: block;
+    width: 430px;
+    height: 430px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  /* a picture under the whole card, the words in its sky */
+  .full {
+    position: relative;
+    grid-template-columns: 1fr;
+  }
+  .full .text {
+    position: relative;
+    width: 560px;
+  }
+  .full .words {
+    align-self: start;
+    gap: 16px;
+    padding-top: 28px;
+  }
+  .full h1 {
+    font-size: 48px;
+  }
+  .full .words p {
+    font-size: 24px;
+  }
+  .ground {
+    position: absolute;
+    inset: 44px 0 auto;
+    width: 100%;
+  }
+  .full .url {
+    display: none;
   }
   .cycle {
     display: grid;

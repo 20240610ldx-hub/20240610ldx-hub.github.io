@@ -1,0 +1,96 @@
+---
+/** The eight stamps, inked on one sheet: what each says, and how many slips of each side carry it. */
+import type { Lang } from "../../i18n/ui";
+import { STATES, count, type State } from "../../data/forms/ledger";
+import Plate from "./Plate.astro";
+import Stamp from "./Stamp.astro";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const ORDER: State[] = ["force", "part", "paused", "due", "draft", "adopted", "replaced", "withdrawn"];
+const TILT = [-3, 2, -2, 3, -4, 2.5, -2.5, 3];
+const n = (s: State, side: "us" | "cn") => count((m) => m.state === s && m.side === side);
+---
+
+<Plate id="fig-stamps" title={zh ? "八枚印章" : "Eight stamps"} sub={zh ? "状态只有这八种，按 2026 年 12 月 22 日查到的情况盖。" : "There are only these eight, inked according to what was found on 22 December 2026."}>
+  <ul class="sheet" role="list">
+    {
+      ORDER.map((s, i) => (
+        <li>
+          <div class="ink"><Stamp lang={lang} state={s} tilt={TILT[i]} /></div>
+          <p class="say">{STATES[s].about[lang]}</p>
+          <p class="n">{zh ? `美国 ${n(s, "us")}，中国 ${n(s, "cn")}` : `US ${n(s, "us")}, China ${n(s, "cn")}`}</p>
+        </li>
+      ))
+    }
+  </ul>
+  <Fragment slot="note">{zh ? "印章为本研究自画，不是任何机关的印章。" : "The stamps were drawn for this study and are not those of any office."}</Fragment>
+</Plate>
+
+<style>
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px dashed var(--type-3);
+  }
+  li {
+    display: grid;
+    grid-template-rows: 92px 1fr auto;
+    padding: 0 18px 20px;
+    border-bottom: 1px dashed var(--type-3);
+  }
+  li:not(:nth-child(4n + 1)) {
+    border-left: 1px dashed var(--type-3);
+  }
+  .ink {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    scale: 1.25;
+  }
+  .say {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .n {
+    margin-top: 8px !important;
+    font-family: var(--typed);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--type);
+  }
+  @media (max-width: 767px) {
+    .sheet {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    li {
+      padding: 0 12px 16px;
+    }
+    li:not(:nth-child(4n + 1)) {
+      border-left: 0;
+    }
+    li:nth-child(even) {
+      border-left: 1px dashed var(--type-3);
+    }
+    .ink {
+      scale: 1.1;
+    }
+    .ink:lang(en) {
+      scale: 0.92;
+    }
+    .n {
+      font-size: 12px;
+      letter-spacing: -0.03em;
+    }
+  }
+  @media (max-width: 374px) {
+    .ink:lang(en) {
+      scale: 0.82;
+    }
+  }
+</style>

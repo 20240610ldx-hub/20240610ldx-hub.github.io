@@ -1,0 +1,154 @@
+---
+/**
+ * The decimal-point study's plate: a sheet from the copier with the two figures of the story, and a
+ * highlighted point that will not stay where it is put. It falls once when the plate comes into view,
+ * and again under the pointer: 3.5 over 35 becomes 35 over 3.5, and nobody can say which was first.
+ */
+import { cutEdge } from "../copies/paper";
+interface Props {
+  /** the plate says nothing in words, so it is the same in both languages */
+  lang?: string;
+}
+const TABS = [1972, 1981, 1995, 2012, 2026];
+---
+
+<div class="copy" data-copy-plate>
+  {[2, 1].map((k) => <i class="under" style={`--k:${k};clip-path:${cutEdge(k + 3, 2)}`} />)}
+  {TABS.map((y, i) => <span class="tab" style={`--i:${i}`}>{y}</span>)}
+  <svg viewBox="0 0 220 260" style={`clip-path:${cutEdge(9, 2)}`} aria-hidden="true">
+    <defs>
+      <filter id="home-toner" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" />
+      </filter>
+    </defs>
+    <rect class="sheet" width="220" height="260" />
+    <g class="specks">
+      {Array.from({ length: 26 }, (_, i) => <circle cx={(i * 83.7 + 11) % 216} cy={(i * 47.3 + 23) % 254} r={0.4 + ((i * 7) % 5) * 0.16} />)}
+    </g>
+    <g class="figures" filter="url(#home-toner)">
+      <text x="92" y="117" text-anchor="end">3</text>
+      <text class="a" x="127" y="117">5</text>
+      <text x="92" y="224" text-anchor="end">3</text>
+      <text class="b" x="127" y="224">5</text>
+    </g>
+    <g class="point">
+      <circle class="pen" cx="109" cy="109" r="17" />
+      <circle class="dot" cx="109.4" cy="109.4" r="7.2" />
+    </g>
+  </svg>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-copy-plate]").forEach((el) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.dataset.fell = "";
+    new IntersectionObserver(
+      ([e], o) => {
+        if (!e.isIntersecting) return;
+        o.disconnect();
+        setTimeout(() => delete el.dataset.fell, 500);
+      },
+      { threshold: 0.6 },
+    ).observe(el);
+  });
+</script>
+
+<style>
+  .copy {
+    --board: #2d5a3d;
+    --sheet: #fdfcf6;
+    --toner: #1b1a18;
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-media);
+    background: var(--board);
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  :global(html[data-mode="dark"]) .copy {
+    --board: #1f3a2a;
+    --sheet: #e9e6da;
+  }
+  svg,
+  .under {
+    position: absolute;
+    top: 6.5cqi;
+    left: 24cqi;
+    width: 52cqi;
+    height: 61.5cqi;
+    rotate: -1.2deg;
+  }
+  .under {
+    background: color-mix(in srgb, var(--sheet) calc(100% - var(--k) * 9%), #000);
+    translate: calc(var(--k) * 0.7cqi) calc(var(--k) * 0.8cqi);
+    rotate: calc(var(--k) * 0.9deg - 1.2deg);
+  }
+  .sheet {
+    fill: var(--sheet);
+  }
+  .specks {
+    fill: var(--toner);
+    opacity: 0.45;
+  }
+  text {
+    fill: var(--toner);
+    font-family: var(--font-serif);
+    font-size: 126px;
+    font-weight: 700;
+    font-variant-numeric: lining-nums;
+  }
+  .pen {
+    fill: #e6f24f;
+    mix-blend-mode: multiply;
+  }
+  .dot {
+    fill: var(--toner);
+  }
+  .tab {
+    position: absolute;
+    left: 75.4cqi;
+    top: calc(10cqi + var(--i) * 9.4cqi);
+    padding: 1.5cqi 2.4cqi 1.5cqi 1.8cqi;
+    background: color-mix(in srgb, #fff calc(18% + var(--i) * 9%), var(--board));
+    color: #f0f2e6;
+    font: 500 2.7cqi / 1.2 var(--font-mono);
+  }
+  .tab:last-of-type {
+    background: var(--sheet);
+    color: var(--toner);
+  }
+
+  /* ---------- the point falls ---------- */
+  .point,
+  .a,
+  .b {
+    transition: transform 620ms cubic-bezier(0.5, 0, 0.3, 1.25);
+  }
+  .point {
+    transition-timing-function: cubic-bezier(0.55, 0, 0.85, 0.9);
+    transition-duration: 460ms;
+  }
+  .b {
+    transform: translateX(-29px);
+  }
+  .copy[data-fell] .point,
+  :global(a:hover) > .copy .point {
+    transform: translateY(107px);
+  }
+  .copy[data-fell] .a,
+  :global(a:hover) > .copy .a {
+    transform: translateX(-29px);
+  }
+  .copy[data-fell] .b,
+  :global(a:hover) > .copy .b {
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .point,
+    .a,
+    .b {
+      transition: none;
+    }
+  }
+</style>

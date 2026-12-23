@@ -1,0 +1,172 @@
+---
+/**
+ * Every source of the study, in three lists: the ten tellings, the measurements, and those who went
+ * looking before. Each has a mark for how far it was checked: read, read in part, or seen only as
+ * quoted by someone else (then it says by whom).
+ */
+import type { Lang } from "../../i18n/ui";
+import type { Grade } from "../../data/forms/copies";
+import type { L } from "../../data/research";
+import { SOURCE_LINKS as U } from "../../data/analysis/sources";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+interface Row {
+  y: number | string;
+  who: L;
+  /** the title, as printed */
+  what: string;
+  at: L;
+  href?: string;
+  g: Grade;
+  via?: L;
+}
+const t = (zh: string, en: string): L => ({ zh, en });
+const TELLINGS: Row[] = [
+  { y: 1972, who: t("Bender", "Bender"), what: "The Wider Knowledge of Nutrition", at: t("就职演讲，第 11 页", "inaugural lecture, p. 11"), g: "told", via: t("Hamblin 2010；Dagg", "Hamblin 2010; Dagg") },
+  { y: 1977, who: t("Bender", "Bender"), what: "Iron in spinach", at: t("The Spectator，7 月 9 日", "The Spectator, 9 July"), href: U.spectator, g: "full" },
+  { y: 1981, who: t("Hamblin", "Hamblin"), what: "Fake!", at: t("BMJ 283，第 1671 与 1674 页", "BMJ 283, pp. 1671 and 1674"), href: U.bmj, g: "part" },
+  { y: 1989, who: t("Skrabanek、McCormick", "Skrabanek, McCormick"), what: "Follies and Fallacies in Medicine", at: t("1998 年版，第 31 页整页", "1998 edition, the whole of p. 31"), href: U.follies, g: "full" },
+  { y: 1995, who: t("Larsson", "Larsson"), what: "The dissemination of false data through inadequate citation", at: t("J. Intern. Med. 238", "J. Intern. Med. 238"), href: U.larsson, g: "told", via: t("Rekdal 2014", "Rekdal 2014") },
+  { y: 2006, who: t("BBC h2g2", "BBC h2g2"), what: "Spinach – The Truth", at: t("网页", "web page"), g: "told", via: t("Sutton 2010", "Sutton 2010") },
+  { y: 2012, who: t("Arbesman", "Arbesman"), what: "The Half-Life of Facts", at: t("第 83—84 页，公开节选", "pp. 83–84, published excerpt"), href: U.excerpt, g: "part" },
+  { y: 2013, who: t("青年参考", "Qingnian Cankao"), what: "大力水手与菠菜的美丽误会", at: t("7 月 17 日，第 35 版", "17 July, p. 35, in Chinese"), href: U.qnck, g: "full" },
+  { y: 2023, who: t("把科学带回家", "Science Home"), what: "大力水手喜欢吃菠菜，原因是化学家小数点点错位置", at: t("IT之家转载，5 月 27 日", "reposted by ITHome, 27 May, in Chinese"), href: U.ithome, g: "full" },
+  { y: 2026, who: t("潼南网", "Tongnan news site"), what: "你敢信？吃菠菜根本不补铁", at: t("微科普，6 月 29 日", "science column, 29 June, in Chinese"), href: U.tongnan, g: "full" },
+];
+const ASSAYS: Row[] = [
+  { y: 1846, who: t("Saalmüller", "Saalmüller"), what: "Annalen der Chemie und Pharmacie 58", at: t("第 389 页", "p. 389"), g: "told", via: t("Mielewczik、Moll 图 1", "Mielewczik & Moll, Fig. 1") },
+  { y: 1848, who: t("Richardson", "Richardson"), what: "Annalen der Chemie und Pharmacie 67", at: t("附页", "supplement"), g: "told", via: t("Wolff 1871；Mielewczik、Moll", "Wolff 1871; Mielewczik & Moll") },
+  { y: 1871, who: t("Wolff", "Wolff"), what: "Aschen-Analysen", at: t("第 101 页整页", "the whole of p. 101"), href: U.wolff, g: "full" },
+  { y: 1872, who: t("Boussingault", "Boussingault"), what: "Comptes rendus 74", at: t("第 1356 页的表", "table on p. 1356"), href: "https://archive.org/details/comptes-rendus-lacademie-des-sciences-vie-academique_1872-05-27_74_22", g: "part" },
+  { y: 1892, who: t("Bunge", "Bunge"), what: "Weitere Untersuchungen über die Aufnahme des Eisens in den Organismus des Säuglings", at: t("第 181 页及注", "p. 181 and its note"), href: U.bunge, g: "part" },
+  { y: 1907, who: t("Sherman", "Sherman"), what: "Iron in Food and Its Functions in Nutrition", at: t("第 57 页，表 13", "p. 57, Table 13"), href: U.sherman, g: "part" },
+  { y: 1909, who: t("Haensel", "Haensel"), what: "Über den Eisen- und Phosphorgehalt unserer Vegetabilien", at: t("表格与相关段落", "the tables and the passage around them"), href: U.haensel, g: "part" },
+  { y: 1912, who: t("Tibbles", "Tibbles"), what: "Foods: Their Origin, Composition and Manufacture", at: t("第 4—5 页", "pp. 4–5"), href: U.tibbles, g: "part" },
+  { y: 1960, who: t("Schwietzer", "Schwietzer"), what: zh ? "德文期刊文章，及同年一则未署名短评" : "a German article, and an unsigned note the same year", at: t("", ""), g: "told", via: t("Mielewczik、Moll 注 204—205", "Mielewczik & Moll, notes 204–205") },
+  { y: zh ? "现行" : "now", who: t("USDA", "USDA"), what: "FoodData Central 168462", at: t("生菠菜", "spinach, raw"), href: U.usda, g: "full" },
+];
+const SEEKERS: Row[] = [
+  { y: 2010, who: t("Sutton", "Sutton"), what: "Spinach, iron and Popeye", at: t("前 26 页", "first 26 pages"), href: U.sutton, g: "part" },
+  { y: 2010, who: t("Hamblin", "Hamblin"), what: "Spinach – I was right for the wrong reason", at: t("博客", "blog"), href: U.blog, g: "full" },
+  { y: 2014, who: t("Rekdal", "Rekdal"), what: "Academic urban legends", at: t("Soc. Stud. Sci. 44，正文", "Soc. Stud. Sci. 44, main text"), href: U.rekdal, g: "full" },
+  { y: "2015–", who: t("Dagg", "Dagg"), what: "Histories of Ecology", at: t("博客，2015—2018 年的各篇", "blog posts, 2015–2018"), href: U.dagg, g: "full" },
+  { y: 2019, who: t("Mielewczik、Moll", "Mielewczik, Moll"), what: "Spinach in Blunderland", at: t("Ann. Hist. Phil. Biol. 21，正文", "Ann. Hist. Phil. Biol. 21, main text"), href: U.mm, g: "full" },
+];
+const LISTS = [
+  { h: zh ? "十种讲法" : "The ten tellings", rows: TELLINGS },
+  { h: zh ? "化验与数字" : "Measurements and figures", rows: ASSAYS },
+  { h: zh ? "先来查过的人" : "Those who looked before", rows: SEEKERS },
+];
+const GRADES: Record<Grade, string> = zh ? { full: "读过", part: "读了一部分", told: "只见到引述" } : { full: "read", part: "read in part", told: "seen only as quoted" };
+const han = (s: string) => /[\u4e00-\u9fff]/.test(s);
+---
+
+<div class="ledger">
+  <p class="key" aria-hidden="true">{(["full", "part", "told"] as const).map((g) => <span><i class={g} />{GRADES[g]}</span>)}</p>
+  {
+    LISTS.map((l) => (
+      <section class="list">
+        <h3>{l.h}</h3>
+        <ol role="list">
+          {l.rows.map((r) => (
+            <li>
+              <i class={r.g} role="img" aria-label={GRADES[r.g]} />
+              <b>{r.y}</b>
+              <p>
+                {r.who[lang]}{zh ? "，" : ", "}
+                {r.href ? <a href={r.href} rel="noopener" lang={han(r.what) ? "zh-CN" : undefined}>{r.what}</a> : <span class="ti">{r.what}</span>}
+                {r.at[lang] && <>{zh ? "，" : ", "}{r.at[lang]}</>}
+                {r.via && <em>{zh ? `见于 ${r.via.zh}` : `through ${r.via.en}`}</em>}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .ledger {
+    margin-top: var(--space-32);
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .list {
+    margin-top: var(--space-32) !important;
+  }
+  h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 620;
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0 !important;
+    border-top: 1px solid var(--line-strong);
+  }
+  li {
+    display: grid;
+    grid-template-columns: 26px 54px minmax(0, 1fr);
+    align-items: baseline;
+    margin: 0 !important;
+    padding: 9px 0 10px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  li b {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  li p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  em {
+    margin-left: 0.8em;
+    font-style: normal;
+    color: var(--fg-3);
+  }
+  i {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.6px solid var(--fg-1);
+  }
+  li i {
+    align-self: start;
+    margin-top: 5px;
+  }
+  i.full {
+    background: var(--fg-1);
+  }
+  i.part {
+    background: linear-gradient(90deg, var(--fg-1) 50%, transparent 50%);
+  }
+</style>

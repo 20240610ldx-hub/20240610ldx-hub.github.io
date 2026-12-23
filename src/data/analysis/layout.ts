@@ -7,6 +7,9 @@
  */
 import type { Lang } from "../../i18n/ui";
 import type { Block } from "./types";
+import { sourcesLayout } from "./sources";
+import { TECH_LAYOUT } from "./technology-layout";
+import { politicsLayout } from "./politics";
 
 export interface AnalysisLayout {
   /** the section that opens the page */
@@ -259,4 +262,7 @@ export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "liaoning-school-age": LN,
   "smallholder-response": SH,
   "local-governance": GV,
+  "spinach-decimal-point": sourcesLayout,
+  "promised-years": TECH_LAYOUT,
+  "us-china-export-controls": politicsLayout,
 };

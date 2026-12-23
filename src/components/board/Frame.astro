@@ -1,0 +1,79 @@
+---
+/**
+ * The frame of a drawn figure in the "promised years" report: a strip of black card cut by hand, a
+ * title that says what the figure finds, a line on how to read it, the drawing, and the note. It
+ * runs on past the text into the empty columns (class "out", ReportPage).
+ */
+import { phrases } from "../../lib/text";
+
+interface Props {
+  id: string;
+  title: string;
+  sub?: string;
+  /** marks in it speak on hover (scripts/charts.ts) */
+  tips?: boolean;
+}
+const { id, title, sub, tips } = Astro.props;
+---
+
+<figure class="frame-b out" id={id} data-chart={tips ? "" : undefined}>
+  <p class="ttl">{/[\u4e00-\u9fff]/.test(title) ? phrases(title).map((p) => <span class="ph">{p}</span>) : title}</p>
+  {sub && <p class="sub">{sub}</p>}
+  <div class="art"><slot /></div>
+  <figcaption><slot name="note" /></figcaption>
+</figure>
+
+<style>
+  .frame-b {
+    position: relative;
+    margin-block: var(--space-64) !important;
+    padding-top: 22px;
+    font-family: var(--font-sans);
+    font-variation-settings: normal;
+    letter-spacing: 0;
+    text-align: start;
+    scroll-margin-top: calc(var(--header-h) + 60px);
+  }
+  .frame-b::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 7px;
+    background: var(--fg-1);
+    clip-path: polygon(0 12%, 31% 0, 68% 24%, 100% 4%, 99.7% 82%, 74% 100%, 40% 80%, 0.3% 96%);
+  }
+  .ttl {
+    max-width: 30em;
+    font-size: clamp(20px, calc(20px + 4 * (100vw - 390px) / 1050), 24px);
+    line-height: 1.3;
+    font-weight: 620;
+    text-wrap: balance;
+  }
+  .ttl:lang(zh) {
+    line-height: 1.45;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .sub {
+    margin-top: 6px !important;
+    max-width: 46em;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  .art {
+    margin-top: var(--space-24);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .art :global(p) {
+    margin: 0;
+  }
+  figcaption {
+    max-width: 760px;
+    color: var(--fg-3) !important;
+    text-wrap: pretty;
+  }
+</style>

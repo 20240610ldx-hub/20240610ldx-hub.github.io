@@ -1,0 +1,184 @@
+---
+/**
+ * What each copy still has: one line of toner for every particular of the story, from the copy it
+ * comes in on to the copy it is lost on, rougher for every time it has been copied since. What is
+ * new is under the highlighter, as on the sheets.
+ */
+import Frame from "./Frame.astro";
+import type { Lang } from "../../i18n/ui";
+import { DETAILS, SHEETS } from "../../data/forms/copies";
+import { tonerBar } from "./paper";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const KINDS = { source: zh ? "来历" : "Where it comes from", fact: zh ? "骨架" : "The bones", colour: zh ? "细节" : "Colour" };
+const groups = (["source", "fact", "colour"] as const).map((k) => ({ k, rows: DETAILS.filter((d) => d.kind === k) }));
+/** in how many copies in a row it has stood by the time of copy g */
+const age = (on: number[], g: number) => {
+  let a = 0;
+  while (on.includes(g - a - 1)) a++;
+  return a;
+};
+const say = (on: number[]) => on.map((g) => SHEETS[g].year).join(zh ? "、" : ", ");
+---
+
+<Frame
+  id="threads"
+  lang={lang}
+  title={zh ? "来历断在前面，细节接在后面" : "The sources break off early; the details join late"}
+  sub={zh ? "每一行是故事里的一件事，每一列是一份。墨条越毛糙，连着抄过的份数越多。" : "One row for each particular of the story, one column for each copy. The rougher the bar, the more copies in a row it has come through."}
+>
+  <div class="mesh">
+    <div class="row yrs" aria-hidden="true">
+      <span></span>
+      {SHEETS.map((s) => <b><i>{String(s.year).slice(0, 2)}</i>{String(s.year).slice(2)}</b>)}
+    </div>
+    {
+      groups.map((g) => (
+        <>
+          <p class="kind">{KINDS[g.k]}</p>
+          <ul role="list">
+            {g.rows.map((d) => {
+              const n = DETAILS.indexOf(d);
+              return (
+                <li class={`row ${g.k}`}>
+                  <span class="lb">{d.label[lang]}<span class="sr">{zh ? `：${say(d.on)} 年` : `: ${say(d.on)}`}</span></span>
+                  {SHEETS.map((_, i) => (
+                    <span class:list={["cell", { new: d.on.includes(i) && !d.on.includes(i - 1) && i > 0 }]} aria-hidden="true">
+                      {d.on.includes(i) && (
+                        <svg viewBox="0 0 100 20" preserveAspectRatio="none" class:list={{ end: !d.on.includes(i + 1) }}>
+                          <path fill-rule="evenodd" d={tonerBar(n * 13 + i, age(d.on, i))} />
+                        </svg>
+                      )}
+                    </span>
+                  ))}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh ? "据本研究的逐份记录。2012 年那本书只读到公开节选，书后若有注释，这里看不到；2023 年那一份列了文献，但列错了，没有算作“提到前面某一份”。" : "From this study's own record of each copy. Only an excerpt of the 2012 book could be read, so any notes at its end are not seen here. The copy of 2023 does give a reference, but a mistaken one, and it is not counted as naming an earlier copy."}
+  </Fragment>
+</Frame>
+
+<style>
+  .mesh {
+    padding: 20px 26px 26px;
+    background: var(--c-board-pale);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 168px repeat(10, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .yrs b {
+    padding-bottom: 6px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fg-2);
+  }
+  .yrs i {
+    font-style: normal;
+  }
+  .kind {
+    padding: 14px 0 3px !important;
+    font-size: 13px;
+    color: var(--fg-3);
+    border-top: 1px solid color-mix(in srgb, var(--fg-1) 22%, transparent);
+  }
+  .kind + ul {
+    padding-top: 2px !important;
+  }
+  ul + .kind {
+    margin-top: 12px !important;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 !important;
+  }
+  li {
+    margin: 0 !important;
+    min-height: 31px;
+  }
+  .lb {
+    align-self: center;
+    padding-right: 12px;
+    font-size: 14.5px;
+    line-height: 1.3;
+  }
+  .cell {
+    position: relative;
+    display: block;
+  }
+  svg {
+    position: absolute;
+    left: 0;
+    right: -1px;
+    top: 50%;
+    width: calc(100% + 2.5px);
+    height: 19px;
+    translate: 0 -50%;
+  }
+  svg.end {
+    width: 72%;
+  }
+  .new::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 3px;
+    bottom: 3px;
+    width: 24px;
+    background: var(--c-pen);
+    rotate: -1.6deg;
+  }
+  path {
+    fill: var(--c-bar);
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @media (max-width: 767px) {
+    .mesh {
+      padding: 14px 14px 18px;
+    }
+    .row {
+      grid-template-columns: 104px repeat(10, minmax(0, 1fr));
+    }
+    .lb {
+      font-size: 13px;
+      padding-right: 6px;
+    }
+    li {
+      min-height: 38px;
+    }
+    .yrs i {
+      display: none;
+    }
+    .yrs b {
+      font-size: 12px;
+    }
+    svg {
+      height: 15px;
+    }
+    .new::before {
+      width: 12px;
+      left: -3px;
+      top: 9px;
+      bottom: 9px;
+    }
+  }
+</style>

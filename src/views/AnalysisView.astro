@@ -18,7 +18,7 @@ import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
 import AnBlocks from "../components/AnBlocks.astro";
 import { localize, type Lang } from "../i18n/ui";
-import { icon } from "../lib/icons";
+import { arrow, icon } from "../lib/icons";
 import { words } from "../lib/text";
 import { STUDIES, hasPage, studyPagePath, type Study } from "../data/research";
 import { ANALYSES } from "../data/analysis";
@@ -124,7 +124,7 @@ const toc = [
       <h2 class="minor col" id="setup-h">{zh ? "我们怎样做这项研究" : "How we set up this study"}</h2>
       <div class="an-prose">
         <AnBlocks blocks={L.setup} study={s} lang={lang} figNo={figNo} charts={charts} />
-        <p class="to-appendix"><a href="#appendix">{hasData ? (zh ? "完整的方法、公式与推导见附录 →" : "The full method, equations and derivations are in the appendix →") : zh ? "方法与来源的细节见附录 →" : "The method and sources in full are in the appendix →"}</a></p>
+        <p class="to-appendix"><a href="#appendix">{hasData ? (zh ? "完整的方法、公式与推导见附录" : "The full method, equations and derivations are in the appendix") : zh ? "方法与来源的细节见附录" : "The method and sources in full are in the appendix"}<Fragment set:html={arrow({ dir: "down" })} /></a></p>
       </div>
     </section>
 

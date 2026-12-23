@@ -1,0 +1,70 @@
+---
+/**
+ * The frame of a figure in the spinach report: a bold title that says what it shows, a gray line
+ * under it, the figure on its own ground, and the note (numbered by styles/base.css). Class "out"
+ * lets it run on into the empty columns beside the text (ReportPage.astro).
+ */
+import { phrases } from "../../lib/text";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  id: string;
+  lang: Lang;
+  title: string;
+  sub?: string;
+  narrow?: boolean;
+}
+const { id, lang, title, sub, narrow } = Astro.props;
+---
+
+<figure class:list={["cp", { out: !narrow }]} id={id} data-chart>
+  <p class="ttl">{lang === "zh" ? phrases(title).map((p) => <span class="ph">{p}</span>) : title}</p>
+  {sub && <p class="sub">{sub}</p>}
+  <div class="art"><slot /></div>
+  <figcaption><slot name="note" /></figcaption>
+</figure>
+
+<style>
+  .cp {
+    margin-block: var(--space-64) !important;
+    font-family: var(--font-sans);
+    font-variation-settings: normal;
+    letter-spacing: 0;
+    text-align: start;
+    scroll-margin-top: calc(var(--header-h) + 60px);
+  }
+  .ttl {
+    max-width: 30em;
+    font-size: clamp(20px, calc(20px + 4 * (100vw - 390px) / 1050), 24px);
+    line-height: 1.3;
+    font-weight: 620;
+    text-wrap: balance;
+  }
+  .ttl:lang(zh) {
+    line-height: 1.45;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .sub {
+    margin-top: 6px !important;
+    max-width: 46em;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--fg-3);
+    text-wrap: pretty;
+  }
+  .art {
+    margin-top: var(--space-24);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .art :global(p) {
+    margin: 0;
+  }
+  figcaption {
+    max-width: 720px;
+    color: var(--fg-3) !important;
+    text-wrap: pretty;
+  }
+</style>

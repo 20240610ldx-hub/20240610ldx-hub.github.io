@@ -1,0 +1,106 @@
+---
+/**
+ * Four errata slips, as a printer would tip them in, for four mistakes made by people who were
+ * correcting the story: what was printed, and what it should have been.
+ */
+import Frame from "./Frame.astro";
+import type { Lang } from "../../i18n/ui";
+import { cutEdge } from "./paper";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const SLIPS = zh
+  ? [
+      { who: "一封读者回应，2007 年", was: "哈姆林点名 1870 年的 E. von Wolf", now: "哈姆林没有写任何人的名字" },
+      { who: "萨顿，2010 年 3 月", was: "小数点是哈姆林 1981 年编出来的", now: "本德 1972 年已经讲过；德文刊物 1960 年已写“高了十倍”" },
+      { who: "萨顿，2010 年稍后", was: "干菠菜含铁 445 毫克", now: "445 毫克是氧化铁，折成铁约 311 毫克" },
+      { who: "一篇中文网文，2023 年", was: "《英国医学杂志》1981 年刊文论证菠菜神话的来历", now: "那是 2019 年出版的另一篇论文的题目" },
+    ]
+  : [
+      { who: "A reader's response, 2007", was: "Hamblin names E. von Wolf, 1870", now: "Hamblin gives nobody's name" },
+      { who: "Sutton, March 2010", was: "Hamblin made up the decimal point in 1981", now: "Bender had told it in 1972; a German note had “ten times too high” in 1960" },
+      { who: "Sutton, later in 2010", was: "dried spinach has 445 mg of iron", now: "445 mg is iron oxide; as iron it is about 311 mg" },
+      { who: "A Chinese article online, 2023", was: "the BMJ traced the spinach myth in 1981", now: "that is the title of another paper, published in 2019" },
+    ];
+---
+
+<Frame id="errata" narrow lang={lang} title={zh ? "给更正者的四张勘误条" : "Four errata slips for the correctors"}>
+  <div class="slips">
+    {
+      SLIPS.map((s, i) => (
+        <div class="slip" style={`clip-path:${cutEdge(i + 21, 4)}; --turn:${[-0.7, 0.5, -0.3, 0.8][i]}deg; --in:${[0, 34, 10, 26][i]}px`}>
+          <p class="who">{s.who}</p>
+          <dl>
+            <div><dt>{zh ? "误" : "For"}</dt><dd><s>{s.was}</s></dd></div>
+            <div><dt>{zh ? "正" : "read"}</dt><dd>{s.now}</dd></div>
+          </dl>
+        </div>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh ? "文字是本研究的转述，不是原话。第三条据哈姆林博客引用的萨顿原文，与亨泽尔 1909 年论文的表格核对；第二条的后半据 Mielewczik 与 Moll。" : "Paraphrased, not quoted. The third is from Sutton's text as given on Hamblin's blog, checked against the tables in Haensel's paper of 1909; the second half of the second is from Mielewczik and Moll."}
+  </Fragment>
+</Frame>
+
+<style>
+  .slips {
+    display: grid;
+    gap: 14px;
+    padding: 24px 58px 28px 24px;
+    background: var(--c-board);
+  }
+  .slip {
+    padding: 14px 22px 17px;
+    background: var(--c-sheet);
+    color: var(--c-toner);
+    rotate: var(--turn);
+    translate: var(--in) 0;
+  }
+  .who {
+    font-size: 13px;
+    color: color-mix(in srgb, var(--c-toner) 68%, var(--c-sheet));
+  }
+  dl {
+    margin: 6px 0 0;
+    display: grid;
+    gap: 3px;
+    font-family: var(--font-serif);
+    font-size: 18px;
+    line-height: 1.45;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: 2.4em minmax(0, 1fr);
+  }
+  dt {
+    font-weight: 700;
+  }
+  dt:lang(en) {
+    font-style: italic;
+    font-weight: 400;
+  }
+  dd {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  s {
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: var(--c-last);
+  }
+  @media (max-width: 767px) {
+    .slips {
+      padding: 18px 26px 20px 12px;
+    }
+    .slip {
+      padding: 12px 15px 14px;
+      translate: calc(var(--in) * 0.4) 0;
+    }
+    dl {
+      font-size: 16.5px;
+    }
+  }
+</style>

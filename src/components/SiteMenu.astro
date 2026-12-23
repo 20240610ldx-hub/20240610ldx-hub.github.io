@@ -41,6 +41,7 @@ const big: { label: string; href: string; children?: Link[] }[] = [
       { label: zh ? "全部作品" : "All work", href: workHref },
       ...STAGES.map((s) => ({ label: `${s.n} ${s.name[lang]}`, href: localize(stagePath(s.id), lang) })),
       ...featured.map((p) => ({ label: p.title, href: p.href! })),
+      { label: zh ? "字符画" : "Drawn in characters", href: localize("/ascii", lang) },
     ],
   },
   {

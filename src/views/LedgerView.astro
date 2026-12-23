@@ -1,0 +1,95 @@
+---
+/**
+ * The export-control study: the two governments' documents on one ledger strip, a column for each
+ * side and a ruler of days between them (components/ledger/Strip.astro), then the report on the
+ * long-form page, with figures drawn from the same records.
+ */
+import Base from "../layouts/Base.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Strip from "../components/ledger/Strip.astro";
+import Stamps from "../components/ledger/Stamps.astro";
+import Life from "../components/ledger/Life.astro";
+import Pause from "../components/ledger/Pause.astro";
+import Shelf from "../components/ledger/Shelf.astro";
+import Notice from "../components/ledger/Notice.astro";
+import Waits from "../components/ledger/Waits.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable>
+  <article class="ledger-study">
+    <Strip lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Material", value: zh ? "57 份政府文件" : "57 government documents" }, { label: zh ? "状态截至" : "Status as of", value: zh ? "2026年12月22日" : "Dec 22, 2026" }]}>
+      <Stamps lang={lang} slot="stamps" />
+      <Life lang={lang} slot="life" />
+      <Pause lang={lang} slot="pause" />
+      <Shelf lang={lang} slot="items" />
+      <Notice lang={lang} slot="notice" />
+      <Waits lang={lang} slot="waits" />
+    </StudyReport>
+  </article>
+</Base>
+
+<style>
+  .ledger-study :global(.study-report) {
+    padding-top: var(--space-64);
+  }
+  :global(html[data-focus]) .ledger-study :global(.study-report) {
+    padding-top: 0;
+  }
+  /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
+  .ledger-study :global(.report-col .out) {
+    --col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .ledger-study :global(.report-col .out) {
+      margin-inline: calc(-1 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .ledger-study :global(.report-col .out) {
+      margin-inline: calc(-2 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  /* the two lists of documents: dates in one column, numbers unbroken */
+  .ledger-study :global(.tbl table) {
+    border-top: 1px solid var(--type);
+    font-size: 14.5px;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+  .ledger-study :global(.tbl :is(th, td)) {
+    padding: 9px 16px 10px 0;
+    font-family: var(--font-sans);
+    text-transform: none;
+    letter-spacing: 0;
+    vertical-align: top;
+  }
+  .ledger-study :global(.tbl tbody th) {
+    font-family: var(--typed);
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .ledger-study :global(.tbl thead th) {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--fg-3);
+  }
+  .ledger-study :global(.tbl caption) {
+    padding-top: 14px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.55;
+    letter-spacing: 0;
+  }
+</style>

@@ -1,0 +1,870 @@
+/* The dormitory study's interviews (views/DormExplore.astro). Global on purpose: scripts/dorm/voices.ts
+   makes most of what is shown. Everything hangs off [data-voices]; the measures are those of the
+   reference's interview explorer, as in people.css. */
+[data-voices] {
+  --t-screen: #d97757;
+  --t-people: #6a9bcc;
+  --t-cost: #c49a52;
+  --t-ease: #7f9a62;
+  --t-low: #8a80b6;
+  --t-good: #c46686;
+  --t-plain: #c9c6ba;
+  --mark: color-mix(in srgb, #6a9bcc 24%, transparent);
+  --lamp: #e8a75a;
+  --spring: linear(0, 0.055, 0.182, 0.337, 0.491, 0.63, 0.745, 0.837, 0.904, 0.953, 0.984, 1.004, 1.015, 1.019, 1.02, 1.018, 1.015, 1.012, 1.009, 1.007, 1.004, 1.003, 1.002, 1.001, 1);
+  max-width: var(--grid-max);
+  margin: 0 auto;
+  padding: 0 var(--grid-margin) var(--space-128);
+}
+html[data-mode="dark"] [data-voices] {
+  --t-screen: #dd8362;
+  --t-people: #7eaad6;
+  --t-cost: #cfa862;
+  --t-ease: #95b076;
+  --t-low: #9f96cb;
+  --t-good: #d07f9b;
+  --t-plain: #5a5850;
+  --mark: color-mix(in srgb, #7eaad6 26%, transparent);
+}
+[data-voices] :where(ul, ol) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+[data-voices] :where(button) {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+[data-voices] [hidden] {
+  display: none !important;
+}
+[data-voices] :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------- the lead, and the switch ---------- */
+[data-voices] .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16) var(--space-32);
+  padding-block: var(--space-32) 28px;
+}
+[data-voices] .head h1 {
+  flex: 1 1 0;
+  min-width: min(100%, 24em);
+  max-width: 34em;
+  font-size: clamp(22px, calc(22px + 5.83 * (100vw - 390px) / 1050), 27.83px);
+  line-height: 1.25;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+[data-voices]:lang(zh) .head h1 {
+  line-height: 1.45;
+}
+[data-voices] .ways {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--fg-3);
+  border-radius: 999px;
+}
+[data-voices] .knob {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--fg-1);
+}
+[data-voices][data-moving] .knob {
+  transition:
+    translate 440ms var(--spring),
+    width 440ms var(--spring);
+}
+[data-voices] .ways button {
+  position: relative;
+  height: 34px;
+  padding: 0 17px;
+  border-radius: 999px;
+  font-size: 16px;
+  transition: color var(--dur-base) var(--ease-out);
+}
+[data-voices] .ways button[aria-selected="true"] {
+  color: var(--bg-1);
+}
+
+/* ---------- the questions ---------- */
+[data-voices] .stage {
+  display: grid;
+  gap: var(--space-24);
+}
+@media (min-width: 1024px) {
+  [data-voices] .stage {
+    grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+[data-voices] .side {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+}
+[data-voices] .deck {
+  position: relative;
+  flex: 1;
+  padding: 12px;
+}
+[data-voices] .qlist {
+  position: relative;
+  display: grid;
+  gap: 5px;
+}
+[data-voices] .glow {
+  position: absolute;
+  inset: 12px auto auto 12px;
+  border-radius: 8px;
+  background: var(--bg-2);
+  opacity: 0;
+}
+[data-voices][data-moving] .glow {
+  transition:
+    translate 440ms var(--spring),
+    opacity var(--dur-base) var(--ease-out);
+}
+[data-voices] .row {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 5px 12px 5px 9px;
+  border-radius: 8px;
+  color: var(--fg-3);
+  font-size: 16px;
+  line-height: 24px;
+  text-align: start;
+  transition:
+    color var(--dur-base) var(--ease-out),
+    background var(--dur-base) var(--ease-out);
+}
+[data-voices] .row:hover {
+  color: var(--fg-1);
+  background: color-mix(in srgb, var(--fg-1) 5%, transparent);
+}
+[data-voices] .row[aria-pressed="true"] {
+  background: none;
+  color: var(--fg-1);
+}
+[data-voices] :is(.row, .legend button, .ways button, .as button, .strip16 button):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+[data-voices] .qn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 999px;
+  font: 400 12px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
+}
+[data-voices] :is(.row[aria-pressed="true"], [aria-current]) .qn,
+[data-voices] .qn.solid {
+  border-color: var(--fg-1);
+  background: var(--fg-1);
+  color: var(--bg-1);
+}
+[data-voices] .asked {
+  margin: 0 21px;
+  padding: 14px 0 18px;
+  border-top: 1px solid var(--line-soft);
+}
+[data-voices] .al {
+  color: var(--fg-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+[data-voices] .aq {
+  min-height: 4.8em;
+  margin-top: 4px;
+  color: var(--fg-2);
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+
+/* ---------- the score ---------- */
+[data-voices] .field {
+  min-width: 0;
+}
+[data-voices] .score {
+  --px: 0.8px;
+  position: relative;
+  display: grid;
+  padding-block: 4px;
+}
+[data-voices] .voice {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  height: 27px;
+}
+[data-voices]:lang(en) .voice {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+[data-voices] .who {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  height: 26px;
+  color: var(--fg-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+[data-voices] .who:hover {
+  color: var(--fg-1);
+}
+[data-voices] .who:hover .vm {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+[data-voices] .vn {
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+/* a lit window for those who say they stay in, a dark one for those who do not */
+[data-voices] .win {
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 13px;
+  border: 1px solid color-mix(in srgb, var(--fg-1) 55%, transparent);
+  border-radius: 1px;
+}
+[data-voices] .win.yes {
+  border-color: var(--lamp);
+  background: var(--lamp);
+}
+[data-voices] .tape {
+  position: relative;
+  height: 17px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
+}
+[data-voices] [data-lined] .tape {
+  mask-image: linear-gradient(90deg, transparent, #000 26px, #000 calc(100% - 34px), transparent);
+}
+[data-voices] .reel {
+  position: absolute;
+  inset: 0;
+}
+[data-voices] .reel a {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--at) * var(--px));
+  width: max(2px, calc(var(--w) * var(--px) - 2px));
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--c) 0 62%, var(--d) 62%);
+  opacity: 0.2;
+}
+[data-voices][data-moving] .reel {
+  transition: translate 720ms var(--ease-out);
+}
+[data-voices][data-moving] .reel a {
+  transition:
+    opacity 320ms var(--ease-out),
+    left 720ms var(--ease-out),
+    width 720ms var(--ease-out);
+}
+[data-voices] .reel a[data-on] {
+  opacity: 1;
+}
+[data-voices] .reel a:hover {
+  opacity: 0.75;
+}
+[data-voices] .reel a[data-on]:hover {
+  opacity: 1;
+  outline: 1.5px solid var(--fg-1);
+  outline-offset: 1px;
+}
+[data-voices] .voice[data-none] .who {
+  opacity: 0.5;
+}
+[data-voices] .axis {
+  position: absolute;
+  inset-block: -4px;
+  left: 0;
+  width: 1px;
+  background: var(--fg-1);
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+  pointer-events: none;
+}
+[data-voices] .axis[data-on] {
+  opacity: 0.5;
+}
+[data-voices] .tip {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  left: 0;
+  width: min(340px, 100%);
+  padding: 12px 14px 13px;
+  border: 1px solid var(--pop-line, var(--line));
+  border-radius: 10px;
+  background: var(--pop-bg, var(--bg-1));
+  box-shadow: var(--pop-shadow, 0 8px 24px rgb(0 0 0 / 0.1));
+  pointer-events: none;
+}
+[data-voices] .tip b {
+  color: var(--fg-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+[data-voices] .tip p {
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.6;
+}
+[data-voices] .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 0;
+}
+[data-voices] .legend button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  height: 32px;
+  padding: 0 13px 0 11px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  color: var(--fg-2);
+  font-size: 14px;
+  transition:
+    background var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+[data-voices] .legend button:hover {
+  border-color: var(--c);
+}
+[data-voices] .legend button[aria-pressed="true"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  color: var(--fg-1);
+}
+[data-voices] .legend i {
+  width: 9px;
+  height: 13px;
+  border-radius: 1.5px;
+  background: var(--c);
+}
+[data-voices] .legend span {
+  color: var(--fg-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+[data-voices] .note {
+  max-width: 54em;
+  margin-top: 14px;
+  color: var(--fg-3);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+/* ---------- the answers ---------- */
+[data-voices] .pile {
+  margin-top: var(--space-64);
+  padding-top: var(--space-24);
+  border-top: 1px solid var(--line);
+}
+[data-voices] .bar {
+  display: flex;
+  gap: var(--space-24);
+  align-items: center;
+  justify-content: space-between;
+}
+[data-voices] .bar h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  font-size: 22px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+[data-voices] .count {
+  color: var(--fg-3);
+  font-size: 15px;
+  font-weight: 400;
+}
+[data-voices] .as {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-2);
+}
+[data-voices] .as button {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  color: var(--fg-3);
+  font-size: 14px;
+}
+[data-voices] .as button[aria-pressed="true"] {
+  background: var(--bg-1);
+  color: var(--fg-1);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+[data-voices] .cards {
+  margin-top: var(--space-24);
+}
+[data-voices] .cards[data-layout="cards"] {
+  columns: 340px;
+  column-gap: 20px;
+}
+[data-voices] .card {
+  break-inside: avoid;
+}
+[data-voices] .cards[data-layout="cards"] .card {
+  padding-bottom: 20px;
+}
+[data-voices] .hit {
+  display: block;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    background var(--dur-base) var(--ease-out);
+}
+[data-voices] .hit:hover {
+  border-color: var(--fg-3);
+  background: color-mix(in srgb, var(--bg-2) 45%, transparent);
+}
+[data-voices] .cards[data-layout="list"] .hit {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr) 13em;
+  gap: 6px 24px;
+  padding: 16px 4px 18px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+[data-voices] .cards[data-layout="list"] :is(.say, .ask) {
+  grid-column: 2;
+}
+[data-voices] .cards[data-layout="list"] .codes {
+  grid-area: 1 / 3;
+  margin-top: 2px;
+}
+[data-voices] .cw {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--fg-3);
+  font-size: 14px;
+  line-height: 20px;
+}
+[data-voices] .say {
+  font-family: var(--font-serif);
+  text-wrap: pretty;
+}
+[data-voices] :is(.card, .half) .say {
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+[data-voices]:lang(zh) :is(.card, .half) .say {
+  line-height: 1.75;
+}
+[data-voices] .cards[data-layout="list"] .say {
+  margin-top: 0;
+}
+[data-voices] .ask {
+  margin-top: 10px;
+  color: var(--fg-3);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+[data-voices] mark {
+  padding: 0.1em 0;
+  background: var(--mark);
+  color: inherit;
+  box-decoration-break: clone;
+}
+[data-voices] :is(.cut, .guess) {
+  color: var(--fg-3);
+}
+[data-voices] .codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: start;
+  margin-top: 14px;
+}
+[data-voices] .codes li {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  color: var(--fg-2);
+  font-size: 12.5px;
+  line-height: 20px;
+}
+
+/* ---------- two side by side ---------- */
+[data-voices] .picks,
+[data-voices] .pairs section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 56px;
+}
+[data-voices] .strip16 {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 4px;
+}
+[data-voices] .strip16 button {
+  height: 40px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--fg-1) 22%, transparent);
+  border-radius: 3px;
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition:
+    background var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
+}
+[data-voices] .strip16 button.yes {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--lamp) 26%, transparent);
+  color: var(--fg-2);
+}
+[data-voices] .strip16 button:hover {
+  border-color: var(--fg-1);
+}
+[data-voices] .strip16 button[aria-pressed="true"] {
+  border-color: var(--fg-1);
+  background: var(--fg-1);
+  color: var(--bg-1);
+}
+[data-voices] [data-who] {
+  padding: 24px 0 36px;
+}
+[data-voices] :is([data-who], .rwho, .talk header) h2 {
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+[data-voices] .tn {
+  margin-right: 2px;
+  color: var(--fg-3);
+  font-weight: 400;
+}
+[data-voices] .tf {
+  margin-top: 6px;
+  color: var(--fg-3);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+[data-voices] .tl {
+  margin-top: 14px;
+  font-family: var(--font-serif);
+  font-size: 21px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+[data-voices] .gap {
+  margin-top: 10px;
+  color: var(--fg-3);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+[data-voices] .pairs section {
+  padding: 22px 0 34px;
+  border-top: 1px solid var(--line-soft);
+}
+[data-voices] :is(.pairs, .rtext, .talk) h3 {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 11px;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+[data-voices] .none {
+  margin-top: 10px;
+  color: var(--fg-3);
+  font-size: 15px;
+}
+
+/* ---------- one interview ---------- */
+[data-voices] .read {
+  padding-top: var(--space-32);
+  outline: 0;
+}
+[data-voices] .rback {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  padding: 4px 0;
+  color: var(--fg-3);
+  font-size: 15px;
+}
+[data-voices] .rback:hover {
+  color: var(--fg-1);
+}
+[data-voices] .rback .arw {
+  transition: translate var(--dur-base) var(--ease-out);
+}
+[data-voices] .rback:hover .arw {
+  translate: -4px 0;
+}
+[data-voices] .rwho {
+  padding: 26px 0 22px;
+}
+[data-voices] .rt a {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 36px;
+  margin-left: -9px;
+  padding: 5px 12px 5px 9px;
+  border-radius: 8px;
+  color: var(--fg-3);
+  font-size: 16px;
+  line-height: 24px;
+}
+[data-voices] .rt a:hover {
+  color: var(--fg-1);
+}
+[data-voices] .rt [aria-current] {
+  background: var(--bg-2);
+  color: var(--fg-1);
+}
+[data-voices] .turn {
+  position: relative;
+  margin-top: 40px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--bg-1);
+}
+[data-voices] .tag {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  max-width: 90%;
+  padding: 1px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--bg-1);
+  color: var(--fg-3);
+  font-size: 12.5px;
+  line-height: 20px;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+[data-voices] .turns {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+[data-voices] .turns span {
+  color: var(--fg-3);
+}
+[data-voices] .turns a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 15px 16px 13px;
+}
+[data-voices] .turns a:hover .arw {
+  translate: 3px 0;
+}
+[data-voices] .turns a[data-prev]:hover .arw {
+  translate: -3px 0;
+}
+[data-voices] .turns .arw {
+  transition: translate var(--dur-base) var(--ease-out);
+}
+[data-voices] .rtext > .tl {
+  margin: 0 0 var(--space-48);
+  font-size: clamp(26px, 2.5vw, 36px);
+  line-height: 1.4;
+}
+[data-voices] :is(.rtext, .talk) section {
+  padding-bottom: 44px;
+  scroll-margin-top: 92px;
+}
+[data-voices] :is(.rtext, .talk) section:has(+ .again) {
+  padding-bottom: 20px;
+}
+[data-voices] :is(.rtext, .talk) .ask {
+  max-width: 40em;
+  font-size: 15px;
+}
+[data-voices] :is(.rtext, .talk) .say {
+  margin-top: 12px;
+  font-size: 20px;
+  line-height: 1.65;
+}
+[data-voices]:lang(zh) :is(.rtext, .talk) .say {
+  line-height: 1.85;
+}
+@media (min-width: 960px) {
+  [data-voices] .read {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 720px);
+    justify-content: center;
+    gap: 96px;
+  }
+  [data-voices] .rside {
+    position: sticky;
+    top: 84px;
+    align-self: start;
+  }
+  [data-voices] .rtext {
+    padding-top: 74px;
+  }
+}
+@media (max-width: 959px) {
+  [data-voices] .rt {
+    display: none;
+  }
+  [data-voices] .turn {
+    position: fixed;
+    z-index: 30;
+    right: var(--grid-margin);
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: var(--grid-margin);
+    margin: 0;
+    box-shadow: 0 6px 22px rgb(0 0 0 / 0.12);
+  }
+}
+
+/* ---------- the interviews as they stand in the page, for reading without a script ---------- */
+[data-voices] .talks {
+  max-width: 720px;
+  margin: var(--space-64) auto 0;
+}
+[data-voices][data-live] .talks {
+  display: none;
+}
+[data-voices]:not([data-live]) :is(.ways, .pile, .asked, .axis) {
+  display: none;
+}
+[data-voices]:not([data-live]) .reel a {
+  opacity: 0.85;
+}
+[data-voices] .talk {
+  padding-top: var(--space-32);
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 72px;
+}
+[data-voices] .talk header {
+  padding-bottom: 36px;
+}
+
+@media (max-width: 1023px) {
+  [data-voices] .aq {
+    min-height: 0;
+  }
+}
+@media (max-width: 767px) {
+  [data-voices] .deck {
+    padding: 8px;
+  }
+  [data-voices] .glow {
+    inset: 8px auto auto 8px;
+  }
+  [data-voices] .qlist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+  }
+  [data-voices] .row {
+    gap: 8px;
+    padding: 5px 6px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-voices] .voice,
+  [data-voices]:lang(en) .voice {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+  [data-voices] .vm {
+    display: none;
+  }
+  [data-voices] .tip {
+    display: none;
+  }
+  [data-voices] .legend button {
+    height: 30px;
+    padding: 0 10px 0 9px;
+    font-size: 13.5px;
+  }
+  [data-voices] .cards[data-layout="list"] .hit {
+    display: block;
+  }
+  [data-voices] .cards[data-layout="list"] .say {
+    margin-top: 8px;
+  }
+  [data-voices] .picks,
+  [data-voices] .pairs section {
+    gap: 0 18px;
+  }
+  [data-voices] .strip16 {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  [data-voices] .strip16 button {
+    height: 30px;
+  }
+  [data-voices] .pairs section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* one above the other, each needs its name */
+  [data-voices] .half::before {
+    content: attr(data-name);
+    display: block;
+    margin-top: 16px;
+    color: var(--fg-3);
+    font-size: 13.5px;
+  }
+  [data-voices] .half .say {
+    margin-top: 4px;
+  }
+  [data-voices] [data-who] h2 {
+    font-size: 21px;
+  }
+  [data-voices] [data-who] .tl {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-voices] :is(.reel, .reel a, .glow, .knob) {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,132 @@
+---
+/**
+ * Eight ways of saying how sure one is, cut out of eight tellings and pasted down in order. The
+ * words are the sources' own; how black each is set is this study's reading of how certain it sounds.
+ */
+import Frame from "./Frame.astro";
+import type { Lang } from "../../i18n/ui";
+import { HEDGES } from "../../data/forms/copies";
+import { cutEdge } from "./paper";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+---
+
+<Frame
+  id="tone"
+  lang={lang}
+  title={zh ? "同一句话，越抄越响" : "The same sentence, louder with each copy"}
+  sub={zh ? "从八份材料里剪下来的原话。字越黑，语气越肯定；带小圈的，只见到别人的引述。" : "The authors' own words, cut from eight sources. The blacker the type, the surer the tone; a small ring marks words seen only as quoted by others."}
+>
+  <ol class="strips" role="list">
+    {
+      HEDGES.map((h, i) => (
+        <li style={`--loud:${h.loud}; --turn:${(((i * 37) % 11) / 11 - 0.5) * 1.5}deg; --in:${(i * 53) % 34}px`}>
+          <p class="who">
+            <b>{h.year}</b>
+            <span>{h.who[lang]}{h.told && <i aria-label={zh ? "只见到引述" : "seen only as quoted"} role="img" />}</span>
+          </p>
+          <div class="cut">
+            <span class="strip" style={`clip-path:${cutEdge(i + 3)}`}><q lang={h.lang}>{h.words}</q></span>
+            {h.gloss[lang] && <span class="gl">{h.gloss[lang]}</span>}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  <Fragment slot="note">
+    {zh ? "1977 到 1981 年之间，本研究没有查到新添的证据。墨色深浅由本研究判断，不是测量。" : "Between 1977 and 1981 this study found no evidence that had been added. How dark each is set is a judgement, not a measurement."}
+  </Fragment>
+</Frame>
+
+<style>
+  .strips {
+    list-style: none;
+    margin: 0;
+    padding: 20px 0 26px !important;
+    display: grid;
+    gap: 5px;
+    background: var(--c-board);
+  }
+  li {
+    display: grid;
+    grid-template-columns: 178px minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+    margin: 0 !important;
+    padding-inline: 26px;
+  }
+  .who {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    font-size: 13.5px;
+    line-height: 1.35;
+    color: var(--c-board-ink);
+  }
+  .who b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+  .who i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 5px;
+    border: 1.3px solid currentColor;
+    border-radius: 50%;
+  }
+  .cut {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 18px;
+    margin-left: var(--in);
+  }
+  .strip {
+    display: inline-block;
+    padding: 9px 24px 12px 22px;
+    background: var(--c-sheet);
+    color: color-mix(in srgb, var(--c-toner) calc(38% + 62% * var(--loud)), var(--c-sheet));
+    rotate: var(--turn);
+  }
+  q {
+    quotes: none;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, calc(19px + 17 * (100vw - 390px) / 1050), 34px);
+    font-weight: calc(300 + 450 * var(--loud));
+    line-height: 1.12;
+    white-space: nowrap;
+  }
+  q:lang(zh) {
+    font-family: "Punct SC Serif", "Noto Serif SC", "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif;
+  }
+  .gl {
+    font-size: 13.5px;
+    line-height: 1.35;
+    color: var(--c-board-ink);
+    opacity: 0.86;
+  }
+  @media (max-width: 767px) {
+    .strips {
+      gap: 13px;
+      padding-inline: 0 !important;
+    }
+    li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 5px;
+      padding-inline: 16px;
+    }
+    .cut {
+      margin-left: calc(var(--in) * 0.4);
+      flex-wrap: wrap;
+      gap: 4px 12px;
+    }
+    .strip {
+      padding: 7px 15px 9px 13px;
+    }
+  }
+</style>

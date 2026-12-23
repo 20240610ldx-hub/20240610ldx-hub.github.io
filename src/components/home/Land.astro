@@ -1,0 +1,306 @@
+---
+/**
+ * The opening of the home page: a valley of paper sheets drawn in signs (scripts/land), with the
+ * statement in its sky. Scrolling walks into it while the day goes by. Every place in it stands for
+ * a study or a work and speaks a sentence of it at a time. Without WebGL or JavaScript a still of the
+ * first moment stands behind the statement.
+ */
+import places_ from "../../data/land-places.json";
+import META from "../../data/scenes.json";
+import cliff from "../../assets/land/cliff.webp?url";
+import tree from "../../assets/land/tree.webp?url";
+import hill from "../../assets/land/hill.webp?url";
+import spit from "../../assets/land/spit.webp?url";
+import { posts } from "../../lib/posts";
+import { studyPath } from "../../data/research";
+import { CARDS } from "../../data/forms/desk";
+import { DORM, REPORT, SAID } from "../../data/studies/dorm";
+import { PEOPLE } from "../../data/studies/dorm-interviews";
+import { localize, type Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const all = await posts(lang);
+const places = places_.map((s) => {
+  // each page a place speaks from, with the piece it belongs to
+  const from = s.pages.map((p) => {
+    const path = localize(p, lang), post = all.find((q) => q.href && path.startsWith(`${q.href}/`));
+    if (!post) throw new Error(`land-places.json: no piece at ${p}`);
+    return { path, title: post.title, href: post.href! };
+  });
+  return { id: s.id, from };
+});
+const rooms = `${localize(studyPath(DORM), lang)}/explore`;
+const two = (n: number) => String(n).padStart(2, "0");
+const windows = PEOPLE.map((p) => ({ from: zh ? `访谈 ${two(p.n)}` : `Interview ${two(p.n)}`, text: SAID.define[p.n]?.[lang] ?? SAID.define[1][lang], href: `${rooms}#p-${two(p.n)}` }));
+const desk = localize(studyPath("smallholder-response"), lang), dorm = localize(studyPath(DORM), lang);
+const cited = [
+  ...CARDS.map((c) => ({ text: zh ? `${c.by.zh}《${c.title.zh}》，${c.journal.zh}，${c.year}。` : `${c.by.en}, “${c.title.en}”, ${c.journal.en}, ${c.year}.`, href: desk })),
+  ...REPORT[lang].refs.map((r) => ({ text: r, href: dorm })),
+];
+// the tree of the population study: a leaf for every ten thousand people
+const fallen = Math.max(...(META["ln-people"].labels as { en: string }[]).flatMap((l) => (/death|died/i.test(l.en) ? [Math.round(parseFloat(l.en.match(/[\d.]+/)![0]) * (/million/i.test(l.en) ? 100 : 1))] : [0])));
+const eggs: Record<string, string> = zh
+  ? {
+      crane: "纸鹤惊飞，过一会儿还会排回来",
+      train: "叫来一趟火车",
+      cat: "屋顶上的猫，天黑才醒",
+      lantern: "放一盏河灯，它会漂到城里去",
+      leaves: `一片叶子一万人：落下的 ${fallen} 片，是辽宁五年间的死亡人数`,
+      kite: "风筝是我的印章",
+      light: "拨动日头，时辰就往前走",
+      window: "十六扇窗，十六个人，开灯听他说一句",
+      boat: "从河里钓上来一篇文献",
+    }
+  : {
+      crane: "The cranes take fright, and come back in line",
+      train: "A train, called",
+      cat: "The cat on the roof wakes after dark",
+      lantern: "A lantern on the water; it drifts to the city",
+      leaves: `A leaf is ten thousand people: the ${fallen} that fell are Liaoning's deaths in five years`,
+      kite: "The kite is my seal",
+      light: "Touch the sun and the hours move on",
+      window: "Sixteen windows, sixteen people: light one to hear it",
+      boat: "A paper fished out of the river",
+    };
+const data = {
+  places: places.map(({ id, from }) => ({ id, titles: from.map((f) => f.title), pages: from.map((f) => f.path) })),
+  windows,
+  cited,
+  eggs,
+  found: zh ? "画里藏着 {all} 件小事，找到 {n} 件" : "{all} small things are hidden here; {n} found",
+  back: zh ? "回到原文这一句" : "Back to this sentence",
+  hear: zh ? "听完这一场访谈" : "Hear the whole interview",
+  shelf: zh ? "去看引用它的研究" : "See the study that cites it",
+  interview: zh ? "什么叫“宅”" : "What is “staying in”?",
+};
+const say = zh
+  ? { name: "用符号画的山水。每处代表一项研究或作品：", back: "回到原文这一句", hold: "停住画面", play: "让画面动起来", scroll: "往下走，天会黑" }
+  : { name: "A landscape drawn in signs. Each place stands for a study or a work:", back: "Back to this sentence", hold: "Hold the picture still", play: "Let the picture move", scroll: "Walk on; night falls" };
+/** the torn upper edge of the sheet that follows, the same at every build */
+const tear = (() => {
+  let s = 11, y = 50;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const pts = Array.from({ length: 121 }, (_, i) => {
+    y = Math.max(18, Math.min(88, y + (r() - 0.5) * 26));
+    return `${((i / 120) * 100).toFixed(2)}% ${(y * 0.6 + r() * 14).toFixed(1)}%`;
+  });
+  return `polygon(${pts.join(",")},100% 100%,0 100%)`;
+})();
+---
+
+<section class="land" data-land data-words={`/land/${lang}.json`} data-cliff={cliff} data-tree={tree} data-hill={hill} data-spit={spit} data-theme="ivory">
+  <div class="pin" data-pin>
+    <canvas aria-hidden="true"></canvas>
+    <div class="words container" data-words><slot /></div>
+    <a class="note" data-note tabindex="-1" aria-hidden="true" hidden>
+      <span class="from" data-from></span>
+      <span class="says" data-says></span>
+      <span class="back" data-back>{say.back}</span>
+    </a>
+    <nav class="places" aria-label={say.name}>
+      {places.flatMap((p) => p.from).map((f) => <a href={f.href}>{f.title}</a>)}
+    </nav>
+    <div class="foot container">
+      <p class="tally" data-tally aria-live="polite"></p>
+      <button type="button" class="pause" aria-pressed="false" aria-label={say.hold} data-tooltip={say.hold} data-pause data-hold={say.hold} data-play={say.play}>
+        <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9M10 2.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5l7.5 4.5L4 11.5z" fill="currentColor" /></svg>
+      </button>
+    </div>
+  </div>
+  <span class="tear" style={`clip-path:${tear}`} aria-hidden="true"></span>
+  <script type="application/json" data-text set:html={JSON.stringify(data)} is:inline />
+</section>
+<!-- before first paint, so that nothing below moves when the picture comes alive -->
+<script is:inline>
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && document.createElement("canvas").getContext("webgl2")) document.currentScript.previousElementSibling.classList.add("is-arming");
+</script>
+<script>
+  import { initLand } from "../../scripts/land";
+  document.querySelectorAll<HTMLElement>("[data-land]").forEach((el) => void initLand(el));
+</script>
+
+<style>
+  .land {
+    position: relative;
+    margin-top: calc(-1 * var(--header-h));
+    background: #faf9f5 url("/land/still.webp") 62% 100% / cover no-repeat;
+    color: #141413;
+  }
+  .land.is-arming,
+  .land[data-live] {
+    background: #faf9f5;
+  }
+  :global(html[data-mode="dark"]) .land:is(.is-arming, [data-live]) {
+    background: #0d1322;
+  }
+  .land[data-theme="slate"] {
+    color: #f0eee6;
+  }
+  .pin {
+    position: relative;
+    height: 100svh;
+    min-height: 560px;
+    overflow: hidden;
+  }
+  .land:is(.is-arming, [data-live]):not([data-still]) .pin {
+    position: sticky;
+    top: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .land:is(.is-arming, [data-live]) {
+      height: 270svh;
+    }
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .land[data-live] canvas {
+    opacity: 1;
+  }
+  .words {
+    position: relative;
+    z-index: 1;
+    padding-top: calc(var(--header-h) + clamp(24px, 7svh, 76px));
+    pointer-events: none;
+    will-change: opacity, translate;
+  }
+
+  /* ---------- one sentence, where the signs step back ---------- */
+  .note {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    width: max-content;
+    max-width: min(23em, calc(100vw - 56px));
+    translate: -50% -50%;
+    text-align: center;
+    color: inherit;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 180ms var(--ease-out),
+      visibility 0s 180ms;
+  }
+  .note[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 260ms 90ms var(--ease-out);
+  }
+  .from {
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.72;
+  }
+  .says {
+    font-family: var(--font-serif);
+    font-size: clamp(17px, 1.35vw, 21px);
+    line-height: 1.6;
+    text-wrap: balance;
+  }
+  .says :global(.rest) {
+    opacity: 0;
+  }
+  .back {
+    font-size: 12px;
+    font-weight: var(--weight-semibold);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .note:hover .back {
+    text-decoration-color: currentColor;
+  }
+
+  /* the same places as plain links: out of sight until the keyboard comes to them */
+  .places {
+    position: absolute;
+    z-index: 3;
+    bottom: 72px;
+    left: 50%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 18px;
+    width: min(100% - 48px, 60em);
+    padding: 12px 18px;
+    border-radius: var(--radius-card);
+    background: var(--bg-1);
+    color: var(--fg-1);
+    font-size: 13px;
+    translate: -50% 0;
+  }
+  .places:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .foot {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 20px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    pointer-events: none;
+  }
+  .land:not([data-live]) .foot {
+    visibility: hidden;
+  }
+  .tally {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ground, #faf9f5) 78%, transparent);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .land[data-theme="slate"] .tally {
+    --ground: #0d1322;
+  }
+  .pause {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: color-mix(in srgb, #faf9f5 78%, transparent);
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .land[data-theme="slate"] .pause {
+    background: color-mix(in srgb, #0d1322 70%, transparent);
+  }
+  .pause[aria-pressed="true"] .i-pause,
+  .pause[aria-pressed="false"] .i-play {
+    display: none;
+  }
+  .tear {
+    position: absolute;
+    z-index: 4;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 34px;
+    background: var(--bg-page, var(--bg-1));
+  }
+  :global(html[data-mode="dark"]) .tear {
+    background: var(--dk-page);
+  }
+</style>

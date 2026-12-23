@@ -1,0 +1,147 @@
+---
+/** The six items that can be followed: each side's slips in small, back to back on one line per item. */
+import type { Lang } from "../../i18n/ui";
+import { MEASURES, STATES, THREADS, inThread, type State } from "../../data/forms/ledger";
+import Plate from "./Plate.astro";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const ORDER = ["ch", "eq", "gr", "uav", "ga", "re"];
+const rows = ORDER.map((id) => THREADS.find((t) => t.id === id)!);
+const set = (side: "us" | "cn", t: (typeof rows)[number]["id"]) => MEASURES.filter((m) => m.side === side && inThread(m, t));
+const look = (s: State) => (s === "force" ? "on" : s === "part" ? "on half" : s === "paused" ? "held" : "off");
+---
+
+<Plate
+  id="fig-items"
+  title={zh ? "六种物项，只有两种在两边都出现" : "Of six items, two appear on both sides"}
+  sub={zh ? "一张小纸条是一份文件，左边美国，右边中国。涂满的今天有效，斜纹的暂停，空白的已不适用。" : "One small slip is one document, American on the left and Chinese on the right. Filled slips are in force today, hatched ones suspended, empty ones no longer apply."}
+>
+  <div class="shelf">
+    <p class="h us">{zh ? "美国" : "United States"}</p><p class="h cn">{zh ? "中国" : "China"}</p>
+    {
+      rows.map((t, k) => (
+        <>
+          {(["us", "cn"] as const).map((side) => (
+            <div class:list={["pile", side]} style={`grid-row:${k + 2}`}>
+              {set(side, t.id).length === 0 && <span class="none">{zh ? "无" : "none"}</span>}
+              {(side === "us" ? set(side, t.id).toReversed() : set(side, t.id)).map((m, i) => (
+                <a class:list={["s", look(m.state)]} href={`#d-${m.id}`} aria-label={`${m.announced} ${m.title[lang]}${zh ? "，" : ", "}${STATES[m.state].name[lang]}`} style={`rotate:${((((i * 7 + t.id.length * 3) % 5) - 2) * 1.1).toFixed(1)}deg`} />
+              ))}
+            </div>
+          ))}
+          <p class="it" style={`grid-row:${k + 2}`}><b>{t.name[lang]}</b></p>
+        </>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "一份文件可以同时算在两种物项里，例如 2022 年 10 月 7 日的规则既管芯片也管芯片设备。半涂半斜纹的是 2024 年第 46 号，它讲镓和石墨的正是停下的那一款。点纸条可以看它是哪一份。"
+      : "A document may count under two items: the rule of 7 October 2022, for one, controls both chips and chip tools. The slip half filled and half hatched is No. 46 of 2024, whose suspended paragraph is the one about gallium and graphite. Select a slip to see which document it is."}
+  </Fragment>
+</Plate>
+
+<style>
+  .shelf {
+    display: grid;
+    grid-template-columns: 1fr 150px 1fr;
+  }
+  .h {
+    grid-row: 1;
+    padding-bottom: 12px;
+    font-size: 15px;
+    font-weight: 640;
+  }
+  .us {
+    grid-column: 1;
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .cn {
+    grid-column: 3;
+  }
+  .pile {
+    display: flex;
+    align-items: end;
+    gap: 7px;
+    min-height: 74px;
+    padding: 14px 0 0;
+    border-bottom: 2px solid var(--type);
+  }
+  .pile.us {
+    grid-column: 1;
+  }
+  .pile.cn {
+    grid-column: 3;
+  }
+  .it {
+    grid-column: 2;
+    display: grid;
+    place-items: end center;
+    padding-bottom: 9px;
+    border-bottom: 2px solid var(--type);
+    text-align: center;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    line-height: 1.15;
+  }
+  .it b {
+    font-weight: 600;
+  }
+  .s {
+    flex: 0 1 34px;
+    min-width: 0;
+    height: 46px;
+    margin-bottom: -1px;
+    transform-origin: 50% 100%;
+    background: var(--slip);
+    border: 1.5px solid var(--type);
+    transition: translate 0.18s var(--ease-out);
+  }
+  .s:hover,
+  .s:focus-visible {
+    translate: 0 -7px;
+  }
+  .on {
+    background: var(--ink-violet);
+    border-color: var(--ink-violet);
+  }
+  .held {
+    border-color: var(--ink-red);
+    background: repeating-linear-gradient(115deg, var(--ink-red) 0 3px, var(--bg-1) 3px 7px);
+  }
+  .half {
+    border-color: var(--ink-violet);
+    background:
+      linear-gradient(var(--ink-violet), var(--ink-violet)) 0 0 / 100% 42% no-repeat,
+      repeating-linear-gradient(115deg, var(--ink-red) 0 3px, var(--bg-1) 3px 7px);
+  }
+  .off {
+    background: none;
+    border-color: var(--type-3);
+  }
+  .none {
+    padding-bottom: 10px;
+    font-size: 14px;
+    color: var(--fg-3);
+  }
+  @media (max-width: 767px) {
+    .shelf {
+      grid-template-columns: 1fr 74px 1fr;
+    }
+    .pile {
+      gap: 2px;
+      min-height: 56px;
+    }
+    .s {
+      height: 34px;
+      flex-basis: 22px;
+      border-width: 1px;
+    }
+    .it {
+      font-size: 15.5px;
+      padding-inline: 4px;
+    }
+  }
+</style>

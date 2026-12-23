@@ -6,7 +6,7 @@
  * description; "← 01 / 07 →" under them when they overflow.
  */
 import FieldIcon from "../FieldIcon.astro";
-import { icon } from "../../lib/icons";
+import { arrow, icon } from "../../lib/icons";
 import { posts } from "../../lib/posts";
 import { FIELDS, fieldPath, type FieldId } from "../../data/research";
 import { localize, type Lang } from "../../i18n/ui";
@@ -43,7 +43,7 @@ const two = (i: number) => String(i).padStart(2, "0");
                     <FieldIcon id={f.id} />
                   </span>
                   <span class="f-name">
-                    <span class="f-h">{f.name[lang]}</span>
+                    <span class="f-h">{f.name[lang]}<Fragment set:html={arrow({ bold: true })} /></span>
                     <span class="f-n">{count(n)}</span>
                   </span>
                 </span>
@@ -168,15 +168,14 @@ const two = (i: number) => String(i).padStart(2, "0");
     line-height: 1.25;
     font-weight: var(--weight-bold);
   }
-  .f-h::after {
-    content: " →";
+  .f-h :global(.arw) {
     /* takes no room, or it would wrap onto a line of its own */
-    margin-right: -1.4em;
+    margin-right: -1.1em;
     opacity: 0;
     transition: opacity 0.2s;
   }
-  .f-card:hover .f-h::after,
-  .f-card:focus-visible .f-h::after {
+  .f-card:hover .f-h :global(.arw),
+  .f-card:focus-visible .f-h :global(.arw) {
     opacity: 1;
   }
   .f-n {
