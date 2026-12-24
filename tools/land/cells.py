@@ -135,6 +135,13 @@ def bake_sheet(kind, rows, im, turned, seed):
     for dy in range(1, 5):
         shifted = np.vstack([np.ones((dy, cols), dtype=bool), sky[:-dy]])
         near_top |= shifted
+    # Thin-twig mask for bough: keep slim branches pure dark silhouette with zero stray symbols
+    thick_foliage = (
+        cell_full
+        & np.vstack([np.zeros((1, cols), dtype=bool), cell_full[:-1]])
+        & np.vstack([cell_full[1:], np.zeros((1, cols), dtype=bool)])
+    )
+    under_rim2 = np.vstack([np.zeros((2, cols), dtype=bool), cell_rim[:-2]])
 
     G = np.zeros((rows, cols), dtype=np.uint8)
     B = np.zeros((rows, cols), dtype=np.uint8)
@@ -160,103 +167,112 @@ def bake_sheet(kind, rows, im, turned, seed):
             db = float(drift_b[y, x])
 
             if kind == "bough":
-                # Pine tree canopy: pure dark limbs (t < 0.25); lush bold sunlit foliage crowns
-                if t < 0.25:
+                # Pine tree canopy: keep thin twigs pure dark silhouette; crisp airy A/V/&/* crowns
+                if not thick_foliage[y, x] or t < 0.30:
                     continue
-                tv = t + da * 0.055
-                if tv > 0.62:
-                    put(y, x, "&" if db > -0.15 else "*", 4)
-                elif tv > 0.46:
-                    put(y, x, "V" if db > -0.10 else "A", 4 if tv > 0.54 else 3)
-                elif tv > 0.34:
-                    put(y, x, "*" if db > 0.15 else ("A" if db > -0.35 else "V"), 3)
-                elif tv > 0.27:
+                tv = t + da * 0.05
+                if tv > 0.64:
+                    put(y, x, "&" if db > -0.10 else "*", 4)
+                elif tv > 0.49:
+                    put(y, x, "V" if db > -0.05 else "A", 4 if tv > 0.56 else 3)
+                elif tv > 0.38:
+                    put(y, x, "*" if db > 0.20 else ("A" if db > -0.35 else "V"), 3)
+                elif tv > 0.31:
                     put(y, x, "^" if db > 0.0 else "~", 2)
-                else:
-                    put(y, x, "'", 1)
 
             elif kind == "hill":
-                # Calibrated directly to measured reference tone curve:
-                # [0.00, 0.20) pure dark rock; [0.20, 0.28) quiet dim grain;
-                # [0.28, 0.38) clean stroke; [0.38, 0.48) bright field; >= 0.48 peak bright rim!
-                if under_rim[y, x] and t < 0.42:
+                # Calibrated 1:1 to reference Dawn & Dusk hillside luminance profile:
+                # ~55% deep dark rock with crisp shadow bands under terrace rims,
+                # rhythmic structured horizontal terraces, and luminous diagonal sunlit ribs.
+                if (under_rim[y, x] and t < 0.50) or (under_rim2[y, x] and t < 0.38):
                     continue
-                if t < 0.20:
-                    continue
-
-                # Wooded hillside directly to the right of the dormitory: crisp bold V/A shrubs
-                if xf > 0.87 and yf < 0.38:
-                    if t > 0.36:
-                        put(y, x, "V" if db > -0.25 else "A", 4 if t > 0.50 else 3)
-                    elif t > 0.25:
-                        put(y, x, "V" if db > 0.0 else "*", 2)
+                if t < 0.23:
                     continue
 
-                # Bush / tree line along the upper-left silhouette behind the terraces
-                if near_top[y, x] and yf < 0.48 and t < 0.42:
-                    if t > 0.31:
+                # Mountain peak directly behind/above dormitory: deep velvet dark rock with very sparse / and % accents
+                if yf < 0.26 and xf > 0.72:
+                    if t > 0.56 and ((x * 5 + y * 11) % 7 == 0):
+                        put(y, x, "%" if (x + y) % 3 == 0 else "/", 3)
+                    elif t > 0.34 and ((x * 3 + y * 7) % 5 == 0):
+                        put(y, x, "/" if o != 3 else "\\", 1)
+                    continue
+
+                # Natural wooded shrubs along the right flank below the dormitory roof (mixed organic foliage, no vertical striping)
+                if xf > 0.86 and 0.26 <= yf < 0.45:
+                    h = ((x * 37 + y * 73 + (x ^ y) * 19) & 15) / 15.0
+                    tv = t + da * 0.05
+                    if tv > 0.48:
+                        put(y, x, "V" if h < 0.36 else ("A" if h < 0.62 else ("&" if h < 0.82 else "*")), 4 if tv > 0.58 else 3)
+                    elif tv > 0.35:
+                        put(y, x, "V" if h < 0.38 else ("*" if h < 0.70 else "A"), 3 if tv > 0.42 else 2)
+                    elif tv > 0.27 and (x + y) % 2 == 0:
+                        put(y, x, "*" if h < 0.5 else "^", 1)
+                    continue
+
+                # Bush / shrub line along the upper-left silhouette crest behind the terraces
+                if near_top[y, x] and yf < 0.48 and t < 0.44:
+                    if t > 0.33:
                         put(y, x, "&" if db > 0.25 else ("V" if db > -0.25 else "A"), 3)
-                    elif t > 0.24:
+                    elif t > 0.26:
                         put(y, x, "*" if db > 0.0 else "^", 2)
                     continue
 
-                # Upper terraced fields (yf < 0.62) vs sweeping steep valley slope
-                in_terrace = yf < 0.62 and t > 0.34 and (o == 0 or c < 0.44)
+                # Upper terraced fields (yf < 0.60) vs sweeping steep valley slope
+                in_terrace = yf < 0.60 and t > 0.38 and (o == 0 or c < 0.42)
                 if in_terrace:
-                    tv = t + da * 0.045
-                    # Topmost terraces under dormitory: rhythmic bold 'n' sprouts + =====/#####
-                    if 0.22 <= yf < 0.36 and xf > 0.24 and t > 0.50:
-                        if y % 2 == 1 and tv < 0.78:
+                    tv = t + da * 0.04
+                    # Top terraces immediately below the dormitory: spaced 'n' sprouts + slender = / # strips
+                    if 0.20 <= yf < 0.36 and xf > 0.24:
+                        if y % 2 == 1 and tv > 0.44 and tv < 0.72:
                             if x % 2 == 0:
-                                put(y, x, "n", 4 if tv > 0.60 else 3)
-                        else:
-                            if tv > 0.68:
-                                put(y, x, "#", 4)
-                            elif tv > 0.54:
-                                put(y, x, "=", 4 if tv > 0.60 else 3)
-                            else:
-                                put(y, x, "~", 3)
-                    # Middle lush terrace above the lower hut: bold unbroken VVVVVVVV ribbon
-                    elif 0.40 <= yf < 0.50 and 0.14 < xf < 0.56 and t > 0.44:
-                        put(y, x, "V" if db > -0.60 else "A", 4 if t > 0.54 else 3)
-                    else:
-                        if tv > 0.62:
+                                put(y, x, "n", 4 if tv > 0.58 else 3)
+                        elif tv > 0.68:
                             put(y, x, "#", 4)
-                        elif tv > 0.48:
-                            put(y, x, "=", 4 if tv > 0.54 else 3)
-                        elif tv > 0.38:
-                            put(y, x, "~", 3)
-                        else:
+                        elif tv > 0.52:
+                            put(y, x, "=", 4 if tv > 0.60 else 3)
+                        elif tv > 0.42:
+                            put(y, x, "~" if db > 0.0 else "-", 2)
+                    # Middle lush terrace ribbon just above the lower farmhouse: crisp VVVVVVV band
+                    elif 0.40 <= yf < 0.49 and 0.14 < xf < 0.52 and t > 0.48:
+                        put(y, x, "V" if db > -0.68 else "A", 4 if t > 0.58 else 3)
+                    else:
+                        if tv > 0.68:
+                            put(y, x, "#", 4)
+                        elif tv > 0.54:
+                            put(y, x, "=", 4 if tv > 0.60 else 3)
+                        elif tv > 0.44:
+                            put(y, x, "~", 3 if tv > 0.49 else 2)
+                        elif tv > 0.39 and (x % 2 == 0):
                             put(y, x, "-", 2)
                 else:
-                    # Steep slopes: calibrated so tone >= 0.46 (or local ridge highlight) glows bold %%%### & ///
-                    eff = t + max(0.0, d) * 0.65 + da * 0.04
-                    if eff > 0.48:
+                    # Steep valley slopes: quiet velvet dark rock + bright diagonal sunlit crest & rock ribs
+                    eff = t + max(0.0, d) * 0.72 + da * 0.04
+                    if eff > 0.53:
                         if o == 0:
                             put(y, x, "#", 4)
                         else:
-                            put(y, x, "%" if db > -0.15 else "#", 4)
-                    elif eff > 0.38:
+                            put(y, x, "%" if db > -0.10 else "#", 4)
+                    elif eff > 0.43:
                         if o == 0:
-                            put(y, x, "=", 4 if eff > 0.43 else 3)
+                            put(y, x, "=", 3)
                         elif o == 3 or (yf > 0.68 and o != 1):
-                            put(y, x, "%" if db > 0.15 else "\\", 4 if eff > 0.43 else 3)
+                            put(y, x, "%" if db > 0.25 else "\\", 4 if eff > 0.48 else 3)
                         elif o == 2:
                             put(y, x, "|", 3)
                         else:
-                            put(y, x, "%" if db > 0.15 else "/", 4 if eff > 0.43 else 3)
-                    elif eff > 0.28:
+                            put(y, x, "%" if db > 0.25 else "/", 4 if eff > 0.48 else 3)
+                    elif eff > 0.32:
                         if o == 0:
                             put(y, x, "~", 2)
                         elif o == 3 or (yf > 0.70 and o != 1):
-                            put(y, x, "\\", 3 if eff > 0.33 else 2)
+                            put(y, x, "\\", 2)
                         elif o == 2:
                             put(y, x, "|", 2)
                         else:
-                            put(y, x, "/", 3 if eff > 0.33 else 2)
-                    elif t > 0.22:
-                        # Subtle clean dark shadow grain (low coverage, high velvet contrast!)
-                        if (x + y) % 2 == 0 or t > 0.25:
+                            put(y, x, "/", 2)
+                    elif t > 0.24:
+                        # Subtle engraved shadow grain (quiet dim tier for velvety depth)
+                        if (x + y) % 2 == 0 or t > 0.28:
                             put(y, x, "/" if o == 1 else ("\\" if o == 3 else ":"), 1)
 
             elif kind == "cliff":

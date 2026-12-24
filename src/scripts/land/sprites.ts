@@ -5,7 +5,7 @@
  */
 
 /** the inks, in the order of the colours each hour has for them (stage.ts) */
-export const INKS = ["ground", "disc", "halo", "far", "mid", "rock", "field", "stroke", "crop", "ink", "paper", "lamp", "seal", "glint", "wave", "wall", "pane", "star", "town", "crater", "bridge", "rim", "dim", "brick", "roof", "sunhi"] as const;
+export const INKS = ["ground", "disc", "halo", "far", "mid", "rock", "field", "stroke", "crop", "ink", "paper", "lamp", "seal", "glint", "wave", "wall", "pane", "star", "town", "crater", "bridge", "rim", "dim", "brick", "roof", "sunhi", "sunlo"] as const;
 export const INK = Object.fromEntries(INKS.map((n, i) => [n, i])) as Record<(typeof INKS)[number], number>;
 export const LETTER: Record<string, number> = { i: INK.ink, p: INK.paper, l: INK.lamp, r: INK.seal, w: INK.wall, k: INK.rock, n: INK.pane, t: INK.town, b: INK.bridge, s: INK.stroke, f: INK.field, d: INK.brick, m: INK.rim, v: INK.wave, u: INK.roof };
 

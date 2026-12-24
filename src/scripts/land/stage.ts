@@ -18,12 +18,12 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const rgb = (s: string) => [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
 
 /** the four hours, each a poster of its own: a colour for every ink (sprites.ts), in their order */
-//        ground disc   halo   far    mid    rock   field  stroke crop   ink    paper  lamp   seal   glint  wave   wall   pane   star   town   crater bridge rim    dim    brick  roof   sunhi
+//        ground disc   halo   far    mid    rock   field  stroke crop   ink    paper  lamp   seal   glint  wave   wall   pane   star   town   crater bridge rim    dim    brick  roof   sunhi  sunlo
 const HOURS = [
-  /* dawn  */ "faf9f5 d97757 e8ac95 aab4ab 6f837b 1f2d2c 8ea885 5c776d 5f7654 1f2d2c faf9f5 f2b94b c8412c d97757 bcc5bd efe3cc 3c4f4c faf9f5 7a3426 d97757 1f2d2c c8d6bc 384c48 dcd0b8 983d28 f2a480",
-  /* day   */ "c6dcd4 faf9f5 edf5f1 84aba0 4c7d70 13332d 7db697 417a67 4b7d67 13332d faf9f5 f2b94b c8412c faf9f5 7ea398 f6efe0 254a42 faf9f5 3c6c61 faf9f5 13332d d4ead8 244e44 e2d8c3 a84430 cbe1d8",
-  /* dusk  */ "d97757 f8dfae e9a97e bd5e42 98432e 2a1416 a55c48 78342d 6b2c24 2a1416 fbeed2 ffd56b 2a1416 f8dfae b9593d 612721 2a1416 fbeed2 7a3426 f8dfae 2a1416 d18f75 4c2220 4d1e1a 6e291f fff9e8",
-  /* night */ "141413 e8e6dc 5e5d56 4d4c46 86847b 1e1e1c 76746b 4a4942 5c5b53 b9b7ad e8e6dc ffc857 d97757 dcdad0 3a3934 2d2c29 191917 e8e6dc 5c5a52 dcdad0 3d3c37 a8a69c 2c2b28 21201e 3b2823 a09e94",
+  /* dawn  */ "faf9f5 d97757 e8ac95 aab4ab 6f837b 1f2d2c 8ea885 5c776d 5f7654 1f2d2c faf9f5 f2b94b c8412c d97757 bcc5bd efe3cc 3c4f4c faf9f5 7a3426 d97757 1f2d2c c8d6bc 384c48 dcd0b8 983d28 eb9976 c86544",
+  /* day   */ "c6dcd4 faf9f5 edf5f1 84aba0 4c7d70 13332d 7db697 417a67 4b7d67 13332d faf9f5 f2b94b c8412c faf9f5 7ea398 f6efe0 254a42 faf9f5 3c6c61 faf9f5 13332d d4ead8 244e44 e2d8c3 a84430 cbe1d8 b7d4ca",
+  /* dusk  */ "d97757 f8dfae e9a97e bd5e42 98432e 2a1416 a55c48 78342d 6b2c24 2a1416 fbeed2 ffd56b 2a1416 f8dfae b9593d 612721 2a1416 fbeed2 7a3426 f8dfae 2a1416 d18f75 4c2220 4d1e1a 6e291f fff6dc e8be86",
+  /* night */ "141413 e8e6dc 5e5d56 4d4c46 86847b 1e1e1c 76746b 4a4942 5c5b53 b9b7ad e8e6dc ffc857 d97757 dcdad0 3a3934 2d2c29 191917 e8e6dc 5c5a52 dcdad0 3d3c37 a8a69c 2c2b28 21201e 3b2823 a09e94 b8b6ac",
 ].map((h) => new Float32Array(h.split(" ").flatMap(rgb)));
 if (HOURS.some((h) => h.length !== INKS.length * 3)) throw new Error("an ink without a colour");
 /** how much of the lights is on */
@@ -121,7 +121,7 @@ const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export async function stage(canvas: HTMLCanvasElement, sheets: string, family: string) {
   const im = new Image();
   im.src = sheets;
-  await Promise.all([im.decode(), document.fonts.load(`700 16px ${family}`)]);
+  await Promise.all([im.decode(), document.fonts.load(`600 16px ${family}`).catch(() => [])]);
   const cut = document.createElement("canvas"), cx = cut.getContext("2d", { willReadFrequently: true })!;
   [cut.width, cut.height] = [im.width, im.height];
   cx.drawImage(im, 0, 0);
@@ -142,13 +142,13 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
       hor = Math.round(R * 0.34);
       sunX = Math.round(half * 0.12);
       discs = [[8, 17], [17, 12], [4, 19], [18, 12]];
-      set = { cliff: [-half - 11, -4], hill: [half - 45, hor + 28 - 46], bough: [half + 30 - 62, R + 5 - 25], spit: [-half + 2, hor - 22], bank: [half - 46, 0], boat: [0, 14], bridge: [sunX + 16, hor + 6], town: [sunX - 5, hor], stones: [-half + 17, hor - 18] };
+      set = { cliff: [-half - 11, -4], hill: [half - 45, hor + 28 - 46], bough: [half + 31 - 62, R + 7 - 25], spit: [-half + 2, hor - 22], bank: [half - 46, 0], boat: [0, 14], bridge: [sunX + 16, hor + 6], town: [sunX - 5, hor], stones: [-half + 17, hor - 18] };
       home = house(true);
     } else {
       hor = Math.round(R * 0.335);
       sunX = Math.round(16 + (half - 72) * 0.5);
       discs = [[13, 27], [35, 17], [6, 30], [31, 19]];
-      set = { cliff: [-half - 24, -12], hill: [half - 80, hor + 42 - 70], bough: [half + 39 - 99, R + 5 - 40], spit: [-half + 4, 9], bank: [half - 80, -14], boat: [sunX - 22, 12], bridge: [sunX + 22, hor + 8], town: [sunX - 8, hor], stones: [-half + 31, 17] };
+      set = { cliff: [-half - 24, -12], hill: [half - 80, hor + 42 - 70], bough: [half + 40 - 99, R + 7.5 - 40], spit: [-half + 4, 9], bank: [half - 80, -14], boat: [sunX - 22, 12], bridge: [sunX + 22, hor + 8], town: [sunX - 8, hor], stones: [-half + 31, 17] };
       home = house(false);
     }
     const w = C + 24, k = narrow ? 0.62 : 1, sun = sunX + w / 2;
@@ -375,13 +375,22 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
           else if (limb < 1.02) mark(x, y, 1, INK.sunhi);
         } else if (cellH === 1) {
           // Day: pure radiant porcelain-white upper-left, soft reverse celadon Lambertian shade on lower-right
-          const shade = 0.44 * u + 0.85 * v + 0.16 * z + bayer * 0.14;
-          const sign = shade > 0.62 ? at("*") : shade > 0.40 ? at("0") : shade > 0.18 ? at("+") : shade > 0.04 ? 1 : 0;
-          if (sign) mark(x, y, sign, INK.sunhi);
+          const shade = 0.42 * u + 0.84 * v + 0.10 * z + bayer * 0.14;
+          const sign = shade > 0.64 ? at("*") : shade > 0.40 ? at("o") : shade > 0.18 ? at("+") : shade > 0.02 ? 1 : 0;
+          if (sign) mark(x, y, sign, shade > 0.44 ? INK.sunlo : INK.sunhi);
+        } else if (cellH === 2) {
+          // Dusk: luminous pale-cream upper-left crown fading smoothly into warm golden-peach mid/lower halftone
+          const lum = -0.38 * u - 0.82 * v + 0.12 * z + bayer * 0.14;
+          if (lum > 0.56) {
+            mark(x, y, lum > 0.78 ? at("*") : at("o"), INK.sunhi);
+          } else if (lum > 0.04) {
+            const sign = lum > 0.36 ? at("o") : lum > 0.18 ? at("+") : 1;
+            mark(x, y, sign, INK.sunlo);
+          }
         } else {
-          // Dawn & Dusk: Lambertian upper-left light (-0.44, -0.85, 0.28) matching reference sun gradient
-          const lum = -0.44 * u - 0.85 * v + 0.28 * z + bayer * 0.14;
-          const sign = lum > 0.72 ? at("*") : lum > 0.50 ? at("0") : lum > 0.28 ? at("+") : lum > 0.13 ? 1 : 0;
+          // Dawn: velvety coral-peach upper-left halftone (* -> o -> + -> .) fading cleanly into calm lower-right disc
+          const lum = -0.38 * u - 0.82 * v + 0.12 * z + bayer * 0.14;
+          const sign = lum > 0.70 ? at("*") : lum > 0.44 ? at("o") : lum > 0.18 ? at("+") : lum > 0.00 ? 1 : 0;
           if (sign) mark(x, y, sign, INK.sunhi);
         }
       }
@@ -523,12 +532,12 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     let roofHalfX = 0, roofHalfY = 0, dormHalfW = 0;
     place = NO.dormitory;
     if (home.fine) {
-      // hx=128, hy=176 at 1440x900 => qx = (hx + 88) * 2 = 432 (=1080px!), roof top aligned to y=260px
-      const rx = (hx + 88) * 2, ry = (hy - 140 + 46) * 2 - sh + 6;
+      // hx=128, hy=176 at 1440x900 => qx = (hx + 88) * 2 = 432 (=1080px!), roof top aligned to y=261px matching reference
+      const rx = (hx + 88) * 2, ry = (hy - 140 + 46) * 2 - sh;
       stampQ(home.rows, rx, ry);
       spotQ(NO.dormitory, rx, ry, rx + sw, ry + sh);
       home.windows.forEach(([x, y], k) => {
-        const lit = s.lit.has(k) !== on * 1.28 > ((k * 7 + 3) % 16) / 16 + 0.08;
+        const lit = s.lit.has(k) !== on * 1.15 > ((k * 7 + 3) % 16) / 16 + 0.14;
         place = WINDOW + k;
         const mullion = lit ? INK.brick : INK.wall;
         for (let a = 0; a < home.paneW; a++)
@@ -543,7 +552,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
       stamp(home.rows, rx, ry);
       spot(NO.dormitory, rx, ry, rx + sw, ry + sh);
       home.windows.forEach(([x, y], k) => {
-        const lit = s.lit.has(k) !== on * 1.28 > ((k * 7 + 3) % 16) / 16 + 0.08;
+        const lit = s.lit.has(k) !== on * 1.15 > ((k * 7 + 3) % 16) / 16 + 0.14;
         place = WINDOW + k;
         for (let a = 0; a < home.paneW; a++) for (let b = 0; b < home.paneH; b++) block(rx + x + a, ry + y + b, lit ? INK.lamp : INK.pane);
         spot(place, rx + x - 1, ry + y - 1, rx + x + home.paneW + 1, ry + y + home.paneH + 1);
@@ -566,10 +575,10 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
       const [fx, fy] = [roofHalfX + Math.round(dormHalfW * 0.36), roofHalfY - 4], up_ = roofHalfY - (small ? 14 : 16) - Math.round(4 * dayLift) + Math.round((3 + dayLift) * Math.sin(T * 0.83)), over = up_ < q3 * 2 + 2;
       const [kx, ky] = [Math.max(roofHalfX - (small ? 30 : 80), over && !small ? Math.round(q2 * 2) + 12 : 0) + Math.round(4 * Math.sin(T * 0.5)), over && small ? Math.round(q3 * 2) + 2 : up_];
       stamp(FLYER, fx, roofHalfY - 5);
-      // Thin 1-qcell dotted catenary string
-      const qkx = kx * 2, qky = ky * 2 + 20, qfx = fx * 2, qfy = fy * 2;
+      // Thin 1-qcell dotted catenary string sweeping gently from kite to roof eaves
+      const qkx = kx * 2, qky = ky * 2 + 19, qfx = fx * 2, qfy = fy * 2 + 4;
       const steps = Math.max(Math.abs(qkx - qfx), Math.abs(qky - qfy));
-      for (let i = 0; i < steps; i += 4) qblock(Math.round(mix(qkx, qfx, i / steps)), Math.round(mix(qky, qfy, i / steps) + Math.sin((i / steps) * 3.14) * (small ? 8 : 18)), INK.ink);
+      for (let i = 0; i < steps; i += 4) qblock(Math.round(mix(qkx, qfx, i / steps)), Math.round(mix(qky, qfy, i / steps) + Math.sin((i / steps) * 3.14) * (small ? 6 : 12)), INK.ink);
       stampQ(KITE, kx * 2 - 13, ky * 2);
       for (let i = 1; i < 8; i++) {
         qblock(kx * 2 - 4 + Math.round(2.5 * Math.sin(T * 3 + i * 1.1)), ky * 2 + 21 + i * 2, INK.seal);
