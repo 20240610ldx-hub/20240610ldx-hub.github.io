@@ -213,11 +213,33 @@ export async function initLand(root: HTMLElement) {
     if (e.relatedTarget !== note) rest = window.setTimeout(hush, 200);
   });
   note.addEventListener("pointerenter", () => clearTimeout(rest));
+  /** the places that bring up a sentence when they are clicked */
+  const speaks = (p: Place) => p === "window" || p === "boat" || p === "train" || text.places.some((q) => q.id === p);
   canvas.addEventListener("click", (e) => {
     const [x, y] = local(e), hit = st.find(x, y);
     clearTimeout(rest);
     act(hit, x, y);
     if (hit.place !== "boat" && (e as PointerEvent).pointerType === "touch") ["water", "disc", "crane", "cat", "kite"].includes(hit.place) ? hush() : void speak(hit, x, y);
+    // a click where nothing speaks puts the sentence away
+    if (!speaks(hit.place) && "on" in note.dataset) {
+      hush();
+      wake();
+    }
+  });
+  // so does Esc, and a press anywhere off the sentence and off the picture
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !("on" in note.dataset)) return;
+    clearTimeout(rest);
+    hush();
+    wake();
+  });
+  addEventListener("pointerdown", (e) => {
+    if (!("on" in note.dataset)) return;
+    const t = e.target as Node;
+    if (t === canvas || note.contains(t)) return;
+    clearTimeout(rest);
+    hush();
+    wake();
   });
 
   // ---- the clock
