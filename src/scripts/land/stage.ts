@@ -196,7 +196,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
   const sun = () => ({ x: sunX - (s.pan[0] * R) / Z.disc, y: hor + hourly(discs.map((d) => d[0])), r: hourly(discs.map((d) => d[1])) * ease(clamp(s.born * 1.6)) });
   const wave = (): [number, number, number] => {
     const d = sun(), x = half + d.x, y = R - d.y, u = s.hour - Math.min(2, Math.floor(s.hour)), reach = Math.hypot(Math.max(x, C - x), Math.max(y, R - y)) + 8;
-    return [x, y, u <= 0 ? -9 : ease(u) * reach];
+    return [x, y, u <= 0 ? -9 : u * reach];
   };
   const hourOf = (x: number, y: number) => {
     const w = wave(), i = Math.min(2, Math.floor(s.hour));

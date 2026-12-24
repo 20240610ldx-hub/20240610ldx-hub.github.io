@@ -54,19 +54,19 @@ export async function initLand(root: HTMLElement) {
   st.fit();
   if (still) s.born = 1;
 
-  // ---- walking in: four unhurried plateaus (dawn → day → dusk → night) with smooth transitions between
+  // ---- walking in: four unhurried plateaus (dawn → day → dusk → night) with wide, readable wave transitions
   const dark = () => html.dataset.mode === "dark";
-  const PLATEAU = [0.0, 0.35, 0.63, 0.92] as const;
+  const PLATEAU = [0.0, 0.35, 0.65, 0.95] as const;
   let bias = 0, biasTo = 0, far = 0, walk = 0, theme = "", activeHour = -1;
   const walked = () => {
     const b = root.getBoundingClientRect();
     return clamp(-b.top / Math.max(1, b.height - innerHeight));
   };
-  /** piecewise dwell-and-sweep curve: each hour holds still as a complete poster before the wave moves on */
+  /** piecewise dwell-and-sweep curve: wide transition bands (~96svh each) so the Bayer wave unfolds clearly */
   const baseHourAt = (p: number) =>
     dark()
-      ? 3 - smooth(0.2, 0.62, p)
-      : smooth(0.14, 0.28, p) + smooth(0.42, 0.56, p) + smooth(0.7, 0.84, p);
+      ? 3 - smooth(0.16, 0.68, p)
+      : smooth(0.1, 0.3, p) + smooth(0.4, 0.6, p) + smooth(0.7, 0.9, p);
   /** the hours go round: after night comes dusk again, and then day */
   const hourAt = (p: number) => {
     const h = (((baseHourAt(p) + bias) % 6) + 6) % 6;
@@ -88,20 +88,20 @@ export async function initLand(root: HTMLElement) {
   };
   hourBtns.forEach((btn) => btn.addEventListener("click", () => jumpHour(Number(btn.dataset.hour))));
   const settle = (dt: number) => {
-    const to = still ? 0 : walked(), k = 1 - Math.exp(-dt * 4.6);
+    const to = still ? 0 : walked(), k = 1 - Math.exp(-dt * 3.4);
     far += (to - far) * (dt > 0.5 ? 1 : k);
-    bias += (biasTo - bias) * (1 - Math.exp(-dt * 2.0));
+    bias += (biasTo - bias) * (1 - Math.exp(-dt * 1.5));
     s.hour = hourAt(far);
     s.dolly = smooth(0, 1, far);
-    walk = 0.5 * clamp((innerWidth / innerHeight) / 1.6, 0.22, 1) * smooth(0.08, 1, far); // towards the lit windows
-    const gone = smooth(0.05, 0.20, far);
+    walk = 0.5 * clamp((innerWidth / innerHeight) / 1.6, 0.22, 1) * smooth(0.06, 1, far); // towards the lit windows
+    const gone = smooth(0.03, 0.16, far);
     words_.style.opacity = String(1 - gone);
-    words_.style.translate = `0 ${(-smooth(0.02, 0.28, far) * 14).toFixed(2)}vh`;
+    words_.style.translate = `0 ${(-smooth(0.01, 0.22, far) * 14).toFixed(2)}vh`;
     words_.style.visibility = gone > 0.99 ? "hidden" : "";
     s.quietFade = 1 - gone;
     const b = canvas.getBoundingClientRect(), t = words_.firstElementChild?.getBoundingClientRect();
     s.quiet = t && s.quietFade > 0.01 ? [t.left - b.left - 16, t.top - b.top - 16, t.right - b.left + 8, t.bottom - b.top + 12] : [0, 0, 0, 0];
-    if (cue) cue.toggleAttribute("data-gone", far > 0.025 || Math.abs(biasTo) > 0.05);
+    if (cue) cue.toggleAttribute("data-gone", far > 0.018 || Math.abs(biasTo) > 0.05);
     const shownHour = Math.round(s.hour);
     if (shownHour !== activeHour) {
       activeHour = shownHour;
