@@ -1,7 +1,7 @@
 /**
- * Prints the landscape: a sheet of flat blocks (half a cell each) and a sheet of signs (one to a cell),
- * both written by stage.ts, are laid on the canvas in the colours of the hour. The next hour comes in
- * as a wave of cells that spreads from the sun; a cell has either the old colours or the new ones.
+ * Prints the landscape: a sheet of flat blocks (quarter-cell precision, 4×4 per cell) and a sheet of
+ * signs (one crisp ASCII glyph per cell), both written by stage.ts, are laid on the canvas in the
+ * colours of the hour. The next hour comes in as a wave of cells spreading from the sun.
  */
 import { program } from "../gl";
 import { atlas, COLS } from "./signs";
@@ -21,7 +21,7 @@ out vec4 o;
 float hash(ivec2 p) { return fract(sin(dot(vec2(p), vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   ivec2 p = ivec2(int(gl_FragCoord.x), uHigh - 1 - int(gl_FragCoord.y)), c = p / uCell, q = p - c * uCell;
-  int b = int(texelFetch(uBlocks, p * 2 / uCell, 0).r);
+  int b = int(texelFetch(uBlocks, p * 4 / uCell, 0).r);
   uvec4 m = texelFetch(uMarks, c, 0);
   float d = distance(vec2(c) + .5, uWave.xy) + (hash(c) - .5) * 2.4 - uWave.z;
   bool now = d < 0.;
@@ -58,15 +58,15 @@ export function press(canvas: HTMLCanvasElement, inks: number, family: string) {
       gl.uniform1i(u.uCell, q);
       gl.uniform1i(u.uHigh, h);
       gl.activeTexture(gl.TEXTURE0);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, C * 2, R * 2, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, null);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, C * 4, R * 4, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, null);
       gl.activeTexture(gl.TEXTURE1);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8UI, C, R, 0, gl.RG_INTEGER, gl.UNSIGNED_BYTE, null);
       gl.activeTexture(gl.TEXTURE2);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, atlas(q, family, 600));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, atlas(q, family, 700));
     },
     print(blocks: Uint8Array, marks: Uint8Array, was: Float32Array, now: Float32Array, card: ArrayLike<number>, wave: [number, number, number], front: number) {
       gl.activeTexture(gl.TEXTURE0);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C * 2, R * 2, gl.RED_INTEGER, gl.UNSIGNED_BYTE, blocks);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C * 4, R * 4, gl.RED_INTEGER, gl.UNSIGNED_BYTE, blocks);
       gl.activeTexture(gl.TEXTURE1);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C, R, gl.RG_INTEGER, gl.UNSIGNED_BYTE, marks);
       gl.uniform3fv(u["uOld[0]"], was);

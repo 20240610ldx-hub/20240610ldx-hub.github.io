@@ -1,38 +1,37 @@
-"""Turns the painted sheets of the home page's landscape into flat blocks, half a cell each.
+r"""Turns the painted sheets of the home page's landscape into dark silhouettes, razor-thin contour rims,
+and coherent directional ASCII brushstroke maps calibrated directly to the reference tone curve
+(option A: hillside and foliage rendered entirely in symbols).
 
 python tools/land/cells.py   → src/assets/land/sheets.png, src/data/land-sheets.json
 
-A point of the picture is one half cell: 0 nothing, 1 the dark of the sheet, 2 its light, 3 and 4 the
-same two where the paint was busy enough to carry a sign. There are no tones in between.
+Each half-cell pixel in the lossless RGB sheet encodes:
+  R: silhouette / base block — 0 empty, 1 dark rock body, 2 thin terrace contour rim
+  G: whole-cell exact glyph index into GLYPHS in stage.ts (0 = none)
+  B: whole-cell glyph ink tier — 0 none, 1 dim, 2 stroke, 3 field, 4 rim (brightest)
 """
 import json
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
-#        file     rows  part of it (left, top, right, bottom)  turned  light from  signs in the dark, in the light
 SHEETS = {
-    "cliff": ("cliff", 95, (0, 0, 1, 1), False, 0.62, (0.40, 0.60), 0.70),
-    "hill": ("hill", 70, (0, 0, 1, 1), False, 0.62, (0.38, 0.60), 0.80),
-    "bough": ("tree", 40, (0, 0, 1, 0.42), False, 0.60, (0.30, 0.58), 0.74),
-    "spit": ("spit", 15, (0, 0, 1, 1), False, 0.52, (0.34, 0.50), 0.72),
-    "bank": ("spit", 27, (0, 0, 1, 1), True, 0.56, (0.36, 0.54), 0.74),
+    "cliff": ("cliff", 95, (0, 0, 1, 1), False),
+    "hill": ("hill", 70, (0, 0, 1, 1), False),
+    "bough": ("tree", 40, (0, 0, 1, 0.42), False),
+    "spit": ("spit", 15, (0, 0, 1, 1), False),
+    "bank": ("spit", 27, (0, 0, 1, 1), True),
 }
-# the same five for a narrow screen, where there is room for fewer cells
 NARROW = {"cliff": 58, "hill": 46, "bough": 25, "spit": 9, "bank": 15}
 SHEETS |= {f"{n}-s": (SHEETS[n][0], rows, *SHEETS[n][2:]) for n, rows in NARROW.items()}
 
-
-def smooth(m):
-    """a point goes with the majority of its neighbours, so that no single ones are left"""
-    p = np.pad(m.astype(int), 1, mode="edge")
-    n = sum(p[1 + dy : p.shape[0] - 1 + dy, 1 + dx : p.shape[1] - 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
-    return n >= 5
+# Exact glyph palette (1-indexed; must match GLYPHS in src/scripts/land/stage.ts)
+GLYPHS = " #=~-\"^VA&*%/\\|:;.'+n"
+G_ID = {ch: i for i, ch in enumerate(GLYPHS)}
 
 
 def crumbs(m, least=7):
-    """points that hang together with fewer than `least` others are dropped"""
+    """Drop isolated specks smaller than `least` half-cells."""
     m, seen = m.copy(), np.zeros_like(m)
     for j, i in zip(*np.nonzero(m)):
         if seen[j, i]:
@@ -53,34 +52,280 @@ def crumbs(m, least=7):
     return m
 
 
-parts, at, y = [], {}, 0
-for name, (file, rows, box, turned, light, busy, bright) in SHEETS.items():
-    im = Image.open(ROOT / f"tools/land/sheets/{file}.webp").convert("RGBA")
-    im = im.crop([round(b * d) for b, d in zip(box, (im.width, im.height) * 2)])
+def blur2d(arr, radius=1.2):
+    im = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8))
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(radius)), np.float32) / 255.0
+
+
+def smooth_noise(rows, cols, seed, radius=1.8):
+    rng = np.random.default_rng(seed)
+    raw = rng.random((rows, cols), dtype=np.float32)
+    sm = blur2d(raw, radius)
+    lo, hi = float(sm.min()), float(sm.max())
+    return (sm - lo) / max(1e-5, hi - lo) * 2.0 - 1.0
+
+
+def structure_orientation(tone_cell):
+    r"""Compute dominant brush-stroke tangent direction per cell:
+    0 = horizontal (= ~), 1 = rising (/), 2 = vertical (|), 3 = falling (\).
+    """
+    sm = blur2d(tone_cell, 0.9)
+    gy, gx = np.gradient(sm)
+    jxx = blur2d(np.clip(gx * gx * 8, 0, 1), 1.8)
+    jyy = blur2d(np.clip(gy * gy * 8, 0, 1), 1.8)
+    jxy = blur2d(np.clip(gx * gy * 8 + 0.5, 0, 1), 1.8) - 0.5
+    grad_ang = 0.5 * np.arctan2(2.0 * jxy, jxx - jyy)
+    tang = -(grad_ang + np.pi / 2.0)
+    tang = np.mod(tang, np.pi)
+    coh = np.hypot(jxx - jyy, 2.0 * jxy) / (jxx + jyy + 1e-4)
+    bin_idx = (np.floor((tang + np.pi / 8.0) / (np.pi / 4.0)).astype(np.int32)) % 4
+    return bin_idx, coh
+
+
+def detect_terrace_rim(there, tone):
+    """Find crisp bright terrace contour lips on the hillside."""
+    h, w = tone.shape
+    below2 = np.vstack([tone[2:], tone[-2:]])
+    below3 = np.vstack([tone[3:], tone[-3:]])
+    above2 = np.vstack([tone[:2], tone[:-2]])
+    there_below = np.vstack([there[1:], there[-1:]])
+    drop = tone - np.minimum(below2, below3)
+    cand = there & there_below & (
+        ((tone > 0.74) & (drop > 0.24))
+        | ((tone > 0.82) & ((tone - below2) > 0.28) & ((tone - above2) > 0.08))
+    )
+    cand_below = np.vstack([cand[1:], np.zeros((1, w), dtype=bool)])
+    rim = cand & (~cand_below)
+    sky_above = ~np.vstack([np.ones((1, w), dtype=bool), there[:-1]])
+    rim &= ~sky_above
+    return crumbs(rim, least=6)
+
+
+def bake_sheet(kind, rows, im, turned, seed):
     if turned:
         im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     h, w = rows * 2, round(im.width / im.height * rows) * 2
-    a = np.asarray(im, np.float32) / 255
+    cols = w // 2
+    a = np.asarray(im, np.float32) / 255.0
     fit = lambda c: np.asarray(Image.fromarray(c).resize((w, h), Image.Resampling.BOX))
     cover = fit(a[..., 3])
-    tone = np.where(cover > 0.01, fit(a[..., 0] * a[..., 3]) / np.maximum(cover, 0.01), 0)
-    there, lit = crumbs(cover > 0.5), smooth(tone > light)
-    out = np.where(there, np.where(lit, 2, 1), 0).astype(np.uint8)
-    # signs, a whole cell at a time
-    cell = tone.reshape(rows, 2, w // 2, 2).mean(axis=(1, 3))
-    even = lambda v: (out.reshape(rows, 2, w // 2, 2) == v).all(axis=(1, 3))
-    for v, on in ((1, (cell > busy[0]) & (cell < busy[1])), (2, cell > bright)):
-        m = np.repeat(np.repeat(even(v) & on, 2, 0), 2, 1)
-        out[m] = v + 2
-    parts.append(out)
+    tone = np.where(cover > 0.01, fit(a[..., 0] * a[..., 3]) / np.maximum(cover, 0.01), 0.0)
+    there = crumbs(cover > 0.5)
+
+    rim = np.zeros((h, w), dtype=bool)
+    if kind == "hill":
+        rim = detect_terrace_rim(there, tone)
+        rim[int(h * 0.76) :, :] = False
+    R = np.where(there, np.where(rim, 2, 1), 0).astype(np.uint8)
+
+    cell_cov = there.reshape(rows, 2, cols, 2).mean(axis=(1, 3))
+    cell_full = there.reshape(rows, 2, cols, 2).all(axis=(1, 3))
+    cell_rim = rim.reshape(rows, 2, cols, 2).any(axis=(1, 3))
+    under_rim = np.vstack([np.zeros((1, cols), dtype=bool), cell_rim[:-1]])
+    cell_tone = tone.reshape(rows, 2, cols, 2).mean(axis=(1, 3))
+    local_mean = blur2d(cell_tone, 2.2)
+    detail = cell_tone - local_mean
+    orient, coh = structure_orientation(cell_tone)
+
+    drift_a = smooth_noise(rows, cols, seed, radius=2.1)
+    drift_b = smooth_noise(rows, cols, seed + 17, radius=1.2)
+
+    sky = cell_cov < 0.5
+    near_top = np.zeros((rows, cols), dtype=bool)
+    for dy in range(1, 5):
+        shifted = np.vstack([np.ones((dy, cols), dtype=bool), sky[:-dy]])
+        near_top |= shifted
+
+    G = np.zeros((rows, cols), dtype=np.uint8)
+    B = np.zeros((rows, cols), dtype=np.uint8)
+    ys, xs = np.mgrid[0:rows, 0:cols]
+    yn = ys / max(1.0, rows - 1.0)
+    xn = xs / max(1.0, cols - 1.0)
+
+    def put(y, x, ch, tier):
+        G[y, x] = G_ID[ch]
+        B[y, x] = tier
+
+    for y in range(rows):
+        for x in range(cols):
+            if not cell_full[y, x] or cell_rim[y, x]:
+                continue
+            t = float(cell_tone[y, x])
+            d = float(detail[y, x])
+            o = int(orient[y, x])
+            c = float(coh[y, x])
+            yf = float(yn[y, x])
+            xf = float(xn[y, x])
+            da = float(drift_a[y, x])
+            db = float(drift_b[y, x])
+
+            if kind == "bough":
+                # Pine tree canopy: pure dark limbs (t < 0.25); lush bold sunlit foliage crowns
+                if t < 0.25:
+                    continue
+                tv = t + da * 0.055
+                if tv > 0.62:
+                    put(y, x, "&" if db > -0.15 else "*", 4)
+                elif tv > 0.46:
+                    put(y, x, "V" if db > -0.10 else "A", 4 if tv > 0.54 else 3)
+                elif tv > 0.34:
+                    put(y, x, "*" if db > 0.15 else ("A" if db > -0.35 else "V"), 3)
+                elif tv > 0.27:
+                    put(y, x, "^" if db > 0.0 else "~", 2)
+                else:
+                    put(y, x, "'", 1)
+
+            elif kind == "hill":
+                # Calibrated directly to measured reference tone curve:
+                # [0.00, 0.20) pure dark rock; [0.20, 0.28) quiet dim grain;
+                # [0.28, 0.38) clean stroke; [0.38, 0.48) bright field; >= 0.48 peak bright rim!
+                if under_rim[y, x] and t < 0.42:
+                    continue
+                if t < 0.20:
+                    continue
+
+                # Wooded hillside directly to the right of the dormitory: crisp bold V/A shrubs
+                if xf > 0.87 and yf < 0.38:
+                    if t > 0.36:
+                        put(y, x, "V" if db > -0.25 else "A", 4 if t > 0.50 else 3)
+                    elif t > 0.25:
+                        put(y, x, "V" if db > 0.0 else "*", 2)
+                    continue
+
+                # Bush / tree line along the upper-left silhouette behind the terraces
+                if near_top[y, x] and yf < 0.48 and t < 0.42:
+                    if t > 0.31:
+                        put(y, x, "&" if db > 0.25 else ("V" if db > -0.25 else "A"), 3)
+                    elif t > 0.24:
+                        put(y, x, "*" if db > 0.0 else "^", 2)
+                    continue
+
+                # Upper terraced fields (yf < 0.62) vs sweeping steep valley slope
+                in_terrace = yf < 0.62 and t > 0.34 and (o == 0 or c < 0.44)
+                if in_terrace:
+                    tv = t + da * 0.045
+                    # Topmost terraces under dormitory: rhythmic bold 'n' sprouts + =====/#####
+                    if 0.22 <= yf < 0.36 and xf > 0.24 and t > 0.50:
+                        if y % 2 == 1 and tv < 0.78:
+                            if x % 2 == 0:
+                                put(y, x, "n", 4 if tv > 0.60 else 3)
+                        else:
+                            if tv > 0.68:
+                                put(y, x, "#", 4)
+                            elif tv > 0.54:
+                                put(y, x, "=", 4 if tv > 0.60 else 3)
+                            else:
+                                put(y, x, "~", 3)
+                    # Middle lush terrace above the lower hut: bold unbroken VVVVVVVV ribbon
+                    elif 0.40 <= yf < 0.50 and 0.14 < xf < 0.56 and t > 0.44:
+                        put(y, x, "V" if db > -0.60 else "A", 4 if t > 0.54 else 3)
+                    else:
+                        if tv > 0.62:
+                            put(y, x, "#", 4)
+                        elif tv > 0.48:
+                            put(y, x, "=", 4 if tv > 0.54 else 3)
+                        elif tv > 0.38:
+                            put(y, x, "~", 3)
+                        else:
+                            put(y, x, "-", 2)
+                else:
+                    # Steep slopes: calibrated so tone >= 0.46 (or local ridge highlight) glows bold %%%### & ///
+                    eff = t + max(0.0, d) * 0.65 + da * 0.04
+                    if eff > 0.48:
+                        if o == 0:
+                            put(y, x, "#", 4)
+                        else:
+                            put(y, x, "%" if db > -0.15 else "#", 4)
+                    elif eff > 0.38:
+                        if o == 0:
+                            put(y, x, "=", 4 if eff > 0.43 else 3)
+                        elif o == 3 or (yf > 0.68 and o != 1):
+                            put(y, x, "%" if db > 0.15 else "\\", 4 if eff > 0.43 else 3)
+                        elif o == 2:
+                            put(y, x, "|", 3)
+                        else:
+                            put(y, x, "%" if db > 0.15 else "/", 4 if eff > 0.43 else 3)
+                    elif eff > 0.28:
+                        if o == 0:
+                            put(y, x, "~", 2)
+                        elif o == 3 or (yf > 0.70 and o != 1):
+                            put(y, x, "\\", 3 if eff > 0.33 else 2)
+                        elif o == 2:
+                            put(y, x, "|", 2)
+                        else:
+                            put(y, x, "/", 3 if eff > 0.33 else 2)
+                    elif t > 0.22:
+                        # Subtle clean dark shadow grain (low coverage, high velvet contrast!)
+                        if (x + y) % 2 == 0 or t > 0.25:
+                            put(y, x, "/" if o == 1 else ("\\" if o == 3 else ":"), 1)
+
+            elif kind == "cliff":
+                # Left gorge cliff: sleek dark rock with bright sunlit ridges
+                if t < 0.20:
+                    continue
+                eff = t + max(0.0, d) * 0.50 + da * 0.04
+                if eff > 0.62:
+                    put(y, x, "#" if o == 0 else ("%" if db > 0 else "#"), 4)
+                elif eff > 0.44:
+                    put(y, x, "=" if o == 0 else ("\\" if o != 2 else "|"), 3)
+                elif eff > 0.30:
+                    put(y, x, "\\" if o != 2 else "|", 2)
+                elif t > 0.23 and (x + y) % 2 == 0:
+                    put(y, x, ":", 1)
+
+            elif kind == "bank":
+                # Right foreground riverbank: calm horizontal strata
+                if t < 0.24:
+                    continue
+                tv = t + da * 0.045
+                if tv > 0.68:
+                    put(y, x, "#", 4)
+                elif tv > 0.50:
+                    put(y, x, "=", 3)
+                elif tv > 0.34:
+                    put(y, x, "~", 2)
+                elif tv > 0.27:
+                    put(y, x, "-", 2)
+                elif (x + y) % 2 == 0:
+                    put(y, x, ":", 1)
+
+            else:
+                # Left spit under standing stones: crisp horizontal grass/earth strata
+                if t < 0.23:
+                    continue
+                tv = t + da * 0.04
+                if tv > 0.64:
+                    put(y, x, "#", 4)
+                elif tv > 0.46:
+                    put(y, x, "=", 3)
+                elif tv > 0.32:
+                    put(y, x, "~", 2)
+                elif tv > 0.26:
+                    put(y, x, "-", 1)
+
+    G2 = np.repeat(np.repeat(G, 2, axis=0), 2, axis=1)
+    B2 = np.repeat(np.repeat(B, 2, axis=0), 2, axis=1)
+    G2 = np.where(there, G2, 0).astype(np.uint8)
+    B2 = np.where(there, B2, 0).astype(np.uint8)
+    return np.stack([R, G2, B2], axis=-1)
+
+
+parts, at, y = [], {}, 0
+for idx, (name, (file, rows, box, turned)) in enumerate(SHEETS.items()):
+    im = Image.open(ROOT / f"tools/land/sheets/{file}.webp").convert("RGBA")
+    im = im.crop([round(b * d) for b, d in zip(box, (im.width, im.height) * 2)])
+    kind = name.replace("-s", "")
+    rgb = bake_sheet(kind, rows, im, turned, seed=101 + idx * 37)
+    h, w, _ = rgb.shape
+    parts.append(rgb)
     at[name] = [y, w, h]
     y += h
 
-sheet = np.zeros((y, max(p.shape[1] for p in parts)), np.uint8)
+sheet = np.zeros((y, max(p.shape[1] for p in parts), 3), dtype=np.uint8)
 for p, (top, w, h) in zip(parts, at.values()):
-    sheet[top : top + h, :w] = p * 60
+    sheet[top : top + h, :w] = p
 out = ROOT / "src/assets/land/sheets.png"
 out.parent.mkdir(parents=True, exist_ok=True)
-Image.fromarray(sheet).save(out, optimize=True)
+Image.fromarray(sheet, mode="RGB").save(out, optimize=True)
 (ROOT / "src/data/land-sheets.json").write_text(json.dumps(at) + "\n", encoding="utf-8")
 print(out.stat().st_size, "bytes", at)
