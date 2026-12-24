@@ -1,5 +1,5 @@
 /**
- * Prints the landscape: a sheet of flat blocks (half a cell each) and a sheet of signs (one to a cell),
+ * Prints the landscape: a sheet of flat points (sixteen to a cell) and a sheet of signs (one to a cell),
  * both written by stage.ts, are laid on the canvas in the colours of the hour. The next hour comes in
  * as a wave of cells that spreads from the sun; a cell has either the old colours or the new ones.
  */
@@ -14,16 +14,17 @@ precision highp float;
 precision highp usampler2D;
 uniform usampler2D uBlocks, uMarks;
 uniform sampler2D uAtlas;
-uniform int uCell, uHigh, uFront;
+uniform int uCell, uPoint, uHigh, uFront;
 uniform vec3 uOld[${n}], uNew[${n}], uCard;
 uniform vec3 uWave; // its middle and how far it has come, in cells
 out vec4 o;
 float hash(ivec2 p) { return fract(sin(dot(vec2(p), vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   ivec2 p = ivec2(int(gl_FragCoord.x), uHigh - 1 - int(gl_FragCoord.y)), c = p / uCell, q = p - c * uCell;
-  int b = int(texelFetch(uBlocks, p * 2 / uCell, 0).r);
+  int b = int(texelFetch(uBlocks, p / uPoint, 0).r);
   uvec4 m = texelFetch(uMarks, c, 0);
-  float d = distance(vec2(c) + .5, uWave.xy) + (hash(c) - .5) * 2.4 - uWave.z;
+  ivec2 h = p / (uPoint * 2); // the wave comes in half cells
+  float d = distance((vec2(h) + .5) * .5, uWave.xy) + (hash(h) - .5) * 2.4 - uWave.z;
   bool now = d < 0.;
   vec3 col = b == 255 ? uCard : now ? uNew[b] : uOld[b];
   if (m.r > 0u) {
@@ -49,16 +50,18 @@ export function press(canvas: HTMLCanvasElement, inks: number, family: string) {
   gl.uniform1i(u.uBlocks, 0);
   gl.uniform1i(u.uMarks, 1);
   gl.uniform1i(u.uAtlas, 2);
-  let C = 0, R = 0;
+  let C = 0, R = 0, F = 1;
   return {
-    /** a canvas of w × h device pixels, with cells of q */
-    size(w: number, h: number, q: number) {
-      [canvas.width, canvas.height, C, R] = [w, h, Math.ceil(w / q), Math.ceil(h / q)];
+    /** a canvas of w × h pixels, with points of `point` and `f` × `f` of them to a cell */
+    size(w: number, h: number, point: number, f: number) {
+      const q = point * f;
+      [canvas.width, canvas.height, C, R, F] = [w, h, Math.ceil(w / q), Math.ceil(h / q), f];
       gl.viewport(0, 0, w, h);
       gl.uniform1i(u.uCell, q);
+      gl.uniform1i(u.uPoint, point);
       gl.uniform1i(u.uHigh, h);
       gl.activeTexture(gl.TEXTURE0);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, C * 2, R * 2, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, null);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, C * F, R * F, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, null);
       gl.activeTexture(gl.TEXTURE1);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8UI, C, R, 0, gl.RG_INTEGER, gl.UNSIGNED_BYTE, null);
       gl.activeTexture(gl.TEXTURE2);
@@ -66,7 +69,7 @@ export function press(canvas: HTMLCanvasElement, inks: number, family: string) {
     },
     print(blocks: Uint8Array, marks: Uint8Array, was: Float32Array, now: Float32Array, card: ArrayLike<number>, wave: [number, number, number], front: number) {
       gl.activeTexture(gl.TEXTURE0);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C * 2, R * 2, gl.RED_INTEGER, gl.UNSIGNED_BYTE, blocks);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C * F, R * F, gl.RED_INTEGER, gl.UNSIGNED_BYTE, blocks);
       gl.activeTexture(gl.TEXTURE1);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C, R, gl.RG_INTEGER, gl.UNSIGNED_BYTE, marks);
       gl.uniform3fv(u["uOld[0]"], was);
