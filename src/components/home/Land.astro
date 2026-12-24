@@ -26,10 +26,25 @@ const places = places_.map((s) => {
   const from = s.pages.map((p) => {
     const path = localize(p, lang), post = all.find((q) => q.href && path.startsWith(`${q.href}/`));
     if (!post) throw new Error(`land-places.json: no piece at ${p}`);
-    return { path, title: post.title, href: post.href! };
+    return { path, title: post.title, href: post.href!, kind: post.kind };
   });
   return { id: s.id, from };
 });
+// the places panel (scripts/wheel.ts): the pieces the picture stands for, by section; a study that
+// has no place in the picture yet still joins its section, so a new study shows up by itself
+const KINDS = [
+  { kind: "study", name: zh ? "研究" : "Research" },
+  { kind: "work", name: zh ? "作品" : "Work" },
+  { kind: "article", name: zh ? "写作" : "Writing" },
+] as const;
+const shown = places.flatMap((p) => p.from);
+const groups = KINDS.map(({ kind, name }) => {
+  const seen = new Set<string>(), items: { title: string; href: string }[] = [];
+  const add = (title: string, href: string) => !seen.has(href) && (seen.add(href), items.push({ title, href }));
+  shown.filter((f) => f.kind === kind).forEach((f) => add(f.title, f.href));
+  if (kind === "study") all.filter((p) => p.kind === "study" && p.href).forEach((p) => add(p.title, p.href!));
+  return { name, items };
+}).filter((g) => g.items.length);
 const rooms = `${localize(studyPath(DORM), lang)}/explore`;
 const two = (n: number) => String(n).padStart(2, "0");
 const windows = PEOPLE.map((p) => ({ from: zh ? `访谈 ${two(p.n)}` : `Interview ${two(p.n)}`, text: SAID.define[p.n]?.[lang] ?? SAID.define[1][lang], href: `${rooms}#p-${two(p.n)}` }));
@@ -75,8 +90,8 @@ const data = {
   interview: zh ? "什么叫“宅”" : "What is “staying in”?",
 };
 const say = zh
-  ? { name: "用符号画的山水。每处代表一项研究或作品：", back: "回到原文这一句", hold: "停住画面", play: "让画面动起来", scroll: "往下走，天会黑" }
-  : { name: "A landscape drawn in signs. Each place stands for a study or a work:", back: "Back to this sentence", hold: "Hold the picture still", play: "Let the picture move", scroll: "Walk on; night falls" };
+  ? { name: "用符号画的山水。每处代表一项研究或作品：", back: "回到原文这一句", hold: "停住画面", play: "让画面动起来", scroll: "往下走，天会黑", tabs: "栏目", count: "{name} {n} / {all}" }
+  : { name: "A landscape drawn in signs. Each place stands for a study or a work:", back: "Back to this sentence", hold: "Hold the picture still", play: "Let the picture move", scroll: "Walk on; night falls", tabs: "Sections", count: "{name} {n} / {all}" };
 /** the upper edge of the sheet that follows goes in steps of a cell, the same at every build */
 const steps = (() => {
   let s = 11, y = 2;
@@ -100,8 +115,11 @@ const steps = (() => {
       <span class="says" data-says></span>
       <span class="back" data-back>{say.back}</span>
     </a>
-    <nav class="places" aria-label={say.name}>
-      {places.flatMap((p) => p.from).map((f) => <a href={f.href}>{f.title}</a>)}
+    <nav class="places" id="places" aria-label={say.name} data-wheel data-tabs={say.tabs} data-count={say.count}>
+      <ul class="flat" data-wheel-flat>
+        {groups.flatMap((g) => g.items).map((f) => <li><a href={f.href}>{f.title}</a></li>)}
+      </ul>
+      <script type="application/json" data-wheel-data set:html={JSON.stringify(groups)} is:inline />
     </nav>
     <div class="foot container">
       <p class="tally" data-tally aria-live="polite"></p>
@@ -120,7 +138,9 @@ const steps = (() => {
 </script>
 <script>
   import { initLand } from "../../scripts/land";
+  import { initWheel } from "../../scripts/wheel";
   document.querySelectorAll<HTMLElement>("[data-land]").forEach((el) => void initLand(el));
+  document.querySelectorAll<HTMLElement>("[data-wheel]").forEach((el) => initWheel(el));
 </script>
 
 <style>
@@ -223,27 +243,133 @@ const steps = (() => {
     text-decoration-color: currentColor;
   }
 
-  /* the same places as plain links: out of sight until the keyboard comes to them */
+  /* the same places, out of sight until the keyboard comes to them: a plain list of links, which
+     scripts/wheel.ts turns into a wheel picker (sections on top, a wheel of pieces under them) */
   .places {
     position: absolute;
     z-index: 3;
     bottom: 72px;
     left: 50%;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px 18px;
-    width: min(100% - 48px, 60em);
-    padding: 12px 18px;
-    border-radius: var(--radius-card);
+    width: min(100% - 32px, 520px);
+    padding: 14px 12px 12px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
     background: var(--bg-1);
     color: var(--fg-1);
-    font-size: 13px;
     translate: -50% 0;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .places:not(:focus-within) {
     opacity: 0;
     pointer-events: none;
+  }
+  .flat {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+  }
+  .places :global(.tabs) {
+    --gap-tab: 112px;
+    position: relative;
+    height: 40px;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .places :global(.tab) {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    width: 96px;
+    height: 36px;
+    margin-left: -48px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fg-3);
+    font: inherit;
+    font-size: 18px;
+    cursor: pointer;
+    transition:
+      transform 280ms var(--ease-out),
+      color 280ms;
+  }
+  .places :global(.tab[aria-selected="true"]) {
+    color: var(--fg-1);
+    font-weight: var(--weight-semibold);
+  }
+  .places :global(.tab:hover) {
+    color: var(--fg-1);
+  }
+  .places :global(.wh) {
+    position: relative;
+    height: 248px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 12px;
+    perspective: 640px;
+    touch-action: none;
+    overscroll-behavior: contain;
+    cursor: grab;
+  }
+  .places :global(.band),
+  .places :global(.o) {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 44px;
+    margin-top: -22px;
+  }
+  .places :global(.band) {
+    border-radius: 10px;
+    background: var(--bg-2);
+  }
+  .places :global(.o) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    text-align: center;
+    font-size: 17px;
+    line-height: 1.25;
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+  /* a title too long for the row wraps to a second line rather than shrinking */
+  .places :global(.o .t) {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    text-wrap: balance;
+  }
+  .places :global(.count) {
+    min-height: 20px;
+    margin: 8px 0 0;
+    color: var(--fg-3);
+    font-size: 13px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 480px) {
+    .places :global(.tabs) {
+      --gap-tab: 96px;
+    }
+    .places :global(.o) {
+      font-size: 15px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .places :global(.tab) {
+      transition: none;
+    }
   }
 
   .foot {
