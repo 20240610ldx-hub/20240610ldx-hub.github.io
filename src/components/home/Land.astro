@@ -90,8 +90,8 @@ const data = {
   interview: zh ? "什么叫“宅”" : "What is “staying in”?",
 };
 const say = zh
-  ? { name: "用符号画的山水。每处代表一项研究或作品：", back: "回到原文这一句", hold: "停住画面", play: "让画面动起来", scroll: "往下走，天会黑", tabs: "栏目", count: "{name} {n} / {all}" }
-  : { name: "A landscape drawn in signs. Each place stands for a study or a work:", back: "Back to this sentence", hold: "Hold the picture still", play: "Let the picture move", scroll: "Walk on; night falls", tabs: "Sections", count: "{name} {n} / {all}" };
+  ? { name: "用符号画的山水。每处代表一项研究或作品：", back: "回到原文这一句", hold: "停住画面", play: "让画面动起来", scroll: "往下走，天会黑", tabs: "栏目", count: "{name} {n} / {all}", hoursLabel: "切换时辰", hours: ["晨", "昼", "暮", "夜"], hourNames: ["清晨", "白昼", "黄昏", "夜晚"] }
+  : { name: "A landscape drawn in signs. Each place stands for a study or a work:", back: "Back to this sentence", hold: "Hold the picture still", play: "Let the picture move", scroll: "Walk on; night falls", tabs: "Sections", count: "{name} {n} / {all}", hoursLabel: "Time of day", hours: ["Dawn", "Day", "Dusk", "Night"], hourNames: ["Dawn", "Day", "Dusk", "Night"] };
 /** the upper edge of the sheet that follows goes in steps of a cell, the same at every build */
 const steps = (() => {
   let s = 11, y = 2;
@@ -122,11 +122,26 @@ const steps = (() => {
       <script type="application/json" data-wheel-data set:html={JSON.stringify(groups)} is:inline />
     </nav>
     <div class="foot container">
-      <p class="tally" data-tally aria-live="polite"></p>
-      <button type="button" class="pause" aria-pressed="false" aria-label={say.hold} data-tooltip={say.hold} data-pause data-hold={say.hold} data-play={say.play}>
-        <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9M10 2.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-        <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5l7.5 4.5L4 11.5z" fill="currentColor" /></svg>
-      </button>
+      <p class="cue" data-cue aria-hidden="true">
+        <span class="cue-arrow">↓</span>
+        <span>{say.scroll}</span>
+      </p>
+      <div class="controls">
+        <p class="tally" data-tally aria-live="polite"></p>
+        <div class="bar">
+          <div class="hours" role="group" aria-label={say.hoursLabel} data-hours>
+            {say.hours.map((label, i) => (
+              <button type="button" class="hour" data-hour={i} aria-pressed={i === 0 ? "true" : "false"} aria-label={say.hourNames[i]}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <button type="button" class="pause" aria-pressed="false" aria-label={say.hold} data-tooltip={say.hold} data-pause data-hold={say.hold} data-play={say.play}>
+            <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9M10 2.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5l7.5 4.5L4 11.5z" fill="currentColor" /></svg>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
   <span class="steps" style={`clip-path:${steps}`} aria-hidden="true"></span>
@@ -172,7 +187,7 @@ const steps = (() => {
   }
   @media (prefers-reduced-motion: no-preference) {
     .land:is(.is-arming, [data-live]) {
-      height: 270svh;
+      height: 420svh;
     }
   }
   canvas {
@@ -370,6 +385,9 @@ const steps = (() => {
     .places :global(.tab) {
       transition: none;
     }
+    .cue {
+      display: none;
+    }
   }
 
   .foot {
@@ -380,20 +398,109 @@ const steps = (() => {
     left: 0;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 14px;
+    justify-content: space-between;
+    gap: 12px;
     pointer-events: none;
   }
   .land:not([data-live]) .foot {
     visibility: hidden;
   }
-  .tally {
+  .cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
     padding: 5px 12px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ground, #faf9f5) 78%, transparent);
+    background: color-mix(in srgb, var(--ground, #faf9f5) 86%, transparent);
+    backdrop-filter: blur(6px);
+    font-size: 12px;
+    line-height: 1.5;
+    opacity: 0.92;
+    transition:
+      opacity 360ms var(--ease-out),
+      transform 360ms var(--ease-out);
+  }
+  .cue[data-gone] {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .cue-arrow {
+    display: inline-block;
+    font-family: var(--font-mono);
+    line-height: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cue:not([data-gone]) .cue-arrow {
+      animation: cue-bob 2.4s ease-in-out infinite;
+    }
+  }
+  @keyframes cue-bob {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(2.5px);
+    }
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .bar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .hours {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ground, #faf9f5) 86%, transparent);
+    backdrop-filter: blur(6px);
+    pointer-events: auto;
+  }
+  .hour {
+    position: relative;
+    height: 24px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    opacity: 0.66;
+    cursor: pointer;
+    transition:
+      opacity 220ms var(--ease-out),
+      background-color 220ms var(--ease-out);
+  }
+  .hour:hover {
+    opacity: 0.95;
+  }
+  .hour[aria-pressed="true"] {
+    opacity: 1;
+    font-weight: var(--weight-semibold);
+    background: color-mix(in srgb, currentColor 13%, transparent);
+  }
+  .tally {
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ground, #faf9f5) 86%, transparent);
+    backdrop-filter: blur(6px);
     font-size: 12px;
     line-height: 1.5;
   }
+  .land[data-theme="slate"] .cue,
+  .land[data-theme="slate"] .hours,
   .land[data-theme="slate"] .tally {
     --ground: #141413;
   }
@@ -405,17 +512,51 @@ const steps = (() => {
     height: 32px;
     border: 0;
     border-radius: 8px;
-    background: color-mix(in srgb, #faf9f5 78%, transparent);
+    background: color-mix(in srgb, #faf9f5 86%, transparent);
+    backdrop-filter: blur(6px);
     color: inherit;
     cursor: pointer;
     pointer-events: auto;
   }
   .land[data-theme="slate"] .pause {
-    background: color-mix(in srgb, #141413 70%, transparent);
+    background: color-mix(in srgb, #141413 78%, transparent);
   }
   .pause[aria-pressed="true"] .i-pause,
   .pause[aria-pressed="false"] .i-play {
     display: none;
+  }
+  @media (max-width: 720px) {
+    .foot {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .cue {
+      align-self: flex-start;
+    }
+    .controls {
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .bar {
+      gap: 6px;
+    }
+    .hour {
+      height: 22px;
+      padding: 0 7px;
+      font-size: 11px;
+    }
+    .tally {
+      padding: 4px 9px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .pause {
+      width: 28px;
+      height: 28px;
+    }
   }
   .steps {
     position: absolute;

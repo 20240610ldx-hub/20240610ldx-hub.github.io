@@ -186,6 +186,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     fled: 0,
     catUp: 0,
     quiet: [0, 0, 0, 0] as [number, number, number, number],
+    quietFade: 1,
   };
   const leaves: Bit[] = [], lanterns: { x: number; y: number; t: number }[] = [], puffs: Bit[] = [];
   const hourly = (list: number[]) => {
@@ -194,7 +195,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
   };
   const sun = () => ({ x: sunX - (s.pan[0] * R) / Z.disc, y: hor + hourly(discs.map((d) => d[0])), r: hourly(discs.map((d) => d[1])) * ease(clamp(s.born * 1.6)) });
   const wave = (): [number, number, number] => {
-    const d = sun(), x = half + d.x, y = R - d.y, u = s.hour - Math.min(2, Math.floor(s.hour)), reach = Math.hypot(Math.max(x, C - x), Math.max(y, R - y)) + 3;
+    const d = sun(), x = half + d.x, y = R - d.y, u = s.hour - Math.min(2, Math.floor(s.hour)), reach = Math.hypot(Math.max(x, C - x), Math.max(y, R - y)) + 8;
     return [x, y, u <= 0 ? -9 : ease(u) * reach];
   };
   const hourOf = (x: number, y: number) => {
@@ -276,7 +277,13 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
       }
     }
   };
-  const hushed = (x: number, y: number) => ((k) => x > s.quiet[0] * k && y > s.quiet[1] * k && x < s.quiet[2] * k && y < s.quiet[3] * k)(dpr / q);
+  const hushed = (x: number, y: number) => {
+    if (s.quietFade <= 0.01) return false;
+    const k = dpr / q;
+    if (!(x > s.quiet[0] * k && y > s.quiet[1] * k && x < s.quiet[2] * k && y < s.quiet[3] * k)) return false;
+    if (s.quietFade >= 0.99) return true;
+    return BAYER4[((Math.floor(y) & 3) << 2) | (Math.floor(x) & 3)] / 16 < s.quietFade;
+  };
   const ridge = (g: Range, ink: number, z: number, rise: number) => {
     const [ox, oy] = to(-g.w / 2, hor, z, 0, 0, 0, -32), x0 = ox >> 1, foot = (oy >> 1) + rise;
     for (let x = Math.max(0, x0); x < Math.min(C, x0 + g.w); x++)
@@ -298,7 +305,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     const [, , q2, q3] = s.quiet.map((v) => (v * dpr) / q);
 
     // ---- the sky
-    const dark = clamp((s.hour - 2.1) * 2);
+    const dark = clamp((s.hour - 2.1) * 2), dawn = clamp(1 - s.hour * 1.35), dayLift = clamp(1 - Math.abs(s.hour - 1) * 1.4);
     if (dark) {
       for (let i = 0; i < C * 0.9; i++) {
         const x = Math.floor(hash(i, 1) * C), y = Math.floor(hash(i, 2) ** 1.3 * water), tw = Math.sin(T * (0.5 + hash(i, 3)) + i * 2.4);
@@ -306,6 +313,21 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
       }
       const [x, y] = [Math.round(half + (small ? 0.5 : 0.1) * half) - 34, Math.round(R * (small ? 0.5 : 0.12))], arm = Math.sin(T * 0.8) > 0.2 ? 4 : 3;
       if (dark > 0.6) for (let k = -arm; k <= arm; k++) for (const [a, b] of [[k, 0], [0, k]]) mark(x + a, y + b, Math.max(1, 4 - Math.abs(k)), INK.star);
+      // Restrained occasional shooting star across the upper-left night sky
+      if (dark > 0.45) {
+        const cyc = (T + 5.5) % 14.5;
+        if (cyc < 0.72) {
+          const seq = Math.floor((T + 5.5) / 14.5), t_ = cyc / 0.72;
+          const sx0 = Math.round(C * (0.20 + hash(seq, 71) * 0.34)), sy0 = Math.round(water * (0.08 + hash(seq, 72) * 0.20));
+          const head = t_ * 14, tail = Math.max(0, head - 5 * (1 - t_ * 0.65));
+          for (let st_ = Math.floor(tail); st_ <= Math.floor(head); st_++) {
+            const sx = sx0 - st_, sy = sy0 + Math.round(st_ * 0.45);
+            if (sx < 0 || sx >= C || sy < 0 || sy >= water || hushed(sx, sy) || !bare(sx, sy)) continue;
+            const frac = (st_ - tail) / Math.max(0.5, head - tail);
+            mark(sx, sy, frac > 0.72 ? at("/") : frac > 0.38 ? at("-") : 1, INK.star);
+          }
+        }
+      }
     }
     const step = small ? 4 : 5, go = (T * 0.22) % 1, reach = d.r + step * 5;
     if (s.born > 0.5)
@@ -325,15 +347,17 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
         const u = a / d.r, v = b / d.r, sea = Math.hypot(u + 0.36, v + 0.3) < 0.27 || Math.hypot(u + 0.12, v + 0.06) < 0.24 || Math.hypot(u - 0.34, v - 0.34) < 0.2 || Math.hypot(u + 0.42, v - 0.38) < 0.12 || Math.hypot(u - 0.36, v + 0.42) < 0.1;
         block(x, y, sea ? INK.crater : INK.disc);
       }
-    // Lambertian 3D sphere halftone inside the disc with 4×4 Bayer ordered dot-matrix
-    const isMoon = s.hour > 2.35, isDay = s.hour > 0.5 && s.hour < 1.5, dr = Math.max(1, d.r);
+    // Lambertian 3D sphere halftone inside the disc with 4×4 Bayer ordered dot-matrix,
+    // synced cell-by-cell to the radial Bayer wave so the disc pattern never hard-pops mid-transition
+    const wv = wave(), baseH = Math.min(2, Math.floor(s.hour)), dr = Math.max(1, d.r);
     for (let y = Math.max(0, Math.floor(dy - d.r)); y < Math.min(water, Math.ceil(dy + d.r)); y++)
       for (let x = Math.max(0, Math.floor(dx - d.r)); x < Math.min(C, Math.ceil(dx + d.r)); x++) {
         const a = x + 0.5 - dx, b = y + 0.5 - dy;
         if (Math.hypot(a, b) > d.r - 0.65) continue;
         const u = a / dr, v = b / dr, z = Math.sqrt(Math.max(0, 1 - u * u - v * v));
         const bayer = BAYER4[((y & 3) << 2) | (x & 3)] / 16 - 0.5;
-        if (isMoon) {
+        const cellH = Math.hypot(x + 0.5 - wv[0], y + 0.5 - wv[1]) + bayer * 5.2 - wv[2] < 0 ? baseH + 1 : baseH;
+        if (cellH === 3) {
           const wobble = (n1(x * 0.45 + y * 0.31, 31) - 0.5) * 0.22;
           const maria = Math.min(
             Math.hypot(u + 0.36, v + 0.3) / 0.30,
@@ -349,7 +373,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
           else if (m < 1.04) mark(x, y, 1, INK.sunhi);
           else if (limb < 0.72) mark(x, y, at("+"), INK.sunhi);
           else if (limb < 1.02) mark(x, y, 1, INK.sunhi);
-        } else if (isDay) {
+        } else if (cellH === 1) {
           // Day: pure radiant porcelain-white upper-left, soft reverse celadon Lambertian shade on lower-right
           const shade = 0.44 * u + 0.85 * v + 0.16 * z + bayer * 0.14;
           const sign = shade > 0.62 ? at("*") : shade > 0.40 ? at("0") : shade > 0.18 ? at("+") : shade > 0.04 ? 1 : 0;
@@ -378,14 +402,14 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     ridge(far, INK.far, Z.far, 0);
 
     // ---- across the water: the town, the nearer hills, the viaduct
-    const [tx, ty] = to(...set.town, Z.town, 0, 0, 0, -22), k = small ? 0.6 : 1;
+    const [tx, ty] = to(...set.town, Z.town, 0, 0, 0, -22), k = small ? 0.6 : 1, cityOn = clamp((s.hour - 1.2) / 1.5);
     place = NO.city;
     for (const [i, [x, w, h]] of TOWN.entries()) {
       const x0 = tx + Math.round((x - 45) * k), hh = Math.round(h * (small ? 0.7 : 1)), ww = Math.max(1, Math.round(w * k));
       for (let a = 0; a < ww; a++)
         for (let b = 1; b <= hh; b++) {
           const isWin = ww > 2 && a > 0 && a < ww - 1 && a % 2 === 1 && b % 2 === 0 && b < hh;
-          const lamp = on > 0.3 && isWin && hash(i * 7 + a, b) < on * 0.62;
+          const lamp = cityOn > 0.02 && isWin && hash(i * 7 + a, b) < cityOn * 0.68;
           const glintWin = !lamp && isWin && hash(i * 11 + a, b) < 0.25;
           block(x0 + a, ty - b, lamp ? INK.lamp : glintWin ? INK.disc : INK.town);
         }
@@ -448,10 +472,31 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
         }
       }
     }
+    // Delicate morning valley mist drifting above the water at dawn, fading out as day rises
+    if (dawn > 0.15) {
+      for (let i = 0; i < 3; i++) {
+        const my = water - 1 - (i % 2), drift = T * (0.28 + i * 0.08);
+        const mx0 = Math.floor(((i * 0.27 + 0.08 + drift / C) % 0.68) * C), mlen = 3 + (i % 2);
+        for (let k_ = 0; k_ < mlen; k_++) {
+          const mx = mx0 + k_;
+          if (mx >= 0 && mx < C && my >= 0 && bare(mx, my) && !hushed(mx, my) && hash(mx, i + 90) < dawn)
+            mark(mx, my, at(k_ === 1 ? "~" : "-"), INK.wave);
+        }
+      }
+    }
+    // Faint twinkling starlight points mirrored across the night river
+    if (dark > 0.5) {
+      for (let i = 0; i < Math.round(C * 0.14); i++) {
+        const x = Math.floor(hash(i, 81) * C), y = water + 1 + Math.floor(hash(i, 82) * Math.max(1, hor - 2));
+        if (y >= R || !bare(x, y)) continue;
+        const tw = Math.sin(T * (1.2 + hash(i, 83) * 1.1) + i * 3.7);
+        if (tw > 0.45) mark(x, y, tw > 0.82 ? 2 : 1, INK.star);
+      }
+    }
 
-    // cranes: five in a loose line
+    // cranes: five in a loose line (gliding slightly higher in the open day sky)
     place = NO.crane;
-    const high = hor + (small ? 24 : 17), dip = q3 + 8 < water - 9 ? Math.max(0, q3 + 4 - (R - high - 5)) : 0;
+    const high = hor + (small ? 24 : 17) + 2.8 * dayLift, dip = q3 + 8 < water - 9 ? Math.max(0, q3 + 4 - (R - high - 5)) : 0;
     for (let i = 0; i < (small ? 3 : 5); i++) {
       const u = ((T * 0.012 + 0.36) % 1.25) - 0.12, x = -half + u * C + i * (small ? 7 : 8.4) - Math.abs(i - 1.6) * 2 + s.fled * Math.cos(i * 2.2) * 30;
       const y = high - dip * ease(clamp((q2 + 14 - half - x) / 14)) + 1.6 * Math.sin(T * 0.23 + i * 0.7) + (i % 2) * 3.4 + s.fled * (10 + 26 * Math.abs(Math.sin(i * 1.7)));
@@ -483,7 +528,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
       stampQ(home.rows, rx, ry);
       spotQ(NO.dormitory, rx, ry, rx + sw, ry + sh);
       home.windows.forEach(([x, y], k) => {
-        const lit = s.lit.has(k) !== on * 1.25 > ((k * 7) % 16) / 16 + 0.12;
+        const lit = s.lit.has(k) !== on * 1.28 > ((k * 7 + 3) % 16) / 16 + 0.08;
         place = WINDOW + k;
         const mullion = lit ? INK.brick : INK.wall;
         for (let a = 0; a < home.paneW; a++)
@@ -498,7 +543,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
       stamp(home.rows, rx, ry);
       spot(NO.dormitory, rx, ry, rx + sw, ry + sh);
       home.windows.forEach(([x, y], k) => {
-        const lit = s.lit.has(k) !== on * 1.25 > ((k * 7) % 16) / 16 + 0.12;
+        const lit = s.lit.has(k) !== on * 1.28 > ((k * 7 + 3) % 16) / 16 + 0.08;
         place = WINDOW + k;
         for (let a = 0; a < home.paneW; a++) for (let b = 0; b < home.paneH; b++) block(rx + x + a, ry + y + b, lit ? INK.lamp : INK.pane);
         spot(place, rx + x - 1, ry + y - 1, rx + x + home.paneW + 1, ry + y + home.paneH + 1);
@@ -509,16 +554,16 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     }
 
     // Cat on the roof
-    const wake = on > 0.6 || s.catUp > 0, u = T * 0.3, walk = wake ? Math.round(dormHalfW * (0.42 + 0.14 * Math.sin(u))) : Math.round(dormHalfW * 0.44);
+    const wake = s.hour > 1.82 || s.catUp > 0, u = T * 0.3, walk = wake ? Math.round(dormHalfW * (0.42 + 0.14 * Math.sin(u))) : Math.round(dormHalfW * 0.44);
     place = NO.cat;
     const cat = !wake ? CAT.asleep : Math.abs(Math.cos(u)) > 0.3 && Math.floor(T * 5) & 1 ? CAT.step : CAT.awake, left = Math.cos(u) > 0;
     stamp(cat.map((r) => (left && wake ? [...r.padEnd(9)].reverse().join("") : r)), roofHalfX + walk, roofHalfY - cat.length - (s.catUp > 0.6 ? 2 : 0), { i: on > 0.6 ? INK.paper : INK.ink });
     spot(NO.cat, roofHalfX + walk - 1, roofHalfY - 8, roofHalfX + walk + 10, roofHalfY + 1);
 
-    // Kite over the fields, on a delicate 1-qcell dotted line
+    // Kite over the fields, on a delicate 1-qcell dotted line (lifts slightly in the daytime breeze)
     if (s.hour < 2.8) {
       place = NO.kite;
-      const [fx, fy] = [roofHalfX + Math.round(dormHalfW * 0.36), roofHalfY - 4], up_ = roofHalfY - (small ? 14 : 16) + Math.round(3 * Math.sin(T * 0.83)), over = up_ < q3 * 2 + 2;
+      const [fx, fy] = [roofHalfX + Math.round(dormHalfW * 0.36), roofHalfY - 4], up_ = roofHalfY - (small ? 14 : 16) - Math.round(4 * dayLift) + Math.round((3 + dayLift) * Math.sin(T * 0.83)), over = up_ < q3 * 2 + 2;
       const [kx, ky] = [Math.max(roofHalfX - (small ? 30 : 80), over && !small ? Math.round(q2 * 2) + 12 : 0) + Math.round(4 * Math.sin(T * 0.5)), over && small ? Math.round(q3 * 2) + 2 : up_];
       stamp(FLYER, fx, roofHalfY - 5);
       // Thin 1-qcell dotted catenary string
@@ -618,7 +663,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     furnish();
     const i = Math.min(2, Math.floor(s.hour));
     card.set(HOURS[night() ? NIGHT : Math.min(2, hourOf(s.focus[0], s.focus[1]))].subarray(0, 3));
-    plate.print(blocks, marks, HOURS[i], HOURS[i + 1], card, wave(), INK.disc);
+    plate.print(blocks, marks, HOURS[i], HOURS[i + 1], card, wave(), INK.ground);
   };
   const night = () => hourOf(W / dpr / 2, 40) === NIGHT;
 

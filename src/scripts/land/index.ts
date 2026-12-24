@@ -37,6 +37,8 @@ export async function initLand(root: HTMLElement) {
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
   const html = document.documentElement, text: Text = JSON.parse($("[data-text]").textContent!);
   const canvas = $<HTMLCanvasElement>("canvas"), pin = $("[data-pin]"), words_ = $("[data-words]"), note = $<HTMLAnchorElement>("[data-note]"), tally = $("[data-tally]"), pause = $<HTMLButtonElement>("[data-pause]");
+  const cue = root.querySelector<HTMLElement>("[data-cue]");
+  const hourBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-hour]")];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let st: Stage;
   try {
@@ -52,31 +54,59 @@ export async function initLand(root: HTMLElement) {
   st.fit();
   if (still) s.born = 1;
 
-  // ---- walking in
+  // ---- walking in: four unhurried plateaus (dawn → day → dusk → night) with smooth transitions between
   const dark = () => html.dataset.mode === "dark";
-  let bias = 0, biasTo = 0, far = 0, walk = 0, theme = "";
+  const PLATEAU = [0.0, 0.35, 0.63, 0.92] as const;
+  let bias = 0, biasTo = 0, far = 0, walk = 0, theme = "", activeHour = -1;
   const walked = () => {
     const b = root.getBoundingClientRect();
     return clamp(-b.top / Math.max(1, b.height - innerHeight));
   };
+  /** piecewise dwell-and-sweep curve: each hour holds still as a complete poster before the wave moves on */
+  const baseHourAt = (p: number) =>
+    dark()
+      ? 3 - smooth(0.2, 0.62, p)
+      : smooth(0.14, 0.28, p) + smooth(0.42, 0.56, p) + smooth(0.7, 0.84, p);
   /** the hours go round: after night comes dusk again, and then day */
   const hourAt = (p: number) => {
-    const h = (((dark() ? 3 - 1.1 * p : 3 * smooth(0.02, 0.86, p)) + bias) % 6 + 6) % 6;
+    const h = (((baseHourAt(p) + bias) % 6) + 6) % 6;
     return h > 3 ? 6 - h : h;
   };
+  const jumpHour = (target: number) => {
+    hush();
+    const travel = root.offsetHeight - innerHeight;
+    if (!still && !dark() && travel > 40) {
+      biasTo = 0;
+      const top = root.getBoundingClientRect().top + scrollY + PLATEAU[target] * travel;
+      window.scrollTo({ top: Math.max(0, Math.round(top)), behavior: "smooth" });
+    } else {
+      const base = baseHourAt(far);
+      biasTo = target - base;
+    }
+    cue?.setAttribute("data-gone", "");
+    wake();
+  };
+  hourBtns.forEach((btn) => btn.addEventListener("click", () => jumpHour(Number(btn.dataset.hour))));
   const settle = (dt: number) => {
-    const to = still ? 0 : walked(), k = 1 - Math.exp(-dt * 7);
+    const to = still ? 0 : walked(), k = 1 - Math.exp(-dt * 4.6);
     far += (to - far) * (dt > 0.5 ? 1 : k);
-    bias += (biasTo - bias) * (1 - Math.exp(-dt * 2.2));
+    bias += (biasTo - bias) * (1 - Math.exp(-dt * 2.0));
     s.hour = hourAt(far);
     s.dolly = smooth(0, 1, far);
-    walk = 0.5 * clamp((innerWidth / innerHeight) / 1.6, 0.22, 1) * smooth(0.1, 1, far); // towards the lit windows
-    const gone = smooth(0.10, 0.30, far);
+    walk = 0.5 * clamp((innerWidth / innerHeight) / 1.6, 0.22, 1) * smooth(0.08, 1, far); // towards the lit windows
+    const gone = smooth(0.05, 0.20, far);
     words_.style.opacity = String(1 - gone);
-    words_.style.translate = `0 ${(-far * 34).toFixed(2)}vh`;
+    words_.style.translate = `0 ${(-smooth(0.02, 0.28, far) * 14).toFixed(2)}vh`;
     words_.style.visibility = gone > 0.99 ? "hidden" : "";
+    s.quietFade = 1 - gone;
     const b = canvas.getBoundingClientRect(), t = words_.firstElementChild?.getBoundingClientRect();
-    s.quiet = t && gone < 0.6 ? [t.left - b.left - 16, t.top - b.top - 16, t.right - b.left + 8, t.bottom - b.top + 12] : [0, 0, 0, 0];
+    s.quiet = t && s.quietFade > 0.01 ? [t.left - b.left - 16, t.top - b.top - 16, t.right - b.left + 8, t.bottom - b.top + 12] : [0, 0, 0, 0];
+    if (cue) cue.toggleAttribute("data-gone", far > 0.025 || Math.abs(biasTo) > 0.05);
+    const shownHour = Math.round(s.hour);
+    if (shownHour !== activeHour) {
+      activeHour = shownHour;
+      hourBtns.forEach((btn, i) => btn.setAttribute("aria-pressed", String(i === shownHour)));
+    }
     const now = st.night() ? "slate" : "ivory";
     if (now !== theme) {
       root.dataset.theme = theme = now;

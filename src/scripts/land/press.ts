@@ -18,18 +18,31 @@ uniform int uCell, uHigh, uFront;
 uniform vec3 uOld[${n}], uNew[${n}], uCard;
 uniform vec3 uWave; // its middle and how far it has come, in cells
 out vec4 o;
-float hash(ivec2 p) { return fract(sin(dot(vec2(p), vec2(127.1, 311.7))) * 43758.5453); }
+float bayer4(ivec2 p) {
+  int x = p.x & 3, y = p.y & 3;
+  int a = (x & 1) ^ (y & 1), b = y & 1;
+  int c2 = ((x >> 1) & 1) ^ ((y >> 1) & 1), d2 = (y >> 1) & 1;
+  return float((a << 3) | (b << 2) | (c2 << 1) | d2) / 16.0;
+}
 void main() {
   ivec2 p = ivec2(int(gl_FragCoord.x), uHigh - 1 - int(gl_FragCoord.y)), c = p / uCell, q = p - c * uCell;
   int b = int(texelFetch(uBlocks, p * 4 / uCell, 0).r);
   uvec4 m = texelFetch(uMarks, c, 0);
-  float d = distance(vec2(c) + .5, uWave.xy) + (hash(c) - .5) * 2.4 - uWave.z;
+  float bd = bayer4(c) - 0.5;
+  float dist = distance(vec2(c) + .5, uWave.xy) - uWave.z;
+  float d = dist + bd * 5.2;
   bool now = d < 0.;
   vec3 col = b == 255 ? uCard : now ? uNew[b] : uOld[b];
   if (m.r > 0u) {
     int s = int(m.r), k = int(m.g);
     col = mix(col, now ? uNew[k] : uOld[k], texelFetch(uAtlas, ivec2(s % ${COLS}, s / ${COLS}) * uCell + q, 0).r);
-  } else if (b == 0 && d > 0. && d < 1.6 && uWave.z > 0.) col = uNew[uFront];
+  } else if (b == 0 && uWave.z > 0. && dist > -1.2 && dist < 3.4) {
+    int s = dist < 0.8 ? 3 : dist < 2.1 ? 2 : 1;
+    if (bd < 0.18 - dist * 0.14) {
+      float a = texelFetch(uAtlas, ivec2(s % ${COLS}, s / ${COLS}) * uCell + q, 0).r;
+      col = mix(col, uNew[uFront], a * 0.76);
+    }
+  }
   o = vec4(col, 1.);
 }`;
 
