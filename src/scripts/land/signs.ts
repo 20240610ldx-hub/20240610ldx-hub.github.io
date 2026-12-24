@@ -1,10 +1,10 @@
 /**
- * The two things the landscape on the home page is made of: signs, one to a cell, and flat blocks,
- * four to a cell. A sign is either a dot in one of five sizes or a character of the site's own mono
+ * The two things the landscape on the home page is made of: signs, one to a cell, and flat points,
+ * sixteen to a cell. A sign is either a dot in one of five sizes or a character of the site's own mono
  * face; both are drawn once at the exact size of a cell, so that none is ever scaled.
  */
 const DOTS = [0, 0.075, 0.13, 0.2, 0.28, 0.36];
-const CHARS = ".,:;'\"^~-_=+*<>/\\|()[]{}#%vox";
+const CHARS = ".,:;'\"^~-_=+*<>/\\|()[]{}#%&!vox";
 export const COLS = 16;
 export const ROWS = Math.ceil((DOTS.length + CHARS.length) / COLS);
 /** a character's number in the atlas; the dots are 1 … 5, nothing is 0 */

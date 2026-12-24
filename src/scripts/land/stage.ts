@@ -1,15 +1,28 @@
 /**
  * The landscape's stage: keeps the hour, the eye and the things in it, sets them down one behind the
- * other on two grids (flat blocks and signs, signs.ts) and has them printed (press.ts). Nothing in it
- * is shaded: a thing has one flat colour or two, and what lies far off is dots. It knows nothing of the
- * page around it (index.ts does).
+ * other on two grids (points of flat colour, sixteen to a cell, and signs, one to a cell, signs.ts) and
+ * has them printed (press.ts). There are no tones in it: a painted sheet has four inks, and where two of
+ * them mix a sign is set that is heavier the more there is of the second and turned the way the brush
+ * went (typeset). What lies far off is dots. It knows nothing of the page around it (index.ts does).
  *
- * Lengths are cells; x runs from the middle of the picture to the right, y from its foot upward.
+ * Lengths are cells unless they are called points; x runs from the middle of the picture to the right, y from its foot upward.
  */
 import SHEETS from "../../data/land-sheets.json";
 import { press } from "./press";
 import { at } from "./signs";
-import { BOAT, BOAT_SMALL, CAT, CRANE, FARMER, FLYER, house, HUT, INK, INKS, KITE, LETTER, STONES, TOWN, TRAIN, type House, type Sprite } from "./sprites";
+import { BOAT as BOAT_, BOAT_SMALL as BOAT_SMALL_, CAT as CAT_, CRANE as CRANE_, FARMER as FARMER_, FLYER as FLYER_, fine, house, HUT as HUT_, INK, INKS, KITE as KITE_, LETTER, STONES as STONES_, TOWN, TRAIN as TRAIN_, type House, type Sprite } from "./sprites";
+
+/** points to a cell, each way */
+const F = 4;
+const paint = (g: Sprite, f: (c: string, x: number, y: number) => string): Sprite => g.map((r, y) => [...r].map((c, x) => f(c, x, y)).join(""));
+/** the folds of the paper lie in shade */
+const folded = (g: Sprite, deck: number) => paint(fine(g), (c, x, y) => (c === "p" && y > deck + 2 && (y > deck + 6 ? (x + y) % 2 === 0 : x % 2 === 0 && y % 2 === 0) ? "h" : c === "k" && y < deck && (x + y * 3) % 7 === 0 ? "d" : c));
+const BOAT = folded(BOAT_, 21), BOAT_SMALL = folded(BOAT_SMALL_, 13);
+const CRANE = CRANE_.map((g) => fine(g)), CAT = { awake: fine(CAT_.awake), step: fine(CAT_.step), asleep: fine(CAT_.asleep) }, FARMER = FARMER_.map((g) => fine(g)), FLYER = fine(FLYER_), TRAIN = paint(fine(TRAIN_, false), (c, _, y) => (c === "b" && y === 9 ? "s" : c));
+const HUT = paint(fine(HUT_), (c, x, y) => (c === "t" ? (y < 1 || y % 2 || (x + (y >> 1) * 2) % 4 ? "t" : "T") : c === "w" && (y === 6 || (x + y) % 5 === 0) ? "h" : c));
+const KITE = paint(fine(KITE_, false), (c, x, y) => (c === "p" && (x < 1 || y < 1 || x > 24 || y > 20) ? "r" : c));
+/** what is written on the stones: lines of small strokes */
+const STONES = paint(fine(STONES_), (c, x, y) => (c === "p" ? (y % 2 ? "k" : (x * 7 + y * 5) % 6 ? "p" : "k") : c === "k" && (x + y * 5) % 17 === 0 ? "d" : c));
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -17,12 +30,12 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const rgb = (s: string) => [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
 
 /** the four hours, each a poster of its own: a colour for every ink (sprites.ts), in their order */
-//        ground disc   halo   far    mid    rock   field  stroke crop   ink    paper  lamp   seal   glint  wave   wall   pane   star   town   crater bridge
+//        ground disc   halo   far    mid    rock   field  stroke crop   ink    paper  lamp   seal   glint  wave   wall   pane   star   town   crater bridge deep   lit    glow   ember  shade  spark  fleck
 const HOURS = [
-  /* dawn  */ "faf9f5 d97757 e8ac95 aab4ab 6f837b 1f2d2c 7f9672 5c776d 5f7654 1f2d2c faf9f5 f2b94b c8412c d97757 bcc5bd efe3cc 3c4f4c faf9f5 7a3426 d97757 1f2d2c",
-  /* day   */ "bcd5cd faf9f5 e6f0eb 8fb1a8 5c897d 14352f 6c9f86 3a6c5f 4b7d67 14352f faf9f5 f2b94b c8412c faf9f5 8bada3 f3e9d6 2f5a50 faf9f5 3f7065 faf9f5 14352f",
-  /* dusk  */ "d97757 f8dfae f0b38b bd5e42 98432e 2a1416 8f3f2c 73302a 6b2c24 2a1416 fbeed2 ffd56b 2a1416 f8dfae b9593d 612721 2a1416 fbeed2 7a3426 f8dfae 2a1416",
-  /* night */ "141413 e8e6dc 5c5b54 53524c 86847b 2b2b28 4d4c46 77756c 6f6d64 b9b7ad e8e6dc ffc857 d97757 d6d4c9 41403b 3d3c37 1c1c1a b9b7ad 66645c c6c3b6 4b4a44",
+  /* dawn  */ "faf9f5 d97757 e8ac95 aab4ab 6f837b 1f2d2c 7f9672 5c776d 5f7654 1f2d2c faf9f5 f2b94b c8412c d97757 bcc5bd efe3cc 3c4f4c faf9f5 7a3426 d97757 1f2d2c 3f5650 b7c39a e9976f c05a36 d8c4a1 dfe6c6 f7c3a6",
+  /* day   */ "bcd5cd faf9f5 e6f0eb 8fb1a8 5c897d 14352f 6c9f86 3a6c5f 4b7d67 14352f faf9f5 f2b94b c8412c faf9f5 8bada3 f3e9d6 2f5a50 faf9f5 3f7065 faf9f5 14352f 2a5449 a6cbb6 ffffff dbeae4 d9caaf d6eadf c3dad1",
+  /* dusk  */ "d97757 f8dfae f0b38b bd5e42 98432e 2a1416 8f3f2c 73302a 6b2c24 2a1416 fbeed2 ffd56b 2a1416 f8dfae b9593d 612721 2a1416 fbeed2 7a3426 f8dfae 2a1416 551f1d c97250 fff1cf f2bf8f 4c1f1d eda07a edb27e",
+  /* night */ "141413 e8e6dc 5c5b54 53524c 86847b 2b2b28 4d4c46 77756c 6f6d64 b9b7ad e8e6dc ffc857 d97757 d6d4c9 41403b 3d3c37 1c1c1a b9b7ad 66645c c6c3b6 4b4a44 3a3a36 807e74 f7f5ee c9c6ba 2f2e2b a9a69a bdbaae",
 ].map((h) => new Float32Array(h.split(" ").flatMap(rgb)));
 if (HOURS.some((h) => h.length !== INKS.length * 3)) throw new Error("an ink without a colour");
 /** how much of the lights is on */
@@ -110,8 +123,6 @@ function range(w: number, peaks: [x: number, h: number, half: number][], light: 
 }
 
 type Sheet = keyof typeof SHEETS;
-/** the signs a sheet carries where its paint was busy: in its dark, in its light */
-const SIGNED: Record<string, [string, string]> = { cliff: ["\\\\;", "\\'\\"], hill: ["//'", "\"'\""], bough: ["*'", "\"*^"], spit: ["'", "\"'"], bank: ["'/", "\"'"] };
 /** which edges of a sheet go on for ever */
 const L = 1, Rt = 2, U = 4, D = 8;
 /** farmhouses on the hill, by the points of its sheet */
@@ -119,19 +130,33 @@ const HUTS = [[84, 71], [46, 84]];
 /** bars of cloud about the disc: where each begins its way past it, and at what height, in its own radii */
 const CLOUD = [[0.44, -0.62], [0.62, -0.4], [0.3, -0.12], [0.7, 0.06], [0.1, 0.3]];
 
+/** an even order of thresholds, so that a tone in between is a pattern and not a noise */
+const EVEN = (() => {
+  let m = [0];
+  for (let n = 1; n < 8; n *= 2)
+    m = Array.from({ length: n * n * 4 }, (_, i) => {
+      const x = i % (n * 2), y = Math.floor(i / (n * 2));
+      return m[(y % n) * n + (x % n)] * 4 + [0, 2, 3, 1][(x >= n ? 1 : 0) + (y >= n ? 2 : 0)];
+    });
+  return Float32Array.from(m, (v) => (v + 0.5) / 64);
+})();
+const even = (x: number, y: number) => EVEN[(y & 7) * 8 + (x & 7)];
+
 export async function stage(canvas: HTMLCanvasElement, sheets: string, family: string) {
   const im = new Image();
   im.src = sheets;
-  await Promise.all([im.decode(), document.fonts.load(`600 16px ${family}`)]);
+  // one missing face of the family (its stand-in is a font of the system's, which not every one has) is no reason to go without the picture
+  await Promise.all([im.decode(), document.fonts.load(`600 16px ${family}`).catch(() => [])]);
   const cut = document.createElement("canvas"), cx = cut.getContext("2d", { willReadFrequently: true })!;
   [cut.width, cut.height] = [im.width, im.height];
   cx.drawImage(im, 0, 0);
-  const paper = Uint8Array.from({ length: im.width * im.height }, ((d) => (_, i) => Math.round(d[i * 4] / 60))(cx.getImageData(0, 0, im.width, im.height).data));
+  const data = cx.getImageData(0, 0, im.width, im.height).data;
+  const paper = Uint8Array.from({ length: im.width * im.height }, (_, i) => Math.round(data[i * 4] / 50)), brush = Uint8Array.from(paper, (_, i) => Math.round(data[i * 4 + 1] / 30));
   const plate = press(canvas, INKS.length, family);
 
-  // ---- the grid
-  let W = 0, H = 0, dpr = 1, q = 10, C = 0, R = 0, half = 0, narrow = false;
-  let blocks = new Uint8Array(0), marks = new Uint8Array(0), whose = new Uint8Array(0), place = 0;
+  // ---- the grid: C × R cells, q wide, each with one sign and F × F points of the width `point`
+  let W = 0, H = 0, dpr = 1, q = 10, point = 0, C = 0, R = 0, X = 0, Y = 0, half = 0, narrow = false;
+  let blocks = new Uint8Array(0), marks = new Uint8Array(0), whose = new Uint8Array(0), grain = new Uint8Array(0), place = 0;
   let far: Range, mid: Range, home: House;
   /** x and y of each layer when the eye is at rest, and where it goes as one walks in */
   let set: Record<"cliff" | "hill" | "bough" | "spit" | "bank" | "boat" | "bridge" | "town" | "stones", [x: number, y: number]>;
@@ -144,13 +169,13 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
       sunX = Math.round(half * 0.12);
       discs = [[8, 17], [17, 12], [4, 19], [18, 12]];
       set = { cliff: [-half - 11, -4], hill: [half - 45, hor + 28 - 46], bough: [half + 30 - 62, R + 5 - 25], spit: [-half + 2, hor - 22], bank: [half - 46, 0], boat: [0, 14], bridge: [sunX + 16, hor + 6], town: [sunX - 5, hor], stones: [-half + 17, hor - 18] };
-      home = house(2, 2);
+      home = house(4, 4);
     } else {
       hor = Math.round(R * 0.335);
       sunX = Math.round(16 + (half - 72) * 0.5);
       discs = [[13, 27], [35, 17], [6, 30], [31, 19]];
       set = { cliff: [-half - 24, -12], hill: [half - 80, hor + 42 - 70], bough: [half + 39 - 99, R + 5 - 40], spit: [-half + 4, 9], bank: [half - 80, -14], boat: [sunX - 22, 12], bridge: [sunX + 22, hor + 8], town: [sunX - 8, hor], stones: [-half + 31, 17] };
-      home = house(4, 3);
+      home = house(8, 6);
     }
     const w = C + 24, k = narrow ? 0.62 : 1, sun = sunX + w / 2;
     far = range(w, ([[-64, 22, 26], [-46, 26, 24], [-27, 21, 20], [-98, 27, 34], [-128, 22, 30]] as const).map(([x, h, b]) => [x * k + w / 2, h * k, b * k]), sun, 3, 4);
@@ -159,15 +184,16 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
   const fit = () => {
     const b = canvas.getBoundingClientRect();
     if (!b.width || !b.height) return false;
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    const w = Math.round(b.width * dpr), h = Math.round(b.height * dpr);
-    // ninety cells to the height, or some sixty to the width of a narrow screen; always an even number of points
-    const cell = Math.max(4, Math.round((clamp(Math.min(b.height / 90, b.width / 60), 5, 20) * dpr) / 2) * 2);
-    if (w === W && h === H && cell === q) return false;
-    [W, H, q] = [w, h, cell];
+    // ninety cells to the height, or some sixty to the width of a narrow screen. A point has to be a whole number of
+    // the canvas's own; where that is far from the size it should have, the canvas is set finer than the screen
+    const own = Math.min(devicePixelRatio || 1, 2), size = clamp(Math.min(b.height / 90, b.width / 60), 5, 20) / F, even_ = Math.max(1, Math.round(size * own)), good = Math.abs(even_ / (size * own) - 1) < 0.05;
+    const p = good ? even_ : Math.ceil(size * own), k = good ? own : p / size, w = Math.round(b.width * k), h = Math.round(b.height * k);
+    if (w === W && h === H && p === point) return false;
+    [W, H, point, q, dpr] = [w, h, p, p * F, k];
     [C, R] = [Math.ceil(W / q), Math.ceil(H / q)];
-    [blocks, marks, whose] = [new Uint8Array(C * R * 4), new Uint8Array(C * R * 2), new Uint8Array(C * R * 4)];
-    plate.size(W, H, q);
+    [X, Y] = [C * F, R * F];
+    [blocks, marks, whose, grain] = [new Uint8Array(X * Y), new Uint8Array(C * R * 2), new Uint8Array(X * Y), new Uint8Array(C * R)];
+    plate.size(W, H, point, F);
     setting();
     return true;
   };
@@ -212,14 +238,14 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     return Math.hypot((x * dpr) / q - w[0], (y * dpr) / q - w[1]) < w[2] ? i + 1 : i;
   };
 
-  // ---- setting things down. (px, py) count half cells from the upper left
+  // ---- setting things down. (px, py) count points from the upper left
   const spots = new Map<number, [x0: number, y0: number, x1: number, y1: number]>();
   const block = (px: number, py: number, ink: number) => {
-    if (px < 0 || py < 0 || px >= C * 2 || py >= R * 2) return;
-    const i = py * C * 2 + px;
+    if (px < 0 || py < 0 || px >= X || py >= Y) return;
+    const i = py * X + px;
     blocks[i] = ink;
     whose[i] = place;
-    marks[((py >> 1) * C + (px >> 1)) * 2] = 0;
+    marks[((py >> 2) * C + (px >> 2)) * 2] = 0;
   };
   const mark = (x: number, y: number, sign: number, ink: number) => {
     if (x < 0 || y < 0 || x >= C || y >= R) return;
@@ -227,258 +253,308 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     [marks[i], marks[i + 1]] = [sign, ink];
   };
   /** only where nothing has been set down yet */
-  const bare = (x: number, y: number) => x >= 0 && y >= 0 && x < C && y < R && !blocks[(y * 4 * C) + x * 2] && !blocks[(y * 4 + 2) * C + x * 2 + 1] && !marks[(y * C + x) * 2];
-  const spot = (n: number, x0: number, y0: number, x1: number, y1: number) => spots.set(n, [x0 / 2, y0 / 2, x1 / 2, y1 / 2]);
-  /** from the picture's own lengths to half cells: `z` away, moved by (ax, ay) as one walks in, and coming
+  const bare = (x: number, y: number) => x >= 0 && y >= 0 && x < C && y < R && !marks[(y * C + x) * 2] && !blocks[y * F * X + x * F] && !blocks[(y * F + F - 1) * X + x * F + F - 1];
+  const spot = (n: number, x0: number, y0: number, x1: number, y1: number) => spots.set(n, [x0 / F, y0 / F, x1 / F, y1 / F]);
+  /** from the picture's own lengths to points: `z` away, moved by (ax, ay) as one walks in, and coming
    *  in from (fx, fy) off its place when the picture is first set up, the far things before the near */
   const to = (x: number, y: number, z: number, ax = 0, ay = 0, fx = 0, fy = -10): [number, number] => {
     const off = 1 - ease(clamp(s.born * 1.9 - (z > 5 ? 0.1 : z > 2.2 ? 0.45 : 0.75)));
-    return [Math.round((half + x - (s.pan[0] * R) / z + ax * s.dolly + fx * off) * 2), Math.round((R - y + (s.pan[1] * R) / z - ay * s.dolly - fy * off) * 2)];
+    return [Math.round((half + x - (s.pan[0] * R) / z + ax * s.dolly + fx * off) * F), Math.round((R - y + (s.pan[1] * R) / z - ay * s.dolly - fy * off) * F)];
   };
   const stamp = (g: Sprite, x: number, y: number, inks: Record<string, number> = LETTER) =>
     g.forEach((r, j) => {
       for (let i = 0; i < r.length; i++) if (r[i] !== " ") block(x + i, y + j, inks[r[i]]);
     });
+  const TONES = [0, INK.rock, INK.deep, INK.field, INK.lit];
   /** a painted sheet, its lower left corner at (px, py) */
   const lay = (name: Sheet, [px, py]: [number, number], more: number, sway = 0) => {
-    const [top, w, h] = SHEETS[name], [dark, light] = SIGNED[name.replace("-s", "")], y0 = py - h;
+    const [top, w, h] = SHEETS[name], y0 = py - h, leafy = name.startsWith("bough") ? 1 : 0;
     // where the foot of the sheet begins: below it the shore draws back
     const foot = (top + h - 1) * im.width, rim = more & Rt ? paper.subarray(foot, foot + w).findIndex((v) => v > 0) : 0;
-    const [from, till] = [more & L ? 0 : Math.max(0, px), more & Rt ? C * 2 : Math.min(C * 2, px + w)];
-    for (let y = more & U ? 0 : Math.max(0, y0); y < (more & D ? R * 2 : Math.min(R * 2, py)); y++) {
-      const row = (top + clamp(y - y0, 0, h - 1)) * im.width;
+    const [from, till] = [more & L ? 0 : Math.max(0, px), more & Rt ? X : Math.min(X, px + w)];
+    for (let y = more & U ? 0 : Math.max(0, y0); y < (more & D ? Y : Math.min(Y, py)); y++) {
+      const under = y >= y0 + h, row = (top + clamp(y - y0, 0, h - 1)) * im.width, line = y * X, cells = (y >> 2) * C, middle = (y & 3) === 2;
+      const lean = sway && y < y0 + h * 0.5 ? Math.round(sway * (1 - (y - y0) / (h * 0.5))) : 0;
+      // under its foot there is only rock, and it draws back in uneven steps
+      const back = under && more & Rt ? rim + (y - y0 - h) * 0.8 + 6 * n1(y * 0.2, 12) : -1e9;
       for (let x = from; x < till; x++) {
-        const o = x - px + (sway && y < y0 + h * 0.5 ? Math.round(sway * (1 - (y - y0) / (h * 0.5))) : 0);
+        const o = x - px + lean;
+        if (o < back) continue;
         // past its right edge a sheet goes on as in a mirror
-        if (y >= y0 + h && more & Rt && o < rim + (y - y0 - h) * 0.8 + 3 * n1(y * 0.4, 12)) continue;
         const u = clamp(o < w ? o : w * 2 - 1 - o, 0, w - 1), v = paper[row + u];
         if (!v) continue;
-        // and under its foot there is only rock
-        block(x, y, v & 1 || y >= y0 + h ? INK.rock : INK.field);
-        if (v > 2 && y < y0 + h && x & 1 && y & 1) {
-          const k = hash((o + 512) >> 1, (y - y0 + 512) >> 1), list = v === 3 ? dark : light;
-          if (k < 0.8) mark(x >> 1, y >> 1, at(list[Math.floor((k / 0.8) * list.length)]), v === 3 ? INK.stroke : INK.crop);
+        const i = line + x;
+        blocks[i] = under ? INK.rock : TONES[v];
+        whose[i] = place;
+        const c = cells + (x >> 2);
+        marks[c * 2] = 0;
+        if (middle && (x & 3) === 2) {
+          const b = brush[row + u];
+          grain[c] = under ? 0 : (o >= w && (b === 1 || b === 2) ? 3 - b : b) + leafy * 8;
         }
       }
     }
   };
   /** whether a cell lies under the page's own words */
   const hushed = (x: number, y: number) => ((k) => x > s.quiet[0] * k && y > s.quiet[1] * k && x < s.quiet[2] * k && y < s.quiet[3] * k)(dpr / q);
-  const ridge = (g: Range, ink: number, z: number, rise: number) => {
-    const [ox, oy] = to(-g.w / 2, hor, z, 0, 0, 0, -32), x0 = ox >> 1, foot = (oy >> 1) + rise;
+  const ridge = (g: Range, ink: number, z: number) => {
+    const [ox, oy] = to(-g.w / 2, hor, z, 0, 0, 0, -32), x0 = ox >> 2, foot = oy >> 2;
     for (let x = Math.max(0, x0); x < Math.min(C, x0 + g.w); x++)
       for (let y = 0; y < g.top[x - x0]; y++) {
         const j = foot - 1 - y;
         if (j < 0 || j >= R) continue;
-        for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) block(x * 2 + a, j * 2 + b, INK.ground);
+        for (let b = j * F, i = b * X + x * F; b < j * F + F; b++, i += X) {
+          blocks.fill(INK.ground, i, i + F);
+          whose.fill(place, i, i + F);
+        }
         const d = g.dot[y * g.w + x - x0];
+        marks[(j * C + x) * 2] = 0;
         if (d && !hushed(x, j)) mark(x, j, d, ink);
       }
+  };
+
+  // ---- the disc, printed once for every size it has and set down where it stands
+  let face = new Uint8Array(0), faceOf = "";
+  const discAt = (rad: number, night_: boolean) => {
+    const key = `${rad}${night_}`, side = rad * 2;
+    if (key === faceOf) return face;
+    faceOf = key;
+    face = new Uint8Array(side * side).fill(255);
+    for (let y = 0; y < side; y++)
+      for (let x = 0; x < side; x++) {
+        const a = x - rad, b = y - rad;
+        if ((a + 0.5) ** 2 + (b + 0.5) ** 2 > rad * rad) continue;
+        const u = a / rad, v = b / rad, e = even(a, b);
+        // light from the upper left, thickening towards the foot
+        const t = v * 0.72 + u * 0.3 + 0.1 * (n2(u * 5 + 9, v * 14 + 9, 3) - 0.5);
+        let ink: number = t < -0.12 && (-0.12 - t) * 1.25 > e ? INK.glow : t > 0.02 && (t - 0.02) * 1.35 > e ? INK.ember : INK.disc;
+        // what the moon has on its face
+        if (night_ && -9 * Math.min(Math.hypot(u + 0.36, v + 0.3) - 0.27, Math.hypot(u + 0.12, v + 0.06) - 0.24, Math.hypot(u - 0.34, v - 0.34) - 0.2, Math.hypot(u + 0.42, v - 0.38) - 0.12, Math.hypot(u - 0.36, v + 0.42) - 0.1) > e) ink = INK.crater;
+        face[y * side + x] = ink;
+      }
+    return face;
   };
 
   const furnish = () => {
     blocks.fill(0);
     marks.fill(0);
+    grain.fill(0);
     whose.fill(NO.mountains);
     spots.clear();
-    const T = s.time, on = hourly(LIT), small = narrow, d = sun(), dx = half + d.x, dy = R - d.y, water = R - hor;
-    const [, , q2, q3] = s.quiet.map((v) => (v * dpr) / q);
+    const T = s.time, on = hourly(LIT), small = narrow, d = sun(), dx = Math.round((half + d.x) * F), dy = Math.round((R - d.y) * F), dr = d.r * F, water = (R - hor) * F;
+    const [, , q2, q3] = s.quiet.map((v) => (v * dpr) / point);
 
     // ---- the sky
     const dark = clamp((s.hour - 2.1) * 2);
     if (dark) {
-      for (let i = 0; i < C * 0.9; i++) {
-        const x = Math.floor(hash(i, 1) * C), y = Math.floor(hash(i, 2) ** 1.3 * water), tw = Math.sin(T * (0.5 + hash(i, 3)) + i * 2.4);
-        if (hash(i, 5) < dark && !hushed(x, y)) mark(x, y, hash(i, 4) > 0.8 ? (tw > 0 ? 3 : 2) : hash(i, 4) > 0.4 ? (tw > -0.5 ? 2 : 1) : 1, INK.star);
+      for (let i = 0; i < C * 1.2; i++) {
+        const x = Math.floor(hash(i, 1) * C), y = Math.floor(hash(i, 2) ** 1.3 * (R - hor)), tw = Math.sin(T * (0.5 + hash(i, 3)) + i * 2.4);
+        if (hash(i, 5) < dark && !hushed(x, y)) mark(x, y, hash(i, 4) > 0.9 ? (tw > 0 ? at("+") : 2) : hash(i, 4) > 0.8 ? (tw > 0 ? 3 : 2) : hash(i, 4) > 0.4 ? (tw > -0.5 ? 2 : 1) : 1, INK.star);
       }
       // and one near enough to have points
       const [x, y] = [Math.round(half + (small ? 0.5 : 0.1) * half) - 34, Math.round(R * (small ? 0.5 : 0.12))], arm = Math.sin(T * 0.8) > 0.2 ? 4 : 3;
       if (dark > 0.6) for (let k = -arm; k <= arm; k++) for (const [a, b] of [[k, 0], [0, k]]) mark(x + a, y + b, Math.max(1, 4 - Math.abs(k)), INK.star);
     }
     // rings of dots going out from the disc, smaller the farther they are
-    const step = small ? 4 : 5, go = (T * 0.22) % 1, reach = d.r + step * 5;
+    const sx = dx / F, sy = dy / F, sr = dr / F, step = small ? 4 : 5, go = (T * 0.22) % 1, reach = sr + step * 5;
     if (s.born > 0.5)
-      for (let y = Math.max(0, Math.floor(dy - reach)); y < Math.min(water, dy + reach); y++)
-        for (let x = Math.max(0, Math.floor(dx - reach)); x < Math.min(C, dx + reach); x++) {
-          const u = (Math.hypot(x + 0.5 - dx, y + 0.5 - dy) - d.r) / step - go, k = Math.round(u);
+      for (let y = Math.max(0, Math.floor(sy - reach)); y < Math.min(R - hor, sy + reach); y++)
+        for (let x = Math.max(0, Math.floor(sx - reach)); x < Math.min(C, sx + reach); x++) {
+          const u = (Math.hypot(x + 0.5 - sx, y + 0.5 - sy) - sr) / step - go, k = Math.round(u);
           if (k < 0 || u * step < 0.6 - go * step || Math.abs(u - k) * step > 0.55 || k > 4 * clamp(s.born * 2 - 1) || hushed(x, y) || hushed(x, y - 7)) continue;
           // a disc that is half set has its rings above it only
-          if (d.y - hor < d.r && dy - y < (u * step + d.r) * 0.3) continue;
+          if (d.y - hor < d.r && sy - y < (u * step + sr) * 0.3) continue;
           mark(x, y, clamp(Math.round(4.5 - (k + go) * 0.85), 1, 4), INK.halo);
         }
     place = NO.disc;
-    const r2 = d.r * d.r;
-    for (let y = Math.max(0, Math.floor((dy - d.r) * 2)); y < Math.min(water * 2, (dy + d.r) * 2); y++)
-      for (let x = Math.max(0, Math.floor((dx - d.r) * 2)); x < Math.min(C * 2, (dx + d.r) * 2); x++) {
-        const a = (x + 0.5) / 2 - dx, b = (y + 0.5) / 2 - dy;
-        if (a * a + b * b > r2) continue;
-        // what the moon has on its face; by day the two inks are one
-        const u = a / d.r, v = b / d.r, sea = Math.hypot(u + 0.36, v + 0.3) < 0.27 || Math.hypot(u + 0.12, v + 0.06) < 0.24 || Math.hypot(u - 0.34, v - 0.34) < 0.2 || Math.hypot(u + 0.42, v - 0.38) < 0.12 || Math.hypot(u - 0.36, v + 0.42) < 0.1;
-        block(x, y, sea ? INK.crater : INK.disc);
+    const rad = Math.round(dr), print = rad > 0 ? discAt(rad, s.hour > 2.4) : face;
+    for (let y = Math.max(0, dy - rad); y < Math.min(water, dy + rad); y++)
+      for (let x = Math.max(0, dx - rad); x < Math.min(X, dx + rad); x++) {
+        const ink = print[(y - dy + rad) * rad * 2 + x - dx + rad];
+        if (ink < 255) block(x, y, ink);
       }
-    // bars of cloud: cut out of the disc, drawn in dashes beside it
+    // bars of cloud: cut out of the disc, drawn in dashes beside it; each is a few lines of unequal length
     place = NO.mountains;
     for (let i = 0; i < CLOUD.length; i++) {
-      const len = Math.round(d.r * (0.7 + hash(i, 40) * 0.6)), span = d.r * 4.4, x0 = Math.floor(dx - span / 2 - len / 2 + ((CLOUD[i][0] * span + T * (0.3 + hash(i, 42) * 0.4)) % span)), y = Math.round(dy + CLOUD[i][1] * d.r);
-      for (let x = Math.max(0, x0); x < Math.min(C, x0 + len); x++) {
-        if (y < 0 || y >= water || (hash(x - x0, 50 + i) < 0.12 && x > x0 + 2)) continue;
-        const inside = Math.hypot(x + 0.5 - dx, y + 0.5 - dy) < d.r - 0.4;
-        if (inside) for (const k of [0, 1]) block(x * 2 + k, y * 2, INK.ground);
-        else if (!hushed(x, y) && bare(x, y)) mark(x, y, at("-"), INK.halo);
-      }
+      const len = Math.round(dr * (0.7 + hash(i, 40) * 0.6)), span = dr * 4.4, x0 = Math.floor(dx - span / 2 - len / 2 + ((CLOUD[i][0] * span + T * (0.3 + hash(i, 42) * 0.4) * F) % span)), y = Math.round(dy + CLOUD[i][1] * dr);
+      for (const [j, a, b] of [[-2, 0.34, 0.72], [-1, 0.12, 0.9], [0, 0, 1], [3, 0.3, 0.82], [5, 0.52, 0.7]] as const)
+        for (let x = Math.max(0, Math.round(x0 + a * len)); x < Math.min(X, x0 + b * len); x++) {
+          if (y + j < 0 || y + j >= water || hash(Math.floor((x - x0) / 5), 50 + i * 5 + j) < 0.1) continue;
+          if (Math.hypot(x + 0.5 - dx, y + j + 0.5 - dy) < dr - 1) block(x, y + j, INK.ground);
+          else if (!j && (x & 3) === 1) {
+            const [m, n] = [x >> 2, y >> 2];
+            if (!hushed(m, n) && bare(m, n)) mark(m, n, at("-"), INK.halo);
+          }
+        }
     }
-    ridge(far, INK.far, Z.far, 0);
+    ridge(far, INK.far, Z.far);
 
     // ---- across the water: the town, the nearer hills, the viaduct
     const [tx, ty] = to(...set.town, Z.town, 0, 0, 0, -22), k = small ? 0.6 : 1;
     place = NO.city;
     for (const [i, [x, w, h]] of TOWN.entries()) {
-      const x0 = tx + Math.round((x - 45) * k), hh = Math.round(h * (small ? 0.7 : 1)), ww = Math.max(1, Math.round(w * k));
+      const x0 = tx + Math.round((x - 45) * k * 2), hh = Math.round(h * (small ? 0.7 : 1)) * 2 + (i % 3), ww = Math.max(1, Math.round(w * k * 2));
       for (let a = 0; a < ww; a++)
         for (let b = 1; b <= hh; b++) {
-          const lamp = on > 0.3 && ww > 2 && a > 0 && a < ww - 1 && a % 2 === 1 && b % 2 === 0 && b < hh && hash(i * 7 + a, b) < on * 0.62;
-          block(x0 + a, ty - b, lamp ? INK.lamp : INK.town);
+          // the light comes round the edge of each house, and there are windows in it
+          const pane = ww > 4 && a > 1 && a < ww - 2 && a % 3 === 0 && b % 4 > 1 && b < hh - 2 && b > 3, lamp = pane && on > 0.3 && hash(i * 7 + a, b >> 2) < on * 0.62;
+          block(x0 + a, ty - b, lamp ? INK.lamp : (pane && hash(i * 5 + a, b >> 2) < 0.6) || (a < 1 && ww > 4) || (b === hh && ww > 4 && a % 2) ? INK.ember : INK.town);
         }
     }
-    spot(NO.city, tx - 45 * k, ty - 30 * k, tx + 45 * k, ty);
+    spot(NO.city, tx - 90 * k, ty - 60 * k, tx + 90 * k, ty);
     place = NO.mountains;
-    ridge(mid, INK.mid, Z.mid, 0);
+    ridge(mid, INK.mid, Z.mid);
 
-    const [bx, by] = to(...set.bridge, Z.bridge, 0, 0, -C, 0), arch = small ? 10 : 16, deep = small ? 9 : 16, n = Math.ceil((bx + 4) / arch);
+    const [bx, by] = to(...set.bridge, Z.bridge, 0, 0, -C, 0), arch = small ? 20 : 32, deep = small ? 18 : 32, n = Math.ceil((bx + 8) / arch);
     place = NO.viaduct;
     for (let x = Math.max(0, bx - n * arch); x < bx; x++) {
-      const u = (((bx - x) % arch) + arch) % arch, a = Math.abs(u - arch / 2), pier = a > arch / 2 - (small ? 1.5 : 2);
-      block(x, by, INK.bridge);
-      block(x, by + 1, INK.bridge);
-      for (let y = 2; y < deep; y++) if (pier || (y < arch / 2 && Math.hypot(a, arch / 2 - y + 1) > arch / 2 - 1)) block(x, by + y, INK.bridge);
+      const u = (((bx - x) % arch) + arch) % arch, a = Math.abs(u + 0.5 - arch / 2), pier = a > arch / 2 - (small ? 3 : 4);
+      // the rail, the deck with its ledge, and the arches, each with a lighter ring of stone
+      if (!small && u % 4 === 0) block(x, by - 2, INK.bridge);
+      if (!small) block(x, by - 3, INK.bridge);
+      for (let y = 0; y < deep; y++) {
+        const e = arch / 2 - y + 2, ring = Math.hypot(a, e) - (arch / 2 - 2), solid = y < 4 || pier || (y < arch / 2 + 2 && ring > 0);
+        if (!solid) continue;
+        const light = y === 4 || (y > 4 && !pier && ring < 1) || (pier && y > arch / 2 && u < arch / 2 && (x + y) % 2 === 0 && y % 6 !== 0);
+        block(x, by + y, light ? INK.deep : INK.bridge);
+      }
     }
-    spot(NO.viaduct, bx - n * arch, by - 2, bx, by + deep);
+    spot(NO.viaduct, bx - n * arch, by - 4, bx, by + deep);
     if (s.train >= 0) {
       place = NO.train;
       const len = TRAIN[1].length, x0 = Math.round(mix(-len, bx, s.train));
       TRAIN.forEach((r, j) => {
         for (let i = 0; i < r.length; i++) if (r[i] !== " " && x0 + i < bx) block(x0 + i, by - TRAIN.length + j, r[i] === "l" ? (on > 0.2 ? INK.lamp : INK.paper) : LETTER[r[i]]);
       });
-      spot(NO.train, x0, by - 6, Math.min(bx, x0 + len), by);
+      spot(NO.train, x0, by - 12, Math.min(bx, x0 + len), by);
     }
     place = NO.mountains;
     for (const p of puffs) {
-      const [x, y] = to(p.x, p.y, Z.bridge), size = p.life > 0.7 ? 2 : p.life > 0.35 ? 3 : 2;
-      for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) if (p.life > 0.35 || (a + b) & 1) block(x + a, y - b, INK.far);
+      const [x, y] = to(p.x, p.y, Z.bridge), size = p.life > 0.7 ? 4 : p.life > 0.35 ? 6 : 5;
+      for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) if (Math.hypot(a - size / 2 + 0.5, b - size / 2 + 0.5) < size / 2 && even(a, b) < p.life * 1.5) block(x + a, y - b, INK.far);
     }
 
-    // ---- the water: the disc in it, one bar under another
+    // ---- the water: the disc in it, one bar under another, wider apart the nearer they are
     place = NO.water;
-    for (let i = water * 4 * C; i < blocks.length; i++) [blocks[i], whose[i]] = [0, place];
-    marks.fill(0, water * C * 2);
-    const up = d.y - hor, chord = up < d.r ? Math.sqrt(r2 - up * up) : 0, wide = Math.max(chord, d.r * 0.62);
-    for (let y = water; y < R; y++) {
-      const e = y - water, deepness = e / hor;
-      if (e < 1 || e % 2 === 0) {
-        const w = wide * (1 - 0.35 * deepness) * (e < 1 ? 1.02 : 0.5 + 0.62 * n1(y * 3.1 + T * 0.35, 4)), mid_ = dx + 0.7 * Math.sin(y * 0.9 + T * 0.5);
-        for (let x = Math.floor((mid_ - w) * 2); x < (mid_ + w) * 2; x++)
-          if (n1(x * 0.12 + y * 7.7 + T * (y & 2 ? 0.28 : -0.22), 6) > 0.14 + 0.72 * deepness) for (const a of [0, 1]) block(x, y * 2 + a, INK.glint);
-      } else
-        for (let x = 0; x < C; x++) {
-          const u = x + Math.floor(T * (y & 2 ? 0.9 : -0.7)) + 4000, seg = Math.floor(u / 5);
-          if (hash(seg, y) < 0.17 && bare(x, y)) mark(x, y, at("-"), INK.wave);
-        }
+    blocks.fill(0, water * X);
+    whose.fill(place, water * X);
+    marks.fill(0, (R - hor) * C * 2);
+    grain.fill(0, (R - hor) * C);
+    const up = d.y - hor, chord = up < d.r ? Math.sqrt(d.r * d.r - up * up) : 0, wide = Math.max(chord, d.r * 0.62) * F, deepest = hor * F;
+    for (let e = 0, k = 0; e < deepest; k++) {
+      const near = e / deepest, thick = 1 + Math.round(near * 2.6), y = water + e;
+      const w = wide * (1 - 0.35 * near) * (k < 1 ? 1.02 : 0.5 + 0.62 * n1(k * 3.1 + T * 0.35, 4)), mid_ = dx + 2.8 * Math.sin(k * 0.9 + T * 0.5);
+      for (let x = Math.floor(mid_ - w); x < mid_ + w; x++) {
+        const v = n1(x * 0.06 + k * 7.7 + T * (k & 1 ? 0.28 : -0.22), 6) - 0.14 - 0.72 * near;
+        if (v > 0) for (let a = 0; a < thick; a++) if (v > 0.03 * (a + (x & 1))) block(x, y + a, a === thick - 1 && thick > 1 && (x + a) & 1 ? INK.ember : INK.glint);
+      }
+      e += thick + 1 + Math.round(near * 3.4);
     }
+    for (let y = R - hor + 1; y < R; y++)
+      for (let x = 0; x < C; x++) {
+        const row = y * 7, u = x + Math.floor(T * (y & 1 ? 0.9 : -0.7)) + 4000, seg = Math.floor(u / 6), h = hash(seg, row);
+        if (h < 0.1 && bare(x, y)) mark(x, y, at(h < 0.04 ? "~" : u % 6 ? "-" : "."), INK.wave);
+      }
 
     // cranes: five in a loose line, and off in all directions when they are startled
     // they pass under the page's words where there is room above the bridge, all by as much; else behind them
     place = NO.crane;
-    const high = hor + (small ? 24 : 17), dip = q3 + 8 < water - 9 ? Math.max(0, q3 + 4 - (R - high - 5)) : 0;
+    const high = hor + (small ? 24 : 17), low = q3 / F, dip = low + 8 < R - hor - 9 ? Math.max(0, low + 4 - (R - high - 5)) : 0;
     for (let i = 0; i < (small ? 3 : 5); i++) {
       const u = ((T * 0.012 + 0.36) % 1.25) - 0.12, x = -half + u * C + i * (small ? 7 : 8.4) - Math.abs(i - 1.6) * 2 + s.fled * Math.cos(i * 2.2) * 30;
-      const y = high - dip * ease(clamp((q2 + 14 - half - x) / 14)) + 1.6 * Math.sin(T * 0.23 + i * 0.7) + (i % 2) * 3.4 + s.fled * (10 + 26 * Math.abs(Math.sin(i * 1.7)));
+      const y = high - dip * ease(clamp((q2 / F + 14 - half - x) / 14)) + 1.6 * Math.sin(T * 0.23 + i * 0.7) + (i % 2) * 3.4 + s.fled * (10 + 26 * Math.abs(Math.sin(i * 1.7)));
       const [px, py] = to(x, y, 6), g = CRANE[Math.floor(T * (s.fled > 0.05 ? 9 : 3.2) + i * 1.3) % 4];
-      if (!dip && hushed((px - 7) / 2, (py - 3) / 2)) continue;
-      stamp(g, px - 6, py - 3);
-      if (s.fled < 0.4) spot(WINDOW + 20 + i, px - 7, py - 4, px + 8, py + 4);
+      if (!dip && hushed((px - 14) / F, (py - 6) / F)) continue;
+      stamp(g, px - 12, py - 6);
+      if (s.fled < 0.4) spot(WINDOW + 20 + i, px - 14, py - 8, px + 16, py + 8);
     }
 
     // ---- the hill with its fields, the dormitory on top; windows come on one by one as it gets dark
     const n_ = small ? "-s" : "", [hx, hy] = to(...set.hill, Z.hill, 0, small ? 0 : -2, 90, -8);
     place = NO.fields;
     lay(`hill${n_}` as Sheet, [hx, hy], Rt | D);
-    const scale = small ? 0.66 : 1, field = (x: number, y: number) => [hx + Math.round(x * scale), hy - (small ? 92 : 140) + Math.round(y * scale)] as const;
+    const scale = small ? 1.32 : 2, field = (x: number, y: number) => [hx + Math.round(x * scale), hy - (small ? 184 : 280) + Math.round(y * scale)] as const;
     for (const [x, y] of small ? HUTS.slice(0, 1) : HUTS) {
       const [a, b] = field(x, y);
-      stamp(HUT, a, b - HUT.length, { ...LETTER, n: on > 0.25 ? INK.lamp : INK.pane });
+      stamp(HUT, a, b - HUT.length, { ...LETTER, T: INK.ember, n: on > 0.25 ? INK.lamp : INK.pane });
     }
     const step_ = Math.sin(T * 0.07), [ax, ay] = field(66 + 9 * step_, 70);
-    stamp(FARMER[Math.abs(Math.cos(T * 0.07)) > 0.2 ? Math.floor(T * 2.5) & 1 : 0], ax, ay - 4);
-    const [sw, sh] = [home.rows[0].length, home.rows.length], [rx, ry] = small ? [Math.round(hx + 64), hy - 92 + 27 - sh] : [Math.round(hx + 88), hy - 140 + 41 - sh];
+    stamp(FARMER[Math.abs(Math.cos(T * 0.07)) > 0.2 ? Math.floor(T * 2.5) & 1 : 0], ax, ay - 8);
+    const [sw, sh] = [home.rows[0].length, home.rows.length], [rx, ry] = small ? [Math.round(hx + 128), hy - 184 + 54 - sh] : [Math.round(hx + 176), hy - 280 + 82 - sh];
     place = NO.dormitory;
     stamp(home.rows, rx, ry);
     spot(NO.dormitory, rx, ry, rx + sw, ry + sh);
     home.windows.forEach(([x, y], k) => {
-      const lit = s.lit.has(k) !== on * 1.25 > ((k * 7) % 16) / 16 + 0.12;
+      const lit = s.lit.has(k) !== on * 1.25 > ((k * 7) % 16) / 16 + 0.12, m = home.pane;
       place = WINDOW + k;
-      for (let a = 0; a < home.pane; a++) for (let b = 0; b < home.pane; b++) block(rx + x + a, ry + y + b, lit ? INK.lamp : INK.pane);
-      spot(place, rx + x - 1, ry + y - 1, rx + x + home.pane + 1, ry + y + home.pane + 1);
+      // a cross of wood, a curtain drawn to one side or a glint on the glass
+      for (let a = 0; a < m; a++)
+        for (let b = 0; b < m; b++) {
+          const bar = m > 4 && (a === m >> 1 || b === 3), veil = m > 4 && (k % 3 ? a < 1 + (k % 2) : a > m - 2) && b > 3, shine = m > 4 && a + b === 4 + (k % 3);
+          block(rx + x + a, ry + y + b, bar ? INK.shade : lit ? (veil ? INK.shade : INK.lamp) : veil ? INK.paper : shine ? INK.stroke : INK.pane);
+        }
+      spot(place, rx + x - 2, ry + y - 2, rx + x + m + 2, ry + y + m + 2);
     });
     // on its roof, by day asleep
-    const wake = on > 0.6 || s.catUp > 0, u = T * 0.3, walk = wake ? Math.round(sw * (0.42 + 0.14 * Math.sin(u))) : Math.round(sw * 0.44), roof = ry + (small ? 2 : 6);
+    const wake = on > 0.6 || s.catUp > 0, u = T * 0.3, walk = wake ? Math.round(sw * (0.42 + 0.14 * Math.sin(u))) : Math.round(sw * 0.44), roof = ry + (small ? 4 : 12);
     place = NO.cat;
     const cat = !wake ? CAT.asleep : Math.abs(Math.cos(u)) > 0.3 && Math.floor(T * 5) & 1 ? CAT.step : CAT.awake, left = Math.cos(u) > 0;
-    stamp(cat.map((r) => (left && wake ? [...r.padEnd(9)].reverse().join("") : r)), rx + walk, roof - cat.length - (s.catUp > 0.6 ? 2 : 0), { i: on > 0.6 ? INK.paper : INK.ink });
-    spot(NO.cat, rx + walk - 1, roof - 8, rx + walk + 10, roof + 1);
+    stamp(cat.map((r) => (left && wake ? [...r.padEnd(18)].reverse().join("") : r)), rx + walk, roof - cat.length - (s.catUp > 0.6 ? 4 : 0), { i: on > 0.6 ? INK.paper : INK.ink });
+    spot(NO.cat, rx + walk - 2, roof - 16, rx + walk + 20, roof + 2);
 
     // a kite over the fields, on a line
     if (s.hour < 2.8) {
       place = NO.kite;
-      const top = ry + (small ? 2 : 6), [fx, fy] = [rx + Math.round(sw * 0.36), top - 4], up_ = top - (small ? 14 : 16) + Math.round(3 * Math.sin(T * 0.83)), over = up_ < q3 * 2 + 2;
+      const top = ry + (small ? 4 : 12), [fx, fy] = [rx + Math.round(sw * 0.36), top - 8], up_ = top - (small ? 28 : 32) + Math.round(6 * Math.sin(T * 0.83)), over = up_ < q3 + 4;
       // it keeps clear of the page's words: beside them on a wide screen, under them on a narrow one
-      const [kx, ky] = [Math.max(rx - (small ? 30 : 84), over && !small ? Math.round(q2 * 2) + 12 : 0) + Math.round(4 * Math.sin(T * 0.5)), over && small ? Math.round(q3 * 2) + 2 : up_];
-      stamp(FLYER, fx, top - 5);
+      const [kx, ky] = [Math.max(rx - (small ? 60 : 168), over && !small ? Math.round(q2) + 24 : 0) + Math.round(8 * Math.sin(T * 0.5)), over && small ? Math.round(q3) + 4 : up_];
+      stamp(FLYER, fx, top - 10);
       const steps = Math.max(Math.abs(kx - fx), Math.abs(ky - fy));
-      for (let i = 0; i < steps; i += 3) block(Math.round(mix(kx, fx, i / steps)), Math.round(mix(ky + 11, fy, i / steps) + Math.sin((i / steps) * 3.14) * (small ? 4 : 9)), INK.ink);
-      stamp(KITE, kx - 6, ky);
-      for (let i = 1; i < 6; i++) for (const a of [0, 1]) block(kx + a + Math.round(2 * Math.sin(T * 3 + i * 1.3)), ky + 10 + i * 2, INK.seal);
-      spot(NO.kite, kx - 8, ky - 2, kx + 9, ky + 12);
+      for (let i = 0; i < steps; i += 1) if (i % 4 < 2) block(Math.round(mix(kx, fx, i / steps)), Math.round(mix(ky + 22, fy, i / steps) + Math.sin((i / steps) * 3.14) * (small ? 8 : 18)), INK.ink);
+      stamp(KITE, kx - 12, ky);
+      for (const [side, long] of [[-6, 13], [4, 18]]) for (let i = 1; i < long; i++) for (const a of [0, 1]) if (i % 6 || a) block(kx + side + a + Math.round(1.6 * Math.sin(T * 3 + i * 0.45)), ky + 21 + i, INK.seal);
+      spot(NO.kite, kx - 16, ky - 4, kx + 18, ky + 24);
     }
 
     // ---- the boat, its lanterns, and what the water keeps of it
     const [ox, oy] = to(set.boat[0] + 1.6 * Math.sin(T * 0.11), set.boat[1], Z.boat, small ? 0 : -6, 1, 0, -30), boat = small ? BOAT_SMALL : BOAT, bw = boat[boat.length - 1].length, bob = Math.sin(T * 1.1) > 0.3 ? 1 : 0;
     place = NO.boat;
-    for (let j = 1; j < 7; j += 2) {
-      const w = bw * (0.62 - j * 0.07) + 2 * Math.sin(T * 1.7 + j);
-      for (let i = -w; i < w; i++) if (n1(i * 0.3 + j * 9 + T, 8) > 0.3) block(Math.round(ox + i * 0.8), oy + j + 1, INK.rock);
+    for (let j = 2; j < 16; j += 3) {
+      const w = bw * (0.62 - j * 0.032) + 4 * Math.sin(T * 1.7 + j);
+      for (let i = -w; i < w; i++) if (n1(i * 0.15 + j * 9 + T, 8) > 0.24 + j * 0.02) for (const a of j < 6 ? [0, 1] : [0]) block(Math.round(ox + i * 0.8), oy + j + a, INK.rock);
     }
     stamp(boat, ox - (bw >> 1), oy - boat.length + bob);
-    spot(NO.boat, ox - (bw >> 1), oy - boat.length, ox + (bw >> 1), oy + 1);
+    spot(NO.boat, ox - (bw >> 1), oy - boat.length, ox + (bw >> 1), oy + 2);
     for (const l of lanterns) {
-      const v = l.t, y = mix(l.y, hor - 0.6, 1 - (1 - v) ** 1.6), x = mix(l.x, sunX - 12, v) + 1.1 * Math.sin(v * 14 + l.x), [px, py] = to(x, y, mix(1.6, 7, v)), a = v < 0.3 ? 4 : v < 0.65 ? 3 : 2;
+      const v = l.t, y = mix(l.y, hor - 0.6, 1 - (1 - v) ** 1.6), x = mix(l.x, sunX - 12, v) + 1.1 * Math.sin(v * 14 + l.x), [px, py] = to(x, y, mix(1.6, 7, v)), a = v < 0.3 ? 8 : v < 0.65 ? 6 : 4;
       place = NO.water;
-      for (let i = 0; i < a; i++) for (let j = 0; j < a; j++) block(px + i, py - j, INK.lamp);
-      if (Math.floor(T * 3 + l.x) % 3) for (let i = 0; i < a; i++) block(px + i, py + 2, INK.lamp);
+      for (let i = 0; i < a; i++) for (let j = 0; j < a; j++) if ((i > 0 && i < a - 1) || (j > 0 && j < a - 1)) block(px + i, py - j, j < 1 ? INK.seal : INK.lamp);
+      if (Math.floor(T * 3 + l.x) % 3) for (let i = 1; i < a - 1; i++) block(px + i, py + 3, INK.lamp);
     }
 
     // ---- the banks and the rock at the sides, and the bough overhead
     place = NO.steles;
     lay(`spit${n_}` as Sheet, to(...set.spit, Z.spit, -12, -2, -70, 0), L);
     const [qx, qy] = to(...set.stones, Z.spit, -12, -2, -70, 0);
-    stamp(STONES, qx - 14, qy - STONES.length);
-    spot(NO.steles, qx - 14, qy - 14, qx + 15, qy);
+    stamp(STONES, qx - 28, qy - STONES.length);
+    spot(NO.steles, qx - 28, qy - 28, qx + 30, qy);
     place = NO.gorge;
     lay(`cliff${n_}` as Sheet, to(...set.cliff, Z.cliff, -20, 0, -34, 0), L | D);
     place = NO.fields;
-    lay(`bank${n_}` as Sheet, to(...set.bank, Z.bank, 12, -9, 20, -26), Rt | D, Math.round(1.4 * Math.sin(T * 0.9)));
+    lay(`bank${n_}` as Sheet, to(...set.bank, Z.bank, 12, -9, 20, -26), Rt | D, Math.round(2.8 * Math.sin(T * 0.9)));
     place = NO.tree;
     lay(`bough${n_}` as Sheet, to(...set.bough, Z.bough, 26, 16, 24, 34), U | Rt);
     place = NO.mountains;
+    typeset();
     for (const l of leaves) {
-      const [x, y] = to(l.x, l.y, 1.15);
-      block(x, y, l.ink);
-      if (Math.sin(T * 5 + l.sway) > 0) block(x + 1, y, l.ink);
+      const [x, y] = to(l.x, l.y, 1.15), turned = Math.sin(T * 5 + l.sway);
+      for (let i = 0; i < (turned > 0 ? 4 : 2); i++) for (let j = 0; j < 2; j++) if (turned <= 0 || (i + j) % 5) block(x + i, y + j, l.ink);
     }
     if (s.snow > 0.02)
-      for (let i = 0; i < C * 0.75 * s.snow; i++) {
-        const near = hash(i, 63), y = ((hash(i, 62) + T * (0.03 + near * 0.06)) % 1) * R * 2, x = (((hash(i, 61) + 0.014 * Math.sin(T * 0.6 + i) - T * 0.004 * near) % 1) + 1) % 1;
-        const [px, py] = [Math.floor(x * C * 2), Math.floor(y)];
-        if (!hushed(px / 2, py / 2)) for (let a = 0; a < (near > 0.93 ? 2 : 1); a++) for (let b = 0; b < (near > 0.93 ? 2 : 1); b++) block(px + a, py + b, INK.paper);
+      for (let i = 0; i < C * 1.5 * s.snow; i++) {
+        const near = hash(i, 63), y = ((hash(i, 62) + T * (0.03 + near * 0.06)) % 1) * Y, x = (((hash(i, 61) + 0.014 * Math.sin(T * 0.6 + i) - T * 0.004 * near) % 1) + 1) % 1;
+        const [px, py] = [Math.floor(x * X), Math.floor(y)], size = near > 0.93 ? 3 : near > 0.5 ? 2 : 1;
+        if (!hushed(px / F, py / F)) for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) block(px + a, py + b, INK.paper);
       }
 
     // ---- room for a sentence: whole cells step back
@@ -489,14 +565,71 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
           const a = Math.max(0, Math.abs(x + 0.5 - fx) - fw * e + 2), b = Math.max(0, Math.abs(y + 0.5 - fy) - fh * e + 2);
           if (Math.hypot(a, b) + (hash(x, y) - 0.5) * 1.6 > 2.4) continue;
           marks[(y * C + x) * 2] = 0;
-          for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) blocks[(y * 2 + j) * C * 2 + x * 2 + i] = 255;
+          for (let j = y * F, i = j * X + x * F; j < y * F + F; j++, i += X) blocks.fill(255, i, i + F);
         }
     }
   };
 
+  // ---- tones become signs: where the inks of one thing mix, the box is given the one it has most of and a
+  // sign in an ink that stands off from it, heavier the more was mixed in and turned the way the brush went;
+  // of the boxes that are all one tone some carry a lighter sign, so that no slope lies bare
+  /** by the way the brush went (tools/land/cells.py): 1 / 2 \\ 3 – 4 | 5 none; for leaves the same and 8 */
+  const RAMP: Record<number, string[]> = {
+    0: [".", ":", "+", "*"], 1: ["'", "/", "/", "%"], 2: ["'", "\\", "\\", "%"], 3: ["-", "~", "=", "#"], 4: ["'", "|", "!", "#"], 5: [":", ";", "+", "*"],
+    8: ["'", "^", "*", "&"], 9: ["'", "^", "v", "*"], 10: ["'", "^", "v", "*"], 11: ["~", "^", "*", "&"], 12: ["'", "\"", "^", "*"], 13: ["'", "\"", "*", "&"],
+  };
+  /** where the light lies: stubble, furrows, blades */
+  const BRIGHT: Record<number, string[]> = { 0: [".", ":", "+", "*"], 1: ["'", "/", "/", "v"], 2: ["'", "\\", "\\", "v"], 3: ["-", "\"", "~", "="], 4: ["'", "\"", "|", "!"], 5: [".", ":", "\"", "+"] };
+  const RAMPS = Array.from({ length: 16 }, (_, i) => (RAMP[i] ?? RAMP[0]).map(at)), BRIGHTS = Array.from({ length: 16 }, (_, i) => (BRIGHT[i] ?? RAMP[i] ?? RAMP[0]).map(at)), RAYS = [".", "+", "o", "*"].map(at);
+  /** 1 for the inks of the land, 2 for those of the disc */
+  const KIN = Uint8Array.from(INKS, (_, i) => ([INK.rock, INK.deep, INK.field, INK.lit].includes(i) ? 1 : [INK.disc, INK.glow, INK.ember].includes(i) ? 2 : 0)), KINDS = [[], [INK.rock, INK.deep, INK.field, INK.lit], [INK.disc, INK.glow, INK.ember]];
+  const PAINTED = Uint8Array.from({ length: 256 }, (_, i) => +[NO.fields, NO.tree, NO.gorge, NO.steles].includes(i));
+  /** how many of the cells that are all one tone carry a sign */
+  const DENSE = 0.55;
+  /** the ink a sign is written in, by the one it stands on and the one that was mixed in */
+  const pen = (a: number, b: number) => {
+    if (a === INK.rock) return b === INK.lit ? INK.field : INK.stroke;
+    if (a === INK.deep) return b === INK.rock ? INK.rock : INK.field;
+    if (a === INK.field) return b === INK.lit ? INK.spark : INK.deep;
+    if (a === INK.lit) return INK.crop;
+    return a === INK.ember ? INK.disc : b === INK.ember ? INK.ember : INK.fleck;
+  };
+  const tally = new Uint8Array(256);
+  const typeset = () => {
+    for (let y = 0; y < R; y++)
+      for (let x = 0; x < C; x++) {
+        const i0 = y * F * X + x * F, c = y * C + x, first = blocks[i0], kin = KIN[first], land = kin === 1, w = whose[i0];
+        if (!kin || (land && !PAINTED[w])) continue;
+        const own = KINDS[kin];
+        for (const v of own) tally[v] = 0;
+        let strange = false;
+        for (let j = 0, i = i0; j < F && !strange; j++, i += X - F)
+          for (let k = 0; k < F; k++, i++) {
+            if (KIN[blocks[i]] !== kin || whose[i] !== w) strange = true;
+            tally[blocks[i]]++;
+          }
+        // an edge of the thing, or a line within it where the dark meets the light: the points stay as they are
+        if (strange || (land && tally[INK.rock] + tally[INK.deep] > 1 && (tally[INK.lit] > 0 || (tally[INK.rock] > 1 && tally[INK.field] > 0)))) continue;
+        let a = first, b = -1;
+        for (const v of own) if (tally[v] > tally[a]) a = v;
+        for (const v of own) if (v !== a && tally[v] && (b < 0 || tally[v] > tally[b])) b = v;
+        const g = grain[c];
+        if (b < 0) {
+          const k = hash(x, y);
+          if ((land && !g) || k > DENSE * (a === INK.rock ? 0.8 : land ? 1 : 0.5)) continue;
+          b = a === INK.rock ? INK.deep : a === INK.deep ? INK.rock : a === INK.field ? INK.lit : a === INK.lit ? INK.field : a;
+          mark(x, y, land ? (a === INK.lit || b === INK.lit ? BRIGHTS : RAMPS)[g][k < DENSE * 0.3 ? 1 : 0] : RAYS[0], pen(a, b));
+          continue;
+        }
+        const heavy = Math.min(3, Math.floor(((F * F - tally[a] - 0.5) / (F * F * 0.55)) * 4 + 0.35));
+        for (let j = 0, i = i0; j < F; j++, i += X) blocks.fill(a, i, i + F);
+        mark(x, y, land ? (a === INK.lit || b === INK.lit ? BRIGHTS : RAMPS)[g][heavy] : RAYS[heavy], pen(a, b));
+      }
+  };
+
   /** what stands at a point of the canvas, in CSS pixels */
   const find = (cx_: number, cy: number): Hit => {
-    const x = (cx_ * dpr) / q, y = (cy * dpr) / q, i = clamp(Math.floor(y * 2), 0, R * 2 - 1) * C * 2 + clamp(Math.floor(x * 2), 0, C * 2 - 1);
+    const x = (cx_ * dpr) / q, y = (cy * dpr) / q, i = clamp(Math.floor(y * F), 0, Y - 1) * X + clamp(Math.floor(x * F), 0, X - 1);
     const css = (v: number) => (v * q) / dpr, name = (n: number): Place => (n >= WINDOW + 20 ? "crane" : n >= WINDOW ? "window" : (PLACES[n] as Place));
     const near = [...spots].filter(([n, b]) => SMALL.includes(name(n)) && x >= b[0] - 0.5 && x < b[2] + 0.5 && y >= b[1] - 0.5 && y < b[3] + 0.5).sort((a, b) => (a[1][2] - a[1][0]) * (a[1][3] - a[1][1]) - (b[1][2] - b[1][0]) * (b[1][3] - b[1][1]));
     const n = whose[i], hit = near.find(([k]) => k === n || n >= WINDOW || BEHIND.includes(name(n)))?.[0] ?? n, frame = spots.get(name(hit) === "window" ? NO.dormitory : hit);
