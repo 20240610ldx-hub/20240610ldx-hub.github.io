@@ -35,14 +35,14 @@ const REFS_EN = [
 
 const zh: Analysis = {
   title: "小农何以行：数智赋能与小农户响应的研究现状与研究意义",
-  dek: "数字技术到了黑土地上，小农户接不接、接到什么程度、靠什么接得住？十篇核心文献逐篇读下来：已经知道的，还不知道的，和这项研究要补的那一块。",
+  dek: "无人机、传感器与智能农机已经开到了黑土地的村口，小农户接不接、接到什么程度、靠什么才接得住？十篇核心文献逐篇摊开在书桌上：已经知道的，还不知道的，和这项研究准备补上的那一块。",
   date: "2026 年 12 月",
   minutes: 14,
   blocks: [
     { h: "问题", id: "why" },
-    "数智赋能，指数字技术与智能技术不断渗入经济社会各领域，并在这一过程中重塑其运行逻辑。放到农业农村，不少人把它看作破解“大国小农”难题、推进农业现代化的一个突破口。",
-    "东北黑土地是一个更具体的场景。它既关乎生态，又连着粮食安全，被称作“耕地中的大熊猫”；黑土地保护早已上升为国家战略。可保护到底成不成，最终要看千家万户小农的实际行动：技术送到了村口，小农户接不接、接到什么程度、又靠什么才接得住？",
-    "这项研究还在设计阶段。这一页写的是它的研究现状与研究意义：十篇核心文献已经说明了什么、还没回答什么，以及本研究要补的那一块。",
+    "卫星遥感、物联网传感器与智能农机，正一步步开进中国的田间地头。这种以数字和智能技术重塑生产运行逻辑的“数智赋能”，被许多人寄予厚望——期待它能成为破解“大国小农”困局、衔接小农户与现代农业的一把新钥匙。",
+    "放进东北黑土地，这道题的分量立刻沉了下来。黑土地被称作“耕地中的大熊猫”，一头连着生态底线，一头连着国家粮仓，早已上升为国家战略。可技术方案在图纸上再严密，落到黑土里成与不成，最终仍取决于千家万户小农的真实动作：当工具送到了村口，他们接不接、接到什么程度、又靠什么才接得住？",
+    "这项研究尚处于设计阶段，还未进入田野采集数据。这一页记录的是动手之前的一轮文献盘点：十篇发表于 2018—2025 年的代表性研究已经回答了什么、留白在哪里，以及我们为什么打算在那个空位里落笔。",
 
     { h: "技术怎样到村", id: "supply" },
     "第一条线索从技术供给出发。殷浩栋等给出了较为完整的判断：数字化转型能够变革农业生产方式、催生乡村新业态、创新公共服务供给，可网络基础设施相对滞后、产业数字化偏慢、数字技能教育跟不上，又实实在在地拖了后腿[^2]。",
@@ -79,12 +79,10 @@ const zh: Analysis = {
     { note: "本研究尚处于设计阶段，这一页没有本研究自己的实证结果；实证完成后，结果会补在这里。", title: "研究所处的阶段" },
 
     { h: "研究意义", id: "significance" },
-    { h3: "理论上" },
-    "本研究想把数智赋能与小农户响应放进同一个分析框架，补上以往“重技术供给、轻主体响应”的短板。这里读过的文献，有的在宏观层面论证数智赋能农业有多必要，有的在微观层面盯着农户的技术采纳行为，两头之间还缺一座桥。本研究选黑土地保护做具体情境，把技术接受与采纳行为的理论嵌进小农户面对赋能时的真实决策，去刻画“赋能—响应”如何双向互动。",
-    "这既有助于把小农户的能动性看得更透，也能为数字乡村建设背景下的农户行为研究添一个新的观察角度；围绕兼具生态价值与粮食安全意义的黑土地展开，也有助于说清数智赋能在具体的农业情境里怎样起作用。",
-    { h3: "实践上" },
-    "把小农户对数智赋能黑土地的接受程度、以及背后的影响因素弄清楚，就能看出赋能落地究竟卡在哪里，免得技术供给与农户需求各说各话。更要紧的是，甄别出那些真正有正向作用的措施，可以为技术推广、培训服务与政策支持提供有的放矢的参考，用更低的成本把赋能效果提上来。",
-    "再往远看，小农户是否愿意接受、主动用起数智技术，关系到他们与现代农业怎样衔接，也关系到黑土地保护与粮食安全，对农业绿色转型与乡村振兴分量不轻。",
+    { h3: "理论上：在“供给”与“响应”之间架桥" },
+    "把这十张文献卡片排成一行，就能看出学界的两头脱节：一头站在宏观层，详尽论证数智技术该怎样建、怎样管；另一头蹲在微观田头，观察农户为什么愿意或不愿意采用某项耕作法——两头之间，恰恰少了一座把“技术赋能”和“主体响应”连成双向互动的桥。把黑土地保护当作具体试验场，将技术接受与采纳理论放进小农户面对数智工具时的真实权衡，才能把“赋能—响应”怎样彼此塑造说清楚。",
+    { h3: "实践上：找准卡点，避免各说各话" },
+    "对农技推广与政策制定者来说，最昂贵的浪费往往不是缺少技术，而是供给端的热情与农户端的需求错位。弄清小农户对数智赋能黑土地究竟卡在成本、认知、信任还是配套服务上，并把真正起正向作用的措施从“组合拳”里甄别出来，才能让培训、补贴与示范精准落到刀刃上——也才谈得上用可持续的成本，让小农户真正成为黑土地保护的主角。",
 
     { h: "哪些话不能说过头", id: "limits" },
     {
@@ -105,14 +103,14 @@ const zh: Analysis = {
 
 const en: Analysis = {
   title: "How smallholders move: the state of research on digital empowerment and smallholder response, and why it matters",
-  dek: "When digital tools reach the black soil, do smallholders take them up, how far, and what makes them stick? Ten core papers read one by one: what is known, what is not, and the gap this study sets out to fill.",
+  dek: "Drones, sensors and smart tractors have reached the edge of Northeast China's black soil. Do smallholders take them up, how far, and what makes them stick? Ten core papers laid out on one desk: what is known, what is missing, and the empty slot this study plans to fill.",
   date: "December 2026",
   minutes: 15,
   blocks: [
     { h: "The question", id: "why" },
-    "Digital empowerment means digital and intelligent technologies entering every part of economic and social life and, in doing so, reshaping how it works. In farming and the countryside many hope it will solve the problem of 'a large country of small farms' and carry agricultural modernisation forward.",
-    "The black soil of Northeast China is a more concrete setting. It carries ecological value and food security at once, and is called 'the giant panda of farmland'; its protection is national strategy. Yet whether protection succeeds depends in the end on what smallholders, household by household, actually do. The technology has reached the village gate: do they take it up, how far, and what makes it stick?",
-    "This study is still at its design stage. This page sets out its review of the research and why it matters: what ten core papers have shown, what they have not answered, and the gap this study means to fill.",
+    "Remote sensing, field sensors and smart farm machinery are steadily arriving at China's village gates. Many look to this 'digital empowerment'—digital and intelligent tools reshaping how farming runs—as a new lever for solving the classic dilemma of 'a large country of small farms' and linking smallholders to modern agriculture.",
+    "Set on Northeast China's black soil, the stakes sharpen immediately. Known as 'the giant panda of farmland', black soil anchors both ecology and national food security, and its protection is national strategy. Yet no technical blueprint succeeds on paper alone; on the ground it turns on what smallholders, household by household, actually do when tools arrive at the village gate: do they take them up, how far, and what makes them stick?",
+    "This study is still at its design stage, before fieldwork begins. This page lays out the reading behind the design: what ten representative papers from 2018–2025 have established, where the blank spot lies, and why we plan to work there.",
 
     { h: "How tools reach the village", id: "supply" },
     "The first line of research starts from supply. Yin and colleagues give a fairly complete assessment: digital transformation can change how farming is done, create new rural businesses and renew public services, while lagging networks, slow digitalisation and too little digital-skills training hold it back [^2].",
@@ -149,12 +147,10 @@ const en: Analysis = {
     { note: "This study is at its design stage, and this page holds none of its own empirical results; they will be added here when the work is done.", title: "Where the study stands" },
 
     { h: "Why it matters", id: "significance" },
-    { h3: "For theory" },
-    "The study aims to put digital empowerment and smallholder response into one analytical frame, filling the gap left by work that is 'heavy on supply, light on response'. Of the papers read here, some argue at the macro level how necessary digital empowerment is and others follow farmers' adoption behaviour at the micro level, with no bridge between the two. Taking black-soil conservation as the setting, the study builds theories of technology acceptance and adoption into the real decisions smallholders make when empowerment arrives, to describe how empowerment and response interact.",
-    "That should show smallholders' agency more clearly and add a new angle to research on farmer behaviour in the building of the digital village; and working on a soil that carries both ecological value and food security should enrich the explanation of digital empowerment in a particular farming setting.",
-    { h3: "For practice" },
-    "Making clear how far smallholders accept digital empowerment on the black soil, and why, shows where it gets stuck, so that technology supply and farmers' needs stop talking past each other. Above all, picking out the measures that really help gives technology extension, training and policy support a target, and raises the effect at lower cost.",
-    "Further ahead, whether smallholders are willing to accept and use digital tools bears on how they join modern agriculture, and on black-soil protection and food security; it matters for the green transition of agriculture and for rural revitalisation.",
+    { h3: "For theory: bridging supply and response" },
+    "Line up these ten cards and a split stands out: one side argues at the macro level how digital infrastructure should be built and governed, while the other watches from the field why a farmer adopts or declines a tillage practice. Between the two sits a missing bridge treating empowerment and smallholder response as a two-way exchange. Grounding technology-acceptance and adoption theory in real decisions on the black soil lets us trace how tools and farmers reshape each other.",
+    { h3: "For practice: finding where delivery stalls" },
+    "In agricultural extension, the costliest waste is seldom a lack of hardware, but a mismatch between what suppliers push and what households can use. Identifying whether adoption stalls on cost, literacy, trust or local support—and separating the measures inside the 'package' that genuinely move acceptance—gives training, subsidies and demonstrations a sharper target, at lower cost.",
 
     { h: "What must not be over-read", id: "limits" },
     {

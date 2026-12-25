@@ -80,6 +80,19 @@ const rows = [
   <ReportPage title={s.title[lang]} lang={lang} toc={toc} tocLabel={zh ? "目录" : "Contents"} factsLabel={zh ? "研究信息" : "Study facts"} opened>
     <div class="prose rep">
       <p class="rep-dek">{a.dek}</p>
+      {
+        L.stats && L.stats.length > 0 && (
+          <dl class="rep-ledger" aria-label={zh ? "核心数字" : "Key numbers"}>
+            {L.stats.map((st) => (
+              <div class="rl-item">
+                <dt class="rl-val">{st.num}</dt>
+                <dd class="rl-lbl">{st.lbl}</dd>
+                <dd class="rl-sub">{st.sub}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
       <AnBlocks blocks={sec(L.intro).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
       <ul class="rep-points">{L.patterns.map((p) => <li set:html={p} />)}</ul>
       <slot name="lead" />
@@ -139,6 +152,58 @@ const rows = [
     line-height: 1.6;
     color: var(--fg-2);
     text-wrap: pretty;
+  }
+  .rep-ledger {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: var(--space-32) 0;
+    padding: 0;
+    border-top: 1.5px solid var(--fg-1);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-sans);
+  }
+  .rl-item {
+    padding: 14px 12px 15px 0;
+    min-width: 0;
+  }
+  .rl-item + .rl-item {
+    padding-left: 14px;
+    border-left: 1px solid var(--line-soft);
+  }
+  .rl-val {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(20px, 2vw, 26px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--fg-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .rl-lbl {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    font-weight: 560;
+    line-height: 1.35;
+    color: var(--fg-1);
+  }
+  .rl-sub {
+    margin: 3px 0 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--fg-3);
+  }
+  @media (max-width: 767px) {
+    .rep-ledger {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .rl-item:nth-child(odd) {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .rl-item:nth-child(n + 3) {
+      border-top: 1px solid var(--line-soft);
+    }
   }
   .rep-points {
     margin-block: var(--space-32);

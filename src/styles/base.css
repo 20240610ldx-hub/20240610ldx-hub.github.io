@@ -431,11 +431,11 @@ html[data-mode="dark"] .prose figure img { filter: brightness(0.93); }
 }
 .site-tip.is-long {
   max-width: min(290px, calc(100vw - 16px));
-  padding: 6px 11px;
-  border-radius: 7px;
+  padding: 5px 9px;
+  border-radius: 6px;
   font-family: var(--font-sans);
-  font-size: 13.5px;
-  line-height: 19px;
+  font-size: 12.5px;
+  line-height: 17px;
 }
 .site-tip[data-side="right"] {
   transform: translateX(-4px);
@@ -550,10 +550,11 @@ a:hover > .ext {
   position: fixed;
   z-index: 60;
   max-width: 340px;
-  padding: 4px 9px;
-  border-radius: 6px;
-  background: var(--fg-1);
-  color: var(--bg-1);
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--tip-bg);
+  color: var(--tip-fg);
+  box-shadow: var(--tip-shadow);
   font-size: 12px;
   line-height: 1.3;
   pointer-events: none;

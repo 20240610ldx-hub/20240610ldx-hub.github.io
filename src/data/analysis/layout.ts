@@ -181,6 +181,12 @@ const LN: Record<Lang, AnalysisLayout> = {
 const SH: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
+    stats: [
+      { num: "10 篇", lbl: "2018—2025 核心文献", sub: "四条线索：供给、素养、采纳与措施" },
+      { num: "4 篇", lbl: "农户调查实证研究", sub: "其余 6 篇为战略研判、论述或区域评估" },
+      { num: "0 篇", lbl: "同时回答三道核心问", sub: "数智、黑土地与小农响应交集仍空" },
+      { num: "设计中", lbl: "研究当前阶段", sub: "尚无实证数据，先厘清缺口与框架" },
+    ],
     patterns: [
       "<b>供给侧多。</b>讲技术怎样到村的几篇，回答的是技术能做什么、该怎样布局，站在技术供给与顶层设计一侧。",
       "<b>素养分化。</b>数字素养在小农户之间分化明显，数字鸿沟与经济鸿沟叠在一起，红利分得并不均匀。",
@@ -207,6 +213,12 @@ const SH: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: "10 papers", lbl: "Core literature, 2018–2025", sub: "Across supply, literacy, adoption and measures" },
+      { num: "4 surveys", lbl: "Empirical farm studies", sub: "Other 6 are strategy, argument or regional work" },
+      { num: "0 of 10", lbl: "Cover all three questions", sub: "Digital × black soil × response sits empty" },
+      { num: "Design", lbl: "Current study stage", sub: "No new survey data yet; gaps and design first" },
+    ],
     patterns: [
       "<b>Mostly supply.</b> The papers on how the technology reaches the village answer what it can do and how to lay it out, from the side of supply and top-level design.",
       "<b>Literacy divides.</b> Digital literacy differs sharply among smallholders; the digital divide lies on the economic one, and the gains are shared unevenly.",

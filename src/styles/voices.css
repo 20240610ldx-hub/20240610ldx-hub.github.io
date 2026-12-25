@@ -325,23 +325,23 @@ html[data-mode="dark"] [data-voices] {
   top: 0;
   left: 0;
   width: min(340px, 100%);
-  padding: 12px 14px 13px;
+  padding: 8px 12px;
   border: 1px solid var(--pop-line, var(--line));
-  border-radius: 10px;
+  border-radius: 7px;
   background: var(--pop-bg, var(--bg-1));
   box-shadow: var(--pop-shadow, 0 8px 24px rgb(0 0 0 / 0.1));
   pointer-events: none;
 }
 [data-voices] .tip b {
   color: var(--fg-3);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
 }
 [data-voices] .tip p {
-  margin-top: 4px;
+  margin-top: 2px;
   font-family: var(--font-serif);
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.5;
 }
 [data-voices] .legend {
   display: flex;
