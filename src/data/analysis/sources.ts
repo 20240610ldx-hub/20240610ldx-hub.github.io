@@ -42,7 +42,7 @@ const zh: Analysis = {
   blocks: [
     { h: "问题", id: "why" },
     "“菠菜补铁的说法，来自一个点错的小数点。”这个故事常被用来教人核对出处。那么它自己的出处在哪里？",
-    "本研究找来十种讲法，从 1972 年伦敦的一场就职演讲，到 2026 年一家地方新闻网站的科普短文，逐份记下它说了什么、引了谁、比前一份多了什么、少了什么；再回到 1846 年以来的化验数据里，去找那个小数点。",
+    "我们找来十种讲法，从 1972 年伦敦的一场就职演讲，到 2026 年一家地方新闻网站的科普短文，逐份记下它说了什么、引了谁、比前一份多了什么、少了什么；再回到 1846 年以来的化验数据里，去找那个小数点。",
     "这不是替菠菜说话。鲜菠菜每 100 克含铁约 2.7 毫克，与别的绿叶菜差不多[^1]。要问的是：一个谁也指不出在哪一页的错误，怎样成了人人会讲的事实。",
 
     { h: "语气", id: "hedge" },
@@ -153,7 +153,7 @@ const en: Analysis = {
   blocks: [
     { h: "The question", id: "why" },
     "“Spinach got its name for iron from a misplaced decimal point.” The story is often told to teach people to check their sources. So what is its own source?",
-    "This study gathered ten tellings, from an inaugural lecture in London in 1972 to a short science column on a local Chinese news site in 2026. For each it noted what is said, who is cited, and what was gained or lost against the telling before. It then went back to the analyses made since 1846 to look for the decimal point itself.",
+    "We gathered ten tellings, from an inaugural lecture in London in 1972 to a short science column on a local Chinese news site in 2026. For each we noted what is said, who is cited, and what was gained or lost against the telling before—then went back to the lab analyses made since 1846 to look for the decimal point itself.",
     "None of this is a case for spinach. Raw, it holds about 2.7 mg of iron per 100 g, much like other leafy greens[^1]. The question is how a mistake that nobody can point to on any page became a fact that everybody can tell.",
 
     { h: "Tone", id: "hedge" },
@@ -261,6 +261,12 @@ export const sources: Record<Lang, Analysis> = { zh, en };
 export const sourcesLayout: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
+    stats: [
+      { num: "10 份文本", lbl: "1972—2026 传播链", sub: "仅 3 份注明前源，其余仅内容相承" },
+      { num: "9 年", lbl: "猜测硬成“已证明”", sub: "1972 至 1981 年，未增一条新证据" },
+      { num: "9.7 倍", lbl: "鲜重与干重自然之差", sub: "菠菜含水九成，去水即近十倍" },
+      { num: "0 处原页", lbl: "查实的点错小数点", sub: "旧表实偏高 7.3 倍与 16.4 倍" },
+    ],
     patterns: [
       "<b>先丢的是犹豫。</b>九年里，“很可能”变成了“已经证明”，中间没有添过一条证据。",
       "<b>后添的是细节。</b>化学家的名字、笔记本、3.5 和 35 这对数字，都是四十年后才有的；那时来历已经丢光了。",
@@ -284,6 +290,12 @@ export const sourcesLayout: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: "10 copies", lbl: "Tellings, 1972–2026", sub: "Only 3 cite a prior telling; 1 is self-rewritten" },
+      { num: "9 years", lbl: "“May well” to “shown”", sub: "Tone hardened with zero new evidence added" },
+      { num: "9.7 ×", lbl: "Fresh vs. dried iron", sub: "Spinach is ~90% water—no slip needed" },
+      { num: "0 pages", lbl: "Verified decimal slips", sub: "1871 rows were 7.3× and 16.4× off, not 10×" },
+    ],
     patterns: [
       "<b>Doubt goes first.</b> Within nine years “may well” became “had shown”, with no evidence added in between.",
       "<b>Detail comes last.</b> The chemist's first name, the notebook and the pair 3.5 and 35 turn up forty years on, when every source has been lost.",
