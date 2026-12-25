@@ -1,12 +1,10 @@
 ---
 /**
- * Figure 3 for Staying In (Section 06): Data-Humanism Audit Plate.
- * Top: All 16 interviewees rendered as clickable miniature lit window tiles, coloured by their
- * metaphor for the dormitory (shelter / charger / home / comfort zone / sponging / none), with a
- * subtle ring marking the 6 who want to change.
- * Bottom: An SVG dumbbell & N=16 ceiling chart contrasting the original report's MAXQDA coded
- * passage counts against this page's strict person-level recount—making the 17 > 16 overflow and
- * the Charger ↔ Shelter rank reversal immediately visible.
+ * Plate 3 (Section 06): Architectural 16-Window Facade × Precision Dual-Metric Audit Engraving.
+ * Top: All 16 interviewees rendered as one cohesive fine-line architectural window facade
+ * (4-pane frames tinted by metaphor, delicate upward hairline arrows marking the 6 wanting change).
+ * Bottom: A precision dumbbell audit on a shared 0–25 scale with a hatched "impossible (>16)"
+ * headcount ceiling zone and a rank-flip callout between Charger and Shelter.
  */
 import { PEOPLE } from "../../data/studies/dorm-interviews";
 import { DORM } from "../../data/studies/dorm";
@@ -19,137 +17,186 @@ const { lang } = Astro.props;
 const zh = lang === "zh";
 const explore = localize(`/research/${DORM}/explore`, lang);
 const two = (n: number) => String(n).padStart(2, "0");
+const uid = `cc-${lang}`;
 
-const LIKE_META: Record<string, { label: string; tone: string }> = {
-  shelter: { label: zh ? "避难所 (4)" : "Shelter (4)", tone: "clay" },
-  charge: { label: zh ? "充电区 (3)" : "Charger (3)", tone: "sky" },
-  home: { label: zh ? "像家 (2)" : "Home (2)", tone: "olive" },
-  nest: { label: zh ? "舒适圈 (1)" : "Comfort zone (1)", tone: "fig" },
-  sponge: { label: zh ? "啃老族 (1)" : "Sponging (1)", tone: "fig" },
-  none: { label: zh ? "未打比方 (5)" : "No likeness (5)", tone: "mute" },
-};
+// Upper facade geometry: 16 windows along x = 36 .. 884 (step = 54)
+const WIN_X0 = 42;
+const WIN_DX = 54;
+const WIN_W = 34;
+const WIN_H = 44;
+const WIN_Y = 34;
 
-// Dumbbell rows on a shared 0..26 scale (with a bold vertical ceiling at N = 16)
+// Lower dumbbell geometry: shared scale 0..26 on x = 210..810
 const MAX = 26;
-const X0 = 200, X1 = 748;
+const X0 = 210, X1 = 810;
 const sx = (v: number) => Math.round(X0 + (v / MAX) * (X1 - X0));
 
-const auditRows = zh
+const rows = zh
   ? [
-      { y: 58, label: "自认宅 + 不宅合计", orig: 17, rec: 16, origTxt: "12+5 = 17 片段（超 16 人）", recTxt: "11+5 = 16 人", highlight: "ceil" },
-      { y: 118, label: "比喻：充电区", orig: 14, rec: 3, origTxt: "14 片段", recTxt: "3 人", highlight: "flip" },
-      { y: 178, label: "比喻：避难所", orig: 8, rec: 4, origTxt: "8 逃避片段", recTxt: "4 人", highlight: "flip" },
-      { y: 238, label: "经济成本考量", orig: 25, rec: 4, origTxt: "25 片段", recTxt: "4 人（为何不出去）", highlight: "" },
+      { y: 204, label: "自认宅 + 不宅合计", orig: 17, rec: 16, origTxt: "12+5 = 17 片段（超上限）", recTxt: "11+5 = 16 人" },
+      { y: 256, label: "比喻：充电区", orig: 14, rec: 3, origTxt: "14 片段", recTxt: "3 人" },
+      { y: 308, label: "比喻：避难所", orig: 8, rec: 4, origTxt: "8 逃避片段", recTxt: "4 人" },
+      { y: 360, label: "经济成本考量", orig: 25, rec: 4, origTxt: "25 片段", recTxt: "4 人（第 5 问）" },
     ]
   : [
-      { y: 58, label: "Stays in + does not", orig: 17, rec: 16, origTxt: "12+5 = 17 (>16!)", recTxt: "11+5 = 16 people", highlight: "ceil" },
-      { y: 118, label: "Metaphor: Charger", orig: 14, rec: 3, origTxt: "14 passages", recTxt: "3 people", highlight: "flip" },
-      { y: 178, label: "Metaphor: Shelter", orig: 8, rec: 4, origTxt: "8 escape passages", recTxt: "4 people", highlight: "flip" },
-      { y: 238, label: "Cost of going out", orig: 25, rec: 4, origTxt: "25 passages", recTxt: "4 people (Q5)", highlight: "" },
+      { y: 204, label: "Stays in + does not", orig: 17, rec: 16, origTxt: "12+5 = 17 (>16)", recTxt: "11+5 = 16 people" },
+      { y: 256, label: "Metaphor: Charger", orig: 14, rec: 3, origTxt: "14 passages", recTxt: "3 people" },
+      { y: 308, label: "Metaphor: Shelter", orig: 8, rec: 4, origTxt: "8 escape passages", recTxt: "4 people" },
+      { y: 360, label: "Cost of going out", orig: 25, rec: 4, origTxt: "25 passages", recTxt: "4 people (Q5)" },
     ];
+
+const SHORT_LIKE: Record<string, string> = zh
+  ? { shelter: "避难", charge: "充电", home: "像家", nest: "舒适", sponge: "啃老" }
+  : { shelter: "Shel.", charge: "Chrg.", home: "Home", nest: "Nest", sponge: "Spng." };
+
+const TONE_OF: Record<string, string> = {
+  shelter: "clay",
+  charge: "sky",
+  home: "olive",
+  nest: "fig",
+  sponge: "fig",
+};
 
 const copy = zh
   ? {
-      no: "图 3 · 数据人文主义口径自查",
-      title: "十六扇窗的真实分布，以及“数片段”和“数人头”怎样改变结论排序",
-      stripTitle: "十六位受访者对宿舍的比喻（点击窗格直达访谈；虚线外框为想改变现状的 6 人）",
-      legendOrig: "原小组报告（MAXQDA 编码片段频次）",
-      legendRec: "本页重数（一人一事只计一次）",
+      title: "十六扇窗的比喻光谱，以及“数片段”和“数人头”怎样反转排序",
+      sub: "上方立面还原十六位受访者对宿舍的比喻（点击窗格读访谈，窗顶细箭头 ↑ 标出想改变的 6 人）；下方在同一把标尺上对照两套统计口径。",
       ceilLabel: "受访总人数上限 N = 16",
+      overLabel: "超出人数上限区（仅片段频次可能落入）",
       flipNote: "排序反转：按片段“充电区”领先，按人数“避难所”居首",
-      cap: "上半部分把 16 位受访者还原成 16 扇独立窗格，避免个体被数字吞没；下半部分的哑铃图把两套统计口径放在同一把标尺上——当同一个人反复谈起开销或充电时，片段频次会迅速膨胀，甚至越过 16 人的物理上限。",
+      legRec: "本页按人重数（一人一事只计一次）",
+      legOrig: "原小组报告（MAXQDA 编码片段频次）",
+      keys: [
+        { cls: "clay", t: "避难所 (4)" },
+        { cls: "sky", t: "充电区 (3)" },
+        { cls: "olive", t: "像家 (2)" },
+        { cls: "fig", t: "舒适圈 / 啃老 (2)" },
+        { cls: "mute", t: "未打比方 (5)" },
+      ],
+      cap: "片段频次度量的是谈话里的“声量”，受访人数度量的是“覆盖面”。右方斜线阴影区直观标出超过 16 人的范围——当同一个人反复谈及开销或自我界定时，片段计次会自然越界，也可能让高声量话题盖过更普遍的体验。",
     }
   : {
-      no: "Figure 3 · Methodological & human audit",
-      title: "All sixteen windows side by side—and how counting passages vs. people flips the ranking",
-      stripTitle: "Each interviewee's metaphor for the room (click any window; dashed ring = the 6 wanting change)",
-      legendOrig: "Original report (MAXQDA passage frequency)",
-      legendRec: "This page's recount (1 person = 1 count)",
+      title: "All sixteen windows side by side—and how counting passages vs. people flips the rank",
+      sub: "Above, sixteen clickable windows tinted by each student's metaphor (tiny upward arrows ↑ mark the 6 wanting change); below, both counting rules on one shared scale.",
       ceilLabel: "Headcount ceiling N = 16",
+      overLabel: "Impossible zone for headcount (>16)",
       flipNote: "Rank flip: Charger leads in passages, Shelter leads in people",
-      cap: "The upper strip restores all sixteen people as distinct clickable windows; the lower dumbbell chart sets both counting rules on one shared scale—showing how repeated remarks push passage totals above the 16-person ceiling and invert Charger vs. Shelter.",
+      legRec: "This page's recount (1 person = 1 count)",
+      legOrig: "Original report (MAXQDA passage frequency)",
+      keys: [
+        { cls: "clay", t: "Shelter (4)" },
+        { cls: "sky", t: "Charger (3)" },
+        { cls: "olive", t: "Home (2)" },
+        { cls: "fig", t: "Comfort / Sponging (2)" },
+        { cls: "mute", t: "None (5)" },
+      ],
+      cap: "Passage frequency tracks conversational volume; headcount tracks breadth across people. The hatched zone past 16 marks where headcounts cannot go—showing how repeated remarks push totals over the ceiling and invert Charger vs. Shelter.",
     };
 ---
 
-<figure class="mag-fig out cc-plate" aria-labelledby="fig-counts-t">
-  <div class="mag-fig-head">
-    <span class="mag-fig-no">{copy.no}</span>
-    <p class="mag-fig-title" id="fig-counts-t">{copy.title}</p>
+<figure class="mag-plate out" id="fig-counts">
+  <div class="mag-plate-head">
+    <div>
+      <p class="mag-plate-ttl">{copy.title}</p>
+      <p class="mag-plate-sub">{copy.sub}</p>
+    </div>
   </div>
 
-  <!-- Part A: 16-Window Human Matrix -->
-  <div class="cc-strip-wrap">
-    <p class="cc-strip-h">{copy.stripTitle}</p>
-    <div class="cc-win-grid" role="list">
+  <div class="cc-keybar">
+    <ul class="cc-keys" role="list">
+      {copy.keys.map((k) => <li><i class={`sw ${k.cls}`} />{k.t}</li>)}
+      <li><span class="up-k" aria-hidden="true">↑</span>{zh ? "想改变现状 (6)" : "Wants change (6)"}</li>
+    </ul>
+  </div>
+
+  <div class="cc-wrap">
+    <svg viewBox="0 0 920 424" role="img" aria-label={copy.title}>
+      <defs>
+        <pattern id={`${uid}-over`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+          <line x1="0" y1="0" x2="0" y2="7" class="over-hatch" />
+        </pattern>
+      </defs>
+
+      <!-- UPPER BAND: Cohesive Architectural Facade of 16 Windows -->
+      <line x1="22" y1={WIN_Y + WIN_H + 6} x2="898" y2={WIN_Y + WIN_H + 6} class="sill-line" />
       {
-        PEOPLE.map((p) => {
-          const meta = LIKE_META[p.like ?? "none"];
+        PEOPLE.map((p, i) => {
+          const x = WIN_X0 + i * WIN_DX;
+          const cx = x + WIN_W / 2;
+          const tone = p.like ? TONE_OF[p.like] : "mute";
           const wants = p.next === "change";
+          const tip = `${two(p.n)} ${p.name[lang]} · ${p.like ? SHORT_LIKE[p.like] : zh ? "未打比方" : "none"}${wants ? (zh ? " · 想改变" : " · wants change") : ""}`;
           return (
-            <a
-              class:list={["cc-win", meta.tone, { wants }]}
-              href={`${explore}#p-${two(p.n)}`}
-              data-tooltip={`${two(p.n)} ${p.name[lang]} · ${meta.label.replace(/\s*\(\d+\)/, "")}${wants ? (zh ? " · 想改变" : " · wants change") : ""}`}
-              data-tooltip-fast
-            >
-              <span class="cc-wn">{two(p.n)}</span>
-              <span class="cc-wt">{p.like ? (zh ? ({ shelter: "避难", charge: "充电", home: "像家", nest: "舒适", sponge: "啃老" }[p.like]) : ({ shelter: "Shel.", charge: "Chrg.", home: "Home", nest: "Nest", sponge: "Spng." }[p.like])) : "—"}</span>
+            <a href={`${explore}#p-${two(p.n)}`} data-tooltip={tip} data-tooltip-fast>
+              <g class:list={["fac-win", tone]}>
+                {wants && (
+                  <g class="wants-mark">
+                    <line x1={cx} y1={WIN_Y - 17} x2={cx} y2={WIN_Y - 6} />
+                    <path d={`M ${cx - 3} ${WIN_Y - 13} L ${cx} ${WIN_Y - 17} L ${cx + 3} ${WIN_Y - 13}`} fill="none" />
+                  </g>
+                )}
+                <!-- Window frame + subtle sill + cross mullions -->
+                <rect x={x} y={WIN_Y} width={WIN_W} height={WIN_H} rx="1" class="pane" />
+                <line x1={cx} y1={WIN_Y} x2={cx} y2={WIN_Y + WIN_H} class="mull" />
+                <line x1={x} y1={WIN_Y + WIN_H * 0.52} x2={x + WIN_W} y2={WIN_Y + WIN_H * 0.52} class="mull" />
+                <line x1={x - 3} y1={WIN_Y + WIN_H + 1} x2={x + WIN_W + 3} y2={WIN_Y + WIN_H + 1} class="sill" />
+                <text x={cx} y={WIN_Y + WIN_H + 22} text-anchor="middle" class="w-no">{two(p.n)}</text>
+                <text x={cx} y={WIN_Y + WIN_H + 36} text-anchor="middle" class="w-lbl">{p.like ? SHORT_LIKE[p.like] : "—"}</text>
+              </g>
             </a>
           );
         })
       }
-    </div>
-    <ul class="cc-keys" role="list">
-      <li><i class="k clay" />{LIKE_META.shelter.label}</li>
-      <li><i class="k sky" />{LIKE_META.charge.label}</li>
-      <li><i class="k olive" />{LIKE_META.home.label}</li>
-      <li><i class="k fig" />{zh ? "舒适圈 / 啃老族 (2)" : "Comfort / Sponging (2)"}</li>
-      <li><i class="k mute" />{LIKE_META.none.label}</li>
-      <li><i class="k ring" />{zh ? "想改变现状 (6)" : "Wants change (6)"}</li>
-    </ul>
-  </div>
 
-  <!-- Part B: Precision SVG Dumbbell & Ceiling Chart -->
-  <div class="cc-svg-wrap">
-    <div class="cc-leg-bar">
-      <span><i class="dot rec" />{copy.legendRec}</span>
-      <span><i class="dot orig" />{copy.legendOrig}</span>
-    </div>
-    <svg viewBox="0 0 820 292" role="img" aria-label={copy.title}>
-      <!-- Vertical grid ticks -->
+      <!-- LOWER BAND: Precision Dual-Metric Dumbbell Audit -->
+      <!-- Legend inline above axis -->
+      <g transform="translate(210, 152)">
+        <circle cx="5" cy="-4" r="4.8" class="pt-rec" />
+        <text x="16" y="0" class="leg-t">{copy.legRec}</text>
+        <circle cx="290" cy="-4" r="4.8" class="pt-orig" />
+        <text x="301" y="0" class="leg-t">{copy.legOrig}</text>
+      </g>
+
+      <!-- Hatched forbidden zone (> 16) -->
+      <rect x={sx(16)} y="170" width={X1 - sx(16) + 20} height="222" fill={`url(#${uid}-over)`} />
+      <text x={X1 + 14} y="384" text-anchor="end" class="over-t">{copy.overLabel}</text>
+
+      <!-- Vertical scale gridlines -->
       {[0, 5, 10, 15, 20, 25].map((t) => (
         <g>
-          <line x1={sx(t)} y1="24" x2={sx(t)} y2="262" class="grid-ln" />
-          <text x={sx(t)} y="279" text-anchor="middle" class="ax-t">{t}</text>
+          <line x1={sx(t)} y1="170" x2={sx(t)} y2="392" class="v-grid" />
+          <text x={sx(t)} y="410" text-anchor="middle" class="ax-t">{t}</text>
         </g>
       ))}
+      <line x1={X0} y1="392" x2={X1 + 20} y2="392" class="ax-base" />
 
-      <!-- N = 16 Headcount Ceiling Line -->
-      <line x1={sx(16)} y1="16" x2={sx(16)} y2="262" class="ceil-ln" />
-      <rect x={sx(16) - 66} y="4" width="132" height="19" rx="9" class="ceil-pill" />
-      <text x={sx(16)} y="17" text-anchor="middle" class="ceil-t">{copy.ceilLabel}</text>
+      <!-- N = 16 Ceiling Line -->
+      <line x1={sx(16)} y1="164" x2={sx(16)} y2="392" class="ceil-ln" />
+      <text x={sx(16) + 6} y="178" class="ceil-t">{copy.ceilLabel}</text>
 
-      <!-- Rank-flip highlight bracket between Charger (y=118) & Shelter (y=178) -->
-      <rect x="12" y="92" width="796" height="114" rx="10" class="flip-band" />
-      <text x="796" y="152" text-anchor="end" class="flip-t">{copy.flipNote}</text>
+      <!-- Rank-flip delicate bracket between Charger (y=256) and Shelter (y=308) -->
+      <path d={`M ${sx(14) + 74} 256 H 896 V 308 H ${sx(8) + 84}`} fill="none" class="flip-ln" />
+      <text x="892" y="286" text-anchor="end" class="flip-t">{copy.flipNote}</text>
 
       <!-- Dumbbell rows -->
       {
-        auditRows.map((r) => {
+        rows.map((r, i) => {
           const xO = sx(r.orig);
           const xR = sx(r.rec);
+          const isFlip = i === 1 || i === 2;
           return (
             <g>
-              <text x="184" y={r.y + 4} text-anchor="end" class="row-lbl">{r.label}</text>
-              <line x1={Math.min(xO, xR)} y1={r.y} x2={Math.max(xO, xR)} y2={r.y} class:list={["span-ln", r.highlight]} />
-              <!-- Original passage frequency circle (hollow) -->
-              <circle cx={xO} cy={r.y} r="7" class="pt-orig" />
-              <text x={r.orig >= 22 ? xO : xO + (xO >= xR ? 12 : -12)} y={r.y - 12} text-anchor={r.orig >= 22 ? "middle" : xO >= xR ? "start" : "end"} class="val-orig">
+              <line x1="0" y1={r.y} x2={X1 + 20} y2={r.y} class="r-hair" />
+              <text x="192" y={r.y + 4} text-anchor="end" class="r-lbl">{r.label}</text>
+              <line x1={Math.min(xO, xR)} y1={r.y} x2={Math.max(xO, xR)} y2={r.y} class:list={["span", { flip: isFlip }]} />
+              <!-- Original passage circle (hollow) -->
+              <circle cx={xO} cy={r.y} r="5.5" class="pt-orig" />
+              <text x={r.orig >= 22 ? xO : xO + 11} y={r.orig >= 22 ? r.y - 11 : r.y - 9} text-anchor={r.orig >= 22 ? "middle" : "start"} class="v-orig">
                 {r.origTxt}
               </text>
               <!-- Recount person circle (solid clay) -->
-              <circle cx={xR} cy={r.y} r="7" class="pt-rec" />
-              <text x={xR + (xR < xO ? 12 : -12)} y={r.y + 20} text-anchor={xR < xO ? "start" : "end"} class="val-rec">
+              <circle cx={xR} cy={r.y} r="5.5" class="pt-rec" />
+              <text x={xR + 11} y={r.y + 17} text-anchor="start" class="v-rec">
                 {r.recTxt}
               </text>
             </g>
@@ -163,107 +210,16 @@ const copy = zh
 </figure>
 
 <style>
-  .cc-strip-wrap {
-    padding: 16px 18px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--line-faint);
-    background: var(--bg-2);
-    margin-bottom: 20px;
+  .cc-keybar {
+    margin-bottom: 14px;
   }
-  .cc-strip-h {
-    margin: 0 0 12px !important;
-    font-family: var(--font-sans);
-    font-size: 13px;
-    color: var(--fg-2);
-  }
-  .cc-win-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-  }
-  @media (min-width: 640px) {
-    .cc-win-grid {
-      grid-template-columns: repeat(8, minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 960px) {
-    .cc-win-grid {
-      grid-template-columns: repeat(16, minmax(0, 1fr));
-      gap: 6px;
-    }
-  }
-  .cc-win {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 8px 2px 7px;
-    border-radius: 7px;
-    border: 1px solid var(--line-soft);
-    background: var(--bg-1);
-    text-decoration: none;
-    transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
-  }
-  .cc-win:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgb(20 20 19 / 0.12);
-  }
-  .cc-win.wants {
-    outline: 1.5px dashed var(--fg-1);
-    outline-offset: 2px;
-  }
-  .cc-wn {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.1;
-  }
-  .cc-wt {
-    font-family: var(--font-sans);
-    font-size: 10px;
-    line-height: 1.1;
-    opacity: 0.85;
-  }
-  .cc-win.clay {
-    background: color-mix(in srgb, var(--clay) 18%, var(--bg-1));
-    border-color: color-mix(in srgb, var(--clay) 50%, transparent);
-    color: var(--clay-interactive);
-  }
-  .cc-win.sky {
-    background: color-mix(in srgb, var(--sky) 18%, var(--bg-1));
-    border-color: color-mix(in srgb, var(--sky) 50%, transparent);
-    color: #2f659c;
-  }
-  .cc-win.olive {
-    background: color-mix(in srgb, var(--olive) 18%, var(--bg-1));
-    border-color: color-mix(in srgb, var(--olive) 50%, transparent);
-    color: #54663c;
-  }
-  .cc-win.fig {
-    background: color-mix(in srgb, var(--fig) 18%, var(--bg-1));
-    border-color: color-mix(in srgb, var(--fig) 50%, transparent);
-    color: #964160;
-  }
-  .cc-win.mute {
-    background: var(--bg-1);
-    border-color: var(--line-soft);
-    color: var(--fg-3);
-  }
-  :global(html[data-mode="dark"]) .cc-win.clay { color: #f2a68a; }
-  :global(html[data-mode="dark"]) .cc-win.sky { color: #9bc4ee; }
-  :global(html[data-mode="dark"]) .cc-win.olive { color: #b2c795; }
-  :global(html[data-mode="dark"]) .cc-win.fig { color: #e39bb5; }
-
   .cc-keys {
     list-style: none;
-    margin: 14px 0 0 !important;
+    margin: 0 !important;
     padding: 0 !important;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 16px;
-    font-family: var(--font-sans);
+    gap: 6px 18px;
     font-size: 12px;
     color: var(--fg-3);
   }
@@ -272,58 +228,103 @@ const copy = zh
     align-items: center;
     gap: 6px;
   }
-  .k {
+  .sw {
     width: 10px;
-    height: 10px;
-    border-radius: 3px;
+    height: 12px;
+    border-radius: 1px;
     display: inline-block;
+    border: 1px solid var(--line);
   }
-  .k.clay { background: var(--clay); }
-  .k.sky { background: var(--sky); }
-  .k.olive { background: var(--olive); }
-  .k.fig { background: var(--fig); }
-  .k.mute { background: var(--bg-1); border: 1px solid var(--line); }
-  .k.ring { background: transparent; border: 1.5px dashed var(--fg-1); }
+  .sw.clay { background: color-mix(in srgb, var(--clay) 30%, var(--bg-1)); border-color: var(--clay-interactive); }
+  .sw.sky { background: color-mix(in srgb, var(--sky) 28%, var(--bg-1)); border-color: #366ca3; }
+  .sw.olive { background: color-mix(in srgb, var(--olive) 28%, var(--bg-1)); border-color: #5c7041; }
+  .sw.fig { background: color-mix(in srgb, var(--fig) 28%, var(--bg-1)); border-color: #9c4767; }
+  .sw.mute { background: transparent; border-color: var(--line); }
+  .up-k {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--fg-1);
+    line-height: 1;
+  }
 
-  /* Dumbbell SVG */
-  .cc-svg-wrap {
+  .cc-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .cc-leg-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 22px;
-    margin-bottom: 10px;
-    font-family: var(--font-sans);
-    font-size: 12.5px;
-    color: var(--fg-2);
-  }
-  .cc-leg-bar span {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    display: inline-block;
-  }
-  .dot.rec {
-    background: var(--clay-interactive);
-  }
-  .dot.orig {
-    background: var(--bg-1);
-    border: 2px solid var(--fg-3);
-  }
-  .cc-svg-wrap svg {
+  .cc-wrap svg {
     width: 100%;
-    min-width: 620px;
+    min-width: 720px;
     height: auto;
   }
-  .grid-ln {
+
+  /* Upper facade */
+  .sill-line {
     stroke: var(--line-faint);
+    stroke-width: 0.75;
+  }
+  .fac-win .pane {
+    stroke-width: 0.95;
+    transition: stroke-width 140ms;
+  }
+  .fac-win .mull {
+    stroke-width: 0.6;
+    opacity: 0.55;
+  }
+  .fac-win .sill {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+  }
+  .fac-win.clay .pane { fill: color-mix(in srgb, var(--clay) 28%, var(--bg-1)); stroke: var(--clay-interactive); }
+  .fac-win.clay .mull { stroke: var(--clay-interactive); }
+  .fac-win.sky .pane { fill: color-mix(in srgb, var(--sky) 26%, var(--bg-1)); stroke: #366ca3; }
+  .fac-win.sky .mull { stroke: #366ca3; }
+  .fac-win.olive .pane { fill: color-mix(in srgb, var(--olive) 26%, var(--bg-1)); stroke: #5c7041; }
+  .fac-win.olive .mull { stroke: #5c7041; }
+  .fac-win.fig .pane { fill: color-mix(in srgb, var(--fig) 26%, var(--bg-1)); stroke: #9c4767; }
+  .fac-win.fig .mull { stroke: #9c4767; }
+  .fac-win.mute .pane { fill: transparent; stroke: var(--line); }
+  .fac-win.mute .mull { stroke: var(--line); }
+  a:hover .fac-win .pane { stroke-width: 1.7; }
+
+  .wants-mark {
+    stroke: var(--fg-1);
+    stroke-width: 1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .w-no {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--fg-2);
+  }
+  .w-lbl {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    fill: var(--fg-3);
+  }
+
+  /* Lower dumbbell engraving */
+  .leg-t {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    fill: var(--fg-2);
+  }
+  .over-hatch {
+    stroke: color-mix(in srgb, var(--clay) 26%, var(--line));
+    stroke-width: 0.7;
+  }
+  .over-t {
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    fill: var(--fg-3);
+  }
+  .v-grid {
+    stroke: var(--line-faint);
+    stroke-width: 0.75;
+  }
+  .ax-base {
+    stroke: var(--line);
     stroke-width: 1;
   }
   .ax-t {
@@ -332,15 +333,9 @@ const copy = zh
     fill: var(--fg-3);
   }
   .ceil-ln {
-    stroke: var(--clay);
-    stroke-width: 1.4;
+    stroke: var(--clay-interactive);
+    stroke-width: 1.1;
     stroke-dasharray: 4 3;
-    opacity: 0.75;
-  }
-  .ceil-pill {
-    fill: color-mix(in srgb, var(--clay) 14%, var(--bg-1));
-    stroke: color-mix(in srgb, var(--clay) 45%, transparent);
-    stroke-width: 1;
   }
   .ceil-t {
     font-family: var(--font-mono), "PingFang SC", sans-serif;
@@ -348,11 +343,11 @@ const copy = zh
     font-weight: 600;
     fill: var(--clay-interactive);
   }
-  :global(html[data-mode="dark"]) .ceil-t { fill: #f2a68a; }
-  .flip-band {
-    fill: color-mix(in srgb, var(--clay) 5%, transparent);
-    stroke: color-mix(in srgb, var(--clay) 22%, transparent);
-    stroke-dasharray: 3 3;
+  .flip-ln {
+    stroke: var(--clay);
+    stroke-width: 0.9;
+    stroke-dasharray: 2.5 2.5;
+    opacity: 0.8;
   }
   .flip-t {
     font-family: var(--font-sans);
@@ -360,41 +355,49 @@ const copy = zh
     font-weight: 600;
     fill: var(--clay-interactive);
   }
-  :global(html[data-mode="dark"]) .flip-t { fill: #f2a68a; }
-  .row-lbl {
+  .r-hair {
+    stroke: var(--line-faint);
+    stroke-width: 0.7;
+  }
+  .r-lbl {
     font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 600;
     fill: var(--fg-1);
   }
-  .span-ln {
-    stroke: var(--line);
-    stroke-width: 4;
+  .span {
+    stroke: var(--fg-3);
+    stroke-width: 2;
     stroke-linecap: round;
   }
-  .span-ln.flip {
-    stroke: color-mix(in srgb, var(--clay) 38%, var(--line));
+  .span.flip {
+    stroke: var(--clay);
   }
   .pt-orig {
     fill: var(--bg-1);
-    stroke: var(--fg-3);
-    stroke-width: 2.2;
+    stroke: var(--fg-2);
+    stroke-width: 1.8;
   }
   .pt-rec {
     fill: var(--clay-interactive);
     stroke: var(--bg-1);
-    stroke-width: 2;
+    stroke-width: 1.6;
   }
-  .val-orig {
+  .v-orig {
     font-family: var(--font-mono), "PingFang SC", sans-serif;
     font-size: 11px;
     fill: var(--fg-3);
   }
-  .val-rec {
+  .v-rec {
     font-family: var(--font-mono), "PingFang SC", sans-serif;
     font-size: 11.5px;
     font-weight: 700;
     fill: var(--clay-interactive);
   }
-  :global(html[data-mode="dark"]) .val-rec { fill: #f2a68a; }
+
+  :global(html[data-mode="dark"]) .ceil-t,
+  :global(html[data-mode="dark"]) .flip-t,
+  :global(html[data-mode="dark"]) .v-rec { fill: #f2a68a; }
+  :global(html[data-mode="dark"]) .fac-win.sky .pane,
+  :global(html[data-mode="dark"]) .fac-win.sky .mull { stroke: #8ab9e8; }
 </style>

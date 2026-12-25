@@ -1,35 +1,34 @@
 /* ==========================================================================
-   Magazine Editorial System (for rich scientific-feature long-form reports)
-   First applied to Staying In (/research/dormitory-life/), designed to be
-   reused across future studies and essays inside ReportPage.astro.
+   Magazine Editorial System — Print-Monograph Typography
+   Zero rounded SaaS boxes, zero generic left-accent cards.
+   Drawn straight on warm ivory paper with crisp ink hairlines, refined serif
+   pull quotes (hanging double-quote, ink rule, bottom-right attribution),
+   wide-screen marginalia, and monograph figure plates matching base.css.
    ========================================================================== */
 
-/* ---------- Lead & drop-cap opening ---------- */
+/* ---------- Feature lead ---------- */
 .mag-lead {
   font-family: var(--font-serif);
-  font-size: clamp(19px, 1.35vw, 22px);
-  line-height: 1.72;
+  font-size: clamp(19.5px, 1.38vw, 22px);
+  line-height: 1.78;
   color: var(--fg-1);
   margin: 0;
 }
 .mag-lead-sub {
   margin-top: 18px;
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.75;
   color: var(--fg-3);
 }
 
-/* ---------- Stat strip: 4 calm editorial KPI cells ---------- */
+/* ---------- Monograph topline stats (hairline ledger, zero boxes) ---------- */
 .mag-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
   margin-block: var(--space-48);
-  border: 1px solid var(--line-soft);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--line-soft);
+  border-top: 1.5px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-soft);
 }
 @media (min-width: 680px) {
   .mag-stats {
@@ -37,17 +36,34 @@
   }
 }
 .mag-stat {
-  background: var(--bg-1);
-  padding: 18px 16px 16px;
+  padding: 18px 16px 16px 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+}
+.mag-stat + .mag-stat {
+  border-top: 1px solid var(--line-faint);
+}
+@media (min-width: 680px) {
+  .mag-stat {
+    padding: 18px 16px 16px;
+  }
+  .mag-stat:first-child {
+    padding-left: 0;
+  }
+  .mag-stat:last-child {
+    padding-right: 0;
+  }
+  .mag-stat + .mag-stat {
+    border-top: 0;
+    border-left: 1px solid var(--line-soft);
+  }
 }
 .mag-stat .num {
-  font-family: var(--font-sans);
-  font-size: clamp(24px, 2vw, 30px);
-  font-weight: var(--weight-bold);
-  line-height: 1.1;
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 2.2vw, 32px);
+  font-weight: 400;
+  line-height: 1.08;
   letter-spacing: -0.02em;
   color: var(--fg-1);
   font-variant-numeric: tabular-nums;
@@ -55,22 +71,22 @@
 .mag-stat .lbl {
   font-family: var(--font-sans);
   font-size: 13px;
-  line-height: 1.45;
-  color: var(--fg-2);
+  line-height: 1.4;
+  color: var(--fg-1);
   font-weight: var(--weight-medium);
 }
 .mag-stat .sub {
   font-family: var(--font-sans);
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.48;
   color: var(--fg-3);
 }
 
-/* ---------- Chapter opener: numbered rule + kicker + headline ---------- */
+/* ---------- Chapter opener ---------- */
 .mag-sec {
   position: relative;
   margin-top: clamp(56px, 6vw, 84px);
-  padding-top: 24px;
+  padding-top: 22px;
   border-top: 1px solid var(--line-soft);
 }
 .mag-kicker {
@@ -79,22 +95,20 @@
   gap: 10px;
   margin-bottom: 10px;
   font-family: var(--font-mono), "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font-size: 11.5px;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--fg-3);
 }
 .mag-kicker .no {
-  display: inline-grid;
-  place-items: center;
-  min-width: 24px;
-  height: 20px;
-  padding-inline: 6px;
-  border-radius: 4px;
-  background: var(--bg-2);
-  color: var(--fg-2);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  color: var(--fg-1);
+  letter-spacing: 0.04em;
+}
+.mag-kicker .no::after {
+  content: " ·";
+  color: var(--fg-4);
+  margin-left: 2px;
 }
 .mag-sec > h2 {
   margin-top: 0 !important;
@@ -102,7 +116,7 @@
   font-family: var(--font-sans);
   font-size: clamp(23px, 1.85vw, 29px);
   font-weight: var(--weight-bold);
-  line-height: 1.3;
+  line-height: 1.32;
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -110,146 +124,161 @@
   position: relative;
 }
 
-/* ---------- Inline voice pull-quote (clickable to interview) ---------- */
-.mag-voice {
+/* ---------- Editorial Pull Quote (bare paper, fine black vertical rule, bottom-right byline) ----------
+   Uses <figure class="quote mag-quote"> so base.css suppresses the figure counter ("图 N"). */
+.prose figure.quote.mag-quote {
   position: relative;
-  margin-block: var(--space-32);
-  padding: 22px 24px 20px;
-  border-radius: 12px;
-  border: 1px solid var(--line-soft);
-  border-left: 3px solid var(--clay);
-  background: var(--bg-2);
+  margin-block: clamp(36px, 4vw, 52px);
+  padding: 2px 0 2px 26px;
+  border-left: 1.5px solid var(--fg-1);
+  background: transparent;
 }
-.mag-voice.cool {
-  border-left-color: var(--sky);
+.prose figure.quote.mag-quote::before {
+  content: "“";
+  position: absolute;
+  left: 14px;
+  top: -18px;
+  font-family: var(--font-serif);
+  font-size: 56px;
+  line-height: 1;
+  color: color-mix(in srgb, var(--fg-1) 11%, transparent);
+  pointer-events: none;
+  user-select: none;
 }
-.mag-voice blockquote {
+.prose figure.quote.mag-quote blockquote {
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   font-family: var(--font-serif);
   font-size: clamp(19px, 1.45vw, 22px) !important;
-  line-height: 1.58 !important;
+  line-height: 1.66 !important;
   color: var(--fg-1);
+  font-style: normal;
 }
-.mag-voice-foot {
-  margin-top: 12px;
+.prose figure.quote.mag-quote blockquote:lang(en) {
+  font-style: italic;
+}
+.prose figure.quote.mag-quote figcaption {
+  margin-top: 14px !important;
+  padding-left: 0 !important;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--fg-3);
-}
-.mag-voice-who {
-  display: inline-flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
 }
-.mag-badge {
+.mag-q-by {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--fg-2);
+}
+.mag-q-by a {
   display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--bg-1);
-  border: 1px solid var(--line-soft);
+  align-items: baseline;
+  gap: 4px;
+  color: var(--fg-1);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.mag-q-by a:hover {
+  border-bottom-color: var(--fg-1);
+}
+.mag-q-by .arr {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--fg-2);
+  color: var(--fg-3);
 }
-.mag-voice-link {
-  color: var(--fg-2);
-  text-decoration: none;
-  border-bottom: 1px solid var(--line);
-  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
-}
-.mag-voice-link:hover {
-  color: var(--fg-1);
-  border-color: var(--fg-1);
+.mag-q-gloss {
+  margin: 0 !important;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-faint);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--fg-3);
 }
 
-/* ---------- Paired contrast cards (side-by-side human voices) ---------- */
+/* ---------- Editorial Paired Contrasts (two-column print spread, hairline divider) ---------- */
 .mag-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  margin-block: var(--space-32);
+  margin-block: clamp(36px, 4vw, 52px);
+  border-top: 1.5px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-soft);
 }
 @media (min-width: 720px) {
   .mag-pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.mag-card {
+.mag-col {
+  padding: 22px 0 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 14px;
-  padding: 20px 20px 18px;
-  border-radius: 12px;
-  border: 1px solid var(--line-soft);
-  background: var(--bg-2);
 }
-.mag-card-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.03em;
-  color: var(--fg-2);
+.mag-col + .mag-col {
+  border-top: 1px solid var(--line-soft);
 }
-.mag-card-tag i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--clay);
+@media (min-width: 720px) {
+  .mag-col:first-child {
+    padding-right: 26px;
+  }
+  .mag-col + .mag-col {
+    border-top: 0;
+    border-left: 1px solid var(--line-soft);
+    padding-left: 26px;
+  }
 }
-.mag-card.cool .mag-card-tag i {
-  background: var(--sky);
+.mag-col-tag {
+  display: block;
+  margin-bottom: 10px;
+  font-family: var(--font-mono), "PingFang SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  color: var(--fg-3);
 }
-.mag-card-q {
+.mag-col-q {
   margin: 0 !important;
   font-family: var(--font-serif);
-  font-size: 17px;
-  line-height: 1.65;
+  font-size: 18px;
+  line-height: 1.66;
   color: var(--fg-1);
 }
-.mag-card-ctx {
+.mag-col-q:lang(en) {
+  font-style: italic;
+}
+.mag-col-ctx {
   margin: 0 !important;
   font-family: var(--font-sans);
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.62;
   color: var(--fg-3);
 }
 
-/* ---------- Sidenote / Marginalia ----------
-   On narrow screens: a gentle inline editorial note strip.
-   On wide screens (>= 1440px, where ReportPage leaves cols 11–12 open below MetaList):
-   floats cleanly into the right margin right beside its parent paragraph! */
+/* ---------- Marginalia / Sidenotes ---------- */
 .mag-note {
   margin-block: 16px 24px;
-  padding: 12px 15px;
-  border-radius: 8px;
-  border-left: 2px solid var(--line);
-  background: var(--bg-2);
+  padding: 8px 0 8px 14px;
+  border-left: 1px solid var(--line);
   font-family: var(--font-sans);
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.66;
+  color: var(--fg-3);
 }
 .mag-note strong {
   display: block;
   margin-bottom: 3px;
-  font-size: 12px;
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
-  color: var(--fg-1);
+  font-family: var(--font-mono), "PingFang SC", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--fg-2);
 }
 @media (min-width: 1440px) {
   .mag-note {
@@ -259,83 +288,77 @@
     width: calc(2 * var(--col) + var(--grid-gutter));
     margin: 4px calc(-3 * (var(--col) + var(--grid-gutter))) 18px 24px;
     padding: 0 0 0 14px;
-    border-radius: 0;
     border-left: 1px solid var(--line);
     background: transparent;
-    font-size: 13px;
-    line-height: 1.62;
-    color: var(--fg-3);
-  }
-  .mag-note strong {
-    color: var(--fg-2);
   }
   html[data-focus] .mag-note {
     float: none;
     width: auto;
     margin: 16px 0 24px;
-    padding: 12px 15px;
-    border-radius: 8px;
-    background: var(--bg-2);
+    padding: 8px 0 8px 14px;
   }
 }
 
-/* ---------- Breakout Figure Frame (.mag-fig.out) ---------- */
-.mag-fig {
-  margin-block: var(--space-48);
-  padding: 24px 24px 20px;
-  border: 1px solid var(--line-soft);
-  border-radius: 14px;
-  background: var(--bg-1);
-  box-shadow: 0 1px 2px rgb(20 20 19 / 0.03);
+/* ---------- Monograph Plate Frame (matches journey/Plate.astro & base.css figcaption counter) ---------- */
+.prose figure.mag-plate {
+  margin-block: clamp(48px, 5.5vw, 72px) !important;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--line-strong);
+  background: transparent;
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  text-align: start;
 }
-.mag-fig-head {
+.mag-plate-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 6px 16px;
+  gap: 10px 24px;
   margin-bottom: 18px;
 }
-.mag-fig-no {
-  font-family: var(--font-mono), "PingFang SC", sans-serif;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--fg-3);
-  text-transform: uppercase;
-}
-.mag-fig-title {
+.mag-plate-ttl {
   margin: 0 !important;
+  max-width: 34em;
   font-family: var(--font-sans);
-  font-size: 17px;
-  font-weight: var(--weight-semibold);
-  line-height: 1.4;
+  font-size: clamp(19px, 1.5vw, 23px);
+  font-weight: 620;
+  line-height: 1.38;
   color: var(--fg-1);
+  text-wrap: balance;
 }
-.mag-fig figcaption {
-  margin-top: 16px;
+.mag-plate-sub {
+  margin: 6px 0 0 !important;
+  max-width: 48em;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--fg-3);
+}
+.prose figure.mag-plate figcaption {
+  margin-top: 18px;
   padding-top: 12px;
   border-top: 1px solid var(--line-faint);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.65;
+  max-width: 720px;
   color: var(--fg-3);
+  text-wrap: pretty;
 }
 
-/* ---------- Methodology & Boundaries Box (like Nature / Science "Box 1") ---------- */
+/* ---------- Nature / Science style "Box 1" (crisp ink rules, sharp print corners) ---------- */
 .mag-box {
-  margin-block: var(--space-48);
-  padding: 26px 26px 22px;
-  border-radius: 14px;
-  border: 1px solid var(--line-soft);
-  background: var(--bg-2);
+  margin-block: clamp(48px, 5.5vw, 68px);
+  padding: 24px 26px 22px;
+  border-top: 2px solid var(--line-strong);
+  border-bottom: 1.5px solid var(--line-strong);
+  background: color-mix(in srgb, var(--bg-2) 60%, transparent);
 }
 .mag-box-kicker {
   font-family: var(--font-mono), "PingFang SC", sans-serif;
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--fg-3);
-  margin-bottom: 6px;
+  margin: 0 0 6px !important;
 }
 .mag-box h3 {
   margin: 0 0 14px !important;
@@ -353,63 +376,51 @@
   margin-top: 12px;
 }
 .mag-box ul {
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   padding-left: 18px;
   display: grid;
   gap: 8px;
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.72;
   color: var(--fg-2);
 }
 .mag-box li b {
   color: var(--fg-1);
 }
 
-/* ---------- Closing callout / Reader invitation ---------- */
+/* ---------- Quiet Monograph Link Bar (for reading the 16 interviews) ---------- */
 .mag-cta {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px 24px;
+  gap: 16px;
   margin-block: var(--space-48);
-  padding: 22px 24px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--bg-2);
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   text-decoration: none;
   color: var(--fg-1);
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
 .mag-cta:hover {
-  border-color: var(--fg-3);
-  background: var(--bg-3);
+  border-color: var(--fg-1);
 }
 .mag-cta strong {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   font-family: var(--font-sans);
-  font-size: 18px;
+  font-size: 19px;
   font-weight: var(--weight-semibold);
 }
 .mag-cta small {
   display: block;
   margin-top: 4px;
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--fg-3);
-}
-
-/* ---------- Dark mode subtle refinements ---------- */
-html[data-mode="dark"] .mag-fig {
-  background: var(--dk-raise);
-  box-shadow: none;
-}
-html[data-mode="dark"] .mag-stat {
-  background: var(--dk-page);
 }
 
 @media print {
@@ -417,7 +428,5 @@ html[data-mode="dark"] .mag-stat {
     float: none !important;
     width: auto !important;
     margin: 10px 0 !important;
-    padding: 8px 12px !important;
-    background: #f5f4ed !important;
   }
 }
