@@ -27,7 +27,7 @@ const zh: Analysis = {
   blocks: [
     { h: "问题与材料", id: "why" },
     "谈中国的地方治理，有一句常听到的话，说得对，却不够：一个地方能不能变好，要看碰没碰上一个好的“一把手”。这句话描述的是一个真实的机制，主官的意志和权力确实能把一地推得很远；它也暴露了一个老问题：发动靠一个人，延续靠什么？",
-    "本研究用两个当代个案来看这个问题。一个在城市：阮成发 2008—2016 年主政武汉，先任市长，后任市委书记，主持了一轮被市民称为“满城挖”的大建设。一个在县：陈行甲 2011—2016 年任国家级贫困县巴东的县委书记，以反腐和修路著称，辞职后转做公益，又在医保目录、基金会治理这些“规则”上留下痕迹。",
+    "我们把镜头落到两位当代主官身上。一个在城市：阮成发 2008—2016 年主政武汉，先任市长，后任市委书记，主持了一轮被市民称为“满城挖”的大建设。一个在县：陈行甲 2011—2016 年任国家级贫困县巴东的县委书记，以反腐和修路著称，辞职后转做公益，又在医保目录、基金会治理这些“规则”上留下痕迹。",
     "两个人的处境、手段与结局都不同，问的却是同一组问题：主官的力量从哪里来？代价由谁承担？人走以后留下了什么？把它们放回晚清以来地方治理的长时段里，就能在两段个人经历背后，看出一个反复出现的结构。",
 
     { h: "一百多年里的三次转折", id: "history" },
@@ -64,7 +64,7 @@ const zh: Analysis = {
     "这种做法，可以放在周雪光所说的“运动型治理”里理解：常规科层按部就班，遇到需要集中资源办大事的时候，上级以动员打断常规，把注意力和资源集中到一个目标上[^10]。武汉的周六协调会，是这种机制在一座城市里的日常形态：一把手亲自把条块拉到一张桌上。它有助于解释五千个工地为什么能同时开工，也有助于解释这种速度为什么很难交给一位没有同样权力和意志的继任者。",
     "代价同样真实。大规模建设倚重举债，武汉一度被视为负债最高的中国城市之一；扬尘、噪音、拆迁纠纷让市民怨声载道；2016 年夏天的特大暴雨中，多处严重内涝，提醒人们，地下的管网和地上的高楼一样，要很多年才建得起来。晋升锦标赛的逻辑偏向任期内看得见的工程[^6]，看不见的部分，往往留给后任和市民。",
     { quote: "我会顶着骂名继续挖下去。", by: "阮成发（据第一财经，2016）" },
-    "评价也一直有分歧。有人把他与张之洞相提并论，有人记住的是堵车与债务。本研究不替读者下结论，只指出一点：那些年修进土地里的东西，比任何一位主官留得久。",
+    "评价也一直有分歧。有人把他与张之洞相提并论，有人记住的是堵车与债务。这里不替读者下结论，只记下一个事实：那些年修进土地里的东西，比任何一位主官留得久。",
 
     { h: "县：巴东的五年", id: "county" },
     "陈行甲 1971 年生于湖北兴山的山村，大学读数学，毕业后回乡，从基层一路做到宜都市长；其间读过清华大学首届公共管理硕士，公派赴芝加哥大学进修。2011 年 10 月，他从湖北最富的县之一调任巴东县委书记。巴东是国家级贫困县，50 万人里有 16.7 万贫困人口。",
@@ -161,7 +161,7 @@ const en: Analysis = {
   blocks: [
     { h: "The question and the material", id: "why" },
     "There is a common saying about Chinese local government, true but not enough: whether a place does well depends on whether it gets a good 'number one'. It describes a real mechanism, for a leader's will and power can carry a place a long way; and it exposes an old problem: if one person starts it, what keeps it going?",
-    "This study looks at the problem through two recent cases. One is a city: Ruan Chengfa ran Wuhan from 2008 to 2016, first as mayor and then as party secretary, and presided over a building drive residents nicknamed 'dig up the whole city'. The other is a county: Chen Xingjia was party secretary of Badong, a nationally designated poor county, from 2011 to 2016, known for fighting corruption and building roads; after resigning he turned to charity and left a mark on rules, from the medical insurance list to how a foundation is governed.",
+    "We follow the question through two contemporary careers. One is a city: Ruan Chengfa ran Wuhan from 2008 to 2016, first as mayor and then as party secretary, and presided over a building drive residents nicknamed 'dig up the whole city'. The other is a county: Chen Xingjia was party secretary of Badong, a nationally designated poor county, from 2011 to 2016, known for fighting corruption and building roads; after resigning he turned to charity and left a mark on rules, from the medical insurance list to how a foundation is governed.",
     "The two differ in setting, means and outcome, but ask the same questions: where does a leader's power come from, who bears its costs, and what remains when they leave? Set in the long run of local government since the late Qing, the cases are less two personal stories than one recurring structure.",
 
     { h: "Three turns in more than a century", id: "history" },
@@ -198,7 +198,7 @@ const en: Analysis = {
     "This can be read as what Zhou Xueguang calls 'campaign-style governance': routine bureaucracy moves step by step, and when resources must be concentrated on something big, superiors break routine with mobilisation and focus attention and money on one goal [^10]. Wuhan's Saturday meeting was that mechanism's everyday form in a city: the top leader pulling departments and levels to one table. It helps explain how five thousand sites could open at once, and why such speed is hard to hand on to a successor without the same power and will.",
     "The costs were real. Building on that scale relied on debt, and Wuhan was for a time seen as one of China's most indebted cities; dust, noise and demolition disputes angered residents; and in the extreme rains of summer 2016 many places flooded badly, a reminder that drains, like towers, take years to build. The tournament's logic favours what can be seen within a term [^6]; what cannot be seen is often left to successors and residents.",
     { quote: "I will carry on digging, and bear the abuse.", by: "Ruan Chengfa (per Yicai, 2016)" },
-    "Judgements still differ. Some set him beside Zhang Zhidong; others remember the traffic and the debt. This study draws no conclusion for the reader and points out one thing: what was built into the ground in those years outlasts any leader.",
+    "Judgements still differ. Some set him beside Zhang Zhidong; others remember the traffic and the debt. We draw no verdict for the reader, and note only one fact: what was built into the ground in those years outlasts any leader.",
 
     { h: "The county: Badong's five years", id: "county" },
     "Chen Xingjia was born in 1971 in a mountain village in Xingshan, Hubei, studied mathematics, went home after graduating and rose from the grass roots to be mayor of Yidu; along the way he joined Tsinghua's first Master of Public Administration class and studied at the University of Chicago on a government scholarship. In October 2011 he moved from one of Hubei's richest counties to be party secretary of Badong, a nationally designated poor county where 167,000 of 500,000 people were poor.",

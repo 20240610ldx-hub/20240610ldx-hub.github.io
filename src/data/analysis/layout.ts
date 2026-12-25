@@ -248,6 +248,12 @@ const SH: Record<Lang, AnalysisLayout> = {
 const GV: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
+    stats: [
+      { num: "2 份档案", lbl: "武汉与巴东两任主官", sub: "武汉城建九年，巴东治县五年" },
+      { num: "55 件事", lbl: "逐条核查到出处", sub: "A 级 50 件，B 级 5 件，0 件 C 级" },
+      { num: "130 余年", lbl: "晚清至今三次转折", sub: "督抚新政、县政实验到当代分权" },
+      { num: "6 处纠偏", lbl: "初稿误传逐一订正", sub: "只保留经得起复核的公开记录" },
+    ],
     patterns: [
       "<b>发动机是主官。</b>在条块分割的体制里，跨部门的事往往要一把手亲自协调才推得动：从张之洞办厂，到武汉的周六协调会，再到巴东县委书记督办案件。",
       "<b>代价会外溢。</b>激励偏向任期内看得见的成果；债务、内涝与个人的风险，常由后任、市民和主官本人承担。",
@@ -274,6 +280,12 @@ const GV: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: "2 dossiers", lbl: "Wuhan and Badong", sub: "Nine years in a city × five in a county" },
+      { num: "55 events", lbl: "Checked to sources", sub: "50 grade-A public records, 5 grade-B" },
+      { num: "130+ years", lbl: "Three historical turns", sub: "Late-Qing governors to today's rules" },
+      { num: "6 fixes", lbl: "Early myths corrected", sub: "Zero self-media claims kept as fact" },
+    ],
     patterns: [
       "<b>The engine is the leader.</b> In a system divided by sector and level, work across departments often moves only when the top leader coordinates it: from Zhang Zhidong's factories to Wuhan's Saturday meetings and a county secretary overseeing cases.",
       "<b>Costs spill over.</b> Incentives favour results visible within a term; debt, floods and personal risk often fall on successors, residents and the leader himself.",

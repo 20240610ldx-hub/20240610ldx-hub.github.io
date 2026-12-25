@@ -1,11 +1,13 @@
 ---
 /**
- * Five thousand building sites at once: one small square for each, laid along the two banks of a
- * river, with the two crossings the text dates. A frame of a hundred gives the scale. Below, what
- * could be seen within the term and what could not. The count is exact; the places are not real.
+ * Five thousand building sites at once: an architectural concentric-ring geometric blueprint
+ * bisected by the schematic Y-confluence of the Yangtze and Han rivers. Every tiny tangential
+ * square is one construction site (mathematically exact: 5,000 marks total), with a highlighted
+ * polar sector enclosing exactly 100 sites for scale and two orthogonal engineering vectors marking
+ * the Yangtze Tunnel (2008) and Metro Line 2 (2012). Schematic geometry, not a map.
  */
 import Plate from "./Plate.astro";
-import { n1, path, river, seeded, smooth, type P } from "./ink";
+import { n1 } from "./ink";
 import type { Lang } from "../../i18n/ui";
 
 interface Props {
@@ -13,37 +15,250 @@ interface Props {
 }
 const { lang } = Astro.props;
 const zh = lang === "zh";
-const N = 5000;
 
-/** the field, column by column: how many squares stand above the river and below it */
-function field(cols: number, step: number, gap: number, amp: number) {
-  const mid = (c: number) => Math.sin((c / cols) * 5.2 + 0.5) * amp + Math.sin((c / cols) * 11) * amp * 0.16;
-  const rows = Math.ceil((N / cols + gap) / 2) * 2;
-  const top = Array.from({ length: cols }, (_, c) => Math.round(rows / 2 + mid(c) - gap / 2));
-  const bot = Array.from({ length: cols }, (_, c) => rows - Math.round(rows / 2 + mid(c) + gap / 2));
-  // the bank gives or takes a square here and there until there are exactly five thousand
-  let left = N - [...top, ...bot].reduce((a, b) => a + b, 0);
-  for (let i = 0; left !== 0; i = (i + 37) % cols) {
-    (left % 2 ? top : bot)[i] += Math.sign(left);
-    left -= Math.sign(left);
+const N = 5000;
+const W = 960;
+const H = 516;
+const CX = 474;
+const CY = 258;
+const R_MAX = 230;
+const RINGS_GUIDE = [82, 156, 230]; // schematic inner / middle / outer rings
+
+/** Yangtze centerline in disc-relative coordinates (SW -> NE) */
+const yRiver = (u: number) => -0.34 * u + 20 * Math.sin(u / 108);
+const ySlope = (u: number) => -0.34 + (20 / 108) * Math.cos(u / 108);
+const yHalf = (u: number) => 18.5 + 2.2 * Math.cos(u / 115);
+
+/** Han River tributary entering from WNW (u <= -56) to join the Yangtze cleanly */
+const HAN_JOIN_U = -56;
+const HAN_JOIN_V = yRiver(HAN_JOIN_U);
+const hRiver = (u: number) => HAN_JOIN_V + 0.16 * (u - HAN_JOIN_U) - 9 * Math.sin((u - HAN_JOIN_U) / 86);
+const hHalf = (u: number) => {
+  const t = Math.max(0, Math.min(1, (HAN_JOIN_U - u) / 190));
+  return 9.6 - 1.5 * t;
+};
+
+/** Exact perpendicular distance from (u,v) to Yangtze or Han channel, including bank setback */
+function inWater(u: number, v: number, pad = 3.2): boolean {
+  // Yangtze check (normal-corrected half-width)
+  const sy = ySlope(u);
+  const dy = Math.abs(v - yRiver(u)) / Math.hypot(1, sy);
+  if (dy < yHalf(u) + pad) return true;
+  // Han tributary check (u <= HAN_JOIN_U + 4)
+  if (u <= HAN_JOIN_U + 4) {
+    const sh = 0.16 - (9 / 86) * Math.cos((u - HAN_JOIN_U) / 86);
+    const dh = Math.abs(v - hRiver(u)) / Math.hypot(1, sh);
+    if (dh < hHalf(u) + pad) return true;
   }
-  const s = step * 0.44;
-  const run = (c: number, from: number, k: number) => `M${n1(c * step + step / 2)} ${n1(from)}v${n1(k * step - (step - s))}`;
-  const H = rows * step;
-  const d = top.map((k, c) => run(c, 0, k)).join("") + bot.map((k, c) => run(c, H - k * step + (step - s), k)).join("");
-  const line: P[] = Array.from({ length: 161 }, (_, i) => {
-    const c = (i / 160) * cols * 1.04 - cols * 0.02;
-    return [c * step, (rows / 2 + mid(c)) * step];
-  });
-  return { d, W: cols * step, H, s, step, count: [...top, ...bot].reduce((a, b) => a + b, 0), river: river(line, () => (gap - 1.7) * step, seeded(12), 7), y: (x: number) => (rows / 2 + mid(x / step)) * step, half: (gap / 2) * step };
+  return false;
 }
-const F = field(118, 8, 11, 7.5), G = field(68, 5, 17, 5);
-if (F.count !== N || G.count !== N) throw new Error("the field must hold five thousand squares");
-const crossing = (f: typeof F, x: number) => `M${n1(x)} ${n1(f.y(x) - f.half - f.step * 1.5)}V${n1(f.y(x) + f.half + f.step * 1.5)}`;
-const VIEWS = [
-  { f: F, cls: "w", t: 262, m: 604, hx: 80, hy: 0 },
-  { f: G, cls: "n", t: 52, m: 188, hx: 45, hy: 0 },
-];
+
+/** Build smooth river ribbons & engraved flow lines clipped cleanly to the circular disc */
+function buildChannel(
+  u0: number,
+  u1: number,
+  steps: number,
+  yFn: (u: number) => number,
+  hwFn: (u: number) => number,
+  slopeFn: (u: number) => number,
+  streamOffsets: number[],
+) {
+  const top: [number, number][] = [];
+  const bot: [number, number][] = [];
+  const streams: [number, number][][] = streamOffsets.map(() => []);
+
+  for (let i = 0; i <= steps; i++) {
+    const u = u0 + ((u1 - u0) * i) / steps;
+    const v = yFn(u);
+    const s = slopeFn(u);
+    const inv = 1 / Math.hypot(1, s);
+    // unit normal pointing toward -v (upper bank)
+    const nx = s * inv;
+    const ny = -inv;
+    const hw = hwFn(u);
+    top.push([CX + u + nx * hw, CY + v + ny * hw]);
+    bot.push([CX + u - nx * hw, CY + v - ny * hw]);
+    streamOffsets.forEach((f, idx) => {
+      streams[idx].push([CX + u + nx * hw * f, CY + v + ny * hw * f]);
+    });
+  }
+
+  const linePath = (pts: [number, number][]) =>
+    pts.map((p, i) => `${i === 0 ? "M" : "L"}${n1(p[0])} ${n1(p[1])}`).join("");
+
+  const body =
+    linePath(top) +
+    bot
+      .slice()
+      .reverse()
+      .map((p) => `L${n1(p[0])} ${n1(p[1])}`)
+      .join("") +
+    "Z";
+
+  return {
+    body,
+    bankA: linePath(top),
+    bankB: linePath(bot),
+    streams: streams.map(linePath),
+  };
+}
+
+const yangtze = buildChannel(-260, 260, 120, yRiver, yHalf, ySlope, [-0.52, 0, 0.52]);
+const han = buildChannel(
+  -260,
+  HAN_JOIN_U + 14,
+  64,
+  hRiver,
+  hHalf,
+  (u) => 0.16 - (9 / 86) * Math.cos((u - HAN_JOIN_U) / 86),
+  [-0.34, 0.34],
+);
+
+/**
+ * Generate concentric-ring site coordinates and balance strictly to N = 5,000.
+ * Radial & arc step tuned so 42 concentric rings cover R_MAX cleanly with ~5,020 candidates,
+ * then outermost symmetric perimeter sites are trimmed to hit exactly 5,000.
+ */
+interface SitePt {
+  x: number;
+  y: number;
+  r: number;
+  a: number;
+  ring: number;
+  sector: boolean;
+}
+
+const DR = 5.22;
+const DS = 5.22;
+const R_START = 14;
+const allPts: SitePt[] = [];
+
+for (let ring = 0; ; ring++) {
+  const r = R_START + ring * DR;
+  if (r > R_MAX - 2.2) break;
+  const count = Math.max(8, Math.round((2 * Math.PI * r) / DS));
+  const phase = (ring % 2) * (Math.PI / count); // brick-bond angular stagger for crisp geometry
+  for (let j = 0; j < count; j++) {
+    const a = phase + (j / count) * Math.PI * 2;
+    const u = r * Math.cos(a);
+    const v = r * Math.sin(a);
+    if (inWater(u, v)) continue;
+    allPts.push({ x: CX + u, y: CY + v, r, a, ring, sector: false });
+  }
+}
+
+// Balance strictly to N = 5,000 by trimming excess points evenly on the outermost ring(s)
+if (allPts.length < N) {
+  throw new Error(`Sites blueprint generated only ${allPts.length} sites; need at least ${N}`);
+}
+if (allPts.length > N) {
+  const excess = allPts.length - N;
+  // Find indices on the outermost ring(s) sorted by radius descending
+  const byOuter = allPts
+    .map((p, idx) => ({ idx, r: p.r, a: p.a }))
+    .sort((a, b) => b.r - a.r || a.a - b.a);
+  // Pick evenly spaced points among the outermost ring candidates so silhouette stays circular
+  const poolSize = Math.min(byOuter.length, Math.max(excess * 2, 260));
+  const drop = new Set<number>();
+  for (let i = 0; i < excess; i++) {
+    const pick = Math.floor((i * poolSize) / excess);
+    drop.add(byOuter[pick].idx);
+  }
+  const kept = allPts.filter((_, i) => !drop.has(i));
+  allPts.length = 0;
+  allPts.push(...kept);
+}
+if (allPts.length !== N) {
+  throw new Error(`Sites blueprint must hold exactly ${N} sites, got ${allPts.length}`);
+}
+
+/**
+ * Exact 100-site geometric polar sector in the lower-right (Wuchang) quadrant:
+ * 10 concentric rings (rings 18..27, r ≈ 111..160), expanding angular sweep from a0 = 0.56 rad
+ * until the polar wedge contains EXACTLY 100 land sites.
+ */
+const SEC_R0_IDX = 18;
+const SEC_R1_IDX = 27;
+const SEC_A0 = 0.54; // ~31 deg (cleanly in lower-right Wuchang, zero river)
+const secCandidates = allPts
+  .filter((p) => p.ring >= SEC_R0_IDX && p.ring <= SEC_R1_IDX && p.a >= SEC_A0 && p.a < 1.55)
+  .sort((a, b) => a.a - b.a || a.r - b.r);
+
+if (secCandidates.length < 100) {
+  throw new Error("Not enough sites in polar sector to mark 100");
+}
+const secSet = new Set(secCandidates.slice(0, 100));
+secSet.forEach((p) => (p.sector = true));
+const SEC_A1 = secCandidates[99].a + 0.014;
+const SEC_R_IN = R_START + SEC_R0_IDX * DR - DR * 0.55;
+const SEC_R_OUT = R_START + SEC_R1_IDX * DR + DR * 0.55;
+
+/** Polar-wedge SVG outline path */
+const px = (r: number, a: number) => CX + r * Math.cos(a);
+const py = (r: number, a: number) => CY + r * Math.sin(a);
+const sectorPath = [
+  `M${n1(px(SEC_R_IN, SEC_A0 - 0.012))} ${n1(py(SEC_R_IN, SEC_A0 - 0.012))}`,
+  `A${n1(SEC_R_IN)} ${n1(SEC_R_IN)} 0 0 1 ${n1(px(SEC_R_IN, SEC_A1))} ${n1(py(SEC_R_IN, SEC_A1))}`,
+  `L${n1(px(SEC_R_OUT, SEC_A1))} ${n1(py(SEC_R_OUT, SEC_A1))}`,
+  `A${n1(SEC_R_OUT)} ${n1(SEC_R_OUT)} 0 0 0 ${n1(px(SEC_R_OUT, SEC_A0 - 0.012))} ${n1(py(SEC_R_OUT, SEC_A0 - 0.012))}`,
+  "Z",
+].join("");
+
+/** Render each site as a crisp tangential micro-square oriented along its concentric circle */
+function batchPath(pts: SitePt[], halfLen: number): string {
+  return pts
+    .map((p) => {
+      const tx = -Math.sin(p.a) * halfLen;
+      const ty = Math.cos(p.a) * halfLen;
+      return `M${n1(p.x - tx)} ${n1(p.y - ty)}L${n1(p.x + tx)} ${n1(p.y + ty)}`;
+    })
+    .join("");
+}
+
+const innerPts = allPts.filter((p) => !p.sector && p.r < RINGS_GUIDE[0]);
+const midPts = allPts.filter((p) => !p.sector && p.r >= RINGS_GUIDE[0] && p.r < RINGS_GUIDE[1]);
+const outerPts = allPts.filter((p) => !p.sector && p.r >= RINGS_GUIDE[1]);
+const sectorPts = allPts.filter((p) => p.sector);
+
+const dInner = batchPath(innerPts, 1.12);
+const dMid = batchPath(midPts, 1.04);
+const dOuter = batchPath(outerPts, 0.95);
+const dSector = batchPath(sectorPts, 1.18);
+
+/** Orthogonal river crossings (true perpendicular vectors across Yangtze) */
+function crossingVec(u: number, reach: number) {
+  const v = yRiver(u);
+  const s = ySlope(u);
+  const inv = 1 / Math.hypot(1, s);
+  const nx = s * inv;
+  const ny = -inv;
+  const hw = yHalf(u) + reach;
+  return {
+    x1: CX + u + nx * hw,
+    y1: CY + v + ny * hw,
+    x2: CX + u - nx * hw,
+    y2: CY + v - ny * hw,
+    cx: CX + u,
+    cy: CY + v,
+  };
+}
+const tunnel = crossingVec(-6, 16);
+const metro = crossingVec(82, 26);
+
+/** Outer compass & degree ticks for drafting-plate precision */
+const ticks = Array.from({ length: 36 }, (_, i) => {
+  const a = (i / 36) * Math.PI * 2;
+  const major = i % 9 === 0;
+  const r0 = R_MAX + 5;
+  const r1 = R_MAX + (major ? 14 : 9);
+  return `M${n1(px(r0, a))} ${n1(py(r0, a))}L${n1(px(r1, a))} ${n1(py(r1, a))}`;
+}).join("");
+
+/** Sector leader anchor on the outer arc midpoint */
+const secMidA = (SEC_A0 + SEC_A1) / 2;
+const secAnchorX = px(SEC_R_OUT + 2, secMidA);
+const secAnchorY = py(SEC_R_OUT + 2, secMidA);
+
 const SEEN = zh
   ? { h: "任期之内看得见的", l: ["长江隧道、地铁 2 号线；到 2015 年底，地铁运营近 126 公里", "2015 年城建投资计划约 1,770 亿元"] }
   : { h: "Seen within the term", l: ["The Yangtze tunnel and metro line 2; nearly 126 km of metro by the end of 2015", "A city-building investment plan of about 177 billion yuan in 2015"] };
@@ -52,24 +267,149 @@ const UNSEEN = zh
   : { h: "Unseen, and often left to successors and residents", l: ["Borrowing on a large scale", "Drains that had not caught up: 560.5 mm of rain from 30 June to 6 July 2016, and much of the city flooded"] };
 ---
 
-<Plate id="five-thousand" title={zh ? "2011 年，武汉同时有约五千个工地在建" : "In 2011, about five thousand building sites were open in Wuhan at once"} sub={zh ? "一个小方块是一个工地。" : "Each small square is one building site."}>
-  {
-    VIEWS.map(({ f, cls, t, m, hx }) => (
-      <div class={`fld ${cls}`}>
-        <svg viewBox={`0 -5 ${f.W} ${n1(f.H + 5)}`} role="img" aria-label={zh ? "约五千个小方块排在一条河的两岸，两条线从河底穿过：长江隧道与地铁 2 号线。" : "About five thousand small squares along the two banks of a river, with two lines crossing under it: the Yangtze tunnel and metro line 2."}>
-          <path class="water" d={f.river.body} />
-          <path class="flow" d={f.river.flow} />
-          <path class="bank" d={f.river.a} /><path class="bank" d={f.river.b} />
-          <path class="dots" d={f.d} stroke-width={n1(f.s)} stroke-dasharray={`${n1(f.s)} ${n1(f.step - f.s)}`} />
-          <path class="x" d={crossing(f, t)} /><path class="x" d={crossing(f, m)} />
-          <path class="frame" d={`M${n1(hx - f.step * 0.5 + f.step * 0.22 - f.step)} ${-0.5 * f.step + f.s / 2}h${10 * f.step}v${10 * f.step}h${-10 * f.step}z`} />
-        </svg>
-        <p class="lab" style={`left:${((t / f.W) * 100).toFixed(1)}%;top:${((f.y(t + (cls === "w" ? 60 : 40)) / f.H) * 100).toFixed(1)}%`}><b>{zh ? "长江隧道" : "Yangtze tunnel"}</b><span>{zh ? "2008.12.28 通车" : "opens 28 Dec 2008"}</span></p>
-        <p class="lab" style={`left:${((m / f.W) * 100).toFixed(1)}%;top:${((f.y(m + (cls === "w" ? 60 : 40)) / f.H) * 100).toFixed(1)}%`}><b>{zh ? "地铁 2 号线" : "Metro line 2"}</b><span>{zh ? "2012.12.28 开通" : "opens 28 Dec 2012"}</span></p>
-        <p class="hund" style={`left:${(((hx - f.step * 1.28) / f.W) * 100).toFixed(2)}%`}>{zh ? "框内 100 个" : "100 in the frame"}</p>
-      </div>
-    ))
-  }
+<Plate
+  id="five-thousand"
+  title={zh ? "2011 年，武汉同时有约五千个工地在建" : "In 2011, about five thousand building sites were open in Wuhan at once"}
+  sub={zh ? "每一个切向微方格代表一个工地；同心环线与两江交汇为几何示意。" : "Each tangential micro-square is one building site, arranged on schematic concentric rings around the river confluence."}
+>
+  <div class="bp" data-chart>
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={
+        zh
+          ? "约五千个微方格按同心环线排布于两江交汇的示意几何蓝图中，橙红扇格标出精确一百个工地，两条垂直过江工程线分别标示长江隧道与地铁 2 号线。"
+          : "Five thousand micro-squares arranged along concentric rings around a schematic river confluence, with a terracotta polar sector highlighting exactly 100 sites and two orthogonal crossings marking the Yangtze Tunnel and Metro Line 2."
+      }
+    >
+      <defs>
+        <clipPath id="wuhan-disc">
+          <circle cx={CX} cy={CY} r={R_MAX + 1.5} />
+        </clipPath>
+      </defs>
+
+      <!-- Architectural drafting perimeter: degree ring, compass ticks & schematic ring roads -->
+      <g class="draft" aria-hidden="true">
+        <circle class="outer-ring" cx={CX} cy={CY} r={R_MAX + 5} />
+        <path class="ticks" d={ticks} />
+        {RINGS_GUIDE.slice(0, 2).map((r) => <circle class="guide-ring" cx={CX} cy={CY} r={r} />)}
+        <line class="axis-tick" x1={CX} y1={CY - R_MAX - 18} x2={CX} y2={CY - R_MAX - 5} />
+        <text class="compass" x={CX} y={CY - R_MAX - 22} text-anchor="middle">{zh ? "北" : "N"}</text>
+      </g>
+
+      <!-- Schematic Yangtze + Han River Y-confluence clipped cleanly inside the circular disc -->
+      <!-- Cartographer's two-pass confluence: stroke banks first, then fill merged water body on top so the Y-junction has zero seam -->
+      <g clip-path="url(#wuhan-disc)">
+        <path class="bank-under" d={han.body} />
+        <path class="bank-under" d={yangtze.body} />
+        <path class="water" d={han.body} />
+        <path class="water" d={yangtze.body} />
+        {han.streams.map((d) => <path class="flow" d={d} />)}
+        {yangtze.streams.map((d) => <path class="flow" d={d} />)}
+      </g>
+
+      <!-- Clean perimeter orientation tags (outside the dot field, zero overlap) -->
+      <g class="rim-tags" aria-hidden="true">
+        <text class="bank-tag" x={n1(px(R_MAX + 22, -2.35))} y={n1(py(R_MAX + 22, -2.35))} text-anchor="end">{zh ? "汉口侧" : "Hankou side"}</text>
+        <text class="bank-tag" x={n1(px(R_MAX + 22, 2.74))} y={n1(py(R_MAX + 22, 2.74))} text-anchor="end">{zh ? "汉阳侧" : "Hanyang side"}</text>
+        <text class="bank-tag" x={n1(px(R_MAX + 22, 1.15))} y={n1(py(R_MAX + 22, 1.15))} text-anchor="start">{zh ? "武昌侧" : "Wuchang side"}</text>
+      </g>
+
+      <!-- Exactly 5,000 individual geometric sites batched into 4 tonal rings + 100-site sector -->
+      <g class="sites" aria-hidden="true">
+        <path class="s-outer" d={dOuter} />
+        <path class="s-mid" d={dMid} />
+        <path class="s-inner" d={dInner} />
+        <path class="s-sector" d={dSector} />
+      </g>
+
+      <!-- Exact 100-site polar sector frame (interactive) -->
+      <g
+        class="sector-wrap"
+        tabindex="0"
+        data-tip={
+          zh
+            ? "标尺扇格：内含精确 100 个工地（占全市 5,000 个的 2%）"
+            : "Scale sector: encloses exactly 100 sites (2% of the 5,000 total)"
+        }
+      >
+        <path class="sector-box" d={sectorPath} />
+      </g>
+
+      <!-- Two orthogonal river-crossing engineering vectors -->
+      <g
+        class="cross-g"
+        tabindex="0"
+        data-tip={zh ? "长江隧道：2008 年 12 月 28 日通车，万里长江第一隧" : "Yangtze Tunnel: opened 28 Dec 2008, first road tunnel under the Yangtze"}
+      >
+        <line class="x-halo" x1={n1(tunnel.x1)} y1={n1(tunnel.y1)} x2={n1(tunnel.x2)} y2={n1(tunnel.y2)} />
+        <line class="x-tunnel" x1={n1(tunnel.x1)} y1={n1(tunnel.y1)} x2={n1(tunnel.x2)} y2={n1(tunnel.y2)} />
+        <circle class="portal" cx={n1(tunnel.x1)} cy={n1(tunnel.y1)} r="3.4" />
+        <circle class="portal" cx={n1(tunnel.x2)} cy={n1(tunnel.y2)} r="3.4" />
+      </g>
+
+      <g
+        class="cross-g"
+        tabindex="0"
+        data-tip={zh ? "地铁 2 号线：2012 年 12 月 28 日开通，武汉首条穿越长江地铁" : "Metro Line 2: opened 28 Dec 2012, Wuhan's first metro crossing the Yangtze"}
+      >
+        <line class="x-halo" x1={n1(metro.x1)} y1={n1(metro.y1)} x2={n1(metro.x2)} y2={n1(metro.y2)} />
+        <line class="x-metro" x1={n1(metro.x1)} y1={n1(metro.y1)} x2={n1(metro.x2)} y2={n1(metro.y2)} />
+        <circle class="station" cx={n1(metro.x1)} cy={n1(metro.y1)} r="3.8" />
+        <circle class="station" cx={n1(metro.x2)} cy={n1(metro.y2)} r="3.8" />
+      </g>
+
+      <!-- Architectural leader lines & clean margin callouts (zero collision with dots) -->
+      <g class="callouts">
+        <!-- Left callout: Yangtze Tunnel -->
+        <polyline
+          class="leader"
+          points={`${n1(tunnel.x2 - 2)},${n1(tunnel.y2 + 2)} ${n1(tunnel.x2 - 96)},${n1(tunnel.y2 + 126)} 206,${n1(tunnel.y2 + 126)}`}
+        />
+        <text class="c-kicker" x="198" y={n1(tunnel.y2 + 121)} text-anchor="end">{zh ? "过江工程 01" : "CROSSING 01"}</text>
+        <text class="c-title" x="198" y={n1(tunnel.y2 + 140)} text-anchor="end">{zh ? "长江隧道" : "Yangtze Tunnel"}</text>
+        <text class="c-sub" x="198" y={n1(tunnel.y2 + 158)} text-anchor="end">{zh ? "2008.12.28 通车" : "Opens 28 Dec 2008"}</text>
+
+        <!-- Left-top architectural legend: Concentric intensity -->
+        <g transform="translate(18, 56)">
+          <text class="c-kicker" x="0" y="0">{zh ? "总计规模" : "TOTAL SCALE"}</text>
+          <text class="c-big" x="0" y="34">5,000</text>
+          <text class="c-sub" x="0" y="54">{zh ? "全市同时在建工地（约数）" : "Simultaneous sites in 2011"}</text>
+          <line class="leg-rule" x1="0" y1="68" x2="178" y2="68" />
+          <g transform="translate(0, 86)">
+            <rect class="sw-in" x="0" y="-6" width="5" height="5" />
+            <rect class="sw-md" x="9" y="-6" width="5" height="5" />
+            <rect class="sw-out" x="18" y="-6" width="5" height="5" />
+            <text class="c-leg" x="30" y="-1">{zh ? "每点 = 1 个工地（由内向外梯度）" : "1 square = 1 site (core to rim)"}</text>
+          </g>
+          <g transform="translate(0, 108)">
+            <rect class="sw-sec" x="0" y="-6" width="23" height="5" rx="1" />
+            <text class="c-leg" x="30" y="-1">{zh ? "橙红扇格 = 精确 100 个工地" : "Terracotta sector = 100 sites"}</text>
+          </g>
+        </g>
+
+        <!-- Right-top callout: Metro Line 2 -->
+        <polyline
+          class="leader"
+          points={`${n1(metro.x1 + 2)},${n1(metro.y1 - 2)} ${n1(metro.x1 + 42)},${n1(metro.y1 - 54)} 742,${n1(metro.y1 - 54)}`}
+        />
+        <text class="c-kicker" x="750" y={n1(metro.y1 - 59)}>{zh ? "过江工程 02" : "CROSSING 02"}</text>
+        <text class="c-title" x="750" y={n1(metro.y1 - 40)}>{zh ? "地铁 2 号线" : "Metro Line 2"}</text>
+        <text class="c-sub" x="750" y={n1(metro.y1 - 22)}>{zh ? "2012.12.28 开通" : "Opens 28 Dec 2012"}</text>
+        <text class="c-note" x="750" y={n1(metro.y1 - 5)}>{zh ? "武汉首条跨江地铁" : "First metro under the Yangtze"}</text>
+
+        <!-- Right-bottom callout: 100-site polar sector -->
+        <polyline
+          class="leader clay"
+          points={`${n1(secAnchorX)},${n1(secAnchorY)} ${n1(secAnchorX + 36)},${n1(secAnchorY + 26)} 742,${n1(secAnchorY + 26)}`}
+        />
+        <text class="c-kicker clay" x="750" y={n1(secAnchorY + 21)}>{zh ? "比例尺扇格" : "SCALE WEDGE"}</text>
+        <text class="c-title" x="750" y={n1(secAnchorY + 40)}>{zh ? "扇格内 100 个工地" : "100 sites in sector"}</text>
+        <text class="c-sub" x="750" y={n1(secAnchorY + 58)}>{zh ? "占全盘五千工地的 2%" : "Exactly 2% of the 5,000 total"}</text>
+      </g>
+    </svg>
+  </div>
+
   <div class="two">
     {[SEEN, UNSEEN].map((c, i) => (
       <section class={i ? "un" : "se"}>
@@ -78,84 +418,229 @@ const UNSEEN = zh
       </section>
     ))}
   </div>
+
   <Fragment slot="note">
-    {zh ? "“约 5,000 个”见澎湃新闻 2014 年的报道，这里按 5,000 个画。方块与河道是示意，不是工地的真实位置，也不是地图。" : "‘About 5,000’ is from The Paper’s reporting in 2014, drawn here as 5,000. The squares and the river are schematic: not the sites’ real places, and not a map."}
+    {zh ? "“约 5,000 个”见澎湃新闻 2014 年的报道，这里按 5,000 个精确绘制。同心环线与两江交汇为几何示意，不是工地的真实位置，也不是地图。" : "‘About 5,000’ is from The Paper’s reporting in 2014, drawn here as exactly 5,000 marks. The concentric rings and river confluence are schematic geometry: not the sites’ real places, and not a map."}
   </Fragment>
 </Plate>
 
 <style>
-  .fld {
+  .bp {
     position: relative;
-    margin-top: 34px;
-  }
-  .n {
-    display: none;
+    margin-top: 24px;
   }
   svg {
     display: block;
     width: 100%;
     height: auto;
+    overflow: visible;
   }
-  path {
+  path,
+  circle,
+  line,
+  polyline {
     fill: none;
   }
-  .dots {
-    stroke: var(--fg-1);
-    opacity: 0.74;
+
+  /* Drafting geometry */
+  .outer-ring {
+    stroke: var(--line);
+    stroke-width: 0.9;
+  }
+  .ticks {
+    stroke: var(--line);
+    stroke-width: 0.9;
+  }
+  .guide-ring {
+    stroke: var(--line-soft);
+    stroke-width: 0.85;
+    stroke-dasharray: 2.5 4.5;
+  }
+  .axis-tick {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+  }
+  .compass {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    fill: var(--fg-3);
+  }
+
+  /* Hydrography: luminous negative space + seamless engraved embankments */
+  .bank-under {
+    fill: none;
+    stroke: var(--j-sky);
+    stroke-width: 2.3;
+    opacity: 0.78;
+    stroke-linejoin: round;
   }
   .water {
-    fill: color-mix(in srgb, var(--j-sky) 15%, var(--bg-1));
+    fill: color-mix(in srgb, var(--j-sky) 11%, var(--bg-1));
   }
   .flow {
     stroke: var(--j-sky);
-    stroke-width: 0.9;
+    stroke-width: 0.75;
+    opacity: 0.34;
+    stroke-dasharray: 18 9 7 9;
+  }
+  .bank-tag {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    fill: var(--fg-3);
+    opacity: 0.78;
+    pointer-events: none;
+  }
+
+  /* 5,000 tangential micro-squares */
+  .s-inner {
+    stroke: var(--fg-1);
+    stroke-width: 2.24;
+    opacity: 0.88;
+  }
+  .s-mid {
+    stroke: var(--fg-1);
+    stroke-width: 2.08;
+    opacity: 0.64;
+  }
+  .s-outer {
+    stroke: var(--fg-1);
+    stroke-width: 1.9;
     opacity: 0.42;
   }
-  .bank {
+  .s-sector {
+    stroke: var(--j-clay);
+    stroke-width: 2.36;
+    opacity: 0.96;
+  }
+
+  /* 100-site polar sector bracket */
+  .sector-wrap {
+    cursor: pointer;
+    outline: none;
+  }
+  .sector-box {
+    fill: color-mix(in srgb, var(--j-clay) 8%, transparent);
+    stroke: var(--j-clay);
+    stroke-width: 1.35;
+    transition: fill 160ms ease, stroke-width 160ms ease;
+  }
+  .sector-wrap:hover .sector-box,
+  .sector-wrap:focus-visible .sector-box {
+    fill: color-mix(in srgb, var(--j-clay) 16%, transparent);
+    stroke-width: 1.85;
+  }
+
+  /* Orthogonal crossing engineering vectors */
+  .cross-g {
+    cursor: pointer;
+    outline: none;
+  }
+  .x-halo {
+    stroke: var(--bg-1);
+    stroke-width: 6.5;
+    stroke-linecap: round;
+    opacity: 0.85;
+  }
+  .x-tunnel {
     stroke: var(--j-sky);
-    stroke-width: 1.3;
+    stroke-width: 2.8;
+    stroke-dasharray: 5 3;
+    stroke-linecap: butt;
   }
-  .x {
+  .x-metro {
     stroke: var(--j-sky);
-    stroke-width: 4;
+    stroke-width: 3.4;
+    stroke-linecap: round;
   }
-  .frame {
-    stroke: var(--fg-1);
-    stroke-width: 1.5;
-    vector-effect: non-scaling-stroke;
+  .portal {
+    fill: var(--bg-1);
+    stroke: var(--j-sky);
+    stroke-width: 1.8;
   }
-  .hund {
-    position: absolute;
-    bottom: calc(100% + 7px);
-    font-size: 12.5px;
-    line-height: 1.3;
-    color: var(--fg-2);
-    white-space: nowrap;
+  .station {
+    fill: var(--j-sky);
+    stroke: var(--bg-1);
+    stroke-width: 1.6;
   }
-  .lab {
-    position: absolute;
-    translate: 9px -50%;
-    padding: 2px 8px 3px;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--bg-1) 88%, var(--j-sky));
-    line-height: 1.35;
-    white-space: nowrap;
+
+  /* Architectural callouts & leaders */
+  .leader {
+    stroke: var(--j-sky);
+    stroke-width: 1;
+    opacity: 0.72;
   }
-  .lab b {
-    display: block;
-    font-size: 14px;
-    font-weight: 620;
+  .leader.clay {
+    stroke: var(--j-clay);
   }
-  .lab span {
-    font-size: 12.5px;
-    color: var(--fg-2);
+  .c-kicker {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 10px;
+    font-weight: 560;
+    letter-spacing: 0.08em;
+    fill: var(--j-sky);
+  }
+  .c-kicker.clay {
+    fill: var(--j-clay);
+  }
+  .c-big {
+    font-family: var(--font-serif);
+    font-size: 34px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    fill: var(--fg-1);
     font-variant-numeric: tabular-nums;
   }
+  .c-title {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 620;
+    fill: var(--fg-1);
+  }
+  .c-sub {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    fill: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .c-note {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    fill: var(--fg-3);
+  }
+  .leg-rule {
+    stroke: var(--line);
+    stroke-width: 0.9;
+  }
+  .c-leg {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    fill: var(--fg-2);
+  }
+  .sw-in {
+    fill: var(--fg-1);
+    opacity: 0.88;
+  }
+  .sw-md {
+    fill: var(--fg-1);
+    opacity: 0.64;
+  }
+  .sw-out {
+    fill: var(--fg-1);
+    opacity: 0.42;
+  }
+  .sw-sec {
+    fill: var(--j-clay);
+    opacity: 0.92;
+  }
+
+  /* Bottom comparison */
   .two {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 28px;
-    margin-top: 26px;
+    margin-top: 22px;
   }
   section {
     margin: 0 !important;
@@ -181,25 +666,9 @@ const UNSEEN = zh
     margin-top: 4px;
   }
   @media (max-width: 767px) {
-    .w {
-      display: none;
-    }
-    .n {
-      display: block;
-    }
     .two {
       grid-template-columns: 1fr;
       gap: 20px;
-    }
-    .lab {
-      padding: 1px 5px 2px;
-      translate: 6px -50%;
-    }
-    .lab b {
-      font-size: 13px;
-    }
-    .lab span {
-      font-size: 11.5px;
     }
   }
 </style>
