@@ -4,7 +4,7 @@
  * face; both are drawn once at the exact size of a cell, so that none is ever scaled.
  */
 const DOTS = [0, 0.075, 0.13, 0.2, 0.28, 0.36];
-const CHARS = ".,:;'\"^~-_=+*<>/\\|()[]{}#%&!voxVA";
+const CHARS = ".,:;'\"^~-_=+*<>/\\|()[]{}#%&!voxVAn";
 export const COLS = 16;
 export const ROWS = Math.ceil((DOTS.length + CHARS.length) / COLS);
 /** a character's number in the atlas; the dots are 1 … 5, nothing is 0 */
@@ -13,7 +13,7 @@ export const at = (c: string) => DOTS.length + CHARS.indexOf(c);
 export function atlas(q: number, family: string, weight: number): HTMLCanvasElement {
   const c = document.createElement("canvas"), x = c.getContext("2d")!;
   [c.width, c.height] = [q * COLS, q * ROWS];
-  x.font = `${weight} ${q * 1.5}px ${family}`;
+  x.font = `${weight} ${q * 1.24}px ${family}`;
   [x.textAlign, x.textBaseline, x.fillStyle] = ["center", "alphabetic", "#fff"];
   const spot = (n: number) => [((n % COLS) + 0.5) * q, (Math.floor(n / COLS) + 0.5) * q] as const;
   DOTS.forEach((r, n) => {

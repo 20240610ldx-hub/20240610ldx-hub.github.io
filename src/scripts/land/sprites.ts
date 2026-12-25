@@ -208,7 +208,9 @@ export function house(pane: number, gap: number): House {
       if (under < 1 || (under < 3 && (x + y) & 1) || (x > w - 4 && (x + y) & 1)) g[y][x] = "h";
     }
   if (big) for (let i = 0; i < 26; i++) box(4 + ((i * 53) % (w - 8)), top + roof + 4 + ((i * 29) % (h - top - roof - 6)), 3, 1, "h");
-  for (let y = top + roof + 2; y < h; y += 3) for (let x = w + 2; x < w + 2 + side; x++) if ((x + (y % 2)) % 4) g[y][x] = "d";
+  // Crisp corner seam separating sunlit front facade from shaded side wall
+  if (big) for (let y = top + roof; y < h; y++) g[y][w + 2] = "d";
+  for (let y = top + roof + 2; y < h; y += 3) for (let x = w + 3; x < w + 2 + side; x++) if ((x + (y % 2)) % 4) g[y][x] = "d";
   for (let f = 0; f < 2; f++) {
     const y = top + roof + (big ? 4 : 2) + f * floor;
     for (let k = 0; k < 8; k++) {
@@ -228,17 +230,47 @@ export function house(pane: number, gap: number): House {
   box(dx, h - dh, dw, dh, "k");
   if (big) box(dx + 4, h - dh + 1, 1, dh - 1, "s");
   if (big) {
-    // Low masonry foundation plinth and five descending front steps under the doorway
-    const extra = 6;
+    // Two-course ashlar stone foundation wall, cap ledge, hanging grass apron, and 5 wide 2-point front steps
+    const extra = 14;
     for (let j = 0; j < extra; j++) g.push(Array<string>(w + side + 6).fill(" "));
-    for (let j = 0; j < 3; j++) {
-      for (let x = 2; x < w + 2; x++) g[h + j][x] = (x + j * 3) % 5 === 0 ? "d" : "s";
-      for (let x = w + 2; x < w + 2 + side; x++) g[h + j][x] = "d";
+    // Row 0: protruding stone cap ledge; Row 1: crisp shadow line beneath ledge
+    box(1, h, w + 1, 1, "h");
+    box(w + 2, h, side + 1, 1, "d");
+    box(1, h + 1, w + side + 2, 1, "k");
+    // Course 1 (rows 2..4): giant ashlar blocks with dark mortar joints
+    for (let j = 2; j <= 4; j++) {
+      for (let x = 2; x < w + 2; x++) {
+        const joint = (x - 2) % 11 === 0, blk = Math.floor((x - 2) / 11);
+        g[h + j][x] = joint ? "k" : j === 2 ? (blk & 1 ? "f" : "s") : j === 4 && (blk + x) % 3 === 0 ? "d" : "s";
+      }
+      for (let x = w + 2; x < w + 2 + side; x++) g[h + j][x] = x === w + 2 || (x - w - 2) % 7 === 0 ? "k" : "d";
     }
+    // Row 5: horizontal mortar seam between stone courses
+    box(2, h + 5, w + side, 1, "k");
+    // Course 2 (rows 6..8): staggered half-block ashlar course
+    for (let j = 6; j <= 8; j++) {
+      for (let x = 2; x < w + 2; x++) {
+        const joint = (x + 3) % 11 === 0, blk = Math.floor((x + 3) / 11);
+        g[h + j][x] = joint ? "k" : j === 6 ? (blk & 1 ? "s" : "f") : j === 8 && (blk + x) % 3 === 0 ? "d" : "s";
+      }
+      for (let x = w + 2; x < w + 2 + side; x++) g[h + j][x] = x === w + 2 || (x - w + 1) % 7 === 0 ? "k" : "d";
+    }
+    // Row 9: base mortar line; Rows 10..12: hanging grass tufts along foot of foundation wall
+    box(2, h + 9, w + side, 1, "k");
+    for (let x = 2; x < w + 2; x++) {
+      const tuft = (x * 7 + 3) % 5;
+      if (tuft < 3) g[h + 10][x] = tuft === 0 ? "f" : "s";
+      if (tuft === 0 || (x % 6 === 2)) g[h + 11][x] = "s";
+      if (x % 7 === 1) g[h + 12][x] = "d";
+    }
+    // Five symmetrical two-point-tall front steps widening down from doorway to grass foot
     for (let st = 0; st < 5; st++) {
       const sw_ = dw + 2 + st * 2, sx_ = dx - 1 - st;
-      box(sx_, h + st, sw_, 1, st % 2 === 0 ? "w" : "h");
+      box(sx_, h + st * 2, sw_, 1, "w");
+      box(sx_, h + st * 2 + 1, sw_, 1, "h");
     }
+    box(dx - 6, h + 10, dw + 12, 1, "w");
+    box(dx - 6, h + 11, dw + 12, 1, "h");
   }
   return { rows: g.map((r) => r.join("")), windows, pane };
 }
