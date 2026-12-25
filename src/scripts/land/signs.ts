@@ -13,7 +13,7 @@ export const at = (c: string) => DOTS.length + CHARS.indexOf(c);
 export function atlas(q: number, family: string, weight: number): HTMLCanvasElement {
   const c = document.createElement("canvas"), x = c.getContext("2d")!;
   [c.width, c.height] = [q * COLS, q * ROWS];
-  x.font = `${weight} ${q * 1.24}px ${family}`;
+  x.font = `${weight} ${q * 1.3}px ${family}`;
   [x.textAlign, x.textBaseline, x.fillStyle] = ["center", "alphabetic", "#fff"];
   const spot = (n: number) => [((n % COLS) + 0.5) * q, (Math.floor(n / COLS) + 0.5) * q] as const;
   DOTS.forEach((r, n) => {
@@ -25,7 +25,7 @@ export function atlas(q: number, family: string, weight: number): HTMLCanvasElem
   for (const ch of CHARS) {
     const n = at(ch), [u, v] = spot(n), m = x.measureText(ch);
     // the ink of every sign sits in the middle of its square, but for those that belong to a line
-    const mid = /[.,_]/.test(ch) ? q * 0.36 : /['"^]/.test(ch) ? -q * 0.36 + m.actualBoundingBoxAscent : (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    const mid = /[.,_]/.test(ch) ? q * 0.36 : /['^]/.test(ch) ? -q * 0.36 + m.actualBoundingBoxAscent : (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
     x.save();
     x.beginPath();
     x.rect(u - q / 2, v - q / 2, q, q);

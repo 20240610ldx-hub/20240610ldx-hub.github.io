@@ -629,20 +629,23 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
   const tally = new Uint8Array(256);
   const toneVal = (b: number) => (b === INK.lit ? 3 : b === INK.field ? 2 : b === INK.deep ? 1 : 0);
   const typeset = (sx: number, sy: number, sr: number, dormL: number, dormT: number, dormR: number, dormB: number, hillL: number, hillT: number) => {
-    // 1. Mark continuous razor-thin 1-point terrace contour rims inside hill (NO.fields) where sunlit field/lit drops onto dark rock
-    for (let y = 2; y < Y - 4; y++) {
+    // 1. Mark continuous razor-thin 1-point terrace & ridge contour rims directly from sheets.webp:
+    //    any field/lit point backed above by field/lit that drops onto rock/deep with dark rock within 2 pts below.
+    for (let y = 1; y < Y - 3; y++) {
       const row = y * X;
       for (let x = 1; x < X - 1; x++) {
         const i = row + x, b = blocks[i];
-        if (whose[i] !== NO.fields || (b !== INK.field && b !== INK.lit)) continue;
-        if (whose[i - X] !== NO.fields || whose[i + 2 * X] !== NO.fields || whose[i + 3 * X] !== NO.fields) continue;
-        const above = toneVal(blocks[i - X]) + toneVal(b), below = toneVal(blocks[i + X]) + toneVal(blocks[i + 2 * X]);
-        if (above >= 4 && below <= 1 && toneVal(blocks[i + 3 * X]) <= 1) blocks[i] = b === INK.lit ? 253 : 254;
+        if (whose[i] !== NO.fields || toneVal(b) < 2) continue;
+        if (whose[i - X] !== NO.fields || whose[i + X] !== NO.fields || whose[i + 2 * X] !== NO.fields) continue;
+        if (toneVal(blocks[i - X]) >= 2 && toneVal(blocks[i + X]) <= 1 && (toneVal(blocks[i + X]) === 0 || toneVal(blocks[i + 2 * X]) === 0)) {
+          blocks[i] = b === INK.lit ? 253 : 254;
+        }
       }
     }
     const rimRow = new Uint8Array(C * R), wv = wave(), baseH = Math.min(2, Math.floor(s.hour));
-    const landW = new Uint8Array(C * R), landFull = new Uint8Array(C * R), landScore = new Float32Array(C * R), landG = new Uint8Array(C * R);
-    // 2a. Flatten painted land sheets to INK.rock (preserving 1-point terrace rims) and record cell score & orientation
+    const landW = new Uint8Array(C * R), landFull = new Uint8Array(C * R), landG = new Uint8Array(C * R);
+    const landDeep = new Uint8Array(C * R), landField = new Uint8Array(C * R), landLit = new Uint8Array(C * R);
+    // 2a. Flatten painted land sheets to INK.rock (preserving 1-point contour rims) and record exact 4-tone counts
     for (let y = 0; y < R; y++)
       for (let x = 0; x < C; x++) {
         const i0 = y * F * X + x * F, c = y * C + x, w = whose[i0];
@@ -672,14 +675,16 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
         if (nLand > 0) {
           landW[c] = w;
           if (nRim >= 2) rimRow[c] = 1;
-          if (nLand === 16 && nRim <= 4) {
+          if (nLand === 16 && nRim < 2) {
             landFull[c] = 1;
-            landScore[c] = (nDeep + nField * 2 + nLit * 3) / 48;
+            landDeep[c] = nDeep;
+            landField[c] = nField;
+            landLit[c] = nLit;
             landG[c] = grain[c];
           }
         }
       }
-    // 2b. Coherent orientation smoothing: kill isolated 1-cell glyph glitches along horizontal runs
+    // 2b. Coherent orientation smoothing: kill isolated 1-cell brush glitches along horizontal runs
     for (let y = 1; y < R - 1; y++)
       for (let x = 1; x < C - 1; x++) {
         const c = y * C + x;
@@ -687,107 +692,126 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
         const gl = landG[c - 1], gr = landG[c + 1];
         if (gl && gl === gr && landG[c] !== gl) landG[c] = gl;
       }
-    // 2c. Typeset every cell: coherent reference ASCII grammar on land + graduated 5-stage spherical bands on sun/moon
+    // 2c. Typeset every cell directly from sheets.webp's native 4-ink counts & brush direction
     for (let y = 0; y < R; y++)
       for (let x = 0; x < C; x++) {
         const i0 = y * F * X + x * F, c = y * C + x, first = blocks[i0], w = whose[i0];
         if (landW[c]) {
           if (!landFull[c]) continue;
-          const gRaw = landG[c], score = landScore[c];
-          if (gRaw >= 8) {
-            // Pine bough: keep thin dark twigs pure silhouette; calibrated A/V/&/* crowns matching reference depth
+          const g = landG[c], nDeep = landDeep[c], nField = landField[c], nLit = landLit[c];
+          const sunPts = nField + nLit, score = (nDeep + nField * 2 + nLit * 3) / 48, h = hash(x, y);
+          if (g >= 8) {
+            // Pine bough: keep thin dark twigs pure silhouette; calibrated A/V/&/* crowns
             const up = y > 0 && whose[(y - 1) * F * X + x * F + 2] === NO.tree;
             const dn = y < R - 1 && whose[(y + 1) * F * X + x * F + 2] === NO.tree;
             if ((!up && !dn) || score < 0.22) continue;
-            const h = hash(x, y);
             if (score >= 0.70) mark(x, y, at(h < 0.52 ? "&" : "*"), score >= 0.84 ? INK.spark : INK.lit);
             else if (score >= 0.50) mark(x, y, at(h < 0.48 ? "V" : h < 0.80 ? "A" : "*"), score >= 0.60 ? INK.lit : INK.field);
             else if (score >= 0.32) mark(x, y, at(h < 0.40 ? "V" : h < 0.72 ? "A" : "*"), INK.field);
             else mark(x, y, at(h < 0.55 ? "^" : "~"), INK.stroke);
             continue;
           }
-          if (!gRaw) {
-            if (hash(x, y) < 0.14) mark(x, y, at(":"), INK.deep);
-            continue;
-          }
-          // Clean dark shadow trough (1-2 rows) directly below every bright terrace contour lip
-          const under1 = y > 0 && rimRow[c - C], under2 = y > 1 && rimRow[c - 2 * C];
-          if ((under1 && score < 0.76) || (under2 && score < 0.50)) continue;
-          const h = hash(x, y);
-          // Terrace directly beneath the dormitory stone foundation: 1 crisp row of clustered lowercase 'n' sprouts
-          if (w === NO.fields && x >= dormL - 1 && x <= dormR && y >= dormB - 1 && y <= dormB) {
-            if (score > 0.34 && (n1(x * 0.55 + y * 7, 11) > 0.24 || (x > dormL + 10 && x < dormL + 19))) {
-              mark(x, y, at("n"), score > 0.68 ? INK.lit : INK.field);
-            }
-            continue;
-          }
-          // Wooded flank immediately to the right of the dormitory: restrained V/&/* shrubs with dark shadow gaps
-          const rightFlank = w === NO.fields && x >= dormR - 1 && y >= dormT + 3 && y <= dormB + 1;
-          if (rightFlank) {
-            if (score < 0.54 || h < 0.24 || (x < dormR + 2 && y > dormT + 8 && h < 0.68)) continue;
-            if (score >= 0.80) mark(x, y, at(h < 0.52 ? "V" : h < 0.78 ? "&" : "*"), INK.lit);
-            else if (score >= 0.64) mark(x, y, at(h < 0.54 ? "V" : h < 0.80 ? "&" : "*"), INK.field);
-            else mark(x, y, at(h < 0.55 ? "*" : "^"), INK.stroke);
-            continue;
-          }
-          // Single neat stubble row of clustered lowercase 'n' sprouts at the bottom edge of the middle terrace
-          const nRow = w === NO.fields && x > hillL + 10 && x < hillL + 44 && y === hillT + 26 && score > 0.44;
-          if (nRow) {
-            if (n1(x * 0.62, 17) > 0.22 || score > 0.74) mark(x, y, at("n"), score > 0.72 ? INK.lit : INK.field);
-            continue;
-          }
-          // Signature lush 'V' crop terrace ribbon directly left of & below the upper farmhouse (strictly 2-3 rows)
-          const cropBand = w === NO.fields && x > hillL + 5 && x < hillL + 36 && y >= hillT + 31 && y <= hillT + 33 && score > 0.50;
-          if (cropBand) {
-            mark(x, y, at(y === hillT + 31 && score > 0.80 ? "#" : "V"), score > 0.72 ? INK.lit : INK.field);
+          if (!g) {
+            if (h < 0.12) mark(x, y, at(":"), INK.deep);
             continue;
           }
           // Spit under the three standing stones: pure sleek horizontal strata (- ~ = #)
           if (w === NO.steles) {
-            const sc = score - 0.08;
-            if (sc < 0.18) continue;
-            if (sc < 0.36) mark(x, y, at(h < 0.55 ? "-" : "~"), INK.stroke);
-            else if (sc < 0.60) mark(x, y, at(sc > 0.48 ? "=" : "~"), INK.field);
-            else mark(x, y, at(sc > 0.72 ? "#" : "="), sc > 0.74 ? INK.lit : INK.field);
+            if (sunPts === 0 && nDeep < 8) continue;
+            if (sunPts === 0) mark(x, y, at("-"), INK.stroke);
+            else if (sunPts <= 7) mark(x, y, at(sunPts > 3 ? "~" : "-"), INK.stroke);
+            else if (nLit < 4) mark(x, y, at(sunPts > 11 ? "=" : "~"), INK.field);
+            else mark(x, y, at(nLit >= 8 ? "#" : "="), nLit >= 9 ? INK.lit : INK.field);
             continue;
           }
-          // Coherent zone-locked orientation on hill:
-          // - Upper terraced fields (above diagonal ridge): pure horizontal (- ~ = #), zero stray / \ |
-          // - Diagonal sunlit ridge & steep valley slopes: pure diagonal (' / \ % #), zero stray ~ =
+          // Gorge / left cliff: crisp diagonal/vertical relief without cluttering dark rock
+          if (w === NO.gorge) {
+            if (sunPts === 0) {
+              if (nDeep >= 10 && h < 0.38) mark(x, y, at(g === 2 ? "\\" : g === 4 ? "|" : "/"), INK.deep);
+              continue;
+            }
+            if (sunPts <= 4) mark(x, y, at(g === 2 ? "\\" : g === 3 ? "~" : "/"), INK.stroke);
+            else if (sunPts <= 10) mark(x, y, at(g === 3 ? "=" : "%"), INK.field);
+            else mark(x, y, at(nLit >= 6 ? "#" : "%"), nLit >= 6 ? INK.lit : INK.field);
+            continue;
+          }
+          // ---- Hill & bank (NO.fields)
           const hx_ = x - hillL, hy_ = y - hillT;
-          const inTerrace = w === NO.fields && hy_ >= 16 && hy_ <= 46 && hx_ < 38 + (36 - hy_) * 1.08;
-          const g = inTerrace ? 3 : w === NO.fields && hy_ > 24 && (gRaw === 3 || gRaw === 5) ? 1 : gRaw;
-          // Smooth local horizontal tone along terrace rows for unbroken runs of ~~~~ / ==== / ####
-          const sAvg = inTerrace && x > 0 && x < C - 1 && landFull[c - 1] && landFull[c + 1]
-            ? landScore[c - 1] * 0.25 + score * 0.5 + landScore[c + 1] * 0.25
-            : score;
-          const sc = w === NO.gorge ? sAvg - 0.11 : sAvg;
-          if (sc < 0.20) {
-            if (h < 0.10) mark(x, y, at(g === 1 ? "'" : ":"), INK.deep);
-          } else if (sc < 0.38) {
-            if (g === 3) mark(x, y, at(sc > 0.29 ? "~" : "-"), sc > 0.30 ? INK.stroke : INK.deep);
-            else mark(x, y, at(g === 2 ? "\\" : g === 4 ? "|" : "/"), sc > 0.29 ? INK.stroke : INK.deep);
-          } else if (sc < 0.58) {
-            if (g === 3) {
-              if (y % 3 === 1 && sc < 0.52) continue;
-              mark(x, y, at(sc > 0.48 ? "=" : "~"), INK.field);
-            } else {
-              mark(x, y, at(sc > 0.52 ? "%" : g === 2 ? "\\" : g === 4 ? "|" : "/"), sc > 0.46 ? INK.field : INK.stroke);
+          // Clean dark shadow trough (1 row) directly beneath every bright 1-pt contour rim
+          const under1 = y > 0 && rimRow[c - C], under2 = y > 1 && rimRow[c - 2 * C];
+          if (under1 && nLit < 10) continue;
+          if (under2 && sunPts === 0) continue;
+          // Dark rounded shrub knob immediately left of the dormitory stone foundation (& * V / V A A *)
+          if (x >= dormL - 6 && x < dormL && y >= dormB - 4 && y <= dormB - 1 && nDeep >= 3) {
+            if (nDeep + sunPts >= 6) mark(x, y, at(h < 0.28 ? "&" : h < 0.56 ? "*" : h < 0.80 ? "V" : "A"), sunPts > 0 || nDeep >= 9 ? INK.field : INK.stroke);
+            continue;
+          }
+          // Single neat ledge row directly under the dormitory stone foundation: clustered stubble "
+          if (x >= dormL - 1 && x <= dormR && y >= dormB - 1 && y <= dormB) {
+            if (sunPts >= 3 && (n1(x * 0.55 + y * 7, 11) > 0.20 || (x > dormL + 10 && x < dormL + 19))) {
+              mark(x, y, at("\""), nLit >= 5 ? INK.lit : INK.field);
             }
-          } else if (sc < 0.78) {
-            if (g === 3) {
-              if (y % 3 === 1 && sc < 0.70) mark(x, y, at("~"), INK.stroke);
-              else mark(x, y, at(sc > 0.72 ? "#" : "="), sc > 0.70 ? INK.lit : INK.field);
-            } else {
-              // Bright sunlit diagonal ridge & valley ribs: crisp # core flanked by % shoulders
-              mark(x, y, at(sc >= 0.70 ? "#" : "%"), sc >= 0.68 ? INK.lit : INK.field);
+            continue;
+          }
+          // Wooded flank immediately right of the dormitory: restrained V/&/* shrubs with dark shadow notches
+          if (x >= dormR - 1 && y >= dormT + 3 && y <= dormB + 1) {
+            if (sunPts < 4 || h < 0.22 || (x < dormR + 2 && y > dormT + 8 && h < 0.68)) continue;
+            if (nLit >= 6) mark(x, y, at(h < 0.52 ? "V" : h < 0.78 ? "&" : "*"), INK.lit);
+            else if (sunPts >= 9) mark(x, y, at(h < 0.54 ? "V" : h < 0.80 ? "&" : "*"), INK.field);
+            else mark(x, y, at(h < 0.55 ? "*" : "^"), INK.stroke);
+            continue;
+          }
+          // Signature lush 'V' crop terrace ribbon directly left of the upper farmhouse down to Rim 3
+          if (hx_ > 2 && hx_ < 34 && hy_ >= 33 && hy_ <= 36 && sunPts >= 4) {
+            mark(x, y, at(hy_ === 33 && hx_ > 8 && nLit >= 6 ? "#" : "V"), nLit >= 3 ? INK.lit : INK.field);
+            continue;
+          }
+          // Pure rock + deep shadow (NO field, NO lit):
+          // Keep the upper concave bowl & terrace troughs pure dark INK.rock; quiet dark / | strokes only in the deep lower valley!
+          if (sunPts === 0) {
+            if (hy_ > 42 && nDeep >= 2 && g !== 3) {
+              if (nDeep >= 11) mark(x, y, at(g === 2 ? "\\" : "/"), INK.field);
+              else if (nDeep >= 7) mark(x, y, at(g === 2 ? "\\" : "/"), INK.stroke);
+              else if (h < 0.58) mark(x, y, at(g === 2 ? "\\" : h < 0.34 ? "|" : "/"), INK.deep);
+            } else if (hy_ > 42 && g === 3 && nDeep >= 8 && h < 0.45) {
+              mark(x, y, at("-"), INK.deep);
             }
+            continue;
+          }
+          // Native horizontal terrace brush (g === 3 from sheets.webp): airy stepped - ~ = # and bright " stubble
+          if (g === 3) {
+            // Clean horizontal stubble row (") along the lower edge of the middle terrace band (matching 837e44b BRIGHT[3])
+            if (hy_ >= 25 && hy_ <= 27 && hx_ > 8 && hx_ < 42 && sunPts >= 8 && (hy_ === 26 || (hy_ === 27 && hx_ > 15 && hx_ < 30))) {
+              if (n1(x * 0.65, 17) > 0.16 || nLit >= 8) mark(x, y, at("\""), nLit >= 6 ? INK.lit : INK.field);
+              continue;
+            }
+            if (sunPts <= 4) {
+              mark(x, y, at(sunPts >= 3 ? "~" : "-"), INK.stroke);
+            } else if (sunPts <= 10) {
+              mark(x, y, at(sunPts >= 8 ? "=" : "~"), INK.field);
+            } else if (nLit < 5) {
+              // Pure field interior: crisp = / ~ instead of overcrowded solid #### blocks
+              mark(x, y, at((x + y) % 3 === 0 ? "~" : "="), INK.field);
+            } else if (nLit < 11) {
+              // Sunlit field+lit crest: # punctuated cleanly with =
+              mark(x, y, at((x * 3 + y) % 5 === 0 && nLit < 9 ? "=" : "#"), nLit >= 7 ? INK.lit : INK.field);
+            } else {
+              // Brightest pure-lit terrace cap: alternating ~ / = / #
+              mark(x, y, at(hy_ <= 22 ? (h < 0.45 ? "=" : "~") : h < 0.35 ? "=" : "#"), INK.lit);
+            }
+            continue;
+          }
+          // Native diagonal ridge & lower valley ribs (g === 1 / 2 / 4 from sheets.webp):
+          const sl = g === 2 ? "\\" : g === 4 ? "|" : "/";
+          const lowerRib = hy_ > 42;
+          if (sunPts <= (lowerRib ? 1 : 3)) {
+            mark(x, y, at(sl), sunPts >= 2 || lowerRib ? INK.field : INK.stroke);
+          } else if (sunPts <= (lowerRib ? 4 : 8) && nLit < 2) {
+            mark(x, y, at(sunPts >= (lowerRib ? 2 : 5) ? "%" : sl), lowerRib ? INK.lit : INK.field);
+          } else if (sunPts <= (lowerRib ? 7 : 12) && nLit < 5) {
+            mark(x, y, at(sunPts >= (lowerRib ? 5 : 10) ? "#" : "%"), INK.lit);
           } else {
-            if (g === 3 && y % 3 === 1 && sc < 0.90) {
-              mark(x, y, at("="), INK.field);
-            } else {
-              mark(x, y, at("#"), sc >= 0.88 ? INK.spark : INK.lit);
-            }
+            mark(x, y, at("#"), nLit >= 9 ? INK.spark : INK.lit);
           }
           continue;
         }
@@ -840,25 +864,26 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
         if (blocked || nDisc < 15) continue;
         const u = (x + 0.5 - sx) / Math.max(1, sr), v = (y + 0.5 - sy) / Math.max(1, sr);
         if (u * u + v * v > 0.96) continue;
-        const fe = (even(x, y) - 0.5) * 0.10;
+        const fe = (even(x, y) - 0.5) * 0.11, sp = hash(x * 3 + 17, y * 5 + 31);
         if (cellH === 1) {
-          // Day: radiant porcelain-white upper-left, 6-stage graduated celadon (* -> o -> + -> dot3 -> dot2 -> dot1) curving around lower-right
-          const dist = Math.hypot(u - 0.48, v - 0.78) + fe;
-          if (dist < 0.44) mark(x, y, RAYS[3], INK.fleck);
-          else if (dist < 0.70) mark(x, y, RAYS[2], INK.fleck);
-          else if (dist < 0.94) mark(x, y, RAYS[1], INK.fleck);
-          else if (dist < 1.12) mark(x, y, 3, INK.fleck);
-          else if (dist < 1.28) mark(x, y, 2, INK.fleck);
-          else if (dist < 1.44) mark(x, y, 1, INK.fleck);
+          // Day: radiant porcelain-white upper-left, graduated celadon (* -> o -> + -> progressively sparser dot3/2/1 -> smooth disc)
+          const s_ = -v * 0.68 - u * 0.44 + 0.18 * (u * u + v * v) + fe;
+          if (s_ < -0.50) mark(x, y, RAYS[3], INK.fleck);
+          else if (s_ < -0.28) mark(x, y, RAYS[2], INK.fleck);
+          else if (s_ < -0.08) mark(x, y, RAYS[1], INK.fleck);
+          else if (s_ < 0.04) { if (sp < 0.84 - (s_ + 0.08) * 1.8) mark(x, y, 3, INK.fleck); }
+          else if (s_ < 0.18) { if (sp < 0.58 - (s_ - 0.04) * 2.4) mark(x, y, 2, INK.fleck); }
+          else if (s_ < 0.36) { if (sp < 0.24 - (s_ - 0.18) * 1.32) mark(x, y, 1, INK.fleck); }
         } else {
-          // Dawn & Dusk: 6-stage concentric spherical bands (* -> o -> + -> dot3 -> dot2 -> dot1 -> smooth disc)
-          const dist = Math.hypot(u + 0.48, v + 0.78) + fe;
-          if (dist < 0.44) mark(x, y, RAYS[3], INK.glow);
-          else if (dist < 0.70) mark(x, y, RAYS[2], INK.glow);
-          else if (dist < 0.94) mark(x, y, RAYS[1], INK.glow);
-          else if (dist < 1.12) mark(x, y, 3, INK.glow);
-          else if (dist < 1.28) mark(x, y, 2, INK.glow);
-          else if (dist < 1.44) mark(x, y, 1, INK.glow);
+          // Dawn & Dusk: matches Reference illumination (v*0.68 + u*0.44 + slight spherical curve):
+          // * -> o -> + across upper-left, then dot3 -> dot2 -> dot1 progressively sparsening to pure smooth INK.disc beside the mountain
+          const s_ = v * 0.68 + u * 0.44 + 0.18 * (u * u + v * v) + fe;
+          if (s_ < -0.50) mark(x, y, RAYS[3], INK.glow);
+          else if (s_ < -0.28) mark(x, y, RAYS[2], INK.glow);
+          else if (s_ < -0.08) mark(x, y, RAYS[1], INK.glow);
+          else if (s_ < 0.04) { if (sp < 0.84 - (s_ + 0.08) * 1.8) mark(x, y, 3, INK.glow); }
+          else if (s_ < 0.18) { if (sp < 0.58 - (s_ - 0.04) * 2.4) mark(x, y, 2, INK.glow); }
+          else if (s_ < 0.36) { if (sp < 0.24 - (s_ - 0.18) * 1.32) mark(x, y, 1, INK.glow); }
         }
       }
   };
