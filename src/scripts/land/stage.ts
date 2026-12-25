@@ -32,10 +32,10 @@ const rgb = (s: string) => [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) 
 /** the four hours, each a poster of its own: a colour for every ink (sprites.ts), in their order */
 //        ground disc   halo   far    mid    rock   field  stroke crop   ink    paper  lamp   seal   glint  wave   wall   pane   star   town   crater bridge deep   lit    glow   ember  shade  spark  fleck
 const HOURS = [
-  /* dawn  */ "faf9f5 d97757 e8ac95 aab4ab 6f837b 1f2d2c 7f9672 5c776d 5f7654 1f2d2c faf9f5 f2b94b c8412c d97757 bcc5bd efe3cc 3c4f4c faf9f5 7a3426 d97757 1f2d2c 3f5650 b7c39a e9976f c05a36 d8c4a1 dfe6c6 ec9f7d",
+  /* dawn  */ "faf9f5 d97757 e8ac95 aab4ab 6f837b 1f2d2c 7f9672 5c776d 5f7654 1f2d2c faf9f5 f2b94b c8412c d97757 bcc5bd efe3cc 3c4f4c faf9f5 7a3426 d97757 1f2d2c 3f5650 b7c39a e9976f c05a36 d8c4a1 dfe6c6 e89674",
   /* day   */ "bcd5cd faf9f5 e6f0eb 8fb1a8 5c897d 14352f 6c9f86 3a6c5f 4b7d67 14352f faf9f5 f2b94b c8412c faf9f5 8bada3 f3e9d6 2f5a50 faf9f5 3f7065 faf9f5 14352f 2a5449 a6cbb6 ffffff dbeae4 d9caaf d6eadf c8dfd7",
-  /* dusk  */ "d97757 f8dfae f0b38b bd5e42 98432e 2a1416 8f3f2c 73302a 6b2c24 2a1416 fbeed2 ffd56b 2a1416 f8dfae b9593d 612721 2a1416 fbeed2 7a3426 f8dfae 2a1416 551f1d c97250 fff1cf f2cb96 4c1f1d eda07a f0ca94",
-  /* night */ "141413 e8e6dc 5c5b54 53524c 86847b 2b2b28 4d4c46 77756c 6f6d64 b9b7ad e8e6dc ffc857 d97757 d6d4c9 41403b 3d3c37 1c1c1a b9b7ad 66645c c6c3b6 4b4a44 3a3a36 807e74 f7f5ee c9c6ba 2f2e2b a9a69a bdbaae",
+  /* dusk  */ "d97757 f8dfae f0b38b bd5e42 98432e 2a1416 8f3f2c 73302a 6b2c24 2a1416 fbeed2 ffd56b 2a1416 f8dfae b9593d 612721 2a1416 fbeed2 7a3426 f8dfae 2a1416 551f1d c97250 fff1cf f2cb96 4c1f1d eda07a f2d2a0",
+  /* night */ "141413 e8e6dc 5c5b54 53524c 86847b 1e1e1c 706e65 4f4e48 636159 b9b7ad e8e6dc ffc857 d97757 c8c6bc 41403b 32312e 191917 b9b7ad 605e56 c4c1b4 45443e 353430 96948a f4f2ea d6d4ca 262522 b8b6ac d4d2c7",
 ].map((h) => new Float32Array(h.split(" ").flatMap(rgb)));
 if (HOURS.some((h) => h.length !== INKS.length * 3)) throw new Error("an ink without a colour");
 /** how much of the lights is on */
@@ -352,7 +352,7 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     const [, , q2, q3] = s.quiet.map((v) => (v * dpr) / point);
 
     // ---- the sky
-    const dark = clamp((s.hour - 2.1) * 2), dawn = clamp(1 - s.hour * 1.35), dayLift = clamp(1 - Math.abs(s.hour - 1) * 1.4);
+    const dark = clamp((s.hour - 2.1) * 2);
     if (dark) {
       for (let i = 0; i < C * 1.2; i++) {
         const x = Math.floor(hash(i, 1) * C), y = Math.floor(hash(i, 2) ** 1.3 * (R - hor)), tw = Math.sin(T * (0.5 + hash(i, 3)) + i * 2.4);
@@ -483,31 +483,19 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
         const row = y * 7, u = x + Math.floor(T * (y & 1 ? 0.9 : -0.7)) + 4000, seg = Math.floor(u / 6), h = hash(seg, row);
         if (h < 0.1 && bare(x, y)) mark(x, y, at(h < 0.04 ? "~" : u % 6 ? "-" : "."), INK.wave);
       }
-    // Faint morning valley mist drifting above the water at dawn, fading out as day rises
-    if (dawn > 0.15) {
-      for (let i = 0; i < 3; i++) {
-        const my = waterRow - 1 - (i % 2), drift = T * (0.28 + i * 0.08);
-        const mx0 = Math.floor(((i * 0.27 + 0.08 + drift / C) % 0.68) * C), mlen = 3 + (i % 2);
-        for (let k_ = 0; k_ < mlen; k_++) {
-          const mx = mx0 + k_;
-          if (mx >= 0 && mx < C && my >= 0 && bare(mx, my) && !hushed(mx, my) && hash(mx, i + 90) < dawn)
-            mark(mx, my, at(k_ === 1 ? "~" : "-"), INK.wave);
-        }
-      }
-    }
     // Faint twinkling starlight points mirrored across the night river
     if (dark > 0.5) {
-      for (let i = 0; i < Math.round(C * 0.14); i++) {
+      for (let i = 0; i < Math.round(C * 0.08); i++) {
         const x = Math.floor(hash(i, 81) * C), y = waterRow + 1 + Math.floor(hash(i, 82) * Math.max(1, hor - 2));
         if (y >= R || !bare(x, y)) continue;
         const tw = Math.sin(T * (1.2 + hash(i, 83) * 1.1) + i * 3.7);
-        if (tw > 0.45) mark(x, y, tw > 0.82 ? 2 : 1, INK.star);
+        if (tw > 0.55) mark(x, y, 1, INK.star);
       }
     }
 
-    // cranes: five in a loose line (gliding slightly higher in the open day sky)
+    // cranes: five in a loose line, and off in all directions when they are startled
     place = NO.crane;
-    const high = hor + (small ? 24 : 17) + 2.8 * dayLift, low = q3 / F, dip = low + 8 < R - hor - 9 ? Math.max(0, low + 4 - (R - high - 5)) : 0;
+    const high = hor + (small ? 24 : 17), low = q3 / F, dip = low + 8 < R - hor - 9 ? Math.max(0, low + 4 - (R - high - 5)) : 0;
     for (let i = 0; i < (small ? 3 : 5); i++) {
       const u = ((T * 0.012 + 0.36) % 1.25) - 0.12, x = -half + u * C + i * (small ? 7 : 8.4) - Math.abs(i - 1.6) * 2 + s.fled * Math.cos(i * 2.2) * 30;
       const y = high - dip * ease(clamp((q2 / F + 14 - half - x) / 14)) + 1.6 * Math.sin(T * 0.23 + i * 0.7) + (i % 2) * 3.4 + s.fled * (10 + 26 * Math.abs(Math.sin(i * 1.7)));
@@ -550,10 +538,10 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
     stamp(cat.map((r) => (left && wake ? [...r.padEnd(18)].reverse().join("") : r)), rx + walk, roof - cat.length - (s.catUp > 0.6 ? 4 : 0), { i: on > 0.6 ? INK.paper : INK.ink });
     spot(NO.cat, rx + walk - 2, roof - 16, rx + walk + 20, roof + 2);
 
-    // a kite over the fields, on a line (lifts slightly in the open daytime breeze)
+    // a kite over the fields, on a line
     if (s.hour < 2.8) {
       place = NO.kite;
-      const top = ry + (small ? 4 : 12), [fx, fy] = [rx + Math.round(sw * 0.36), top - 8], up_ = top - (small ? 28 : 32) - Math.round(8 * dayLift) + Math.round((6 + 2 * dayLift) * Math.sin(T * 0.83)), over = up_ < q3 + 4;
+      const top = ry + (small ? 4 : 12), [fx, fy] = [rx + Math.round(sw * 0.36), top - 8], up_ = top - (small ? 28 : 32) + Math.round(6 * Math.sin(T * 0.83)), over = up_ < q3 + 4;
       // it keeps clear of the page's words: beside them on a wide screen, under them on a narrow one
       const [kx, ky] = [Math.max(rx - (small ? 60 : 168), over && !small ? Math.round(q2) + 24 : 0) + Math.round(8 * Math.sin(T * 0.5)), over && small ? Math.round(q3) + 4 : up_];
       stamp(FLYER, fx, top - 10);
@@ -704,6 +692,11 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
           const underLip = y > 0 && rimRow[c - C];
           if (underLip && score < 0.64) continue;
           const h = hash(x, y);
+          // Terrace directly beneath the dormitory masonry plinth: clean dark rock row + rhythmic spaced " sprouts
+          if (w === NO.fields && x >= dormL - 1 && x <= dormR && y >= dormB - 1 && y <= dormB + 2) {
+            if (y >= dormB + 1 && x % 2 === 0 && score > 0.36) mark(x, y, at("\""), score > 0.68 ? INK.lit : INK.field);
+            continue;
+          }
           // Wooded flank immediately to the right of the dormitory: organic V/A/&/* shrubs
           const rightFlank = w === NO.fields && x >= dormR - 1 && y >= dormT + 3 && y <= dormB + 2;
           if (rightFlank) {
@@ -719,40 +712,49 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
             mark(x, y, at(h < 0.82 ? "V" : "#"), score > 0.72 ? INK.lit : INK.field);
             continue;
           }
-          if (score < 0.16) {
+          // Calibrate cliff (NO.gorge) & spit (NO.steles) to match reference's leaner dark-rock ratio
+          const sc = w === NO.gorge ? score - 0.11 : w === NO.steles ? score - 0.08 : score;
+          if (w === NO.steles) {
+            if (sc < 0.18) continue;
+            if (sc < 0.36) mark(x, y, at(h < 0.55 ? "-" : "~"), INK.stroke);
+            else if (sc < 0.60) mark(x, y, at(sc > 0.48 ? "=" : "~"), INK.field);
+            else mark(x, y, at(sc > 0.72 ? "#" : "="), sc > 0.74 ? INK.lit : INK.field);
+            continue;
+          }
+          if (sc < 0.16) {
             if (h < 0.12) mark(x, y, RAMPS[g][0], INK.deep);
-          } else if (score < 0.34) {
-            mark(x, y, RAMPS[g][score > 0.24 ? 1 : 0], score > 0.26 ? INK.stroke : INK.deep);
-          } else if (score < 0.56) {
+          } else if (sc < 0.34) {
+            mark(x, y, RAMPS[g][sc > 0.24 ? 1 : 0], sc > 0.26 ? INK.stroke : INK.deep);
+          } else if (sc < 0.56) {
             if (g === 3) {
               if (y % 3 === 1) {
-                if (x % 2 === 0 && score > 0.42) mark(x, y, at("\""), INK.stroke);
+                if (x % 2 === 0 && sc > 0.42) mark(x, y, at("\""), INK.stroke);
               } else {
-                mark(x, y, at(score > 0.46 ? "=" : "~"), INK.field);
+                mark(x, y, at(sc > 0.46 ? "=" : "~"), INK.field);
               }
             } else if (g === 1 || g === 2) {
-              mark(x, y, at(score > 0.45 ? "%" : g === 1 ? "/" : "\\"), score > 0.48 ? INK.lit : INK.field);
+              mark(x, y, at(sc > 0.50 ? "%" : g === 1 ? "/" : "\\"), sc > 0.53 ? INK.lit : INK.field);
             } else {
-              mark(x, y, RAMPS[g][score > 0.45 ? 2 : 1], INK.field);
+              mark(x, y, RAMPS[g][sc > 0.45 ? 2 : 1], INK.field);
             }
-          } else if (score < 0.82) {
+          } else if (sc < 0.82) {
             if (g === 3) {
               if (y % 3 === 1) {
-                if (x % 2 === 0) mark(x, y, at(score > 0.72 ? "\"" : "~"), INK.field);
+                if (x % 2 === 0) mark(x, y, at(sc > 0.72 ? "\"" : "~"), INK.field);
               } else {
-                mark(x, y, at(score > 0.68 ? "#" : "="), score > 0.72 ? INK.lit : INK.field);
+                mark(x, y, at(sc > 0.68 ? "#" : "="), sc > 0.72 ? INK.lit : INK.field);
               }
             } else if (g === 1 || g === 2) {
-              mark(x, y, at(score > 0.54 ? "%" : g === 1 ? "/" : "\\"), score > 0.62 ? INK.lit : INK.field);
+              mark(x, y, at(sc > 0.56 ? "%" : g === 1 ? "/" : "\\"), sc > 0.62 ? INK.lit : INK.field);
             } else {
-              mark(x, y, RAMPS[g][score > 0.68 ? 3 : 2], score > 0.68 ? INK.lit : INK.field);
+              mark(x, y, RAMPS[g][sc > 0.68 ? 3 : 2], sc > 0.68 ? INK.lit : INK.field);
             }
           } else {
             if (g === 3 && y % 3 === 1) {
               mark(x, y, at(x % 2 === 0 ? "\"" : "~"), INK.field);
             } else {
               const peak = g === 3 ? "#" : g === 1 || g === 2 ? "%" : g === 4 ? "#" : "V";
-              mark(x, y, at(peak), score >= 0.90 ? INK.spark : INK.lit);
+              mark(x, y, at(peak), sc >= 0.90 ? INK.spark : INK.lit);
             }
           }
           continue;
@@ -770,13 +772,22 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
         if (strange) continue;
         const cellH = Math.hypot(x + 0.5 - wv[0], y + 0.5 - wv[1]) + (even(x, y) - 0.5) * 5.2 - wv[2] < 0 ? baseH + 1 : baseH;
         if (cellH === 3) {
-          // Night moon: exact 837e44b RAYS + lunar craters
+          // Night moon: clean luminous silver face with engraved lunar maria and gentle lower-right shadow crescent
           let a = first, b = -1;
           for (const v of own) if (tally[v] > tally[a]) a = v;
           for (const v of own) if (v !== a && tally[v] && (b < 0 || tally[v] > tally[b])) b = v;
           if (b < 0) {
-            if (hash(x, y) > DENSE * 0.5) continue;
+            if (a === INK.glow) {
+              for (let j = 0, i = i0; j < F; j++, i += X) blocks.fill(INK.disc, i, i + F);
+              continue;
+            }
+            if (hash(x, y) > DENSE * 0.42) continue;
             mark(x, y, RAYS[0], pen(a, a));
+            continue;
+          }
+          if (a === INK.glow || b === INK.glow) {
+            for (let j = 0, i = i0; j < F; j++, i += X) blocks.fill(INK.disc, i, i + F);
+            if (hash(x, y) < 0.22) mark(x, y, RAYS[0], INK.fleck);
             continue;
           }
           const heavy = Math.min(3, Math.floor(((F * F - tally[a] - 0.5) / (F * F * 0.55)) * 4 + 0.35));
@@ -787,12 +798,19 @@ export async function stage(canvas: HTMLCanvasElement, sheets: string, family: s
         // Dawn / Day / Dusk sun: clean flat disc interior + soft * -> o -> + -> . ordered gradient
         const u = (x + 0.5 - sx) / Math.max(1, sr), v = (y + 0.5 - sy) / Math.max(1, sr);
         for (let j = 0, i = i0; j < F; j++, i += X) blocks.fill(INK.disc, i, i + F);
-        const e = even(x, y) - 0.5, sgn = cellH === 1 ? -1 : 1;
-        const g_ = sgn * (-0.36 * u - 0.84 * v) + 0.14 * Math.sqrt(Math.max(0, 1 - u * u - v * v)) + e * 0.18;
-        if (g_ > 0.66) mark(x, y, RAYS[3], INK.fleck);
-        else if (g_ > 0.38) mark(x, y, RAYS[2], INK.fleck);
-        else if (g_ > 0.12) mark(x, y, RAYS[1], INK.fleck);
-        else if (g_ > -0.06) mark(x, y, RAYS[0], INK.fleck);
+        const e = even(x, y) - 0.5, isDay = cellH === 1;
+        const g_ = (isDay ? 1 : -1) * (0.36 * u + 0.84 * v) + 0.12 * Math.sqrt(Math.max(0, 1 - u * u - v * v)) + e * 0.18;
+        if (isDay) {
+          if (g_ > 0.74) mark(x, y, RAYS[3], INK.fleck);
+          else if (g_ > 0.48) mark(x, y, RAYS[2], INK.fleck);
+          else if (g_ > 0.22) mark(x, y, RAYS[1], INK.fleck);
+          else if (g_ > 0.04) mark(x, y, RAYS[0], INK.fleck);
+        } else {
+          if (g_ > 0.72) mark(x, y, RAYS[3], INK.fleck);
+          else if (g_ > 0.44) mark(x, y, RAYS[2], INK.fleck);
+          else if (g_ > 0.18) mark(x, y, RAYS[1], INK.fleck);
+          else if (g_ > 0.02) mark(x, y, RAYS[0], INK.fleck);
+        }
       }
   };
 
