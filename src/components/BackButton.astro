@@ -1,0 +1,135 @@
+---
+/**
+ * Contextual Back button: a quiet rounded-square icon button (after the reference) whose tooltip
+ * names the exact destination ("返回 人口与社会" / "Back to Research"). Adapts to ivory, slate,
+ * dark mode and translucent surfaces; upgraded on the client by scripts/back-nav.ts (Plan A).
+ */
+import { icon } from "../lib/icons";
+import type { BackTarget } from "../lib/back-nav";
+
+interface Props {
+  target: BackTarget;
+  /** smaller 32px variant for headers and pinned study bars */
+  compact?: boolean;
+  /** additional class hook for layout placement */
+  class?: string;
+}
+const { target, compact = false, class: cls } = Astro.props;
+---
+
+<a
+  class:list={["back-btn", { compact }, cls]}
+  href={target.href}
+  data-back-btn
+  data-default-href={target.href}
+  data-default-tip={target.tip}
+  data-tooltip={target.tip}
+  data-tooltip-fast
+  aria-label={target.tip}
+>
+  <Fragment set:html={icon("arrow-left", { size: compact ? 15 : 16 })} />
+</a>
+
+<style>
+  .back-btn {
+    --bb-bg: color-mix(in srgb, var(--pill-bg) 92%, transparent);
+    --bb-bg-hover: var(--pill-bg-active);
+    --bb-line: var(--pill-line);
+    --bb-line-hover: var(--pill-line-active);
+    --bb-fg: var(--fg-1);
+    --bb-shadow: 0 1px 2px rgb(20 20 19 / 0.04);
+
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 10px;
+    border: 1px solid var(--bb-line);
+    background: var(--bb-bg);
+    color: var(--bb-fg);
+    box-shadow: var(--bb-shadow);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    text-decoration: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .back-btn.compact {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .back-btn :global(svg) {
+    transition: transform 180ms var(--ease-out);
+  }
+  .back-btn:hover {
+    background: var(--bb-bg-hover);
+    border-color: var(--bb-line-hover);
+    box-shadow: 0 2px 8px rgb(20 20 19 / 0.07);
+  }
+  .back-btn.compact:hover {
+    box-shadow: 0 0 0 1px var(--bb-line-hover);
+  }
+  .back-btn:hover :global(svg) {
+    transform: translateX(-2px);
+  }
+  .back-btn:active :global(svg) {
+    transform: translateX(-3px);
+  }
+  .back-btn:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* slate blocks (e.g. night opening of Staying in, dark glasshouse) */
+  :global([data-theme="slate"]) .back-btn,
+  :global(body:has(.site-header[data-theme="slate"])) .back-btn.docked {
+    --bb-bg: color-mix(in srgb, var(--gray-850) 78%, transparent);
+    --bb-bg-hover: color-mix(in srgb, var(--gray-750) 90%, transparent);
+    --bb-line: color-mix(in srgb, var(--gray-050) 14%, transparent);
+    --bb-line-hover: color-mix(in srgb, var(--gray-050) 26%, transparent);
+    --bb-fg: var(--gray-050);
+    --bb-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+  }
+
+  /* explicit dark mode */
+  :global(html[data-mode="dark"]) .back-btn {
+    --bb-bg: color-mix(in srgb, var(--dk-raise) 88%, transparent);
+    --bb-bg-hover: var(--dk-press);
+    --bb-line: var(--dk-line);
+    --bb-line-hover: var(--dk-line-2);
+    --bb-fg: var(--dk-fg-1);
+    --bb-shadow: 0 2px 10px rgb(0 0 0 / 0.28);
+  }
+
+  /* day transition on Staying in */
+  :global([data-dorm][data-day]) .back-btn {
+    --bb-bg: color-mix(in srgb, var(--gray-100) 90%, transparent);
+    --bb-bg-hover: var(--gray-200);
+    --bb-line: var(--gray-250);
+    --bb-line-hover: var(--gray-350);
+    --bb-fg: var(--gray-950);
+    --bb-shadow: 0 1px 2px rgb(20 20 19 / 0.05);
+  }
+
+  /* hidden in focus mode and print */
+  :global(html[data-focus]) .back-btn {
+    display: none;
+  }
+  @media print {
+    .back-btn {
+      display: none !important;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .back-btn,
+    .back-btn :global(svg) {
+      transition: none;
+    }
+  }
+</style>

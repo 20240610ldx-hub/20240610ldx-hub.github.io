@@ -4,7 +4,9 @@ import { langFromUrl, t, localize, alternate } from "../i18n/ui";
 import Pill from "./Pill.astro";
 import NavMenu from "./NavMenu.astro";
 import SiteMenu from "./SiteMenu.astro";
+import BackButton from "./BackButton.astro";
 import { icon } from "../lib/icons";
+import type { BackTarget } from "../lib/back-nav";
 import { STAGES, featured, stagePath } from "../data/works";
 import { articles, slugOf } from "../lib/writing";
 import { FIELDS, fieldPath } from "../data/research";
@@ -15,8 +17,10 @@ interface Props {
   pinned?: boolean;
   /** long-form pages offer a reading mode (scripts/focus.ts): the eye beside search */
   focusable?: boolean;
+  /** logical parent for the contextual Back button on narrower viewports */
+  back?: BackTarget | null;
 }
-const { theme = "ivory", pinned = true, focusable = false } = Astro.props;
+const { theme = "ivory", pinned = true, focusable = false, back = null } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -100,29 +104,33 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
       )
     }
     <nav class="primary" aria-label={lang === "zh" ? "主导航" : "Primary"}>
+      {back && <BackButton target={back} compact class="hd-back hd-back-nav" />}
       <NavMenu id="dd-work" label={tr("nav.work")} columns={menus.work} active={isActive(workHref)} colWidth={zh ? 176 : 190} />
       <NavMenu id="dd-writing" label={tr("nav.writing")} columns={menus.writing} active={isActive(writingHref)} colWidth={zh ? 300 : 320} />
       <NavMenu id="dd-research" label={tr("nav.research")} columns={menus.research} active={isActive(researchHref)} colWidth={zh ? 176 : 240} />
       <Pill href={localize("/about", lang)} active={isActive(localize("/about", lang))}>{tr("nav.about")}</Pill>
     </nav>
 
-    <a class="wordmark" href={localize("/", lang)} aria-label="Dongxu Lee">
-      <span class="wm" aria-hidden="true">
-        {
-          words.map(([k, rest], wi) => (
-            <>
-              {wi > 0 && <span class="fold gap" />}
-              <span class="keep">{k}</span>
-              <span class="fold">
-                {[...rest].map((ch, i) => (
-                  <span class="ch" style={timing(i, rest.length)}>{ch}</span>
-                ))}
-              </span>
-            </>
-          ))
-        }
-      </span>
-    </a>
+    <div class="brand">
+      {back && <BackButton target={back} compact class="hd-back hd-back-sm" />}
+      <a class="wordmark" href={localize("/", lang)} aria-label="Dongxu Lee">
+        <span class="wm" aria-hidden="true">
+          {
+            words.map(([k, rest], wi) => (
+              <>
+                {wi > 0 && <span class="fold gap" />}
+                <span class="keep">{k}</span>
+                <span class="fold">
+                  {[...rest].map((ch, i) => (
+                    <span class="ch" style={timing(i, rest.length)}>{ch}</span>
+                  ))}
+                </span>
+              </>
+            ))
+          }
+        </span>
+      </a>
+    </div>
 
     <div class="tools">
       {
@@ -307,9 +315,19 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
       transition: none;
     }
   }
-  .bar > .wordmark {
+  .bar > .brand {
     grid-column: 1;
     justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .site-header :global(.hd-back-nav) {
+    display: none;
+  }
+  :global(body:has([data-studybar])) .site-header :global(.hd-back) {
+    display: none;
   }
   .tools {
     grid-column: 3;
@@ -413,7 +431,7 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     position: sticky;
     background: var(--bg-1);
   }
-  :global(html[data-focus]) :is(.primary, .wing, .bar > .wordmark) {
+  :global(html[data-focus]) :is(.primary, .wing, .bar > .brand) {
     display: none;
   }
   .icon-btn.solid {
@@ -461,7 +479,7 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
 
   /* narrow screens on the search page: the field takes the whole bar */
   @media (max-width: 767px) {
-    .site-header[data-onsearch] .bar > .wordmark {
+    .site-header[data-onsearch] .bar > .brand {
       display: none;
     }
     .site-header[data-onsearch] .tools {
@@ -477,12 +495,23 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     .primary {
       display: flex;
     }
-    .bar > .wordmark {
+    .bar > .brand {
       grid-column: 2;
       justify-self: center;
     }
+    .site-header :global(.hd-back-sm) {
+      display: none;
+    }
+    .site-header :global(.hd-back-nav) {
+      display: inline-grid;
+    }
     .wing {
       display: flex;
+    }
+  }
+  @media (min-width: 1280px) {
+    .site-header :global(.hd-back-nav) {
+      display: none;
     }
   }
 

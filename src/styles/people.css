@@ -912,8 +912,10 @@ html[data-mode="dark"] [data-people] {
   color: var(--fg-3);
 }
 /* the way down to the cards, after the reference's floating pill: page-coloured, outlined and
-   lettered in the accent, a soft shadow so it stands off the cards it floats over */
+   lettered in Anthropic's cobalt blue, a soft shadow so it stands off the cards it floats over */
 [data-people] .pill {
+  --pill-ink: #1257d4;
+  --pill-rim: #2e6bd8;
   position: fixed;
   left: 50%;
   bottom: 22px;
@@ -924,11 +926,11 @@ html[data-mode="dark"] [data-people] {
   max-width: calc(100vw - 32px);
   min-height: 38px;
   padding: 6px 15px 6px 18px;
-  border: 1px solid var(--dot-hue);
+  border: 1px solid var(--pill-rim);
   border-radius: 999px;
   background: var(--bg-1);
   box-shadow: 0 6px 22px rgb(20 20 19 / 0.1);
-  color: var(--hue);
+  color: var(--pill-ink);
   font-size: 15.5px;
   line-height: 24px;
   text-decoration: none;
@@ -949,7 +951,7 @@ html[data-mode="dark"] [data-people] {
   transition-delay: 0s;
 }
 [data-people] .pill:hover {
-  background: color-mix(in srgb, var(--dot-hue) 9%, var(--bg-1));
+  background: color-mix(in srgb, var(--pill-ink) 8%, var(--bg-1));
 }
 [data-people] .pill svg {
   flex: none;
@@ -959,6 +961,8 @@ html[data-mode="dark"] [data-people] {
   translate: 0 2px;
 }
 html[data-mode="dark"] [data-people] .pill {
+  --pill-ink: #79a8ff;
+  --pill-rim: #5c91f5;
   box-shadow: 0 6px 22px rgb(0 0 0 / 0.4);
 }
 

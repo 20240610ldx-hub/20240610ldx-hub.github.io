@@ -1,0 +1,340 @@
+---
+/**
+ * Figure 1 for Staying In (Section 02): "What fills the day vs. what keeps them inside".
+ * A Data-Humanism unit-dot chart where every single circle is one numbered interviewee (01–16)
+ * linking directly to their transcript, contrasting universal screen use (16/16) against the
+ * actual reasons people give when asked why they do not go out (15 recorded).
+ */
+import { PEOPLE, reasons } from "../../data/studies/dorm-interviews";
+import { DORM } from "../../data/studies/dorm";
+import { localize, type Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const explore = localize(`/research/${DORM}/explore`, lang);
+const two = (n: number) => String(n).padStart(2, "0");
+
+const rows = [
+  {
+    key: "quiet",
+    label: zh ? "不想应酬 / 躲开人情" : "Avoiding small talk & social duty",
+    sub: zh ? "人情账" : "Social friction",
+    who: reasons("quiet").map((p) => p.n),
+    tone: "clay",
+  },
+  {
+    key: "nowhere",
+    label: zh ? "没处可去 / 没人可约" : "Nowhere to go, nobody to call",
+    sub: zh ? "空间账" : "Campus & peers",
+    who: reasons("nowhere").map((p) => p.n),
+    tone: "clay",
+  },
+  {
+    key: "money",
+    label: zh ? "出门花钱 / 消费太高" : "Going out costs money",
+    sub: zh ? "经济账" : "Money",
+    who: reasons("money").map((p) => p.n),
+    tone: "clay",
+  },
+  {
+    key: "effort",
+    label: zh ? "出门太累 / 通勤费力" : "Going out takes effort & travel",
+    sub: zh ? "体力账" : "Energy & travel",
+    who: reasons("effort").map((p) => p.n),
+    tone: "clay",
+  },
+  {
+    key: "pull",
+    label: zh ? "手机与游戏吸引力大" : "Phone & games pull them in",
+    sub: zh ? "屏幕本身" : "Screen pull",
+    who: reasons("pull").map((p) => p.n),
+    tone: "sky",
+  },
+  {
+    key: "ease",
+    label: zh ? "屋里本身就更舒服" : "The room simply feels comfortable",
+    sub: zh ? "舒适惯性" : "Comfort",
+    who: reasons("ease").map((p) => p.n),
+    tone: "olive",
+  },
+];
+
+const allNums = PEOPLE.map((p) => p.n);
+const copy = zh
+  ? {
+      no: "图 1 · 表面行为 vs 真实推力",
+      title: "十六个人全都在屋里看屏幕，可问“为什么不出去”，只有三个人指向屏幕",
+      topTag: "日常填满时间的事（第 4 问：宅着的一天）",
+      topLabel: "提及手机、电脑或游戏",
+      topCount: "16 / 16 人",
+      divLabel: "换个问法：为什么不出去？（第 5 问 · 15 人有记录，一人可提多项）",
+      unit: "人",
+      cap: "每一个圆点都是一位真实受访者（点击编号可直接跳到他的访谈整理稿）。对比上下两半可见：屏幕几乎覆盖所有人的宿舍日常（16/16），但在归因上远退居人情摩擦、空间乏味、消费与体力门槛之后。",
+    }
+  : {
+      no: "Figure 1 · Surface habit vs. actual pull",
+      title: "All sixteen spend their days on screens—yet only three name screens as why they stay in",
+      topTag: "What fills a day inside (Q4: A typical day)",
+      topLabel: "Mention phone, computer or games",
+      topCount: "16 / 16",
+      divLabel: "Ask instead: why not go out? (Q5 · 15 recorded, multiple reasons allowed)",
+      unit: "",
+      cap: "Every numbered dot is one real interviewee (click any number to open their transcript). Screens fill every single student's day inside (16/16), yet drop sharply behind social friction, thin campus options, money and fatigue when asked why they do not leave.",
+    };
+---
+
+<figure class="mag-fig out rc-plate" aria-labelledby="fig-reasons-t">
+  <div class="mag-fig-head">
+    <span class="mag-fig-no">{copy.no}</span>
+    <p class="mag-fig-title" id="fig-reasons-t">{copy.title}</p>
+  </div>
+
+  <div class="rc-top">
+    <div class="rc-meta">
+      <span class="rc-tag">{copy.topTag}</span>
+      <div class="rc-headrow">
+        <strong>{copy.topLabel}</strong>
+        <span class="rc-cnt">{copy.topCount}</span>
+      </div>
+    </div>
+    <div class="rc-beads all" role="list" aria-label={copy.topLabel}>
+      {
+        allNums.map((n) => {
+          const p = PEOPLE[n - 1];
+          return (
+            <a
+              class="rc-bead sky"
+              href={`${explore}#p-${two(n)}`}
+              data-tooltip={`${two(n)} ${p.name[lang]} · ${p.line[lang]}`}
+              data-tooltip-fast
+            >
+              {two(n)}
+            </a>
+          );
+        })
+      }
+    </div>
+  </div>
+
+  <div class="rc-divider">
+    <span class="rc-div-line" aria-hidden="true"></span>
+    <span class="rc-div-txt">{copy.divLabel}</span>
+    <span class="rc-div-line" aria-hidden="true"></span>
+  </div>
+
+  <div class="rc-rows">
+    {
+      rows.map((r) => (
+        <div class:list={["rc-row", { hl: r.key === "pull" }]}>
+          <div class="rc-lbl">
+            <span class="rc-sub">{r.sub}</span>
+            <strong>{r.label}</strong>
+          </div>
+          <div class="rc-track">
+            <div class="rc-beads" role="list" aria-label={r.label}>
+              {r.who.map((n) => {
+                const p = PEOPLE[n - 1];
+                return (
+                  <a
+                    class:list={["rc-bead", r.tone]}
+                    href={`${explore}#p-${two(n)}`}
+                    data-tooltip={`${two(n)} ${p.name[lang]} · ${p.line[lang]}`}
+                    data-tooltip-fast
+                  >
+                    {two(n)}
+                  </a>
+                );
+              })}
+            </div>
+            <span class="rc-rule" aria-hidden="true"></span>
+            <span class:list={["rc-num", r.tone]}>
+              {r.who.length}{copy.unit}
+            </span>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  <figcaption>{copy.cap}</figcaption>
+</figure>
+
+<style>
+  .rc-plate {
+    background:
+      radial-gradient(color-mix(in srgb, var(--fg-3) 14%, transparent) 1px, transparent 1px) 0 0 / 16px 16px,
+      var(--bg-1);
+  }
+  .rc-top {
+    padding: 16px 18px 18px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--sky) 35%, var(--line-soft));
+    background: color-mix(in srgb, var(--sky) 7%, var(--bg-1));
+    display: grid;
+    gap: 12px;
+  }
+  .rc-tag {
+    display: block;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--fg-3);
+    margin-bottom: 4px;
+  }
+  .rc-headrow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .rc-headrow strong {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: var(--weight-semibold);
+    color: var(--fg-1);
+  }
+  .rc-cnt {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sky);
+    white-space: nowrap;
+  }
+  .rc-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0 16px;
+  }
+  .rc-div-line {
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .rc-div-txt {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    color: var(--fg-2);
+    text-align: center;
+  }
+  .rc-rows {
+    display: grid;
+    gap: 10px;
+  }
+  .rc-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--bg-1) 86%, var(--bg-2));
+    border: 1px solid var(--line-faint);
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  .rc-row.hl {
+    border-color: color-mix(in srgb, var(--sky) 42%, var(--line-soft));
+    background: color-mix(in srgb, var(--sky) 5%, var(--bg-1));
+  }
+  @media (min-width: 780px) {
+    .rc-row {
+      grid-template-columns: 230px minmax(0, 1fr);
+      align-items: center;
+      gap: 16px;
+    }
+  }
+  .rc-lbl {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .rc-sub {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: var(--fg-3);
+    text-transform: uppercase;
+  }
+  .rc-lbl strong {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: var(--weight-medium);
+    color: var(--fg-1);
+    line-height: 1.35;
+  }
+  .rc-track {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .rc-beads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .rc-bead {
+    width: 28px;
+    height: 28px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 7px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms;
+  }
+  .rc-bead.clay {
+    background: color-mix(in srgb, var(--clay) 16%, var(--bg-1));
+    border-color: color-mix(in srgb, var(--clay) 45%, transparent);
+    color: var(--clay-interactive);
+  }
+  .rc-bead.sky {
+    background: color-mix(in srgb, var(--sky) 18%, var(--bg-1));
+    border-color: color-mix(in srgb, var(--sky) 48%, transparent);
+    color: #2f659c;
+  }
+  .rc-bead.olive {
+    background: color-mix(in srgb, var(--olive) 18%, var(--bg-1));
+    border-color: color-mix(in srgb, var(--olive) 48%, transparent);
+    color: #54663c;
+  }
+  :global(html[data-mode="dark"]) .rc-bead.clay {
+    color: #f0a184;
+  }
+  :global(html[data-mode="dark"]) .rc-bead.sky {
+    color: #9bc4ee;
+  }
+  :global(html[data-mode="dark"]) .rc-bead.olive {
+    color: #afc492;
+  }
+  .rc-bead:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 10px rgb(20 20 19 / 0.12);
+  }
+  .rc-rule {
+    flex: 1;
+    min-width: 12px;
+    height: 1px;
+    border-top: 1px dashed var(--line);
+  }
+  .rc-num {
+    flex: none;
+    min-width: 34px;
+    text-align: right;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .rc-num.clay { color: var(--clay-interactive); }
+  .rc-num.sky { color: #2f659c; }
+  .rc-num.olive { color: #54663c; }
+  :global(html[data-mode="dark"]) .rc-num.clay { color: #f0a184; }
+  :global(html[data-mode="dark"]) .rc-num.sky { color: #9bc4ee; }
+  :global(html[data-mode="dark"]) .rc-num.olive { color: #afc492; }
+</style>

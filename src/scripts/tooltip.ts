@@ -14,6 +14,7 @@
 const GAP = 8;
 const EDGE = 8;
 const HOVER_DELAY = 450;
+const FAST_DELAY = 140;
 
 export function initTooltip() {
   const tip = document.createElement("div");
@@ -82,9 +83,10 @@ export function initTooltip() {
   };
 
   document.addEventListener("pointerover", (e) => {
-    if (e.pointerType === "touch") return;
-    const el = claim(e.target as Element);
-    if (el && !el.contains(e.relatedTarget as Node)) show(el, HOVER_DELAY);
+    if (e.pointerType !== "touch") {
+      const el = claim(e.target as Element);
+      if (el && !el.contains(e.relatedTarget as Node)) show(el, "tooltipFast" in el.dataset ? FAST_DELAY : HOVER_DELAY);
+    }
   });
   document.addEventListener("pointerout", (e) => {
     const el = (e.target as Element).closest?.<HTMLElement>("[data-tooltip]");

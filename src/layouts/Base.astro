@@ -9,9 +9,11 @@ import "../styles/focus.css";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import RelatedPopover from "../components/RelatedPopover.astro";
+import BackButton from "../components/BackButton.astro";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { langFromUrl, t, alternate } from "../i18n/ui";
+import { backTargetFor, referrerLabels } from "../lib/back-nav";
 
 interface Props {
   title: string;
@@ -41,6 +43,8 @@ const site = Astro.site!;
 const self = new URL(Astro.url.pathname, site);
 const ogImage = new URL(`/og/${card}.jpg`, site);
 const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
+const back = backTargetFor(Astro.url.pathname, lang);
+const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003c") : "";
 ---
 
 <!doctype html>
@@ -88,17 +92,68 @@ const hreflang = (l: string) => (l === "zh" ? "zh-CN" : "en");
   </head>
   <body>
     <a class="skip-link" href="#main">{tr("skip")}</a>
-    <SiteHeader theme={headerTheme} pinned={headerPinned} focusable={focusable} />
+    <SiteHeader theme={headerTheme} pinned={headerPinned} focusable={focusable} back={back} />
+    {
+      back && (
+        <div class="back-dock" data-back-dock>
+          <BackButton target={back} class="docked" />
+        </div>
+      )
+    }
     <main id="main">
       <slot />
     </main>
     <SiteFooter />
     <RelatedPopover lang={lang} />
+    {back && <script type="application/json" id="back-ref-labels" set:html={refMap} />}
     <script>
       import { initAnchorScroll } from "../scripts/anchor-scroll";
       import { initTooltip } from "../scripts/tooltip";
+      import { initBackNav } from "../scripts/back-nav";
       initAnchorScroll();
       initTooltip();
+      initBackNav();
     </script>
   </body>
 </html>
+
+<style>
+  /* Desktop margin-gutter dock for non-StudyBar subpages: sits inside the 80px outer gutter
+     right below the header hairline, so it never touches prose, TOC, or full-bleed openings. */
+  .back-dock {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .back-dock {
+      position: fixed;
+      z-index: 38;
+      top: calc(var(--header-h) + 16px);
+      left: calc((100vw - min(100vw, var(--grid-max))) / 2 + 22px);
+      display: block;
+      transition: top 260ms var(--ease-out);
+    }
+    /* when the sticky section bar slides in under the header, step down cleanly beneath it */
+    :global(body:has(.secbar[data-shown])) .back-dock,
+    :global(body:has(.secbar:not([data-autohide]))) .back-dock {
+      top: calc(var(--header-h) + 68px);
+    }
+    /* pages with their own StudyBar carry the Back button inside StudyBar */
+    :global(body:has([data-studybar])) .back-dock {
+      display: none;
+    }
+    :global(html[data-focus]) .back-dock {
+      display: none;
+    }
+  }
+  @media (max-width: 1439.98px) and (min-width: 1280px) {
+    /* on 1280–1439px SectionBar is always visible under the header on ReportPage */
+    :global(body:has(.secbar)) .back-dock {
+      top: calc(var(--header-h) + 68px);
+    }
+  }
+  @media print {
+    .back-dock {
+      display: none !important;
+    }
+  }
+</style>

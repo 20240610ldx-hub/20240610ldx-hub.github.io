@@ -13,6 +13,10 @@ import StudyBar from "../components/StudyBar.astro";
 import ReportPage from "../components/ReportPage.astro";
 import MetaList from "../components/MetaList.astro";
 import Rows from "../components/dorm/Rows.astro";
+import ReasonsChart from "../components/dorm/ReasonsChart.astro";
+import ModelDiagram from "../components/dorm/ModelDiagram.astro";
+import CountCompare from "../components/dorm/CountCompare.astro";
+import "../styles/magazine.css";
 import { arrow } from "../lib/icons";
 import { formatDate, phrases } from "../lib/text";
 import { localize, type Lang } from "../i18n/ui";
@@ -86,7 +90,10 @@ const notes = zh
   ? ["有三位没有直接回答，由他们讲的作息判断。", "问为什么不出去，一人可说几样；十五人有记录。", "十一人打了比方。11 号说像家，又说是避难所，按后一句计。", "五人讲了好的，四人讲了糟的；其余的人想不起哪一次特别。", "十五人有记录。"]
   : ["Three did not answer directly; read from how they describe their days.", "Asked why they do not go out; one person can give several reasons. Fifteen recorded.", "Eleven made a comparison. Number 11 said home, then a shelter; the second is counted.", "Five told of a good time, four of a bad one; the rest recalled nothing special.", "Fifteen recorded."];
 
-const toc = R.sections.map((x) => ({ id: x.id, text: x.h }));
+const toc = [
+  ...R.sections.map((x) => ({ id: x.id, text: x.kicker, n: x.no })),
+  { id: "dossier", text: zh ? "研究档案与边界" : "Dossier & limits", n: "B1" },
+];
 const field = FIELDS.find((f) => f.id === s.topic)!;
 const facts = [
   { label: zh ? "发布于" : "Published", value: formatDate(new Date(s.date), lang) },
@@ -142,30 +149,122 @@ const [t1, t2] = zh ? ["论宅", "十六个大学生为什么待在宿舍"] : ["
     </div>
 
     <ReportPage title={s.title[lang]} lang={lang} toc={toc} tocLabel={zh ? "目录" : "Contents"} factsLabel={zh ? "研究信息" : "Study facts"} opened>
-      <div class="prose rep">
-        <p class="rep-dek">{R.dek}</p>
-        <a class="all" href={explore}>
-          <span>{zh ? "读十六份访谈" : "Read the sixteen interviews"} <Fragment set:html={arrow({ bold: true })} /></span>
-          <small>{s.avail.line[lang]}</small>
+      <div class="prose rep mag">
+        <p class="mag-lead">{R.dek}</p>
+        <p class="mag-lead-sub">{R.dekSub}</p>
+
+        <div class="mag-stats" role="list" aria-label={zh ? "研究概览" : "Study snapshot"}>
+          {
+            R.stats.map((st) => (
+              <div class="mag-stat" role="listitem">
+                <span class="num">{st.num}</span>
+                <span class="lbl">{st.lbl}</span>
+                <span class="sub">{st.sub}</span>
+              </div>
+            ))
+          }
+        </div>
+
+        <a class="mag-cta" href={explore}>
+          <div>
+            <strong>{zh ? "逐份读十六位受访者的原话" : "Read all sixteen edited interviews"} <Fragment set:html={arrow({ bold: true })} /></strong>
+            <small>{s.avail.line[lang]}</small>
+          </div>
         </a>
+
         {
-          R.sections.map((x) => (
-            <Fragment>
-              <h2 id={x.id}>{x.h}</h2>
-              {x.ps.map((p) => (
-                <p set:html={p} />
-              ))}
-              {x.quote && (
-                <blockquote>
-                  <p>“{x.quote.text}”</p>
-                  <footer>
-                    {two(x.quote.n)} · {PEOPLE[x.quote.n - 1].name[lang]}
-                  </footer>
-                </blockquote>
-              )}
-            </Fragment>
+          R.sections.map((sec) => (
+            <section class="mag-sec" id={sec.id}>
+              <div class="mag-kicker">
+                <span class="no">{sec.no}</span>
+                <span>{sec.kicker}</span>
+              </div>
+              <h2>{sec.h}</h2>
+              {sec.blocks.map((b) => {
+                if (b.kind === "p") return <p set:html={b.html} />;
+                if (b.kind === "note") {
+                  return (
+                    <aside class="mag-note" aria-label={b.title}>
+                      <strong>{b.title}</strong>
+                      {b.text}
+                    </aside>
+                  );
+                }
+                if (b.kind === "voice") {
+                  const who = PEOPLE[b.voice.n - 1];
+                  return (
+                    <figure class:list={["mag-voice", { cool: b.voice.cool }]}>
+                      <blockquote>“{b.voice.text}”</blockquote>
+                      <figcaption class="mag-voice-foot">
+                        <span class="mag-voice-who">
+                          <span class="mag-badge">{two(b.voice.n)} · {who.name[lang]}</span>
+                          <span>{b.voice.ctx}</span>
+                        </span>
+                        <a class="mag-voice-link" href={`${explore}#p-${two(b.voice.n)}`}>
+                          {zh ? "读这份访谈 →" : "Read interview →"}
+                        </a>
+                      </figcaption>
+                    </figure>
+                  );
+                }
+                if (b.kind === "pair") {
+                  const L = b.pair.left;
+                  const RCard = b.pair.right;
+                  return (
+                    <div class="mag-pair">
+                      <figure class="mag-card">
+                        <div>
+                          <span class="mag-card-tag"><i aria-hidden="true" />{L.tag}</span>
+                          <p class="mag-card-q">“{L.text}”</p>
+                        </div>
+                        <div>
+                          <p class="mag-card-ctx">{L.ctx}</p>
+                          <div class="mag-voice-foot">
+                            <span class="mag-badge">{two(L.n)} · {PEOPLE[L.n - 1].name[lang]}</span>
+                            <a class="mag-voice-link" href={`${explore}#p-${two(L.n)}`}>
+                              {zh ? "看原话 →" : "Read →"}
+                            </a>
+                          </div>
+                        </div>
+                      </figure>
+                      <figure class="mag-card cool">
+                        <div>
+                          <span class="mag-card-tag"><i aria-hidden="true" />{RCard.tag}</span>
+                          <p class="mag-card-q">“{RCard.text}”</p>
+                        </div>
+                        <div>
+                          <p class="mag-card-ctx">{RCard.ctx}</p>
+                          <div class="mag-voice-foot">
+                            <span class="mag-badge">{two(RCard.n)} · {PEOPLE[RCard.n - 1].name[lang]}</span>
+                            <a class="mag-voice-link" href={`${explore}#p-${two(RCard.n)}`}>
+                              {zh ? "看原话 →" : "Read →"}
+                            </a>
+                          </div>
+                        </div>
+                      </figure>
+                    </div>
+                  );
+                }
+                if (b.kind === "diagram" && b.id === "reasons") return <ReasonsChart lang={lang} />;
+                if (b.kind === "diagram" && b.id === "model") return <ModelDiagram lang={lang} />;
+                if (b.kind === "diagram" && b.id === "counts") return <CountCompare lang={lang} />;
+                return null;
+              })}
+            </section>
           ))
         }
+
+        <section class="mag-box" id="dossier">
+          <p class="mag-box-kicker">{R.box.kicker}</p>
+          <h3>{R.box.h}</h3>
+          {R.box.ps.map((p) => <p set:html={p} />)}
+          <p><b>{R.box.limitsTitle}</b></p>
+          <ul>
+            {R.box.limits.map((li) => <li set:html={li} />)}
+          </ul>
+          <p><b>{R.box.privacyTitle}{zh ? "：" : ": "}</b>{R.box.privacy}</p>
+        </section>
+
         <section class="rep-notes">
           <h3>{R.refsH}</h3>
           <ol>{R.refs.map((r) => <li>{r}</li>)}</ol>
