@@ -86,6 +86,19 @@ const toc = [
           {zh ? "研究" : "Research"} · Dongxu Lee · {a.date} · {zh ? `约\u00a0${a.minutes}\u00a0\u2060分\u2060钟` : `${a.minutes} min read`}
           {hasData && <Fragment>{" · "}<a href={downloadHref}>{zh ? "下载数据" : "Download the data"}</a></Fragment>}
         </p>
+        {
+          L.stats && L.stats.length > 0 && (
+            <div class="an-stats" role="list" aria-label={zh ? "核心数字" : "Key numbers"}>
+              {L.stats.map((st) => (
+                <div class="an-stat" role="listitem">
+                  <span class="val">{st.num}</span>
+                  <span class="lbl">{st.lbl}</span>
+                  <span class="sub">{st.sub}</span>
+                </div>
+              ))}
+            </div>
+          )
+        }
         <div class="an-prose">
           <AnBlocks blocks={sec(L.intro).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
           <p class="lead-in">{zh ? "几个规律最突出：" : "Several patterns stood out:"}</p>
@@ -232,6 +245,32 @@ const toc = [
   initZoom();
   initArt();
   initHeatModels();
+
+  // Lightweight scroll-spy for the sticky analysis TOC
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".an .toc a[href^='#']")];
+  if (links.length && "IntersectionObserver" in window) {
+    const map = new Map<string, HTMLAnchorElement>();
+    const targets: HTMLElement[] = [];
+    for (const a of links) {
+      const id = a.getAttribute("href")!.slice(1);
+      const el = document.getElementById(id);
+      if (el) {
+        map.set(id, a);
+        targets.push(el);
+      }
+    }
+    const setActive = (id: string) => {
+      for (const a of links) a.toggleAttribute("data-current", a === map.get(id));
+    };
+    const io = new IntersectionObserver(
+      (es) => {
+        const hit = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (hit) setActive(hit.target.id);
+      },
+      { rootMargin: "-15% 0px -70% 0px" },
+    );
+    targets.forEach((t) => io.observe(t));
+  }
 </script>
 
 <style>
@@ -329,14 +368,83 @@ const toc = [
     line-height: 1.5;
   }
   .date {
-    margin-bottom: 64px;
-    font-size: 16px;
+    margin-bottom: 36px;
+    font-size: 15.5px;
     color: var(--fg-3);
   }
   .date a {
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 0.18em;
+  }
+  /* 4-column monograph topline ledger matching the flagship editorial edition */
+  .an-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0 0 42px;
+    border-top: 1.5px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  @media (min-width: 680px) {
+    .an-stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .an-stat {
+    padding: 16px 14px 15px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .an-stat:nth-child(even) {
+    padding-left: 14px;
+    padding-right: 0;
+    border-left: 1px solid var(--line-soft);
+  }
+  .an-stat:nth-child(n + 3) {
+    border-top: 1px solid var(--line-soft);
+  }
+  @media (min-width: 680px) {
+    .an-stat {
+      padding: 16px 14px 15px;
+    }
+    .an-stat:nth-child(even) {
+      padding-right: 14px;
+    }
+    .an-stat:nth-child(n + 3) {
+      border-top: 0;
+    }
+    .an-stat:first-child {
+      padding-left: 0;
+    }
+    .an-stat:last-child {
+      padding-right: 0;
+    }
+    .an-stat + .an-stat {
+      border-left: 1px solid var(--line-soft);
+    }
+  }
+  .an-stat .val {
+    font-family: var(--font-serif);
+    font-size: clamp(23px, 1.9vw, 28px);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--fg-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .an-stat .lbl {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: var(--weight-semibold);
+    line-height: 1.4;
+    color: var(--fg-1);
+  }
+  .an-stat .sub {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.48;
+    color: var(--fg-3);
   }
   .intro .an-prose {
     margin-left: 0;
@@ -361,15 +469,23 @@ const toc = [
   }
   .toc a {
     display: block;
-    padding: 12px 0;
+    padding: 11px 0 11px 10px;
+    margin-left: -10px;
+    border-left: 1.5px solid transparent;
     border-bottom: 1px solid var(--line-soft);
-    font-size: 14px;
-    line-height: 1.4;
+    font-size: 13.5px;
+    line-height: 1.45;
     color: var(--fg-2);
     text-decoration: none;
+    transition: color var(--dur-fast), border-color var(--dur-fast);
   }
   .toc a:hover {
     color: var(--fg-1);
+  }
+  .toc a[data-current] {
+    color: var(--fg-1);
+    font-weight: 560;
+    border-left-color: var(--fg-1);
   }
   .dlrow a {
     display: flex;
@@ -384,11 +500,20 @@ const toc = [
   }
   @media (min-width: 1024px) {
     .toc {
+      position: sticky;
+      top: 92px;
       padding-top: 6px;
     }
   }
 
   /* ---------- setup ---------- */
+  .setup,
+  .finding,
+  .after,
+  .app-sec,
+  .an :global(figure[id]) {
+    scroll-margin-top: 92px;
+  }
   .setup {
     margin-top: var(--space-96);
   }
@@ -433,7 +558,7 @@ const toc = [
     letter-spacing: 0;
     font-weight: 500;
   }
-  .num {
+  .fhead .num {
     display: block;
     margin-bottom: 0.2em;
     font-weight: 300;
@@ -443,7 +568,7 @@ const toc = [
   }
   @media (min-width: 1280px) {
     /* hanging, as the reference's */
-    .num {
+    .fhead .num {
       position: absolute;
       right: calc(100% + 16px);
       top: 0;

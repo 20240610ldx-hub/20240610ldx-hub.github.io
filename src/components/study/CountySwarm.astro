@@ -1,0 +1,179 @@
+---
+/**
+ * Plate (Liaoning Fig 6): 100-County Beeswarm across all 14 Cities.
+ * Replaces flat overlapping HTML dots with a true collision-free SVG beeswarm:
+ * - Deterministic circle-packing inside each city lane so every county dot is visible & clickable
+ * - Vertical provincial county median line (中位数 −38.6%) + 0% ceiling wall
+ * - Direct halo callouts naming the lightest drop (沈北新区 −13.6%) and steepest drop (南票区 −50.9%)
+ * - Clicking any dot opens that exact county on the Explore page (#unit-<code>)
+ */
+import lnEx from "../../data/explore/liaoning.json";
+import { localize, type Lang } from "../../i18n/ui";
+import { studyPagePath } from "../../data/research";
+import { NARROW, WIDE, f1, median, scale, swarm } from "./draw";
+import { city, pct } from "./ln";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const explore = localize(studyPagePath("liaoning-school-age", "explore"), lang);
+
+type Stage = { y2025: number; change: number; decomp: [number, number] | null };
+type County = { name: string; code: string; city: string; primary: Stage };
+const LX = lnEx as unknown as {
+  cities: { name: string; primary: Stage }[];
+  counties: County[];
+};
+
+const cityOrder = [...LX.cities].sort((a, b) => b.primary.change - a.primary.change);
+const allChanges = LX.counties.map((c) => c.primary.change);
+const med = median(allChanges);
+const lightest = [...LX.counties].sort((a, b) => b.primary.change - a.primary.change)[0];
+const steepest = [...LX.counties].sort((a, b) => a.primary.change - b.primary.change)[0];
+const migInCount = LX.counties.filter((c) => (c.primary.decomp?.[1] ?? 0) >= 0).length;
+
+const views = [
+  { cls: "wide", W: WIDE, x0: 96, x1: 1054, top: 66, rowH: 34, r: 4.7, fs: 13 },
+  { cls: "narrow", W: NARROW, x0: 46, x1: 306, top: 68, rowH: 29, r: 3.3, fs: 10.5 },
+].map((v) => ({
+  ...v,
+  X: scale(-54, 0, v.x0, v.x1),
+  H: v.top + cityOrder.length * v.rowH + 34,
+}));
+const ticks = [-50, -40, -30, -20, -10, 0];
+---
+
+{
+  views.map((v) => {
+    const nar = v.cls === "narrow";
+    const xMed = f1(v.X(med));
+    const xZero = f1(v.X(0));
+    const groups = cityOrder.map((c, rowIdx) => {
+      const items = LX.counties.filter((k) => k.city === c.name);
+      const xs = items.map((k) => v.X(k.primary.change));
+      const ys = swarm(xs, v.r, nar ? 0.6 : 1.0);
+      return {
+        cityName: city(c.name, lang),
+        cy: v.top + rowIdx * v.rowH + v.rowH / 2,
+        items: items.map((k, j) => ({
+          ...k,
+          x: f1(xs[j]),
+          y: f1(v.top + rowIdx * v.rowH + v.rowH / 2 + ys[j]),
+          migIn: (k.primary.decomp?.[1] ?? 0) >= 0,
+        })),
+      };
+    });
+    const lightPt = groups.flatMap((g) => g.items).find((p) => p.code === lightest.code)!;
+    const steepPt = groups.flatMap((g) => g.items).find((p) => p.code === steepest.code)!;
+
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {/* Legend */}
+        <g transform="translate(0, 14)" class="leg">
+          <circle cx="5" cy="-4" r="4.5" class="dot-in" />
+          <text x="15" y="0">{zh ? `迁移净流入（${migInCount} 县区）` : `Net migration in (${migInCount})`}</text>
+          <circle cx={nar ? 156 : 206} cy="-4" r="4.5" class="dot-out" />
+          <text x={nar ? 166 : 216} y="0">{zh ? `迁移净流出（${100 - migInCount} 县区）` : `Net migration out (${100 - migInCount})`}</text>
+          {!nar && <text x={v.W} y="0" text-anchor="end" class="t3">{zh ? "点击任意圆点可在探索页查看该县详情 →" : "Click any dot to open that county in Explore →"}</text>}
+        </g>
+
+        {/* Gridlines & X ticks */}
+        {ticks.map((tk) => (
+          <g>
+            <line x1={f1(v.X(tk))} x2={f1(v.X(tk))} y1={v.top - 10} y2={v.H - 22} class={tk === 0 ? "zero-wall" : "grid"} />
+            <text x={f1(v.X(tk))} y={v.H - 4} text-anchor="middle" class:list={["t3", { t1: tk === 0 }]}>
+              {tk === 0 ? "0%" : `−${Math.abs(tk)}%`}
+            </text>
+          </g>
+        ))}
+
+        {/* Provincial median vertical rule */}
+        <line x1={xMed} x2={xMed} y1={v.top - 14} y2={v.H - 22} class="med-ln" />
+        <text x={xMed} y={v.top - 20} text-anchor="middle" class="med-t halo">
+          {zh ? `县级中位数 ${pct(med)}` : `County median ${pct(med)}`}
+        </text>
+        {!nar && (
+          <text x={xZero - 8} y={v.top - 20} text-anchor="end" class="zero-t">
+            {zh ? "← 全部 100 个县区均在此线左侧" : "← All 100 counties lie left of 0%"}
+          </text>
+        )}
+
+        {/* City lanes + 100 collision-free dots */}
+        {groups.map((g) => (
+          <g>
+            <line x1={v.x0} x2={xZero} y1={f1(g.cy)} y2={f1(g.cy)} class="lane" />
+            <text x="0" y={f1(g.cy + 4)} class="c-lbl">{g.cityName}</text>
+            {g.items.map((p) => {
+              const tip = zh
+                ? `${p.name}（${g.cityName}）：${pct(p.primary.change)} · ${p.migIn ? "迁移净流入" : "迁移净流出"}（点击查详情）`
+                : `${p.name} (${g.cityName}): ${pct(p.primary.change)} · ${p.migIn ? "net in" : "net out"}`;
+              return (
+                <a href={`${explore}#unit-${p.code}`} class="dot-link">
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={v.r}
+                    class={p.migIn ? "dot-in" : "dot-out"}
+                    data-tip={tip}
+                    tabindex="0"
+                  />
+                </a>
+              );
+            })}
+          </g>
+        ))}
+
+        {/* Direct editorial callouts for the two extremes */}
+        {!nar && (
+          <g class="ext">
+            {/* Lightest drop: Shenbei */}
+            <path d={`M ${lightPt.x} ${lightPt.y + 8} V ${lightPt.y + 26} H ${lightPt.x - 14}`} fill="none" class="ext-ln" />
+            <text x={lightPt.x - 18} y={lightPt.y + 30} text-anchor="end" class="ext-t halo">
+              {zh ? `降幅最轻：${lightPt.name} ${pct(lightPt.primary.change)}` : `Lightest: ${lightPt.name} ${pct(lightPt.primary.change)}`}
+            </text>
+            {/* Steepest drop: Nanpiao */}
+            <path d={`M ${steepPt.x} ${steepPt.y - 8} V ${steepPt.y - 24} H ${steepPt.x + 14}`} fill="none" class="ext-ln" />
+            <text x={steepPt.x + 18} y={steepPt.y - 20} text-anchor="start" class="ext-t halo">
+              {zh ? `降幅最深：${steepPt.name} ${pct(steepPt.primary.change)}` : `Steepest: ${steepPt.name} ${pct(steepPt.primary.change)}`}
+            </text>
+          </g>
+        )}
+      </svg>
+    );
+  })
+}
+
+<style>
+  .leg text { font-size: 12px; fill: var(--fg-2); }
+  .lane { stroke: var(--line-faint); stroke-width: 0.9; }
+  .zero-wall { stroke: var(--fg-1); stroke-width: 1.2; }
+  .zero-t { font-size: 11.5px; fill: var(--fg-3); }
+  .med-ln { stroke: var(--clay-interactive); stroke-width: 1.1; stroke-dasharray: 3 3; }
+  .med-t { font-size: 11.5px; font-weight: 620; fill: var(--clay-interactive); }
+  .c-lbl { fill: var(--fg-1); font-weight: 500; }
+  .dot-link { text-decoration: none; }
+  .dot-in {
+    fill: var(--fg-2);
+    stroke: var(--bg-1);
+    stroke-width: 1.1;
+    cursor: pointer;
+    transition: transform 140ms;
+  }
+  .dot-out {
+    fill: var(--clay);
+    stroke: var(--bg-1);
+    stroke-width: 1.1;
+    cursor: pointer;
+    transition: transform 140ms;
+  }
+  .dot-in:hover,
+  .dot-out:hover {
+    stroke: var(--fg-1);
+    stroke-width: 1.8;
+  }
+  .ext-ln { stroke: var(--fg-3); stroke-width: 0.95; }
+  .ext-t { font-size: 12px; font-weight: 600; fill: var(--fg-1); }
+  :global(html[data-mode="dark"]) .med-t { fill: #f2a68a; }
+</style>

@@ -17,6 +17,8 @@ import { yangtzeBanLayout } from "./yangtze-ban";
 export interface AnalysisLayout {
   /** the section that opens the page */
   intro: string;
+  /** optional 4-column monograph topline ledger under the dateline */
+  stats?: { num: string; lbl: string; sub: string }[];
   /** "Several patterns stood out:", one line each, a bold lead first */
   patterns: string[];
   setup: Block[];
@@ -59,6 +61,12 @@ const UPA: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: "−1.69 m", lbl: "Fewer residents by 2030", sub: "41.31 m → 39.62 m (−4.1%), 97% natural decline" },
+      { num: "−34.8%", lbl: "Primary-age drop (6–11)", sub: "1.84 m → 1.20 m; roughly 1 in 3 desks empties" },
+      { num: "100 / 100", lbl: "Every county unit falls", sub: "No exception across scenarios; median −38.6%" },
+      { num: "2026 peak", lbl: "Lower secondary (12–14)", sub: "Rises to 1.055 m, then falls to 0.920 m by 2030" },
+    ],
     patterns: [
       "<b>Less than farmland.</b> For every one of the six land-based types, the cooling intensity over nearby built-up land is 0.13–0.69 K lower than for ordinary farmland in the same city and setting.",
       "<b>Climate and layout.</b> With the six land-based types pooled, the gap to farmland can differ fourfold between climates; vegetation and adjacency to built-up land explain more of the cooling than type does.",
@@ -90,6 +98,12 @@ const UPA: Record<Lang, AnalysisLayout> = {
 const LN: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
+    stats: [
+      { num: "−169 万", lbl: "五年常住人口减少", sub: "4,131 万 → 3,962 万（−4.1%），97% 为自然减少" },
+      { num: "−34.8%", lbl: "小学适龄儿童降幅", sub: "184.0 万 → 120.0 万，每 3 张课桌空出 1 张" },
+      { num: "100 / 100", lbl: "全部下降的县级单元", sub: "小学适龄三情景无一例外；中位数 −38.6%" },
+      { num: "2026 见顶", lbl: "初中适龄先升后降", sub: "先冲至 105.5 万，2030 年回落至 92.0 万" },
+    ],
     patterns: [
       "<b>少三分之一。</b>到 2030 年，全省小学适龄人口从 184.0 万降到约 120.0 万，减少 34.8%；100 个县级单元无一例外。",
       "<b>已经出生。</b>2030 年要上小学的孩子，2024 年底以前都已出生；迁移情景只能把全省的数移动约一个百分点。",
@@ -120,6 +134,12 @@ const LN: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: "−1.69 m", lbl: "Fewer residents by 2030", sub: "41.31 m → 39.62 m (−4.1%), 97% natural decline" },
+      { num: "−34.8%", lbl: "Primary-age drop (6–11)", sub: "1.84 m → 1.20 m; roughly 1 in 3 desks empties" },
+      { num: "100 / 100", lbl: "Every county unit falls", sub: "No exception across scenarios; median −38.6%" },
+      { num: "2026 peak", lbl: "Lower secondary (12–14)", sub: "Rises to 1.055 m, then falls to 0.920 m by 2030" },
+    ],
     patterns: [
       "<b>A third fewer.</b> By 2030 the province's primary-age population falls from 1.84 million to about 1.20 million, down 34.8%, and not one of the 100 county units escapes.",
       "<b>Already born.</b> Every child starting primary school by 2030 was born before the end of 2024; migration scenarios move the provincial figure by only about one point.",
@@ -179,6 +199,12 @@ const SH: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: "−1.69 m", lbl: "Fewer residents by 2030", sub: "41.31 m → 39.62 m (−4.1%), 97% natural decline" },
+      { num: "−34.8%", lbl: "Primary-age drop (6–11)", sub: "1.84 m → 1.20 m; roughly 1 in 3 desks empties" },
+      { num: "100 / 100", lbl: "Every county unit falls", sub: "No exception across scenarios; median −38.6%" },
+      { num: "2026 peak", lbl: "Lower secondary (12–14)", sub: "Rises to 1.055 m, then falls to 0.920 m by 2030" },
+    ],
     patterns: [
       "<b>Mostly supply.</b> The papers on how the technology reaches the village answer what it can do and how to lay it out, from the side of supply and top-level design.",
       "<b>Literacy divides.</b> Digital literacy differs sharply among smallholders; the digital divide lies on the economic one, and the gains are shared unevenly.",
@@ -234,6 +260,12 @@ const GV: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: "−1.69 m", lbl: "Fewer residents by 2030", sub: "41.31 m → 39.62 m (−4.1%), 97% natural decline" },
+      { num: "−34.8%", lbl: "Primary-age drop (6–11)", sub: "1.84 m → 1.20 m; roughly 1 in 3 desks empties" },
+      { num: "100 / 100", lbl: "Every county unit falls", sub: "No exception across scenarios; median −38.6%" },
+      { num: "2026 peak", lbl: "Lower secondary (12–14)", sub: "Rises to 1.055 m, then falls to 0.920 m by 2030" },
+    ],
     patterns: [
       "<b>The engine is the leader.</b> In a system divided by sector and level, work across departments often moves only when the top leader coordinates it: from Zhang Zhidong's factories to Wuhan's Saturday meetings and a county secretary overseeing cases.",
       "<b>Costs spill over.</b> Incentives favour results visible within a term; debt, floods and personal risk often fall on successors, residents and the leader himself.",

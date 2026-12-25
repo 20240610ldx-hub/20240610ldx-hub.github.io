@@ -1,0 +1,365 @@
+---
+/**
+ * Plate (Liaoning Fig 3): Provincial School-Age Population Path (2020–2030), Primary vs. Lower Secondary.
+ * Replaces the generic HTML line chart with a crisp publication-grade SVG plate featuring:
+ * - Soft architectural 2026–2030 projection curtain + clean 2025 vertical seam
+ * - Shaded low–high migration scenario ribbon + bold baseline curve + 2025 held reference horizon
+ * - Direct milestone annotations (2020 → 2025 → 2030 drop bracket; 2026 peak on lower secondary)
+ * - Tangible 30-desk classroom vignette strip underneath translating −34.8% into 10 empty desks of 30
+ * - Interactive year dots with exact hover tooltips (via charts.ts) + native Plate series switch
+ */
+import { NARROW, WIDE, f1, scale } from "./draw";
+import { PATH } from "./ln";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const years = Array.from({ length: 11 }, (_, i) => 2020 + i);
+const fmtMan = (v: number) => (zh ? `${(v / 1e4).toFixed(1)} 万` : `${(v / 1e6).toFixed(2)}m`);
+const fmtFull = (v: number) => Math.round(v).toLocaleString(zh ? "zh-CN" : "en-US");
+
+type StageId = "primary" | "junior";
+
+function buildStage(id: StageId) {
+  const k = id === "primary" ? 0 : 1;
+  const hist = years.slice(0, 6).map((y, i) => (i === 0 ? PATH["2020普查（省级单岁结构校正）"]["2020"][k] : PATH["2021—2025校准路径"][String(y)][k]));
+  const y25 = hist[5];
+  const proj = (key: string) => [y25, ...years.slice(6).map((y) => PATH[key][String(y)][k])];
+  const base = proj("基准情景");
+  const low = proj("低情景");
+  const high = proj("高情景");
+  const ref = proj("参照：2025年不变");
+  const d0 = id === "primary" ? 1050000 : 860000;
+  const d1 = id === "primary" ? 2150000 : 1120000;
+  const ticks = id === "primary" ? [1200000, 1500000, 1800000, 2100000] : [900000, 950000, 1000000, 1050000, 1100000];
+  const drop = base[5] - y25;
+  const dropPct = ((base[5] / y25 - 1) * 100).toFixed(1).replace("-", "−");
+  const emptyDesks = id === "primary" ? 10 : 3; // 34.8% of 30 ≈ 10.4; 8.5% of 30 ≈ 2.6
+  return { id, hist, y25, base, low, high, ref, d0, d1, ticks, drop, dropPct, emptyDesks };
+}
+
+const stages = [buildStage("primary"), buildStage("junior")];
+
+const views = [
+  { cls: "wide", W: WIDE, x0: 78, x1: 934, top: 44, bot: 348, H: 448, fs: 13 },
+  { cls: "narrow", W: NARROW, x0: 44, x1: 274, top: 34, bot: 244, H: 326, fs: 11 },
+];
+---
+
+{
+  stages.map((st) => (
+    <div class="sp-stage" data-stage={st.id}>
+      {views.map((v) => {
+        const nar = v.cls === "narrow";
+        const X = scale(2020, 2030, v.x0, v.x1);
+        const Y = scale(st.d0, st.d1, v.bot, v.top);
+        const poly = (ys: number[], startIdx: number) =>
+          ys.map((val, i) => `${i === 0 ? "M" : "L"}${f1(X(2020 + startIdx + i))},${f1(Y(val))}`).join(" ");
+        const fanD = [
+          ...st.high.map((val, i) => `${i === 0 ? "M" : "L"}${f1(X(2025 + i))},${f1(Y(val))}`),
+          ...st.low.map((val, i) => `L${f1(X(2030 - i))},${f1(Y(st.low[5 - i]))}`),
+          "Z",
+        ].join(" ");
+        const x25 = f1(X(2025));
+        const x30 = f1(X(2030));
+        const y25 = f1(Y(st.y25));
+        const y30 = f1(Y(st.base[5]));
+        const y26 = f1(Y(st.base[1]));
+        const yDesk = v.bot + (nar ? 46 : 62);
+        const deskW = nar ? 7 : 13.5;
+        const deskGap = nar ? 2.1 : 4.5;
+        const desksTotalW = 30 * deskW + 29 * deskGap;
+        const deskX0 = nar ? 8 : v.x0;
+
+        return (
+          <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+            {/* Soft architectural projection curtain (2025–2030) */}
+            <rect x={x25} y={v.top - 8} width={f1(x30 - x25)} height={f1(v.bot - v.top + 8)} class="curtain" />
+
+            {/* Top phase headers — cleanly above the plot, zero overlap */}
+            <text x={f1((v.x0 + x25) / 2)} y={v.top - 20} text-anchor="middle" class="phase-h">
+              {zh ? "2020–2025 · 普查与校准路径" : "2020–2025 · Census & calibrated"}
+            </text>
+            <text x={f1((x25 + x30) / 2)} y={v.top - 20} text-anchor="middle" class="phase-h proj">
+              {zh ? "2026–2030 · 三情景规则推算 →" : "2026–2030 · Rule-based scenarios →"}
+            </text>
+
+            {/* Horizontal gridlines & y-axis labels */}
+            {st.ticks.map((tk) => (
+              <g>
+                <line x1={v.x0} x2={x30} y1={f1(Y(tk))} y2={f1(Y(tk))} class="grid" />
+                <text x={v.x0 - 10} y={f1(Y(tk) + 4)} text-anchor="end" class="t3">
+                  {zh ? `${(tk / 1e4).toFixed(0)}万` : `${(tk / 1e6).toFixed(2)}m`}
+                </text>
+              </g>
+            ))}
+
+            {/* 2025 vertical seam */}
+            <line x1={x25} x2={x25} y1={v.top - 8} y2={v.bot} class="seam" />
+
+            {/* Reference: 2025 held constant */}
+            <line x1={x25} x2={x30} y1={y25} y2={y25} class="ref-ln" />
+            {!nar && (
+              <text x={x30 + 10} y={y25 + 4} class="t3">
+                {zh ? "若维持 2025 年水平" : "If 2025 held"}
+              </text>
+            )}
+
+            {/* Shaded Low–High scenario ribbon */}
+            <path d={fanD} class="fan" />
+            <path d={poly(st.high, 5)} class="sc-ln hi" />
+            <path d={poly(st.low, 5)} class="sc-ln lo" />
+
+            {/* Historical calibrated path (2020–2025) */}
+            <path d={poly(st.hist, 0)} class="hist-ln" />
+
+            {/* Baseline projection curve (2025–2030) */}
+            <path d={poly(st.base, 5)} class="base-ln" />
+
+            {/* Drop gap vertical bracket between 2025 reference & 2030 baseline */}
+            {!nar && (
+              <g class="drop-g">
+                <line x1={x30 - 16} x2={x30 - 16} y1={y25 + 3} y2={y30 - 3} class="drop-br" />
+                <path d={`M ${x30 - 20} ${y30 - 8} L ${x30 - 16} ${y30 - 2} L ${x30 - 12} ${y30 - 8}`} fill="none" class="drop-br" />
+                <text
+                  x={x30 - 24}
+                  y={f1((y25 + y30) / 2 + 4)}
+                  text-anchor="end"
+                  class="drop-lbl halo"
+                >
+                  {zh ? `${fmtMan(st.drop)}（${st.dropPct}%）` : `${fmtMan(st.drop)} (${st.dropPct}%)`}
+                </text>
+              </g>
+            )}
+
+            {/* Direct milestone callouts with halo */}
+            <text x={f1(X(2020))} y={f1(Y(st.hist[0]) - 11)} text-anchor="start" class="t1 halo">
+              {fmtMan(st.hist[0])}
+            </text>
+            <text
+              x={x25 - 8}
+              y={st.id === "primary" ? f1(y25 + 18) : f1(y25 - 12)}
+              text-anchor="end"
+              class="t1 halo"
+            >
+              {fmtMan(st.y25)}
+            </text>
+
+            {/* 2026 peak callout on Lower Secondary */}
+            {st.id === "junior" && (
+              <g>
+                <circle cx={f1(X(2026))} cy={y26} r={nar ? 3.5 : 4.5} class="pt-peak" />
+                <text x={f1(X(2026))} y={f1(y26 - 12)} text-anchor="middle" class="peak-lbl halo">
+                  {zh ? `2026 见顶 ${fmtMan(st.base[1])}` : `2026 peak ${fmtMan(st.base[1])}`}
+                </text>
+              </g>
+            )}
+
+            {/* Right-edge endpoint labels (cleanly stacked with breathing room) */}
+            <text x={x30 + 10} y={f1(Y(st.high[5]) - (nar ? 2 : 7))} class="end-hi">
+              {zh ? `高 ${fmtMan(st.high[5])}` : `High ${fmtMan(st.high[5])}`}
+            </text>
+            <text x={x30 + 10} y={f1(y30 + 4)} class="end-base">
+              {zh ? `基准 ${fmtMan(st.base[5])}` : `Base ${fmtMan(st.base[5])}`}
+            </text>
+            <text x={x30 + 10} y={f1(Y(st.low[5]) + (nar ? 12 : 16))} class="end-lo">
+              {zh ? `低 ${fmtMan(st.low[5])}` : `Low ${fmtMan(st.low[5])}`}
+            </text>
+
+            {/* Interactive dots along the full 2020–2030 curve */}
+            {years.map((yr, i) => {
+              const isProj = i >= 6;
+              const val = isProj ? st.base[i - 5] : st.hist[i];
+              const tip = isProj
+                ? zh
+                  ? `${yr} 年：基准 ${fmtFull(val)} 人（低 ${fmtFull(st.low[i - 5])} — 高 ${fmtFull(st.high[i - 5])}）`
+                  : `${yr}: baseline ${fmtFull(val)} (low ${fmtFull(st.low[i - 5])} – high ${fmtFull(st.high[i - 5])})`
+                : zh
+                  ? `${yr} 年${i === 0 ? "（2020 普查校正）" : "（校准路径）"}：${fmtFull(val)} 人`
+                  : `${yr} (${i === 0 ? "2020 census raked" : "calibrated"}): ${fmtFull(val)}`;
+              return (
+                <g data-tip={tip} tabindex="0" class="yr-pt">
+                  <circle cx={f1(X(yr))} cy={f1(Y(val))} r="11" class="hit" />
+                  <circle
+                    cx={f1(X(yr))}
+                    cy={f1(Y(val))}
+                    r={i === 0 || i === 5 || i === 10 ? (nar ? 3.2 : 4.2) : nar ? 2.2 : 3}
+                    class:list={["dot", { proj: isProj, anchor: i === 5 || i === 10 }]}
+                  />
+                </g>
+              );
+            })}
+
+            {/* X-axis years */}
+            <line x1={v.x0} x2={x30} y1={v.bot} y2={v.bot} class="ax" />
+            {years.map((yr, i) => {
+              if (nar && i % 2 === 1) return null;
+              return (
+                <text x={f1(X(yr))} y={v.bot + 19} text-anchor="middle" class:list={["t3", { t1: yr === 2025 || yr === 2030 }]}>
+                  {yr}
+                </text>
+              );
+            })}
+
+            {/* Tangible classroom desk vignette strip (30 desks representing 2025 → 2030 occupancy) */}
+            <g transform={`translate(${deskX0}, ${yDesk})`}>
+              <line x1="0" x2={nar ? 304 : v.W - deskX0} y1="-16" y2="-16" class="desk-rule" />
+              {Array.from({ length: 30 }, (_, idx) => {
+                const empty = idx >= 30 - st.emptyDesks;
+                const dx = idx * (deskW + deskGap);
+                return (
+                  <g>
+                    <rect x={f1(dx)} y="0" width={deskW} height={nar ? 7 : 12} rx="1.2" class:list={["desk", { empty }]} />
+                    <line x1={f1(dx + deskW * 0.25)} x2={f1(dx + deskW * 0.75)} y1={nar ? 9.5 : 15} y2={nar ? 9.5 : 15} class:list={["chair", { empty }]} />
+                  </g>
+                );
+              })}
+              <text
+                x={nar ? 0 : f1(desksTotalW + 18)}
+                y={nar ? 27 : 10}
+                class="desk-note"
+              >
+                {st.id === "primary"
+                  ? zh
+                    ? "以一间 30 人教室为例：2025 → 2030，约有 10 张课桌空出来"
+                    : "In a 30-desk classroom: about 10 desks empty by 2030"
+                  : zh
+                    ? "以一间 30 人教室为例：2026 先坐满，2030 留空约 3 张"
+                    : "In a 30-desk classroom: full in 2026, ~3 desks empty by 2030"}
+              </text>
+            </g>
+          </svg>
+        );
+      })}
+    </div>
+  ))
+}
+
+<style>
+  .sp-stage { display: none; }
+  :global([data-s="primary"]) .sp-stage[data-stage="primary"],
+  :global([data-s="junior"]) .sp-stage[data-stage="junior"] {
+    display: block;
+  }
+
+  .curtain {
+    fill: color-mix(in srgb, var(--bg-2) 72%, transparent);
+  }
+  .seam {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+  .phase-h {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    fill: var(--fg-3);
+  }
+  .phase-h.proj {
+    fill: var(--clay-interactive);
+    font-weight: 600;
+  }
+  .ref-ln {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    opacity: 0.75;
+  }
+  .fan {
+    fill: color-mix(in srgb, var(--clay) 16%, transparent);
+  }
+  .sc-ln {
+    fill: none;
+    stroke-width: 1.1;
+    opacity: 0.75;
+  }
+  .sc-ln.hi { stroke: var(--c-farm); }
+  .sc-ln.lo { stroke: var(--c-water); }
+  .hist-ln {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .base-ln {
+    fill: none;
+    stroke: var(--clay-interactive);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .drop-br {
+    stroke: var(--clay-interactive);
+    stroke-width: 1.2;
+    stroke-dasharray: 3 2.5;
+  }
+  .drop-lbl {
+    font-weight: 620;
+    fill: var(--clay-interactive);
+  }
+  .pt-peak {
+    fill: var(--bg-1);
+    stroke: var(--clay-interactive);
+    stroke-width: 2;
+  }
+  .peak-lbl {
+    font-weight: 620;
+    fill: var(--clay-interactive);
+  }
+  .end-hi { fill: var(--c-farm-t); font-size: 12px; }
+  .end-base { fill: var(--clay-interactive); font-weight: 700; font-size: 13px; }
+  .end-lo { fill: var(--c-water); font-size: 12px; }
+
+  .yr-pt { cursor: pointer; }
+  .yr-pt .hit { fill: transparent; }
+  .yr-pt .dot {
+    fill: var(--fg-1);
+    stroke: var(--bg-1);
+    stroke-width: 1.5;
+    transition: r 140ms;
+  }
+  .yr-pt .dot.proj { fill: var(--clay-interactive); }
+  .yr-pt:hover .dot,
+  .yr-pt.at .dot {
+    r: 5.5;
+  }
+
+  .desk-rule {
+    stroke: var(--line-faint);
+    stroke-width: 0.8;
+  }
+  .desk {
+    fill: color-mix(in srgb, var(--fg-1) 72%, transparent);
+    stroke: var(--fg-1);
+    stroke-width: 0.8;
+  }
+  .desk.empty {
+    fill: transparent;
+    stroke: var(--clay-interactive);
+    stroke-dasharray: 2.5 2;
+    opacity: 0.9;
+  }
+  .chair {
+    stroke: var(--fg-3);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+  .chair.empty {
+    stroke: color-mix(in srgb, var(--clay) 45%, transparent);
+  }
+  .desk-note {
+    font-size: 12px;
+    fill: var(--fg-3);
+  }
+  :global(html[data-mode="dark"]) .phase-h.proj,
+  :global(html[data-mode="dark"]) .drop-lbl,
+  :global(html[data-mode="dark"]) .peak-lbl,
+  :global(html[data-mode="dark"]) .end-base {
+    fill: #f2a68a;
+  }
+</style>

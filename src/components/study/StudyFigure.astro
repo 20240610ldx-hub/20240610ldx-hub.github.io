@@ -9,6 +9,10 @@ import Cohorts from "./Cohorts.astro";
 import EnrolCheck from "./EnrolCheck.astro";
 import External from "./External.astro";
 import ResidentMoves from "./ResidentMoves.astro";
+import SchoolPath from "./SchoolPath.astro";
+import DecompBars from "./DecompBars.astro";
+import CountySwarm from "./CountySwarm.astro";
+import VersionTrail from "./VersionTrail.astro";
 import SplitRoutes from "./SplitRoutes.astro";
 import CityDots from "./CityDots.astro";
 import ClimatePairs from "./ClimatePairs.astro";
@@ -118,7 +122,25 @@ const table = tables[fig]?.();
 }
 {fig === "total" && <Plate {...P} sub={t("常住人口的变化，2025—2030 年，基准情景", "Change in residents, 2025–2030, baseline scenario")}><ResidentMoves lang={lang} /></Plate>}
 {fig === "cohorts" && <Plate {...P} sub={t("横看是年份，竖看是年龄；人数单位为万人", "Years across, ages up; counts in thousands")}><Cohorts lang={lang} /></Plate>}
+{
+  fig === "path" && (
+    <Plate
+      {...P}
+      sub={t("常住学龄人口，2020—2030 年；2026—2030 年为规则估计", "Resident school-age population, 2020–2030; 2026–2030 are rule-based estimates")}
+      series={[
+        { id: "primary", label: t("小学 6—11 岁", "Primary, 6–11") },
+        { id: "junior", label: t("初中 12—14 岁", "Lower secondary, 12–14") },
+      ]}
+      switchLabel={t("切换学段", "Switch school stage")}
+    >
+      <SchoolPath lang={lang} />
+    </Plate>
+  )
+}
+{fig === "decomp" && <Plate {...P} sub={t("2025—2030 年小学适龄人口变化的两部分，百分点；竖线为总变化", "Two components of the 2025–2030 primary-age change, percentage points; vertical tick marks total")}><DecompBars lang={lang} /></Plate>}
 {fig === "cities" && <Plate {...P} table={table} sub={t("小学适龄人口，万人；右上角是 2025—2030 年的变化", "Primary-age children, thousand; top right, the change from 2025 to 2030")}><CityPaths lang={lang} /></Plate>}
+{fig === "counties" && <Plate {...P} sub={t("2025—2030 年小学适龄人口变化，基准情景，%；每点一个县级单元", "Change in primary-age population, 2025–2030 baseline, %; one dot per county unit")}><CountySwarm lang={lang} /></Plate>}
 {fig === "split" && <Plate {...P}><SplitRoutes lang={lang} /></Plate>}
+{fig === "versions" && <Plate {...P} sub={t("2030 年全省小学适龄人口基准情景（人）：按修订先后追踪四版演进与敏感性对照", "Provincial 2030 baseline primary-age count (persons): four chronological revisions plus even-split sensitivity")}><VersionTrail lang={lang} /></Plate>}
 {fig === "enrolment" && <Plate {...P} table={table} sub={t("2021—2024 年的变化，一点一城", "Change from 2021 to 2024, one dot a city")}><EnrolCheck lang={lang} /></Plate>}
 {fig === "external" && <Plate {...P} sub={t("万人", "Million people")}><External lang={lang} /></Plate>}

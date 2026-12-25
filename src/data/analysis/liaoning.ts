@@ -228,7 +228,7 @@ const zh: Analysis = {
     },
     {
       fig: "path",
-      kind: "chart",
+      kind: "plate",
       title: "小学适龄一路下行，初中 2026 年到顶后回落。",
       note: "2020 年为全省单岁校正后的普查值，2021—2025 年为校准路径，2026—2030 年为三个情景（均为规则估计）。情景不是概率区间。",
       alt: "折线图：小学从 2020 年约 202 万降到 2025 年 184 万，2030 年约 120 万；初中在 100 万上下，2026 年升到约 106 万后降到 2030 年约 92 万。",
@@ -236,7 +236,7 @@ const zh: Analysis = {
     "按式 (9) 分解，2025—2030 年全省小学适龄人口的变化里，出生队列更替与死亡在每个情景下都贡献 −34.72 个百分点，净迁移在低、基准、高情景下只贡献 −1.17、−0.06 和 +0.95 个百分点。初中适龄人口，队列更替贡献 −8.39 个百分点，迁移在 −1.26 到 +0.90 之间。<b>小学适龄人口的下降，主要由已经发生的出生下降决定；迁移情景只决定其中很小的一部分。</b>",
     {
       fig: "decomp",
-      kind: "chart",
+      kind: "plate",
       title: "十四座城市的降幅几乎都来自出生，迁移只添减几个百分点。",
       note: "灰色为出生队列更替（零迁移反事实的变化），彩色为净迁移的贡献。沈阳、盘锦、大连的迁移为正、总降幅最小；铁岭、抚顺、本溪降得最多。",
       alt: "分解条形图：队列更替约 −31 到 −38 个百分点，迁移 −4.6 到 +2.9 个百分点。",
@@ -266,7 +266,7 @@ const zh: Analysis = {
     "到了县一级，情景之间的差别很小：（高 − 低）/ 基准 的中位数，小学为 2.8%，初中为 2.0%；而蒙特卡洛 P10—P90 宽度相对 P50 的中位数是 22.3% 和 16.3%。县级的不确定性主要来自县的总量和年龄结构，而不是全省迁移情景。县级规划应当用基准值，并同时看它的 P10—P90 区间；初中增长最快的浑南和沈北都在 D 级的 25 个单元里，尤其要看区间。",
     {
       fig: "counties",
-      kind: "chart",
+      kind: "plate",
       title: "一百个县级单元全部下降，没有例外。",
       note: "每点一个县级单元。深灰为迁移净流入的单元，集中在降幅较轻的一端；橙色为净流出的单元，集中在降幅较重的一端。",
       alt: "蜂群图：变化从约 −51% 到 −14%，净流入的 32 个单元偏向降幅较轻一端。",
@@ -341,7 +341,7 @@ const zh: Analysis = {
     "若在定稿上把单岁拆分改回均匀拆分，数字会回到 1,247,971。单这一个处理，就动了近 4.8 万人，比高低两个迁移情景之间的差距（约 3.9 万）还大。最大的不确定，有时不在未来，而在怎样处理过去的数据。",
     {
       fig: "versions",
-      kind: "chart",
+      kind: "plate",
       title: "从第一版到定稿，同一个数少了近十万。",
       note: "首次交付、改用单岁队列、县际偏离中心化、定稿（橙色），以及一个敏感性：定稿改回均匀拆分。",
       alt: "点图：1,299,240；1,240,745；1,192,879；定稿 1,200,197；均匀拆分 1,247,971。",
@@ -541,7 +541,7 @@ const en: Analysis = {
     },
     {
       fig: "path",
-      kind: "chart",
+      kind: "plate",
       title: "Primary ages keep falling; lower secondary peaks in 2026 and turns down.",
       note: "2020 is the census value after provincial single-year raking, 2021–2025 the calibrated path, 2026–2030 the three scenarios (all rule-based estimates). Scenarios are not probability intervals.",
       alt: "Line chart: primary falls from about 2.02 million in 2020 to 1.84 million in 2025 and about 1.20 million in 2030; lower secondary hovers near 1 million, peaks at about 1.06 million in 2026 and falls to about 0.92 million in 2030.",
@@ -549,7 +549,7 @@ const en: Analysis = {
     "Decomposed by equation (9), of the 2025–2030 change in the provincial primary-age population, cohort replacement and mortality contribute −34.72 percentage points in every scenario, and net migration only −1.17, −0.06 and +0.95 points in the low, baseline and high scenarios. For lower-secondary age, cohort replacement contributes −8.39 points and migration −1.26 to +0.90. <b>The fall in demand for primary places is decided mainly by the fall in births that has already happened; migration scenarios decide only a small part of it.</b>",
     {
       fig: "decomp",
-      kind: "chart",
+      kind: "plate",
       title: "In all fourteen cities the fall comes from births; migration moves it by a few points.",
       note: "Grey is cohort replacement (the change in the zero-migration counterfactual); colour is the net-migration contribution. Shenyang, Panjin and Dalian gain from migration and fall least; Tieling, Fushun and Benxi fall most.",
       alt: "Decomposition bars: cohort replacement about −31 to −38 points, migration −4.6 to +2.9 points.",
@@ -579,7 +579,7 @@ const en: Analysis = {
     "At county level, the scenarios hardly differ: the median of (high − low) / baseline is 2.8% for primary and 2.0% for lower-secondary age, whereas the median Monte Carlo P10–P90 width relative to P50 is 22.3% and 16.3%. County uncertainty comes mainly from county totals and age structure, not from the provincial migration scenario. County planning should use the baseline together with its P10–P90 range; Hunnan and Shenbei, where lower-secondary numbers grow fastest, are among the 25 grade-D units, so their intervals matter most.",
     {
       fig: "counties",
-      kind: "chart",
+      kind: "plate",
       title: "All one hundred county units fall, without exception.",
       note: "One dot per county unit. Dark grey marks units with net migration in, clustered at the milder end; orange marks units with net migration out, clustered at the steeper end.",
       alt: "Beeswarm: changes from about −51% to −14%, the 32 units with net inflow towards the milder end.",
@@ -654,7 +654,7 @@ const en: Analysis = {
     "Switch the final model back to an even split and the number returns to 1,247,971. That one choice moves the result by almost 48,000, more than the gap between the high and low migration scenarios (about 39,000). The largest uncertainty sometimes lies not in the future but in how the past is handled.",
     {
       fig: "versions",
-      kind: "chart",
+      kind: "plate",
       title: "From the first delivery to the final, one number fell by almost 100,000.",
       note: "First delivery, single-year cohorts, county deviations centred, final (orange), and one sensitivity: the final model with an even split.",
       alt: "Dot chart: 1,299,240; 1,240,745; 1,192,879; final 1,200,197; even split 1,247,971.",

@@ -1,0 +1,191 @@
+---
+/**
+ * Plate (Liaoning Fig 8): Four-Version Revision Trail + Single-Year Sensitivity Branch.
+ * Chronological revision flow with cleanly separated vertical lanes (zero overlapping text):
+ * - Top lane: v3 (1,192,879), v2 (1,240,745), v1 (1,299,240)
+ * - Upper arcs: ① v1→v2 (−5.8 万), ② v2→v3 (−4.8 万)
+ * - Inner arch below arc ②: ③ v3→v4 (+0.7 万) + highlighted Final badge (1,200,197)
+ * - Lower dashed branch: Sensitivity (+4.8 万 back to 1,247,971) contrasted with 3.9 万 migration span
+ */
+import tools from "../../../tools/data/liaoning.json";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const V = (tools as unknown as { versions: { primary: number }[] }).versions.map((v) => v.primary);
+const fmt = (n: number) => n.toLocaleString(zh ? "zh-CN" : "en-US");
+const dWan = (a: number, b: number) => {
+  const diff = b - a;
+  const sg = diff >= 0 ? "+" : "−";
+  return zh ? `${sg}${(Math.abs(diff) / 1e4).toFixed(1)} 万` : `${sg}${(Math.abs(diff) / 1e3).toFixed(1)}k`;
+};
+
+const nodes = [
+  { id: "v1", tag: "v1", v: V[0], lbl: zh ? "首次交付（均匀拆分）" : "v1 · First delivery (even split)", tone: "gray" },
+  { id: "v2", tag: "v2", v: V[1], lbl: zh ? "改用单岁队列" : "v2 · Single-year cohorts", tone: "gray" },
+  { id: "v3", tag: "v3", v: V[2], lbl: zh ? "县际偏离中心化" : "v3 · Centred county shifts", tone: "gray" },
+  { id: "v4", tag: "v4", v: V[3], lbl: zh ? "定稿：省级单岁校正" : "v4 · Final (provincial raking)", tone: "final" },
+  { id: "sens", tag: "S", v: V[4], lbl: zh ? "敏感性：定稿改回均匀拆分" : "Sensitivity: final with even split", tone: "sens" },
+];
+
+const ticks = [1190000, 1220000, 1250000, 1280000, 1300000];
+const views = [
+  { cls: "wide", W: WIDE, x0: 52, x1: 1038, yAxis: 204, H: 344, fs: 13 },
+  { cls: "narrow", W: NARROW, x0: 16, x1: 304, yAxis: 158, H: 274, fs: 10.5 },
+].map((v) => ({ ...v, X: scale(1182000, 1310000, v.x0, v.x1) }));
+---
+
+{
+  views.map((v) => {
+    const nar = v.cls === "narrow";
+    const x1 = f1(v.X(V[0]));
+    const x2 = f1(v.X(V[1]));
+    const x3 = f1(v.X(V[2]));
+    const x4 = f1(v.X(V[3]));
+    const xS = f1(v.X(V[4]));
+    const yA = v.yAxis;
+
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {/* Subtle vertical scale ticks */}
+        {ticks.map((tk) => (
+          <g>
+            <line x1={f1(v.X(tk))} x2={f1(v.X(tk))} y1={yA - 134} y2={yA + 6} class="grid" />
+            <text x={f1(v.X(tk))} y={yA + 23} text-anchor="middle" class="t3">
+              {nar ? `${(tk / 1e4).toFixed(0)}万` : fmt(tk)}
+            </text>
+          </g>
+        ))}
+
+        {/* Main horizontal datum line */}
+        <line x1={v.x0} x2={v.x1} y1={yA} y2={yA} class="ax" />
+
+        {/* Migration low–high reference band centered around Final (38,885 width) */}
+        <rect
+          x={f1(v.X(1179930))}
+          y={yA - 5}
+          width={f1(v.X(1218815) - v.X(1179930))}
+          height="10"
+          rx="2"
+          class="mig-band"
+        />
+        {!nar && (
+          <text x={f1(v.X(1199372))} y={yA + 42} text-anchor="middle" class="band-t">
+            {zh ? "低—高迁移情景全距 3.9 万" : "Low–high migration span: 38.9k"}
+          </text>
+        )}
+
+        {/* Chronological step arc 1: v1 → v2 (−5.8 万) */}
+        <path d={`M ${x1} ${yA - 10} C ${x1} ${yA - 96}, ${x2} ${yA - 96}, ${x2} ${yA - 10}`} fill="none" class="arc" />
+        <path d={`M ${x2 + 5} ${yA - 17} L ${x2} ${yA - 9} L ${x2 - 5} ${yA - 17}`} fill="none" class="arc" />
+        <text x={f1((x1 + x2) / 2)} y={yA - 82} text-anchor="middle" class="arc-lbl halo">
+          {zh ? `① 改单岁队列 ${dWan(V[0], V[1])}` : `① Single-year ${dWan(V[0], V[1])}`}
+        </text>
+
+        {/* Chronological step arc 2: v2 → v3 (−4.8 万) — high graceful arch clearing Final badge underneath */}
+        <path d={`M ${x2} ${yA - 10} C ${x2} ${yA - 142}, ${x3} ${yA - 142}, ${x3} ${yA - 10}`} fill="none" class="arc" />
+        <path d={`M ${x3 + 5} ${yA - 17} L ${x3} ${yA - 9} L ${x3 - 5} ${yA - 17}`} fill="none" class="arc" />
+        <text x={f1((x2 + x3) / 2 + (nar ? 0 : 12))} y={yA - 115} text-anchor="middle" class="arc-lbl halo">
+          {zh ? `② 县际偏离中心化 ${dWan(V[1], V[2])}` : `② Centring shifts ${dWan(V[1], V[2])}`}
+        </text>
+
+        {/* Chronological step arc 3: v3 → v4 Final (+0.7 万) */}
+        <path d={`M ${x3} ${yA - 10} Q ${f1((x3 + x4) / 2)} ${yA - 42}, ${x4} ${yA - 10}`} fill="none" class="arc final" />
+
+        {/* Lower dashed Sensitivity branch: v4 Final → Sensitivity (+4.8 万) */}
+        <path d={`M ${x4} ${yA + 10} C ${x4} ${yA + 86}, ${xS} ${yA + 86}, ${xS} ${yA + 10}`} fill="none" class="arc sens" />
+        <path d={`M ${xS - 5} ${yA + 18} L ${xS} ${yA + 10} L ${xS + 5} ${yA + 18}`} fill="none" class="arc sens" />
+        <text x={f1((x4 + xS) / 2)} y={yA + 84} text-anchor="middle" class="sens-lbl halo">
+          {zh
+            ? `敏感性：仅改回均匀拆分即回弹 ${dWan(V[3], V[4])}（大于高低迁移情景总差）`
+            : `Sensitivity: even split shifts ${dWan(V[3], V[4])} (exceeds full migration span)`}
+        </text>
+
+        {/* Nodes & crisp non-overlapping labels */}
+        {nodes.map((nd) => {
+          const x = f1(v.X(nd.v));
+          const isFinal = nd.tone === "final";
+          const isSens = nd.tone === "sens";
+          return (
+            <g data-tip={`${nd.lbl}：${fmt(nd.v)}${zh ? " 人" : ""}`} tabindex="0" class="vnode">
+              {isFinal && <line x1={x} x2={x} y1={yA - 68} y2={yA - 10} class="final-stem" />}
+              {isSens && <line x1={x} x2={x} y1={yA + 10} y2={yA + 96} class="sens-stem" />}
+
+              <circle cx={x} cy={yA} r={isFinal ? 9 : 7.5} class:list={["nd", nd.tone]} />
+              <text x={x} y={yA + 3.2} text-anchor="middle" class="nd-tag">{nd.tag}</text>
+
+              {!nar && nd.id === "v1" && (
+                <g transform={`translate(${x}, ${yA - 142})`}>
+                  <text text-anchor="end" class="v-num">{fmt(nd.v)}</text>
+                  <text y="16" text-anchor="end" class="v-sub">{nd.lbl}</text>
+                </g>
+              )}
+              {!nar && nd.id === "v2" && (
+                <g transform={`translate(${x}, ${yA - 164})`}>
+                  <text text-anchor="middle" class="v-num">{fmt(nd.v)}</text>
+                  <text y="16" text-anchor="middle" class="v-sub">{nd.lbl}</text>
+                </g>
+              )}
+              {!nar && nd.id === "v3" && (
+                <g transform={`translate(${x}, ${yA - 164})`}>
+                  <text text-anchor="start" class="v-num">{fmt(nd.v)}</text>
+                  <text y="16" text-anchor="start" class="v-sub">{nd.lbl}</text>
+                </g>
+              )}
+              {/* Final badge sits cleanly inside the open arch beneath arc ② */}
+              {isFinal && (
+                <g transform={`translate(${nar ? x + 6 : x + 16}, ${nar ? yA - 68 : yA - 64})`}>
+                  <text text-anchor="start" class="v-num final halo">{fmt(nd.v)}</text>
+                  <text y="16" text-anchor="start" class="v-sub final halo">
+                    {zh ? `③ 定稿：省级单岁校正（${dWan(V[2], V[3])}）` : `③ Final: provincial raking (${dWan(V[2], V[3])})`}
+                  </text>
+                </g>
+              )}
+              {isSens && (
+                <g transform={`translate(${x}, ${yA + 114})`}>
+                  <text text-anchor="middle" class="v-num sens halo">{fmt(nd.v)}</text>
+                  <text y="16" text-anchor="middle" class="v-sub halo">{nd.lbl}</text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    );
+  })
+}
+
+<style>
+  .mig-band { fill: color-mix(in srgb, var(--clay) 18%, transparent); }
+  .band-t { font-size: 11px; fill: var(--fg-3); }
+  .arc { stroke: var(--fg-3); stroke-width: 1.25; }
+  .arc.final { stroke: var(--clay-interactive); stroke-width: 1.5; }
+  .arc.sens { stroke: var(--c-water); stroke-width: 1.25; stroke-dasharray: 4 3; }
+  .arc-lbl { font-size: 12px; fill: var(--fg-2); font-weight: 500; }
+  .sens-lbl { font-size: 12px; fill: var(--c-water); font-weight: 560; }
+
+  .final-stem { stroke: var(--clay-interactive); stroke-width: 1.1; stroke-dasharray: 2 2; opacity: 0.75; }
+  .sens-stem { stroke: var(--c-water); stroke-width: 1; stroke-dasharray: 2 2; opacity: 0.7; }
+
+  .vnode { cursor: default; }
+  .nd { stroke: var(--bg-1); stroke-width: 1.6; }
+  .nd.gray { fill: var(--fg-2); }
+  .nd.final { fill: var(--clay-interactive); }
+  .nd.sens { fill: var(--c-water); }
+  .nd-tag { font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; fill: var(--bg-1); }
+
+  .v-num { font-family: var(--font-mono); font-size: 14px; font-weight: 700; fill: var(--fg-1); }
+  .v-num.final { fill: var(--clay-interactive); font-size: 15.5px; }
+  .v-num.sens { fill: var(--c-water); }
+  .v-sub { font-size: 12px; fill: var(--fg-3); }
+  .v-sub.final { fill: var(--clay-interactive); font-weight: 600; }
+
+  :global(html[data-mode="dark"]) .v-num.final,
+  :global(html[data-mode="dark"]) .v-sub.final {
+    fill: #f2a68a;
+  }
+</style>

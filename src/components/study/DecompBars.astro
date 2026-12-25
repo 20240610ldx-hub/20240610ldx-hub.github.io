@@ -1,0 +1,146 @@
+---
+/**
+ * Plate (Liaoning Fig 4): 14-City Primary-Age Decomposition Waterfall (Birth Cohorts vs. Net Migration).
+ * Replaces the scale-less HTML bars with a crisp SVG monograph chart:
+ * - Full x-axis percentage-point scale (−45%, −30%, −15%, 0%, +5%)
+ * - Complete 4-item legend (Cohort replacement / Net migration in [buffer] / Net migration out [deepen] / Total tick)
+ * - Clean separated Province summary ledger at bottom + editorial callout highlighting migration's tiny share
+ */
+import lnEx from "../../data/explore/liaoning.json";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import { city, pct } from "./ln";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+type Stage = { y2025: number; change: number; decomp: [number, number] | null };
+const LX = lnEx as unknown as {
+  province: { primary: Stage };
+  cities: { name: string; primary: Stage }[];
+};
+
+const rows = [
+  ...[...LX.cities]
+    .sort((a, b) => b.primary.change - a.primary.change)
+    .map((c) => ({
+      name: city(c.name, lang),
+      cohort: c.primary.decomp![0],
+      mig: c.primary.decomp![1],
+      total: c.primary.change,
+      strong: false,
+    })),
+  {
+    name: zh ? "辽宁全省" : "Province",
+    cohort: LX.province.primary.decomp![0],
+    mig: LX.province.primary.decomp![1],
+    total: LX.province.primary.change,
+    strong: true,
+  },
+];
+
+const views = [
+  { cls: "wide", W: WIDE, x0: 112, x1: 980, top: 64, rowH: 30, barH: 15, fs: 13.5 },
+  { cls: "narrow", W: NARROW, x0: 54, x1: 266, top: 68, rowH: 26, barH: 12, fs: 11 },
+].map((v) => ({
+  ...v,
+  X: scale(-46, 7, v.x0, v.x1),
+  H: v.top + rows.length * v.rowH + 34,
+}));
+const ticks = [-45, -30, -15, 0, 5];
+---
+
+{
+  views.map((v) => {
+    const nar = v.cls === "narrow";
+    const xZ = f1(v.X(0));
+    const provY = v.top + 14 * v.rowH + 8;
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {/* Top legend strip */}
+        <g transform="translate(0, 14)" class="leg">
+          <rect x="0" y="-9" width="11" height="10" rx="1.5" class="seg-coh" />
+          <text x="16" y="0">{zh ? "队列更替与死亡" : "Cohort replacement"}</text>
+
+          <rect x={nar ? 124 : 152} y="-9" width="11" height="10" rx="1.5" class="seg-in" />
+          <text x={nar ? 140 : 168} y="0">{zh ? "净迁入（缓冲）" : "Migration in (buffer)"}</text>
+
+          <rect x={nar ? 0 : 306} y={nar ? 10 : -9} width="11" height="10" rx="1.5" class="seg-out" />
+          <text x={nar ? 16 : 322} y={nar ? 19 : 0}>{zh ? "净迁出（加深）" : "Migration out (deepens)"}</text>
+
+          <line x1={nar ? 129 : 464} x2={nar ? 129 : 464} y1={nar ? 9 : -10} y2={nar ? 21 : 2} class="tot-mk" />
+          <text x={nar ? 138 : 473} y={nar ? 19 : 0}>{zh ? "总变化" : "Total"}</text>
+          {!nar && (
+            <text x={v.W} y="0" text-anchor="end" class="note-s">
+              {zh ? "净迁移仅拉动 −4.6 至 +2.9 个百分点，降幅主体已由过去出生锁定" : "Migration adds only −4.6 to +2.9 pp; past births lock in the drop"}
+            </text>
+          )}
+        </g>
+
+        {/* Vertical gridlines & top ticks */}
+        {ticks.map((tk) => (
+          <g>
+            <line x1={f1(v.X(tk))} x2={f1(v.X(tk))} y1={v.top - 10} y2={v.H - 12} class={tk === 0 ? "zero-ln" : "grid"} />
+            <text x={f1(v.X(tk))} y={v.top - 16} text-anchor="middle" class:list={["t3", { t1: tk === 0 }]}>
+              {tk === 0 ? "0" : `${tk > 0 ? "+" : "−"}${Math.abs(tk)}%`}
+            </text>
+          </g>
+        ))}
+
+        {/* Rows */}
+        {rows.map((r, i) => {
+          const y = r.strong ? provY : v.top + i * v.rowH;
+          const cy = y + v.rowH / 2;
+          const by = cy - v.barH / 2;
+          const xCoh = f1(v.X(r.cohort));
+          const wCoh = f1(Math.abs(xZ - xCoh));
+          // Positive migration sits right of 0; negative migration extends leftward from cohort end
+          const xMig = r.mig >= 0 ? xZ : f1(v.X(r.cohort + r.mig));
+          const wMig = f1(Math.abs(v.X(r.mig) - v.X(0)));
+          const xTot = f1(v.X(r.total));
+          const tip = zh
+            ? `${r.name}：总变化 ${pct(r.total)}（出生队列 ${pct(r.cohort)}，净迁移 ${pct(r.mig)}）`
+            : `${r.name}: total ${pct(r.total)} (cohorts ${pct(r.cohort)}, migration ${pct(r.mig)})`;
+          return (
+            <g class:list={["drow", { strong: r.strong }]} data-tip={tip} tabindex="0">
+              {r.strong && <line x1="0" x2={v.W} y1={y - 5} y2={y - 5} class="prov-sep" />}
+              <rect x="0" y={y} width={v.W} height={v.rowH} class="row-bg" />
+              <text x="0" y={f1(cy + 4.5)} class={r.strong ? "t1" : ""}>{r.name}</text>
+              <rect x={xCoh} y={f1(by)} width={wCoh} height={v.barH} rx="1" class:list={["seg-coh", { strong: r.strong }]} />
+              {Math.abs(r.mig) >= 0.05 && (
+                <rect x={xMig} y={f1(by)} width={Math.max(1.5, wMig)} height={v.barH} rx="1" class={r.mig >= 0 ? "seg-in" : "seg-out"} />
+              )}
+              <line x1={xTot} x2={xTot} y1={f1(by - 3)} y2={f1(by + v.barH + 3)} class="tot-mk" />
+              <text x={v.W} y={f1(cy + 4.5)} text-anchor="end" class:list={["val", { t1: r.strong }]}>{pct(r.total)}</text>
+            </g>
+          );
+        })}
+
+      </svg>
+    );
+  })
+}
+
+<style>
+  .leg text { font-size: 12px; fill: var(--fg-2); }
+  .zero-ln { stroke: var(--fg-2); stroke-width: 1; stroke-dasharray: 3 3; }
+  .prov-sep { stroke: var(--line-strong); stroke-width: 1; }
+  .row-bg { fill: transparent; transition: fill 140ms; }
+  .drow { cursor: default; }
+  .drow:hover .row-bg,
+  .drow.at .row-bg {
+    fill: color-mix(in srgb, var(--bg-2) 75%, transparent);
+  }
+  .seg-coh { fill: color-mix(in srgb, var(--fg-3) 34%, var(--bg-1)); }
+  .seg-coh.strong { fill: color-mix(in srgb, var(--fg-2) 48%, var(--bg-1)); }
+  .seg-in { fill: var(--c-farm); }
+  .seg-out { fill: var(--clay); }
+  .tot-mk { stroke: var(--fg-1); stroke-width: 2; stroke-linecap: round; }
+  .val { font-family: var(--font-mono), "PingFang SC", sans-serif; font-size: 12.5px; fill: var(--fg-2); }
+  .val.t1 { fill: var(--fg-1); font-weight: 700; }
+  .note-h { font-size: 12px; font-weight: 620; fill: var(--fg-1); }
+  .note-s { font-size: 11.5px; fill: var(--fg-3); }
+</style>
