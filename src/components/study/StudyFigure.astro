@@ -9,6 +9,10 @@ import Cohorts from "./Cohorts.astro";
 import EnrolCheck from "./EnrolCheck.astro";
 import External from "./External.astro";
 import ResidentMoves from "./ResidentMoves.astro";
+import ProvincialBalance from "./ProvincialBalance.astro";
+import GrowthShift from "./GrowthShift.astro";
+import MigrationExposure from "./MigrationExposure.astro";
+import TotalSensitivity from "./TotalSensitivity.astro";
 import SchoolPath from "./SchoolPath.astro";
 import DecompBars from "./DecompBars.astro";
 import CountySwarm from "./CountySwarm.astro";
@@ -120,6 +124,10 @@ const table = tables[fig]?.();
     </Plate>
   )
 }
+{fig === "growth-shift" && <Plate {...P} sub={t("100 个县级单元的两期年均对数增长率（%）；圆面积按 2020 年常住人口", "Annual log growth rates (%) for all 100 county units; area proportional to 2020 residents")}><GrowthShift lang={lang} /></Plate>}
+{fig === "prov-balance" && <Plate {...P} sub={t("左：2020—2030 全省常住人口三情景与蒙特卡洛区间；右：2021—2030 年度出生与死亡人数（万人）", "Left: provincial residents under three scenarios & MC P10–P90; right: annual births and deaths")}><ProvincialBalance lang={lang} /></Plate>}
+{fig === "mig-exposure" && <Plate {...P} sub={t("2020 年跨县迁移存量占比 vs 2020—2024 年均增速（%）；颜色按外省依赖度分四档", "2020 cross-county migrant stock share vs. 2020–2024 annual growth (%); coloured by out-of-province reliance")}><MigrationExposure lang={lang} /></Plate>}
+{fig === "total-sens" && <Plate {...P} sub={t("左：全省 2030 总量对五项宏观假设的敏感度；右：100 县分布对模型规则与口径设定的平均/最大偏离", "Left: provincial 2030 total sensitivity; right: county mean and max single-unit deviation across rules")}><TotalSensitivity lang={lang} /></Plate>}
 {fig === "total" && <Plate {...P} sub={t("常住人口的变化，2025—2030 年，基准情景", "Change in residents, 2025–2030, baseline scenario")}><ResidentMoves lang={lang} /></Plate>}
 {fig === "cohorts" && <Plate {...P} sub={t("横看是年份，竖看是年龄；人数单位为万人", "Years across, ages up; counts in thousands")}><Cohorts lang={lang} /></Plate>}
 {

@@ -1,0 +1,233 @@
+---
+/**
+ * Plate (Liaoning Total Pop Fig C): 2020 Cross-County Migration Exposure vs. 2020–2024 Growth (r = 0.70).
+ * Drawn from audited 表4 + 表7 (100 counties, E-drive 图3 data):
+ * - X: 2020 cross-county migrant stock share ((other-county + out-of-province) / resident pop, %)
+ * - Y: 2020–2024 annual log growth rate (%)
+ * - Colour: 4-tier out-of-province reliance (provincial-external / all migrant stock, %)
+ * - Bubble area: proportional to 2020 resident population
+ * - Explicitly notes: cross-sectional stock correlation, NOT causal annual migration flow
+ */
+import data from "../../data/analysis/liaoning-total.json";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+type County = {
+  code: string;
+  name: string;
+  city: string;
+  pop20: number;
+  g2024: number;
+  crossExp: number;
+  outShare: number;
+};
+const counties = data.counties as County[];
+
+// Exact OLS fit across all 100 counties
+const n = counties.length;
+const mx = counties.reduce((s, c) => s + c.crossExp, 0) / n;
+const my = counties.reduce((s, c) => s + c.g2024, 0) / n;
+const sxx = counties.reduce((s, c) => s + (c.crossExp - mx) ** 2, 0);
+const syy = counties.reduce((s, c) => s + (c.g2024 - my) ** 2, 0);
+const sxy = counties.reduce((s, c) => s + (c.crossExp - mx) * (c.g2024 - my), 0);
+const slope = sxy / sxx;
+const intercept = my - slope * mx;
+const rVal = sxy / Math.sqrt(sxx * syy);
+
+const tierOf = (outShare: number) => (outShare >= 30 ? 3 : outShare >= 20 ? 2 : outShare >= 10 ? 1 : 0);
+
+const EN_NAME: Record<string, string> = {
+  浑南区: "Hunnan",
+  沈北新区: "Shenbei",
+  旅顺口区: "Lüshunkou",
+  甘井子区: "Ganjingzi",
+  金州区: "Jinzhou",
+  于洪区: "Yuhong",
+  鲅鱼圈区: "Bayuquan",
+  新抚区: "Xinfu",
+};
+
+const callouts: { name: string; dx: number; dy: number; anchor: "start" | "end" }[] = [
+  { name: "浑南区", dx: -14, dy: -4, anchor: "end" },
+  { name: "沈北新区", dx: 12, dy: -6, anchor: "start" },
+  { name: "旅顺口区", dx: -14, dy: -14, anchor: "end" },
+  { name: "甘井子区", dx: 12, dy: 18, anchor: "start" },
+  { name: "于洪区", dx: -14, dy: -16, anchor: "end" },
+  { name: "鲅鱼圈区", dx: -14, dy: 20, anchor: "end" },
+  { name: "新抚区", dx: 12, dy: 4, anchor: "start" },
+];
+const byName = new Map(counties.map((c) => [c.name, c]));
+const sg = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`;
+
+const views = [
+  { cls: "wide", W: WIDE, x0: 76, x1: 970, top: 56, bot: 420, H: 466, fs: 12.5, rScale: 1 },
+  { cls: "narrow", W: NARROW, x0: 44, x1: 274, top: 68, bot: 292, H: 332, fs: 10.5, rScale: 0.62 },
+];
+---
+
+{
+  views.map((v) => {
+    const nar = v.cls === "narrow";
+    const X = scale(0, 63, v.x0, v.x1);
+    const Y = scale(-5.1, 3.6, v.bot, v.top);
+    const yFit0 = intercept + slope * 0;
+    const yFit1 = intercept + slope * 60;
+
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {/* Legend: 4-tier out-of-province reliance */}
+        <g transform="translate(0, 16)" class="leg">
+          <text x="0" y="0" class="t3">{zh ? "外省依赖度：" : "Out-of-province share:"}</text>
+          {[
+            { t: 0, l: "<10%" },
+            { t: 1, l: "10–20%" },
+            { t: 2, l: "20–30%" },
+            { t: 3, l: "≥30%" },
+          ].map((k, idx) => {
+            const x = nar ? (idx < 2 ? 84 + idx * 78 : 84 + (idx - 2) * 78) : 92 + idx * 82;
+            const y = nar && idx >= 2 ? 18 : 0;
+            return (
+              <g transform={`translate(${x}, ${y})`}>
+                <circle cx="0" cy="-4" r="4.5" class={`dot t-${k.t}`} />
+                <text x="10" y="0">{k.l}</text>
+              </g>
+            );
+          })}
+          {!nar && (
+            <text x={v.W} y="0" text-anchor="end" class="t3">
+              {zh ? "圆面积 ∝ 2020 常住人口" : "Area ∝ 2020 residents"}
+            </text>
+          )}
+        </g>
+
+        {/* Grid & zero line */}
+        {[0, 10, 20, 30, 40, 50, 60].map((tk) => (
+          <g>
+            <line x1={f1(X(tk))} x2={f1(X(tk))} y1={v.top} y2={v.bot} class="grid" />
+            <text x={f1(X(tk))} y={v.bot + 18} text-anchor="middle" class="t3">{tk}%</text>
+          </g>
+        ))}
+        {[-4, -2, 0, 2].map((tk) => (
+          <g>
+            <line x1={v.x0} x2={v.x1} y1={f1(Y(tk))} y2={f1(Y(tk))} class={tk === 0 ? "zero" : "grid"} />
+            <text x={v.x0 - 8} y={f1(Y(tk) + 4)} text-anchor="end" class="t3">
+              {tk === 0 ? "0" : `${tk > 0 ? "+" : "−"}${Math.abs(tk)}`}
+            </text>
+          </g>
+        ))}
+
+        {/* Axis labels */}
+        <text x={f1((v.x0 + v.x1) / 2)} y={v.H - 6} text-anchor="middle" class="t2">
+          {zh ? "2020 年跨县迁移暴露度（%）：（本省其他县 + 省外来源）/ 常住人口，存量" : "2020 cross-county migrant stock share (%), stock not flow"}
+        </text>
+        <text
+          transform={`translate(${nar ? 12 : 20}, ${f1((v.top + v.bot) / 2)}) rotate(-90)`}
+          text-anchor="middle"
+          class="t2"
+        >
+          {zh ? "2020—2024 年均增速（%）" : "2020–2024 annual rate (%)"}
+        </text>
+
+        {/* OLS reference line */}
+        <line x1={f1(X(0))} y1={f1(Y(yFit0))} x2={f1(X(60))} y2={f1(Y(yFit1))} class="ols" />
+
+        {/* Correlation annotation (with stock-vs-flow caveat right on the plate) */}
+        <text x={f1(X(60))} y={f1(Y(-4.4))} text-anchor="end" class="r-lbl halo">
+          {zh ? `r = ${rVal.toFixed(2)}（存量相关，不代表因果）` : `r = ${rVal.toFixed(2)} (stock correlation, not causal)`}
+        </text>
+
+        {/* 100 County bubbles (largest drawn first so small ones stay clickable) */}
+        {[...counties]
+          .sort((a, b) => b.pop20 - a.pop20)
+          .map((c) => {
+            const cx = f1(X(c.crossExp));
+            const cy = f1(Y(c.g2024));
+            const rad = Math.max(2.8, Math.sqrt(c.pop20 / 1e4) * 0.94 * v.rScale);
+            const t = tierOf(c.outShare);
+            const tip = zh
+              ? `${c.name}（${c.city}）：跨县暴露度 ${c.crossExp.toFixed(1)}%，外省依赖度 ${c.outShare.toFixed(1)}%，2020–2024 年均 ${sg(c.g2024)}`
+              : `${EN_NAME[c.name] ?? c.name}: cross-county stock ${c.crossExp.toFixed(1)}%, out-of-province ${c.outShare.toFixed(1)}%, 2020–24 ${sg(c.g2024)}`;
+            return <circle cx={cx} cy={cy} r={f1(rad)} class={`dot t-${t}`} data-tip={tip} tabindex="0" />;
+          })}
+
+        {/* Diagnostic callouts */}
+        {callouts
+          .filter((co) => !nar || ["浑南区", "甘井子区", "于洪区", "新抚区"].includes(co.name))
+          .map((co) => {
+            const c = byName.get(co.name);
+            if (!c) return null;
+            const cx = f1(X(c.crossExp));
+            const cy = f1(Y(c.g2024));
+            const lx = cx + co.dx * (nar ? 0.65 : 1);
+            const ly = cy + co.dy * (nar ? 0.72 : 1);
+            return (
+              <g>
+                <line x1={cx} y1={cy} x2={f1(lx)} y2={f1(ly)} class="co-ln" />
+                <text
+                  x={f1(lx + (co.anchor === "start" ? 3 : -3))}
+                  y={f1(ly + 3.5)}
+                  text-anchor={co.anchor}
+                  class="co-t halo"
+                >
+                  {zh ? c.name : EN_NAME[c.name] ?? c.name}
+                </text>
+              </g>
+            );
+          })}
+      </svg>
+    );
+  })
+}
+
+<style>
+  .zero {
+    stroke: var(--fg-3);
+    stroke-width: 0.9;
+    opacity: 0.55;
+  }
+  .ols {
+    stroke: var(--fg-1);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 4;
+    opacity: 0.7;
+  }
+  .r-lbl {
+    fill: var(--fg-2);
+    font-size: calc(var(--fs) * 0.94);
+    font-weight: 500;
+  }
+  .dot {
+    stroke: var(--bg-1);
+    stroke-width: 0.9;
+    cursor: pointer;
+    fill-opacity: 0.88;
+  }
+  .dot.t-0 {
+    fill: color-mix(in srgb, var(--fg-3) 68%, var(--bg-1));
+  }
+  .dot.t-1 {
+    fill: var(--sky);
+  }
+  .dot.t-2 {
+    fill: var(--olive);
+  }
+  .dot.t-3 {
+    fill: var(--clay);
+  }
+  .co-ln {
+    stroke: var(--fg-2);
+    stroke-width: 0.75;
+    opacity: 0.7;
+  }
+  .co-t {
+    fill: var(--fg-1);
+    font-size: calc(var(--fs) * 0.92);
+    font-weight: 500;
+  }
+</style>

@@ -1,0 +1,249 @@
+---
+/**
+ * Plate (Liaoning Total Pop Fig B): Inter-period County Growth Shift (2010–2020 vs. 2020–2024).
+ * Drawn from audited 表3 + 表4 (100 counties, E-drive 图2 data):
+ * - Visually separates A-class suspected boundary transfers (purple/fig), B-class rapid urban expansion
+ *   (clay/terracotta), C-class contraction (sky/slate) and normal units (muted ink)
+ * - Diagonal y = x line separates accelerating vs decelerating units, proving why naive 2010–2020
+ *   extrapolation fails badly on boundary transfers and over-shoots decelerating urban districts
+ */
+import data from "../../data/analysis/liaoning-total.json";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+type County = {
+  code: string;
+  name: string;
+  city: string;
+  pop20: number;
+  g1020: number;
+  g2024: number;
+  cls: string;
+};
+// Draw normal grey dots first, highlighted classes on top so anomalies are never buried
+const order: Record<string, number> = { N: 0, C: 1, B: 2, A: 3 };
+const counties = ([...data.counties] as County[]).sort((a, b) => order[a.cls] - order[b.cls]);
+
+const EN_NAME: Record<string, string> = {
+  千山区: "Qianshan",
+  抚顺县: "Fushun Co.",
+  南票区: "Nanpiao",
+  于洪区: "Yuhong",
+  浑南区: "Hunnan",
+  沈北新区: "Shenbei",
+  新抚区: "Xinfu",
+  长海县: "Changhai",
+  白塔区: "Baita",
+};
+const CLS_ZH: Record<string, string> = {
+  A: "A 类 · 疑似边界划转",
+  B: "B 类 · 城区快速扩张",
+  C: "C 类 · 显著收缩",
+  N: "无异常标记",
+};
+const CLS_EN: Record<string, string> = {
+  A: "Class A · Suspected boundary transfer",
+  B: "Class B · Rapid urban expansion",
+  C: "Class C · Steep contraction",
+  N: "No anomaly flag",
+};
+
+const callouts: { name: string; dx: number; dy: number; anchor: "start" | "end" | "middle" }[] = [
+  { name: "千山区", dx: 10, dy: -22, anchor: "start" },
+  { name: "抚顺县", dx: 12, dy: -18, anchor: "start" },
+  { name: "南票区", dx: -10, dy: 24, anchor: "end" },
+  { name: "于洪区", dx: 12, dy: -20, anchor: "start" },
+  { name: "浑南区", dx: -10, dy: -18, anchor: "end" },
+  { name: "沈北新区", dx: -14, dy: -18, anchor: "end" },
+  { name: "新抚区", dx: 12, dy: 4, anchor: "start" },
+  { name: "长海县", dx: -12, dy: -14, anchor: "end" },
+  { name: "白塔区", dx: 12, dy: 18, anchor: "start" },
+];
+
+const byName = new Map(counties.map((c) => [c.name, c]));
+const sg = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`;
+
+const views = [
+  { cls: "wide", W: WIDE, x0: 76, x1: 970, top: 56, bot: 422, H: 468, fs: 12.5, rScale: 1 },
+  { cls: "narrow", W: NARROW, x0: 44, x1: 274, top: 68, bot: 294, H: 334, fs: 10.5, rScale: 0.62 },
+];
+---
+
+{
+  views.map((v) => {
+    const nar = v.cls === "narrow";
+    const X = scale(-11.4, 7.3, v.x0, v.x1);
+    const Y = scale(-5.2, 4.3, v.bot, v.top);
+    // Equal-pace diagonal clipped to plot box: x = y from -5.2 to 4.3
+    const d0 = -5.2;
+    const d1 = 4.3;
+    const xTicks = nar ? [-10, -5, 0, 5] : [-10, -7.5, -5, -2.5, 0, 2.5, 5];
+    const yTicks = [-4, -2, 0, 2, 4];
+
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {/* Legend strip */}
+        <g transform="translate(0, 16)" class="leg">
+          <circle cx="6" cy="-4" r="4.5" class="dot cls-A" />
+          <text x="16" y="0">{zh ? "A 疑似边界划转（11）" : "A Boundary transfer (11)"}</text>
+
+          <circle cx={nar ? 148 : 184} cy="-4" r="4.5" class="dot cls-B" />
+          <text x={nar ? 158 : 194} y="0">{zh ? "B 城区扩张（6）" : "B Urban growth (6)"}</text>
+
+          <circle cx={nar ? 6 : 332} cy={nar ? 16 : -4} r="4.5" class="dot cls-C" />
+          <text x={nar ? 16 : 342} y={nar ? 20 : 0}>{zh ? "C 显著收缩（4）" : "C Contraction (4)"}</text>
+
+          <circle cx={nar ? 148 : 472} cy={nar ? 16 : -4} r="4.5" class="dot cls-N" />
+          <text x={nar ? 158 : 482} y={nar ? 20 : 0}>{zh ? "无异常标记（79）" : "Normal (79)"}</text>
+
+          {!nar && (
+            <g transform={`translate(${v.W - 140}, 0)`}>
+              <line x1="0" x2="22" y1="-4" y2="-4" class="diag" />
+              <text x="28" y="0" class="t3">{zh ? "两期增速相等" : "Equal pace (y = x)"}</text>
+            </g>
+          )}
+        </g>
+
+        {/* Subtle quadrant axes & grid */}
+        {xTicks.map((tk) => (
+          <g>
+            <line x1={f1(X(tk))} x2={f1(X(tk))} y1={v.top} y2={v.bot} class={tk === 0 ? "zero" : "grid"} />
+            <text x={f1(X(tk))} y={v.bot + 18} text-anchor="middle" class="t3">
+              {tk === 0 ? "0" : `${tk > 0 ? "+" : "−"}${Math.abs(tk)}`}
+            </text>
+          </g>
+        ))}
+        {yTicks.map((tk) => (
+          <g>
+            <line x1={v.x0} x2={v.x1} y1={f1(Y(tk))} y2={f1(Y(tk))} class={tk === 0 ? "zero" : "grid"} />
+            <text x={v.x0 - 8} y={f1(Y(tk) + 4)} text-anchor="end" class="t3">
+              {tk === 0 ? "0" : `${tk > 0 ? "+" : "−"}${Math.abs(tk)}`}
+            </text>
+          </g>
+        ))}
+
+        {/* Axis titles */}
+        <text x={f1((v.x0 + v.x1) / 2)} y={v.H - 6} text-anchor="middle" class="t2">
+          {zh ? "2010—2020 年均对数增长率（%，普查）" : "2010–2020 annual log growth rate (%, census)"}
+        </text>
+        <text
+          transform={`translate(${nar ? 12 : 20}, ${f1((v.top + v.bot) / 2)}) rotate(-90)`}
+          text-anchor="middle"
+          class="t2"
+        >
+          {zh ? "2020—2024 年均增速（%，5‰ 抽样）" : "2020–2024 annual rate (%, sample)"}
+        </text>
+
+        {/* Equal-pace diagonal y = x */}
+        <line x1={f1(X(d0))} y1={f1(Y(d0))} x2={f1(X(d1))} y2={f1(Y(d1))} class="diag" />
+        {!nar && (
+          <text x={f1(X(6.9))} y={f1(Y(1.9))} text-anchor="end" class="diag-lbl">
+            {zh ? "对角线下方：2020 年后减速区 ↓" : "Below diagonal: decelerated after 2020 ↓"}
+          </text>
+        )}
+
+        {/* 100 County dots */}
+        {counties.map((c) => {
+          const cx = f1(X(c.g1020));
+          const cy = f1(Y(c.g2024));
+          const rad = Math.max(2.6, Math.sqrt(c.pop20 / 1e4) * 0.92 * v.rScale);
+          const tip = zh
+            ? `${c.name}（${c.city}）：2010–2020 年均 ${sg(c.g1020)} → 2020–2024 年均 ${sg(c.g2024)} · ${CLS_ZH[c.cls]}`
+            : `${EN_NAME[c.name] ?? c.name} (${c.city}): 2010–20 ${sg(c.g1020)} → 2020–24 ${sg(c.g2024)} · ${CLS_EN[c.cls]}`;
+          return (
+            <circle
+              cx={cx}
+              cy={cy}
+              r={f1(rad)}
+              class={`dot cls-${c.cls}`}
+              data-tip={tip}
+              tabindex="0"
+            />
+          );
+        })}
+
+        {/* Diagnostic callouts */}
+        {callouts
+          .filter((co) => !nar || ["千山区", "南票区", "浑南区", "于洪区", "新抚区"].includes(co.name))
+          .map((co) => {
+            const c = byName.get(co.name);
+            if (!c) return null;
+            const cx = f1(X(c.g1020));
+            const cy = f1(Y(c.g2024));
+            const lx = cx + co.dx * (nar ? 0.65 : 1);
+            const ly = cy + co.dy * (nar ? 0.72 : 1);
+            return (
+              <g class="co">
+                <line x1={cx} y1={cy} x2={f1(lx)} y2={f1(ly)} class="co-ln" />
+                <text
+                  x={f1(lx + (co.anchor === "start" ? 3 : co.anchor === "end" ? -3 : 0))}
+                  y={f1(ly + 3.5)}
+                  text-anchor={co.anchor}
+                  class="co-t halo"
+                >
+                  {zh ? c.name : EN_NAME[c.name] ?? c.name}
+                </text>
+              </g>
+            );
+          })}
+      </svg>
+    );
+  })
+}
+
+<style>
+  .zero {
+    stroke: var(--fg-3);
+    stroke-width: 0.9;
+    opacity: 0.55;
+  }
+  .diag {
+    stroke: var(--fg-2);
+    stroke-width: 1.1;
+    stroke-dasharray: 4 4;
+    opacity: 0.75;
+  }
+  .diag-lbl {
+    fill: var(--fg-3);
+    font-size: calc(var(--fs) * 0.88);
+    font-style: italic;
+  }
+  .dot {
+    stroke: var(--bg-1);
+    stroke-width: 0.9;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .dot.cls-N {
+    fill: color-mix(in srgb, var(--fg-3) 56%, var(--bg-1));
+    fill-opacity: 0.82;
+  }
+  .dot.cls-A {
+    fill: var(--fig);
+    fill-opacity: 0.88;
+  }
+  .dot.cls-B {
+    fill: var(--clay);
+    fill-opacity: 0.9;
+  }
+  .dot.cls-C {
+    fill: var(--sky);
+    fill-opacity: 0.88;
+  }
+  .co-ln {
+    stroke: var(--fg-2);
+    stroke-width: 0.75;
+    opacity: 0.7;
+  }
+  .co-t {
+    fill: var(--fg-1);
+    font-size: calc(var(--fs) * 0.92);
+    font-weight: 500;
+  }
+</style>

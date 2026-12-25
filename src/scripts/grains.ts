@@ -20,6 +20,8 @@ export interface Grains {
   col: Uint8Array;
   /** the opening wall only: x, y in wall units and the quote (cell) a stroke belongs to */
   wall?: Float32Array;
+  /** the globe only: unit-sphere x, y, z and kind (>0 rotates in 3D, <0 stays on the horizon rim) */
+  sphere?: Float32Array;
 }
 
 export interface View {
@@ -31,6 +33,8 @@ export interface View {
   t: number;
   /** the wall's zoom: its centre on screen, scale, and each quote's opacity as strokes */
   wall?: { x: number; y: number; s: number; cells: Float32Array };
+  /** the globe's live 3D spin, colour bloom (0: monochrome ink, 1: group colours), and tightening */
+  globe?: { rot: number; color: number; scale: number; ink: [number, number, number] };
 }
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -42,27 +46,62 @@ precision highp float;
 in vec2 corner;
 in vec4 posA, posB, colA, colB;
 in vec3 wallA;
+in vec4 sphereA, sphereB;
 in vec4 seed;
 uniform vec2 view;
 uniform vec4 boxA, boxB, zoom;
-uniform float f, t, isWall, reach;
+uniform vec4 globeParam; // x: rot, y: colorMix, z: scale, w: unused
+uniform vec3 globeInk;
+uniform float f, t, isWall, isSphA, isSphB, reach;
 uniform vec4 cells[${CELLS / 4}];
 out vec2 p;
 out vec2 half_;
 out vec4 ink;
 const float PI = 3.14159265;
 float smoother(float x) { return x * x * x * (x * (x * 6.0 - 15.0) + 10.0); }
+void projectSphere(vec4 sph, vec4 box, vec4 pos, vec4 col, out vec2 pt, out vec2 hs, out vec4 rgba) {
+  float rad = min(box.z, box.w) * 0.5 * globeParam.z;
+  vec2 ctr = box.xy + box.zw * 0.5;
+  if (sph.w < 0.0) {
+    // subtle circular horizon rim stays aligned to the viewer
+    pt = ctr + sph.xy * rad;
+    hs = pos.zw;
+    rgba = vec4(mix(globeInk, col.rgb, globeParam.y), col.a);
+    return;
+  }
+  float ca = cos(globeParam.x), sa = sin(globeParam.x);
+  vec3 r1 = vec3(sph.x * ca + sph.z * sa, sph.y, -sph.x * sa + sph.z * ca);
+  // gentle axial tilt toward the reader so parallels curve in 3D
+  float ct = 0.9759, st = 0.2182;
+  vec3 r2 = vec3(r1.x, r1.y * ct - r1.z * st, r1.y * st + r1.z * ct);
+  float depth = smoothstep(-0.35, 0.95, r2.z);
+  pt = ctr + vec2(r2.x, -r2.y) * rad;
+  float sizeK = mix(0.68, 1.08, depth);
+  hs = pos.zw * sizeK;
+  float vis = r2.z >= 0.0 ? mix(0.32, 1.0, sqrt(max(r2.z, 0.0))) : mix(0.05, 0.22, clamp(1.0 + r2.z * 1.6, 0.0, 1.0));
+  // accent dots bloom from monochrome ink into group colour as globeParam.y rises
+  vec3 rgb = mix(globeInk, col.rgb, globeParam.y);
+  rgba = vec4(rgb, col.a * vis);
+}
 void main() {
   vec2 a = boxA.xy + posA.xy * boxA.zw;
   vec2 ha = posA.zw;
+  vec4 ca = colA;
   float seen = 1.0;
   if (isWall > 0.5) {
     a = zoom.xy + wallA.xy * zoom.z;
-    ha = max(vec2(0.7, 0.6), posA.zw * zoom.z);
+    ha = max(vec2(0.7, 0.55), posA.zw * zoom.z);
     int c = int(wallA.z);
     seen = cells[c / 4][c % 4];
+  } else if (isSphA > 0.5) {
+    projectSphere(sphereA, boxA, posA, colA, a, ha, ca);
   }
   vec2 b = boxB.xy + posB.xy * boxB.zw;
+  vec2 hb = posB.zw;
+  vec4 cb = colB;
+  if (isSphB > 0.5) {
+    projectSphere(sphereB, boxB, posB, colB, b, hb, cb);
+  }
   vec2 at = a;
   float e = 0.0, w = 0.0;
   if (f > 0.0) {
@@ -72,22 +111,28 @@ void main() {
     float lead = dot(posA.xy - 0.5, d) / len;
     float wob = sin(posA.x * 7.0 + posA.y * 3.0 + 1.0) + sin(posA.y * 6.0 - posA.x * 4.0 + 2.0);
     float wait = clamp(0.62 * (0.5 - lead) + 0.22 * (0.5 + 0.25 * wob) + 0.16 * seed.x, 0.0, 1.0);
+    // when strokes fold into the globe, pull from the outer rim inward along curved latitudes
+    if (isWall > 0.5 && isSphB > 0.5) {
+      float rim = clamp(length(posA.xy - 0.5) * 1.45, 0.0, 1.0);
+      wait = clamp(0.62 * (1.0 - rim) + 0.20 * (0.5 + 0.25 * wob) + 0.18 * seed.x, 0.0, 1.0);
+    }
     e = smoother(clamp(f * 1.9 - wait * 0.9, 0.0, 1.0));
     w = sin(PI * e);
     float arc = (sin(posA.x * 4.3 + posA.y * 2.1 + 0.7) + sin(posA.y * 5.1 - posA.x * 1.7 + 2.3)) * 0.12 + (seed.y - 0.5) * 0.16;
-    float along = w * (seed.x - 0.5) * 0.16;
+    if (isWall > 0.5 && isSphB > 0.5) arc *= 0.85;
+    float along = w * (seed.x - 0.5) * 0.14;
     at = a + d * (e + along) + vec2(-d.y, d.x) * w * arc;
     // thrown wide at mid-flight: a swirl shared by neighbours, and each dot's own drift
-    float sw = w * w * reach;
+    float sw = w * w * reach * (isWall > 0.5 && isSphB > 0.5 ? 0.55 : 1.0);
     at += vec2(sin(at.y * 0.0085 + t * 0.35 + posA.x * 4.0), cos(at.x * 0.0078 - t * 0.3 + posA.y * 4.0)) * sw * 0.075;
-    at += (seed.zw - 0.5) * sw * 0.30;
+    at += (seed.zw - 0.5) * sw * 0.26;
   }
-  float pa = colA.a * seen, pb = colB.a;
+  float pa = ca.a * seen, pb = cb.a;
   float alpha = mix(pa, pb, e);
   // in flight a dot dims a little, while the faintest catch some light, so the stream reads as dust
-  alpha = alpha * (1.0 - 0.42 * w) + (pa > 0.02 || pb > 0.02 ? 0.12 * w * w : 0.0);
-  ink = vec4(mix(colA.rgb, colB.rgb, smoothstep(0.3, 0.7, e)), alpha);
-  half_ = mix(ha, posB.zw, e);
+  alpha = alpha * (1.0 - 0.36 * w) + (pa > 0.02 || pb > 0.02 ? 0.10 * w * w : 0.0);
+  ink = vec4(mix(ca.rgb, cb.rgb, smoothstep(0.28, 0.72, e)), alpha);
+  half_ = mix(ha, hb, e);
   p = corner * (half_ + 1.0);
   if (alpha < 0.02) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); return; }
   vec2 q = (at + p) / view * 2.0 - 1.0;
@@ -108,7 +153,7 @@ void main() {
   o = vec4(ink.rgb * a, a);
 }`;
 
-type Loaded = { pos: WebGLBuffer; col: WebGLBuffer; wall: WebGLBuffer | null };
+type Loaded = { pos: WebGLBuffer; col: WebGLBuffer; wall: WebGLBuffer | null; sphere: WebGLBuffer | null };
 
 export class GrainField {
   private gl: WebGL2RenderingContext;
@@ -148,8 +193,8 @@ export class GrainField {
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? "link");
     this.prog = prog;
-    for (const a of ["corner", "posA", "posB", "colA", "colB", "wallA", "seed"]) this.at[a] = gl.getAttribLocation(prog, a);
-    for (const u of ["view", "boxA", "boxB", "zoom", "f", "t", "isWall", "reach", "cells", "dpr"]) this.un[u] = gl.getUniformLocation(prog, u);
+    for (const a of ["corner", "posA", "posB", "colA", "colB", "wallA", "sphereA", "sphereB", "seed"]) this.at[a] = gl.getAttribLocation(prog, a);
+    for (const u of ["view", "boxA", "boxB", "zoom", "globeParam", "globeInk", "f", "t", "isWall", "isSphA", "isSphB", "reach", "cells", "dpr"]) this.un[u] = gl.getUniformLocation(prog, u);
     this.corner = gl.createBuffer() as WebGLBuffer;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.corner);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -181,6 +226,7 @@ export class GrainField {
     this.gl.deleteBuffer(f.pos);
     this.gl.deleteBuffer(f.col);
     if (f.wall) this.gl.deleteBuffer(f.wall);
+    if (f.sphere) this.gl.deleteBuffer(f.sphere);
   }
 
   load(k: number, g: Grains) {
@@ -192,7 +238,12 @@ export class GrainField {
       return b;
     };
     this.free(this.forms[k] ?? null);
-    this.forms[k] = { pos: put(g.pos), col: put(g.col), wall: g.wall ? put(g.wall) : null };
+    this.forms[k] = {
+      pos: put(g.pos),
+      col: put(g.col),
+      wall: g.wall ? put(g.wall) : null,
+      sphere: g.sphere ? put(g.sphere) : null,
+    };
   }
 
   draw(a: number, b: number, v: View) {
@@ -223,7 +274,11 @@ export class GrainField {
     bind("colB", B.col, 4, true);
     bind("seed", this.seeds, 4);
     const wall = A.wall && v.wall ? v.wall : null;
+    const sphA = A.sphere && v.globe ? A.sphere : null;
+    const sphB = B.sphere && v.globe ? B.sphere : null;
     bind("wallA", wall ? A.wall : null, 3);
+    bind("sphereA", sphA, 4);
+    bind("sphereB", sphB, 4);
     gl.uniform2f(this.un.view, this.w, this.h);
     gl.uniform4f(this.un.boxA, v.from.x, v.from.y, v.from.w, v.from.h);
     gl.uniform4f(this.un.boxB, v.to.x, v.to.y, v.to.w, v.to.h);
@@ -232,6 +287,15 @@ export class GrainField {
     gl.uniform1f(this.un.dpr, this.dpr);
     gl.uniform1f(this.un.reach, Math.max(260, Math.min(this.w, 1500) * 0.52));
     gl.uniform1f(this.un.isWall, wall ? 1 : 0);
+    gl.uniform1f(this.un.isSphA, sphA ? 1 : 0);
+    gl.uniform1f(this.un.isSphB, sphB ? 1 : 0);
+    if (v.globe) {
+      gl.uniform4f(this.un.globeParam, v.globe.rot, v.globe.color, v.globe.scale, 0);
+      gl.uniform3f(this.un.globeInk, v.globe.ink[0] / 255, v.globe.ink[1] / 255, v.globe.ink[2] / 255);
+    } else {
+      gl.uniform4f(this.un.globeParam, 0, 1, 1, 0);
+      gl.uniform3f(this.un.globeInk, 0.33, 0.32, 0.31);
+    }
     if (wall) {
       gl.uniform4f(this.un.zoom, wall.x, wall.y, wall.s, 0);
       const c = new Float32Array(CELLS);

@@ -1,0 +1,387 @@
+---
+/**
+ * Plate (Liaoning Total Pop Fig A): Provincial Resident Population (2020–2030) & Birth–Death Scissors.
+ * Drawn directly from audited 2026-10-02 / 2026-11-03 tables (E-drive 图4 data):
+ * - Panel a: Official 2020–2025 path + 2026–2030 three scenarios (3,897.6 / 3,961.5 / 4,017.9 万) + MC P10–P90 band
+ * - Panel b: Birth–death scissors (2021–2030), showing natural decrease widening from −17.7 万/yr to −35.8 万/yr
+ */
+import data from "../../data/analysis/liaoning-total.json";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const P = data.province;
+
+const fmtPop = (v: number) => (zh ? `${v.toFixed(1)} 万` : `${(v / 100).toFixed(2)}m`);
+const fmtRate = (v: number) => (zh ? `${v.toFixed(1)} 万` : `${(v * 10).toFixed(0)}k`);
+
+// Helper to build SVG polyline path
+const pathOf = (xs: number[], ys: number[], X: (v: number) => number, Y: (v: number) => number) =>
+  xs.map((x, i) => `${i === 0 ? "M" : "L"}${f1(X(x))},${f1(Y(ys[i]))}`).join(" ");
+
+const projYrs = P.projYears;
+const bYears = P.birthsBase.map((d) => d[0]);
+const bVals = P.birthsBase.map((d) => d[1]);
+const dVals = P.deathsBase.map((d) => d[1]);
+
+// Low/High endpoint paths for births & deaths (linear 2025 → 2030 endpoints from audited 5-yr totals)
+const bLow = [14.1, P.birthsLow30];
+const bHigh = [14.1, P.birthsHigh30];
+const dLow = [42.6, P.deathsLow30];
+const dHigh = [42.6, P.deathsHigh30];
+const endX = [2025, 2030];
+
+const views = [
+  {
+    cls: "wide",
+    W: WIDE,
+    H: 382,
+    fs: 12.5,
+    a: { x0: 66, x1: 486, top: 54, bot: 332 },
+    b: { x0: 590, x1: 960, top: 54, bot: 332 },
+  },
+  {
+    cls: "narrow",
+    W: NARROW,
+    H: 520,
+    fs: 11,
+    a: { x0: 44, x1: 274, top: 44, bot: 220 },
+    b: { x0: 44, x1: 274, top: 304, bot: 478 },
+  },
+];
+---
+
+{
+  views.map((v) => {
+    const nar = v.cls === "narrow";
+    const Xa = scale(2020, 2030, v.a.x0, v.a.x1);
+    const Ya = scale(3870, 4290, v.a.bot, v.a.top);
+    const Xb = scale(2021, 2030, v.b.x0, v.b.x1);
+    const Yb = scale(5, 52, v.b.bot, v.b.top);
+
+    const mcBand = [
+      ...projYrs.map((yr, i) => `${i === 0 ? "M" : "L"}${f1(Xa(yr))},${f1(Ya(P.p90[i]))}`),
+      ...projYrs.map((_, i) => `L${f1(Xa(projYrs[5 - i]))},${f1(Ya(P.p10[5 - i]))}`),
+      "Z",
+    ].join(" ");
+
+    const gapBand = [
+      ...bYears.map((yr, i) => `${i === 0 ? "M" : "L"}${f1(Xb(yr))},${f1(Yb(dVals[i]))}`),
+      ...bYears.map((_, i) => `L${f1(Xb(bYears[5 - i]))},${f1(Yb(bVals[5 - i]))}`),
+      "Z",
+    ].join(" ");
+
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {/* ==================== PANEL A: PROVINCIAL TOTAL ==================== */}
+        <g>
+          <text x={v.a.x0 - (nar ? 40 : 62)} y={v.a.top - 26} class="pan-k">a</text>
+          <text x={v.a.x0 - (nar ? 26 : 44)} y={v.a.top - 26} class="pan-t">
+            {zh ? "全省常住人口：2030 基准 3,962 万（三情景 3,898—4,018 万）" : "Provincial residents: 39.62m baseline (38.98–40.18m)"}
+          </text>
+
+          {/* Calibration vs projection backdrop */}
+          <rect x={v.a.x0} y={v.a.top} width={f1(Xa(2025) - v.a.x0)} height={f1(v.a.bot - v.a.top)} class="cal-bg" />
+          <line x1={f1(Xa(2025))} x2={f1(Xa(2025))} y1={v.a.top} y2={v.a.bot} class="seam" />
+
+          {/* Grid & y ticks */}
+          {[3900, 4000, 4100, 4200].map((tk) => (
+            <g>
+              <line x1={v.a.x0} x2={v.a.x1} y1={f1(Ya(tk))} y2={f1(Ya(tk))} class="grid" />
+              <text x={v.a.x0 - 8} y={f1(Ya(tk) + 4)} text-anchor="end" class="t3">
+                {zh ? `${tk}` : `${(tk / 100).toFixed(0)}m`}
+              </text>
+            </g>
+          ))}
+          {zh && !nar && <text x={v.a.x0 - 8} y={v.a.top - 8} text-anchor="end" class="t3">万人</text>}
+
+          {/* X ticks */}
+          {[2020, 2022, 2024, 2026, 2028, 2030].map((yr) => (
+            <text x={f1(Xa(yr))} y={v.a.bot + 18} text-anchor="middle" class="t3">
+              {nar ? `'${String(yr).slice(2)}` : String(yr)}
+            </text>
+          ))}
+
+          {/* Phase micro-labels */}
+          <text x={f1((v.a.x0 + Xa(2025)) / 2)} y={v.a.bot - 10} text-anchor="middle" class="phase-lbl">
+            {zh ? "校准期（官方值）" : "Calibration (official)"}
+          </text>
+          <text x={f1((Xa(2025) + v.a.x1) / 2)} y={v.a.bot - 10} text-anchor="middle" class="phase-lbl proj">
+            {zh ? "正式预测期 →" : "Forecast →"}
+          </text>
+
+          {/* P10-P90 band */}
+          <path d={mcBand} class="mc-band" />
+
+          {/* High / Low / Base lines */}
+          <path d={pathOf(projYrs, P.high, Xa, Ya)} class="sc hi" />
+          <path d={pathOf(projYrs, P.low, Xa, Ya)} class="sc lo" />
+          <path d={pathOf(projYrs, P.base, Xa, Ya)} class="base" />
+
+          {/* Official 2020-2025 observation dots */}
+          {P.obsYears.map((yr, i) => (
+            <g data-tip={zh ? `${yr} 年${i === 0 ? "普查" : "末公报"}：${P.obsPop[i].toFixed(1)} 万人` : `${yr} official: ${(P.obsPop[i] / 100).toFixed(2)}m`} tabindex="0">
+              <circle cx={f1(Xa(yr))} cy={f1(Ya(P.obsPop[i]))} r={nar ? 3 : 3.8} class="obs-dot" />
+            </g>
+          ))}
+
+          {/* Interactive baseline projection dots */}
+          {projYrs.slice(1).map((yr, i) => (
+            <g
+              data-tip={
+                zh
+                  ? `${yr} 年末（规则估计）：基准 ${P.base[i + 1].toFixed(1)} 万（低 ${P.low[i + 1].toFixed(1)} / 高 ${P.high[i + 1].toFixed(1)}；P10–P90 ${P.p10[i + 1].toFixed(1)}–${P.p90[i + 1].toFixed(1)} 万）`
+                  : `${yr} (rule-based): base ${(P.base[i + 1] / 100).toFixed(2)}m (low ${(P.low[i + 1] / 100).toFixed(2)} / high ${(P.high[i + 1] / 100).toFixed(2)}m)`
+              }
+              tabindex="0"
+            >
+              <circle cx={f1(Xa(yr))} cy={f1(Ya(P.base[i + 1]))} r="8" class="hit" />
+              <circle cx={f1(Xa(yr))} cy={f1(Ya(P.base[i + 1]))} r={nar ? 2.4 : 3} class="proj-dot" />
+            </g>
+          ))}
+
+          {/* Direct end labels */}
+          <text x={f1(Xa(2030) + 6)} y={f1(Ya(P.high[5]) + 4)} class="lbl hi halo">
+            {zh ? `高 ${P.high[5].toFixed(0)}` : `High ${(P.high[5] / 100).toFixed(2)}m`}
+          </text>
+          <text x={f1(Xa(2030) + 6)} y={f1(Ya(P.base[5]) + 4)} class="lbl base halo">
+            {zh ? `基准 ${P.base[5].toFixed(0)}` : `Base ${(P.base[5] / 100).toFixed(2)}m`}
+          </text>
+          <text x={f1(Xa(2030) + 6)} y={f1(Ya(P.low[5]) + 4)} class="lbl lo halo">
+            {zh ? `低 ${P.low[5].toFixed(0)}` : `Low ${(P.low[5] / 100).toFixed(2)}m`}
+          </text>
+
+          {/* Legend inside panel a top-right */}
+          {!nar && (
+            <g transform={`translate(${f1(Xa(2025) + 12)}, ${v.a.top + 16})`} class="leg">
+              <rect x="0" y="-8" width="14" height="9" class="mc-band" />
+              <text x="19" y="0" class="t3">{zh ? "蒙特卡洛 P10—P90" : "MC P10–P90"}</text>
+              <circle cx="7" cy="14" r="3.4" class="obs-dot" />
+              <text x="19" y="18" class="t3">{zh ? "官方观测 / 统计公报" : "Official observation"}</text>
+            </g>
+          )}
+        </g>
+
+        {/* ==================== PANEL B: BIRTH-DEATH SCISSORS ==================== */}
+        <g>
+          <text x={v.b.x0 - (nar ? 40 : 48)} y={v.b.top - 26} class="pan-k">b</text>
+          <text x={v.b.x0 - (nar ? 26 : 30)} y={v.b.top - 26} class="pan-t">
+            {zh ? "出生—死亡剪刀差：自然减少由 −17.7 扩大至 −35.8 万/年" : "Birth–death scissors: natural loss widens to −358k/yr"}
+          </text>
+
+          <rect x={v.b.x0} y={v.b.top} width={f1(Xb(2025) - v.b.x0)} height={f1(v.b.bot - v.b.top)} class="cal-bg" />
+          <line x1={f1(Xb(2025))} x2={f1(Xb(2025))} y1={v.b.top} y2={v.b.bot} class="seam" />
+
+          {[10, 20, 30, 40, 50].map((tk) => (
+            <g>
+              <line x1={v.b.x0} x2={v.b.x1} y1={f1(Yb(tk))} y2={f1(Yb(tk))} class="grid" />
+              <text x={v.b.x0 - 8} y={f1(Yb(tk) + 4)} text-anchor="end" class="t3">
+                {zh ? `${tk}` : `${tk * 10}k`}
+              </text>
+            </g>
+          ))}
+          {zh && !nar && <text x={v.b.x0 - 8} y={v.b.top - 8} text-anchor="end" class="t3">万人/年</text>}
+
+          {[2021, 2023, 2025, 2027, 2029].map((yr) => (
+            <text x={f1(Xb(yr))} y={v.b.bot + 18} text-anchor="middle" class="t3">
+              {nar ? `'${String(yr).slice(2)}` : String(yr)}
+            </text>
+          ))}
+
+          {/* Shaded natural-decrease chasm between deaths and births */}
+          <path d={gapBand} class="chasm" />
+
+          {/* Scenario envelope lines for deaths & births */}
+          <path d={pathOf(endX, dLow, Xb, Yb)} class="sc d-lo" />
+          <path d={pathOf(endX, dHigh, Xb, Yb)} class="sc d-hi" />
+          <path d={pathOf(bYears, dVals, Xb, Yb)} class="death-ln" />
+
+          <path d={pathOf(endX, bLow, Xb, Yb)} class="sc b-lo" />
+          <path d={pathOf(endX, bHigh, Xb, Yb)} class="sc b-hi" />
+          <path d={pathOf(bYears, bVals, Xb, Yb)} class="birth-ln" />
+
+          {/* Official birth & death dots (2021–2025) */}
+          {P.deathsObs.map(([yr, val]) => (
+            <g data-tip={zh ? `${yr} 年官方死亡：${val.toFixed(1)} 万人` : `${yr} official deaths: ${(val * 10).toFixed(0)}k`} tabindex="0">
+              <circle cx={f1(Xb(yr))} cy={f1(Yb(val))} r={nar ? 3 : 3.6} class="obs-death" />
+            </g>
+          ))}
+          {P.birthsObs.map(([yr, val]) => (
+            <g data-tip={zh ? `${yr} 年官方出生：${val.toFixed(1)} 万人` : `${yr} official births: ${(val * 10).toFixed(0)}k`} tabindex="0">
+              <circle cx={f1(Xb(yr))} cy={f1(Yb(val))} r={nar ? 3 : 3.6} class="obs-birth" />
+            </g>
+          ))}
+
+          {/* Projected yearly interactive hits */}
+          {bYears.slice(1).map((yr, i) => (
+            <g
+              data-tip={
+                zh
+                  ? `${yr} 年基准：出生 ${bVals[i + 1].toFixed(2)} 万、死亡 ${dVals[i + 1].toFixed(2)} 万，自然减少 ${(bVals[i + 1] - dVals[i + 1]).toFixed(2)} 万`
+                  : `${yr} base: ${(bVals[i + 1] * 10).toFixed(0)}k births, ${(dVals[i + 1] * 10).toFixed(0)}k deaths (natural ${((bVals[i + 1] - dVals[i + 1]) * 10).toFixed(0)}k)`
+              }
+              tabindex="0"
+            >
+              <circle cx={f1(Xb(yr))} cy={f1(Yb(dVals[i + 1]))} r="7" class="hit" />
+              <circle cx={f1(Xb(yr))} cy={f1(Yb(bVals[i + 1]))} r="7" class="hit" />
+            </g>
+          ))}
+
+          {/* Direct chasm callout */}
+          <line x1={f1(Xb(2030) - 8)} x2={f1(Xb(2030) - 8)} y1={f1(Yb(46.8))} y2={f1(Yb(12.2))} class="chasm-br" />
+          <text x={f1(Xb(2027.7))} y={f1(Yb(29.8))} text-anchor="middle" class="chasm-t halo">
+            {zh ? "自然减少" : "Natural loss"}
+          </text>
+          <text x={f1(Xb(2027.7))} y={f1(Yb(25.2))} text-anchor="middle" class="chasm-n halo">
+            {zh ? "−35.8 万/年" : "−358k / yr"}
+          </text>
+
+          {/* End labels */}
+          <text x={f1(Xb(2030) + 6)} y={f1(Yb(47.3) + 4)} class="lbl death halo">
+            {zh ? "死亡 47.3" : "Deaths 473k"}
+          </text>
+          <text x={f1(Xb(2030) + 6)} y={f1(Yb(11.5) + 4)} class="lbl birth halo">
+            {zh ? "出生 11.5" : "Births 115k"}
+          </text>
+        </g>
+      </svg>
+    );
+  })
+}
+
+<style>
+  .pan-k {
+    font-weight: 600;
+    fill: var(--fg-1);
+    font-size: calc(var(--fs) * 1.08);
+  }
+  .pan-t {
+    font-weight: 500;
+    fill: var(--fg-2);
+    font-size: calc(var(--fs) * 0.96);
+  }
+  .cal-bg {
+    fill: color-mix(in srgb, var(--fg-1) 3.5%, transparent);
+  }
+  .seam {
+    stroke: var(--fg-3);
+    stroke-width: 0.9;
+    stroke-dasharray: 3 3;
+    opacity: 0.7;
+  }
+  .phase-lbl {
+    fill: var(--fg-3);
+    font-size: calc(var(--fs) * 0.85);
+  }
+  .phase-lbl.proj {
+    fill: var(--clay);
+  }
+  .mc-band {
+    fill: color-mix(in srgb, var(--fg-1) 12%, transparent);
+    stroke: none;
+  }
+  .sc {
+    fill: none;
+    stroke-width: 1.4;
+    stroke-dasharray: 4 3;
+  }
+  .sc.hi,
+  .sc.b-hi {
+    stroke: var(--sky);
+  }
+  .sc.lo,
+  .sc.d-lo {
+    stroke: var(--clay);
+  }
+  .sc.d-hi {
+    stroke: var(--clay);
+    opacity: 0.55;
+  }
+  .sc.b-lo {
+    stroke: var(--sky);
+    opacity: 0.55;
+  }
+  .base {
+    fill: none;
+    stroke: var(--fg-1);
+    stroke-width: 2.3;
+    stroke-linecap: round;
+  }
+  .obs-dot {
+    fill: var(--bg-1);
+    stroke: var(--fg-1);
+    stroke-width: 1.8;
+    cursor: pointer;
+  }
+  .proj-dot {
+    fill: var(--fg-1);
+    stroke: var(--bg-1);
+    stroke-width: 1;
+  }
+  .hit {
+    fill: transparent;
+    cursor: pointer;
+  }
+  .chasm {
+    fill: color-mix(in srgb, var(--clay) 9%, transparent);
+  }
+  .death-ln {
+    fill: none;
+    stroke: var(--clay);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+  .birth-ln {
+    fill: none;
+    stroke: var(--sky);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+  .obs-death {
+    fill: var(--bg-1);
+    stroke: var(--clay);
+    stroke-width: 1.8;
+    cursor: pointer;
+  }
+  .obs-birth {
+    fill: var(--bg-1);
+    stroke: var(--sky);
+    stroke-width: 1.8;
+    cursor: pointer;
+  }
+  .chasm-br {
+    stroke: var(--clay);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    opacity: 0.7;
+  }
+  .chasm-t {
+    fill: var(--fg-2);
+    font-size: calc(var(--fs) * 0.88);
+  }
+  .chasm-n {
+    fill: var(--clay);
+    font-weight: 600;
+    font-size: calc(var(--fs) * 1.02);
+  }
+  .lbl {
+    font-size: calc(var(--fs) * 0.9);
+    font-weight: 500;
+  }
+  .lbl.base {
+    fill: var(--fg-1);
+    font-weight: 600;
+  }
+  .lbl.hi,
+  .lbl.birth {
+    fill: var(--sky);
+  }
+  .lbl.lo,
+  .lbl.death {
+    fill: var(--clay);
+  }
+</style>

@@ -34,6 +34,8 @@ type Place = {
   c: number;
   /** on the wall: centre and half sizes in wall units, and the tile (cell) it belongs to */
   w?: [number, number, number, number, number];
+  /** on the globe: unit-sphere x, y, z and kind (>0 rotates in 3D, <0 stays on horizon rim) */
+  s?: [number, number, number, number];
 };
 
 interface Formation {
@@ -99,14 +101,16 @@ function pack(places: Place[], n: number, pal: Palette, rand: () => number): Gra
   list.sort((p, q) => p.u + p.v * 0.35 - (q.u + q.v * 0.35));
   const pos = new Float32Array(n * 4), col = new Uint8Array(n * 4);
   const wall = list.some((p) => p.w) ? new Float32Array(n * 3) : undefined;
+  const sphere = list.some((p) => p.s) ? new Float32Array(n * 4) : undefined;
   const rgb = pal.list.map(rgbOf);
   list.forEach((p, i) => {
     pos.set([p.u, p.v, p.w ? p.w[2] : p.hx, p.w ? p.w[3] : p.hy], i * 4);
     const [r, g, b] = rgb[p.c];
     col.set([r, g, b, Math.round(clamp01(p.a) * 255)], i * 4);
     if (wall && p.w) wall.set([p.w[0], p.w[1], p.w[4]], i * 3);
+    if (sphere && p.s) sphere.set(p.s, i * 4);
   });
-  return { pos, col, wall };
+  return { pos, col, wall, sphere };
 }
 
 /** a picture fitted into its box: its solid part fills the space set aside, and it is centred */
@@ -249,11 +253,11 @@ function fieldPlaces(cluster: HTMLElement, n: number, pal: Palette, rand: () => 
   return out;
 }
 
-/** The globe the wall's strokes gather into, after the reference's dotted Earth, but with no map:
- *  its "lands" are the field's own groups, one ragged patch per group, as large as the group is
- *  many, in dark stipple with the group's dots on it in their colour (cities by climate, counties
- *  by city); round them a faint "sea" of fine dots that crowds toward the rim, so the ball reads
- *  as round. The patches then break apart into the field's groups below. */
+/** The 3D rotating stipple globe the wall's strokes gather into, after Anthropic's dotted Earth.
+ *  Its continents are the study's own groups distributed across the full 3D sphere (largest facing
+ *  the viewer initially), surrounded by a 3D latitude/longitude dotted graticule and a delicate
+ *  horizon rim. The shader rotates the sphere live in 3D, starts it in monochrome ink matching the
+ *  dissolving quotes, and blooms it into the groups' colours just before it breaks into the field. */
 function globePlaces(box: HTMLElement, cluster: HTMLElement, n: number, pal: Palette, rand: () => number): Place[] {
   const R = box.getBoundingClientRect();
   if (R.width === 0) return [];
@@ -263,25 +267,25 @@ function globePlaces(box: HTMLElement, cluster: HTMLElement, n: number, pal: Pal
     if (circles.length > 0) groups.push({ colour: pal.add(getComputedStyle(circles[0]).fill), n: circles.length });
   }
   const total = groups.reduce((a, g) => a + g.n, 0) || 1;
-  // patch centres on the near face: the largest near the middle, the rest round it
+  // distribute patches across the full 3D sphere, weighting the largest groups onto the opening face
   const order = groups.map((_, i) => i).sort((a, b) => groups[b].n - groups[a].n);
   const dir = (pol: number, az: number): [number, number, number] => [Math.sin(pol) * Math.cos(az), Math.sin(pol) * Math.sin(az), Math.cos(pol)];
   const ang = (a: [number, number, number], b: [number, number, number]) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
   const patches: { c: [number, number, number]; r: number; g: number }[] = [];
   order.forEach((g, k) => {
-    const r = 0.12 + 0.4 * Math.sqrt(groups[g].n / total);
+    const r = 0.22 + 0.44 * Math.sqrt(groups[g].n / total);
     let best: { c: [number, number, number]; gap: number } | null = null;
-    for (let t = 0; t < 220; t++) {
-      const pol = k === 0 ? 0.2 + rand() * 0.15 : 0.35 + rand() * 0.95;
+    for (let t = 0; t < 240; t++) {
+      const pol = k < 3 ? 0.22 + rand() * 0.72 : k < Math.ceil(order.length * 0.6) ? 0.45 + rand() * 1.15 : 0.7 + rand() * 2.1;
       const c = dir(pol, rand() * TAU);
       const gap = Math.min(...patches.map((q) => ang(q.c, c) - q.r - r), 9);
       if (!best || gap > best.gap) best = { c, gap };
-      if (gap > 0.17) break;
+      if (gap > 0.16) break;
     }
     patches.push({ c: best!.c, r, g });
   });
-  // a jittered Fibonacci sphere, near face only; land where a patch's ragged edge takes it
-  const rag = (p: [number, number, number]) => 1 + 0.22 * Math.sin(p[0] * 9.1 + p[1] * 4.3) * Math.cos(p[1] * 7.7 - p[2] * 5.2) + 0.08 * Math.sin(p[0] * 23 + p[2] * 17);
+  // full jittered Fibonacci sphere so both hemispheres carry real 3D stipple continents
+  const rag = (p: [number, number, number]) => 1 + 0.24 * Math.sin(p[0] * 7.3 + p[1] * 4.7) * Math.cos(p[1] * 6.9 - p[2] * 5.4) + 0.09 * Math.sin(p[0] * 19 + p[2] * 15);
   const make = (M: number) => {
     const land: { p: [number, number, number]; g: number; d: number }[] = [];
     const sea: [number, number, number][] = [];
@@ -292,11 +296,9 @@ function globePlaces(box: HTMLElement, cluster: HTMLElement, n: number, pal: Pal
       const r = Math.sqrt(1 - y * y);
       const th = k * GOLDEN;
       let p: [number, number, number] = [Math.cos(th) * r, y, Math.sin(th) * r];
-      // jitter along the surface, so the lattice's spirals do not show
-      p = [p[0] + (jr() - 0.5) * step * 0.7, p[1] + (jr() - 0.5) * step * 0.7, p[2] + (jr() - 0.5) * step * 0.7];
+      p = [p[0] + (jr() - 0.5) * step * 0.65, p[1] + (jr() - 0.5) * step * 0.65, p[2] + (jr() - 0.5) * step * 0.65];
       const m = Math.hypot(...p);
       p = [p[0] / m, p[1] / m, p[2] / m];
-      if (p[2] < 0) continue;
       let hit = -1, hd = 0;
       for (let q = 0; q < patches.length; q++) {
         const d = ang(p, patches[q].c) / (patches[q].r * rag(p));
@@ -306,37 +308,33 @@ function globePlaces(box: HTMLElement, cluster: HTMLElement, n: number, pal: Pal
     }
     return { land, sea };
   };
-  let M = n * 2.2;
+  let M = n * 2.4;
   let set = make(M);
   for (let it = 0; it < 4; it++) {
     const got = set.land.length;
-    if (Math.abs(got / n - 0.97) < 0.03) break;
-    M *= (n * 0.97) / Math.max(1, got);
+    if (Math.abs(got / n - 0.84) < 0.03) break;
+    M *= (n * 0.84) / Math.max(1, got);
     set = make(M);
   }
-  // the sea is a graticule of single dots, tipped a little toward the reader: it is what makes
-  // the ball read as a ball
-  const tip = 0.42;
-  for (let la = -84; la <= 84; la += 7) {
+  // 3D dotted latitude parallels & meridians for the open ocean
+  for (let la = -75; la <= 75; la += 15) {
     const c = Math.cos((la * Math.PI) / 180), y = Math.sin((la * Math.PI) / 180);
-    const m = Math.max(1, Math.round(c * 48));
+    const m = Math.max(8, Math.round(c * 44));
     for (let k = 0; k < m; k++) {
       const lo = (k / m) * TAU;
-      const x = c * Math.sin(lo), z = c * Math.cos(lo);
-      const p: [number, number, number] = [x, y * Math.cos(tip) - z * Math.sin(tip), y * Math.sin(tip) + z * Math.cos(tip)];
-      if (p[2] > 0.02 && !patches.some((q) => ang(p, q.c) / (q.r * rag(p)) < 1.08)) set.sea.push(p);
+      const p: [number, number, number] = [c * Math.sin(lo), y, c * Math.cos(lo)];
+      if (!patches.some((q) => ang(p, q.c) / (q.r * rag(p)) < 1.06)) set.sea.push(p);
     }
   }
-  for (let k = 0; k < 230; k++) set.sea.push([Math.cos((k / 230) * TAU), Math.sin((k / 230) * TAU), 0]);
   const rad = Math.min(R.width, R.height) / 2;
   const cx = R.width / 2, cy = R.height / 2;
   const at = (p: [number, number, number]) => ({ u: (cx + p[0] * rad) / R.width, v: (cy - p[1] * rad) / R.height });
   const out: Place[] = [];
-  // each group's dots on its own land, away from the coast
-  const dotR = Math.max(1.6, rad * 0.0105);
+  // each group's highlight dots on its own continent
+  const dotR = Math.max(1.8, rad * 0.0115);
   const taken = new Set<number>();
   groups.forEach((g, gi) => {
-    const mine = set.land.map((l, i) => i).filter((i) => set.land[i].g === gi && set.land[i].d < 0.8);
+    const mine = set.land.map((l, i) => i).filter((i) => set.land[i].g === gi && set.land[i].d < 0.82);
     for (let i = mine.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [mine[i], mine[j]] = [mine[j], mine[i]];
@@ -344,11 +342,22 @@ function globePlaces(box: HTMLElement, cluster: HTMLElement, n: number, pal: Pal
     for (const i of mine.slice(0, g.n)) taken.add(i);
   });
   set.land.forEach((l, i) => {
-    const z = l.p[2];
-    if (taken.has(i)) out.push({ ...at(l.p), hx: dotR, hy: dotR, a: 0.95, c: groups[l.g].colour });
-    else out.push({ ...at(l.p), hx: 0.7 + 0.3 * z, hy: 0.7 + 0.3 * z, a: 0.45 + 0.45 * Math.sqrt(z), c: (i * 7) % 10 < 7 ? groups[l.g].colour : pal.slots[0] });
+    if (taken.has(i)) {
+      out.push({ ...at(l.p), hx: dotR, hy: dotR, a: 0.96, c: groups[l.g].colour, s: [l.p[0], l.p[1], l.p[2], 1] });
+    } else {
+      const tint = (i * 7) % 10 < 7 ? groups[l.g].colour : pal.slots[0];
+      out.push({ ...at(l.p), hx: 0.95, hy: 0.95, a: 0.86, c: tint, s: [l.p[0], l.p[1], l.p[2], 0.5] });
+    }
   });
-  for (const p of set.sea) out.push({ ...at(p), hx: 0.85, hy: 0.85, a: 0.75, c: pal.slots[p[2] === 0 ? 1 : 2] });
+  for (const p of set.sea) {
+    out.push({ ...at(p), hx: 0.8, hy: 0.8, a: 0.48, c: pal.slots[2], s: [p[0], p[1], p[2], 0] });
+  }
+  // subtle viewer-aligned horizon rim so the sphere's circular edge always reads cleanly
+  for (let k = 0; k < 200; k++) {
+    const a = (k / 200) * TAU;
+    const rx = Math.cos(a), ry = Math.sin(a);
+    out.push({ u: (cx + rx * rad) / R.width, v: (cy + ry * rad) / R.height, hx: 0.82, hy: 0.82, a: 0.36, c: pal.slots[1], s: [rx, ry, 0, -1] });
+  }
   return out;
 }
 
@@ -467,14 +476,15 @@ export function initField(root: HTMLElement): boolean {
   type Line = { text: string; x: number; y: number; cap: boolean };
   type Run = { x: number; y: number; hx: number; hy: number; cap: boolean };
   type Tile = { w: number; h: number; lines: Line[]; runs: Run[] };
-  /** a tile on the wall: centre in wall units (the hero's at 0, 0), its quote (-1: the hero), and
-   *  the zoom progress at which it turns from text to strokes */
-  type Cell = { x: number; y: number; t: number; tau: number };
+  /** a tile on the wall: centre in wall units (the hero's at 0, 0), its quote (-1: the hero), its
+   *  radial distance from centre (for staggered fade-in), and the zoom progress at which it turns
+   *  from text to segmented word strokes */
+  type Cell = { x: number; y: number; t: number; rho: number; tau: number };
   type Ink = { family: string; style: string; weight: string; size: number; color: string };
-  const S_END = 0.16; // the wall's scale when the zoom is done
-  const P_A = 0.55, P_B = 0.88; // progress at which the outermost, then the hero, turn to strokes
-  /** scale for zoom progress p: falls exponentially, slowing toward the end (fitted to the reference's) */
-  const scaleAt = (p: number) => Math.exp(Math.log(S_END) * (1 - Math.pow(1 - p, 1.25)));
+  const S_END = 0.14; // the wall's scale when the zoom is done
+  const P_A = 0.50, P_B = 0.84; // progress at which the outermost, then the hero, turn to strokes
+  /** scale for zoom progress p: falls exponentially, slowing toward the end (fitted to Anthropic's) */
+  const scaleAt = (p: number) => Math.exp(Math.log(S_END) * (1 - Math.pow(1 - p, 1.32)));
   const smooth = (x: number) => {
     const t = clamp01(x);
     return t * t * (3 - 2 * t);
@@ -542,22 +552,35 @@ export function initField(root: HTMLElement): boolean {
         if (row && Math.abs(row[0].top - t.top) < t.h * 0.4) row.push(t);
         else rows.push([t]);
       }
-      const thick = fs * (cap ? 0.06 : 0.075);
+      const thick = fs * (cap ? 0.048 : 0.06);
+      const punct = /[，。；：、！？“”‘’（）《》·—…]/;
       for (const row of rows) {
         const f = row[0], l = row[row.length - 1];
         // a space wherever the page leaves one between tokens (words; "到 2030 年")
         const text = row.map((t, k) => (k > 0 && t.x0 - row[k - 1].x1 > fs * 0.15 ? " " : "") + t.s).join("");
         const base = f.top + asc * fs - cy;
         lines.push({ text, x: (f.x0 + l.x1) / 2 - cx, y: base, cap });
-        // a stroke sits on the letters' middle, not the line box's
-        const y = base - fs * (zh ? 0.38 : 0.3);
+        // a stroke sits on the letters' middle, broken into rhythmic word/phrase dashes so Chinese
+        // lines dissolve into crisp dashes (- -- -) instead of fusing into unbroken bars
+        const y = base - fs * (zh ? 0.36 : 0.3);
         for (let a = 0; a < row.length; ) {
+          if (zh && punct.test(row[a].s)) {
+            a++;
+            continue;
+          }
           let b = a;
           if (zh) {
-            const len = 2 + Math.floor(rand() * 3);
-            while (b + 1 < row.length && b - a + 1 < len && row[b + 1].x0 - row[b].x1 < fs * 0.25) b++;
+            const len = 2 + Math.floor(rand() * 2);
+            while (
+              b + 1 < row.length &&
+              b - a + 1 < len &&
+              !punct.test(row[b + 1].s) &&
+              row[b + 1].x0 - row[b].x1 < fs * 0.28
+            ) b++;
           }
-          runs.push({ x: (row[a].x0 + row[b].x1) / 2 - cx, y, hx: (row[b].x1 - row[a].x0) / 2, hy: thick, cap });
+          const rawHx = (row[b].x1 - row[a].x0) / 2;
+          const inset = zh ? fs * 0.2 : fs * 0.06;
+          runs.push({ x: (row[a].x0 + row[b].x1) / 2 - cx, y, hx: Math.max(fs * 0.24, rawHx - inset), hy: thick, cap });
           a = b + 1;
         }
       }
@@ -594,13 +617,14 @@ export function initField(root: HTMLElement): boolean {
       for (let k = -K; k <= K; k++) xs.push((k + (row & 1) * 0.5) * pitch + (row === 0 && k === 0 ? 0 : (r() - 0.5) * cellW * 0.05));
       return xs;
     };
-    const near = (row: Placed[], x: number) => row.filter((p) => Math.abs(p.x - x) < cellW * 1.02);
+    const near = (row: Placed[], x: number) => row.filter((p) => Math.abs(p.x - x) < cellW * 1.45);
+    const tid = (t: number) => (t < 0 ? heroT : t);
     // the hero's row, centred on its middle
     const row0: Placed[] = [];
     for (const x of xsOf(0)) {
       const hero = Math.abs(x) < 1;
       const left = row0[row0.length - 1];
-      const t = hero ? -1 : deal([heroT, ...(left ? [left.t] : [])]);
+      const t = hero ? -1 : deal([heroT, ...(left ? [tid(left.t)] : [])]);
       const h = hero ? heroH : tiles[t].h;
       const top = hero ? -h / 2 : -h / 2 + (r() - 0.5) * gap * 0.5;
       row0.push({ x, top, bottom: top + h, t });
@@ -613,7 +637,7 @@ export function initField(root: HTMLElement): boolean {
         for (const x of xsOf(row)) {
           const over = near(prev, x);
           const left = placed[placed.length - 1];
-          const t = deal([...over.map((p) => p.t), ...(left ? [left.t] : [])]);
+          const t = deal([...over.map((p) => tid(p.t)), ...(left ? [tid(left.t)] : [])]);
           const h = tiles[t].h;
           const jit = gap * (1 + 0.3 * r());
           const top = dir > 0 ? Math.max(...over.map((p) => p.bottom)) + jit : Math.min(...over.map((p) => p.top)) - jit - h;
@@ -629,8 +653,8 @@ export function initField(root: HTMLElement): boolean {
     cells = out.map((p) => {
       const x = p.x, y = (p.top + p.bottom) / 2;
       const rho = Math.max(Math.abs(x) / (vw / 2), Math.abs(y) / (vh / 2));
-      const tau = p.t < 0 ? P_B + 0.03 : P_B - (P_B - P_A) * clamp01(rho / edge) + (r() - 0.5) * 0.06;
-      return { x, y, t: p.t, tau };
+      const tau = p.t < 0 ? P_B + 0.02 : P_B - (P_B - P_A) * clamp01(rho / edge) + (r() - 0.5) * 0.05;
+      return { x, y, t: p.t, rho, tau };
     });
     // the hero first, so its index is 0
     cells.sort((a, b) => (a.t < 0 ? -1 : b.t < 0 ? 1 : 0));
@@ -740,21 +764,21 @@ export function initField(root: HTMLElement): boolean {
     words.height = Math.round(vh * dpr);
     const rand = rng(7);
     pal = new Palette(root);
-    zoomLen = Math.round(Math.max(1300, vh * 2));
+    zoomLen = Math.round(Math.max(1850, vh * 2.5));
     root.style.setProperty("--zoom", `${zoomLen}px`);
     measureTiles();
-    // the globe: below the pinned sentence, as large as the space under it allows
+    // the globe: below the pinned sentence, sized generously with clean breathing room
     {
       const pinH = pinEl.clientHeight, pinW = pinEl.clientWidth;
-      const top = leadBox.offsetTop + leadBox.offsetHeight + 28;
-      const bottom = pinH - 36;
-      const d = Math.max(120, Math.min(bottom - top, pinW * (pinW < 768 ? 0.84 : 0.6), 520));
+      const top = leadBox.offsetTop + leadBox.offsetHeight + 20;
+      const bottom = pinH - 28;
+      const d = Math.max(150, Math.min(bottom - top, pinW * (pinW < 768 ? 0.84 : 0.56), 500));
       globe.style.cssText = `left:${Math.round((pinW - d) / 2)}px;top:${Math.round(top + Math.max(0, bottom - top - d) / 2)}px;width:${Math.round(d)}px;height:${Math.round(d)}px`;
     }
     const small = vw < 768;
     forms = [
       wallForm(rand),
-      { box: globe, places: globePlaces(globe, cluster, small ? 2000 : 5200, pal, rand) },
+      { box: globe, places: globePlaces(globe, cluster, small ? 2400 : 5800, pal, rand) },
       { box: cluster, places: fieldPlaces(cluster, small ? 2600 : 7000, pal, rand) },
     ];
     figs.forEach((fig, k) => {
@@ -800,20 +824,21 @@ export function initField(root: HTMLElement): boolean {
     const wide = matchMedia("(min-width: 1024px)").matches;
     const cb = cluster.getBoundingClientRect();
     const fieldMid = cb.top + y0 + cb.height / 2;
-    // the pin holds from when it sticks under the study bar until the opening's end: the zoom runs
-    // through most of that, the strokes hold a moment, then the pin lets go and they gather
+    // the pin holds from when it sticks under the study bar until the opening's end:
+    //   0.00–0.62: hero zooms out into the brick wall and dissolves cell-by-cell into dashed strokes
+    //   0.52–0.70: dashed strokes curve inward into the rotating 3D monochrome globe + Lead Line 1
+    //   0.70–0.96: globe spins, tightens, Lead Line 2 glides in, dots bloom into group colours
+    //   0.96–1.00+: pin releases smoothly as the coloured globe disperses into the sunflower clusters
     const stick = top(opening) - 60; // the study bar is 60px
     const hold = opening.offsetHeight - pinEl.offsetHeight;
-    zA = stick + hold * 0.03;
-    zB = stick + hold * 0.82;
+    zA = stick + hold * 0.02;
+    zB = stick + hold * 0.62;
     release = stick + hold;
     stickY = stick;
     holdLen = Math.max(1, hold);
-    // the strokes gather into the globe while the pin holds and the zoom runs out; once the pin
-    // lets go, the globe breaks into the field as it arrives
-    segs = [{ a: -Infinity, h: stick + hold * 0.66 + vh * 0.5 }];
-    segs.push({ a: stick + hold * 0.88 + vh * 0.5, h: release + vh * 0.55 });
-    segs.push({ a: Math.max(fieldMid - vh * 0.04, segs[1].h + 1), h: fieldMid + vh * 0.28 });
+    segs = [{ a: -Infinity, h: stick + hold * 0.52 + vh * 0.5 }];
+    segs.push({ a: stick + hold * 0.70 + vh * 0.5, h: release + vh * 0.14 });
+    segs.push({ a: Math.max(fieldMid - vh * 0.06, segs[1].h + 1), h: fieldMid + vh * 0.28 });
     figs.forEach((fig) => {
       const sec = fig.closest(".find") as HTMLElement;
       const sTop = top(sec);
@@ -855,18 +880,21 @@ export function initField(root: HTMLElement): boolean {
   /** the opening's zoom: the hero tile scales in the DOM, the wall's text is written on the canvas */
   const zoom = (zp: number, f: number, stage: number) => {
     const sc = scaleAt(zp);
-    // the wall comes in once the zoom is under way, as on the reference: no ghost text at full size
-    const wallIn = smooth((zp - 0.02) / 0.08);
     for (let k = 0; k < cells.length; k++) {
+      // inner neighbours enter smoothly right after zoom begins, outer rows ripple in softly behind
+      const radialIn = k === 0 ? 1 : smooth((zp - 0.022 - Math.min(cells[k].rho, 4) * 0.018) / 0.085);
       const d = zp - cells[k].tau;
-      cellTA[k] = (1 - smooth(d / 0.05)) * (k === 0 ? 1 : wallIn);
-      cellSA[k] = smooth((d + 0.015) / 0.05) * (k === 0 ? 1 : wallIn);
+      // clean non-colliding handoff: text finishes fading out before strokes fade in
+      const textFade = 1 - smooth(d / 0.038);
+      const strokeIn = smooth((d - 0.022) / 0.042);
+      cellTA[k] = textFade * radialIn;
+      cellSA[k] = strokeIn * radialIn;
     }
     if (zp !== zDrawn) {
       zDrawn = zp;
       says.style.transform = zp > 0 ? `scale(${sc.toFixed(5)})` : "";
       says.style.opacity = zp > 0 ? cellTA[0].toFixed(3) : "";
-      const c = 1 - clamp01(zp / 0.03);
+      const c = 1 - clamp01(zp / 0.045);
       for (const e of ctl) {
         e.style.opacity = c < 1 ? c.toFixed(3) : "";
         e.style.visibility = c <= 0 ? "hidden" : "";
@@ -875,9 +903,22 @@ export function initField(root: HTMLElement): boolean {
       if (zp > 0) hero.dataset.zoom = "";
       else delete hero.dataset.zoom;
     }
-    // the sentence over the globe: in once the strokes have gathered, the second line after
-    const q = (scrollY - stickY) / holdLen;
-    leads.forEach((e, k) => e.classList.toggle("in", q > (k === 0 ? 0.8 : 0.9)));
+    // scroll-coupled lead choreography: Line 1 glides in as the strokes fold into the monochrome
+    // globe, then Line 2 rises as the globe tightens and blooms into the study's group colours
+    const q = clamp01((scrollY - stickY) / holdLen);
+    const l1 = smooth((q - 0.62) / 0.12);
+    const l2 = smooth((q - 0.76) / 0.12);
+    const lift = smooth((q - 0.74) / 0.18) * 14;
+    leadBox.style.transform = lift > 0.1 ? `translate3d(0,${(-lift).toFixed(1)}px,0)` : "";
+    if (leads[0]) {
+      leads[0].style.opacity = l1.toFixed(3);
+      leads[0].style.transform = `translate3d(0,${((1 - l1) * 14).toFixed(1)}px,0)`;
+    }
+    if (leads[1]) {
+      leads[1].style.opacity = l2.toFixed(3);
+      leads[1].style.transform = `translate3d(0,${((1 - l2) * 14).toFixed(1)}px,0)`;
+    }
+    globe.classList.toggle("active", stage > 0.6 && stage < 1.35);
     // the centre the wall scales about: the hero tile's, wherever the pin is
     const pr = pinEl.getBoundingClientRect();
     const cx = pr.left + says.offsetLeft + says.offsetWidth / 2;
@@ -903,8 +944,34 @@ export function initField(root: HTMLElement): boolean {
       }
       ctx.globalAlpha = 1;
     }
-    return { sc, cx, cy, pr };
+    return { sc, cx, cy, pr, q };
   };
+
+  // interactive grab-to-spin on the 3D globe, matching Anthropic's tactile feel
+  let dragRot = 0;
+  let dragging = false;
+  let dragX = 0;
+  globe.addEventListener("pointerdown", (e) => {
+    if (!globe.classList.contains("active")) return;
+    dragging = true;
+    dragX = e.clientX;
+    globe.setPointerCapture(e.pointerId);
+    globe.classList.add("grabbing");
+    kick();
+  });
+  globe.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    dragRot += (e.clientX - dragX) * 0.008;
+    dragX = e.clientX;
+    kick();
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    globe.classList.remove("grabbing");
+  };
+  globe.addEventListener("pointerup", endDrag);
+  globe.addEventListener("pointercancel", endDrag);
 
   const draw = (now: number) => {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
@@ -937,14 +1004,21 @@ export function initField(root: HTMLElement): boolean {
     const qr = Q.box.getBoundingClientRect();
     // and one still far below is met at the bottom edge, for the same reason
     const qTop = f > 0 && qr.top > vh * 1.1 ? vh * 1.1 : qr.top;
+    // live 3D globe parameters: monochrome charcoal while forming, blooming into group colours as
+    // Lead Line 2 enters and the globe prepares to disperse into the sunflower clusters
+    const globeColor = smooth((Z.q - 0.72) / 0.18);
+    const globeScale = 1 - 0.11 * smooth((Z.q - 0.74) / 0.18);
+    const globeRot = (now / 1000) * 0.16 + Math.max(0, Z.q - 0.55) * 0.75 + dragRot;
+    const globeOn = stage > 0.05 && stage < 1.98;
     field.draw(s, Math.min(s + 1, forms.length - 1), {
       from: { x: pr.left, y: pTop, w: pr.width, h: pr.height },
       to: { x: qr.left, y: qTop, w: qr.width, h: qr.height },
       f,
       t: now / 1000,
       wall: P.wall ? { x: Z.cx, y: Z.cy + (pTop - pr.top), s: Z.sc, cells: cellSA } : undefined,
+      globe: globeOn ? { rot: globeRot, color: globeColor, scale: globeScale, ink: rgbOf(pal.list[pal.slots[0]]) } : undefined,
     });
-    return f > 0 || shown !== target || zShown !== zTarget;
+    return f > 0 || shown !== target || zShown !== zTarget || (globeOn && !dragging && stage >= 0.45 && stage <= 1.55);
   };
   let wordsOn = true;
 

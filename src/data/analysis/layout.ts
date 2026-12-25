@@ -112,13 +112,14 @@ const LN: Record<Lang, AnalysisLayout> = {
       "<b>四版一个数。</b>同一个 2030 年的数，前后有过四版，每次改在哪里都有记录。",
     ],
     setup: [
+      "这项研究按先后两版递进完成：先在 2026 年 10 月初做完 100 个县级单元、14 个地级市与全省的常住总人口预测，再把这套逐人闭合的县级总量当作硬约束，推进单岁年龄、学龄人口与乡镇分拆，最后在 11 月整理为统一的三情景版本。",
       "每个县级单元最多只有三个人口基准：2010 年普查、2020 年普查和 2024 年的抽样估计。所以模型选的是能被这三个点撑住的：以 2020 年普查的单岁年龄结构为起点，按队列逐年推进，县级总量受全省控制。",
       "出生、死亡都有官方年度数据可依，真正不确定的是迁移。情景因此只放在迁移上：低、基准、高三档取 2020 年后完整年度观测的最小、均值与最大，另设零迁移对照和模拟的 P10—P90 区间。",
-      "乡镇只有 0—14 岁的总数，用动态份额往下分，必须连同证据等级一起看。数据审计、模型、两处修正与检验都写在附录里。",
+      "乡镇只有 0—14 岁的总数，用动态份额往下分，必须连同证据等级一起看。数据审计、两期增速对比、模型、两处修正与检验都写在附录里。",
       { note: "2026—2030 年的县、乡镇数值都是规则估计，不是官方统计；学龄人口是常住的适龄儿童，不是在校学生数。", title: "所有推算值的身份" },
     ],
     findings: [
-      { id: "residents", h: "到 2030 年，辽宁常住人口少约 169 万，九成七以上来自出生少于死亡；14 个地级市里只有大连在增长。", scene: "ln-towns" },
+      { id: "residents", h: "总人口预测（先行版本）：到 2030 年，辽宁常住人口少约 169 万，九成七以上来自出生少于死亡；14 个地级市里只有大连在增长。", scene: "ln-towns" },
       { id: "results", h: "到 2030 年，辽宁小学适龄的孩子将比 2025 年少三分之一以上，一百个县级单元无一例外。", scene: "ln-classroom" },
       { id: "scenarios", h: "2030 年要上小学的孩子都已出生；迁移几乎改不了总量，主要改变他们在哪里上学。", scene: "ln-cohorts" },
       { id: "townships", h: "到了乡镇，只知道 0—14 岁的总数：分下去的区间很宽，必须连同证据等级使用。", scene: "ln-migration" },
@@ -148,13 +149,14 @@ const LN: Record<Lang, AnalysisLayout> = {
       "<b>One number, four versions.</b> The 2030 figure went through four versions, and each change is on record.",
     ],
     setup: [
+      "This research was completed in two sequential versions: first a county-to-province total resident population projection in early October 2026, then single-year age, school-age and township disaggregations held strictly closed person by person to those county totals, consolidated into unified three-scenario tables in November.",
       "Each county unit has at most three population benchmarks: the 2010 census, the 2020 census and a 2024 sample estimate. So the model is one those three points can carry: single years of age from the 2020 census, moved forward cohort by cohort, with county totals held to the province's.",
       "Births and deaths follow official annual data; what is uncertain is migration. The scenarios therefore vary only migration: low, baseline and high take the minimum, mean and maximum of the complete annual observations since 2020, alongside a zero-migration reference and simulated P10–P90 ranges.",
-      "Townships have only totals for ages 0–14, split down by dynamic shares, and must be read with their evidence grades. The data audit, the model, two corrections and the validation are in the appendix.",
+      "Townships have only totals for ages 0–14, split down by dynamic shares, and must be read with their evidence grades. The data audit, inter-period growth comparison, model, two corrections and validation are in the appendix.",
       { note: "All 2026–2030 county and township values are rule-based estimates, not official statistics; school-age means resident children of that age, not enrolment.", title: "What every projected value is" },
     ],
     findings: [
-      { id: "residents", h: "By 2030 Liaoning has about 1.69 million fewer residents, more than 97% of them from births falling short of deaths; of its 14 cities only Dalian grows.", scene: "ln-towns" },
+      { id: "residents", h: "Total population (first-stage version): by 2030 Liaoning has about 1.69 million fewer residents, more than 97% of them from births falling short of deaths; of its 14 cities only Dalian grows.", scene: "ln-towns" },
       { id: "results", h: "By 2030 Liaoning will have a third fewer children of primary-school age than in 2025, and not one of its hundred county units escapes.", scene: "ln-classroom" },
       { id: "scenarios", h: "The children who will start school by 2030 are already born; migration barely changes how many there are; it mostly changes where they go to school.", scene: "ln-cohorts" },
       { id: "townships", h: "Below the county, only the 0–14 total is known: the split carries wide ranges and must be read with its evidence grade.", scene: "ln-migration" },
@@ -199,12 +201,6 @@ const SH: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
-    stats: [
-      { num: "−1.69 m", lbl: "Fewer residents by 2030", sub: "41.31 m → 39.62 m (−4.1%), 97% natural decline" },
-      { num: "−34.8%", lbl: "Primary-age drop (6–11)", sub: "1.84 m → 1.20 m; roughly 1 in 3 desks empties" },
-      { num: "100 / 100", lbl: "Every county unit falls", sub: "No exception across scenarios; median −38.6%" },
-      { num: "2026 peak", lbl: "Lower secondary (12–14)", sub: "Rises to 1.055 m, then falls to 0.920 m by 2030" },
-    ],
     patterns: [
       "<b>Mostly supply.</b> The papers on how the technology reaches the village answer what it can do and how to lay it out, from the side of supply and top-level design.",
       "<b>Literacy divides.</b> Digital literacy differs sharply among smallholders; the digital divide lies on the economic one, and the gains are shared unevenly.",

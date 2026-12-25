@@ -881,16 +881,16 @@ const liaoning: Study = {
       ],
       body: [
         {
-          zh: "2025 年末，辽宁常住人口 4,131 万。按基准情景，到 2030 年末约为 3,962 万，五年少 169 万，降 4.1%；低情景降 5.7%，高情景也要降 2.7%。",
-          en: "At the end of 2025 Liaoning had 41.31 million residents. In the baseline that becomes about 39.62 million by the end of 2030, 1.69 million fewer, a fall of 4.1%; the low scenario falls 5.7%, and even the high one 2.7%.",
+          zh: "2025 年末，辽宁常住人口为 4,131 万。按基准情景，到 2030 年末将降至约 3,962 万，五年减少 169 万（−4.1%）；哪怕放在最乐观的高迁移情景下也要降 2.7%，低情景则降 5.7%。",
+          en: "At the end of 2025 Liaoning had 41.31 million residents. In the baseline that becomes about 39.62 million by 2030, 1.69 million fewer (−4.1%); even the high-migration scenario falls 2.7%, and the low scenario 5.7%.",
         },
         {
-          zh: "减少几乎全来自自然变动：五年里出生约 62 万人，死亡约 228 万人，自然减少 165 万；基准情景的净迁移合计只有 −4 万。减少的主因是出生补不上死亡，流出只占很小一部分。",
-          en: "Almost all of the fall is natural change: about 620,000 births against 2.28 million deaths over the five years, a natural decrease of 1.65 million, while baseline net migration totals only −41,000. The main cause is that births are not replacing deaths; net out-migration is a small part.",
+          zh: "人们提起东北人口减少，常先想到“年轻人都外流了”。可把三本账摊开会发现，五年间全省出生约 62 万人、死亡约 228 万人，自然减少 165 万，而基准情景净迁移合计仅 −4 万——少掉的人里九成七以上是出生补不上死亡，外流只占很小一部分。",
+          en: "People often assume out-migration drives the drop. Lay out the accounts, though, and five-year births (~620,000) fall far short of deaths (~2.28 million), a natural decrease of 1.65 million against just −41,000 net migration—over 97% of the decline is natural change.",
         },
         {
-          zh: "14 个地级市里，只有大连在增长（+0.9%），沈阳基本持平（−0.4%），盘锦降 2.5%，其余 11 市降 5.8% 到 10.4%，本溪最深。100 个县级单元中有 15 个增长，全是市辖区，其中 10 个在沈阳、大连。",
-          en: "Of the 14 cities only Dalian grows (+0.9%), Shenyang holds roughly level (−0.4%) and Panjin falls 2.5%; the other 11 fall by 5.8% to 10.4%, Benxi the most. Of the 100 county units, 15 grow, all of them city districts and 10 in Shenyang or Dalian.",
+          zh: "落到 14 座地级市，只有大连仍在增长（+0.9%），沈阳基本稳住（−0.4%），盘锦降 2.5%，其余 11 市降幅在 5.8% 到 10.4% 之间，本溪最深；100 个县级单元里只有 15 个增长，清一色是市辖区，其中 10 个在沈阳和大连。",
+          en: "Across the 14 cities only Dalian grows (+0.9%), Shenyang holds roughly level (−0.4%) and Panjin falls 2.5%; the other 11 fall 5.8% to 10.4%, Benxi deepest. Only 15 of the 100 county units grow—every one a city district, 10 of them in Shenyang or Dalian.",
         },
       ],
       figure: {
@@ -924,16 +924,16 @@ const liaoning: Study = {
       ],
       body: [
         {
-          zh: "2025 年，辽宁有 184 万名 6—11 岁的常住儿童。按基准情景推算，到 2030 年只剩约 120 万，少了 34.8%。初中适龄人口会在 2026 年短暂升到 106 万，随后同样回落，2030 年约为 92 万。",
-          en: "In 2025 Liaoning had 1.84 million resident children aged 6 to 11. Under the baseline scenario that falls to about 1.20 million by 2030, a drop of 34.8%. The lower-secondary group, aged 12 to 14, rises briefly to 1.06 million in 2026 and then falls too, to about 920,000 by 2030.",
+          zh: "2025 年，辽宁有 184 万名 6—11 岁常住儿童；按基准情景，到 2030 年将减至约 120 万，少了 34.8%——折合到一间 30 人的小学教室，五年间将有约 10 张课桌空出来。初中适龄人口则会在 2026 年短暂冲至 106 万后转身回落，2030 年约为 92 万。",
+          en: "In 2025 Liaoning had 1.84 million resident children aged 6–11; by 2030 the baseline falls to about 1.20 million (−34.8%)—roughly ten empty desks in every thirty-desk classroom. Lower-secondary ages (12–14) briefly peak at 1.06 million in 2026 before receding to 920,000 in 2030.",
         },
         {
-          zh: "下降不是哪几个地方的事。全省 100 个县级单元，到 2030 年没有一个增长：降得最少的也少了 13.6%，最多的少了一半；88 个单元的降幅超过三成。",
-          en: "The decline is not confined to a few places. None of the 100 county units grows by 2030: the mildest still falls 13.6%, the steepest by half, and 88 of them lose more than 30%.",
+          zh: "这轮下降并非局部现象。全省 100 个县级单元到 2030 年无一增长：降得最轻的沈北新区也少了 13.6%，最深的南票区几乎腰斩（−50.9%）；有 88 个县区降幅超过三成。",
+          en: "This decline is province-wide. None of the 100 county units grows by 2030: even the mildest (Shenbei) falls 13.6%, the steepest (Nanpiao) halves (−50.9%), and 88 units lose more than 30%.",
         },
         {
-          zh: "这里说的是常住的适龄人口，不是在校学生数；2026 年以后的数字都是模型推算，不是官方统计。",
-          en: "These are resident children of school age, not school enrolment, and every figure after 2025 is a model projection, not an official statistic.",
+          zh: "需要提醒的是，这里度量的是常住适龄儿童，不等同于在校学生数；2026 年以后的数字均为模型规则估计，不是官方统计。",
+          en: "Note that these are resident school-age children, not school enrolment, and all figures after 2025 are rule-based projections, not official statistics.",
         },
       ],
       figure: {

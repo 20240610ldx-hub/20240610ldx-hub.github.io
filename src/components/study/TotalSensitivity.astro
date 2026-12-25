@@ -1,0 +1,259 @@
+---
+/**
+ * Plate (Liaoning Total Pop Fig D): Two-Panel Sensitivity Analysis (Province Tornado + County Rules).
+ * Drawn from audited 表8-5 & 2026-10-02/11-03 scenarios (E-drive 图7 data):
+ * - Panel a: 2030 Provincial resident total sensitivity centered at 3,961.5 万 (net migration accounts
+ *   for 97.2% of variance, dwarfing mortality, fertility, Gompertz slope & fertility timing)
+ * - Panel b: 2030 County-level mean vs max single-county absolute deviation across 10 rule perturbations
+ */
+import data from "../../data/analysis/liaoning-total.json";
+import { NARROW, WIDE, f1, scale } from "./draw";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+const BASE = 3961.5;
+
+const PROV_LABEL: Record<string, [string, string]> = {
+  mig: ["省级净迁移（−11.5 ~ +8.6 万/年）", "Net migration (−115k to +86k/yr)"],
+  mort: ["死亡率改善（0% ~ 2%/年）", "Mortality improvement (0–2%/yr)"],
+  fert: ["生育水平（−3%/年 ~ 2023 水平）", "Fertility (−3%/yr to 2023 level)"],
+  gomp: ["死亡年龄斜率（b = 0.105 ~ 0.085）", "Gompertz slope (0.105–0.085)"],
+  age: ["生育年龄模式（偏晚 ~ 偏早）", "Fertility timing (late–early)"],
+};
+
+const COUNTY_LABEL: Record<string, [string, string, string]> = {
+  "CCR规则v1（仅A类聚类，预设方案）": ["CCR 规则 v1（仅 A 类聚类）", "CCR rule v1 (preset)", "浑南区"],
+  "沈抚风险单元按本单元偏离外推": ["沈抚 4 区按本单元外推", "Shenfu own-trend extrap.", "新抚区"],
+  "2024抽样误差×4": ["2024 抽样误差 ×4", "2024 sampling error ×4", "清河区"],
+  "持续权重w=0.25": ["偏离持续权重 w = 0.25", "Persistence w = 0.25", "清河区"],
+  "2024抽样误差×0（不收缩）": ["2024 不收缩（误差 ×0）", "2024 unshrunk (err ×0)", "长海县"],
+  "2024抽样误差×2": ["2024 抽样误差 ×2", "2024 sampling error ×2", "长海县"],
+  "持续权重w=0.50": ["偏离持续权重 w = 0.50", "Persistence w = 0.50", "清河区"],
+  "持续权重w=1.00": ["偏离持续权重 w = 1.00", "Persistence w = 1.00", "清河区"],
+  "CCR收缩κ=2000": ["CCR 收缩 κ = 2000", "CCR shrinkage κ = 2000", "长海县"],
+  "CCR收缩κ=100": ["CCR 收缩 κ = 100", "CCR shrinkage κ = 100", "长海县"],
+};
+const UNIT_EN: Record<string, string> = {
+  浑南区: "Hunnan",
+  新抚区: "Xinfu",
+  清河区: "Qinghe",
+  长海县: "Changhai",
+};
+
+const provRows = data.sensProv.map((p) => ({
+  ...p,
+  label: PROV_LABEL[p.id][zh ? 0 : 1],
+}));
+
+// Keep top 8 clearest county rules so spacing is crisp and airy
+const countyRows = data.sensCounty.slice(0, 8).map((c) => {
+  const m = COUNTY_LABEL[c.label];
+  const uZh = m ? m[2] : c.unit.replace(/（.*）/, "");
+  return {
+    ...c,
+    label: m ? m[zh ? 0 : 1] : c.label,
+    unitShort: zh ? uZh : UNIT_EN[uZh] ?? uZh,
+  };
+});
+
+const views = [
+  {
+    cls: "wide",
+    W: WIDE,
+    H: 378,
+    fs: 12,
+    a: { x0: 204, x1: 486, top: 64, rowH: 48 },
+    b: { x0: 696, x1: 966, top: 64, rowH: 34 },
+  },
+  {
+    cls: "narrow",
+    W: NARROW,
+    H: 576,
+    fs: 10.5,
+    a: { x0: 112, x1: 274, top: 52, rowH: 34 },
+    b: { x0: 114, x1: 266, top: 288, rowH: 30 },
+  },
+];
+---
+
+{
+  views.map((v) => {
+    const nar = v.cls === "narrow";
+    const Xa = scale(3900, 4020, v.a.x0, v.a.x1);
+    const Xb = scale(0, 35, v.b.x0, v.b.x1);
+    const aBot = v.a.top + provRows.length * v.a.rowH;
+    const bBot = v.b.top + countyRows.length * v.b.rowH;
+    const xBase = f1(Xa(BASE));
+
+    return (
+      <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} aria-hidden="true" style={`--fs:${v.fs}px`}>
+        {/* ==================== PANEL A: PROVINCIAL TORNADO ==================== */}
+        <g>
+          <text x="0" y={v.a.top - 36} class="pan-k">a</text>
+          <text x="16" y={v.a.top - 36} class="pan-t">
+            {zh ? "全省 2030 总量：净迁移占总方差 97.2%" : "Province 2030 total: migration drives 97.2%"}
+          </text>
+
+          {[3920, 3960, 4000].map((tk) => (
+            <g>
+              <line x1={f1(Xa(tk))} x2={f1(Xa(tk))} y1={v.a.top - 10} y2={aBot} class="grid" />
+              <text x={f1(Xa(tk))} y={aBot + 18} text-anchor="middle" class="t3">
+                {zh ? `${tk}` : `${(tk / 100).toFixed(1)}m`}
+              </text>
+            </g>
+          ))}
+          {zh && (
+            <text x={f1((v.a.x0 + v.a.x1) / 2)} y={aBot + 36} text-anchor="middle" class="t3">
+              2030 年全省常住人口（万人）
+            </text>
+          )}
+
+          {/* Baseline vertical rule */}
+          <line x1={xBase} x2={xBase} y1={v.a.top - 12} y2={aBot + 4} class="base-rule" />
+          <text x={xBase} y={v.a.top - 16} text-anchor="middle" class="base-lbl">
+            {zh ? `基准 ${BASE}` : `Base 39.62m`}
+          </text>
+
+          {provRows.map((r, i) => {
+            const cy = v.a.top + i * v.a.rowH + v.a.rowH / 2;
+            const bh = nar ? 14 : 20;
+            const xLo = f1(Xa(r.lo));
+            const xHi = f1(Xa(r.hi));
+            const tip = zh
+              ? `${r.label}：全省 2030 年常住人口落在 ${r.lo.toFixed(1)}—${r.hi.toFixed(1)} 万人（基准 ${BASE} 万）`
+              : `${r.label}: ${(r.lo / 100).toFixed(2)}m–${(r.hi / 100).toFixed(2)}m (baseline 39.62m)`;
+            return (
+              <g data-tip={tip} tabindex="0" class="srow">
+                <text x={v.a.x0 - 10} y={f1(cy + 4)} text-anchor="end" class="t1">
+                  {nar ? r.label.split("（")[0].split(" (")[0] : r.label}
+                </text>
+                <rect x={xLo} y={f1(cy - bh / 2)} width={f1(Math.max(1.5, xBase - xLo))} height={bh} rx="1" class="bar-lo" />
+                <rect x={xBase} y={f1(cy - bh / 2)} width={f1(Math.max(1.5, xHi - xBase))} height={bh} rx="1" class="bar-hi" />
+              </g>
+            );
+          })}
+        </g>
+
+        {/* ==================== PANEL B: COUNTY RULE SENSITIVITY ==================== */}
+        <g>
+          <text x={nar ? 0 : 522} y={v.b.top - 36} class="pan-k">b</text>
+          <text x={nar ? 16 : 538} y={v.b.top - 36} class="pan-t">
+            {zh ? "县级分布：对 CCR 规则与沈抚口径最敏感" : "County rules: CCR v1 & Shenfu dominate"}
+          </text>
+
+          {/* Mini legend for Panel B */}
+          <g transform={`translate(${v.b.x0}, ${v.b.top - 16})`} class="leg">
+            <rect x="0" y="-8" width="10" height="8" rx="1" class="mean-bar" />
+            <text x="14" y="0" class="t3">{zh ? "县均偏离" : "County mean"}</text>
+            <polygon points={`${nar ? 76 : 92},-8 ${nar ? 81 : 97},-4 ${nar ? 76 : 92},0 ${nar ? 71 : 87},-4`} class="max-dia" />
+            <text x={nar ? 86 : 103} y="0" class="t3">{zh ? "单县最大偏离" : "Max single unit"}</text>
+          </g>
+
+          {[0, 10, 20, 30].map((tk) => (
+            <g>
+              <line x1={f1(Xb(tk))} x2={f1(Xb(tk))} y1={v.b.top - 4} y2={bBot} class={tk === 0 ? "ax" : "grid"} />
+              <text x={f1(Xb(tk))} y={bBot + 18} text-anchor="middle" class="t3">{tk}%</text>
+            </g>
+          ))}
+          <text x={f1((v.b.x0 + v.b.x1) / 2)} y={bBot + 36} text-anchor="middle" class="t3">
+            {zh ? "2030 年相对基准的绝对偏离（%）" : "Absolute deviation from 2030 baseline (%)"}
+          </text>
+
+          {countyRows.map((r, i) => {
+            const cy = v.b.top + i * v.b.rowH + v.b.rowH / 2;
+            const x0 = f1(Xb(0));
+            const xM = f1(Xb(r.mean));
+            const xMax = f1(Xb(r.max));
+            const bh = nar ? 9 : 11;
+            const tip = zh
+              ? `${r.label}：100 县平均绝对偏离 ${r.mean.toFixed(2)}%，最大单县偏离 ${r.max.toFixed(1)}%（${r.unit}）`
+              : `${r.label}: county mean ${r.mean.toFixed(2)}%, max ${r.max.toFixed(1)}% (${r.unitShort})`;
+            return (
+              <g data-tip={tip} tabindex="0" class="srow">
+                <text x={v.b.x0 - 8} y={f1(cy + 3.8)} text-anchor="end" class="t2">
+                  {r.label}
+                </text>
+                {/* Connector stem from mean to max */}
+                <line x1={xM} x2={xMax} y1={f1(cy)} y2={f1(cy)} class="stem" />
+                {/* Mean absolute deviation bar */}
+                <rect x={x0} y={f1(cy - bh / 2)} width={f1(Math.max(1.5, xM - x0))} height={bh} rx="1" class="mean-bar" />
+                {/* Max single-county diamond */}
+                <polygon
+                  points={`${xMax},${f1(cy - 5)} ${f1(xMax + 5)},${f1(cy)} ${xMax},${f1(cy + 5)} ${f1(xMax - 5)},${f1(cy)}`}
+                  class="max-dia"
+                />
+                {/* Direct unit label */}
+                <text
+                  x={f1(r.max > 25 ? xMax - 9 : xMax + 8)}
+                  y={f1(cy + 3.8)}
+                  text-anchor={r.max > 25 ? "end" : "start"}
+                  class="unit-t halo"
+                >
+                  {r.unitShort} {r.max.toFixed(1)}%
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+    );
+  })
+}
+
+<style>
+  .pan-k {
+    font-weight: 600;
+    fill: var(--fg-1);
+    font-size: calc(var(--fs) * 1.12);
+  }
+  .pan-t {
+    font-weight: 500;
+    fill: var(--fg-2);
+    font-size: calc(var(--fs) * 1.02);
+  }
+  .base-rule {
+    stroke: var(--fg-1);
+    stroke-width: 1.25;
+  }
+  .base-lbl {
+    fill: var(--fg-1);
+    font-weight: 600;
+    font-size: calc(var(--fs) * 0.9);
+  }
+  .srow {
+    cursor: pointer;
+  }
+  .bar-lo {
+    fill: var(--clay);
+    fill-opacity: 0.84;
+  }
+  .bar-hi {
+    fill: var(--sky);
+    fill-opacity: 0.84;
+  }
+  .stem {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    opacity: 0.65;
+  }
+  .mean-bar {
+    fill: var(--fig);
+    fill-opacity: 0.85;
+  }
+  .max-dia {
+    fill: var(--clay);
+    stroke: var(--bg-1);
+    stroke-width: 0.8;
+  }
+  .unit-t {
+    fill: var(--fg-2);
+    font-size: calc(var(--fs) * 0.88);
+    font-variant-numeric: tabular-nums;
+  }
+</style>
