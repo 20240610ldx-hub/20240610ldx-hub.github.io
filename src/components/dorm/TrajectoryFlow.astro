@@ -1,0 +1,435 @@
+---
+/**
+ * Plate 3 (Section 05): 16-Strand Woven Trajectory (Alluvial Flow of 16 Real Lives).
+ * Inspired by The Pudding, NYT Graphics and Giorgia Lupi's Data Humanism:
+ * Each of the 16 interviewees is drawn as ONE individual silk thread flowing across three stations:
+ *   Left   (x=158): Self-identification (Stays in 11 / Does not 5)
+ *   Middle (x=476): Metaphor for the room (Shelter 4 / Charger 3 / Comfort & Sponging 2 / Home 2 / None 5)
+ *   Right  (x=778): Looking ahead (Would change 6 / Would keep 8 / Open or unrecorded 2)
+ * Visually proves in one glance that ALL 6 strands entering "Would change" peel off exclusively
+ * from "Stays in" (zero from "Does not"). Hover any thread to follow that one student's story.
+ */
+import { PEOPLE, type Person } from "../../data/studies/dorm-interviews";
+import { DORM, SAID } from "../../data/studies/dorm";
+import { localize, type Lang } from "../../i18n/ui";
+import { n1, pen, seeded, strandPath } from "./dorm-ink";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const explore = localize(`/research/${DORM}/explore`, lang);
+const two = (n: number) => String(n).padStart(2, "0");
+const rnd = seeded(1605);
+
+// Station x coordinates on 960 × 452 canvas (generous top margin & right label room)
+const X1 = 158;
+const X2 = 476;
+const X3 = 776;
+const PITCH = 14.5;
+const GAP = 30;
+
+type Bucket = { id: string; label: string; items: Person[] };
+
+// Sort people cleanly inside each bucket to minimize visual crossings
+const rankNext = (p: Person) => (p.next === "change" ? 0 : p.next === "keep" ? 1 : 2);
+const rankLike = (p: Person) => ({ shelter: 0, charge: 1, nest: 2, sponge: 2, home: 3 }[p.like ?? ""] ?? 4);
+const rankSelf = (p: Person) => (p.self === "yes" ? 0 : 1);
+
+const col1: Bucket[] = [
+  { id: "yes", label: zh ? "自认宅" : "Stays in", items: PEOPLE.filter((p) => p.self === "yes").sort((a, b) => rankLike(a) - rankLike(b) || rankNext(a) - rankNext(b)) },
+  { id: "no", label: zh ? "自认不宅" : "Does not", items: PEOPLE.filter((p) => p.self === "no").sort((a, b) => rankLike(a) - rankLike(b) || rankNext(a) - rankNext(b)) },
+];
+
+const col2: Bucket[] = [
+  { id: "shelter", label: zh ? "避难所" : "Shelter", items: PEOPLE.filter((p) => p.like === "shelter").sort((a, b) => rankSelf(a) - rankSelf(b) || rankNext(a) - rankNext(b)) },
+  { id: "charge", label: zh ? "充电区" : "Charger", items: PEOPLE.filter((p) => p.like === "charge").sort((a, b) => rankSelf(a) - rankSelf(b) || rankNext(a) - rankNext(b)) },
+  { id: "other", label: zh ? "舒适圈 / 啃老" : "Comfort / Sponging", items: PEOPLE.filter((p) => p.like === "nest" || p.like === "sponge").sort((a, b) => a.n - b.n) },
+  { id: "home", label: zh ? "像家" : "Home", items: PEOPLE.filter((p) => p.like === "home").sort((a, b) => a.n - b.n) },
+  { id: "none", label: zh ? "未打比方" : "No metaphor", items: PEOPLE.filter((p) => !p.like).sort((a, b) => rankSelf(a) - rankSelf(b) || rankNext(a) - rankNext(b)) },
+];
+
+const col3: Bucket[] = [
+  { id: "change", label: zh ? "想改变现状" : "Would change", items: PEOPLE.filter((p) => p.next === "change").sort((a, b) => rankLike(a) - rankLike(b)) },
+  { id: "keep", label: zh ? "想保持现状" : "Would keep", items: PEOPLE.filter((p) => p.next === "keep").sort((a, b) => rankSelf(a) - rankSelf(b) || rankLike(a) - rankLike(b)) },
+  { id: "open", label: zh ? "留给将来 / 未录" : "Open / Unrecorded", items: PEOPLE.filter((p) => p.next !== "change" && p.next !== "keep").sort((a, b) => rankSelf(a) - rankSelf(b)) },
+];
+
+function layoutColumn(buckets: Bucket[], startY: number) {
+  let y = startY;
+  const pos = new Map<number, number>();
+  const boxes: { id: string; label: string; count: number; y0: number; y1: number; cy: number }[] = [];
+  for (const b of buckets) {
+    const h = Math.max(1, b.items.length) * PITCH;
+    const y0 = y;
+    const y1 = y + h;
+    b.items.forEach((p, i) => pos.set(p.n, y0 + (i + 0.5) * PITCH));
+    boxes.push({ id: b.id, label: b.label, count: b.items.length, y0, y1, cy: (y0 + y1) / 2 });
+    y = y1 + GAP;
+  }
+  return { pos, boxes, totalH: y - GAP - startY };
+}
+
+// Vertically centre each column symmetrically around y = 250 so top bucket sits cleanly below header
+const raw1 = layoutColumn(col1, 0);
+const raw2 = layoutColumn(col2, 0);
+const raw3 = layoutColumn(col3, 0);
+const MID_Y = 250;
+const L1 = layoutColumn(col1, MID_Y - raw1.totalH / 2);
+const L2 = layoutColumn(col2, MID_Y - raw2.totalH / 2);
+const L3 = layoutColumn(col3, MID_Y - raw3.totalH / 2);
+
+const LIKE_NAME: Record<string, string> = zh
+  ? { shelter: "避难所", charge: "充电区", home: "像家", nest: "舒适圈", sponge: "啃老族" }
+  : { shelter: "Shelter", charge: "Charger", home: "Home", nest: "Comfort zone", sponge: "Sponging" };
+const NEXT_NAME: Record<string, string> = zh
+  ? { change: "想改变", keep: "想保持", open: "留给将来" }
+  : { change: "Would change", keep: "Would keep", open: "Leaves it open" };
+
+const strands = PEOPLE.map((p) => {
+  const y1 = L1.pos.get(p.n)!;
+  const y2 = L2.pos.get(p.n)!;
+  const y3 = L3.pos.get(p.n)!;
+  const tone = p.next === "change" ? "change" : p.next === "keep" ? "keep" : "open";
+  return {
+    n: p.n,
+    no: two(p.n),
+    name: p.name[lang],
+    self: p.self,
+    tone,
+    y1,
+    y2,
+    y3,
+    d1: strandPath(X1 + 6, y1, X2 - 6, y2, 0.46),
+    d2: strandPath(X2 + 6, y2, X3 - 6, y3, 0.46),
+    pathText: `${p.self === "yes" ? (zh ? "自认宅" : "Stays in") : zh ? "自认不宅" : "Does not"} → ${p.like ? LIKE_NAME[p.like] : zh ? "未打比方" : "No metaphor"} → ${p.next ? NEXT_NAME[p.next] : zh ? "录音中断" : "Stopped"}`,
+    quote: SAID.next[p.n]?.[lang] ?? p.line[lang],
+    href: `${explore}#p-${two(p.n)}`,
+  };
+}).sort((a, b) => (a.tone === "change" ? 1 : 0) - (b.tone === "change" ? 1 : 0));
+
+const copy = zh
+  ? {
+      title: "十六根丝线：所有想改变的六个人，全部来自自认“宅”的那一边",
+      sub: "每一根细线是一位真实受访者（01–16），依次穿过“怎么看自己 → 宿舍像什么 → 以后还宅吗”。悬停任意一根线可追踪他一人的轨迹，点击读完整访谈。",
+      heads: ["① 怎么看自己", "② 宿舍像什么", "③ 以后还宅吗"],
+      filters: [
+        { id: "all", label: "全部 16 人" },
+        { id: "change", label: "想改变 (6)" },
+        { id: "keep", label: "想保持 (8)" },
+        { id: "no", label: "自认不宅 (5)" },
+      ],
+      defaultRead: "把鼠标停在任意一根丝线上，读这位受访者从自我界定到未来打算的完整轨迹。",
+      cap: "暖赭色丝线代表明确表达“想改变”的 6 位受访者（06、08、10、11、13、15 号）——没有一根出自下方的“自认不宅”束；蓝灰色丝线代表想保持现状的 8 人；虚线为留给将来（12 号）与录音中断（05 号）。",
+    }
+  : {
+      title: "Sixteen threads: all six who want to change come solely from those who say they stay in",
+      sub: "Each thread is one real student (01–16) crossing Self-label → Metaphor → Looking ahead. Hover any thread to follow one person's path; click to open their interview.",
+      heads: ["① Self-label", "② Metaphor", "③ Looking ahead"],
+      filters: [
+        { id: "all", label: "All 16" },
+        { id: "change", label: "Would change (6)" },
+        { id: "keep", label: "Would keep (8)" },
+        { id: "no", label: "Does not (5)" },
+      ],
+      defaultRead: "Hover over any thread to trace one interviewee's path from self-label to future wish.",
+      cap: "Warm clay threads trace the 6 students who want to change (Nos. 06, 08, 10, 11, 13, 15)—not a single one comes from the lower 'Does not' bundle. Slate-blue threads trace the 8 who would keep things as they are; dashed threads mark 'leaves it open' (No. 12) and the stopped recording (No. 05).",
+    };
+---
+
+<figure class="mag-plate out tf-plate" id="fig-trajectory" data-tf-plate data-filter="all">
+  <div class="mag-plate-head">
+    <div>
+      <p class="mag-plate-ttl">{copy.title}</p>
+      <p class="mag-plate-sub">{copy.sub}</p>
+    </div>
+    <div class="tf-tabs" role="group" aria-label={zh ? "筛选轨迹" : "Filter threads"}>
+      {
+        copy.filters.map((f, i) => (
+          <button type="button" class="tf-tab" data-tf-filter={f.id} aria-pressed={i === 0 ? "true" : "false"}>
+            {f.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="tf-wrap">
+    <svg viewBox="0 0 960 452" role="img" aria-label={copy.title}>
+      <!-- Column headers -->
+      <text x={X1} y="22" text-anchor="middle" class="col-h">{copy.heads[0]}</text>
+      <text x={X2} y="22" text-anchor="middle" class="col-h">{copy.heads[1]}</text>
+      <text x={X3} y="22" text-anchor="middle" class="col-h">{copy.heads[2]}</text>
+      <path d={pen(24, 34, 936, 34, rnd, 0.35, 80)} class="top-hair" />
+
+      <!-- 16 Individual Silk Threads -->
+      <g class="strands">
+        {
+          strands.map((s) => (
+            <a
+              class:list={["strand", s.tone]}
+              href={s.href}
+              data-strand={s.n}
+              data-tone={s.tone}
+              data-self={s.self}
+              aria-label={`${s.no} ${s.name}: ${s.pathText}`}
+            >
+              <path d={s.d1} class="hit" />
+              <path d={s.d2} class="hit" />
+              <path d={s.d1} class="thread" />
+              <path d={s.d2} class="thread" />
+              <circle cx={X1} cy={n1(s.y1)} r="2.7" class="bead" />
+              <circle cx={X2} cy={n1(s.y2)} r="2.7" class="bead" />
+              <circle cx={X3} cy={n1(s.y3)} r="2.7" class="bead" />
+              <!-- Reveals cleanly on hover so the reader immediately sees who this strand belongs to -->
+              <text x={X1 - 9} y={n1(s.y1 + 3)} text-anchor="end" class="s-tag">{s.no}</text>
+              <text x={X3 + 9} y={n1(s.y3 + 3)} text-anchor="start" class="s-tag">{s.no}</text>
+            </a>
+          ))
+        }
+      </g>
+
+      <!-- Station Spine Brackets & Crisp Typography -->
+      {
+        L1.boxes.map((b) => (
+          <g class="node-g">
+            <line x1={X1} y1={n1(b.y0 + 2)} x2={X1} y2={n1(b.y1 - 2)} class:list={["spine", b.id]} />
+            <text x={X1 - 28} y={n1(b.cy - 2)} text-anchor="end" class="n-lbl">{b.label}</text>
+            <text x={X1 - 28} y={n1(b.cy + 15)} text-anchor="end" class="n-cnt">{b.count}{zh ? " 人" : ""}</text>
+          </g>
+        ))
+      }
+
+      {
+        L2.boxes.map((b) => (
+          <g class="node-g">
+            <line x1={X2} y1={n1(b.y0 + 2)} x2={X2} y2={n1(b.y1 - 2)} class="spine mid" />
+            <text x={X2} y={n1(b.y0 - 7)} text-anchor="middle" class="n-mid">{b.label} <tspan class="n-mid-c">{b.count}</tspan></text>
+          </g>
+        ))
+      }
+
+      {
+        L3.boxes.map((b) => (
+          <g class="node-g">
+            <line x1={X3} y1={n1(b.y0 + 2)} x2={X3} y2={n1(b.y1 - 2)} class:list={["spine", b.id]} />
+            <text x={X3 + 28} y={n1(b.cy - 2)} text-anchor="start" class:list={["n-lbl", b.id]}>{b.label}</text>
+            <text x={X3 + 28} y={n1(b.cy + 15)} text-anchor="start" class="n-cnt">{b.count}{zh ? " 人" : ""}</text>
+          </g>
+        ))
+      }
+    </svg>
+  </div>
+
+  <div class="tf-read" data-tf-read aria-live="polite">
+    <span class="tf-hint">{copy.defaultRead}</span>
+  </div>
+  <script type="application/json" data-tf-data set:html={JSON.stringify(strands.map(({ n, no, name, pathText, quote }) => ({ n, no, name, pathText, quote }))).replace(/</g, "\\u003c")} />
+
+  <figcaption>{copy.cap}</figcaption>
+</figure>
+
+<script>
+  for (const plate of document.querySelectorAll<HTMLElement>("[data-tf-plate]")) {
+    const raw = plate.querySelector<HTMLScriptElement>("[data-tf-data]")?.textContent;
+    const bar = plate.querySelector<HTMLElement>("[data-tf-read]");
+    if (!raw || !bar) continue;
+    const rows: { n: number; no: string; name: string; pathText: string; quote: string }[] = JSON.parse(raw);
+    const byN = new Map(rows.map((r) => [r.n, r]));
+    const fallback = bar.innerHTML;
+    const els = [...plate.querySelectorAll<SVGElement>("[data-strand]")];
+    const btns = [...plate.querySelectorAll<HTMLButtonElement>("[data-tf-filter]")];
+
+    const setFilter = (f: string) => {
+      plate.dataset.filter = f;
+      for (const b of btns) b.setAttribute("aria-pressed", String(b.dataset.tfFilter === f));
+      for (const el of els) {
+        const keep = f === "all" || (f === "no" ? el.dataset.self === "no" : el.dataset.tone === f);
+        el.classList.toggle("dim", !keep);
+      }
+    };
+    for (const b of btns) b.addEventListener("click", () => setFilter(b.dataset.tfFilter!));
+
+    const focusOne = (n: number | null) => {
+      plate.toggleAttribute("data-hovering", n !== null);
+      for (const el of els) el.classList.toggle("hot", Number(el.dataset.strand) === n);
+      if (n === null) {
+        bar.innerHTML = fallback;
+        return;
+      }
+      const r = byN.get(n);
+      if (!r) return;
+      bar.innerHTML = `<span class="tf-who">${r.no} · ${r.name}</span><span class="tf-path">${r.pathText}</span><span class="tf-q">“${r.quote}”</span>`;
+    };
+    for (const el of els) {
+      const n = Number(el.dataset.strand);
+      el.addEventListener("pointerenter", () => focusOne(n));
+      el.addEventListener("focusin", () => focusOne(n));
+    }
+    plate.addEventListener("pointerleave", () => focusOne(null));
+    plate.addEventListener("focusout", (e) => {
+      if (!plate.contains(e.relatedTarget as Node | null)) focusOne(null);
+    });
+  }
+</script>
+
+<style>
+  .tf-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    border-bottom: 1px solid var(--line-faint);
+    padding-bottom: 4px;
+  }
+  .tf-tab {
+    padding: 0 0 4px;
+    margin-bottom: -5px;
+    border-bottom: 1.5px solid transparent;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--fg-3);
+    transition: color var(--dur-fast), border-color var(--dur-fast);
+  }
+  .tf-tab:hover { color: var(--fg-1); }
+  .tf-tab[aria-pressed="true"] {
+    color: var(--fg-1);
+    font-weight: var(--weight-medium);
+    border-bottom-color: var(--fg-1);
+  }
+
+  .tf-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tf-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  @media (max-width: 640px) {
+    .tf-wrap svg {
+      min-width: 600px;
+    }
+  }
+  .col-h {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    fill: var(--fg-3);
+    letter-spacing: 0.04em;
+  }
+  .top-hair {
+    fill: none;
+    stroke: var(--line-faint);
+    stroke-width: 0.8;
+  }
+
+  .strand {
+    cursor: pointer;
+    text-decoration: none !important;
+    transition: opacity 220ms var(--ease-out);
+  }
+  .strand .hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 11;
+  }
+  .strand .thread {
+    fill: none;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    opacity: 0.72;
+    transition: stroke-width 160ms, opacity 200ms;
+  }
+  .strand.change .thread { stroke: var(--clay-interactive); opacity: 0.86; }
+  .strand.keep .thread { stroke: #4e7ca8; opacity: 0.56; }
+  .strand.open .thread { stroke: var(--fg-3); stroke-dasharray: 4 3; opacity: 0.65; }
+
+  .strand .bead {
+    stroke: var(--bg-1);
+    stroke-width: 1.2;
+  }
+  .strand.change .bead { fill: var(--clay-interactive); }
+  .strand.keep .bead { fill: #4e7ca8; }
+  .strand.open .bead { fill: var(--fg-3); }
+
+  .strand .s-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    fill: var(--fg-3);
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity 160ms, fill 160ms;
+  }
+  .strand.change .s-tag { fill: var(--clay-interactive); opacity: 0.75; }
+
+  .strand.dim { opacity: 0.09; }
+  .tf-plate[data-hovering] .strand:not(.hot) { opacity: 0.11; }
+  .tf-plate[data-hovering] .strand.hot { opacity: 1; }
+  .tf-plate[data-hovering] .strand.hot .thread { stroke-width: 3.4; opacity: 1; }
+  .tf-plate[data-hovering] .strand.hot .s-tag { opacity: 1; font-weight: 700; fill: var(--fg-1); }
+
+  .spine {
+    stroke: var(--fg-3);
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: 0.35;
+  }
+  .spine.change { stroke: var(--clay-interactive); opacity: 0.75; }
+  .spine.keep { stroke: #4e7ca8; opacity: 0.65; }
+  .spine.mid { stroke: var(--line); stroke-width: 2; opacity: 0.8; }
+
+  .n-lbl {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    fill: var(--fg-1);
+  }
+  .n-lbl.change { fill: var(--clay-interactive); }
+  .n-cnt {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    fill: var(--fg-3);
+  }
+  .n-mid {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--fg-1);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+  }
+  .n-mid-c {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    fill: var(--fg-3);
+  }
+
+  .tf-read {
+    margin-top: 10px;
+    min-height: 36px;
+    padding: 8px 0 4px;
+    border-top: 1px solid var(--line-faint);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--fg-2);
+  }
+  .tf-hint { color: var(--fg-3); }
+  .tf-read :global(.tf-who) { font-family: var(--font-mono), "PingFang SC", sans-serif; font-weight: 700; color: var(--fg-1); }
+  .tf-read :global(.tf-path) { color: var(--clay-interactive); font-weight: 500; }
+  .tf-read :global(.tf-q) { font-family: var(--font-serif); color: var(--fg-1); }
+
+  :global(html[data-mode="dark"]) .strand.keep .thread { stroke: #82b2e0; }
+  :global(html[data-mode="dark"]) .strand.keep .bead { fill: #82b2e0; }
+  :global(html[data-mode="dark"]) .strand.change .s-tag,
+  :global(html[data-mode="dark"]) .n-lbl.change,
+  :global(html[data-mode="dark"]) .tf-read :global(.tf-path) { fill: #f2a68a; color: #f2a68a; }
+</style>

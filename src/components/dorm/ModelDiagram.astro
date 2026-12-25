@@ -1,526 +1,399 @@
 ---
 /**
- * Plate 2 (Section 03): Fine-line monograph engraving & causal-loop diagram of the grounded-theory
- * storyline ("Awareness → Moderators → Room → Feedback").
- * Drawn directly on the warm ivory paper with 0.75–1.3px ink linework, architectural cross-section
- * hatching, compass-rose rings, bracket calipers and sweeping open-paper Bezier return arcs.
- * Pure-CSS underlined typographic toggles isolate the Recharging vs. Inertia loops.
+ * Plate 2 (Section 03): Deep-Night Architectural Dormitory Cross-Section (23:40).
+ * Scientific American / NYT-style copperplate cutaway on deep night slate (#171614):
+ * Left exterior: moonlit winter hills, distant city glow, lonely streetlamp & elevated metro line.
+ * Center interior: cut masonry walls with hand-drawn hatching, upper bunk with pillow & quilt,
+ * hanging curtain, slippers, roommate's glowing phone, study desk with open laptop, steaming mug,
+ * open notebook, and a soft feathered warm tungsten architect lamp.
+ * Numbered architectural pins (① ② ③ ④) sit directly on the physical objects, keyed cleanly to
+ * the spacious right-hand architectural index with zero tangled leader crossings.
  */
 import type { Lang } from "../../i18n/ui";
+import { hatchRect, pen, seeded } from "./dorm-ink";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const zh = lang === "zh";
-const uid = `dm-${lang}`;
+const rnd = seeded(2340);
+const uid = `sec-${lang}`;
 
-// 16 subtle radial ticks around node ① representing the 16 individual definitions
-const TICKS = Array.from({ length: 16 }, (_, i) => {
-  const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-  const r1 = 56, r2 = 62;
-  return {
-    x1: (118 + Math.cos(a) * r1).toFixed(1),
-    y1: (234 + Math.sin(a) * r1).toFixed(1),
-    x2: (118 + Math.cos(a) * r2).toFixed(1),
-    y2: (234 + Math.sin(a) * r2).toFixed(1),
-  };
-});
+// Hand-drawn hatching for architectural cut walls & slabs (room x=258..686, y=68..330)
+const leftWallHatch = hatchRect(258, 80, 12, 238, 5.5, rnd, 1);
+const rightWallHatch = hatchRect(674, 80, 12, 238, 5.5, rnd, 1);
+const floorHatch = hatchRect(258, 318, 428, 13, 5.5, rnd, 1);
+const ceilingHatch = hatchRect(258, 68, 428, 12, 5.5, rnd, 1);
 
 const copy = zh
   ? {
-      title: "四股力量怎样把人留在一间宿舍里：意识—情境—行为—反馈",
-      sub: "据四人小组三步扎根编码（400+ 语句 → 259 概念 → 11 范畴 → 4 主范畴）绘成单页机制版画。切换右上角可单独追踪两条回流闭环。",
-      tabs: [
-        { id: "all", label: "全部回路" },
-        { id: "warm", label: "正向蓄力" },
-        { id: "cool", label: "负向惯性" },
+      title: "晚上十一点四十分的一间宿舍：四股力量怎样落进几平方米的空间里",
+      sub: "把扎根理论提炼的四个主范畴放回真实的建筑剖面——门内的安全与光晕、门外的距离与寒风、同屋的小圈子与屏幕里的外部世界，共同决定这扇门是关着还是推开。",
+      aria: "夜里十一点四十分的宿舍建筑剖面图：左侧窗外是偏远校区与远城地铁，中央是带上下铺、书桌、暖色台灯与冷色电脑屏幕的宿舍剖面，四枚编号图钉 ①–④ 分别标出心理意识、个体实施成本、社会参照规范与意义体验反馈闭环。",
+      outside: "校门外 · 偏僻校区与远城地铁",
+      inside: "23 : 40 · 室内剖面",
+      items: [
+        { num: "1", tone: "warm", h: "心理意识（内驱）", l1: "在床与书桌间划出“不用应酬”的安全角", l2: "把留在屋里视作休息、避难或日常默认" },
+        { num: "2", tone: "dim", h: "个体实施成本（门外门槛）", l1: "进城地铁耗时、打车吃饭花钱、冬冷夏热", l2: "推门成本越高，留在屋里的惯性越稳固" },
+        { num: "3", tone: "cool", h: "社会参照规范（双重拉扯）", l1: "屋里：室友同频偏宅，联机游戏即可陪伴", l2: "屏上：刷到出游照，平静独处瞬间变落单" },
+        { num: "4", tone: "warm", h: "意义体验（反馈闭环）", l1: "暖光面：读书、赶完社团活、放空充上电", l2: "冷光面：刷到凌晨、误了饭点、醒来空虚" },
       ],
-      aria: "细线版画机制图：左侧同心圆代表心理意识内驱，中间上下两道方括卡尺代表个体实施成本与社会参照规范调节门槛，中央为夜里十一点四十分的宿舍建筑立面剖面，右侧经两条贝塞尔弧线回流至左侧。",
-      n1Tag: "① 内驱起点",
-      n1H: "心理意识",
-      n1Sub: ["16 条个人边界", "11 宅 · 5 不宅"],
-      cTag: "② 内部调节 · 抬高出门门槛",
-      cH: "个体实施成本",
-      cSub: "花钱 · 通勤 · 冬冷夏热 · 长期惯性",
-      sTag: "③ 外部调节 · 托住或刺痛独处",
-      sH: "社会参照规范",
-      sSub: "室友小圈子 · 朋友圈凝视 · 社团乏味",
-      roomTime: "23 : 40 · 宿舍立面",
-      roomSub: "屏幕填充 · 独处时钟 · 偶有产出",
-      n4Tag: "④ 结果分岔",
-      n4H: "意义与反馈",
-      n4Warm: "充电 · 心流",
-      n4Cool: "空虚 · 误餐",
-      arcWarm: "正向蓄力回流：充电、心流、向内发掘（03 · 04 · 05 · 06 · 07 · 12）",
-      arcCool: "负向惯性刺痛：空虚、误餐、社交疏离 → 自认宅者中 6 / 11 想改变",
-      legend: [
-        { n: "01", h: "心理意识（内驱）", p: "决定“宅”被理解为休息还是颓废；周围 16 道刻度象征 16 条各不相同的个人边界。" },
-        { n: "02", h: "个体实施成本（内部调节）", p: "打车吃饭开销、偏僻校区通勤与长期舒适惯性，从上方把“推门出去”的门槛越压越低。" },
-        { n: "03", h: "社会参照规范（外部调节）", p: "室友同好构成室内微规范；而手机朋友圈里他人的聚会照，又会瞬间把独处照成孤单。" },
-        { n: "04", h: "意义体验（双向闭环）", p: "有伴或有所得时充上电；整日空耗或误餐时感到虚空，两种体验都反过来改写下一次选择。" },
-      ],
-      cap: "机制与原报告表 3、表 4 的四主范畴关系一致：个体实施成本与社会参照规范并不直接产生“宅”，而是作为调节条件作用于“意识—行为”的转化通道上；反馈闭环则解释了为何有人安于现状，有人萌生改变。",
+      loop: "↺ 每晚的充实或空虚，都会反过来改写明天的心理边界与推门意愿",
+      cap: "对应原小组报告扎根理论三步编码（400+ 语句 → 259 概念 → 11 范畴 → 4 主范畴）的“意识—情境—行为—反馈”整合机制。建筑剖面为示意构图，细节取自 16 份访谈高频提及的真实场景。",
     }
   : {
-      title: "How four forces keep a student in one room: Awareness, Context, Behaviour and Feedback",
-      sub: "Redrawn from the group's three-stage grounded-theory coding (400+ statements → 259 concepts → 11 categories → 4 core categories). Toggle either loop at upper right.",
-      tabs: [
-        { id: "all", label: "All loops" },
-        { id: "warm", label: "Recharging" },
-        { id: "cool", label: "Inertia" },
+      title: "Inside one room at 23:40: how the four forces meet inside a few square metres",
+      sub: "Setting the four grounded-theory categories back inside the physical dormitory section—warm lamp shelter within, cold distance outside, roommates beside the bed and social feeds on the glass.",
+      aria: "Night-time architectural cross-section of a university dormitory at 23:40 with four numbered callout pins mapping Mental Framing, Personal Costs, Social Norms, and Meaning Feedback onto the room and distant metro.",
+      outside: "OUTSIDE · REMOTE CAMPUS & METRO",
+      inside: "23 : 40 · DORM SECTION",
+      items: [
+        { num: "1", tone: "warm", h: "Mental framing (driver)", l1: "Carves a quiet corner free of social duty", l2: "Reads the room as rest, shelter or default" },
+        { num: "2", tone: "dim", h: "Personal costs (threshold)", l1: "Long metro rides, fares, meals, winter cold", l2: "Steeper exit costs lock in the indoor habit" },
+        { num: "3", tone: "cool", h: "Social norms (double pull)", l1: "Indoors: roommates share games & norms", l2: "On screen: feeds turn solitude into FOMO" },
+        { num: "4", tone: "warm", h: "Meaning loop (feedback)", l1: "Warm glow: reading, tasks, recharging", l2: "Cool glow: scrolling late, missed meals" },
       ],
-      aria: "Fine-line causal loop engraving: concentric rings for mental framing on the left, bracket calipers for personal costs and social norms moderating the path into a 23:40 dormitory architectural elevation at centre, returning via recharging and hollowness arcs from the right.",
-      n1Tag: "① Internal driver",
-      n1H: "Mental framing",
-      n1Sub: ["16 personal borders", "11 yes · 5 no"],
-      cTag: "② Internal moderator · raises exit cost",
-      cH: "Personal costs",
-      cSub: "Fares · Transit · Weather · Habit",
-      sTag: "③ External moderator · anchors or stings",
-      sH: "Social norms",
-      sSub: "Roommates · Social feeds · Thin clubs",
-      roomTime: "23 : 40 · Dorm section",
-      roomSub: "Screens · Alternate clock · Quiet work",
-      n4Tag: "④ Feedback split",
-      n4H: "Meaning & turn",
-      n4Warm: "Rest · Flow",
-      n4Cool: "Hollow · Drift",
-      arcWarm: "Recharging return: rest, flow, inward digging (03 · 04 · 05 · 06 · 07 · 12)",
-      arcCool: "Hollow sting: empty rooms, missed meals, fewer ties → 6 of 11 want change",
-      legend: [
-        { n: "01", h: "Mental framing (driver)", p: "Sets whether staying in reads as rest or idling; the 16 radial ticks mark 16 distinct personal definitions." },
-        { n: "02", h: "Personal costs (internal)", p: "Expenses, suburban transit, winter cold and comfort inertia narrow the doorway out." },
-        { n: "03", h: "Social norms (external)", p: "Roommates form a micro-norm indoors, while friends' outings online can turn solitude into isolation." },
-        { n: "04", h: "Meaning loop (feedback)", p: "Company or purpose recharges; hollow days and missed meals sting—reshaping the next day's choice." },
-      ],
-      cap: "Follows the four-category storyline of the original report: personal costs and social norms act as moderators along the Awareness → Behaviour channel, while positive and negative feedback loops explain why some stay content and others want change.",
+      loop: "↺ Each night's rest or hollowness feeds back to reshape tomorrow's threshold",
+      cap: "Maps the original report's four-category grounded-theory storyline (Awareness, Personal Costs, Social Norms, Meaning Feedback) onto the concrete scenes repeated across the sixteen transcripts.",
     };
 ---
 
-<figure class="mag-plate out dm-plate" id="fig-model">
+<figure class="mag-plate out sec-plate" id="fig-model">
   <div class="mag-plate-head">
     <div>
       <p class="mag-plate-ttl">{copy.title}</p>
       <p class="mag-plate-sub">{copy.sub}</p>
     </div>
-    <div class="dm-tabs" role="radiogroup" aria-label={zh ? "高亮回路" : "Highlight loop"}>
-      {
-        copy.tabs.map((t, i) => (
-          <label class="dm-tab">
-            <input type="radio" name={uid} value={t.id} checked={i === 0} />
-            <span>{t.label}</span>
-          </label>
-        ))
-      }
-    </div>
   </div>
 
-  <div class="dm-wrap">
-    <svg viewBox="0 0 920 468" role="img" aria-label={copy.aria}>
+  <div class="sec-canvas">
+    <svg viewBox="0 0 1040 444" role="img" aria-label={copy.aria}>
       <defs>
-        <pattern id={`${uid}-hatch`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="6" class="hatch-ln" />
-        </pattern>
-        <linearGradient id={`${uid}-cone`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#d97757" stop-opacity="0.34" />
-          <stop offset="100%" stop-color="#d97757" stop-opacity="0.02" />
+        <!-- Ultra-soft feathered tungsten ambient pool (no crisp oval edge) -->
+        <radialGradient id={`${uid}-lamp-glow`} cx="50%" cy="42%" r="52%">
+          <stop offset="0%" stop-color="#f7cf86" stop-opacity="0.38" />
+          <stop offset="38%" stop-color="#df8c4e" stop-opacity="0.16" />
+          <stop offset="72%" stop-color="#df8c4e" stop-opacity="0.04" />
+          <stop offset="100%" stop-color="#df8c4e" stop-opacity="0" />
+        </radialGradient>
+        <!-- Conical beam from architect lamp -->
+        <linearGradient id={`${uid}-beam`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f7cf86" stop-opacity="0.44" />
+          <stop offset="75%" stop-color="#e39252" stop-opacity="0.12" />
+          <stop offset="100%" stop-color="#e39252" stop-opacity="0.02" />
         </linearGradient>
-        <linearGradient id={`${uid}-scr`} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stop-color="#5a8ec2" stop-opacity="0.30" />
-          <stop offset="100%" stop-color="#5a8ec2" stop-opacity="0" />
+        <!-- Soft desk reflection pool -->
+        <radialGradient id={`${uid}-desk-pool`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fae0a8" stop-opacity="0.45" />
+          <stop offset="100%" stop-color="#fae0a8" stop-opacity="0" />
+        </radialGradient>
+        <!-- Feathered cool screen cast -->
+        <radialGradient id={`${uid}-screen-glow`} cx="50%" cy="72%" r="56%">
+          <stop offset="0%" stop-color="#89bce8" stop-opacity="0.38" />
+          <stop offset="48%" stop-color="#5d93c4" stop-opacity="0.12" />
+          <stop offset="100%" stop-color="#5d93c4" stop-opacity="0" />
+        </radialGradient>
+        <!-- Moonlit winter night sky -->
+        <linearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#11151d" />
+          <stop offset="72%" stop-color="#191f2a" />
+          <stop offset="100%" stop-color="#222630" />
         </linearGradient>
-        <marker id={`${uid}-a-ink`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M1.5 2 L8.2 5 L1.5 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
-        </marker>
-        <marker id={`${uid}-a-warm`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-          <path d="M1.5 2 L8.2 5 L1.5 8" fill="none" stroke="#c6613f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </marker>
-        <marker id={`${uid}-a-cool`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-          <path d="M1.5 2 L8.2 5 L1.5 8" fill="none" stroke="#3b6fa3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        </marker>
+        <!-- Faint distant city horizon glow behind hills -->
+        <radialGradient id={`${uid}-city`} cx="28%" cy="100%" r="65%">
+          <stop offset="0%" stop-color="#e3a96b" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#e3a96b" stop-opacity="0" />
+        </radialGradient>
+        <clipPath id={`${uid}-room-clip`}>
+          <rect x="270" y="80" width="404" height="238" />
+        </clipPath>
       </defs>
 
-      <!-- TOP RETURN ARC (Warm Recharging Loop) -->
-      <g class="path-warm">
-        <path d="M 796 178 C 796 30, 118 30, 118 164" fill="none" class="arc-warm" marker-end={`url(#${uid}-a-warm)`} />
-        <text x="458" y="34" text-anchor="middle" class="t-arc-warm">{copy.arcWarm}</text>
+      <!-- Full dark-slate plate ground with hand-trimmed archival edge -->
+      <path
+        class="slate-bg"
+        d="M2 3 L240 1 L600 3 L900 1 L1038 3 L1039 210 L1037 441 L690 443 L340 441 L2 443 L1 220 Z"
+      />
+
+      <!-- LEFT EXTERIOR: Distant winter hills, city glow, lonely road & elevated metro -->
+      <rect x="24" y="68" width="234" height="263" fill={`url(#${uid}-sky)`} class="ext-frame" />
+      <rect x="24" y="180" width="234" height="151" fill={`url(#${uid}-city)`} />
+      <!-- Crescent moon & stars -->
+      <path d="M 64 108 A 9 9 0 1 0 70 122 A 7.2 7.2 0 1 1 64 108 Z" class="moon" />
+      <circle cx="110" cy="96" r="1.1" class="star" />
+      <circle cx="148" cy="114" r="0.9" class="star" />
+      <circle cx="192" cy="92" r="1.2" class="star" />
+      <circle cx="222" cy="128" r="0.8" class="star" />
+      <circle cx="46" cy="146" r="0.9" class="star" />
+      <circle cx="168" cy="144" r="0.8" class="star" />
+      <!-- Faint far city silhouette on horizon -->
+      <path d="M36 270 V256 H44 V262 H50 V249 H59 V266 H66 V258 H74 V270" class="far-city" />
+      <!-- Distant rolling winter hill -->
+      <path d="M24 278 Q88 262 152 270 T258 265 L258 331 L24 331 Z" class="ext-hill" />
+      <!-- Distant elevated metro viaduct & tiny lit night train -->
+      <path d={pen(24, 248, 258, 248, rnd, 0.4, 48)} class="metro-ln" />
+      <path d="M58 248 V274 M112 248 V269 M166 248 V267 M220 248 V266" class="metro-pier" />
+      <rect x="88" y="241" width="46" height="6" rx="1.5" class="train" />
+      <path d="M94 243 h4 M102 243 h4 M110 243 h4 M118 243 h4 M126 243 h4" class="train-win" />
+      <!-- Lonely campus streetlamp casting faint pool -->
+      <path d="M196 268 V220 L206 216" class="lamp-post" />
+      <circle cx="207" cy="217" r="2.2" class="moon" />
+      <text x="36" y="318" class="ext-lbl">{copy.outside}</text>
+
+      <!-- CENTER ARCHITECTURAL ROOM CROSS-SECTION -->
+      <rect x="270" y="80" width="404" height="238" class="room-wall" />
+
+      <!-- Clipped ambient light pools inside room walls so glow never bleeds onto cut masonry -->
+      <g clip-path={`url(#${uid}-room-clip)`}>
+        <ellipse cx="584" cy="224" rx="185" ry="135" fill={`url(#${uid}-lamp-glow)`} />
+        <ellipse cx="516" cy="252" rx="95" ry="74" fill={`url(#${uid}-screen-glow)`} />
+        <path d="M270 122 L364 244 L364 318 L270 220 Z" class="moon-shaft" />
+        <path d="M604 198 L556 266 L648 266 Z" fill={`url(#${uid}-beam)`} />
+        <ellipse cx="602" cy="266" rx="44" ry="4" fill={`url(#${uid}-desk-pool)`} />
       </g>
 
-      <!-- BOTTOM RETURN ARC (Cool Inertia/Hollow Loop) -->
-      <g class="path-cool">
-        <path d="M 796 290 C 796 438, 118 438, 118 304" fill="none" class="arc-cool" marker-end={`url(#${uid}-a-cool)`} />
-        <text x="458" y="450" text-anchor="middle" class="t-arc-cool">{copy.arcCool}</text>
+      <!-- Cut masonry walls, ceiling & floor slab with architectural hatching -->
+      <rect x="258" y="68" width="428" height="12" class="cut-slab" />
+      <path d={ceilingHatch} class="cut-hatch" />
+      <rect x="258" y="318" width="428" height="13" class="cut-slab" />
+      <path d={floorHatch} class="cut-hatch" />
+      <rect x="258" y="80" width="12" height="238" class="cut-slab" />
+      <path d={leftWallHatch} class="cut-hatch" />
+      <rect x="674" y="80" width="12" height="238" class="cut-slab" />
+      <path d={rightWallHatch} class="cut-hatch" />
+
+      <!-- Window aperture cut cleanly through left wall + soft draped curtain -->
+      <rect x="258" y="116" width="12" height="106" class="win-cut" />
+      <line x1="264" y1="116" x2="264" y2="222" class="win-glass" />
+      <path d="M271 114 Q278 145 274 176 Q279 202 272 226" class="curtain" />
+
+      <!-- LEFT INTERIOR: Bunk bed (upper bed with pillow & quilt, roommate corner below) -->
+      <g class="ink-furn">
+        <path d={pen(300, 130, 300, 318, rnd, 0.45, 45)} />
+        <path d={pen(448, 130, 448, 318, rnd, 0.45, 45)} />
+        <path d={pen(300, 200, 448, 200, rnd, 0.45, 40)} />
+        <path d={pen(300, 190, 448, 190, rnd, 0.45, 40)} />
+        <!-- Pillow & folded quilt -->
+        <path d="M308 190 Q320 178 336 184 Q343 186 345 190" />
+        <path d="M343 190 Q372 176 414 183 Q432 186 442 190" class="quilt" />
+        <!-- Safety guardrail -->
+        <path d={pen(344, 172, 422, 172, rnd, 0.35, 30)} />
+        <line x1="360" y1="172" x2="360" y2="190" />
+        <line x1="384" y1="172" x2="384" y2="190" />
+        <line x1="408" y1="172" x2="408" y2="190" />
+        <!-- Bunk ladder -->
+        <path d={pen(424, 200, 424, 318, rnd, 0.35, 40)} />
+        <path d="M424 222 H448 M424 244 H448 M424 266 H448 M424 288 H448" />
+        <!-- Lower shelf & roommate's books -->
+        <path d={pen(300, 260, 424, 260, rnd, 0.45, 40)} />
+        <path d="M312 260 V240 H320 V260 M322 260 V244 H329 V260 M331 260 V238 L338 240 V260" />
+        <!-- Little slippers tucked under the bunk -->
+        <path d="M342 317 Q348 313 355 317 M360 317 Q366 313 373 317" class="detail-ln" />
+        <!-- Roommate's cool phone glow under the bunk -->
+        <rect x="376" y="250" width="12" height="9" rx="1" class="mate-scr" />
       </g>
 
-      <!-- CENTRAL SPINE AXIS -->
-      <g class="path-spine">
-        <line x1="184" y1="234" x2="412" y2="234" class="ln-spine" marker-end={`url(#${uid}-a-ink)`} />
-        <line x1="636" y1="234" x2="720" y2="234" class="ln-spine" marker-end={`url(#${uid}-a-ink)`} />
-        <!-- Caliper moderator ticks pressing onto threshold -->
-        <path d="M 298 150 V 225" class="ln-caliper" marker-end={`url(#${uid}-a-ink)`} />
-        <path d="M 298 318 V 243" class="ln-caliper" marker-end={`url(#${uid}-a-ink)`} />
-        <circle cx="298" cy="234" r="3.2" class="dot-axis" />
+      <!-- RIGHT INTERIOR: Overhead books, study desk, open laptop, notebook, steaming mug & architect lamp -->
+      <g class="ink-furn">
+        <!-- Overhead shelf & books -->
+        <path d={pen(502, 148, 646, 148, rnd, 0.4, 40)} />
+        <line x1="516" y1="148" x2="516" y2="156" />
+        <line x1="632" y1="148" x2="632" y2="156" />
+        <path d="M514 148 V126 H522 V148 M524 148 V130 H530 V148 M532 148 V124 H541 V148 M544 148 V132 L552 130 V148 M594 148 V128 H602 V148 M604 148 V134 H610 V148" />
+        <!-- Study desk -->
+        <path d={pen(486, 266, 658, 266, rnd, 0.45, 45)} />
+        <path d={pen(494, 266, 494, 318, rnd, 0.35, 30)} />
+        <path d={pen(650, 266, 650, 318, rnd, 0.35, 30)} />
+        <!-- Chair -->
+        <path d="M532 318 V286 H574 V318 M534 286 V250" />
+        <!-- Open laptop casting cool light -->
+        <path d="M506 266 H542 M512 265 L504 242" class="laptop-ln" />
+        <!-- Open notebook under lamp cone -->
+        <path d="M582 266 Q594 263 604 266 Q614 263 624 266" class="detail-ln" />
+        <!-- Warm mug + delicate rising steam wisp -->
+        <rect x="560" y="256" width="10" height="10" rx="1" />
+        <path d="M570 258 C574 258 574 264 570 264" />
+        <path d="M564 252 Q562 247 565 243 M568 251 Q570 247 567 244" class="steam" />
+        <!-- Architect lamp -->
+        <path d="M634 266 H616 M625 266 L630 222 L610 198" />
+        <path d="M598 198 L614 198 L610 190 L602 190 Z" class="lamp-head" />
       </g>
 
-      <!-- NODE ①: Mental Framing (Fine concentric compass rings, no clunky box) -->
-      <g>
-        <circle cx="118" cy="234" r="62" class="ring-out" />
-        <circle cx="118" cy="234" r="56" class="ring-in" />
-        {TICKS.map((t) => <line x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2} class="ring-tick" />)}
-        <text x="118" y="212" text-anchor="middle" class="t-mono">{copy.n1Tag}</text>
-        <text x="118" y="236" text-anchor="middle" class="t-serif-h">{copy.n1H}</text>
-        <text x="118" y="255" text-anchor="middle" class="t-xs">{copy.n1Sub[0]}</text>
-        <text x="118" y="270" text-anchor="middle" class="t-xs">{copy.n1Sub[1]}</text>
+      <text x="664" y="102" text-anchor="end" class="room-code">{copy.inside}</text>
+
+      <!-- ARCHITECTURAL CALLOUT PINS (① ② ③ ④) ANCHORED DIRECTLY TO PHYSICAL SCENES -->
+      <!-- Pin ①: Upper bunk safe pocket -->
+      <line x1="376" y1="154" x2="376" y2="178" class="pin-stem warm" />
+      <g class="pin warm" transform="translate(376, 144)">
+        <circle r="10" />
+        <text y="3.8" text-anchor="middle">1</text>
       </g>
 
-      <!-- MODERATOR ②: Personal Costs (Architectural bracket caliper, unboxed) -->
-      <g class="path-cool">
-        <path d="M 210 142 V 148 H 386 V 142" fill="none" class="ln-bracket" />
-        <text x="298" y="102" text-anchor="middle" class="t-mono">{copy.cTag}</text>
-        <text x="298" y="122" text-anchor="middle" class="t-h-sm">{copy.cH}</text>
-        <text x="298" y="138" text-anchor="middle" class="t-xs">{copy.cSub}</text>
+      <!-- Pin ②: Outside metro & remote campus -->
+      <line x1="112" y1="208" x2="112" y2="238" class="pin-stem dim" />
+      <g class="pin dim" transform="translate(112, 198)">
+        <circle r="10" />
+        <text y="3.8" text-anchor="middle">2</text>
       </g>
 
-      <!-- MODERATOR ③: Social Norms (Architectural bracket caliper, unboxed) -->
-      <g>
-        <path d="M 210 326 V 320 H 386 V 326" fill="none" class="ln-bracket" />
-        <text x="298" y="343" text-anchor="middle" class="t-h-sm">{copy.sH}</text>
-        <text x="298" y="359" text-anchor="middle" class="t-xs">{copy.sSub}</text>
-        <text x="298" y="376" text-anchor="middle" class="t-mono">{copy.sTag}</text>
+      <!-- Pin ③: Double pull — roommate's phone + laptop screen -->
+      <path d="M468 214 L390 248 M468 214 L504 242" fill="none" class="pin-stem cool" />
+      <g class="pin cool" transform="translate(468, 206)">
+        <circle r="10" />
+        <text y="3.8" text-anchor="middle">3</text>
       </g>
 
-      <!-- CENTERPIECE: Fine-line Architectural Cross-Section of a 23:40 Dormitory Room -->
-      <g class="arch-room">
-        <!-- Cut-wall & floor slab architectural hatching -->
-        <rect x="422" y="144" width="8" height="142" fill={`url(#${uid}-hatch)`} class="wall-sec" />
-        <rect x="618" y="144" width="8" height="142" fill={`url(#${uid}-hatch)`} class="wall-sec" />
-        <rect x="422" y="286" width="204" height="10" fill={`url(#${uid}-hatch)`} class="wall-sec" />
-        <line x1="422" y1="144" x2="626" y2="144" class="wall-top" />
-
-        <!-- Interior room ground (subtle warm paper depth) -->
-        <rect x="430" y="145" width="188" height="141" class="room-int" />
-
-        <!-- Left side: Bunk bed & ladder architectural elevation -->
-        <g class="furn">
-          <!-- Upper bunk frame -->
-          <line x1="438" y1="208" x2="508" y2="208" />
-          <line x1="438" y1="202" x2="508" y2="202" />
-          <path d="M 442 202 C 446 196, 456 196, 460 202" />
-          <!-- Safety rail -->
-          <line x1="458" y1="194" x2="496" y2="194" />
-          <line x1="466" y1="194" x2="466" y2="202" />
-          <line x1="488" y1="194" x2="488" y2="202" />
-          <!-- Posts & ladder -->
-          <line x1="438" y1="186" x2="438" y2="286" />
-          <line x1="508" y1="186" x2="508" y2="286" />
-          <line x1="494" y1="208" x2="494" y2="286" />
-          <line x1="494" y1="224" x2="508" y2="224" />
-          <line x1="494" y1="242" x2="508" y2="242" />
-          <line x1="494" y1="260" x2="508" y2="260" />
-          <!-- Desk under bunk -->
-          <line x1="438" y1="252" x2="494" y2="252" />
-        </g>
-
-        <!-- Center-right: Tall 4-pane night window -->
-        <rect x="524" y="160" width="46" height="62" class="win-night" />
-        <line x1="547" y1="160" x2="547" y2="222" class="win-bar" />
-        <line x1="524" y1="191" x2="570" y2="191" class="win-bar" />
-        <!-- Crescent moon & faint stars -->
-        <path d="M 538 171 A 4.2 4.2 0 1 0 541 178 A 3.4 3.4 0 1 1 538 171 Z" class="moon" />
-        <circle cx="559" cy="172" r="0.9" class="star" />
-        <circle cx="554" cy="181" r="0.7" class="star" />
-
-        <!-- Right desk: Warm desk lamp cone + cool laptop screen glow -->
-        <path d="M 596 202 L 568 258 L 615 258 Z" fill={`url(#${uid}-cone)`} class="path-warm" />
-        <path d="M 576 257 L 562 228 L 589 228 L 584 257 Z" fill={`url(#${uid}-scr)`} class="path-cool" />
-        <g class="furn">
-          <!-- Study desk -->
-          <line x1="526" y1="258" x2="614" y2="258" />
-          <line x1="532" y1="258" x2="532" y2="286" />
-          <line x1="608" y1="258" x2="608" y2="286" />
-          <!-- Chair outline -->
-          <path d="M 548 286 V 268 H 566 V 286 M 548 268 V 248" />
-          <!-- Architect desk lamp -->
-          <path d="M 604 258 L 606 218 L 594 202" />
-          <path d="M 588 202 L 600 202 L 597 196 L 591 196 Z" class="lamp-cap" />
-          <!-- Open laptop silhouette -->
-          <path d="M 572 258 L 586 258 M 574 257 L 570 245" class="scr-edge" />
-        </g>
-
-        <!-- Architectural dimension tick & captions under slab -->
-        <line x1="422" y1="306" x2="626" y2="306" class="dim-ln" />
-        <line x1="422" y1="302" x2="422" y2="310" class="dim-ln" />
-        <line x1="626" y1="302" x2="626" y2="310" class="dim-ln" />
-        <text x="524" y="324" text-anchor="middle" class="t-mono">{copy.roomTime}</text>
-        <text x="524" y="341" text-anchor="middle" class="t-xs">{copy.roomSub}</text>
+      <!-- Pin ④: Desk lamp warm/cool experience -->
+      <line x1="604" y1="230" x2="604" y2="256" class="pin-stem warm" />
+      <g class="pin warm" transform="translate(604, 220)">
+        <circle r="10" />
+        <text y="3.8" text-anchor="middle">4</text>
       </g>
 
-      <!-- NODE ④: Meaning & Feedback Split (Fine vertical divider, unboxed) -->
-      <g>
-        <line x1="734" y1="184" x2="862" y2="184" class="rule-top" />
-        <line x1="734" y1="284" x2="862" y2="284" class="rule-bot" />
-        <text x="798" y="206" text-anchor="middle" class="t-mono">{copy.n4Tag}</text>
-        <text x="798" y="229" text-anchor="middle" class="t-serif-h">{copy.n4H}</text>
-        <line x1="798" y1="244" x2="798" y2="272" class="rule-mid" />
-        <text x="765" y="262" text-anchor="middle" class="t-split-warm path-warm">{copy.n4Warm}</text>
-        <text x="831" y="262" text-anchor="middle" class="t-split-cool path-cool">{copy.n4Cool}</text>
-      </g>
+      <!-- BOTTOM FEEDBACK LOOP ARC (with slate halo behind text so dashed line breaks cleanly) -->
+      <path d="M674 364 C 520 412, 220 412, 108 364" fill="none" class="loop-ln" />
+      <path d="M116 361 L106 364 L113 370" fill="none" class="loop-ln" />
+      <text x="392" y="405" text-anchor="middle" class="loop-t">{copy.loop}</text>
+
+      <!-- RIGHT ARCHITECTURAL INDEX COLUMN (x=716..1024 — 308px wide, zero clipping in zh or en) -->
+      <line x1="704" y1="68" x2="704" y2="394" class="idx-rule" />
+      {
+        copy.items.map((it, idx) => {
+          const y = 78 + idx * 82;
+          return (
+            <g transform={`translate(722, ${y})`}>
+              <g class:list={["pin sm", it.tone]} transform="translate(10, 9)">
+                <circle r="9.5" />
+                <text y="3.6" text-anchor="middle">{it.num}</text>
+              </g>
+              <text x="28" y="13.5" class:list={["c-h", it.tone]}>{it.h}</text>
+              <text x="28" y="34" class="c-s">{it.l1}</text>
+              <text x="28" y="51" class="c-s">{it.l2}</text>
+            </g>
+          );
+        })
+      }
     </svg>
   </div>
-
-  <ol class="dm-leg" role="list">
-    {
-      copy.legend.map((it) => (
-        <li>
-          <span class="dm-lno">{it.n}</span>
-          <div>
-            <strong>{it.h}</strong>
-            <p>{it.p}</p>
-          </div>
-        </li>
-      ))
-    }
-  </ol>
 
   <figcaption>{copy.cap}</figcaption>
 </figure>
 
 <style>
-  /* Quiet underlined typographic toggles (no bulky SaaS pill bar) */
-  .dm-tabs {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 16px;
-    border-bottom: 1px solid var(--line-faint);
-    padding-bottom: 4px;
-  }
-  .dm-tab {
-    cursor: pointer;
-    user-select: none;
-  }
-  .dm-tab input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .dm-tab span {
-    display: inline-block;
-    padding-bottom: 4px;
-    margin-bottom: -5px;
-    border-bottom: 1.5px solid transparent;
-    font-family: var(--font-sans);
-    font-size: 13px;
-    color: var(--fg-3);
-    transition: color var(--dur-fast), border-color var(--dur-fast);
-  }
-  .dm-tab:hover span {
-    color: var(--fg-1);
-  }
-  .dm-tab input:checked + span {
-    color: var(--fg-1);
-    font-weight: var(--weight-medium);
-    border-bottom-color: var(--fg-1);
-  }
-
-  .dm-wrap {
+  .sec-canvas {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .dm-wrap svg {
+  .sec-canvas svg {
     width: 100%;
-    min-width: 720px;
     height: auto;
-    color: var(--fg-2);
+    display: block;
+  }
+  @media (max-width: 640px) {
+    .sec-canvas svg {
+      min-width: 660px;
+    }
+  }
+  .slate-bg { fill: #181715; }
+  :global(html[data-mode="dark"]) .slate-bg {
+    fill: #131210;
+    stroke: #32302b;
+    stroke-width: 1;
+  }
+  .ext-frame { stroke: #33322e; stroke-width: 0.8; }
+  .moon { fill: #f3d69c; }
+  .star { fill: #d7e4f2; opacity: 0.72; }
+  .far-city { fill: #1b202b; stroke: #2c3445; stroke-width: 0.6; }
+  .ext-hill { fill: #20232b; }
+  .metro-ln { fill: none; stroke: #525b6c; stroke-width: 1.2; }
+  .metro-pier { stroke: #373d4a; stroke-width: 1.2; }
+  .train { fill: #2c3340; stroke: #6a768a; stroke-width: 0.7; }
+  .train-win { stroke: #f2cf8d; stroke-width: 1.6; }
+  .lamp-post { fill: none; stroke: #5a5d66; stroke-width: 1; }
+  .ext-lbl {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 10px;
+    fill: #848a96;
+    letter-spacing: 0.05em;
   }
 
-  .hatch-ln {
-    stroke: var(--line);
-    stroke-width: 0.7;
-  }
-  .ring-out {
+  .room-wall { fill: #201f1c; }
+  .cut-slab { fill: #2c2a26; stroke: #78746a; stroke-width: 0.85; }
+  .cut-hatch { stroke: #55524b; stroke-width: 0.7; }
+  .win-cut { fill: #19212e; stroke: #78746a; stroke-width: 0.8; }
+  .win-glass { stroke: #8fb8d6; stroke-width: 1; opacity: 0.72; }
+  .curtain { fill: none; stroke: #6b685f; stroke-width: 1; stroke-dasharray: 2 1; opacity: 0.7; }
+  .moon-shaft { fill: #8fb8d6; opacity: 0.055; }
+
+  .ink-furn {
     fill: none;
-    stroke: var(--line);
-    stroke-width: 0.9;
-  }
-  .ring-in {
-    fill: color-mix(in srgb, var(--bg-2) 45%, transparent);
-    stroke: var(--line-faint);
-    stroke-width: 0.75;
-  }
-  .ring-tick {
-    stroke: var(--fg-3);
-    stroke-width: 0.8;
-  }
-
-  .ln-spine {
-    stroke: var(--fg-1);
-    stroke-width: 1.25;
-  }
-  .ln-caliper {
-    stroke: var(--fg-3);
-    stroke-width: 0.9;
-    stroke-dasharray: 2.5 2.5;
-  }
-  .ln-bracket {
-    stroke: var(--line);
-    stroke-width: 0.9;
-  }
-  .dot-axis {
-    fill: var(--bg-1);
-    stroke: var(--fg-1);
-    stroke-width: 1.4;
-  }
-
-  .arc-warm {
-    stroke: var(--clay-interactive);
-    stroke-width: 1.5;
-  }
-  .arc-cool {
-    stroke: #3b6fa3;
-    stroke-width: 1.5;
-    stroke-dasharray: 5 3.5;
-  }
-
-  /* Architectural section styling */
-  .wall-sec {
-    stroke: var(--fg-2);
-    stroke-width: 0.85;
-  }
-  .wall-top {
-    stroke: var(--fg-2);
-    stroke-width: 1.1;
-  }
-  .room-int {
-    fill: color-mix(in srgb, var(--bg-2) 55%, var(--bg-1));
-  }
-  .furn {
-    fill: none;
-    stroke: var(--fg-2);
-    stroke-width: 0.95;
+    stroke: #c4bfb2;
+    stroke-width: 1.05;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .lamp-cap {
-    fill: var(--clay-interactive);
-    stroke: var(--clay-interactive);
-  }
-  .scr-edge {
-    stroke: #3b6fa3;
-    stroke-width: 1.3;
-  }
-  .win-night {
-    fill: #1f2733;
-    stroke: var(--fg-2);
-    stroke-width: 0.9;
-  }
-  .win-bar {
-    stroke: color-mix(in srgb, var(--fg-3) 70%, #1f2733);
-    stroke-width: 0.8;
-  }
-  .moon { fill: #f2d9a0; }
-  .star { fill: #d6e4f5; opacity: 0.75; }
-  .dim-ln {
-    stroke: var(--line);
-    stroke-width: 0.75;
-  }
-
-  .rule-top { stroke: var(--fg-1); stroke-width: 1.2; }
-  .rule-bot { stroke: var(--line); stroke-width: 0.9; }
-  .rule-mid { stroke: var(--line-soft); stroke-width: 0.9; }
-
-  /* SVG typography */
-  .t-serif-h {
-    font-family: var(--font-serif);
-    font-size: 17px;
-    font-weight: 500;
-    fill: var(--fg-1);
-  }
-  .t-h-sm {
-    font-family: var(--font-sans);
-    font-size: 13.5px;
-    font-weight: 600;
-    fill: var(--fg-1);
-  }
-  .t-mono {
+  .detail-ln { stroke: #8f8b80; stroke-width: 0.9; }
+  .steam { stroke: #d8c8ad; stroke-width: 0.8; opacity: 0.55; }
+  .quilt { fill: #2d2b26; }
+  .mate-scr { fill: #7db1de; stroke: #b4d5f2; stroke-width: 0.8; }
+  .laptop-ln { stroke: #9bc6ec; stroke-width: 1.5; }
+  .lamp-head { fill: #eb9d59; stroke: #f5c787; stroke-width: 0.9; }
+  .room-code {
     font-family: var(--font-mono), "PingFang SC", sans-serif;
     font-size: 10.5px;
-    fill: var(--fg-3);
-    letter-spacing: 0.03em;
+    fill: #8d8a80;
+    letter-spacing: 0.06em;
   }
-  .t-xs {
-    font-family: var(--font-sans);
-    font-size: 11px;
-    fill: var(--fg-2);
-  }
-  .t-arc-warm, .t-split-warm {
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    fill: var(--clay-interactive);
-  }
-  .t-arc-cool, .t-split-cool {
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    fill: #2f659c;
-  }
-  :global(html[data-mode="dark"]) .t-arc-warm,
-  :global(html[data-mode="dark"]) .t-split-warm { fill: #f2a68a; }
-  :global(html[data-mode="dark"]) .t-arc-cool,
-  :global(html[data-mode="dark"]) .t-split-cool { fill: #9cc6f0; }
-  :global(html[data-mode="dark"]) .arc-cool,
-  :global(html[data-mode="dark"]) .scr-edge { stroke: #8ab9e8; }
 
-  /* Pure-CSS loop isolation */
-  .path-warm, .path-cool {
-    transition: opacity 260ms var(--ease-out);
-  }
-  .dm-plate:has(input[value="warm"]:checked) .path-cool { opacity: 0.14; }
-  .dm-plate:has(input[value="cool"]:checked) .path-warm { opacity: 0.14; }
-  .dm-plate:has(input[value="warm"]:checked) .arc-warm { stroke-width: 2.3; }
-  .dm-plate:has(input[value="cool"]:checked) .arc-cool { stroke-width: 2.3; }
+  /* Architectural pin badges */
+  .pin-stem { stroke-width: 0.95; stroke-dasharray: 2.5 2.5; }
+  .pin-stem.warm { stroke: #e39a62; }
+  .pin-stem.cool { stroke: #84b4de; }
+  .pin-stem.dim { stroke: #908d84; }
 
-  /* 4-column typographic legend */
-  .dm-leg {
-    list-style: none;
-    margin: 14px 0 0 !important;
-    padding: 16px 0 0 !important;
-    border-top: 1px solid var(--line-faint);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  @media (min-width: 720px) {
-    .dm-leg {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px 28px;
-    }
-  }
-  .dm-leg li {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-  }
-  .dm-lno {
-    flex: none;
+  .pin circle { fill: #181715; stroke-width: 1.2; }
+  .pin.warm circle { stroke: #f0b46a; }
+  .pin.cool circle { stroke: #8fb8d6; }
+  .pin.dim circle { stroke: #a6a297; }
+  .pin text {
     font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--fg-3);
+    font-size: 10.5px;
+    font-weight: 700;
   }
-  .dm-leg strong {
-    display: block;
+  .pin.warm text { fill: #f5c787; }
+  .pin.cool text { fill: #b0d4f2; }
+  .pin.dim text { fill: #dcd9cf; }
+
+  .idx-rule { stroke: #312f2a; stroke-width: 0.9; }
+  .c-h {
     font-family: var(--font-sans);
     font-size: 13.5px;
-    font-weight: var(--weight-semibold);
-    color: var(--fg-1);
+    font-weight: 620;
+    fill: #f0eee6;
   }
-  .dm-leg p {
-    margin: 3px 0 0 !important;
+  .c-h.warm { fill: #f4c184; }
+  .c-h.cool { fill: #a4ccf0; }
+  .c-s {
     font-family: var(--font-sans);
-    font-size: 12.5px;
-    line-height: 1.58;
-    color: var(--fg-3);
+    font-size: 11.5px;
+    fill: #aea99f;
   }
+
+  .loop-ln {
+    stroke: #8d8a80;
+    stroke-width: 0.95;
+    stroke-dasharray: 4 3;
+    opacity: 0.82;
+  }
+  .loop-t {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    fill: #c6c2b7;
+    paint-order: stroke;
+    stroke: #181715;
+    stroke-width: 9px;
+    stroke-linejoin: round;
+  }
+  :global(html[data-mode="dark"]) .loop-t { stroke: #131210; }
 </style>

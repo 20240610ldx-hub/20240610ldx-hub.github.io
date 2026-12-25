@@ -1,14 +1,16 @@
 ---
 /**
- * Plate 3 (Section 06): Architectural 16-Window Facade × Precision Dual-Metric Audit Engraving.
- * Top: All 16 interviewees rendered as one cohesive fine-line architectural window facade
- * (4-pane frames tinted by metaphor, delicate upward hairline arrows marking the 6 wanting change).
- * Bottom: A precision dumbbell audit on a shared 0–25 scale with a hatched "impossible (>16)"
- * headcount ceiling zone and a rank-flip callout between Charger and Shelter.
+ * Plate 4 (Section 06): Night-Facade 16-Window Spectrum × Hand-Drawn Ink Audit Plate.
+ * Top: A deep charcoal architectural facade strip displaying all 16 lit windows glowing softly in
+ * their metaphor hue, with fine brass upward arrows marking the 6 who want change.
+ * Bottom: Hand-drawn pen() ink dumbbell chart on ivory paper contrasting original MAXQDA passage
+ * counts against person-level recounts, with a hatched impossible zone (>16) and a clean editorial
+ * rank-flip callout showing how Charger (14→3) and Shelter (8→4) invert.
  */
 import { PEOPLE } from "../../data/studies/dorm-interviews";
 import { DORM } from "../../data/studies/dorm";
 import { localize, type Lang } from "../../i18n/ui";
+import { hatchRect, pen, seeded } from "./dorm-ink";
 
 interface Props {
   lang: Lang;
@@ -18,31 +20,33 @@ const zh = lang === "zh";
 const explore = localize(`/research/${DORM}/explore`, lang);
 const two = (n: number) => String(n).padStart(2, "0");
 const uid = `cc-${lang}`;
+const rnd = seeded(1606);
 
-// Upper facade geometry: 16 windows along x = 36 .. 884 (step = 54)
-const WIN_X0 = 42;
-const WIN_DX = 54;
-const WIN_W = 34;
-const WIN_H = 44;
-const WIN_Y = 34;
+// Upper night facade: 16 windows symmetrically centered across 960px (left 36px, right 37px)
+const WX0 = 36;
+const WDX = 57;
+const WW = 32;
+const WH = 44;
+const WY = 42;
 
-// Lower dumbbell geometry: shared scale 0..26 on x = 210..810
+// Lower audit scale: 0..26 on x = 216 .. 892
 const MAX = 26;
-const X0 = 210, X1 = 810;
+const X0 = 216, X1 = 892;
 const sx = (v: number) => Math.round(X0 + (v / MAX) * (X1 - X0));
+const overHatch = hatchRect(sx(16), 206, X1 + 24 - sx(16), 232, 7.5, rnd, -1);
 
 const rows = zh
   ? [
-      { y: 204, label: "自认宅 + 不宅合计", orig: 17, rec: 16, origTxt: "12+5 = 17 片段（超上限）", recTxt: "11+5 = 16 人" },
-      { y: 256, label: "比喻：充电区", orig: 14, rec: 3, origTxt: "14 片段", recTxt: "3 人" },
-      { y: 308, label: "比喻：避难所", orig: 8, rec: 4, origTxt: "8 逃避片段", recTxt: "4 人" },
-      { y: 360, label: "经济成本考量", orig: 25, rec: 4, origTxt: "25 片段", recTxt: "4 人（第 5 问）" },
+      { y: 252, label: "自认宅 + 不宅合计", orig: 17, rec: 16, origTxt: "12+5 = 17 片段（超上限）", recTxt: "11+5 = 16 人", split: true },
+      { y: 308, label: "比喻：充电区", orig: 14, rec: 3, origTxt: "14 片段", recTxt: "3 人", split: false },
+      { y: 364, label: "比喻：避难所", orig: 8, rec: 4, origTxt: "8 逃避片段", recTxt: "4 人", split: false },
+      { y: 418, label: "经济成本考量", orig: 25, rec: 4, origTxt: "25 片段", recTxt: "4 人（第 5 问）", split: false },
     ]
   : [
-      { y: 204, label: "Stays in + does not", orig: 17, rec: 16, origTxt: "12+5 = 17 (>16)", recTxt: "11+5 = 16 people" },
-      { y: 256, label: "Metaphor: Charger", orig: 14, rec: 3, origTxt: "14 passages", recTxt: "3 people" },
-      { y: 308, label: "Metaphor: Shelter", orig: 8, rec: 4, origTxt: "8 escape passages", recTxt: "4 people" },
-      { y: 360, label: "Cost of going out", orig: 25, rec: 4, origTxt: "25 passages", recTxt: "4 people (Q5)" },
+      { y: 252, label: "Stays in + does not", orig: 17, rec: 16, origTxt: "12+5 = 17 (>16)", recTxt: "11+5 = 16 people", split: true },
+      { y: 308, label: "Metaphor: Charger", orig: 14, rec: 3, origTxt: "14 passages", recTxt: "3 people", split: false },
+      { y: 364, label: "Metaphor: Shelter", orig: 8, rec: 4, origTxt: "8 escape passages", recTxt: "4 people", split: false },
+      { y: 418, label: "Cost of going out", orig: 25, rec: 4, origTxt: "25 passages", recTxt: "4 people (Q5)", split: false },
     ];
 
 const SHORT_LIKE: Record<string, string> = zh
@@ -59,11 +63,13 @@ const TONE_OF: Record<string, string> = {
 
 const copy = zh
   ? {
-      title: "十六扇窗的比喻光谱，以及“数片段”和“数人头”怎样反转排序",
-      sub: "上方立面还原十六位受访者对宿舍的比喻（点击窗格读访谈，窗顶细箭头 ↑ 标出想改变的 6 人）；下方在同一把标尺上对照两套统计口径。",
-      ceilLabel: "受访总人数上限 N = 16",
+      title: "十六扇夜窗的比喻分布，以及“数片段”和“数人头”怎样反转排序",
+      sub: "上方深炭立面照出 16 位受访者对宿舍的比喻（点击窗格读访谈，窗顶 ↑ 标出想改变的 6 人）；下方在同一把标尺上并列两套统计口径。",
+      ceilLabel: "受访人数上限 N = 16",
       overLabel: "超出人数上限区（仅片段频次可能落入）",
-      flipNote: "排序反转：按片段“充电区”领先，按人数“避难所”居首",
+      flipH: "排序反转",
+      flipL1: "按片段：充电区 14 ＞ 避难所 8",
+      flipL2: "按人数：避难所 4 ＞ 充电区 3",
       legRec: "本页按人重数（一人一事只计一次）",
       legOrig: "原小组报告（MAXQDA 编码片段频次）",
       keys: [
@@ -73,14 +79,16 @@ const copy = zh
         { cls: "fig", t: "舒适圈 / 啃老 (2)" },
         { cls: "mute", t: "未打比方 (5)" },
       ],
-      cap: "片段频次度量的是谈话里的“声量”，受访人数度量的是“覆盖面”。右方斜线阴影区直观标出超过 16 人的范围——当同一个人反复谈及开销或自我界定时，片段计次会自然越界，也可能让高声量话题盖过更普遍的体验。",
+      cap: "片段频次度量的是谈话里的“声量”，受访人数度量的是“覆盖面”。右方手绘斜线区直观标出超过 16 人的范围——当同一个人反复谈及消费或自我界定时，片段计次会越过人数上限，也可能让高声量话题掩盖更普遍的体验。",
     }
   : {
-      title: "All sixteen windows side by side—and how counting passages vs. people flips the rank",
-      sub: "Above, sixteen clickable windows tinted by each student's metaphor (tiny upward arrows ↑ mark the 6 wanting change); below, both counting rules on one shared scale.",
+      title: "Sixteen lit windows by metaphor—and how counting passages vs. people flips the rank",
+      sub: "Above, the night facade tinted by each student's metaphor (click any window; ↑ marks the 6 wanting change); below, both counting rules on one hand-drawn scale.",
       ceilLabel: "Headcount ceiling N = 16",
       overLabel: "Impossible zone for headcount (>16)",
-      flipNote: "Rank flip: Charger leads in passages, Shelter leads in people",
+      flipH: "Rank flip",
+      flipL1: "Passages: Charger 14 > Shelter 8",
+      flipL2: "People: Shelter 4 > Charger 3",
       legRec: "This page's recount (1 person = 1 count)",
       legOrig: "Original report (MAXQDA passage frequency)",
       keys: [
@@ -110,73 +118,90 @@ const copy = zh
   </div>
 
   <div class="cc-wrap">
-    <svg viewBox="0 0 920 424" role="img" aria-label={copy.title}>
+    <svg viewBox="0 0 960 478" role="img" aria-label={copy.title}>
       <defs>
-        <pattern id={`${uid}-over`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-          <line x1="0" y1="0" x2="0" y2="7" class="over-hatch" />
-        </pattern>
+        <radialGradient id={`${uid}-g-clay`} cx="50%" cy="50%" r="58%">
+          <stop offset="0%" stop-color="#f09a72" stop-opacity="0.58" />
+          <stop offset="60%" stop-color="#f09a72" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#f09a72" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-g-sky`} cx="50%" cy="50%" r="58%">
+          <stop offset="0%" stop-color="#90bfe8" stop-opacity="0.58" />
+          <stop offset="60%" stop-color="#90bfe8" stop-opacity="0.16" />
+          <stop offset="100%" stop-color="#90bfe8" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-g-olive`} cx="50%" cy="50%" r="58%">
+          <stop offset="0%" stop-color="#a7be88" stop-opacity="0.52" />
+          <stop offset="60%" stop-color="#a7be88" stop-opacity="0.15" />
+          <stop offset="100%" stop-color="#a7be88" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id={`${uid}-g-fig`} cx="50%" cy="50%" r="58%">
+          <stop offset="0%" stop-color="#df93ad" stop-opacity="0.52" />
+          <stop offset="60%" stop-color="#df93ad" stop-opacity="0.15" />
+          <stop offset="100%" stop-color="#df93ad" stop-opacity="0" />
+        </radialGradient>
       </defs>
 
-      <!-- UPPER BAND: Cohesive Architectural Facade of 16 Windows -->
-      <line x1="22" y1={WIN_Y + WIN_H + 6} x2="898" y2={WIN_Y + WIN_H + 6} class="sill-line" />
+      <!-- UPPER BAND: Deep Night Facade of 16 Glowing Windows -->
+      <path
+        class="facade-bg"
+        d="M1 8 L210 6 L580 8 L840 6 L959 8 L958 76 L959 138 L660 136 L340 138 L1 136 L2 72 Z"
+      />
+      <line x1="22" y1={WY + WH + 7} x2="938" y2={WY + WH + 7} class="fac-ledge" />
+
       {
         PEOPLE.map((p, i) => {
-          const x = WIN_X0 + i * WIN_DX;
-          const cx = x + WIN_W / 2;
+          const x = WX0 + i * WDX;
+          const cx = x + WW / 2;
           const tone = p.like ? TONE_OF[p.like] : "mute";
           const wants = p.next === "change";
           const tip = `${two(p.n)} ${p.name[lang]} · ${p.like ? SHORT_LIKE[p.like] : zh ? "未打比方" : "none"}${wants ? (zh ? " · 想改变" : " · wants change") : ""}`;
           return (
             <a href={`${explore}#p-${two(p.n)}`} data-tooltip={tip} data-tooltip-fast>
               <g class:list={["fac-win", tone]}>
+                {tone !== "mute" && <ellipse cx={cx} cy={WY + WH / 2} rx="24" ry="28" fill={`url(#${uid}-g-${tone})`} class="win-aura" />}
                 {wants && (
                   <g class="wants-mark">
-                    <line x1={cx} y1={WIN_Y - 17} x2={cx} y2={WIN_Y - 6} />
-                    <path d={`M ${cx - 3} ${WIN_Y - 13} L ${cx} ${WIN_Y - 17} L ${cx + 3} ${WIN_Y - 13}`} fill="none" />
+                    <line x1={cx} y1={WY - 18} x2={cx} y2={WY - 6} />
+                    <path d={`M ${cx - 3.2} ${WY - 13.5} L ${cx} ${WY - 18} L ${cx + 3.2} ${WY - 13.5}`} fill="none" />
                   </g>
                 )}
-                <!-- Window frame + subtle sill + cross mullions -->
-                <rect x={x} y={WIN_Y} width={WIN_W} height={WIN_H} rx="1" class="pane" />
-                <line x1={cx} y1={WIN_Y} x2={cx} y2={WIN_Y + WIN_H} class="mull" />
-                <line x1={x} y1={WIN_Y + WIN_H * 0.52} x2={x + WIN_W} y2={WIN_Y + WIN_H * 0.52} class="mull" />
-                <line x1={x - 3} y1={WIN_Y + WIN_H + 1} x2={x + WIN_W + 3} y2={WIN_Y + WIN_H + 1} class="sill" />
-                <text x={cx} y={WIN_Y + WIN_H + 22} text-anchor="middle" class="w-no">{two(p.n)}</text>
-                <text x={cx} y={WIN_Y + WIN_H + 36} text-anchor="middle" class="w-lbl">{p.like ? SHORT_LIKE[p.like] : "—"}</text>
+                <rect x={x} y={WY} width={WW} height={WH} rx="1" class="pane" />
+                <line x1={cx} y1={WY} x2={cx} y2={WY + WH} class="mull" />
+                <line x1={x} y1={WY + WH * 0.52} x2={x + WW} y2={WY + WH * 0.52} class="mull" />
+                <line x1={x - 3} y1={WY + WH + 1.5} x2={x + WW + 3} y2={WY + WH + 1.5} class="sill" />
+                <text x={cx} y={WY + WH + 23} text-anchor="middle" class="w-no">{two(p.n)}</text>
+                <text x={cx} y={WY + WH + 37} text-anchor="middle" class="w-lbl">{p.like ? SHORT_LIKE[p.like] : "—"}</text>
               </g>
             </a>
           );
         })
       }
 
-      <!-- LOWER BAND: Precision Dual-Metric Dumbbell Audit -->
-      <!-- Legend inline above axis -->
-      <g transform="translate(210, 152)">
-        <circle cx="5" cy="-4" r="4.8" class="pt-rec" />
+      <!-- LOWER BAND: Hand-Drawn Pen Audit Engraving on Ivory Paper -->
+      <g transform="translate(216, 174)">
+        <circle cx="5" cy="-4" r="5" class="pt-rec" />
         <text x="16" y="0" class="leg-t">{copy.legRec}</text>
-        <circle cx="290" cy="-4" r="4.8" class="pt-orig" />
-        <text x="301" y="0" class="leg-t">{copy.legOrig}</text>
+        <circle cx="316" cy="-4" r="5" class="pt-orig" />
+        <text x="327" y="0" class="leg-t">{copy.legOrig}</text>
       </g>
 
-      <!-- Hatched forbidden zone (> 16) -->
-      <rect x={sx(16)} y="170" width={X1 - sx(16) + 20} height="222" fill={`url(#${uid}-over)`} />
-      <text x={X1 + 14} y="384" text-anchor="end" class="over-t">{copy.overLabel}</text>
+      <!-- Hand-hatched forbidden zone (> 16) starting cleanly below ceiling label -->
+      <path d={overHatch} class="over-hatch" />
+      <text x={X1 + 20} y="223" text-anchor="end" class="over-t">{copy.overLabel}</text>
 
       <!-- Vertical scale gridlines -->
       {[0, 5, 10, 15, 20, 25].map((t) => (
         <g>
-          <line x1={sx(t)} y1="170" x2={sx(t)} y2="392" class="v-grid" />
-          <text x={sx(t)} y="410" text-anchor="middle" class="ax-t">{t}</text>
+          <path d={pen(sx(t), 206, sx(t), 440, rnd, 0.3, 60)} class="v-grid" />
+          <text x={sx(t)} y="460" text-anchor="middle" class="ax-t">{t}</text>
         </g>
       ))}
-      <line x1={X0} y1="392" x2={X1 + 20} y2="392" class="ax-base" />
+      <path d={pen(X0, 440, X1 + 24, 440, rnd, 0.4, 70)} class="ax-base" />
 
-      <!-- N = 16 Ceiling Line -->
-      <line x1={sx(16)} y1="164" x2={sx(16)} y2="392" class="ceil-ln" />
-      <text x={sx(16) + 6} y="178" class="ceil-t">{copy.ceilLabel}</text>
-
-      <!-- Rank-flip delicate bracket between Charger (y=256) and Shelter (y=308) -->
-      <path d={`M ${sx(14) + 74} 256 H 896 V 308 H ${sx(8) + 84}`} fill="none" class="flip-ln" />
-      <text x="892" y="286" text-anchor="end" class="flip-t">{copy.flipNote}</text>
+      <!-- N = 16 Ceiling Line + unobstructed header label -->
+      <path d={pen(sx(16), 204, sx(16), 440, rnd, 0.35, 55)} class="ceil-ln" />
+      <text x={sx(16)} y="198" text-anchor="middle" class="ceil-t">{copy.ceilLabel}</text>
 
       <!-- Dumbbell rows -->
       {
@@ -186,23 +211,38 @@ const copy = zh
           const isFlip = i === 1 || i === 2;
           return (
             <g>
-              <line x1="0" y1={r.y} x2={X1 + 20} y2={r.y} class="r-hair" />
-              <text x="192" y={r.y + 4} text-anchor="end" class="r-lbl">{r.label}</text>
-              <line x1={Math.min(xO, xR)} y1={r.y} x2={Math.max(xO, xR)} y2={r.y} class:list={["span", { flip: isFlip }]} />
+              <path d={pen(0, r.y, X1 + 24, r.y, rnd, 0.3, 80)} class="r-hair" />
+              <text x="196" y={r.y + 4.5} text-anchor="end" class="r-lbl">{r.label}</text>
+              <path d={pen(Math.min(xO, xR), r.y, Math.max(xO, xR), r.y, rnd, 0.4, 42)} class:list={["span", { flip: isFlip }]} />
               <!-- Original passage circle (hollow) -->
-              <circle cx={xO} cy={r.y} r="5.5" class="pt-orig" />
-              <text x={r.orig >= 22 ? xO : xO + 11} y={r.orig >= 22 ? r.y - 11 : r.y - 9} text-anchor={r.orig >= 22 ? "middle" : "start"} class="v-orig">
-                {r.origTxt}
-              </text>
+              <circle cx={xO} cy={r.y} r="5.8" class="pt-orig" />
+              {r.split ? (
+                <text x={xO + 12} y={r.y + 4} text-anchor="start" class="v-orig">{r.origTxt}</text>
+              ) : r.orig >= 22 ? (
+                <text x={xO - 4} y={r.y - 12} text-anchor="end" class="v-orig">{r.origTxt}</text>
+              ) : (
+                <text x={xO + 11} y={r.y - 9} text-anchor="start" class="v-orig">{r.origTxt}</text>
+              )}
               <!-- Recount person circle (solid clay) -->
-              <circle cx={xR} cy={r.y} r="5.5" class="pt-rec" />
-              <text x={xR + 11} y={r.y + 17} text-anchor="start" class="v-rec">
-                {r.recTxt}
-              </text>
+              <circle cx={xR} cy={r.y} r="5.8" class="pt-rec" />
+              {r.split ? (
+                <text x={xR - 12} y={r.y + 4} text-anchor="end" class="v-rec">{r.recTxt}</text>
+              ) : (
+                <text x={xR + 11} y={r.y + 18} text-anchor="start" class="v-rec">{r.recTxt}</text>
+              )}
             </g>
           );
         })
       }
+
+      <!-- Clean editorial Rank-Flip callout tucked into the open space between Rows 2 & 3 -->
+      <path d={`M ${sx(14) + 12} 314 Q ${sx(16) + 12} 318, ${sx(16) + 22} 324`} fill="none" class="flip-ln" />
+      <path d={`M ${sx(8) + 12} 364 Q ${sx(14)} 364, ${sx(16) + 22} 352`} fill="none" class="flip-ln" />
+      <g transform={`translate(${sx(16) + 28}, 322)`}>
+        <text x="0" y="0" class="flip-h">{copy.flipH}</text>
+        <text x="0" y="18" class="flip-s">{copy.flipL1}</text>
+        <text x="0" y="34" class="flip-s em">{copy.flipL2}</text>
+      </g>
     </svg>
   </div>
 
@@ -210,9 +250,7 @@ const copy = zh
 </figure>
 
 <style>
-  .cc-keybar {
-    margin-bottom: 14px;
-  }
+  .cc-keybar { margin-bottom: 12px; }
   .cc-keys {
     list-style: none;
     margin: 0 !important;
@@ -224,10 +262,12 @@ const copy = zh
     color: var(--fg-3);
   }
   .cc-keys li {
+    margin-top: 0 !important;
     display: inline-flex;
     align-items: center;
     gap: 6px;
   }
+  .cc-wrap a { text-decoration: none !important; }
   .sw {
     width: 10px;
     height: 12px;
@@ -235,16 +275,15 @@ const copy = zh
     display: inline-block;
     border: 1px solid var(--line);
   }
-  .sw.clay { background: color-mix(in srgb, var(--clay) 30%, var(--bg-1)); border-color: var(--clay-interactive); }
-  .sw.sky { background: color-mix(in srgb, var(--sky) 28%, var(--bg-1)); border-color: #366ca3; }
-  .sw.olive { background: color-mix(in srgb, var(--olive) 28%, var(--bg-1)); border-color: #5c7041; }
-  .sw.fig { background: color-mix(in srgb, var(--fig) 28%, var(--bg-1)); border-color: #9c4767; }
-  .sw.mute { background: transparent; border-color: var(--line); }
+  .sw.clay { background: #e38c61; border-color: #c6613f; }
+  .sw.sky { background: #8bb9e3; border-color: #366ca3; }
+  .sw.olive { background: #9db67d; border-color: #5c7041; }
+  .sw.fig { background: #d685a2; border-color: #9c4767; }
+  .sw.mute { background: #262522; border-color: #4a4842; }
   .up-k {
     font-family: var(--font-mono);
     font-size: 12px;
     color: var(--fg-1);
-    line-height: 1;
   }
 
   .cc-wrap {
@@ -253,42 +292,39 @@ const copy = zh
   }
   .cc-wrap svg {
     width: 100%;
-    min-width: 720px;
     height: auto;
+    display: block;
+  }
+  @media (max-width: 640px) {
+    .cc-wrap svg {
+      min-width: 620px;
+    }
   }
 
-  /* Upper facade */
-  .sill-line {
-    stroke: var(--line-faint);
-    stroke-width: 0.75;
-  }
-  .fac-win .pane {
-    stroke-width: 0.95;
-    transition: stroke-width 140ms;
-  }
-  .fac-win .mull {
-    stroke-width: 0.6;
-    opacity: 0.55;
-  }
-  .fac-win .sill {
-    stroke: var(--fg-3);
+  /* Upper charcoal facade */
+  .facade-bg { fill: #191816; }
+  :global(html[data-mode="dark"]) .facade-bg {
+    fill: #131210;
+    stroke: #32302b;
     stroke-width: 1;
   }
-  .fac-win.clay .pane { fill: color-mix(in srgb, var(--clay) 28%, var(--bg-1)); stroke: var(--clay-interactive); }
-  .fac-win.clay .mull { stroke: var(--clay-interactive); }
-  .fac-win.sky .pane { fill: color-mix(in srgb, var(--sky) 26%, var(--bg-1)); stroke: #366ca3; }
-  .fac-win.sky .mull { stroke: #366ca3; }
-  .fac-win.olive .pane { fill: color-mix(in srgb, var(--olive) 26%, var(--bg-1)); stroke: #5c7041; }
-  .fac-win.olive .mull { stroke: #5c7041; }
-  .fac-win.fig .pane { fill: color-mix(in srgb, var(--fig) 26%, var(--bg-1)); stroke: #9c4767; }
-  .fac-win.fig .mull { stroke: #9c4767; }
-  .fac-win.mute .pane { fill: transparent; stroke: var(--line); }
-  .fac-win.mute .mull { stroke: var(--line); }
-  a:hover .fac-win .pane { stroke-width: 1.7; }
+  .fac-ledge { stroke: #35332f; stroke-width: 0.9; }
+  .win-aura { opacity: 0.45; transition: opacity 180ms; }
+  a:hover .win-aura { opacity: 0.95; }
+  .fac-win .pane { stroke-width: 0.9; transition: stroke-width 140ms; }
+  .fac-win .mull { stroke: #191816; stroke-width: 0.9; opacity: 0.65; }
+  .fac-win .sill { stroke: #5a574f; stroke-width: 1.2; }
+  .fac-win.clay .pane { fill: #e38c61; stroke: #f5bfa2; }
+  .fac-win.sky .pane { fill: #8bb9e3; stroke: #c4dff7; }
+  .fac-win.olive .pane { fill: #9cb57c; stroke: #cce0b3; }
+  .fac-win.fig .pane { fill: #d685a2; stroke: #f0bed0; }
+  .fac-win.mute .pane { fill: #252420; stroke: #47453f; }
+  .fac-win.mute .mull { stroke: #3e3c36; opacity: 0.9; }
+  a:hover .fac-win .pane { stroke-width: 1.6; }
 
   .wants-mark {
-    stroke: var(--fg-1);
-    stroke-width: 1;
+    stroke: #f2cf8d;
+    stroke-width: 1.1;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -296,108 +332,90 @@ const copy = zh
     font-family: var(--font-mono);
     font-size: 11px;
     font-weight: 600;
-    fill: var(--fg-2);
+    fill: #e8e5dc;
   }
   .w-lbl {
     font-family: var(--font-sans);
     font-size: 10px;
-    fill: var(--fg-3);
+    fill: #9c998f;
   }
 
-  /* Lower dumbbell engraving */
-  .leg-t {
-    font-family: var(--font-sans);
-    font-size: 12px;
-    fill: var(--fg-2);
-  }
-  .over-hatch {
-    stroke: color-mix(in srgb, var(--clay) 26%, var(--line));
-    stroke-width: 0.7;
-  }
+  /* Lower hand-drawn ink engraving */
+  .leg-t { font-family: var(--font-sans); font-size: 12.5px; fill: var(--fg-2); }
+  .over-hatch { fill: none; stroke: color-mix(in srgb, var(--clay) 22%, var(--line)); stroke-width: 0.65; }
   .over-t {
     font-family: var(--font-sans);
-    font-size: 10.5px;
-    fill: var(--fg-3);
-  }
-  .v-grid {
-    stroke: var(--line-faint);
-    stroke-width: 0.75;
-  }
-  .ax-base {
-    stroke: var(--line);
-    stroke-width: 1;
-  }
-  .ax-t {
-    font-family: var(--font-mono);
     font-size: 11px;
     fill: var(--fg-3);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 6px;
+    stroke-linejoin: round;
   }
-  .ceil-ln {
-    stroke: var(--clay-interactive);
-    stroke-width: 1.1;
-    stroke-dasharray: 4 3;
-  }
+  .v-grid { fill: none; stroke: var(--line-faint); stroke-width: 0.75; }
+  .ax-base { fill: none; stroke: var(--line); stroke-width: 1; }
+  .ax-t { font-family: var(--font-mono); font-size: 11.5px; fill: var(--fg-3); }
+  .ceil-ln { fill: none; stroke: var(--clay-interactive); stroke-width: 1.15; stroke-dasharray: 4 3; }
   .ceil-t {
     font-family: var(--font-mono), "PingFang SC", sans-serif;
-    font-size: 10.5px;
-    font-weight: 600;
-    fill: var(--clay-interactive);
-  }
-  .flip-ln {
-    stroke: var(--clay);
-    stroke-width: 0.9;
-    stroke-dasharray: 2.5 2.5;
-    opacity: 0.8;
-  }
-  .flip-t {
-    font-family: var(--font-sans);
     font-size: 11px;
     font-weight: 600;
     fill: var(--clay-interactive);
-  }
-  .r-hair {
-    stroke: var(--line-faint);
-    stroke-width: 0.7;
-  }
-  .r-lbl {
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 600;
-    fill: var(--fg-1);
-  }
-  .span {
-    stroke: var(--fg-3);
-    stroke-width: 2;
-    stroke-linecap: round;
-  }
-  .span.flip {
-    stroke: var(--clay);
-  }
-  .pt-orig {
-    fill: var(--bg-1);
-    stroke: var(--fg-2);
-    stroke-width: 1.8;
-  }
-  .pt-rec {
-    fill: var(--clay-interactive);
+    paint-order: stroke;
     stroke: var(--bg-1);
-    stroke-width: 1.6;
+    stroke-width: 5px;
   }
+  .flip-ln { stroke: var(--clay); stroke-width: 1; stroke-dasharray: 3 2.5; opacity: 0.85; }
+  .flip-h {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--clay-interactive);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+  }
+  .flip-s {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    fill: var(--fg-2);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+  }
+  .flip-s.em {
+    font-weight: 600;
+    fill: var(--clay-interactive);
+  }
+  .r-hair { fill: none; stroke: var(--line-faint); stroke-width: 0.7; }
+  .r-lbl { font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; fill: var(--fg-1); }
+  .span { fill: none; stroke: var(--fg-3); stroke-width: 2.2; stroke-linecap: round; }
+  .span.flip { stroke: var(--clay); }
+  .pt-orig { fill: var(--bg-1); stroke: var(--fg-2); stroke-width: 1.9; }
+  .pt-rec { fill: var(--clay-interactive); stroke: var(--bg-1); stroke-width: 1.6; }
   .v-orig {
     font-family: var(--font-mono), "PingFang SC", sans-serif;
-    font-size: 11px;
+    font-size: 11.5px;
     fill: var(--fg-3);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 6px;
+    stroke-linejoin: round;
   }
   .v-rec {
     font-family: var(--font-mono), "PingFang SC", sans-serif;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
     fill: var(--clay-interactive);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 6px;
+    stroke-linejoin: round;
   }
-
   :global(html[data-mode="dark"]) .ceil-t,
-  :global(html[data-mode="dark"]) .flip-t,
+  :global(html[data-mode="dark"]) .flip-h,
+  :global(html[data-mode="dark"]) .flip-s.em,
   :global(html[data-mode="dark"]) .v-rec { fill: #f2a68a; }
-  :global(html[data-mode="dark"]) .fac-win.sky .pane,
-  :global(html[data-mode="dark"]) .fac-win.sky .mull { stroke: #8ab9e8; }
 </style>

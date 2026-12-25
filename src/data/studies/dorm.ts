@@ -177,7 +177,7 @@ export type MagBlock =
   | { kind: "note"; title: string; text: string }
   | { kind: "voice"; voice: VoicePull }
   | { kind: "pair"; pair: ContrastPair }
-  | { kind: "diagram"; id: "reasons" | "model" | "counts" };
+  | { kind: "diagram"; id: "reasons" | "model" | "trajectory" | "counts" };
 
 export interface Part {
   id: string;
@@ -378,6 +378,10 @@ export const REPORT: Record<"zh" | "en", Report> = {
           {
             kind: "p",
             html: "访谈的最后一个问题把十六个人清晰地分成了两组：<b>认为自己“不宅”的五个人里（四人有记录），没有一个人想改变现状</b>；03 号甚至坦言，如果专业课压力轻一些，“可能也会考虑让自己多宅一宅，留一个更多独处的空间”。而真正说出“想改变”的六个人（06、08、10、11、13、15 号），<b>全部来自自认“宅”的那十一位</b>。",
+          },
+          {
+            kind: "diagram",
+            id: "trajectory",
           },
           {
             kind: "p",
@@ -624,6 +628,10 @@ export const REPORT: Record<"zh" | "en", Report> = {
           {
             kind: "p",
             html: "The final question splits the sixteen right down the seam: <b>among the five who say they do not stay in (four recorded), not one wants to change</b>—No. 03 even remarks that if coursework eased, he might “stay in more, to have more room alone.” Every single person who wants to change (six students: Nos. 06, 08, 10, 11, 13, 15) comes from the eleven who say they stay in.",
+          },
+          {
+            kind: "diagram",
+            id: "trajectory",
           },
           {
             kind: "p",

@@ -1,0 +1,382 @@
+---
+/**
+ * Editorial quote byline with a smooth text → circular hand-drawn medallion morph on hover.
+ * Rest state: clean bare print attribution ("—— 04 · 宋** ↗", zero double-underline).
+ * Hover / keyboard focus: the text gently folds inward into a centered 46px circular parchment
+ * seal containing a bespoke hand-inked miniature figure tailored to that interviewee's story,
+ * while the outer hit-box stays fixed (zero layout shift, zero hover flicker) and the site's
+ * fast dark tooltip displays the full prompt right above the medallion.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  n: number;
+  name: string;
+  href: string;
+  lang: Lang;
+  cool?: boolean;
+}
+
+const { n, name, href, lang, cool = false } = Astro.props;
+const zh = lang === "zh";
+const two = String(n).padStart(2, "0");
+const tip = zh ? `读 ${two} · ${name} 的访谈 ↗` : `Read interview ${two} · ${name} ↗`;
+const tone = n === 13 ? "warm" : cool || n === 7 || n === 8 ? "cool" : "warm";
+---
+
+<div class="mag-q-by">
+  <a
+    class:list={["mag-by-link", tone]}
+    href={href}
+    data-tooltip={tip}
+    data-tooltip-fast
+    aria-label={tip}
+  >
+    <span class="mag-by-text">
+      <span class="dash" aria-hidden="true">——</span>
+      <span>{two} · {name}</span>
+      <span class="arr" aria-hidden="true">↗</span>
+    </span>
+
+    <span class="mag-by-coin" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="46" height="46" fill="none">
+        <!-- Soft tinted paper medallion ground -->
+        <circle cx="24" cy="24" r="21.2" class="coin-bg" />
+        <circle cx="24" cy="25" r="14.5" class="coin-wash" />
+        <!-- Hand-drawn slightly organic outer ink ring -->
+        <path
+          class="coin-ring"
+          d="M24 3.2 C35.8 3.0 44.9 12.1 44.7 24.1 C44.5 35.9 35.4 44.8 23.8 44.7 C12.1 44.6 3.2 35.5 3.3 23.8 C3.4 12.0 12.3 3.4 24 3.2 Z"
+        />
+
+        {/* 12 · 薛**：按自己时钟静心翻纸质书的小人 */}
+        {n === 12 && (
+          <g class="fig">
+            <g class="fig-float">
+              <circle cx="34.5" cy="13.5" r="3.4" class="fig-acc" />
+              <path d="M34.5 11.7 V13.6 L35.8 14.5" class="fig-acc-ln" />
+            </g>
+            {/* Head & gentle hair */}
+            <circle cx="21.5" cy="18.2" r="5.1" class="fig-ink" />
+            <path d="M17.2 16.5 Q21.2 13.8 25.6 16.2" class="fig-ink" />
+            <circle cx="19.9" cy="18.6" r="0.7" class="fig-dot" />
+            <circle cx="23.2" cy="18.6" r="0.7" class="fig-dot" />
+            {/* Shoulders & hands holding an open book */}
+            <path d="M14.2 30.8 C15.2 25.5 18.2 24.4 21.5 24.4 C24.8 24.4 27.6 25.5 28.8 30.8" class="fig-ink" />
+            <path d="M12.2 34.8 Q17.6 31.6 22.8 34.4 Q28.0 31.6 33.4 34.8" class="fig-ink" />
+            <path d="M12.2 34.8 L13.8 28.8 Q18.4 26.6 22.8 29.2 Q27.2 26.6 31.8 28.8 L33.4 34.8" class="fig-ink" />
+            <path d="M22.8 29.2 V34.4" class="fig-acc-ln" />
+          </g>
+        )}
+
+        {/* 07 · 曹*：背着双肩包望向远城与月牙的小人 */}
+        {n === 7 && (
+          <g class="fig">
+            <g class="fig-float">
+              <path d="M14.4 11.6 A 3.4 3.4 0 1 0 16.8 16.4 A 2.7 2.7 0 1 1 14.4 11.6 Z" class="fig-acc-fill" />
+            </g>
+            {/* Backpack silhouette on back */}
+            <path d="M28.2 24.2 C32.4 24.4 33.8 28.5 32.8 33.2 L28.4 33.4" class="fig-acc-ln" />
+            {/* Head looking slightly left */}
+            <circle cx="23.4" cy="18.2" r="5" class="fig-ink" />
+            <path d="M19.5 15.6 Q24.2 13.0 27.8 16.6" class="fig-ink" />
+            <circle cx="21.1" cy="18.3" r="0.75" class="fig-dot" />
+            {/* Torso & coat hem */}
+            <path d="M18.6 36.2 L19.4 25.4 C20.4 24.2 25.8 24.0 27.4 25.8 L28.2 36.2" class="fig-ink" />
+            <path d="M21.8 25.2 L22.2 30.8" class="fig-ink" />
+            <path d="M12 36.4 Q24 35.6 36 36.4" class="fig-ink soft" />
+          </g>
+        )}
+
+        {/* 04 · 宋**：冬夜关灯戴耳机开心玩乐的小人 */}
+        {n === 4 && (
+          <g class="fig">
+            <g class="fig-float">
+              <path d="M34.5 10.6 L35.2 12.8 L37.4 13.5 L35.2 14.2 L34.5 16.4 L33.8 14.2 L31.6 13.5 L33.8 12.8 Z" class="fig-acc-fill" />
+            </g>
+            {/* Headphone arc & ear cups */}
+            <path d="M16.2 21.4 C16.0 13.4 31.8 13.4 31.6 21.4" class="fig-acc-ln" />
+            <rect x="14.5" y="19.6" width="2.8" height="5.2" rx="1.4" class="fig-acc-fill" />
+            <rect x="30.5" y="19.6" width="2.8" height="5.2" rx="1.4" class="fig-acc-fill" />
+            {/* Happy face */}
+            <circle cx="23.9" cy="21.2" r="5.3" class="fig-ink" />
+            <path d="M21.1 20.6 Q22.0 19.6 22.9 20.6 M24.9 20.6 Q25.8 19.6 26.7 20.6" class="fig-ink" />
+            <path d="M22.2 23.1 Q23.9 24.4 25.6 23.1" class="fig-ink" />
+            {/* Shoulders & friendly little wave */}
+            <path d="M15.8 36.2 C16.4 30.0 19.6 28.0 23.9 28.0 C28.2 28.0 31.2 30.0 31.8 36.2" class="fig-ink" />
+            <path d="M30.8 31.4 Q34.8 29.2 35.6 25.4" class="fig-ink" />
+          </g>
+        )}
+
+        {/* 08 · 李*：傍晚七点从被窝里醒来的独处小人 */}
+        {n === 8 && (
+          <g class="fig">
+            <g class="fig-float">
+              <path d="M33.2 11.4 A 3.4 3.4 0 1 0 35.6 16.0 A 2.7 2.7 0 1 1 33.2 11.4 Z" class="fig-acc-fill" />
+              <circle cx="28.6" cy="12.2" r="0.8" class="fig-acc-fill" />
+            </g>
+            {/* Messy wake-up hair & head resting above quilt */}
+            <circle cx="22.4" cy="22.0" r="5.2" class="fig-ink" />
+            <path d="M20.6 16.8 Q22.4 14.0 24.6 16.6 M23.6 16.6 Q25.6 14.8 26.4 17.4" class="fig-ink" />
+            <circle cx="20.7" cy="22.3" r="0.7" class="fig-dot" />
+            <circle cx="24.2" cy="22.3" r="0.7" class="fig-dot" />
+            {/* Curved folded quilt blanket */}
+            <path d="M10.4 31.6 Q17.6 26.4 25.8 29.2 Q32.4 31.2 37.8 28.6" class="fig-ink" />
+            <path d="M11.6 35.6 Q23.8 33.0 36.4 35.2" class="fig-ink soft" />
+          </g>
+        )}
+
+        {/* 15 · 余**：在台灯与电脑前做完社团工作的小人 */}
+        {n === 15 && (
+          <g class="fig">
+            {/* Warm mini architect lamp on upper right */}
+            <g class="fig-float">
+              <path d="M31.6 15.8 L35.8 15.8 L34.6 13.0 L32.8 13.0 Z" class="fig-acc-fill" />
+              <path d="M31.6 18.0 L30.4 20.2 M35.8 18.0 L36.8 20.2" class="fig-acc-ln" />
+            </g>
+            {/* Head & focused smile */}
+            <circle cx="20.4" cy="19.2" r="4.9" class="fig-ink" />
+            <circle cx="22.0" cy="19.2" r="0.7" class="fig-dot" />
+            <path d="M20.8 21.3 Q22.2 22.1 23.4 21.1" class="fig-ink" />
+            {/* Leaning torso, laptop & desk */}
+            <path d="M14.4 33.4 C14.8 27.6 17.4 25.4 20.8 25.6 C23.6 25.8 25.4 28.2 26.4 32.8" class="fig-ink" />
+            <path d="M25.2 33.2 H33.2 M26.6 33.0 L29.4 26.8" class="fig-acc-ln" />
+            <path d="M11.6 33.6 H36.4" class="fig-ink" />
+          </g>
+        )}
+
+        {/* 13 · 陈**：抱着一颗手绘篮球、随时准备出门的小人 */}
+        {n === 13 && (
+          <g class="fig">
+            {/* Hand-drawn clay basketball tucked at side */}
+            <g class="fig-float">
+              <circle cx="32.2" cy="27.4" r="4.8" class="fig-acc" />
+              <path d="M27.8 27.4 H36.6 M32.2 22.8 Q30.4 27.4 32.2 32.0" class="fig-acc-ln" />
+            </g>
+            {/* Cheerful head */}
+            <circle cx="21.4" cy="16.4" r="4.8" class="fig-ink" />
+            <path d="M17.4 14.4 Q21.2 11.4 25.6 14.4" class="fig-ink" />
+            <circle cx="20.0" cy="16.5" r="0.7" class="fig-dot" />
+            <circle cx="23.1" cy="16.5" r="0.7" class="fig-dot" />
+            <path d="M20.4 18.5 Q21.6 19.6 23.0 18.4" class="fig-ink" />
+            {/* Energetic stepping body & welcoming wave */}
+            <path d="M17.2 29.8 C17.8 24.4 19.6 22.8 21.8 22.8 C24.2 22.8 26.2 24.4 26.8 29.8" class="fig-ink" />
+            <path d="M17.6 25.4 Q13.4 23.8 12.6 20.0" class="fig-ink" />
+            <path d="M19.2 30.0 L16.8 36.8 M24.4 30.0 L26.6 36.6" class="fig-ink" />
+          </g>
+        )}
+
+        {/* Fallback hand-drawn little student for any other interviewee */}
+        {![12, 7, 4, 8, 15, 13].includes(n) && (
+          <g class="fig">
+            <circle cx="24" cy="17.8" r="5" class="fig-ink" />
+            <circle cx="22.4" cy="18" r="0.7" class="fig-dot" />
+            <circle cx="25.6" cy="18" r="0.7" class="fig-dot" />
+            <path d="M22.4 20.1 Q24 21.3 25.6 20.1" class="fig-ink" />
+            <path d="M16.2 35.6 C16.8 28.8 19.8 26.4 24 26.4 C28.2 26.4 31.2 28.8 31.8 35.6" class="fig-ink" />
+            <circle cx="33.5" cy="13.5" r="2.2" class="fig-acc-fill fig-float" />
+          </g>
+        )}
+      </svg>
+    </span>
+  </a>
+</div>
+
+<style>
+  .mag-q-by {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 46px;
+  }
+
+  .mag-by-link {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    min-height: 46px;
+    padding: 0 2px;
+    color: var(--fg-2);
+    text-decoration: none !important;
+    border: 0 !important;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Rest state: crisp monochrome editorial byline (zero double underline) */
+  .mag-by-text {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--fg-1);
+    padding-bottom: 2px;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 220ms var(--ease-out),
+      border-color 180ms var(--ease-out);
+  }
+  .mag-by-text .dash {
+    color: var(--fg-3);
+    margin-right: 1px;
+  }
+  .mag-by-text .arr {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg-3);
+  }
+
+  /* Circular hand-drawn medallion centered directly over the name (zero cursor jump) */
+  .mag-by-coin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.42) rotate(-14deg);
+    transition:
+      opacity 240ms var(--ease-out),
+      transform 380ms cubic-bezier(0.22, 1.22, 0.36, 1);
+  }
+  .mag-by-coin svg {
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 3px 10px rgba(20, 20, 19, 0.08));
+  }
+
+  /* Hover & keyboard focus morph */
+  .mag-by-link:is(:hover, :focus-visible) .mag-by-text {
+    opacity: 0;
+    transform: scale(0.76);
+    filter: blur(2px);
+  }
+  .mag-by-link:is(:hover, :focus-visible) .mag-by-coin {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  .mag-by-link:focus-visible {
+    outline: none;
+  }
+  .mag-by-link:focus-visible .coin-ring {
+    stroke-width: 1.8;
+  }
+
+  /* Medallion ink & parchment palette */
+  .coin-bg {
+    fill: #f6f1e6;
+  }
+  .mag-by-link.warm .coin-wash {
+    fill: color-mix(in srgb, var(--clay) 14%, transparent);
+  }
+  .mag-by-link.cool .coin-wash {
+    fill: color-mix(in srgb, var(--sky) 16%, transparent);
+  }
+  .coin-ring {
+    stroke: var(--fg-1);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-dasharray: 136;
+    stroke-dashoffset: 38;
+    transition: stroke-dashoffset 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mag-by-link:is(:hover, :focus-visible) .coin-ring {
+    stroke-dashoffset: 0;
+  }
+
+  .fig-ink {
+    stroke: var(--fg-1);
+    stroke-width: 1.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .fig-ink.soft {
+    stroke: var(--fg-3);
+    stroke-width: 1.15;
+  }
+  .fig-dot {
+    fill: var(--fg-1);
+  }
+  .mag-by-link.warm .fig-acc {
+    stroke: var(--clay-interactive);
+    fill: color-mix(in srgb, var(--clay) 22%, transparent);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mag-by-link.warm .fig-acc-ln {
+    stroke: var(--clay-interactive);
+    stroke-width: 1.45;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mag-by-link.warm .fig-acc-fill {
+    fill: var(--clay-interactive);
+  }
+
+  .mag-by-link.cool .fig-acc {
+    stroke: #3b6fa3;
+    fill: color-mix(in srgb, var(--sky) 22%, transparent);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mag-by-link.cool .fig-acc-ln {
+    stroke: #3b6fa3;
+    stroke-width: 1.45;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mag-by-link.cool .fig-acc-fill {
+    fill: #3b6fa3;
+  }
+
+  /* Gentle breathing motion on the tiny signature prop while hovered */
+  @keyframes by-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-1.6px); }
+  }
+  .mag-by-link:is(:hover, :focus-visible) .fig-float {
+    animation: by-bob 2.2s ease-in-out infinite;
+  }
+
+  /* Dark mode medallion harmony */
+  :global(html[data-mode="dark"]) .coin-bg {
+    fill: #24231f;
+  }
+  :global(html[data-mode="dark"]) .mag-by-coin svg {
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.42));
+  }
+  :global(html[data-mode="dark"]) .mag-by-link.warm .fig-acc,
+  :global(html[data-mode="dark"]) .mag-by-link.warm .fig-acc-ln {
+    stroke: #f2a68a;
+  }
+  :global(html[data-mode="dark"]) .mag-by-link.warm .fig-acc-fill {
+    fill: #f2a68a;
+  }
+  :global(html[data-mode="dark"]) .mag-by-link.cool .fig-acc,
+  :global(html[data-mode="dark"]) .mag-by-link.cool .fig-acc-ln {
+    stroke: #8ab9e8;
+  }
+  :global(html[data-mode="dark"]) .mag-by-link.cool .fig-acc-fill {
+    fill: #8ab9e8;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mag-by-text,
+    .mag-by-coin,
+    .coin-ring {
+      transition: opacity 150ms ease;
+    }
+    .mag-by-link:is(:hover, :focus-visible) .fig-float {
+      animation: none;
+    }
+  }
+</style>

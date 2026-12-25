@@ -36,17 +36,28 @@
   }
 }
 .mag-stat {
-  padding: 18px 16px 16px 0;
+  padding: 16px 14px 16px 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
-.mag-stat + .mag-stat {
-  border-top: 1px solid var(--line-faint);
+.mag-stat:nth-child(even) {
+  padding-left: 16px;
+  padding-right: 0;
+  border-left: 1px solid var(--line-soft);
+}
+.mag-stat:nth-child(n + 3) {
+  border-top: 1px solid var(--line-soft);
 }
 @media (min-width: 680px) {
   .mag-stat {
     padding: 18px 16px 16px;
+  }
+  .mag-stat:nth-child(even) {
+    padding-right: 16px;
+  }
+  .mag-stat:nth-child(n + 3) {
+    border-top: 0;
   }
   .mag-stat:first-child {
     padding-left: 0;
@@ -59,26 +70,26 @@
     border-left: 1px solid var(--line-soft);
   }
 }
-.mag-stat .num {
+.prose .mag-stat .num {
   font-family: var(--font-serif);
-  font-size: clamp(26px, 2.2vw, 32px);
+  font-size: clamp(24px, 2vw, 30px);
   font-weight: 400;
-  line-height: 1.08;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   color: var(--fg-1);
   font-variant-numeric: tabular-nums;
 }
-.mag-stat .lbl {
+.prose .mag-stat .lbl {
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.4;
   color: var(--fg-1);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
-.mag-stat .sub {
+.prose .mag-stat .sub {
   font-family: var(--font-sans);
   font-size: 12px;
-  line-height: 1.48;
+  line-height: 1.5;
   color: var(--fg-3);
 }
 
@@ -88,6 +99,7 @@
   margin-top: clamp(56px, 6vw, 84px);
   padding-top: 22px;
   border-top: 1px solid var(--line-soft);
+  scroll-margin-top: 132px;
 }
 .mag-kicker {
   display: flex;
@@ -159,38 +171,11 @@
   font-style: italic;
 }
 .prose figure.quote.mag-quote figcaption {
-  margin-top: 14px !important;
+  margin-top: 10px !important;
   padding-left: 0 !important;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-.mag-q-by {
-  display: flex;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 8px;
-  font-family: var(--font-sans);
-  font-size: 13.5px;
-  line-height: 1.4;
-  color: var(--fg-2);
-}
-.mag-q-by a {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  color: var(--fg-1);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-}
-.mag-q-by a:hover {
-  border-bottom-color: var(--fg-1);
-}
-.mag-q-by .arr {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--fg-3);
+  gap: 6px;
 }
 .mag-q-gloss {
   margin: 0 !important;
@@ -309,6 +294,17 @@
   letter-spacing: 0;
   text-align: start;
 }
+/* On 1024–1439px screens (where side TOC & facts are hidden), let .mag-plate.out break out
+   symmetrically into the empty outer columns so full-width plates never clip or scroll horizontally. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .prose figure.mag-plate.out {
+    --col: calc((min(100vw, var(--grid-max)) - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+    margin-inline: calc(-2 * (var(--col) + var(--grid-gutter)));
+  }
+  html[data-focus] .prose figure.mag-plate.out {
+    margin-inline: 0;
+  }
+}
 .mag-plate-head {
   display: flex;
   flex-wrap: wrap;
@@ -351,6 +347,7 @@
   border-top: 2px solid var(--line-strong);
   border-bottom: 1.5px solid var(--line-strong);
   background: color-mix(in srgb, var(--bg-2) 60%, transparent);
+  scroll-margin-top: 132px;
 }
 .mag-box-kicker {
   font-family: var(--font-mono), "PingFang SC", sans-serif;
@@ -376,21 +373,24 @@
   margin-top: 12px;
 }
 .mag-box ul {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   padding-left: 18px;
   display: grid;
   gap: 8px;
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.72;
+  line-height: 1.7;
   color: var(--fg-2);
+}
+.mag-box li + li {
+  margin-top: 0 !important;
 }
 .mag-box li b {
   color: var(--fg-1);
 }
 
 /* ---------- Quiet Monograph Link Bar (for reading the 16 interviews) ---------- */
-.mag-cta {
+.prose a.mag-cta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -399,14 +399,14 @@
   padding-block: 18px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  text-decoration: none;
+  text-decoration: none !important;
   color: var(--fg-1);
   transition: border-color var(--dur-fast) var(--ease-out);
 }
-.mag-cta:hover {
+.prose a.mag-cta:hover {
   border-color: var(--fg-1);
 }
-.mag-cta strong {
+.prose a.mag-cta strong {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -414,13 +414,44 @@
   font-size: 19px;
   font-weight: var(--weight-semibold);
 }
-.mag-cta small {
+.prose a.mag-cta svg {
+  transition: transform 200ms var(--ease-out);
+}
+.prose a.mag-cta:hover svg {
+  transform: translateX(4px);
+}
+.prose a.mag-cta small {
   display: block;
-  margin-top: 4px;
+  margin-top: 5px;
   font-family: var(--font-sans);
   font-size: 13.5px;
   line-height: 1.6;
   color: var(--fg-3);
+}
+
+/* ---------- Monograph colophon & references ---------- */
+.prose.mag .rep-notes {
+  margin-top: var(--space-48);
+  padding-top: 22px;
+  border-top: 1px solid var(--line-soft);
+}
+.prose.mag .rep-notes h3 {
+  margin-top: 0 !important;
+  margin-bottom: 12px;
+  font-family: var(--font-mono), "PingFang SC", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--fg-3);
+}
+.prose.mag .rep-notes ol {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--fg-3);
+}
+.prose.mag .rep-notes li + li {
+  margin-top: 6px;
 }
 
 @media print {
