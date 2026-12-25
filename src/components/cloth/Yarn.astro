@@ -1,0 +1,24 @@
+---
+/** A line worked in twisted yarn: the colour, then the lighter ply that turns round it. */
+interface Props {
+  d: string;
+  c: string;
+  w?: number;
+}
+const { d, c, w = 4 } = Astro.props;
+---
+
+<g class="yarn" style={`--c:var(${c})`}><path d={d} stroke-width={w} /><path class="ply" d={d} stroke-width={w * 0.62} stroke-dasharray={`${w * 0.5} ${w * 1.15}`} /></g>
+
+<style>
+  .yarn path {
+    fill: none;
+    stroke: var(--c);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .yarn .ply {
+    stroke: color-mix(in srgb, var(--c) 62%, var(--ground));
+    stroke-linecap: butt;
+  }
+</style>

@@ -1,0 +1,76 @@
+---
+/**
+ * The plate of the solar terms study: its lacquer board, the round plate of heaven on the square of
+ * earth, as the study's page draws it (a still on a clear ground: tools/shipan/stills.py). It is laid
+ * down on the page as it comes into view; the mark for the thaw is named beside it.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+---
+
+<div class="lay" data-plate="shipan" role="img" aria-label={zh ? "一只仿汉代式盘的黑漆方盘，圆盘上写着二十四节气，盘槽里嵌着几片骨片和金片，标出冷暖到来的日子。" : "A black lacquer board after a Han diviner's board: the twenty-four solar terms on its round plate, and slips of bone and gilt in its groove marking the days when warmth and cold arrive."}>
+  <div class="board">
+    <img class="day" src="/stills/shipan-day.webp" alt="" width="935" height="762" loading="lazy" decoding="async" />
+    <img class="night" src="/stills/shipan-night.webp" alt="" width="927" height="755" loading="lazy" decoding="async" />
+    <span class="note"><b>{zh ? "解冻" : "Thaw"}</b>{zh ? "1 月 29 日，从前 2 月 8 日" : "29 January, once 8 February"}</span>
+  </div>
+</div>
+
+<style>
+  .lay {
+    container-type: inline-size;
+  }
+  .board {
+    position: relative;
+    margin: 44px -4% -9% -5%;
+    transition:
+      translate 1500ms cubic-bezier(0.2, 0.75, 0.2, 1),
+      rotate 1700ms cubic-bezier(0.2, 0.75, 0.2, 1),
+      opacity 500ms ease;
+  }
+  .lay[data-wait] .board {
+    translate: 0 -26px;
+    rotate: -5deg;
+    opacity: 0;
+    transition: none;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+  }
+  /* its name stands clear of the board, and a hairline runs down to the slip of bone */
+  .note {
+    position: absolute;
+    right: 46.8%;
+    top: calc(5.5% - 40px);
+    height: calc(9.5% + 40px);
+    padding-right: 9px;
+    border-right: 1px solid var(--fg-3);
+    font-size: var(--fs-caption);
+    line-height: 16px;
+    text-align: right;
+    color: var(--fg-2);
+    white-space: nowrap;
+    transition: opacity 500ms 1300ms;
+  }
+  .note b {
+    display: block;
+    color: var(--fg-1);
+  }
+  .lay[data-wait] .note {
+    opacity: 0;
+    transition: none;
+  }
+</style>

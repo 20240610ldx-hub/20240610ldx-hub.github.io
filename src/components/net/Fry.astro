@@ -1,0 +1,172 @@
+---
+/**
+ * Eggs and fry of the four major carps passing Jianli, a grain to every hundred million. The count was
+ * changed in 2021, so the row of years is cut there: what stands on the left is not what stands on the right.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import { FRY } from "../../data/forms/net";
+import { frayed, lay, line, rand, strands, type P } from "./twine";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const f = (n: number) => n.toFixed(1);
+const view = (W: number, L: number, small: boolean) => {
+  const GAP = small ? 18 : 74, cw = (W - L - GAP) / FRY.length, per = small ? 3 : 5, u = Math.min(small ? 7.4 : 10.4, (cw - (small ? 3 : 12)) / per), v = small ? 8.2 : 11.4, T = small ? 96 : 86, B = T + Math.ceil(95 / per) * v + 8;
+  const X = (i: number) => L + (i + 0.5) * cw + (i > 5 ? GAP : 0);
+  const cols = FRY.map((d, i) => {
+    const r = rand(i * 13 + 5), n = Math.round(d.n), wide = per * u;
+    let fry = "", eyes = "", eggs = "", yolk = "";
+    for (let k = 0; k < n; k++) {
+      const x = X(i) - wide / 2 + ((k % per) + 0.5) * u + (r() - 0.5) * u * 0.42, y = B - 7 - Math.floor(k / per) * v - v * 0.35 + (r() - 0.5) * v * 0.4, s = u / 10.4;
+      if (d.eggs && r() < 0.5) {
+        eggs += `M${f(x - 3.4 * s)} ${f(y)}a${f(3.4 * s)} ${f(3.4 * s)} 0 1 0 ${f(6.8 * s)} 0a${f(3.4 * s)} ${f(3.4 * s)} 0 1 0 ${f(-6.8 * s)} 0Z`;
+        yolk += `M${f(x - 0.8 * s)} ${f(y)}a${f(1.3 * s)} ${f(1.3 * s)} 0 1 0 ${f(2.6 * s)} 0a${f(1.3 * s)} ${f(1.3 * s)} 0 1 0 ${f(-2.6 * s)} 0Z`;
+      } else {
+        const a = (r() - 0.5) * 0.9, c = Math.cos(a) * s, e = Math.sin(a) * s, q = (px: number, py: number) => `${f(x + px * c - py * e)} ${f(y + px * e + py * c)}`, b = r() - 0.5;
+        fry += `M${q(-4.6, 0)}C${q(-3.4, -1.9)} ${q(-1, -1.2 + b)} ${q(4.9, b * 2.6)}C${q(-1, 1.1 + b)} ${q(-3.4, 1.9)} ${q(-4.6, 0)}Z`;
+        eyes += `M${q(-3.2, -0.2)}h.01`;
+      }
+    }
+    return { y: d.y, n: d.n, printed: d.printed, x: X(i), top: B - 7 - Math.ceil(n / per) * v - 4, fry, eyes, eggs, yolk };
+  });
+  const mid = (X(5) + X(6)) / 2, e0 = X(5) + cw * 0.5, e1 = X(6) - cw * 0.5;
+  const left = lay([[L, B], [e0 - 2, B]], 4, 0.9, 12), right = lay([[e1 + 2, B], [W, B]], 9, 0.9, 12);
+  return { k: small ? "tall" : "wide", W, L, B, H: B + 46, T, X, cw, cols, mid, small, left, right, cutL: frayed([e0 - 2, B], 1, 5, small ? 0.6 : 1), cutR: frayed([e1 + 2, B], -1, 8, small ? 0.6 : 1), at24: X(9) - cw * 0.5 };
+};
+const views = [view(960, 6, false), view(326, 0, true)];
+const cords = (p: P[]) => line(p);
+---
+
+<Plate
+  id="fig-fry"
+  title={zh ? "2021 年就已经很高，那时禁渔后出生的鱼还产不了卵" : "Already high in 2021, before any fish born under the ban could spawn"}
+  sub={zh ? "每年漂过监利断面的家鱼卵苗。一粒是一亿尾。2021 年起统计的由“鱼苗”改成“卵苗”，前后断开，不能连着看。" : "Eggs and fry of the four major carps passing Jianli each year. A grain is a hundred million. From 2021 eggs are counted as well as fry; the row is cut there and does not join."}
+>
+  {views.map((g) => (
+    <svg class={g.k} viewBox={`0 0 ${g.W} ${g.H}`} aria-hidden="true">
+      <text class="part" x={g.L} y={g.small ? 14 : 16}>{zh ? "鱼苗" : "Fry"}<tspan class="src">{g.small ? "" : zh ? "　2020 年公报" : "  2020 bulletin"}</tspan></text>
+      <text class="part" x={g.cutR.cord[0][0]} y={g.small ? 14 : 16}>{zh ? "卵苗" : "Eggs and fry"}<tspan class="src">{g.small ? "" : zh ? "　2025 年公报" : "  2025 bulletin"}</tspan></text>
+      <path class="ban" d={cords(lay([[g.mid, g.small ? 22 : 4], [g.mid, g.B - 14]], 3, 0.7, 12))} />
+      <text class="mark" x={g.mid - 8} y={g.small ? 40 : 46} text-anchor="end">{zh ? "2021 年 1 月 1 日" : "1 January 2021:"}</text>
+      <text class="mark" x={g.mid - 8} y={g.small ? 55 : 62} text-anchor="end">{zh ? "干流全面禁渔" : "main stem closed"}</text>
+      <path class="ripe" d={cords(lay([[g.at24, g.small ? 24 : 34], [g.at24, g.B - 6]], 6, 0.6, 12))} />
+      {(g.small ? (zh ? ["禁渔后出生", "的鲢，最早", "约这时成熟"] : ["Silver carp", "born under it", "mature, at", "soonest"]) : zh ? ["禁渔后出生的鲢，", "最早约这时成熟"] : ["Silver carp born under", "the ban mature, at soonest"]).map((t, i) => <text class="mark" x={g.at24 + (g.small ? -5 : 8)} y={g.small ? 32 + i * 14 : 44 + i * 16} text-anchor={g.small ? "end" : "start"}>{t}</text>)}
+      <path class="cord" d={cords(g.left) + cords(g.right) + cords(g.cutL.cord) + cords(g.cutR.cord)} />
+      <path class="lay" d={strands(g.left, 2.8) + strands(g.right, 2.8)} />
+      <path class="ends" d={g.cutL.ends + g.cutR.ends} />
+      {g.cols.map((c) => (
+        <g>
+          <path class="ring" d={c.eggs} />
+          <path class="yolk" d={c.yolk} />
+          <path class="fry" d={c.fry} />
+          <path class="eye" d={c.eyes} />
+          <text class:list={["val", { read: !c.printed }]} x={c.x} y={c.top} text-anchor="middle">{c.n.toFixed(1)}</text>
+          <text class="yr" x={c.x} y={g.B + 21} text-anchor="middle">{c.y}</text>
+        </g>
+      ))}
+    </svg>
+  ))}
+  <ul class="visually-hidden">{FRY.map((d) => <li>{d.y}{zh ? ` 年：${d.n} 亿尾，${d.eggs ? "卵苗" : "鱼苗"}` : `: ${(d.n / 10).toFixed(2)} billion, ${d.eggs ? "eggs and fry" : "fry"}`}</li>)}</ul>
+  <Fragment slot="note">{zh ? "柱顶是亿尾；浅色的数读自公报的图，是约数。粒数四舍五入，卵和苗各占多少没有数，随意分画。“最早约这时”按 2021 年出生加三年算，成熟年龄用的是联合国粮农组织的池塘数据，江里可能更晚。官方数据，2020 年公报第 14 页，2025 年公报第 31 页。" : "Figures above the columns are hundreds of millions; the paler ones were read off the bulletins' charts and are approximate. Grains are rounded, and the mix of eggs and fry is not known and is drawn at random. “At soonest” counts three years from 2021, by FAO's figures for ponds; in the river it may take longer. Official data, 2020 bulletin, p. 14; 2025 bulletin, p. 31."}</Fragment>
+</Plate>
+
+<style>
+  .wide {
+    display: none !important;
+  }
+  @media (min-width: 768px) {
+    .wide {
+      display: block !important;
+    }
+    .tall {
+      display: none !important;
+    }
+  }
+  path {
+    fill: none;
+  }
+  .part {
+    font-size: 16px;
+    font-weight: 640;
+    fill: var(--ink);
+  }
+  .src {
+    font-size: 12px;
+    font-weight: 400;
+    fill: var(--ink-3);
+  }
+  .mark {
+    font-size: 12px;
+    fill: var(--ink-2);
+  }
+  .ban {
+    stroke: var(--ink);
+    stroke-width: 1.3;
+    stroke-dasharray: 5 4;
+  }
+  .ripe {
+    stroke: var(--ink-3);
+    stroke-width: 1.1;
+    stroke-dasharray: 1.5 4;
+    stroke-linecap: round;
+  }
+  .cord {
+    stroke: var(--n-540);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .lay {
+    stroke: var(--ground);
+    stroke-width: 0.8;
+    opacity: 0.65;
+  }
+  .ends {
+    stroke: var(--n-540);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+  .fry {
+    fill: var(--n-mon);
+  }
+  .eye {
+    stroke: var(--ground);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+  }
+  .ring {
+    stroke: var(--n-540);
+    stroke-width: 1.1;
+    fill: color-mix(in srgb, var(--n-540) 16%, transparent);
+  }
+  .yolk {
+    fill: var(--n-540);
+  }
+  .val {
+    font-size: 15px;
+    font-weight: 680;
+    fill: var(--ink) !important;
+  }
+  .val.read {
+    font-weight: 500;
+    fill: var(--ink-3) !important;
+  }
+  .yr {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .tall .val {
+    font-size: 10.5px;
+    letter-spacing: -0.02em;
+  }
+  .tall .yr {
+    font-size: 10.5px;
+    letter-spacing: -0.02em;
+  }
+  .tall .mark {
+    font-size: 10.5px;
+  }
+</style>

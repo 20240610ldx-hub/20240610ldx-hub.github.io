@@ -1,0 +1,30 @@
+---
+/** How much smaller the error in predicting growth becomes when one more thing is known. */
+import Plate from "./Plate.astro";
+import Lines from "./Lines.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/institutions-data.json";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const years = [10, 20, 30, 40, 50, 60, 70];
+const H = D.horizon as Record<string, { score: number[]; school: number[] }>;
+---
+
+<Plate id="fig-gain" title={zh ? "多知道法治得分，预测几乎没有变准" : "Knowing the score hardly improves the prediction"} sub={zh ? "只用起点收入去猜以后的增长，再多知道一样东西，误差减少多少。带子是 95% 区间。" : "Growth is guessed from starting income alone, then with one more thing known. The figure shows how much the error falls. Bands are 95% intervals."}>
+  <Lines
+    id="gain"
+    lang={lang}
+    years={years}
+    y={[-3, 16]}
+    ticks={[0, 5, 10, 15]}
+    base={0}
+    axis={zh ? " 年后" : " years on"}
+    bar={{ at: 10, name: zh ? "事先定的门槛：10%" : "The bar set beforehand: 10%" }}
+    series={[
+      { name: zh ? "加上受教育年限" : "Adding schooling", c: "--weld-2", v: years.map((y) => H[y].school), say: 1 },
+      { name: zh ? "加上法治得分" : "Adding the score", c: "--indigo-2", v: years.map((y) => H[y].score), say: 1 },
+    ]}
+  />
+  <Fragment slot="note">{zh ? "受教育年限的带子穿过门槛，估计值没有，不算过线。逐项数字见表 2。" : "The band for schooling crosses the bar but the estimate does not, so it does not pass. Table 2 gives every figure."}</Fragment>
+</Plate>

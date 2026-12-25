@@ -1,0 +1,271 @@
+---
+/**
+ * The study's main figure: what the net held each year, a panel to a reach. The cord joins only years
+ * fished with the same net, and is cut where the net was changed; under each year hangs the net it was,
+ * as wide as its area.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import { YEARS, both400, lower375, middle540, runs, type Reach, type Year } from "../../data/forms/net";
+import { frayed, lay, line, lump, patch, strands, type P } from "./twine";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const REACH: Record<Reach, string> = zh ? { middle: "中游", lower: "下游" } : { middle: "Middle reach", lower: "Lower reach" };
+const times = (r: { v: number; lo: number; hi: number }) => (zh ? `${r.v.toFixed(2)} 倍（${r.lo.toFixed(2)}—${r.hi.toFixed(2)}）` : `×${r.v.toFixed(2)} (${r.lo.toFixed(2)}–${r.hi.toFixed(2)})`);
+const TOP = 280, TICKS = [0, 50, 100, 150, 200, 250];
+
+/** one panel, `W` wide: the plot, then the nets, then what the same net says */
+const panel = (r: Reach, W: number, L: number, R: number, n: number, small = false) => {
+  const T = 58, HP = 268, B = T + HP, ys = YEARS[r], cw = (W - L - R) / ys.length;
+  const X = (i: number) => L + (i + 0.5) * cw, Y = (v: number) => B - (v / TOP) * HP;
+  const stretch = runs(r).map((q, k) => {
+    const pts = ys.slice(q.from, q.to + 1).map((y, i): P => [X(q.from + i), Y(y.g)]);
+    const cord = pts.length > 1 ? lay(pts, n + k * 7, 0.8) : pts;
+    const cuts = [k > 0 && frayed(pts[0], -1, n + k, cw / 74), k < runs(r).length - 1 && frayed(pts[pts.length - 1], 1, n + k + 3, cw / 74)].filter((c) => !!c);
+    return { ...q, cord, cuts, x0: L + q.from * cw, x1: L + (q.to + 1) * cw };
+  });
+  const dots = ys.map((y, i) => {
+    // the figure stands clear of the cord that leaves the knot
+    const next = ys[i + 1], joined = next && next.net === y.net, up = joined && next.g > y.g;
+    return { y, i, x: X(i), at: Y(y.g), hi: Y(y.hi), lo: Y(y.lo), below: !!up && Y(y.g) + 17 < B - 6 };
+  });
+  const full = cw * 0.84, NY = B + 34;
+  const nets = ys.map((y, i) => ({ y, i, ...patch(X(i) - (full * y.net) / 540 / 2, NY, (full * y.net) / 540, 40, 9.4, n * 3 + i) }));
+  return { r, W, L, R, T, B, small, H: B + (small ? 160 : 142), cw, X, Y, stretch, dots, nets, NY, ys };
+};
+const views = [
+  { k: "wide", panels: [panel("middle", 470, 34, 10, 11), panel("lower", 470, 34, 10, 47)] },
+  { k: "tall", panels: [panel("middle", 326, 28, 14, 11, true), panel("lower", 326, 28, 14, 47, true)] },
+];
+const same = (r: Reach) => (r === "middle" ? { from: 0, to: 3, v: middle540, a: zh ? "2021 年是 2018—2019 年的" : "2021 against 2018–2019:" } : { from: 2, to: 3, v: lower375, a: zh ? "2021 年是 2020 年的" : "2021 against 2020:" });
+const say = (y: Year) => (zh ? `${y.y} 年 ${y.g.toFixed(0)} 克（${y.lo.toFixed(0)}—${y.hi.toFixed(0)}），${y.n} 次采样，网 ${y.net} 平方米` : `${y.y}: ${y.g.toFixed(0)} g (${y.lo.toFixed(0)}–${y.hi.toFixed(0)}), ${y.n} samples, net of ${y.net} m²`);
+---
+
+<Plate
+  id="fig-years"
+  title={zh ? "渔获跳起来的那一年，下游的网也换了" : "The year the catch jumped, the lower reach also changed its net"}
+  sub={zh ? "每 10 平方米网的渔获，克。结是中位数，竖线是 95% 区间。绳子只连用同一种网的年份，换了网就断开；下面挂的是那一年的网，宽窄照面积。" : "Catch per 10 m² of net, in grams. Knots are medians, upright lines 95% intervals. The cord joins only years fished with the same net, and is cut where the net changed. Below hangs each year's net, as wide as its area."}
+>
+  {views.map((v) => (
+    <div class={`panels ${v.k}`} aria-hidden="true">
+      {v.panels.map((g) => {
+        const w = same(g.r);
+        return (
+          <svg viewBox={`0 0 ${g.W} ${g.H}`}>
+            <text class="reach" x={g.L} y="15">{REACH[g.r]}</text>
+            <rect class="early" x={g.L + 2 * g.cw} y={g.T - 2} width={g.cw} height={g.B - g.T + 2} />
+            <text class="mark" x={g.L + 3 * g.cw - 6} y="33" text-anchor="end">{zh ? "332 个保护区先禁" : "332 reserves closed;"}</text>
+            <text class="mark" x={g.L + 3 * g.cw - 6} y="49" text-anchor="end">{zh ? "又是大水年" : "a flood year"}</text>
+            <text class="mark strong" x={g.L + 3 * g.cw + 6} y="33">{zh ? "2021 年 1 月 1 日" : "1 January 2021:"}</text>
+            <text class="mark strong" x={g.L + 3 * g.cw + 6} y="49">{zh ? "干流全面禁渔" : "whole main stem closed"}</text>
+            {TICKS.map((t) => (
+              <>
+                <path class:list={["tick", { base: !t }]} d={line(lay([[g.L, g.Y(t)], [g.W - g.R, g.Y(t)]], t + 5, t ? 0.5 : 0.9, 16))} />
+                <text class="num" x={g.L - 8} y={g.Y(t) + 4} text-anchor="end">{t}</text>
+              </>
+            ))}
+            <path class="ban" d={line(lay([[g.L + 3 * g.cw, 24], [g.L + 3 * g.cw, g.B]], 3, 0.7, 12))} />
+            {g.dots.map((d) => (
+              <g class={`n-${d.y.net}`}>
+                <path class="span" d={line(lay([[d.x, d.hi], [d.x, d.lo]], d.i + 21, 0.9, 9))} />
+                <path class="tie" d={`M${d.x - 4.5} ${d.hi + 0.6}l9 -1M${d.x - 4.5} ${d.lo - 0.4}l9 1`} />
+              </g>
+            ))}
+            {g.stretch.map((q) => (
+              <g class={`n-${q.net}`}>
+                <path class="cord" d={line(q.cord)} />
+                <path class="lay" d={strands(q.cord, 3)} />
+                {q.cuts.map((c) => <><path class="cord" d={line(c.cord)} /><path class="ends" d={c.ends} /></>)}
+              </g>
+            ))}
+            {g.dots.map((d) => (
+              <g class={`n-${d.y.net}`}>
+                <path class="knot" d={lump(d.x, d.at, 6.6, 6.2, d.i * 5 + 2, 0.1)} />
+                <path class="turn" d={`M${d.x - 4} ${d.at + 1.8}q4 -4.6 8 -3.4M${d.x - 1.8} ${d.at + 4.6}q3.4 -2.6 6 -2.6`} />
+                <text class="val" x={d.x + 10} y={d.at + (d.below ? 17 : -7)}>{d.y.g.toFixed(0)}</text>
+              </g>
+            ))}
+            {g.r === "middle" && <text class="mark" x={g.X(2)} y={g.dots[2].lo + 18} text-anchor="middle">{zh ? (g.small ? "仅 15 次" : "只有 15 次") : g.small ? "n = 15" : "15 samples"}</text>}
+            {g.nets.map((p) => (
+              <g class={`n-${p.y.net}`}>
+                <text class="yr" x={g.X(p.i)} y={g.B + 21} text-anchor="middle">{p.y.y}</text>
+                <path class="twine" d={p.twine} />
+                <path class="edge" d={p.head + p.foot} />
+                {p.floats.map((q, k) => <path class="float" d={lump(q[0], q[1], 4.4, 2.4, k + p.i, 0.12)} />)}
+                {p.sinkers.map((q, k) => <path class="sink" d={lump(q[0], q[1] + 1.5, 1.7, 2.3, k + p.i * 3, 0.15)} />)}
+              </g>
+            ))}
+            {g.stretch.map((q, k) => (
+              <text class:list={["net", `n-${q.net}`]} x={(q.x0 + q.x1) / 2} y={g.NY + 62} text-anchor="middle">{zh ? `${q.net} 平方米` : `${q.net} m²`}</text>
+            ))}
+            {g.stretch.slice(1).map((q) => <path class="snip" d={`M${q.x0} ${g.B + 8}V${g.NY + 66}`} />)}
+            <path class="brace" d={`M${g.X(w.from) - 10} ${g.NY + 72}v5H${g.X(w.to) + 10}v-5`} />
+            {/* on the right the words end with the brace's panel, so that they stay on the page */}
+            <text class="same" x={g.small ? g.L : w.from ? g.W - g.R : g.X(w.from) - 10} y={g.NY + 96} text-anchor={!g.small && w.from ? "end" : "start"}>
+              {zh ? "同一种网，" : "Same net, "}{w.a} <tspan class="b" x={g.small ? g.L : undefined} dy={g.small ? 19 : undefined}>{times(w.v)}</tspan>
+            </text>
+          </svg>
+        );
+      })}
+    </div>
+  ))}
+  <ul class="visually-hidden">
+    {(["middle", "lower"] as const).map((r) => <li>{REACH[r]}{zh ? "：" : ": "}{YEARS[r].map(say).join(zh ? "；" : "; ")}</li>)}
+  </ul>
+  <Fragment slot="note">{zh ? `中游 2020 年只有 15 次采样，其他各点在 45 到 60 次之间。一年里若用了两种网，按多数标。两段都换成 400 平方米以后，2023 年合起来是 2022 年的 ${times(both400)}。同一种网的比较是看到数据以后加做的。本研究重算；数据来自 Xiong 等，2026。` : `The middle reach in 2020 rests on 15 samples; every other point on 45 to 60. Where a year used two nets, the one most samples used is shown. With both reaches on the 400 m² net, 2023 against 2022 is ${times(both400)}. The same-net comparisons were added after seeing the data. This study’s re-analysis; data from Xiong et al., 2026.`}</Fragment>
+</Plate>
+
+<style>
+  .panels {
+    display: grid;
+    gap: 36px;
+  }
+  .wide {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .wide {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .tall {
+      display: none;
+    }
+  }
+  .n-540 {
+    --c: var(--n-540);
+  }
+  .n-375 {
+    --c: var(--n-375);
+  }
+  .n-400 {
+    --c: var(--n-400);
+  }
+  path {
+    fill: none;
+  }
+  .reach {
+    font-size: 17px;
+    font-weight: 650;
+    fill: var(--ink);
+  }
+  .early {
+    fill: var(--ink);
+    opacity: 0.055;
+  }
+  .mark {
+    font-size: 11.5px;
+    fill: var(--ink-3);
+  }
+  .strong {
+    fill: var(--ink);
+  }
+  .tick {
+    stroke: var(--rule);
+    stroke-width: 0.8;
+  }
+  .tick.base {
+    stroke: var(--ink-2);
+    stroke-width: 1.3;
+  }
+  .num {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    fill: var(--ink-3);
+  }
+  .ban {
+    stroke: var(--ink);
+    stroke-width: 1.3;
+    stroke-dasharray: 5 4;
+  }
+  .span {
+    stroke: var(--c);
+    stroke-width: 1.6;
+    opacity: 0.75;
+  }
+  .tie {
+    stroke: var(--c);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .cord {
+    stroke: var(--c);
+    stroke-width: 3.4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .lay {
+    stroke: var(--ground);
+    stroke-width: 0.9;
+    opacity: 0.6;
+  }
+  .ends {
+    stroke: var(--c);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+  .knot {
+    fill: var(--c);
+    stroke: var(--ground);
+    stroke-width: 1.6;
+  }
+  .turn {
+    stroke: var(--ground);
+    stroke-width: 1;
+    opacity: 0.7;
+  }
+  .panels .val {
+    font-size: 15px;
+    font-weight: 680;
+    fill: var(--ink);
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+  }
+  .yr {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .twine {
+    stroke: var(--c);
+    stroke-width: 0.85;
+    opacity: 0.85;
+  }
+  .edge {
+    stroke: var(--c);
+    stroke-width: 1.8;
+  }
+  .float {
+    fill: var(--wood);
+  }
+  .sink {
+    fill: var(--ink-3);
+  }
+  .panels .net {
+    font-size: 13px;
+    font-weight: 620;
+    fill: var(--c);
+  }
+  .snip {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    stroke-dasharray: 1.5 4;
+    stroke-linecap: round;
+  }
+  .brace {
+    stroke: var(--ink-3);
+    stroke-width: 1.1;
+  }
+  .same {
+    font-size: 13px;
+  }
+  .same .b {
+    font-weight: 680;
+    fill: var(--ink);
+  }
+</style>

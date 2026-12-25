@@ -1,0 +1,174 @@
+---
+/**
+ * Two animals the ban was also meant for. The porpoise is counted every few years and only one count has
+ * an interval; the sturgeon that come to spawn below the first dam are down to a handful, so their scale
+ * goes by tens.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import { PORPOISE, STURGEON } from "../../data/forms/net";
+import { lay, line, lump, strands, type P } from "./twine";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const W = 460, L = 40, R = 26, T = 92, HP = 236, B = T + HP;
+const xa = (y: number) => L + 14 + ((y - 2011) / 15) * (W - L - R - 14), ya = (n: number) => B - (n / 1600) * HP;
+const xb = (y: number) => L + 6 + ((y - 1982) / 44) * (W - L - R - 6), yb = (n: number) => B - (Math.log10(n / 5) / Math.log10(3000 / 5)) * HP;
+const spans = STURGEON.filter((s) => s.y.length > 1), single = STURGEON.filter((s) => s.y.length === 1);
+const cord = lay(single.map((s): P => [xb(s.y[0]), yb(s.n)]), 17, 0.5, 5);
+const said = [2013, 2020, 2025];
+const nn = (n: number) => (zh || n < 1000 ? String(n) : n.toLocaleString("en-US"));
+---
+
+<Plate
+  id="fig-animals"
+  title={zh ? "江豚多了，中华鲟只剩十来尾" : "More porpoises; of the sturgeon, ten or so"}
+  sub={zh ? "左边是全流域的江豚头数，纵轴从零起。右边是到葛洲坝下产卵的中华鲟尾数，纵轴每格差十倍。" : "Left, porpoises in the whole basin, from zero. Right, Chinese sturgeon coming to spawn below the Gezhouba dam, on a scale that goes by tens."}
+>
+  <div class="two" aria-hidden="true">
+    <svg viewBox={`0 0 ${W} ${B + 30}`}>
+      <image href="/stills/net-porpoise.webp" x={L - 6} y="6" width="150" height="50" />
+      <text class="nm" x={L + 154} y="40">{zh ? "江豚" : "Finless porpoise"}</text>
+      {[0, 500, 1000, 1500].map((t) => (<><path class:list={["tick", { base: !t }]} d={line(lay([[L, ya(t)], [W, ya(t)]], t + 3, t ? 0.4 : 0.8, 15))} /><text class="num" x={L - 7} y={ya(t) + 4} text-anchor="end">{nn(t)}</text></>))}
+      <path class="ban" d={line(lay([[xa(2021), T - 14], [xa(2021), B]], 3, 0.7, 12))} />
+      <text class="mark" x={xa(2021) - 6} y={T - 4} text-anchor="end">{zh ? "全面禁渔" : "Full ban"}</text>
+      {PORPOISE.map((p, i) => (
+        <g>
+          {p.lo && p.hi && <path class="span" d={line(lay([[xa(p.y), ya(p.hi)], [xa(p.y), ya(p.lo)]], 5, 0.8, 9)) + `M${xa(p.y) - 5} ${ya(p.hi) + 0.5}l10 -1M${xa(p.y) - 5} ${ya(p.lo) - 0.5}l10 1`} />}
+          <path class:list={["knot", { open: !p.lo }]} d={lump(xa(p.y), ya(p.n), 7, 6.6, i + 3, 0.1)} />
+          <text class="val" x={xa(p.y) + (i === 1 ? 12 : 0)} y={ya(p.n) + (i === 1 ? 5 : -14)} text-anchor={i === 1 ? "start" : "middle"}>{nn(p.n)}</text>
+          {i === 1 && <text class="num" x={xa(p.y) + 9} y={ya(p.lo!) + 5}>{p.lo}{zh ? "—" : "–"}{nn(p.hi!)}</text>}
+          <text class="yr" x={xa(p.y)} y={B + 20} text-anchor="middle">{p.y}</text>
+        </g>
+      ))}
+      <text class="mark" x={xa(2021) + 10} y={ya(790)}>{zh ? "空心的点" : "Open knots:"}</text>
+      <text class="mark" x={xa(2021) + 10} y={ya(790) + 17}>{zh ? "没有查到误差范围" : "no margin of error found"}</text>
+    </svg>
+    <svg viewBox={`0 0 ${W} ${B + 30}`}>
+      <image href="/stills/net-sturgeon.webp" x={L - 6} y="2" width="196" height="50" />
+      <text class="nm" x={L + 200} y="40">{zh ? "中华鲟" : "Chinese sturgeon"}</text>
+      {[10, 100, 1000].map((t) => (<><path class="tick" d={line(lay([[L, yb(t)], [W, yb(t)]], t + 7, 0.4, 15))} /><text class="num" x={L - 7} y={yb(t) + 4} text-anchor="end">{nn(t)}</text></>))}
+      <path class="tick base" d={line(lay([[L, B], [W, B]], 8, 0.8, 15))} />
+      <path class="ban" d={line(lay([[xb(2021), T - 14], [xb(2021), B]], 4, 0.7, 12))} />
+      <text class="mark" x={xb(2021) - 6} y={T - 4} text-anchor="end">{zh ? "全面禁渔" : "Full ban"}</text>
+      {spans.map((s, i) => {
+        const a = xb(s.y[0]) - 3, b = xb(s.y[1]) + 3, p = lay([[a, yb(s.n)], [b, yb(s.n)]], i + 2, 0.4, 5);
+        return (
+          <g>
+            <path class="cord fat" d={line(p)} />
+            <path class="lay" d={strands(p, 4)} />
+            <text class="val" x={(a + b) / 2 + (i ? 0 : 6)} y={yb(s.n) - 11} text-anchor="middle">{nn(s.n)}</text>
+            <text class="num" x={(a + b) / 2 + (i ? 0 : 8)} y={yb(s.n) + 19} text-anchor="middle">{s.y.join(zh ? "—" : "–")}</text>
+          </g>
+        );
+      })}
+      <path class="cord" d={line(cord)} />
+      <path class="lay" d={strands(cord, 2.6)} />
+      {single.map((s, i) => <path class="knot" d={lump(xb(s.y[0]), yb(s.n), 3.7, 3.5, i, 0.1)} />)}
+      {single.filter((s) => said.includes(s.y[0])).map((s) => <text class="val" x={xb(s.y[0]) + (s.y[0] === 2025 ? 4 : s.y[0] === 2020 ? -9 : 3)} y={yb(s.n) + (s.y[0] === 2013 ? -11 : 23)} text-anchor="middle">{s.n}</text>)}
+      {[1983, 2013, 2025].map((y) => <text class="yr" x={xb(y)} y={B + 20} text-anchor="middle">{y}</text>)}
+    </svg>
+  </div>
+  <ul class="visually-hidden">
+    <li>{zh ? "江豚：" : "Finless porpoise: "}{PORPOISE.map((p) => `${p.y} ${p.n}${p.lo ? ` (${p.lo}–${p.hi})` : ""}`).join("; ")}</li>
+    <li>{zh ? "中华鲟：" : "Chinese sturgeon: "}{STURGEON.map((s) => `${s.y.join("–")} ${s.n}`).join("; ")}</li>
+  </ul>
+  <Fragment slot="note">{zh ? "短绳是几年合报一个数的时段。江豚 2017 年的数和区间出自 Huang 等，2020；其余是官方数据，2022 年和 2025 年公报。" : "Short cords are spells of years reported as one figure. The porpoise count and interval for 2017 are from Huang et al., 2020; the rest are official data, 2022 and 2025 bulletins."}</Fragment>
+</Plate>
+
+<style>
+  .two {
+    display: grid;
+    gap: 36px 30px;
+  }
+  @media (min-width: 768px) {
+    .two {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  path {
+    fill: none;
+  }
+  .nm {
+    font-family: var(--font-serif) !important;
+    font-size: 20px;
+    fill: var(--ink) !important;
+  }
+  .tick {
+    stroke: var(--rule);
+    stroke-width: 0.8;
+  }
+  .tick.base {
+    stroke: var(--ink-2);
+    stroke-width: 1.3;
+  }
+  .num {
+    font-size: 12px;
+    fill: var(--ink-3) !important;
+  }
+  .mark {
+    font-size: 12.5px;
+    fill: var(--ink-2);
+  }
+  .yr {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ban {
+    stroke: var(--ink);
+    stroke-width: 1.3;
+    stroke-dasharray: 5 4;
+  }
+  .span {
+    stroke: var(--n-mon);
+    stroke-width: 1.8;
+  }
+  .knot {
+    fill: var(--n-mon);
+    stroke: var(--ground);
+    stroke-width: 1.4;
+  }
+  .knot.open {
+    fill: var(--ground);
+    stroke: var(--n-mon);
+    stroke-width: 2.2;
+  }
+  .cord {
+    stroke: var(--n-mon);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cord.fat {
+    stroke-width: 5;
+  }
+  .lay {
+    stroke: var(--ground);
+    stroke-width: 0.9;
+    opacity: 0.6;
+  }
+  .val {
+    font-size: 17px;
+    font-weight: 680;
+    fill: var(--ink) !important;
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+  }
+  @media (max-width: 767.98px) {
+    .num,
+    .mark {
+      font-size: 15px;
+    }
+    .yr {
+      font-size: 16px;
+    }
+    .val {
+      font-size: 20px;
+    }
+  }
+</style>

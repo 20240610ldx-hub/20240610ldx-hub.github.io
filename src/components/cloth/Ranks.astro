@@ -1,0 +1,138 @@
+---
+/**
+ * All 142 threads by their place in each decade's growth. Six are dyed; pointing at any other, or
+ * choosing it from the list, dyes that one too (scripts/cloth/ranks.ts).
+ */
+import Plate from "./Plate.astro";
+import Yarn from "./Yarn.astro";
+import type { Lang } from "../../i18n/ui";
+import { DECADES, N, nameOf, ranks, thread } from "../../data/forms/cloth";
+import D from "../../data/studies/institutions-data.json";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const TOP = D.persistence.top_n;
+const R = Array.from({ length: DECADES }, (_, d) => ranks(d));
+const W = 960, H = 560, L = 46, RR = 150, T = 34, B = 14;
+const X = (d: number) => L + (d / (DECADES - 1)) * (W - L - RR);
+const Y = (r: number) => T + ((r - 1) / (N - 1)) * (H - T - B);
+const curve = (k: number) =>
+  R.map((r, d) => {
+    const x = X(d), y = Y(r[k]);
+    if (!d) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
+    const px = X(d - 1), py = Y(R[d - 1][k]), h = (x - px) * 0.45;
+    return `C${(px + h).toFixed(1)} ${py.toFixed(1)} ${(x - h).toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join("");
+const SIX: [string, string][] = [["JPN", "--madder-2"], ["IRL", "--indigo-2"], ["BWA", "--weld-2"], ["KOR", "--ink-3"], ["USA", "--ink-3"], ["NGA", "--ink-3"]];
+const six = SIX.map(([c, col]) => ({ k: thread(c), col }));
+const ends = six.map((s) => ({ ...s, r: R[DECADES - 1][s.k], y: Y(R[DECADES - 1][s.k]) })).sort((a, b) => a.y - b.y);
+ends.forEach((e, i) => i && (e.y = Math.max(e.y, ends[i - 1].y + 20)));
+const names = Array.from({ length: N }, (_, k) => k).sort((a, b) => nameOf(a, lang).localeCompare(nameOf(b, lang), zh ? "zh-Hans-CN" : "en"));
+---
+
+<Plate id="fig-ranks" title={zh ? "没有一根线一直待在前列" : "No thread stays near the top"} sub={zh ? `每根线是一个国家或地区，高低是它在那个十年里的增长名次，第 1 名在最上。浅色带是前 ${TOP} 名，也就是最快的五分之一。` : `A thread is a country or territory, and its height is its place in growth in each decade, first at the top. The pale band holds the first ${TOP}, the fastest fifth.`}>
+  <div class="ranks" data-ranks data-lang={lang}>
+    <label class="pick">
+      <span>{zh ? "看另一根线" : "Follow another thread"}</span>
+      <select data-thread>
+        <option value="">{zh ? "国家和地区" : "Country or territory"}</option>
+        {names.map((k) => <option value={k}>{nameOf(k, lang)}</option>)}
+      </select>
+      <output data-line aria-live="polite"></output>
+    </label>
+    <div class="scroll" tabindex="0" role="group" aria-label={zh ? "名次图，可左右滑动" : "The chart of places; scrolls sideways"}>
+      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <rect class="top" x={L - 14} y={Y(1) - 5} width={W - L - RR + 28} height={Y(TOP) - Y(1) + 8} />
+        {Array.from({ length: DECADES }, (_, d) => <><path class="beam" d={`M${X(d)} ${T - 6}V${H - B + 6}`} /><text class="t" x={X(d)} y={14} text-anchor="middle">{zh ? `${1950 + d * 10} 年代` : `${1950 + d * 10}s`}</text></>)}
+        {[1, TOP, 71, 142].map((r) => <text class="t" x={L - 20} y={Y(r) + 4} text-anchor="end">{r}</text>)}
+        <g class="all">{Array.from({ length: N }, (_, k) => <path d={curve(k)} data-k={k} />)}</g>
+        {[...six].reverse().map((s) => <Yarn d={curve(s.k)} c={s.col} w={s.col === "--ink-3" ? 2.4 : 4.6} />)}
+        {ends.map((e) => <text class="name" x={X(DECADES - 1) + 14} y={e.y + 5} style={`--c:var(${e.col})`}>{nameOf(e.k, lang)}<tspan dx="6">{e.r}</tspan></text>)}
+        <path class="hot" data-hot d="" />
+      </svg>
+    </div>
+  </div>
+  <Fragment slot="note">{zh ? `名次按十年的年均增长排，数据为 Maddison Project 2023，原始来源见附录。相邻两个十年都在前 ${TOP} 名的，六次依次是 ${D.persistence.stay.join("、")} 个。` : `Places are by mean growth over the decade, from the Maddison Project 2023; original sources in the appendix. The number in the first ${TOP} in both of two neighbouring decades was ${D.persistence.stay.slice(0, -1).join(", ")} and ${D.persistence.stay.at(-1)}.`}</Fragment>
+</Plate>
+
+<script>
+  import { initRanks } from "../../scripts/cloth/ranks";
+  document.querySelectorAll<HTMLElement>("[data-ranks]").forEach(initRanks);
+</script>
+
+<style>
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .ranks:not([data-live]) .pick {
+    display: none;
+  }
+  select {
+    width: 12em;
+    padding: 6px 8px;
+    border: 1px solid var(--thread);
+    border-radius: 6px;
+    background: var(--ground);
+    color: var(--ink);
+    font: 14px/20px var(--font-sans);
+  }
+  output {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .top {
+    fill: color-mix(in srgb, var(--undyed) 55%, transparent);
+  }
+  .beam {
+    stroke: var(--thread);
+    stroke-width: 1;
+  }
+  .all path {
+    fill: none;
+    stroke: var(--warp);
+    stroke-width: 1;
+    opacity: 0.42;
+  }
+  .hot {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .t {
+    font-size: 13px;
+    fill: var(--ink-3) !important;
+  }
+  .name {
+    font-size: 15px;
+    font-weight: 600;
+    fill: color-mix(in srgb, var(--c) 78%, var(--ink)) !important;
+  }
+  .name tspan {
+    font-weight: 400;
+  }
+  .ranks svg {
+    cursor: crosshair;
+  }
+  @media (max-width: 767.98px) {
+    .scroll {
+      overflow-x: auto;
+      margin-inline: calc(-1 * var(--grid-margin));
+      padding-inline: var(--grid-margin);
+      scrollbar-width: none;
+    }
+    .scroll svg {
+      width: 760px !important;
+      max-width: none;
+    }
+    select {
+      font-size: 16px;
+    }
+  }
+</style>

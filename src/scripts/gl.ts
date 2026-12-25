@@ -81,7 +81,8 @@ export function attributes(gl: WebGL2RenderingContext, p: Prog, list: [string, n
 }
 /** a colour as the page's CSS gives it: #rrggbb or rgb(...) */
 export function rgb(c: string): V3 {
-  const m = c.trim();
+  let m = c.trim();
+  if (/^#[\da-f]{3,4}$/i.test(m)) m = "#" + [...m.slice(1)].map((x) => x + x).join(""); // the build shortens #000000 to #000
   const h = m.startsWith("#") ? [1, 3, 5].map((i) => parseInt(m.slice(i, i + 2), 16)) : (m.match(/[\d.]+/g) ?? ["128", "128", "128"]).slice(0, 3).map(Number);
   return [h[0] / 255, h[1] / 255, h[2] / 255];
 }

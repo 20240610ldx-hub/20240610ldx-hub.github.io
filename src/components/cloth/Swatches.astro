@@ -1,0 +1,131 @@
+---
+/**
+ * Four swatches for the section on AI, where there is nothing to measure: a plain weave beaten tight,
+ * the same weave cracked, one gone slack, and one darned with new thread. All in the same undyed
+ * silk, since none of the four is told to be likelier or better. Drawn thread by thread, over and under.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const S = 300, n = 15, u = S / n;
+/** a steady irregularity */
+const j = (a: number, b: number) => {
+  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return v - Math.floor(v) - 0.5;
+};
+type Piece = { d: string; c: string; w: number };
+/** draw warp and weft in short lengths; at a crossing the upper one is drawn last, with its edge */
+function weave(kind: "tight" | "brittle" | "slack" | "mended") {
+  const out: Piece[] = [], w = kind === "slack" ? u * 0.42 : u * 0.86;
+  const px = (i: number, y: number) => (i + 0.5) * u + (kind === "slack" ? Math.sin(y / 44 + i * 0.9) * 5 + j(i, 3) * 7 : 0);
+  const py = (k: number, x: number) => (k + 0.5) * u + (kind === "slack" ? Math.sin(x / 52 + k * 0.7) * 6 + ((x / S) * (1 - x / S)) * 26 * (k / n) + j(k, 9) * 7 : 0);
+  // the crack runs down a little to the right of the middle, the darn sits in the middle
+  const crack = (y: number) => S * 0.56 + Math.sin(y / 23) * 11 + Math.sin(y / 9) * 6;
+  const torn = (k: number) => 9 + (j(k, 5) + 0.5) * 24;
+  const darn = (i: number, k: number) => kind === "mended" && (i - 7.2) ** 2 / 13 + (k - 7) ** 2 / 16 < 1;
+  const weft: Piece[] = [], warp: Piece[] = [];
+  const over: Piece[] = [];
+  for (let k = 0; k < n; k++)
+    for (let i = 0; i < n; i++) {
+      const up = (i + k) % 2 === 0;
+      const x1 = Math.max(0, i * u), x2 = Math.min(S, (i + 1) * u), y1 = k * u, y2 = (k + 1) * u;
+      const gap = kind === "brittle" ? [crack((k + 0.5) * u) - torn(k), crack((k + 0.5) * u) + torn(k + 40)] : null;
+      const cw = darn(i, k) ? "gold" : "";
+      // the weft's length over this crossing, cut where the cloth has cracked
+      const spans: [number, number][] = gap && gap[0] < x2 && gap[1] > x1 ? ([[x1, Math.min(x2, gap[0])], [Math.max(x1, gap[1]), x2]] as [number, number][]).filter(([a, b]) => b - a > 1) : [[x1, x2]];
+      const f = spans.map(([a, b]) => ({ d: `M${a.toFixed(1)} ${py(k, a).toFixed(1)}L${b.toFixed(1)} ${py(k, b).toFixed(1)}`, c: `f ${cw}`, w }));
+      // the warp under the crack has snapped as well, here higher and there lower
+      const lost = kind === "brittle" && Math.abs(px(i, y1) - crack((k + 0.5) * u)) < 13 + j(i, k) * 9;
+      const p = { d: `M${px(i, y1).toFixed(1)} ${y1.toFixed(1)}L${px(i, y2).toFixed(1)} ${y2.toFixed(1)}`, c: `p ${cw}`, w };
+      if (up) {
+        weft.push(...f);
+        if (!lost) over.push(p);
+      } else {
+        if (!lost) warp.push(p);
+        over.push(...f);
+      }
+    }
+  out.push(...weft, ...warp, ...over);
+  return out;
+}
+const four = [
+  { k: "tight" as const, of: zh ? "威权制度" : "Authoritarian rule", h: zh ? "更稳" : "Steadier", t: zh ? "看管变得便宜，用不着那么多人。" : "Watching people gets cheap and needs fewer hands." },
+  { k: "brittle" as const, of: zh ? "威权制度" : "Authoritarian rule", h: zh ? "更脆" : "More brittle", t: zh ? "人们不说真话，模型也学不到真话。" : "People do not say what they think, and the model does not learn it." },
+  { k: "slack" as const, of: zh ? "民主制度" : "Democracy", h: zh ? "被削弱" : "Weakened", t: zh ? "越会说服人的模型，说得越不准确。" : "The better a model persuades, the less accurate it is." },
+  { k: "mended" as const, of: zh ? "民主制度" : "Democracy", h: zh ? "被更新" : "Renewed", t: zh ? "意见不同的人，借它找到共识。" : "People who disagree use it to find common ground." },
+];
+---
+
+<Plate id="fig-swatches" title={zh ? "同一种技术，四种可能" : "One technology, four possibilities"} sub={zh ? "这四块布样是示意，没有数据。" : "These four swatches are an illustration. There are no data in them."}>
+  <ul class="four" role="list">
+    {four.map((s) => (
+      <li>
+        <svg viewBox={`0 0 ${S} ${S}`} aria-hidden="true" class={s.k}>
+          {weave(s.k).map((p) => <><path class="e" d={p.d} stroke-width={p.w + 2.6} /><path class={p.c} d={p.d} stroke-width={p.w} /></>)}
+        </svg>
+        <p class="of">{s.of}</p>
+        <p class="h">{s.h}</p>
+        <p class="t">{s.t}</p>
+      </li>
+    ))}
+  </ul>
+  <Fragment slot="note">{zh ? "四种说法各有多少把握，见表 4。" : "Table 4 says how sure one can be of each."}</Fragment>
+</Plate>
+
+<style>
+  .four {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 768px) {
+    .four {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+    }
+  }
+  svg {
+    background: var(--ground);
+    overflow: hidden !important;
+  }
+  path {
+    fill: none;
+  }
+  .e {
+    stroke: color-mix(in srgb, var(--ink) 62%, var(--warp));
+  }
+  .f {
+    stroke: var(--undyed);
+  }
+  .p {
+    stroke: color-mix(in srgb, var(--undyed) 70%, var(--warp));
+  }
+  .f.gold {
+    stroke: var(--weld-2);
+  }
+  .p.gold {
+    stroke: var(--weld-1);
+  }
+  .of {
+    margin-top: 14px !important;
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+  .h {
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  .t {
+    margin-top: 4px !important;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+</style>

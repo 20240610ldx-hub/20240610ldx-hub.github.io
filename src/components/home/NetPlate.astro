@@ -1,0 +1,72 @@
+---
+/**
+ * The plate of the fishing-ban study: a stretch of the river from the study's opening (a still:
+ * public/stills/net-*.webp), the net hung across it and the fish swimming before and behind. The net
+ * goes down from its floats as the plate comes into view.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+---
+
+<div class="water" data-plate="net" role="img" aria-label={zh ? "江水里悬着一张网，网前网后游着鳊、鲢、三角鲂、鳙和鳜。" : "A net hanging in the river, with bream, carp and mandarin fish swimming before and behind it."}>
+  <img class="day" src="/stills/net-day.webp" alt="" width="1440" height="700" loading="lazy" decoding="async" />
+  <img class="night" src="/stills/net-night.webp" alt="" width="1440" height="700" loading="lazy" decoding="async" />
+</div>
+<p class="key">
+  <span>{zh ? "每 10 平方米网的渔获：" : "Catch per 10 m² of net: "}<b>{zh ? "43.9 克" : "43.9 g"}</b>{zh ? "，禁渔后 " : ", after the ban "}<b>{zh ? "155.0 克" : "155.0 g"}</b></span>
+  <span>{zh ? "其中有多少来自禁渔，分不出来" : "How much is the ban’s doing cannot be told"}</span>
+</p>
+
+<style>
+  /* the picture from the water's edge down */
+  .water {
+    position: relative;
+    aspect-ratio: 740 / 420;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+    background: #55694c;
+  }
+  :global(html[data-mode="dark"]) .water {
+    background: #1b241b;
+  }
+  img {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: auto;
+    height: 111.5%;
+    max-width: none;
+    translate: -47% 0;
+    transition: translate 2600ms cubic-bezier(0.22, 0.7, 0.2, 1);
+  }
+  .water[data-wait] img {
+    translate: -47% 10%;
+    transition: none;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-24);
+    margin-top: var(--space-12);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    color: var(--fg-3);
+  }
+  .key b {
+    font-weight: var(--weight-semibold);
+    color: var(--fg-1);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

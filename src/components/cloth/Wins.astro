@@ -1,0 +1,94 @@
+---
+/** Pairs that began level: how often the higher scorer is ahead, and how far the two have parted. */
+import Plate from "./Plate.astro";
+import Lines from "./Lines.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/institutions-data.json";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const years = [10, 20, 30, 40, 50, 60, 70];
+const Q = D.pairs as unknown as Record<string, { n: number; win: number[]; apart2x: number }>;
+const poly = D.pairs_poly as Record<string, number[]>;
+---
+
+<Plate id="fig-wins" title={zh ? "得分高的一方，比抛硬币多赢几次" : "The higher scorer wins a little more often than a coin"} sub={zh ? "起点收入相差 10% 以内的两国，若干年后得分高的一方更富的比例。带子是 95% 区间，叉是开算以前写下的押注。" : "Two countries that began within 10% of each other: how often the higher scorer is the richer some years later. The band is the 95% interval. Crosses are bets written down before the calculation."}>
+  <Lines
+    id="wins"
+    lang={lang}
+    years={years}
+    y={[37, 70]}
+    ticks={[40, 50, 60, 70]}
+    base={50}
+    baseName={zh ? "抛硬币" : "A coin"}
+    digits={0}
+    axis={zh ? " 年后" : " years on"}
+    bets={[
+      { year: 30, v: 40, name: zh ? "作者押 40%" : "The author: 40%" },
+      { year: 30, v: 60, name: zh ? "AI 助手押 60%" : "The AI assistant: 60%" },
+    ]}
+    series={[
+      { name: zh ? "按法治得分" : "By rule of law", c: "--indigo-2", v: years.map((y) => Q[y].win), say: 1 },
+      { name: zh ? "按选举民主指数" : "By electoral democracy", c: "--warp", v: years.map((y) => poly[y]), thin: true },
+    ]}
+  />
+  <div class="forks">
+    <p>{zh ? "同样的配对，相差一倍以上的占多少" : "Of the same pairs, the share more than twofold apart"}</p>
+    <ol role="list">
+      {years.map((y) => {
+        const v = Q[y].apart2x, o = 3 + v * 0.42;
+        return (
+          <li>
+            <svg viewBox="0 0 64 60" aria-hidden="true"><path style="--c:var(--indigo-2)" d={`M31 0C31 22 ${32 - o} 26 ${32 - o} 60`} /><path style="--c:var(--weld-2)" d={`M33 0C33 22 ${32 + o} 26 ${32 + o} 60`} /></svg>
+            <b>{v}%</b>
+            <span>{zh ? `${y} 年` : `${y} yr`}</span>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+  <Fragment slot="note">{zh ? `10 年一栏有 ${Q["10"].n.toLocaleString("en-US")} 对，70 年一栏有 ${Q["70"].n} 对，越往后带子越宽。` : `There are ${Q["10"].n.toLocaleString("en-US")} pairs at ten years and ${Q["70"].n} at seventy, so the band widens.`}</Fragment>
+</Plate>
+
+<style>
+  .forks {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--thread);
+  }
+  .forks p {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+  }
+  li svg {
+    width: min(100%, 64px) !important;
+  }
+  li path {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  b {
+    margin-top: 6px;
+    font-size: clamp(15px, 2.2vw, 20px);
+    color: var(--ink);
+  }
+  li span {
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+</style>

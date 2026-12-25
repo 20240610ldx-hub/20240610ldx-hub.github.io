@@ -1,0 +1,918 @@
+---
+/**
+ * The study's form: one net hung in the river, seen from under the surface, and the fish in it.
+ * Scrolling goes down through the water to the bed and comes up again on the bank, and the same net
+ * shows each finding: how heavy the fish are, what happened when the net itself was changed, how each
+ * reach has gone, what drifted past Jianli, what did not come back, and who came ashore. scripts/net/net.ts draws it. Without it a
+ * picture stands in its place and the findings follow as text.
+ */
+import { formatDate, phrases, words } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import { KINDS } from "../../scripts/net/fish";
+import { DRIFT, FISHERS, HUNDRED, PORPOISE, SHOAL, STURGEON, WATERS, WHOLE, YEARS, lower375, middle540, runs, type Reach } from "../../data/forms/net";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+const cut = s.title[lang].search(/[：]|: /);
+const head = s.title[lang].slice(0, cut);
+const rest = s.title[lang].slice(cut + 1).trim().replace(/^./, (c) => c.toUpperCase());
+const by = (id: string) => s.findings.find((f) => f.id === id)!;
+
+type Pose = { id: string; no?: string; h: string; ps: string[]; more?: string; note: string };
+const of = (id: string, no: string) => ({ id, no, h: by(id).title[lang], ps: by(id).body.map((b) => b[lang]), more: `#${id}` });
+const poses: Pose[] = [
+  {
+    id: "whole",
+    h: zh ? "同一张网，看六年" : "One net, six years",
+    ps: zh
+      ? ["每年 7 月和 12 月，研究者在长江中下游的 57 个点下网，数一数，称一称。禁渔以后，网里的鱼变了没有，变了多少，都从这张网上看。", "往下走，水越来越深，网还是这一张。不过从 2020 年起，有的江段把它换了。"]
+      : ["Every July and December, researchers set nets at 57 places on the middle and lower Yangtze, counted what they caught and weighed it. Whether the fish have changed since the ban, and by how much, is read off this net.", "Go down and the water gets deeper, but the net is the same one. From 2020, though, some reaches changed it."],
+    note: zh
+      ? `一个网眼合 1 平方米，整张网 ${WHOLE} 平方米。鱼有 ${SHOAL} 尾，照禁渔前每 10 平方米约 1.1 尾画；种类是增重最多的五种，不是渔获的构成。鱼画大了，和网不成比例。`
+      : `Each mesh stands for one square metre: ${WHOLE} in all. The ${SHOAL} fish follow the catch before the ban, about 1.1 to every 10 m². They are the five species that gained most weight, not the make-up of the catch, and are drawn larger than the net's scale.`,
+  },
+  {
+    ...of("heavier", "01"),
+    note: zh
+      ? "两片网各 100 平方米，都画 11 尾。尾数和重量取各自的中位数。重量大约随体长的三次方增加，所以重 3.5 倍的鱼，体长只画到 1.5 倍。"
+      : "Two pieces of net, 100 m² each, both drawn with 11 fish. The number and the weight are each their own median. Weight goes up roughly with the cube of length, so fish 3.5 times as heavy are drawn only 1.5 times as long.",
+  },
+  {
+    ...of("a-year-early", "02"),
+    note: zh ? "网宽照面积画，取当年多数采样用的那种；网里是每 100 平方米的尾数和平均大小。这里中游、下游分开挂；上面正文里的数，是两段合在一起的。" : "Nets are as wide as their area, each the one most samples used that year; in each is what 100 m² held. Here the two reaches hang apart. The figures in the text put them together.",
+  },
+  {
+    ...of("which-reaches", "03"),
+    note: zh
+      ? "网垂得越深，渔获越重：1000 平方米监测网作业 1 小时的千克数，七片同一比例。每片从左到右是 2021 到 2025 年；2025 年是公报印出的数，其余读自公报的图，是约数。"
+      : "The deeper a net hangs, the heavier its catch: kilograms an hour from 1,000 m² of monitoring net, all seven to one scale. Each runs from 2021 at the left to 2025. The 2025 figures are printed in the bulletin; the others were read off its charts and are approximate.",
+  },
+  {
+    ...of("fry", "04"),
+    note: zh
+      ? "一粒是一千万尾，三条水带一样大。2021 年起统计的是卵和苗，两样各占多少，这里没有数，图上随意分画。2021 年的数读自公报的图。"
+      : "A grain is ten million, and the three bands of water are the same size. From 2021 both eggs and fry are counted; their shares are not known here, and the mix is drawn at random. The 2021 figure was read off the bulletin's chart.",
+  },
+  {
+    ...of("not-back", "05"),
+    note: zh ? "中华鲟照 2025 年的数逐尾画出，一共 11 尾。江豚只画了三头，不代表头数。" : "The Chinese sturgeon are drawn one by one: eleven, the number in 2025. The three porpoises are company and stand for no number.",
+  },
+  {
+    ...of("ashore", "06"),
+    note: zh
+      ? "网垂下多少，就是多大比例的人在 2021—2025 年一直有工作；竿与竿之间只是连线。六十岁以上不再工作的，作者说多半是逐渐退休。"
+      : "The net hangs as far as the share of each age group in work throughout 2021–2025; between the poles it only joins them. Those over sixty who stopped work had, the authors say, largely retired.",
+  },
+];
+const last = <T,>(a: T[]) => a[a.length - 1];
+const AGES: Record<string, string> = zh ? { "under 45": "45 岁以下", "45-54": "45—54 岁", "55-59": "55—59 岁", "60 and over": "60 岁以上" } : { "under 45": "Under 45", "45-54": "45–54", "55-59": "55–59", "60 and over": "60+" };
+const WATER: Record<string, string> = zh ? { 长江上游: "上游", 长江中游: "中游", 长江下游: "下游" } : { 长江上游: "Upper reach", 三峡库区: "Three Gorges", 长江中游: "Middle reach", 长江下游: "Lower reach", 长江口: "Estuary", 洞庭湖: "Dongting", 鄱阳湖: "Poyang" };
+const p17 = PORPOISE.find((p) => p.y === 2017)!;
+const alt = zh ? "江水里悬着一张网，网前网后游着鳊、鲢、三角鲂、鳙和鳜。" : "A net hanging in the river, with bream, carp and mandarin fish swimming before and behind it.";
+const still = `<picture><source media="(max-width: 767px)" srcset="/stills/net-day-sm.webp" width="780" height="1110" /><img class="still" src="/stills/net-day.webp" width="1440" height="700" alt="${alt}" /></picture>`;
+const REACH: Record<Reach, string> = zh ? { middle: "中游", lower: "下游" } : { middle: "Middle reach", lower: "Lower reach" };
+const span = (r: { v: number; lo: number; hi: number }) => (zh ? `${r.v.toFixed(2)} 倍（${r.lo.toFixed(2)}—${r.hi.toFixed(2)}）` : `×${r.v.toFixed(2)} (${r.lo.toFixed(2)}–${r.hi.toFixed(2)})`);
+/** what the same net says, where a net was kept long enough to say it */
+const same = (r: Reach, net: number) =>
+  r === "middle" && net === 540 ? { a: zh ? "2021 年是 2018—2019 年的" : "2021 against 2018–2019:", b: span(middle540) }
+  : r === "lower" && net === 375 ? { a: zh ? "2021 年是 2020 年的" : "2021 against 2020:", b: span(lower375) }
+  : null;
+/** what happened to the river in a year, written under it */
+const EVENTS: Record<number, string> = zh ? { 2020: "332 个保护区先禁，大水年", 2021: "1 月 1 日，干流全面禁渔" } : { 2020: "332 reserves closed; floods", 2021: "1 January: main stem closed" };
+const periods = zh ? ["2018—2020 年", "2021—2023 年"] : ["2018–2020", "2021–2023"];
+const g = (x: number) => Math.round(x);
+---
+
+<section class="river" data-river data-read-hide style={`--n:${poses.length}`}>
+  <header class="head container">
+    <div class="ttl">
+      <p class="date">{formatDate(new Date(s.date), lang)}</p>
+      <h1>
+        <span class="lead">{zh ? phrases(head).map((p) => <span class="ph" set:html={words(p)} />) : head}</span>
+        <span class="rest">{zh ? phrases(rest).map((p) => <span class="ph" set:html={words(p)} />) : rest}</span>
+      </h1>
+    </div>
+    <div class="dek">
+      <p>{s.dek[lang]}</p>
+      <p class="skip"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>
+    </div>
+  </header>
+
+  <div class="bed">
+    <div class="stage" data-stage>
+      <canvas aria-hidden="true"></canvas>
+      <noscript set:html={still} />
+      <div class="over" aria-hidden="true">
+        <div class="on-0">{KINDS.map((k) => <p class="name" data-name={k.id}><span>{zh ? k.zh : k.en}</span></p>)}</div>
+        <div class="on-1">
+          {HUNDRED.map((q, i) => (
+            <p class="pair" data-at={`pair-${i}`}>
+              <span class="when">{periods[i]}</span>
+              <span class="held">{zh ? <><b>{q.fish}</b> 尾　<b>{q.g}</b> 克</> : <><b>{q.fish}</b> fish　<b>{q.g.toLocaleString("en-US")}</b> g</>}</span>
+            </p>
+          ))}
+        </div>
+        <div class="on-2">
+          {(["middle", "lower"] as const).map((r) => (
+            <>
+              <p class="reach" data-at={r}>
+                <span>{REACH[r]}{zh && <small>只比同一种网</small>}</span>
+                <span class="only-sm">{r === "middle" ? (zh ? "2021 年比 2018—2019 年" : "Same net, 2021 / 2018–19") : zh ? "2021 年比 2020 年" : "Same net, 2021 / 2020"}</span>
+                <span class="only-sm"><b>{span(r === "middle" ? middle540 : lower375)}</b></span>
+              </p>
+              {YEARS[r].map((y, i) => (
+                <p class:list={["year", { first: r === "middle" }]} data-at={`${r}-${i}`}>
+                  <span class="yy">{y.y}</span>
+                  <span class="gg"><b>{g(y.g)}</b>{zh ? " 克" : " g"}</span>
+                  <span class={`ns n-${y.net}`}>{y.net} m²</span>
+                  {r === "lower" && EVENTS[y.y] && <span class="ev">{EVENTS[y.y]}</span>}
+                </p>
+              ))}
+              {runs(r).map((q, i) => {
+                const m = same(r, q.net);
+                return (
+                  <p class:list={["run", `n-${q.net}`]} data-at={`${r}-${q.from}`} style={`--len:${q.to - q.from + 1}`}>
+                    <span class="net-is">{i > 0 && <em>{zh ? "换网" : "Net changed"}</em>}{zh ? `${q.net} 平方米` : `${q.net} m²`}</span>
+                    {m && <span class="same">{m.a} <b>{m.b}</b></span>}
+                  </p>
+                );
+              })}
+            </>
+          ))}
+        </div>
+        <div class="on-3">
+          {WATERS.map((w, i) => (
+            <p class:list={["water", { lake: w.lake }]} data-at={`water-${i}`}>
+              <span class="nm">{WATER[w.zh] ?? w.zh}</span>
+              <span class="v0">{i === 0 && <small>2021</small>}{w.kg[0].toFixed(1)}</span>
+              <span class="v1">{i === 0 && <small>2025</small>}<b>{last(w.kg).toFixed(1)}</b>{i === 0 && <small>{zh ? "千克" : "kg"}</small>}</span>
+            </p>
+          ))}
+        </div>
+        <div class="on-4">
+          {DRIFT.map((d, i) => (
+            <p class="drift" data-at={`fry-${i}`}>
+              <span class="dy">{d.y}</span>
+              <span class="nn">{zh ? <><b>{d.n.toFixed(1)}</b> 亿尾</> : <><b>{(d.n / 10).toFixed(2)}</b> billion</>}</span>
+              <span class="kk">{d.eggs ? (zh ? "卵和苗" : "eggs and fry") : zh ? "鱼苗" : "fry"}</span>
+            </p>
+          ))}
+          <p class="cut" data-at="cut"><span>{zh ? <>从这里起，统计的从“鱼苗”改成“卵苗”，前后不连。<i>2021 年来产卵的，是禁渔以前就长大的鱼。</i></> : <>From here eggs are counted too, so the two do not join. <i>The fish that spawned in 2021 had grown up before the ban.</i></>}</span></p>
+        </div>
+        <div class="on-5">
+          <p class="beast" data-at="porpoise">
+            <span class="nm">{zh ? "江豚" : "Finless porpoise"}</span>
+            <span class="big">{zh ? <><b>{last(PORPOISE).n}</b> 头，2025 年</> : <><b>{last(PORPOISE).n.toLocaleString("en-US")}</b> in 2025</>}</span>
+            <span class="sm">{zh ? `2017 年 ${p17.n} 头（${p17.lo}—${p17.hi}）` : `${p17.n.toLocaleString("en-US")} in 2017 (${p17.lo}–${p17.hi!.toLocaleString("en-US")})`}</span>
+          </p>
+          <p class="beast" data-at="sturgeon">
+            <span class="nm">{zh ? "中华鲟" : "Chinese sturgeon"}</span>
+            <span class="big">{zh ? <><b>{last(STURGEON).n}</b> 尾，2025 年</> : <><b>{last(STURGEON).n}</b> in 2025</>}</span>
+            <span class="sm">{zh ? `1983—1984 年 ${STURGEON[0].n} 尾` : `${STURGEON[0].n.toLocaleString("en-US")} in 1983–1984`}</span>
+            <span class="sm">{zh ? "自然繁殖已连续中断九年" : "No natural breeding for nine years"}</span>
+          </p>
+        </div>
+        <div class="on-6">
+          {FISHERS.map((f, i) => (
+            <p class="age" data-at={`age-${i}`}>
+              <span class="nm">{AGES[f.age]}</span>
+              <span class="big"><b>{f.work}</b>%</span>
+              {i === 0 && <span class="sm">{zh ? "一直有工作" : "in work throughout"}</span>}
+            </p>
+          ))}
+        </div>
+      </div>
+      <div class="says" data-says>
+        {
+          poses.map((p, i) => (
+            <div class="say" data-say={i}>
+              <h2>
+                {p.no && <span class="no">{p.no}</span>}
+                <span>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</span>
+              </h2>
+              <div class="txt">
+                {p.ps.map((t) => <p>{t}</p>)}
+                {p.more && <p class="go"><a href={p.more}>{zh ? "报告里的这一节" : "This part of the report"} <Fragment set:html={arrow({ bold: true })} /></a></p>}
+              </div>
+              <p class="aside">{p.note}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+    {poses.map((p, i) => <span class="step" id={`net-${p.id}`} data-pose={i} style={`--i:${i}`} />)}
+  </div>
+</section>
+
+<script>
+  import { initNet } from "../../scripts/net/net";
+  document.querySelectorAll<HTMLElement>("[data-river]").forEach(initNet);
+</script>
+
+<style>
+  .river {
+    --stage: calc(100svh - 60px);
+    color: var(--ink);
+  }
+  .head {
+    display: grid;
+    gap: var(--space-24) var(--grid-gutter);
+    padding-block: clamp(28px, 4vw, 56px) clamp(20px, 2.4vw, 36px);
+  }
+  .date {
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  h1 {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+    font-weight: 400;
+  }
+  .lead {
+    font-family: var(--font-sans);
+    font-size: clamp(32px, calc(32px + 26 * (100vw - 390px) / 1050), 62px);
+    line-height: 1.16;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .rest {
+    font-family: var(--font-serif);
+    font-size: clamp(21px, calc(21px + 11 * (100vw - 390px) / 1050), 34px);
+    line-height: 1.32;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .dek {
+    align-self: end;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .skip {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .skip a,
+  .go a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+  .skip a:hover,
+  .go a:hover {
+    text-decoration-color: currentColor;
+  }
+  @media (min-width: 1024px) {
+    .head {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+      column-gap: 64px;
+    }
+  }
+
+  /* ───────── the water ───────── */
+  .bed {
+    position: relative;
+  }
+  .stage {
+    position: relative;
+  }
+  canvas,
+  .over {
+    display: none;
+  }
+  .stage :global(.still) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .river[data-live] .bed {
+    height: calc(var(--stage) + (var(--n) - 1) * 110svh + 40svh);
+  }
+  .river[data-live] .stage {
+    position: sticky;
+    top: 60px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: var(--stage);
+    min-height: 560px;
+    overflow: hidden;
+    touch-action: pan-y;
+    background: var(--w5);
+  }
+  .river[data-live] canvas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .river[data-drawn] canvas {
+    opacity: 1;
+  }
+  .step {
+    position: absolute;
+    left: 0;
+    top: calc(var(--i) * 110svh);
+  }
+
+  /* ───────── words in the water ───────── */
+  .river[data-live] .over {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    color: var(--on);
+  }
+  .over p {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+  }
+  .over > div {
+    opacity: 0;
+    transition: opacity 260ms var(--ease-out);
+  }
+  .river[data-pose="0"] .on-0,
+  .river[data-pose="1"] .on-1,
+  .river[data-pose="2"] .on-2,
+  .river[data-pose="3"] .on-3,
+  .river[data-pose="4"] .on-4,
+  .river[data-pose="5"] .on-5,
+  .river[data-pose="6"] .on-6 {
+    opacity: 1;
+    transition: opacity 600ms 900ms var(--ease-out);
+  }
+  .name span {
+    display: block;
+    transform: translate(-100%, -100%);
+    font-family: var(--font-serif);
+    font-size: 19px;
+    line-height: 1.25;
+    white-space: nowrap;
+    color: var(--on-water);
+  }
+  .name[data-deep] span {
+    color: var(--on);
+  }
+  .name:lang(en) span {
+    font-size: 17px;
+  }
+  .name[data-under] span {
+    transform: translate(-50%, 0);
+  }
+  .pair {
+    transform: translate(var(--x), calc(var(--y) - 100% - 14px));
+    width: var(--w);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 16px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .when {
+    font-size: 17px;
+    font-weight: 620;
+  }
+  .held b {
+    font-size: 27px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+  }
+  .reach {
+    transform: translate(max(20px, calc(var(--w) - 100% - 26px)), calc(var(--y) + 6px));
+    font-family: var(--font-serif);
+    font-size: 21px;
+    line-height: 1.25;
+  }
+  .only-sm,
+  .reach small,
+  .ns {
+    display: none;
+  }
+  .reach:lang(en) {
+    width: 4em;
+    font-size: 18px;
+    text-align: end;
+  }
+  .year {
+    transform: translate(var(--x), calc(var(--y) + 17px));
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .ev {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 3px);
+    font-size: 13px;
+    color: var(--on-2);
+  }
+  .yy {
+    color: var(--on-2);
+  }
+  .gg b {
+    font-size: 21px;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+  }
+  .run {
+    transform: translate(var(--x), calc(var(--t) - 100% - 12px));
+    display: grid;
+    gap: 1px;
+    white-space: nowrap;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .net-is {
+    flex: none;
+    font-weight: 620;
+    white-space: nowrap;
+    color: var(--c);
+  }
+  .net-is em {
+    margin-inline-end: 0.6em;
+    font-style: normal;
+    font-weight: 500;
+    color: var(--on);
+  }
+  .ns {
+    color: var(--c);
+  }
+  .n-540 {
+    --c: var(--hemp);
+  }
+  .n-375 {
+    --c: var(--tan-2);
+  }
+  .n-400 {
+    --c: var(--lead);
+  }
+  .same b {
+    font-weight: 680;
+    white-space: nowrap;
+  }
+
+  /* the seven waters: a name on the rope, and the first and last year at the foot */
+  .water {
+    transform: translate(var(--x), var(--y));
+    width: var(--w);
+    font-size: 15px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .water > span {
+    position: absolute;
+  }
+  .water .nm {
+    left: 0;
+    bottom: 13px;
+    font-size: 17px;
+    font-weight: 620;
+  }
+  .water:lang(en) .nm {
+    font-size: 15px;
+  }
+  /* it stands in the gap before the net, level with the foot rope */
+  .v0 {
+    right: calc(100% + 7px);
+    top: calc(var(--a) - 9px);
+    text-align: end;
+    color: var(--on-2);
+  }
+  .v1 {
+    right: 0;
+    top: calc(var(--b) + 14px);
+  }
+  .v1 b {
+    font-size: 21px;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+  }
+  .water small {
+    font-size: 12.5px;
+    color: var(--on-2);
+  }
+  .v0 small,
+  .v1 small:first-child {
+    display: block;
+  }
+  .v0 small {
+    margin-top: -15px;
+  }
+  .v1 small:last-child {
+    margin-inline-start: 3px;
+  }
+  /* the three bands */
+  .drift {
+    transform: translate(0, var(--y));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: calc(var(--x) - 28px);
+    height: var(--h);
+    padding-inline-start: var(--grid-margin);
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .dy,
+  .kk {
+    font-size: 14px;
+    color: var(--on-2);
+  }
+  .drift .nn {
+    font-size: 15px;
+  }
+  .drift b {
+    font-size: 27px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+  }
+  .cut {
+    transform: translate(0, var(--y));
+    display: flex;
+    align-items: center;
+    width: 66%;
+    height: var(--h);
+    padding-inline-start: var(--grid-margin);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .cut span {
+    max-width: 44em;
+    padding-block: 7px;
+    border-block: 1.5px dashed color-mix(in srgb, var(--on) 42%, transparent);
+    text-wrap: pretty;
+  }
+  .cut i {
+    display: block;
+    font-style: normal;
+    color: var(--on-2);
+  }
+  /* the two that live here */
+  .beast {
+    transform: translate(var(--x), var(--y));
+    display: grid;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+  .beast .nm {
+    font-family: var(--font-serif);
+    font-size: 21px;
+  }
+  .beast .big {
+    font-size: 16px;
+  }
+  .beast .big b,
+  .age .big b {
+    font-size: 27px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+  }
+  .beast .sm {
+    font-size: 14px;
+    color: var(--on-2);
+  }
+  /* at the foot of each pole */
+  .age {
+    transform: translate(calc(var(--x) + 10px), var(--y));
+    display: grid;
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .age .sm {
+    font-size: 13px;
+    color: var(--on-2);
+  }
+  @media (max-width: 1099.98px) {
+    .ev {
+      display: none;
+    }
+  }
+  @media (min-width: 768px) and (max-width: 959.98px) {
+    .run {
+      transform: translate(var(--x), calc(var(--t) - 100% - 8px));
+      gap: 0;
+      font-size: 12.5px;
+      line-height: 17px;
+    }
+    .same b {
+      display: block;
+    }
+    .pair {
+      font-size: 14px;
+    }
+    .when {
+      font-size: 15px;
+    }
+    .held b {
+      font-size: 22px;
+    }
+  }
+
+  /* ───────── what it shows ───────── */
+  .says {
+    display: grid;
+    gap: var(--space-48);
+    padding: var(--space-32) var(--grid-margin) var(--space-64);
+  }
+  .say {
+    display: grid;
+    gap: 12px var(--grid-gutter);
+    align-content: start;
+  }
+  .say h2 {
+    display: flex;
+    gap: 14px;
+    font-size: clamp(22px, calc(22px + 10 * (100vw - 390px) / 1050), 32px);
+    line-height: 1.3;
+    font-weight: 650;
+    text-wrap: balance;
+  }
+  .no {
+    flex: none;
+    font-size: 15px;
+    line-height: calc(1.3 * clamp(22px, calc(22px + 10 * (100vw - 390px) / 1050), 32px));
+    font-weight: 500;
+    opacity: 0.75;
+  }
+  .txt {
+    display: grid;
+    gap: 10px;
+    max-width: 46em;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .txt p,
+  .aside {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .go {
+    font-size: 15px;
+  }
+  .aside {
+    font-size: 14px;
+    line-height: 1.62;
+    color: var(--ink-3);
+  }
+  @media (min-width: 1024px) {
+    .say {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: 56px;
+    }
+    .say {
+      grid-template-rows: auto 1fr;
+    }
+    .txt {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+    .aside {
+      grid-column: 1;
+      max-width: 40em;
+    }
+  }
+  .river[data-live] .says {
+    position: relative;
+    z-index: 3;
+    gap: 0;
+    padding-block: 18px clamp(18px, 3.2svh, 36px);
+    color: var(--on);
+  }
+  .river[data-live] .aside {
+    color: var(--on-2);
+  }
+  .river[data-live] .say {
+    grid-area: 1 / 1;
+    align-self: end;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 14px;
+    transition: opacity 220ms var(--ease-out), translate 220ms var(--ease-out), visibility 0s 220ms;
+  }
+  .river[data-live][data-pose="0"] .say:nth-child(1),
+  .river[data-live][data-pose="1"] .say:nth-child(2),
+  .river[data-live][data-pose="2"] .say:nth-child(3),
+  .river[data-live][data-pose="3"] .say:nth-child(4),
+  .river[data-live][data-pose="4"] .say:nth-child(5),
+  .river[data-live][data-pose="5"] .say:nth-child(6),
+  .river[data-live][data-pose="6"] .say:nth-child(7) {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition: opacity 500ms 260ms var(--ease-out), translate 500ms 260ms var(--ease-out), visibility 0s 260ms;
+  }
+  /* a low window keeps its height for the water: the second paragraph is in the report as well */
+  @media (max-width: 1023.98px), (max-height: 860px) {
+    .river[data-live] .txt p:nth-child(2):not(.go) {
+      display: none;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .head {
+      padding-inline: var(--grid-margin);
+    }
+    .river[data-live] .says {
+      padding-inline: 20px;
+      padding-top: 12px;
+    }
+    .river[data-live] .txt {
+      font-size: 15.5px;
+      line-height: 1.62;
+    }
+    .river[data-live] .aside {
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .name span {
+      font-size: 17px;
+    }
+    .pair {
+      transform: translate(var(--x), calc(var(--y) - 100% - 9px));
+      font-size: 14px;
+    }
+    .when {
+      font-size: 15px;
+    }
+    .held b {
+      font-size: 21px;
+    }
+    /* the twelve nets, two to a row: the year at the left, the weight and the net at the right of each */
+    .run,
+    .ev {
+      display: none;
+    }
+    .only-sm,
+    .ns {
+      display: block;
+    }
+    .reach,
+    .reach:lang(en) {
+      transform: translate(var(--x), 9px);
+      width: calc(var(--col) - 8px);
+      font-size: 18px;
+      text-align: start;
+    }
+    .only-sm {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      line-height: 1.42;
+      white-space: nowrap;
+      color: var(--on-2);
+    }
+    .reach small {
+      display: inline;
+      margin-inline-start: 8px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      color: var(--on-2);
+    }
+    .only-sm b {
+      font-weight: 640;
+      color: var(--on);
+    }
+    .year {
+      transform: translate(var(--x), calc(var(--t) - 1px));
+      display: block;
+      width: calc(var(--col) - 14px);
+      height: var(--h);
+      text-align: end;
+    }
+    .yy {
+      position: absolute;
+      left: -40px;
+      top: calc(50% - 9px);
+      font-size: 13px;
+    }
+    .year:not(.first) .yy {
+      display: none;
+    }
+    .gg {
+      display: block;
+      margin-top: calc(var(--h) / 2 - 19px);
+      font-size: 12px;
+    }
+    .gg b {
+      font-size: 19px;
+    }
+    .ns {
+      font-size: 11.5px;
+    }
+    .water {
+      font-size: 12px;
+    }
+    .water .nm,
+    .water:lang(en) .nm {
+      bottom: 8px;
+      font-size: 13px;
+    }
+    .water:lang(en) .nm {
+      font-size: 11px;
+      letter-spacing: -0.01em;
+    }
+    .v0 {
+      right: calc(100% + 4px);
+      top: calc(var(--a) - 7px);
+      font-size: 11.5px;
+    }
+    .v0 small {
+      margin-top: -13px;
+    }
+    .v1 {
+      top: calc(var(--b) + 7px);
+    }
+    .v1 b {
+      font-size: 16px;
+    }
+    .water small {
+      font-size: 11px;
+    }
+    .v1 small:last-child {
+      display: none;
+    }
+    .drift {
+      transform: translate(0, calc(var(--y) - 100% - 4px));
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: flex-start;
+      gap: 10px;
+      width: auto;
+      height: auto;
+      padding-inline-start: 16px;
+    }
+    .drift b {
+      font-size: 20px;
+    }
+    .cut {
+      width: 56%;
+      height: calc(var(--h) - 26px);
+      padding-inline-start: 16px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .cut span {
+      padding-block: 3px;
+      border-bottom: 0;
+    }
+    .cut i {
+      display: none;
+    }
+    .beast .nm {
+      font-size: 18px;
+    }
+    .beast .big {
+      font-size: 14px;
+    }
+    .beast .big b,
+    .age .big b {
+      font-size: 21px;
+    }
+    .beast .sm {
+      font-size: 12.5px;
+    }
+    .age {
+      transform: translate(calc(var(--x) - 10px), var(--y));
+      font-size: 12.5px;
+    }
+    .age .sm {
+      font-size: 11.5px;
+    }
+  }
+  /* on a short phone the paragraph is left to the report, and the note on how to read the net stays */
+  @media (max-width: 767.98px) and (max-height: 720px) {
+    .river[data-live] .say:not(:first-child) .txt p:not(.go) {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    canvas,
+    .over > div,
+    .say,
+    .river[data-live] .say {
+      transition: none !important;
+    }
+  }
+</style>

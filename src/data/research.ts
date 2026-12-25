@@ -13,6 +13,9 @@ import { dorm } from "./studies/dorm";
 import { sources } from "./studies/sources";
 import { technology } from "./studies/technology";
 import { politics } from "./studies/politics";
+import { institutions } from "./studies/institutions";
+import { solarTerms } from "./studies/solar-terms";
+import { yangtzeBan } from "./studies/yangtze-ban";
 
 export type L = Record<Lang, string>;
 
@@ -54,7 +57,7 @@ export interface DotGroup {
 
 /** The research fields, after the reference's research teams: the home lists them all, with a
  *  count, before any study has been written for most of them. */
-export type FieldId = "urban" | "population" | "rural" | "politics" | "governance" | "sources" | "technology";
+export type FieldId = "urban" | "population" | "rural" | "politics" | "governance" | "sources" | "technology" | "development";
 export interface ResearchField {
   id: FieldId;
   branch: "natural" | "social";
@@ -66,7 +69,7 @@ export const FIELDS: ResearchField[] = [
     id: "urban",
     branch: "natural",
     name: { zh: "城市与气候", en: "Cities and climate" },
-    desc: { zh: "用卫星与统计数据看城市的热：哪些土地在降温，又降给了谁。", en: "Reads a city's heat from satellites and statistics: which land cools it, and who gets the cooling." },
+    desc: { zh: "城市的热、节气的早晚、江里的鱼：用观测数据看环境变了多少。", en: "A city's heat, the timing of the seasons, the fish in a river: how far the environment has moved, read from observations." },
   },
   {
     id: "population",
@@ -104,13 +107,19 @@ export const FIELDS: ResearchField[] = [
     name: { zh: "技术与社会", en: "Technology and society" },
     desc: { zh: "新技术的前景与社会代价，分清已经证实的和只是被期待的。", en: "The prospects and social costs of new technology, separating what has been shown from what is hoped." },
   },
+  {
+    id: "development",
+    branch: "social",
+    name: { zh: "制度与发展", en: "Institutions and development" },
+    desc: { zh: "把许多国家放在一起比：富裕从哪里来，制度起多大作用，又有多少说不准。", en: "Sets many countries side by side: where wealth comes from, how much institutions do, and how much cannot be told." },
+  },
 ];
 
 /** what each field page says beside the list of fields: the question it asks and how it works */
 export const FIELD_NOTES: Record<FieldId, { question: L; approach: L }> = {
   urban: {
-    question: { zh: "城市里的哪些土地在替人降温？降多少，又降给了谁？", en: "Which land in a city cools it, by how much, and for whom?" },
-    approach: { zh: "卫星地表温度、土地覆盖与人口栅格，城市固定效应模型；每个结论连同它的置信区间一起给出。", en: "Satellite surface temperature, land cover and population grids, with city fixed-effects models; every result comes with its interval." },
+    question: { zh: "身边的环境变了多少？哪些变化量得准，哪些还说不准？", en: "How far has the environment around us changed, and which of those changes can be measured with confidence?" },
+    approach: { zh: "卫星地表温度、气象站逐日气温与渔获调查；先查清数据是怎么量出来的，再把结论连同它的区间或口径一起给出。", en: "Satellite surface temperature, daily station records and catch surveys; how each was measured is checked first, and every result comes with its interval or its basis." },
   },
   population: {
     question: { zh: "人口往哪里去？学校、医院与岗位要跟着怎样变？", en: "Where are people going, and how must schools, hospitals and jobs follow?" },
@@ -135,6 +144,10 @@ export const FIELD_NOTES: Record<FieldId, { question: L; approach: L }> = {
   technology: {
     question: { zh: "一项新技术离真正用上还有多远？代价又由谁承担？", en: "How far is a new technology from real use, and who bears its costs?" },
     approach: { zh: "把实验室结果、工程指标与产业数据放在一起对照，分清已经证实的和只是被期待的。", en: "Setting laboratory results, engineering figures and industry data side by side, to separate what is shown from what is hoped." },
+  },
+  development: {
+    question: { zh: "一个国家以后的路，有多少能提前看出来？", en: "How much of a country's road can be told in advance?" },
+    approach: { zh: "先写规则和押注，再下载数据；留出一个国家，用其余的去猜它，猜不中的部分照实写出来。", en: "The rule and the bets are written before the data are downloaded; each country is held out and guessed from the rest, and what cannot be guessed is reported as such." },
   },
 };
 export const fieldPath = (id: FieldId) => `/research/field/${id}`;
@@ -1083,7 +1096,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>

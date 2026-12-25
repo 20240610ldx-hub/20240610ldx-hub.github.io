@@ -1,0 +1,185 @@
+---
+/**
+ * Wuhan's yearly mean less that of the ERA5 reanalysis at the same place, 2003-2024: the station moved
+ * in 2010 and read about a degree lower from that year on.
+ */
+import Plate from "./Plate.astro";
+import Strip from "./Strip.astro";
+import type { Lang } from "../../i18n/ui";
+import F from "../../data/forms/shipan-figures.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const pts = F.move as [number, number][];
+const lo = -1.36, hi = 0.46, y0 = pts[0][0], y1 = pts[pts.length - 1][0];
+const X = (y: number) => +(((y - y0 + 0.5) / (y1 - y0 + 1)) * 100).toFixed(2);
+const Y = (v: number) => +(((hi - v) / (hi - lo)) * 100).toFixed(2);
+const num = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toFixed(2)}`;
+const deg = zh ? "℃" : " °C";
+const of = (y: number) => pts.find((p) => p[0] === y)![1];
+const EV = [
+  { y: 2010, t: zh ? "2010 年，迁站" : "2010, the station moves" },
+  { y: 2013, t: zh ? "2013 年，数据换来源" : "2013, new data source" },
+];
+---
+
+<Plate
+  narrow
+  id="fig-move"
+  title={zh ? "迁站那一年，武汉站的读数一下低了约 1℃" : "In the year it moved, Wuhan's station began to read about 1 °C lower"}
+  sub={zh ? "武汉站年平均气温减去同一地点的 ERA5 再分析气温。" : "Yearly mean temperature at Wuhan, less that of the ERA5 reanalysis at the same place."}
+>
+  <Strip label={pts.map(([y, v]) => `${y} ${num(v)}${deg}`).join(zh ? "，" : ", ")}>
+    <div aria-hidden="true">
+      <div class="plot">
+        <span class="zero" style={`top:${Y(0)}%`}><b>{zh ? "和再分析一样" : "same as the reanalysis"}</b></span>
+        {EV.map((e, i) => <span class:list={["ev", `ev-${i}`]} style={`left:${X(e.y - 0.5)}%`}><b>{e.t}</b></span>)}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          {[[2003, 2009], [2010, 2024]].map(([a, b]) => <polyline points={pts.filter((p) => p[0] >= a && p[0] <= b).map(([y, v]) => `${X(y)},${Y(v)}`).join(" ")} />)}
+        </svg>
+        {pts.map(([y, v]) => <i class:list={{ key: y === 2009 || y === 2010 }} data-tip={zh ? `${y} 年，${num(v)}${deg}` : `${y}: ${num(v)}${deg}`} style={`left:${X(y)}%;top:${Y(v)}%`} />)}
+        <span class="val a" style={`left:${X(2009)}%;top:${Y(of(2009))}%`}>{num(of(2009))}{deg}</span>
+        <span class="val b" style={`left:${X(2010)}%;top:${Y(of(2010))}%`}>{num(of(2010))}{deg}</span>
+      </div>
+      <div class="foot">{[2003, 2010, 2013, 2024].map((y, i) => <span class:list={{ s: i === 0, e: i === 3 }} style={`left:${X(y)}%`}>{y}</span>)}</div>
+    </div>
+  </Strip>
+  <Fragment slot="note">
+    {
+      zh
+        ? "气象站 2010 年从吴家山迁到慈惠农场。2013 年数据换了来源，此后差距慢慢缩小，原因没有查明，所以武汉的结果没有按迁站订正。"
+        : "In 2010 the station moved from Wujiashan to Cihui Farm. The data changed source in 2013 and the gap has narrowed since; why is not known, and Wuhan's results were not corrected for the move."
+    }
+  </Fragment>
+</Plate>
+
+<style>
+  .plot {
+    position: relative;
+    height: 268px;
+    margin-top: 14px;
+  }
+  .plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  polyline {
+    fill: none;
+    stroke: var(--on-lac);
+    stroke-opacity: 0.6;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .plot > i {
+    position: absolute;
+    width: 8px;
+    height: 12px;
+    margin: -6px 0 0 -4px;
+    border-radius: 1.5px;
+    background: linear-gradient(100deg, #f1e6cc, #ddcba2 62%, #bfa877);
+    box-shadow: 1px 2px 3px rgb(0 0 0 / 0.6);
+  }
+  .plot > i.key {
+    width: 11px;
+    height: 17px;
+    margin: -8.5px 0 0 -5.5px;
+  }
+  .zero {
+    position: absolute;
+    inset-inline: 0;
+    border-top: 1px solid rgb(233 220 191 / 0.4);
+  }
+  .zero b {
+    position: absolute;
+    right: 0;
+    top: -37px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: var(--on-lac-2);
+  }
+  .ev {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    margin-left: -2.5px;
+    border-left: 5px double var(--cinnabar-lit);
+  }
+  .ev-1 {
+    border-left: 1px solid rgb(217 84 53 / 0.7);
+  }
+  .ev b {
+    position: absolute;
+    bottom: 0;
+    left: 14px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 560;
+    white-space: nowrap;
+    color: var(--was);
+  }
+  .ev-0 b {
+    left: auto;
+    right: 12px;
+  }
+  .val {
+    position: absolute;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 640;
+    white-space: nowrap;
+  }
+  .val.a {
+    transform: translate(-100%, -45px);
+  }
+  .val.b {
+    transform: translate(13px, 1px);
+  }
+  .foot {
+    position: relative;
+    height: 26px;
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--on-lac-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .foot span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+  .foot .s {
+    left: 0 !important;
+    transform: none;
+  }
+  .foot .e {
+    left: auto !important;
+    right: 0;
+    transform: none;
+  }
+  @media (max-width: 767.98px) {
+    .plot {
+      height: 224px;
+    }
+    .val {
+      font-size: 15px;
+    }
+    .ev b {
+      font-size: 12px;
+    }
+    .ev b:lang(en) {
+      width: 6.6em;
+      line-height: 15px;
+      white-space: normal;
+    }
+    .ev-0 b:lang(en) {
+      text-align: end;
+    }
+  }
+</style>

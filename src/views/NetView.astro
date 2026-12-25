@@ -1,0 +1,158 @@
+---
+/**
+ * The study of the Yangtze fishing ban: one net in the river and the fish in it, followed down from
+ * the surface (components/net/River.astro); then the report on the long-form page, its figures drawn
+ * in rope and twine.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import River from "../components/net/River.astro";
+import Haul from "../components/net/Haul.astro";
+import Years from "../components/net/Years.astro";
+import Reaches from "../components/net/Reaches.astro";
+import Fry from "../components/net/Fry.astro";
+import Beasts from "../components/net/Beasts.astro";
+import Fishers from "../components/net/Fishers.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
+  <article class="net-study" data-net-study>
+    <StudyBar name={zh ? "禁渔过半" : "Half-way through the ban"} slug={slug} lang={lang} current="overview" />
+    <River lang={lang} study={s} />
+    <Haul lang={lang} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "样本" : "Sample", value: zh ? "57 个采样点，570 次采样，2018—2023 年" : "57 sites, 570 samples, 2018–2023" }]}>
+      <Years lang={lang} slot="years" />
+      <Reaches lang={lang} slot="reaches" />
+      <Fry lang={lang} slot="fry" />
+      <Beasts lang={lang} slot="animals" />
+      <Fishers lang={lang} slot="fishers" />
+    </StudyReport>
+  </article>
+</Base>
+
+<style lang="css" is:global>
+  /* the river's colours and the net's: on the root, since the figures use them too */
+  html:has(.net-study) {
+    --ground: #e6eae1;
+    --w1: #b7b993;
+    --w2: #9ca37c;
+    --w3: #808b68;
+    --w4: #657356;
+    --w5: #4c5b47;
+    --w6: #384739;
+    --w7: #28342d;
+    --bed-1: #4a4b38;
+    --bed-2: #3d4032;
+    --bed-3: #32372c;
+    --shore-1: #7b7050;
+    --shore-2: #625a41;
+    --shore-3: #504c39;
+    --bank: #98a489;
+    --waterline: #59624a;
+    --hemp: #efe6c6;
+    --tan: #d58d5d;
+    --tan-2: #efb48c;
+    --lead: #bcd2c8;
+    --twine: #e3e6d8;
+    --grain: #f3eed4;
+    --rope-ink: #3f3a26;
+    --dim: 1;
+    --on: #f6f2e3;
+    --on-2: #d3d6c0;
+    --on-water: #1e261b;
+    /* the same three nets on the pale ground of the report */
+    --n-540: #857341;
+    --n-375: #ae5a31;
+    --n-400: #3f6c63;
+    --n-mon: #55684f;
+    --sinker: #b0603c;
+    --wood: #a27a4c;
+    --rule: #b9c1b0;
+    --ink: #1c211a;
+    --ink-2: #454c40;
+    --ink-3: #667060;
+  }
+  html[data-mode="dark"]:has(.net-study) {
+    --ground: #10140f;
+    --w1: #3b4433;
+    --w2: #313a2d;
+    --w3: #293128;
+    --w4: #212923;
+    --w5: #1a211d;
+    --w6: #141a17;
+    --w7: #0e1312;
+    --bed-1: #262920;
+    --bed-2: #1e221b;
+    --bed-3: #171b16;
+    --shore-1: #3d3929;
+    --shore-2: #302e22;
+    --shore-3: #26261d;
+    --bank: #262e22;
+    --waterline: #79805f;
+    --hemp: #c9be98;
+    --tan: #b5714a;
+    --tan-2: #e2a076;
+    --lead: #8fa9a0;
+    --twine: #b9bdae;
+    --grain: #d9d5ba;
+    --rope-ink: #14150e;
+    --dim: 0.84;
+    --on: #ecead8;
+    --on-2: #a9af9a;
+    --on-water: #d5d6bd;
+    --n-540: #c9b980;
+    --n-375: #e0905f;
+    --n-400: #86b5a9;
+    --n-mon: #aebca0;
+    --sinker: #c8764f;
+    --wood: #a88256;
+    --rule: #3a4236;
+    --ink: #eceddf;
+    --ink-2: #c0c4b3;
+    --ink-3: #8f9784;
+  }
+</style>
+<style>
+  .net-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .net-study :global(.studybar),
+  :global(body:has([data-net-study]) .site-header) {
+    background: var(--ground);
+  }
+  .net-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--rule);
+  }
+  .net-study :global(.study-report) {
+    padding-top: var(--space-64);
+  }
+  :global(html[data-focus]) .net-study :global(.study-report) {
+    padding-top: 0;
+  }
+  /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
+  .net-study :global(.report-col .out) {
+    --col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .net-study :global(.report-col .out) {
+      margin-inline: calc(-1 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .net-study :global(.report-col .out) {
+      margin-inline: calc(-2 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+</style>

@@ -2,7 +2,8 @@
 /**
  * Research on the home page: every study in its own form, so that no two pieces are drawn alike.
  * The cooling study leads across the page, the city's edge under a scan line; then an ink gorge
- * beside a stippled tree; then a desk of catalogue cards; three of sixteen voices; last, a copier's
+ * beside a stippled tree; then a desk of catalogue cards; a cloth of 142
+ * countries, hung across the page; a net in the river beside a lacquer board; three of sixteen voices; last, a copier's
  * sheet, an arrivals board and a ledger strip side by side. Stills
  * and dots taken from the studies' own openings, no WebGL here. Titles and summaries come from data/research.ts.
  */
@@ -16,8 +17,11 @@ import VoicesPlate from "./VoicesPlate.astro";
 import CopyPlate from "./CopyPlate.astro";
 import BoardPlate from "./BoardPlate.astro";
 import LedgerPlate from "./LedgerPlate.astro";
+import ClothPlate from "./ClothPlate.astro";
+import NetPlate from "./NetPlate.astro";
+import ShipanPlate from "./ShipanPlate.astro";
 import { posts } from "../../lib/posts";
-import { phrases } from "../../lib/text";
+import { phrases, words } from "../../lib/text";
 import { localize, t, type Lang } from "../../i18n/ui";
 
 interface Props {
@@ -27,7 +31,7 @@ const { lang } = Astro.props;
 const zh = lang === "zh";
 const all = (await posts(lang)).filter((p) => p.kind === "study");
 const by = (slug: string) => all.find((p) => p.slug === slug)!;
-const [lead, gorge, tree, desk, rooms, copy, board, ledger] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response", "dormitory-life", "spinach-decimal-point", "promised-years", "us-china-export-controls"].map(by);
+const [lead, gorge, tree, desk, rooms, copy, board, ledger, cloth, net, terms] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response", "dormitory-life", "spinach-decimal-point", "promised-years", "us-china-export-controls", "necessity-and-chance", "yangtze-ban", "solar-terms"].map(by);
 const meta = (p: typeof lead) => ({ rel: p.key, title: p.title, category: p.category, date: p.date, lang });
 const read = zh ? "阅读研究" : "Read the study";
 ---
@@ -75,6 +79,34 @@ const read = zh ? "阅读研究" : "Read the study";
     </div>
     <PilesPlate lang={lang} />
   </article>
+
+  <article class="lead cloth-a">
+    <div class="lead-text grid">
+      <div class="lead-title">
+        <TopicMeta {...meta(cloth)} />
+        <h3 class="ti big"><a href={cloth.href}>{zh ? phrases(cloth.title).map((p) => <span class="ph" set:html={words(p)} />) : cloth.title}</a></h3>
+      </div>
+      <div class="lead-dek">
+        <p class="dk">{cloth.dek}</p>
+      </div>
+    </div>
+    <a class="art" href={cloth.href} tabindex="-1" aria-hidden="true"><ClothPlate lang={lang} /></a>
+  </article>
+
+  <div class="pair grid">
+    <article class="half net-c">
+      <TopicMeta {...meta(net)} />
+      <a class="art" href={net.href} tabindex="-1" aria-hidden="true"><NetPlate lang={lang} /></a>
+      <h3 class="ti"><a href={net.href}>{net.title}</a></h3>
+      <p class="dk">{net.dek}</p>
+    </article>
+    <article class="half terms-c">
+      <TopicMeta {...meta(terms)} />
+      <a class="art" href={terms.href} tabindex="-1" aria-hidden="true"><ShipanPlate lang={lang} /></a>
+      <h3 class="ti"><a href={terms.href}>{terms.title}</a></h3>
+      <p class="dk">{terms.dek}</p>
+    </article>
+  </div>
 
   <article class="rooms">
     <div class="rooms-text">
@@ -217,6 +249,22 @@ const read = zh ? "阅读研究" : "Read the study";
     line-height: 1.25;
   }
 
+  /* ───────── the cloth ───────── */
+  .cloth-a {
+    margin-top: var(--section-lg);
+    padding-top: 0;
+  }
+  .cloth-a .art {
+    display: grid;
+    gap: var(--space-12);
+    margin-top: var(--space-32);
+  }
+  .cloth-a .dk {
+    margin-top: 0;
+    font-size: var(--fs-caption);
+    line-height: 1.7;
+  }
+
   /* ───────── the voices ───────── */
   .rooms {
     display: grid;
@@ -247,10 +295,12 @@ const read = zh ? "阅读研究" : "Read the study";
     .trio {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .gorge-c {
+    .gorge-c,
+    .net-c {
       grid-column: 1 / span 7;
     }
-    .tree-c {
+    .tree-c,
+    .terms-c {
       grid-column: 8 / -1;
     }
   }
@@ -265,6 +315,10 @@ const read = zh ? "阅读研究" : "Read the study";
     .tree-c {
       grid-column: 9 / -1;
       align-self: end;
+    }
+    .terms-c {
+      align-content: end;
+      padding-left: var(--space-32);
     }
     .desk {
       grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);

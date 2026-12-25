@@ -1,0 +1,187 @@
+---
+/**
+ * One or more series over the years looked ahead, in yarn: an estimate knotted at every ten years,
+ * its 95% interval as a loosely woven band, a bar fixed beforehand as a running stitch, and names at
+ * the ends of the lines instead of a key. The same drawing is laid out twice, wide and for a phone.
+ */
+import Yarn from "./Yarn.astro";
+import type { Lang } from "../../i18n/ui";
+
+type Three = number[];
+export interface Series {
+  name: string;
+  c: string;
+  v: Three[];
+  /** write each estimate at its knot, over (1) or under (-1) the line */
+  say?: 1 | -1;
+  thin?: boolean;
+}
+interface Props {
+  lang: Lang;
+  /** names the figure's own patterns */
+  id: string;
+  series: Series[];
+  y: [number, number];
+  ticks: number[];
+  years: number[];
+  axis: string;
+  base: number;
+  baseName?: string;
+  bar?: { at: number; name: string };
+  bets?: { year: number; v: number; name: string }[];
+  digits?: number;
+}
+const { lang, id: uid, series, y, ticks, years, axis, base, baseName, bar, bets = [], digits = 1 } = Astro.props;
+const zh = lang === "zh";
+const num = (v: number) => v.toFixed(digits).replace("-", "−");
+const lay = (W: number, H: number, L: number, RR: number) => {
+  const T = 30, B = 40;
+  const X = (i: number) => L + (i / (years.length - 1)) * (W - L - RR);
+  const Y = (v: number) => T + ((y[1] - v) / (y[1] - y[0])) * (H - T - B);
+  const path = (v: number[]) => v.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(p).toFixed(1)}`).join("");
+  // names at the ends keep clear of each other
+  const ends = series.map((s) => ({ s, y: Y(s.v[s.v.length - 1][0]) })).sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => i && (e.y = Math.max(e.y, ends[i - 1].y + 22)));
+  return { W, H, L, RR, T, B, X, Y, path, ends };
+};
+const views = [
+  { k: "wide", ...lay(960, 470, 52, 190) },
+  { k: "tall", ...lay(390, 430, 34, 14) },
+];
+---
+
+{
+  views.map((g) => (
+    <svg class={`lines ${g.k}`} viewBox={`0 0 ${g.W} ${g.H}`} aria-hidden="true">
+      <defs>
+        {series.map((s, i) => (
+          <pattern id={`w-${uid}-${g.k}-${i}`} width="6" height="6" patternUnits="userSpaceOnUse">
+            <path d="M0 1.5H6M1.5 0V6" stroke={`var(${s.c})`} stroke-width="1" stroke-opacity={i ? 0.3 : 0.42} />
+          </pattern>
+        ))}
+      </defs>
+      {ticks.map((t) => (
+        <g>
+          <path class:list={["grid", { zero: t === base }]} d={`M${g.L} ${g.Y(t)}H${g.W - g.RR}`} />
+          <text class="t" x={g.L - 10} y={g.Y(t) + 4} text-anchor="end">{String(t).replace("-", "−")}%</text>
+        </g>
+      ))}
+      {years.map((n, i) => <text class="t" x={g.X(i)} y={g.H - 14} text-anchor="middle">{n}{i === years.length - 1 && g.k === "wide" ? axis : ""}</text>)}
+      {baseName && <text class="t" x={g.L + 6} y={g.Y(base) + 16}>{baseName}</text>}
+      {series.filter((s) => !s.thin).map((s, i) => <path fill={`url(#w-${uid}-${g.k}-${i})`} d={`${g.path(s.v.map((p) => p[2]))}${s.v.map((_, k) => s.v.length - 1 - k).map((k) => `L${g.X(k).toFixed(1)} ${g.Y(s.v[k][1]).toFixed(1)}`).join("")}Z`} />)}
+      {bar && (
+        <g>
+          <path class="bar" d={`M${g.L} ${g.Y(bar.at)}H${g.W - g.RR}`} />
+          <text class="n" x={g.L + 4} y={g.Y(bar.at) - 8}>{bar.name}</text>
+        </g>
+      )}
+      {series.map((s) => <Yarn d={g.path(s.v.map((p) => p[0]))} c={s.c} w={s.thin ? 2.4 : 5} />)}
+      {series.filter((s) => !s.thin).map((s) => s.v.map((p, i) => (
+        <g>
+          <circle class="knot" cx={g.X(i)} cy={g.Y(p[0])} r="5.5" style={`--c:var(${s.c})`} />
+          {s.say && <text class="v" x={g.X(i)} y={g.Y(p[0]) + (s.say > 0 ? -14 : 24)} text-anchor={i === 0 && g.k === "tall" ? "start" : "middle"}>{num(p[0])}%</text>}
+        </g>
+      )))}
+      {bets.map((b) => (
+        <g>
+          <path class="bet" d={`M${g.X(years.indexOf(b.year)) - 6} ${g.Y(b.v) - 6}l12 12m0-12l-12 12`} />
+          <text class="n" x={g.X(years.indexOf(b.year)) - 13} y={g.Y(b.v) + 5} text-anchor="end">{b.name}</text>
+        </g>
+      ))}
+      {g.k === "wide" && g.ends.map((e) => <text class="name" x={g.W - g.RR + 18} y={e.y + 5} style={`--c:var(${e.s.c})`}>{e.s.name}</text>)}
+    </svg>
+  ))
+}
+<p class="key">{series.map((s) => <span style={`--c:var(${s.c})`}><i></i>{s.name}</span>)}<span class="ax">{zh ? `横轴：往前看多少年` : "Across: years looked ahead"}</span></p>
+
+<style>
+  .tall {
+    display: none !important;
+  }
+  .key {
+    display: none;
+  }
+  .grid {
+    stroke: var(--thread);
+    stroke-width: 1;
+    opacity: 0.6;
+  }
+  .grid.zero {
+    stroke: var(--ink-2);
+    opacity: 1;
+  }
+  .t {
+    font-size: 13px;
+    fill: var(--ink-3) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .n {
+    font-size: 14px;
+    fill: var(--ink) !important;
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .v {
+    font-size: 14px;
+    font-weight: 600;
+    fill: var(--ink) !important;
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .name {
+    font-size: 15px;
+    font-weight: 600;
+    fill: color-mix(in srgb, var(--c) 72%, var(--ink)) !important;
+  }
+  .bar {
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-dasharray: 9 6;
+    stroke-linecap: round;
+  }
+  .bet {
+    stroke: var(--ink);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+  }
+  .knot {
+    fill: var(--c);
+    stroke: var(--ground);
+    stroke-width: 1.5;
+  }
+  @media (max-width: 767.98px) {
+    .wide {
+      display: none !important;
+    }
+    .tall {
+      display: block !important;
+    }
+    .key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 18px;
+      margin-top: 6px !important;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .key span:not(.ax) {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .key i {
+      width: 20px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--c);
+    }
+    .ax {
+      flex-basis: 100%;
+      color: var(--ink-3);
+    }
+  }
+</style>

@@ -1,0 +1,257 @@
+---
+/**
+ * How many days sooner or later the temperature of each term arrives in 1996-2025 than it did in
+ * 1951-1980. The line down the middle is the term's own day; a slip is as long as the 95% interval and
+ * is cut in red at the median. Near midwinter and midsummer the curve is too flat to put in days.
+ */
+import Plate from "./Plate.astro";
+import Strip from "./Strip.astro";
+import type { Lang } from "../../i18n/ui";
+import { SHIFTS, TERMS } from "../../data/forms/shipan";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const A = -28, B = 22.5;
+const X = (v: number) => +(((v - A) / (B - A)) * 100).toFixed(2);
+/** the year from 立春; runs of terms that were not worked out share a row */
+const order = TERMS.map((_, i) => (i + 3) % 24);
+const TOLD = ["雨水", "惊蛰", "清明", "白露", "霜降"];
+type Row = { names: string[]; told?: boolean; s?: [number, number, number]; first?: boolean };
+const rows = order.reduce<Row[]>((out, i, k) => {
+  const s = SHIFTS[i], last = out[out.length - 1];
+  if (!s && last && !last.s) last.names.push(TERMS[i][lang]);
+  else out.push({ names: [TERMS[i][lang]], told: TOLD.includes(TERMS[i].zh), s: s ?? undefined, first: k > 0 && (k % 6 === 0 || (!!last && !last.s)) });
+  return out;
+}, []);
+const days = (v: number) => {
+  const d = Math.round(Math.abs(v));
+  return zh ? `${v < 0 ? "早" : "晚"} ${d} 天` : `${d} days ${v < 0 ? "sooner" : "later"}`;
+};
+const flat = zh ? "气温太平缓，没有换算" : "curve too flat to put in days";
+const span = (s: number[]) => (zh ? `95% 区间${days(s[1])}到${days(s[2])}` : `95% interval ${days(s[1])} to ${days(s[2])}`);
+---
+
+<Plate
+  id="fig-shift"
+  title={zh ? "立春到谷雨早来九到十六天，处暑到霜降只晚来四到六天" : "From Start of Spring to Grain Rain, 9 to 16 days sooner; from End of Heat to Frost’s Descent, only 4 to 6 later"}
+  sub={zh ? "从前这个节气当天的气温，1996—2025 年要早几天或晚几天才到。十一站中位数，与 1951—1980 年比。" : "How much sooner or later the temperature that used to belong to each term's own day arrives in 1996–2025. Median of eleven stations, against 1951–1980."}
+>
+  <Strip label={rows.map((r) => `${r.names.join(zh ? "、" : ", ")}${zh ? "：" : ": "}${r.s ? days(r.s[0]) : flat}`).join(zh ? "；" : "; ")}>
+    <div class="in" aria-hidden="true">
+      <div class="row head">
+        <span></span>
+        <div class="track"><span class="way l" style={`left:${X(0)}%`}>{zh ? "← 早来" : "← sooner"}</span><span class="way r" style={`left:${X(0)}%`}>{zh ? "晚来 →" : "later →"}</span></div>
+      </div>
+      <div class="rows">
+        <div class="zero"><i style={`left:${X(0)}%`}></i></div>
+        {
+          rows.map((r) => (
+            <div class:list={["row", { told: r.told, first: r.first, off: !r.s }]}>
+              <span class="name">{r.names.map((n) => <span>{n}</span>)}</span>
+              <div class="track">
+                {r.s ? (
+                  <>
+                    <i class:list={["run", { late: r.s[0] > 0 }]} style={`left:${X(Math.min(0, r.s[0]))}%;width:${X(Math.abs(r.s[0])) - X(0)}%`} />
+                    <i class="slip" data-tip={`${r.names[0]}${zh ? "，" : ", "}${days(r.s[0])}${zh ? "，" : "; "}${span(r.s)}`} style={`left:${X(r.s[1])}%;width:${(X(r.s[2]) - X(r.s[1])).toFixed(2)}%;--m:${(((r.s[0] - r.s[1]) / (r.s[2] - r.s[1])) * 100).toFixed(1)}%`} />
+                    <span class:list={["d", r.s[0] < 0 ? "to-l" : "to-r"]} style={`left:${X(r.s[0] < 0 ? r.s[1] : r.s[2])}%`}>{zh ? days(r.s[0]) : <>{days(r.s[0]).replace(/ \w+$/, "")}<em> {days(r.s[0]).split(" ")[2]}</em></>}</span>
+                  </>
+                ) : (
+                  <span class="d none" style={`--at:${X(0)}%`}>{flat}</span>
+                )}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </Strip>
+  <Fragment slot="note">
+    {
+      zh
+        ? "中间的竖线是节气那一天，片子长短是 95% 区间，红线是中位数。数据为 GHCN-Daily，按来源变更订正过，见附录。"
+        : "The line down the middle is the term's own day; a slip is as long as the 95% interval, and the red line across it is the median. Data from GHCN-Daily, corrected for the change of source; see the appendix."
+    }
+  </Fragment>
+</Plate>
+
+<style>
+  .in {
+    --name: 132px;
+  }
+  .in:lang(en) {
+    --name: 172px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: var(--name) minmax(0, 1fr);
+    align-items: center;
+    min-height: 27px;
+  }
+  .row.first {
+    margin-top: 12px;
+  }
+  .head {
+    min-height: 34px;
+  }
+  .rows {
+    position: relative;
+    padding-bottom: 4px;
+  }
+  .track {
+    position: relative;
+    height: 27px;
+  }
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.8em;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--on-lac-2);
+  }
+  .told .name {
+    color: var(--on-lac);
+    font-weight: 640;
+  }
+  .zero {
+    position: absolute;
+    inset: -4px 0 0 var(--name);
+  }
+  .zero i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    margin-left: -2.5px;
+    border-inline: 5px double var(--cinnabar-lit);
+    border-right: 0;
+  }
+  .way {
+    position: absolute;
+    top: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--on-lac-2);
+    white-space: nowrap;
+  }
+  .way.l {
+    transform: translateX(-100%);
+    padding-right: 12px;
+  }
+  .way.r {
+    padding-left: 12px;
+  }
+  .track > i {
+    position: absolute;
+    top: 50%;
+  }
+  .run {
+    height: 5px;
+    margin-top: -2.5px;
+    background: rgb(217 84 53 / 0.75);
+    clip-path: polygon(0 34%, 30% 20%, 68% 30%, 100% 0, 100% 100%, 61% 78%, 24% 82%, 0 66%);
+  }
+  .run.late {
+    background: rgb(240 230 207 / 0.45);
+    clip-path: polygon(0 0, 32% 30%, 70% 20%, 100% 34%, 100% 66%, 76% 82%, 39% 78%, 0 100%);
+  }
+  .slip {
+    height: 13px;
+    margin-top: -6.5px;
+    border-radius: 2px;
+    background: linear-gradient(176deg, #cfc2a4, #b9a882 62%, #9c8759);
+    box-shadow: 1px 2px 3px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 252 240 / 0.45);
+  }
+  .told .slip {
+    height: 18px;
+    margin-top: -9px;
+    background: linear-gradient(176deg, #f1e6cc, #ddcba2 62%, #bfa877);
+  }
+  .slip::after {
+    content: "";
+    position: absolute;
+    left: var(--m);
+    top: 0;
+    bottom: 0;
+    margin-left: -1px;
+    border-left: 2px solid var(--cinnabar-lit);
+  }
+  .d {
+    position: absolute;
+    top: 50%;
+    margin-top: -9px;
+    font-size: 13px;
+    line-height: 18px;
+    white-space: nowrap;
+    color: var(--on-lac-2);
+  }
+  .d em {
+    font-style: normal;
+  }
+  .to-l {
+    transform: translateX(-100%);
+    padding-right: 10px;
+  }
+  .to-r {
+    padding-left: 10px;
+  }
+  .told .d {
+    font-size: 16px;
+    font-weight: 640;
+    color: var(--on-lac);
+  }
+  .none {
+    left: var(--at);
+    padding-left: 12px;
+  }
+  @media (max-width: 767.98px) {
+    .in {
+      --name: 44px;
+    }
+    .in:lang(en) {
+      --name: 84px;
+    }
+    .name {
+      font-size: 13px;
+      line-height: 17px;
+    }
+    .off .name span:not(:last-child) {
+      flex-basis: 100%;
+    }
+    .d {
+      font-size: 12px;
+    }
+    .to-l {
+      padding-right: 6px;
+    }
+    .to-r {
+      padding-left: 6px;
+    }
+    .told .d {
+      font-size: 14px;
+    }
+    .off .track {
+      height: 100%;
+    }
+    /* there is more room on the left of the line than on the right */
+    .none {
+      left: auto;
+      right: calc(100% - var(--at));
+      padding: 0 10px 0 0;
+    }
+    /* which way it went is said at the head of the figure */
+    .d em {
+      display: none;
+    }
+    .none:lang(en) {
+      top: 0;
+      width: 9em;
+      margin: 0;
+      text-align: end;
+      line-height: 16px;
+      white-space: normal;
+    }
+  }
+</style>

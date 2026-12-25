@@ -33,8 +33,13 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--header-h) + var(--space-16));
+  /* what stays at the top of the window: the site header, or a study's own 60px bar */
+  --pin: var(--header-h);
+  scroll-padding-top: calc(var(--pin) + var(--space-16));
   background: var(--bg-1);
+}
+html:has([data-studybar]) {
+  --pin: 60px;
 }
 body {
   min-height: 100dvh;
@@ -282,6 +287,13 @@ a {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--fg-1);
+}
+/* a pull quote is no figure: it takes no number */
+.prose figure.quote {
+  counter-increment: none;
+}
+.prose figure.quote figcaption::before {
+  content: none;
 }
 .prose figcaption strong {
   display: block;

@@ -7,6 +7,9 @@ import { governance } from "./governance";
 import { sources } from "./sources";
 import { technology } from "./technology";
 import { politics } from "./politics";
+import { institutions } from "./institutions";
+import { solarTermsReport } from "./solar-terms";
+import { yangtzeBan } from "./yangtze-ban";
 
 export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "urban-agriculture-cooling": upa,
@@ -16,4 +19,7 @@ export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "spinach-decimal-point": sources,
   "promised-years": technology,
   "us-china-export-controls": politics,
+  "necessity-and-chance": institutions,
+  "solar-terms": solarTermsReport,
+  "yangtze-ban": yangtzeBan,
 };

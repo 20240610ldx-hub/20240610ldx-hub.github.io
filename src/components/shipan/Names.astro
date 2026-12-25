@@ -1,0 +1,262 @@
+---
+/**
+ * The twelve names that could be tested, and how each came out in the two periods. In a cell the box is
+ * the term's own fifteen days, to scale, and the slip lies on the day the thing happened; it is hollow
+ * where resampling gave no steady answer. The result is always written out beside it.
+ */
+import Plate from "./Plate.astro";
+import Strip from "./Strip.astro";
+import type { Lang } from "../../i18n/ui";
+import { TERMS, at, day } from "../../data/forms/shipan";
+import F from "../../data/forms/shipan-figures.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const WORDS = zh ? ["说不准", "对得上", "差一点", "对不上"] : ["Undecided", "Holds", "Close", "Off"];
+const KIND = ["open", "in", "near", "far"];
+const HOT = ["小暑", "大暑"];
+/** what the name was taken to say */
+const TEST: Record<string, [string, string]> = {
+  立春: ["日均温升过 0℃", "Daily mean rises past 0 °C"],
+  雨水: ["日均温升过 0℃", "Daily mean rises past 0 °C"],
+  惊蛰: ["日均温升过 5℃", "Daily mean rises past 5 °C"],
+  立夏: ["日均温升过 22℃", "Daily mean rises past 22 °C"],
+  小暑: ["最热的两个之一", "One of the two hottest"],
+  大暑: ["二十四个里最热", "Hottest of the 24"],
+  立秋: ["日均温降到 22℃ 以下", "Daily mean falls below 22 °C"],
+  处暑: ["日均温降到 22℃ 以下", "Daily mean falls below 22 °C"],
+  霜降: ["第一次夜里不高于 2℃", "First night at or below 2 °C"],
+  立冬: ["第一次夜里不高于 0℃", "First night at or below 0 °C"],
+  小寒: ["最冷的两个之一", "One of the two coldest"],
+  大寒: ["二十四个里最冷", "Coldest of the 24"],
+};
+const RANK = zh ? ["", "最", "第二", "第三"] : ["", "", "2nd ", "3rd "];
+const ranked = (n: number, hot: boolean) => (zh ? `${RANK[n]}${hot ? "热" : "冷"}` : `${RANK[n]}${hot ? "hottest" : "coldest"}`);
+/** the cell's own scale: from 26 days before the term begins to 46 after, for the farthest mark lies 36 days on */
+const A = -26, B = 46;
+const X = (v: number) => +(((v - A) / (B - A)) * 100).toFixed(2);
+const rows = F.names.map((r) => {
+  const i = TERMS.findIndex((t) => t.zh === r.term);
+  return {
+    name: TERMS[i][lang],
+    test: TEST[r.term][zh ? 0 : 1],
+    two: r.two.map((c) => {
+      const d = Array.isArray(c.at) ? (((at(c.at) - i * 15 + 540) % 360) - 180) * (365.25 / 360) : null;
+      return { word: WORDS[c.word], kind: KIND[c.word], when: Array.isArray(c.at) ? day(c.at, lang) : ranked(c.at as number, HOT.includes(r.term)), x: d };
+    }),
+  };
+});
+const PERIODS = zh ? ["1951—1980 年", "1996—2025 年"] : ["1951–1980", "1996–2025"];
+---
+
+<Plate
+  id="fig-names"
+  title={zh ? "十二个名字，现在对得上的有四个" : "Of twelve names, four hold today"}
+  sub={zh ? "方框是节气自己的十五天，片子是名字所说的事发生的那天，取十一站的中位数。" : "The box is the term's own fifteen days; the slip lies on the day the thing it names took place, the median of eleven stations."}
+>
+  <Strip label="" table>
+    <table>
+      <thead>
+        <tr><th scope="col">{zh ? "名字" : "Name"}</th>{PERIODS.map((p) => <th scope="col">{p}</th>)}</tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((r) => (
+            <tr>
+              <th scope="row"><b>{r.name}</b><span>{r.test}</span></th>
+              {r.two.map((c, k) => (
+                <td class:list={[c.kind, { late: k === 1 }]}>
+                  <div class="cell">
+                    <span class="slot" aria-hidden="true">
+                      {c.x !== null && <><i class="box" style={`left:${X(0)}%;width:${(X(15.2) - X(0)).toFixed(2)}%`} /><i class="slip" style={`left:${X(c.x)}%`} /></>}
+                    </span>
+                    <span class="word">{c.word}</span>
+                    <span class="when">{c.when}</span>
+                  </div>
+                </td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </Strip>
+  <Fragment slot="note">
+    {
+      zh
+        ? "对得上：落在自己的十五天里；差一点：偏出十五天以内；对不上：偏得更远；说不准：重抽样里结果不够稳，片子画成空的。小暑、大暑、小寒、大寒比的是名次，没有日子。其余十二个名字不判，原因见“把名字换成量得出的事”。"
+        : "Holds: inside its own fifteen days. Close: up to fifteen days outside. Off: farther than that. Undecided: resampling gave no steady answer, and the slip is drawn hollow. The two Heats and two Colds are compared by rank and have no date. The other twelve names are not judged; the reasons are under “Names turned into things that can be measured”."
+    }
+  </Fragment>
+</Plate>
+
+<style>
+  table {
+    margin: 0;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  th,
+  td {
+    padding: 0;
+    border: 0 !important;
+    font-family: var(--font-sans) !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    text-align: start;
+    font-weight: 400;
+    vertical-align: middle !important;
+    background: none;
+    color: inherit;
+  }
+  thead th {
+    height: 38px;
+    font-size: 13px;
+    color: var(--on-lac-2);
+  }
+  thead th:first-child {
+    width: 36%;
+  }
+  tr {
+    border: 0 !important;
+  }
+  tbody tr {
+    box-shadow: inset 0 1px 0 rgb(233 220 191 / 0.15);
+  }
+  tbody th {
+    padding-block: 9px;
+  }
+  tbody th b {
+    display: inline-block;
+    min-width: 3.4em;
+    font-size: 16px;
+    font-weight: 640;
+    color: var(--on-lac);
+  }
+  tbody th b:lang(en) {
+    display: block;
+    font-size: 15px;
+  }
+  tbody th span {
+    color: var(--on-lac-2);
+    font-size: 13px;
+  }
+  .cell {
+    display: grid;
+    grid-template-columns: minmax(60px, 108px) 5.4em 1fr;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .slot {
+    position: relative;
+    height: 26px;
+  }
+  .slot:not(:empty)::before {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 0.5px) 0 auto;
+    border-top: 1px solid rgb(233 220 191 / 0.28);
+  }
+  .slot i {
+    position: absolute;
+    top: 50%;
+  }
+  .box {
+    height: 22px;
+    margin-top: -11px;
+    border: 1.5px solid var(--cinnabar-lit);
+    border-radius: 1px 2px 1px 3px;
+    background: var(--lacquer);
+  }
+  .slip {
+    width: 8px;
+    height: 15px;
+    margin: -7.5px 0 0 -4px;
+    border-radius: 1.5px;
+    background: linear-gradient(100deg, #f1e6cc, #ddcba2 62%, #bfa877);
+    box-shadow: 1px 2px 3px rgb(0 0 0 / 0.6);
+  }
+  .open .slip {
+    background: var(--lacquer);
+    border: 1.5px solid var(--on-lac-2);
+    box-shadow: none;
+  }
+  .word {
+    font-size: 15px;
+    color: var(--on-lac-2);
+  }
+  .in .word {
+    color: var(--on-lac);
+    font-weight: 680;
+  }
+  .far .word {
+    color: var(--was);
+    font-weight: 620;
+  }
+  .near .word {
+    color: var(--on-lac);
+  }
+  .when {
+    font-size: 13px;
+    color: var(--on-lac-2);
+    white-space: nowrap;
+  }
+  @media (max-width: 767.98px) {
+    thead th:first-child {
+      width: 37%;
+    }
+    thead th {
+      font-size: 12px;
+    }
+    tbody th {
+      padding: 10px 8px 10px 0;
+    }
+    tbody th b {
+      display: block;
+      font-size: 15px;
+    }
+    tbody th span {
+      display: block;
+      font-size: 12px;
+      line-height: 16px;
+    }
+    td {
+      padding-right: 8px;
+    }
+    .cell {
+      grid-template-columns: 1fr;
+      row-gap: 1px;
+    }
+    .slot {
+      height: 20px;
+      order: 3;
+      max-width: 100px;
+    }
+    .slot:empty {
+      display: none;
+    }
+    .box {
+      height: 17px;
+      margin-top: -8.5px;
+    }
+    .slip {
+      width: 6px;
+      height: 11px;
+      margin: -5.5px 0 0 -3px;
+    }
+    .word {
+      font-size: 14px;
+      line-height: 18px;
+    }
+    .when {
+      font-size: 12px;
+      line-height: 16px;
+    }
+  }
+</style>

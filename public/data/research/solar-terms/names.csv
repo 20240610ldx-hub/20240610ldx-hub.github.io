@@ -1,0 +1,139 @@
+﻿place,place_zh,term,term_zh,standard,test,test_zh,date_1951_1980,lo_1951_1980,hi_1951_1980,result_1951_1980,date_1996_2025,lo_1996_2025,hi_1996_2025,result_1996_2025,result_1951_1980_zh,result_1996_2025_zh
+Eleven stations,十一站中位数,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-08,02-03,02-13,undecided,01-29,01-25,02-02,within 15 days of it,说不准,差一点
+Wuhan,武汉,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,,,,does not happen on average,,,,does not happen on average,没有,没有
+Huimin,惠民,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-24,,,within 15 days of it,02-08,,,in its term,差一点,对得上
+Jiexiu,介休,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-24,,,within 15 days of it,02-14,,,in its term,差一点,对得上
+Yan'an,延安,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-26,,,within 15 days of it,02-15,,,in its term,差一点,对得上
+Jinan,济南,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-08,,,in its term,01-24,,,within 15 days of it,对得上,差一点
+Anyang,安阳,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-10,,,in its term,01-30,,,within 15 days of it,对得上,差一点
+Yanzhou,兖州,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-10,,,in its term,01-28,,,within 15 days of it,对得上,差一点
+Yuncheng,运城,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-06,,,in its term,01-26,,,within 15 days of it,对得上,差一点
+Zhengzhou,郑州,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,01-29,,,within 15 days of it,,,,does not happen on average,差一点,没有
+Xuzhou,徐州,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,01-28,,,within 15 days of it,,,,does not happen on average,差一点,没有
+Lushi,卢氏,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-06,,,in its term,01-28,,,within 15 days of it,对得上,差一点
+Xi'an,西安,Start of Spring,立春,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-01,,,within 15 days of it,,,,does not happen on average,差一点,没有
+Eleven stations,十一站中位数,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-08,02-03,02-13,within 15 days of it,01-29,01-25,02-02,further off,差一点,对不上
+Wuhan,武汉,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,,,,does not happen on average,,,,does not happen on average,没有,没有
+Huimin,惠民,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-24,,,in its term,02-08,,,within 15 days of it,对得上,差一点
+Jiexiu,介休,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-24,,,in its term,02-14,,,within 15 days of it,对得上,差一点
+Yan'an,延安,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-26,,,in its term,02-15,,,within 15 days of it,对得上,差一点
+Jinan,济南,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-08,,,within 15 days of it,01-24,,,further off,差一点,对不上
+Anyang,安阳,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-10,,,within 15 days of it,01-30,,,further off,差一点,对不上
+Yanzhou,兖州,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-10,,,within 15 days of it,01-28,,,further off,差一点,对不上
+Yuncheng,运城,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-06,,,within 15 days of it,01-26,,,further off,差一点,对不上
+Zhengzhou,郑州,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,01-29,,,further off,,,,does not happen on average,对不上,没有
+Xuzhou,徐州,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,01-28,,,further off,,,,does not happen on average,对不上,没有
+Lushi,卢氏,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-06,,,within 15 days of it,01-28,,,further off,差一点,对不上
+Xi'an,西安,Rain Water,雨水,name or old text,daily mean rises past 0 C,日均温升过 0℃,02-01,,,further off,,,,does not happen on average,对不上,没有
+Eleven stations,十一站中位数,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-07,03-04,03-09,undecided,02-25,02-22,02-27,within 15 days of it,说不准,差一点
+Wuhan,武汉,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,02-15,02-10,02-19,further off,01-28,01-19,02-04,further off,对不上,对不上
+Huimin,惠民,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-16,,,in its term,03-03,,,within 15 days of it,对得上,差一点
+Jiexiu,介休,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-18,,,in its term,03-07,,,in its term,对得上,对得上
+Yan'an,延安,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-19,,,in its term,03-09,,,in its term,对得上,对得上
+Jinan,济南,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-07,,,in its term,02-23,,,within 15 days of it,对得上,差一点
+Anyang,安阳,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-07,,,in its term,02-25,,,within 15 days of it,对得上,差一点
+Yanzhou,兖州,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-08,,,in its term,02-25,,,within 15 days of it,对得上,差一点
+Yuncheng,运城,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-02,,,within 15 days of it,02-22,,,within 15 days of it,差一点,差一点
+Zhengzhou,郑州,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-03,,,within 15 days of it,02-17,,,further off,差一点,对不上
+Xuzhou,徐州,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-03,,,within 15 days of it,02-19,,,within 15 days of it,差一点,差一点
+Lushi,卢氏,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-06,,,in its term,02-28,,,within 15 days of it,对得上,差一点
+Xi'an,西安,Awakening of Insects,惊蛰,name or old text,daily mean rises past 5 C,日均温升过 5℃,03-02,,,within 15 days of it,02-17,,,further off,差一点,对不上
+Eleven stations,十一站中位数,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-25,05-23,05-28,within 15 days of it,05-20,05-17,05-22,undecided,差一点,说不准
+Wuhan,武汉,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-20,05-19,05-22,undecided,05-08,05-05,05-11,in its term,说不准,对得上
+Huimin,惠民,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-28,,,within 15 days of it,05-22,,,within 15 days of it,差一点,差一点
+Jiexiu,介休,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,06-12,,,further off,06-04,,,within 15 days of it,对不上,差一点
+Yan'an,延安,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,06-27,,,further off,06-13,,,further off,对不上,对不上
+Jinan,济南,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-17,,,in its term,05-14,,,in its term,对得上,对得上
+Anyang,安阳,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-21,,,within 15 days of it,05-18,,,in its term,差一点,对得上
+Yanzhou,兖州,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-25,,,within 15 days of it,05-22,,,within 15 days of it,差一点,差一点
+Yuncheng,运城,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-23,,,within 15 days of it,05-17,,,in its term,差一点,对得上
+Zhengzhou,郑州,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-21,,,in its term,05-11,,,in its term,对得上,对得上
+Xuzhou,徐州,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-25,,,within 15 days of it,05-17,,,in its term,差一点,对得上
+Lushi,卢氏,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,06-07,,,further off,06-09,,,further off,对不上,对不上
+Xi'an,西安,Start of Summer,立夏,GB/T 42074-2022,daily mean rises past 22 C,日均温升过 22℃,05-31,,,within 15 days of it,05-20,,,in its term,差一点,对得上
+Eleven stations,十一站中位数,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-08,09-07,09-10,further off,09-12,09-10,09-14,further off,对不上,对不上
+Wuhan,武汉,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-23,09-21,09-24,further off,09-30,09-28,10-03,further off,对不上,对不上
+Huimin,惠民,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-05,,,within 15 days of it,09-12,,,further off,差一点,对不上
+Jiexiu,介休,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,08-17,,,in its term,08-22,,,in its term,对得上,对得上
+Yan'an,延安,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,08-11,,,in its term,08-21,,,in its term,对得上,对得上
+Jinan,济南,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-14,,,further off,09-16,,,further off,对不上,对不上
+Anyang,安阳,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-08,,,further off,09-14,,,further off,对不上,对不上
+Yanzhou,兖州,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-10,,,further off,09-14,,,further off,对不上,对不上
+Yuncheng,运城,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-09,,,further off,09-11,,,further off,对不上,对不上
+Zhengzhou,郑州,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-10,,,further off,09-18,,,further off,对不上,对不上
+Xuzhou,徐州,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-14,,,further off,09-20,,,further off,对不上,对不上
+Lushi,卢氏,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,08-29,,,within 15 days of it,08-29,,,within 15 days of it,差一点,差一点
+Xi'an,西安,Start of Autumn,立秋,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-04,,,within 15 days of it,09-11,,,further off,差一点,对不上
+Eleven stations,十一站中位数,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-08,09-07,09-10,undecided,09-12,09-10,09-14,within 15 days of it,说不准,差一点
+Wuhan,武汉,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-23,09-21,09-24,undecided,09-30,09-28,10-03,further off,说不准,对不上
+Huimin,惠民,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-05,,,in its term,09-12,,,within 15 days of it,对得上,差一点
+Jiexiu,介休,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,08-17,,,within 15 days of it,08-22,,,within 15 days of it,差一点,差一点
+Yan'an,延安,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,08-11,,,within 15 days of it,08-21,,,within 15 days of it,差一点,差一点
+Jinan,济南,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-14,,,within 15 days of it,09-16,,,within 15 days of it,差一点,差一点
+Anyang,安阳,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-08,,,within 15 days of it,09-14,,,within 15 days of it,差一点,差一点
+Yanzhou,兖州,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-10,,,within 15 days of it,09-14,,,within 15 days of it,差一点,差一点
+Yuncheng,运城,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-09,,,within 15 days of it,09-11,,,within 15 days of it,差一点,差一点
+Zhengzhou,郑州,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-10,,,within 15 days of it,09-18,,,within 15 days of it,差一点,差一点
+Xuzhou,徐州,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-14,,,within 15 days of it,09-20,,,within 15 days of it,差一点,差一点
+Lushi,卢氏,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,08-29,,,in its term,08-29,,,in its term,对得上,对得上
+Xi'an,西安,End of Heat,处暑,name or old text,daily mean falls past 22 C,日均温降过 22℃,09-04,,,in its term,09-11,,,within 15 days of it,对得上,差一点
+Eleven stations,十一站中位数,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-27,10-24,10-30,in its term,11-02,10-29,11-06,in its term,对得上,对得上
+Wuhan,武汉,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,11-21,11-15,11-23,undecided,12-04,11-28,12-08,further off,说不准,对不上
+Huimin,惠民,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-24,,,in its term,10-28,,,in its term,对得上,对得上
+Jiexiu,介休,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-11,,,within 15 days of it,10-10,,,within 15 days of it,差一点,差一点
+Yan'an,延安,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-11,,,within 15 days of it,10-16,,,within 15 days of it,差一点,差一点
+Jinan,济南,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,11-08,,,within 15 days of it,11-09,,,within 15 days of it,差一点,差一点
+Anyang,安阳,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-28,,,in its term,11-07,,,in its term,对得上,对得上
+Yanzhou,兖州,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-27,,,in its term,11-01,,,in its term,对得上,对得上
+Yuncheng,运城,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-25,,,in its term,11-02,,,in its term,对得上,对得上
+Zhengzhou,郑州,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,11-05,,,in its term,11-15,,,within 15 days of it,对得上,差一点
+Xuzhou,徐州,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,11-03,,,in its term,11-16,,,within 15 days of it,对得上,差一点
+Lushi,卢氏,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-23,,,within 15 days of it,10-29,,,in its term,差一点,对得上
+Xi'an,西安,Frost's Descent,霜降,name or old text,first night at or below 2 C,秋天第一次日最低 ≤2℃,10-30,,,in its term,11-17,,,within 15 days of it,对得上,差一点
+Eleven stations,十一站中位数,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-05,10-30,11-09,undecided,11-15,11-07,11-17,in its term,说不准,对得上
+Wuhan,武汉,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-26,11-23,12-02,within 15 days of it,12-09,12-05,12-20,undecided,差一点,说不准
+Huimin,惠民,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-01,,,within 15 days of it,11-08,,,in its term,差一点,对得上
+Jiexiu,介休,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,10-19,,,further off,10-19,,,further off,对不上,对不上
+Yan'an,延安,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,10-14,,,further off,10-24,,,within 15 days of it,对不上,差一点
+Jinan,济南,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-18,,,in its term,11-15,,,in its term,对得上,对得上
+Anyang,安阳,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-09,,,in its term,11-16,,,in its term,对得上,对得上
+Yanzhou,兖州,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-05,,,within 15 days of it,11-07,,,within 15 days of it,差一点,差一点
+Yuncheng,运城,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,10-28,,,within 15 days of it,11-15,,,in its term,差一点,对得上
+Zhengzhou,郑州,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-14,,,in its term,11-20,,,in its term,对得上,对得上
+Xuzhou,徐州,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-15,,,in its term,11-18,,,in its term,对得上,对得上
+Lushi,卢氏,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-04,,,within 15 days of it,11-06,,,within 15 days of it,差一点,差一点
+Xi'an,西安,Start of Winter,立冬,name or old text,first night at or below 0 C,秋冬第一次日最低 ≤0℃,11-13,,,in its term,11-19,,,in its term,对得上,对得上
+Eleven stations,十一站中位数,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-27,03-25,03-29,further off,03-19,03-16,03-21,further off,对不上,对不上
+Wuhan,武汉,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-17,03-14,03-19,further off,03-04,03-01,03-07,undecided,对不上,说不准
+Huimin,惠民,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,04-04,,,further off,03-24,,,further off,对不上,对不上
+Jiexiu,介休,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,04-06,,,further off,03-28,,,further off,对不上,对不上
+Yan'an,延安,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,04-09,,,further off,03-29,,,further off,对不上,对不上
+Jinan,济南,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-27,,,further off,03-17,,,further off,对不上,对不上
+Anyang,安阳,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-27,,,further off,03-19,,,further off,对不上,对不上
+Yanzhou,兖州,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-29,,,further off,03-20,,,further off,对不上,对不上
+Yuncheng,运城,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-24,,,further off,03-15,,,further off,对不上,对不上
+Zhengzhou,郑州,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-26,,,further off,03-13,,,further off,对不上,对不上
+Xuzhou,徐州,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-27,,,further off,03-16,,,further off,对不上,对不上
+Lushi,卢氏,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-30,,,further off,03-23,,,further off,对不上,对不上
+Xi'an,西安,Start of Spring,立春,GB/T 42074-2022,daily mean rises past 10 C,日均温升过 10℃,03-26,,,further off,03-12,,,further off,对不上,对不上
+Eleven stations,十一站中位数,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-02,11-01,11-03,within 15 days of it,11-05,11-04,11-07,within 15 days of it,差一点,差一点
+Wuhan,武汉,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-21,11-19,11-23,undecided,11-26,11-24,11-28,within 15 days of it,说不准,差一点
+Huimin,惠民,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,10-30,,,within 15 days of it,11-03,,,within 15 days of it,差一点,差一点
+Jiexiu,介休,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,10-19,,,further off,10-24,,,within 15 days of it,对不上,差一点
+Yan'an,延安,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,10-14,,,further off,10-21,,,further off,对不上,对不上
+Jinan,济南,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-08,,,in its term,11-10,,,in its term,对得上,对得上
+Anyang,安阳,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-03,,,within 15 days of it,11-05,,,within 15 days of it,差一点,差一点
+Yanzhou,兖州,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-04,,,within 15 days of it,11-06,,,within 15 days of it,差一点,差一点
+Yuncheng,运城,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-02,,,within 15 days of it,11-04,,,within 15 days of it,差一点,差一点
+Zhengzhou,郑州,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-07,,,within 15 days of it,11-13,,,in its term,差一点,对得上
+Xuzhou,徐州,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-09,,,in its term,11-13,,,in its term,对得上,对得上
+Lushi,卢氏,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,10-31,,,within 15 days of it,11-01,,,within 15 days of it,差一点,差一点
+Xi'an,西安,Start of Winter,立冬,GB/T 42074-2022,daily mean falls past 10 C,日均温降过 10℃,11-01,,,within 15 days of it,11-07,,,in its term,差一点,对得上
+Eleven stations,十一站平均,Greater Cold,大寒,name or old text,coldest of the 24,24 个里最冷,rank 3,,,undecided,rank 2,,,undecided,说不准,说不准
+Wuhan,武汉,Greater Cold,大寒,name or old text,coldest of the 24,24 个里最冷,rank 2,,,undecided,rank 2,,,undecided,说不准,说不准
+Eleven stations,十一站平均,Lesser Cold,小寒,name or old text,one of the two coldest,最冷两个之一,rank 1,,,undecided,rank 1,,,as the name says,说不准,对得上
+Wuhan,武汉,Lesser Cold,小寒,name or old text,one of the two coldest,最冷两个之一,rank 1,,,undecided,rank 1,,,as the name says,说不准,对得上
+Eleven stations,十一站平均,Greater Heat,大暑,name or old text,hottest of the 24,24 个里最热,rank 1,,,undecided,rank 1,,,as the name says,说不准,对得上
+Wuhan,武汉,Greater Heat,大暑,name or old text,hottest of the 24,24 个里最热,rank 1,,,as the name says,rank 1,,,as the name says,对得上,对得上
+Eleven stations,十一站平均,Lesser Heat,小暑,name or old text,one of the two hottest,最热两个之一,rank 2,,,as the name says,rank 2,,,undecided,对得上,说不准
+Wuhan,武汉,Lesser Heat,小暑,name or old text,one of the two hottest,最热两个之一,rank 2,,,undecided,rank 3,,,undecided,说不准,说不准

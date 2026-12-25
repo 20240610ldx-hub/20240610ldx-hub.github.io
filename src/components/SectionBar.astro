@@ -55,13 +55,13 @@ const n = (i: number) => String(i + 1).padStart(2, "0");
   .secbar {
     --inset: calc((100% - min(100%, var(--grid-max))) / 2 + var(--grid-margin));
     position: sticky;
-    top: var(--header-h);
+    top: var(--pin);
     z-index: 30;
     background: var(--bg-1);
     border-bottom: 1px solid var(--line-soft);
   }
   :global(html:has(.secbar)) {
-    scroll-padding-top: calc(var(--header-h) + 52px + var(--space-24));
+    scroll-padding-top: calc(var(--pin) + 52px + var(--space-24));
   }
   /* wide: out of the flow, tucked under the header until the side contents leaves the screen */
   @media (min-width: 1440px) {
@@ -134,7 +134,7 @@ const n = (i: number) => String(i + 1).padStart(2, "0");
   .list ol {
     list-style: none;
     padding: 0;
-    max-height: calc(100dvh - var(--header-h) - 53px);
+    max-height: calc(100dvh - var(--pin) - 53px);
     overflow-y: auto;
   }
   .list li {

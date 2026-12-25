@@ -1,0 +1,148 @@
+---
+/**
+ * How the catch went in each stretch of water after the ban: small charts hung in order along one cord,
+ * from the upper river to the sea, with the two lakes below the reach they open into. All to one scale.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import { WATERS } from "../../data/forms/net";
+import { lay, line, lump, strands, type P } from "./twine";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const NAME: Record<string, string> = zh ? { 长江上游: "上游", 长江中游: "中游", 长江下游: "下游" } : { 长江上游: "Upper reach", 三峡库区: "Three Gorges", 长江中游: "Middle reach", 长江下游: "Lower reach", 长江口: "Estuary", 洞庭湖: "Dongting Lake", 鄱阳湖: "Poyang Lake" };
+const W = 180, L = 28, R = 16, KG = 33, T = 40;
+const X = (i: number) => L + (i / 4) * (W - L - R);
+const panels = WATERS.map((w, k) => {
+  const most = w.lake ? 6 : 3.5, B = T + most * KG, Y = (v: number) => B - v * KG;
+  const cord = lay(w.kg.map((v, i): P => [X(i), Y(v)]), k * 11 + 3, 0.7);
+  return { w, k, B, Y, cord, H: B + 26, ticks: Array.from({ length: Math.floor(most) + 1 }, (_, i) => i) };
+});
+// the river: one cord that sags a little from chart to chart
+const RIVER = 1000, sag = lay(Array.from({ length: 11 }, (_, i): P => [i * 100, i % 2 ? 9 : 16]), 31, 1.2, 9);
+---
+
+<Plate
+  id="fig-reaches"
+  title={zh ? "上游、中游翻了一倍多，下游几乎没动" : "The upper and middle reaches more than doubled; the lower reach hardly moved"}
+  sub={zh ? "1000 平方米监测网作业 1 小时的渔获，千克，2021—2025 年，都在全面禁渔之后。从左到右顺江而下，七张图同一比例。空心的点读自公报的图，是约数。" : "Catch in an hour from 1,000 m² of monitoring net, in kilograms, 2021–2025, all after the full ban. Left to right is downstream, and all seven are to one scale. Open knots were read off the bulletin's charts and are approximate."}
+>
+  <svg class="river" viewBox={`0 0 ${RIVER} 30`} preserveAspectRatio="none" aria-hidden="true"><path class="cord" d={line(sag)} /><path class="lay" d={strands(sag, 3.4)} /></svg>
+  <ul class="stretches">
+    {panels.map((p) => (
+      <li class:list={[{ lake: p.w.lake }]}>
+        <span class="visually-hidden">{p.w.kg.map((v, i) => `${2021 + i}: ${v}`).join("; ")} kg</span>
+        <svg viewBox={`0 0 ${W} ${p.H}`} aria-hidden="true">
+          <text class="nm" x={L - 6} y="20">{NAME[p.w.zh] ?? p.w.zh}</text>
+          {p.ticks.map((t) => <path class:list={["tick", { base: !t }]} d={line(lay([[4, p.Y(t)], [W - 4, p.Y(t)]], t + p.k * 5, t ? 0.4 : 0.8, 14))} />)}
+          {(p.k === 0 || p.w.lake) && p.ticks.filter((t) => t % (p.w.lake ? 2 : 1) === 0 && t).map((t) => <text class="num" x="3" y={p.Y(t) - 3}>{t}{p.k === 0 && t === 3 ? (zh ? " 千克" : " kg") : ""}</text>)}
+          <path class="cord" d={line(p.cord)} />
+          <path class="lay" d={strands(p.cord, 2.8)} />
+          {p.w.kg.map((v, i) => <path class:list={["knot", { open: !p.w.printed[i] }]} d={lump(X(i), p.Y(v), 4.9, 4.6, i + p.k * 3, 0.1)} />)}
+          <text class="v0" x={X(0) - 3} y={p.Y(p.w.kg[0]) + (p.w.kg[1] >= p.w.kg[0] && p.w.kg[0] > 0.6 ? 19 : -10)}>{p.w.kg[0].toFixed(1)}</text>
+          <text class="v1" x={X(4) + 7} y={p.Y(p.w.kg[4]) + (p.w.kg[4] >= p.w.kg[3] ? -10 : 21)} text-anchor="end">{p.w.kg[4].toFixed(1)}</text>
+          <text class="yr" x={X(0) - 14} y={p.B + 18}>2021</text>
+          <text class="yr" x={X(4) + 8} y={p.B + 18} text-anchor="end">2025</text>
+        </svg>
+      </li>
+    ))}
+  </ul>
+  <Fragment slot="note">{zh ? "两个湖通着中下游，单独挂在下面。这里没有禁渔以前的数：2020 年公报用的是另一种算法，接不上。官方数据，2025 年公报第 12—17 页。" : "The two lakes open into the middle and lower river and hang below. No figures from before the ban are shown: the 2020 bulletin measured in another way, and the two do not join. Official data, 2025 bulletin, pp. 12–17."}</Fragment>
+</Plate>
+
+<style>
+  .river {
+    width: 100%;
+    height: 26px !important;
+  }
+  .stretches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li.lake {
+    margin-top: 6px;
+  }
+  li:nth-child(6) {
+    grid-column: 1;
+  }
+  @media (min-width: 768px) {
+    .stretches {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+    li.lake {
+      margin-top: 4px;
+    }
+    li:nth-child(6) {
+      grid-column: 3;
+    }
+  }
+  path {
+    fill: none;
+  }
+  .nm {
+    font-size: 15px;
+    font-weight: 640;
+    fill: var(--ink);
+  }
+  .tick {
+    stroke: var(--rule);
+    stroke-width: 0.8;
+  }
+  .tick.base {
+    stroke: var(--ink-2);
+    stroke-width: 1.2;
+  }
+  .num,
+  .yr {
+    font-size: 11.5px;
+    fill: var(--ink-3);
+  }
+  .cord {
+    stroke: var(--n-mon);
+    stroke-width: 3.2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .river .cord {
+    stroke-width: 3.8;
+  }
+  .lay {
+    stroke: var(--ground);
+    stroke-width: 0.9;
+    opacity: 0.6;
+  }
+  .knot {
+    fill: var(--n-mon);
+    stroke: var(--ground);
+    stroke-width: 1.4;
+  }
+  .knot.open {
+    fill: var(--ground);
+    stroke: var(--n-mon);
+    stroke-width: 1.8;
+  }
+  .stretches .v0 {
+    font-size: 13px;
+    fill: var(--ink-2);
+  }
+  .stretches .v1 {
+    font-size: 17px;
+    font-weight: 680;
+    fill: var(--ink);
+  }
+  .v0,
+  .v1 {
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+</style>

@@ -1,0 +1,764 @@
+---
+/**
+ * The study's form: a piece of kesi, the silk tapestry whose warp runs whole from end to end while
+ * its weft is cut at every change of colour. A warp thread is a country or territory, a row of weft
+ * is a year, and the dye is that year's growth in income per head. Scrolling re-threads the same
+ * cloth to show each finding; past 2022 the warp hangs bare. scripts/cloth/loom.ts draws it. Without
+ * it a picture of the cloth stands in its place and the findings follow as text.
+ */
+import { formatDate, phrases, words } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import { DECADES, FELL, FROM, N, ROWS, SIZE, logInc, nameOf, order, third } from "../../data/forms/cloth";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+const cut = s.title[lang].search(/[：]|: /);
+const head = s.title[lang].slice(0, cut);
+const rest = s.title[lang].slice(cut + 1).trim().replace(/^./, (c) => c.toUpperCase());
+
+const names = Array.from({ length: N }, (_, k) => k).sort((a, b) => nameOf(a, lang).localeCompare(nameOf(b, lang), zh ? "zh-Hans-CN" : "en"));
+const sum = (t: number[][], k: number) => t.reduce((n, d) => n + d[k], 0);
+const share = [0, 1, 2].map((k) => Math.round((100 * sum(FELL, k)) / sum(SIZE, k)));
+/** of the threads that score high in decade d, how many were among the richest third in 1950 */
+const rich50 = new Set(order((k) => logInc(k, FROM)).slice(-Math.round(N / 3)));
+const highs = (d: number) => {
+  const h = Array.from({ length: N }, (_, k) => k).filter((k) => third(k, d) === 2);
+  return [h.length, h.filter((k) => rich50.has(k)).length];
+};
+const [h0, r0] = highs(0), [h6, r6] = highs(6);
+const by = (id: string) => s.findings.find((f) => f.id === id)!;
+
+type Pose = { pose: object; id: string; no?: string; h: string; ps: string[]; ends: [string, string]; more?: string; draw?: boolean };
+const of = (id: string, no: string) => ({ id, no, h: by(id).title[lang], ps: by(id).body.map((b) => b[lang]), more: `#${by(id).more}` });
+const poor = zh ? "1950 年最穷" : "Poorest in 1950", rich = zh ? "1950 年最富" : "Richest in 1950";
+const lowEnd = zh ? "法治得分低" : "Low rule-of-law score", highEnd = zh ? "法治得分高" : "High score";
+const poses: Pose[] = [
+  {
+    id: "cloth",
+    pose: { by: "income", show: "years" },
+    h: zh ? "经线贯到底，纬线随年份换色" : "The warp runs whole; the weft changes with the year",
+    ps: zh
+      ? [`缂丝的织法叫通经断纬：经线从头贯到尾，纬线到换色的地方就断。这里一根经线是一个国家或地区，一行纬线是一年，共 ${N} 根，${ROWS} 行。`, "靛蓝是那年人均收入涨了，茜红是跌了，离丝的本色越远，涨跌越大。横着一道红，是许多国家同一年遇上的坏年景；竖着一段红，是一个国家自己的难关。"]
+      : [`Kesi, the Chinese silk tapestry, keeps its warp whole from end to end and cuts the weft wherever the colour changes. Here a warp thread is a country or territory and a row of weft is a year: ${N} threads, ${ROWS} rows.`, "Indigo means income per head rose that year and madder that it fell; the further from undyed silk, the larger the change. A red line across is a bad year that many shared. A red stretch down is one country's own trouble."],
+    ends: [poor, rich],
+  },
+  { ...of("persistence", "01"), pose: { by: { decade: 1 }, show: "years", pull: ["JPN", "IRL"], fade: 0.3, note: "sixties" }, ends: zh ? ["1960 年代增长最慢", "1960 年代增长最快"] : ["Slowest in the 1960s", "Fastest in the 1960s"] },
+  { ...of("prediction", "02"), pose: { by: "score", show: "years", note: "score" }, ends: [lowEnd, highEnd] },
+  { ...of("pairs", "03"), pose: { by: "income", show: "years", pull: ["HTI", "DOM"], note: "pair" }, ends: [poor, rich], draw: true },
+  { ...of("falls", "04"), pose: { by: "score", show: "falls", note: "falls" }, ends: [lowEnd, highEnd] },
+  { ...of("direction", "05"), pose: { by: "income", show: "score", note: "weld" }, ends: [poor, rich] },
+  { ...of("ai", "06"), pose: { by: "income", show: "years", bare: true, note: "bare" }, ends: [poor, rich] },
+];
+/** the picture that stands in for the drawing, where there is no script or no WebGL */
+const alt = zh
+  ? "一匹竖挂的织物：142 根经线按 1950 年的人均收入从穷到富排开，72 行纬线从 1951 年到 2022 年，蓝色是增长，红色是下降。"
+  : "A hanging cloth: 142 warp threads from the poorest to the richest in 1950, and 72 rows of weft from 1951 to 2022, blue for growth and red for falls.";
+const still = `<img class="still" src="/stills/cloth-day.webp" width="1280" height="560" alt="${alt}" />`;
+const thirds = zh ? ["低分组", "中间组", "高分组"] : ["Low", "Middle", "High"];
+const asides: Record<string, string> = zh
+  ? {
+      sixties: "经线改按 1960 年代的增长重排。框里那十年从左到右由红变蓝，框外上下都是乱的。",
+      pair: "多米尼加和海地，1950 年的人均收入相差不到 10%，2022 年是十一倍多。",
+      score: "按十年剪成七条，每条各按当时的得分分成三组重排，组里按 1950 年的收入排。得分是专家打的，带着误差，所以只分组，不点名。",
+      falls: "同样的七条。整段红的，是十年下来人均收入反而下降；没有染色的，是没有下降。",
+      weld: "这一次染的是得分：每个十年开始时，得分高的三分之一染足黄色，中间的染得淡，低的不染。\n1950 年最富的三分之一，1950 年代占得分高的 " + `${h0} 个里的 ${r0} 个，2010 年代占 ${h6} 个里的 ${r6} 个。`,
+      bare: "2022 年以后的部分还没有织，只有经线挂在机上。",
+    }
+  : {
+      sixties: "The warp is laid again by growth in the 1960s. Inside the frame it runs from red to blue; above and below, it is a jumble.",
+      pair: "The Dominican Republic and Haiti: incomes per head within 10% of each other in 1950, and more than elevenfold apart in 2022.",
+      score: "The cloth is cut into seven strips of ten years, and each is laid again in three groups by the score at the time, with 1950 income as the order inside a group. Scores are experts' estimates and carry error, so the groups are not named.",
+      falls: "The same seven strips. A length dyed red is a decade that ended with lower income per head; an undyed one did not.",
+      weld: "This time the dye is the score: at the start of each decade the highest third is dyed a full yellow, the middle third a weak one, the lowest not at all. The richest third of 1950 holds " + `${r0} of the ${h0} high scorers in the 1950s and ${r6} of the ${h6} in the 2010s.`,
+      bare: "What comes after 2022 has not been woven. Only the warp hangs on the loom.",
+    };
+---
+
+<section class="loom" data-loom data-lang={lang} data-show="years" data-read-hide style={`--n:${poses.length}`}>
+  <header class="head container">
+    <div class="ttl">
+      <p class="date">{formatDate(new Date(s.date), lang)}</p>
+      <h1>
+        <span class="lead">{zh ? phrases(head).map((p) => <span class="ph" set:html={words(p)} />) : head}</span>
+        <span class="rest">{zh ? phrases(rest).map((p) => <span class="ph" set:html={words(p)} />) : rest}</span>
+      </h1>
+    </div>
+    <div class="dek">
+      <p>{s.dek[lang]}</p>
+      <p class="skip"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>
+    </div>
+  </header>
+
+  <div class="bench">
+    <div class="stage" data-stage>
+      <canvas aria-hidden="true"></canvas>
+      <div class="key">
+        <p class="dyes">
+          <span class="k-years"><i class="m3"></i><i class="m2"></i><i class="m1"></i><i class="u"></i><i class="i1"></i><i class="i2"></i><i class="i3"></i><small>{zh ? "跌 12%" : "−12%"}</small><small>{zh ? "那一年的人均收入" : "income per head that year"}</small><small>{zh ? "涨 12%" : "+12%"}</small></span>
+          <span class="k-falls"><em><i class="m2"></i>{zh ? "十年下来收入下降" : "Fell over the decade"}</em><em><i class="u"></i>{zh ? "没有下降" : "Did not"}</em></span>
+          <span class="k-weld"><em><i class="u"></i>{zh ? "得分低" : "Low score"}</em><em><i class="w1"></i>{zh ? "中间" : "Middle"}</em><em><i class="w2"></i>{zh ? "高" : "High"}</em></span>
+        </p>
+        <label class="find">
+          <span class="visually-hidden">{zh ? "找一根线" : "Find a thread"}</span>
+          <select data-find>
+            <option value="">{zh ? "找一根线" : "Find a thread"}</option>
+            {names.map((k) => <option value={k}>{nameOf(k, lang)}</option>)}
+          </select>
+        </label>
+      </div>
+      <div class="ends" aria-hidden="true">
+        {poses.map((p, i) => <p class={`e-${i}`}><span>← {p.ends[0]}</span><span>{p.ends[1]} →</span></p>)}
+      </div>
+      <div class="frame">
+        <span class="rod" aria-hidden="true"></span>
+        <div class="cloth" data-cloth>
+          <noscript set:html={still} />
+        </div>
+        <ol class="years" role="list" aria-hidden="true">{Array.from({ length: DECADES + 1 }, (_, d) => <li style={`--d:${d}`}>{1950 + d * 10}</li>)}</ol>
+        <p class="share" aria-hidden="true">{share.map((v, k) => <span><b>{v}%</b>{thirds[k]}</span>)}</p>
+      </div>
+      <div class="tags" data-tags aria-hidden="true"></div>
+      <span class="decade" aria-hidden="true"></span>
+      <span class="cross" aria-hidden="true"></span>
+      <p class="probe" data-probe role="status"></p>
+      <div class="says">
+        {
+          poses.map((p, i) => (
+            <div class="say" data-say={i}>
+              <h2>
+                {p.no && <span class="no">{p.no}</span>}
+                <span>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</span>
+              </h2>
+              <div class="txt">
+                {p.ps.map((t) => <p>{t}</p>)}
+                {(p.more || p.draw) && (
+                  <p class="go">
+                    {p.draw && <a href="#draw">{zh ? "抽两根线，自己猜" : "Draw two threads and guess"} <Fragment set:html={arrow({ bold: true })} /></a>}
+                    {p.more && <a href={p.more}>{zh ? "报告里的这一节" : "This part of the report"} <Fragment set:html={arrow({ bold: true })} /></a>}
+                  </p>
+                )}
+              </div>
+            </div>
+          ))
+        }
+        {Object.entries(asides).map(([k, t]) => <p class={`aside a-${k}`}>{t}</p>)}
+      </div>
+    </div>
+    {poses.map((p) => <span class="step" id={`cloth-${p.id}`} data-pose={JSON.stringify(p.pose)} />)}
+  </div>
+</section>
+
+<script>
+  import { initLoom } from "../../scripts/cloth/loom";
+  document.querySelectorAll<HTMLElement>("[data-loom]").forEach(initLoom);
+</script>
+
+<style>
+  .loom {
+    --stage: calc(100svh - 60px);
+    color: var(--ink);
+  }
+  .head {
+    display: grid;
+    gap: var(--space-24) var(--grid-gutter);
+    padding-block: clamp(28px, 4vw, 56px) clamp(28px, 3.4vw, 48px);
+  }
+  .date {
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  h1 {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+    font-weight: 400;
+  }
+  .lead {
+    font-family: var(--font-sans);
+    font-size: clamp(32px, calc(32px + 26 * (100vw - 390px) / 1050), 62px);
+    line-height: 1.16;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .rest {
+    font-family: var(--font-serif);
+    font-size: clamp(21px, calc(21px + 11 * (100vw - 390px) / 1050), 34px);
+    line-height: 1.32;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .dek {
+    align-self: end;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .skip {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .skip a,
+  .go a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--thread);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+  .skip a:hover,
+  .go a:hover {
+    text-decoration-color: currentColor;
+  }
+  @media (min-width: 1024px) {
+    .head {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+      column-gap: 64px;
+    }
+  }
+
+  /* ───────── the loom ───────── */
+  .bench {
+    position: relative;
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    padding-inline: var(--grid-margin);
+  }
+  canvas,
+  .tags,
+  .cross,
+  .decade,
+  .probe,
+  .share {
+    display: none;
+  }
+  .loom[data-live] .bench {
+    height: calc(var(--stage) + (var(--n) - 1) * 105svh + 40svh);
+  }
+  .loom[data-live] .stage {
+    position: sticky;
+    top: 60px;
+    height: var(--stage);
+    min-height: 560px;
+    grid-template-rows: auto auto minmax(0, 1fr) clamp(52px, 8svh, 76px) auto;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .loom[data-live] canvas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .step {
+    position: absolute;
+    left: 0;
+    top: calc(var(--i) * 105svh);
+  }
+  .step:nth-of-type(1) { --i: 0; }
+  .step:nth-of-type(2) { --i: 1; }
+  .step:nth-of-type(3) { --i: 2; }
+  .step:nth-of-type(4) { --i: 3; }
+  .step:nth-of-type(5) { --i: 4; }
+  .step:nth-of-type(6) { --i: 5; }
+  .step:nth-of-type(7) { --i: 6; }
+
+  .key {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+    padding-top: 14px;
+    min-height: 48px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-2);
+  }
+  .dyes > span {
+    display: none;
+    align-items: center;
+    gap: 4px 18px;
+  }
+  .dyes em {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-style: normal;
+    white-space: nowrap;
+  }
+  .dyes i {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--c);
+  }
+  .m3 { --c: var(--madder-3); }
+  .m2 { --c: var(--madder-2); }
+  .m1 { --c: var(--madder-1); }
+  .u { --c: var(--undyed); box-shadow: inset 0 0 0 1px var(--thread); }
+  .i1 { --c: var(--indigo-1); }
+  .i2 { --c: var(--indigo-2); }
+  .i3 { --c: var(--indigo-3); }
+  .w1 { --c: var(--weld-1); }
+  .w2 { --c: var(--weld-2); }
+  .loom .k-years {
+    display: grid;
+    grid-template-columns: repeat(7, 34px);
+    gap: 4px 0;
+  }
+  .loom .k-years i {
+    width: auto;
+    height: 9px;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .k-years small {
+    font-size: 12px;
+    line-height: 15px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .k-years small:nth-of-type(1) { grid-column: 1 / 3; }
+  .k-years small:nth-of-type(2) { grid-column: 3 / 6; text-align: center; justify-self: center; }
+  .k-years small:nth-of-type(3) { grid-column: 6 / 8; text-align: end; }
+  .loom[data-show="falls"] .k-years,
+  .loom[data-show="weld"] .k-years {
+    display: none;
+  }
+  .loom[data-show="falls"] .k-falls,
+  .loom[data-show="weld"] .k-weld {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .find {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .loom[data-live] .find {
+    display: flex;
+  }
+  .find:has(:disabled) {
+    opacity: 0.35;
+  }
+  .find select {
+    width: 11.5em;
+    padding: 6px 8px;
+    border: 1px solid var(--thread);
+    border-radius: 6px;
+    background: var(--ground);
+    color: var(--ink);
+    font: 14px/20px var(--font-sans);
+  }
+  .ends {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    margin: 10px 0 8px;
+    padding-left: var(--yr);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-2);
+  }
+  .stage {
+    --yr: 46px;
+  }
+  .ends p {
+    grid-area: 1 / 1;
+    display: none;
+    justify-content: space-between;
+  }
+  .ends p:first-child {
+    display: flex;
+  }
+  .loom[data-pose]:not([data-pose="0"]) .ends p:first-child {
+    display: none;
+  }
+  .loom[data-pose="1"] .ends .e-1,
+  .loom[data-pose="2"] .ends .e-2,
+  .loom[data-pose="3"] .ends .e-3,
+  .loom[data-pose="4"] .ends .e-4,
+  .loom[data-pose="5"] .ends .e-5,
+  .loom[data-pose="6"] .ends .e-6 {
+    display: flex;
+  }
+
+  .frame {
+    position: relative;
+    padding: 14px 0 0 var(--yr);
+  }
+  .rod {
+    position: absolute;
+    left: calc(-1 * var(--grid-margin));
+    right: calc(-1 * var(--grid-margin));
+    top: 0;
+    z-index: 2;
+    height: 7px;
+    background: var(--rod);
+    border-bottom: 2px solid var(--rod-2);
+  }
+  .cloth {
+    height: 100%;
+  }
+  .cloth :global(.still) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .years {
+    position: absolute;
+    left: 0;
+    top: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 1;
+    color: var(--ink-3);
+    display: none;
+  }
+  .loom[data-live] .years {
+    display: block;
+  }
+  .years li {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translateY(calc(var(--d) * (10 * var(--row, 6px) + min(var(--gap, 0px), var(--gap, 0px))) - 0.4em));
+    transition: transform 1200ms var(--ease-standard), opacity 400ms;
+  }
+  .years li:first-child {
+    transform: translateY(0);
+  }
+  .loom[data-show="bare"] .years {
+    opacity: 0;
+  }
+  .loom[data-live] .share {
+    position: absolute;
+    left: var(--yr);
+    right: 0;
+    top: calc(100% + 10px);
+    z-index: 2;
+    display: flex;
+    justify-content: space-around;
+    font-size: 14px;
+    line-height: 1.2;
+    color: var(--ink-2);
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out);
+  }
+  .share span {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 10px 5px;
+    background: var(--ground);
+  }
+  .share b {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--madder-2);
+    letter-spacing: -0.02em;
+  }
+  .loom[data-show="falls"] .share {
+    opacity: 1;
+    transition-delay: 1100ms;
+  }
+
+  /* a tag on the end of a thread */
+  .loom[data-live] .tags {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .tags :global(span) {
+    position: absolute;
+    margin-top: var(--drop);
+    padding: 4px 10px 5px 18px;
+    transform: translateX(-9px) rotate(-1.5deg);
+    transform-origin: 9px 0;
+    border-radius: 3px;
+    background: var(--tag);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+    box-shadow: 1px 2px 0 var(--tag-2);
+    animation: hang 700ms 1100ms var(--ease-out) backwards;
+  }
+  .tags :global(span::before) {
+    content: "";
+    position: absolute;
+    left: 6.5px;
+    top: 10px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--ink-3);
+  }
+  .tags :global(span::after) {
+    content: "";
+    position: absolute;
+    left: 8.5px;
+    bottom: calc(100% - 12px);
+    height: calc(var(--drop) + 6px);
+    border-left: 1.5px solid var(--ink-3);
+  }
+  .tags :global(span[data-side="left"]) {
+    transform: translateX(calc(-100% + 9px)) rotate(1.5deg);
+    transform-origin: calc(100% - 9px) 0;
+    padding: 4px 18px 5px 10px;
+  }
+  .tags :global(span[data-side="left"]::before) {
+    left: auto;
+    right: 6.5px;
+  }
+  .tags :global(span[data-side="left"]::after) {
+    left: auto;
+    right: 8.5px;
+  }
+  @keyframes hang {
+    from {
+      opacity: 0;
+      rotate: 9deg;
+    }
+  }
+
+  .loom[data-live] .probe {
+    position: absolute;
+    z-index: 4;
+    display: block;
+    margin: 0;
+    padding: 6px 11px 7px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translate(14px, -46px);
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+  .loom[data-live] .probe[data-left] {
+    transform: translate(calc(-100% - 14px), -46px);
+  }
+  .loom[data-live] .cross {
+    position: absolute;
+    z-index: 3;
+    display: block;
+    left: var(--rx);
+    top: var(--ry);
+    width: var(--rw);
+    height: var(--row);
+    outline: 2px solid var(--ink);
+    outline-offset: 0;
+    pointer-events: none;
+    opacity: 0;
+  }
+  /* the ten rows the cloth is laid by */
+  .loom[data-live] .decade {
+    position: absolute;
+    z-index: 2;
+    display: block;
+    left: calc(var(--x) - 5px);
+    width: calc(var(--w) + 10px);
+    top: calc(var(--y) + 10 * var(--row) - 2px);
+    height: calc(10 * var(--row) + 4px);
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 300ms var(--ease-out);
+  }
+  .loom[data-show="sixties"] .decade {
+    opacity: 1;
+    transition-delay: 1400ms;
+  }
+  .stage[data-reading] :is(.probe, .cross) {
+    opacity: 1 !important;
+  }
+
+  /* ───────── what the cloth shows ───────── */
+  .says {
+    padding-block: var(--space-32) var(--space-64);
+    display: grid;
+    gap: var(--space-48);
+  }
+  .say {
+    display: grid;
+    gap: 12px var(--grid-gutter);
+  }
+  .say h2 {
+    display: flex;
+    gap: 14px;
+    font-size: clamp(22px, calc(22px + 10 * (100vw - 390px) / 1050), 32px);
+    line-height: 1.3;
+    font-weight: 650;
+    text-wrap: balance;
+  }
+  .no {
+    flex: none;
+    font-size: 15px;
+    line-height: calc(1.3 * clamp(22px, calc(22px + 10 * (100vw - 390px) / 1050), 32px));
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .txt {
+    display: grid;
+    gap: 10px;
+    max-width: 44em;
+    font-size: 16px;
+    line-height: 1.72;
+    color: var(--ink-2);
+  }
+  .txt p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .txt .go {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    font-size: 15px;
+  }
+  .aside {
+    display: none;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-3);
+    text-wrap: pretty;
+    white-space: pre-line;
+  }
+  @media (min-width: 1024px) {
+    .say {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: 56px;
+    }
+  }
+  .loom[data-live] .says {
+    grid-row: 5;
+    position: relative;
+    z-index: 2;
+    align-items: start;
+    gap: 0;
+    padding-block: 4px clamp(18px, 3.4svh, 40px);
+  }
+  .loom[data-live] .say {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 14px;
+    transition: opacity 220ms var(--ease-out), translate 220ms var(--ease-out), visibility 0s 220ms;
+  }
+  .loom[data-live][data-pose="0"] .say:nth-child(1),
+  .loom[data-live]:not([data-pose]) .say:nth-child(1),
+  .loom[data-live][data-pose="1"] .say:nth-child(2),
+  .loom[data-live][data-pose="2"] .say:nth-child(3),
+  .loom[data-live][data-pose="3"] .say:nth-child(4),
+  .loom[data-live][data-pose="4"] .say:nth-child(5),
+  .loom[data-live][data-pose="5"] .say:nth-child(6),
+  .loom[data-live][data-pose="6"] .say:nth-child(7) {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition: opacity 500ms 260ms var(--ease-out), translate 500ms 260ms var(--ease-out), visibility 0s 260ms;
+  }
+  /* the note on how the cloth has been laid stands under the finding's title */
+  @media (min-width: 1024px) {
+    .loom[data-live] .aside {
+      grid-area: 1 / 1;
+      align-self: end;
+      max-width: calc((100% - 56px) * 5 / 12);
+      padding-right: 24px;
+    }
+    .loom[data-show="sixties"] .a-sixties,
+    .loom[data-show="pair"] .a-pair,
+    .loom[data-show="score"] .a-score,
+    .loom[data-show="falls"] .a-falls,
+    .loom[data-show="weld"] .a-weld,
+    .loom[data-show="bare"] .a-bare {
+      display: block;
+    }
+  }
+  /* a low window keeps its height for the cloth: the second paragraph is in the report as well */
+  @media (max-width: 1023.98px), (max-height: 820px) {
+    .loom[data-live] .txt p:nth-child(2):not(.go) {
+      display: none;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .stage {
+      --yr: 36px;
+      padding-inline: 20px;
+    }
+    .head {
+      padding-inline: var(--grid-margin);
+    }
+    .rod {
+      left: -20px;
+      right: -20px;
+    }
+    .key {
+      padding-top: 10px;
+    }
+    .find select {
+      width: 8.4em;
+      font-size: 16px;
+    }
+    .loom .k-years {
+      grid-template-columns: repeat(7, 22px);
+    }
+    .k-years small:nth-of-type(2) {
+      display: none;
+    }
+    .k-years small:nth-of-type(1) { grid-column: 1 / 4; }
+    .k-years small:nth-of-type(3) { grid-column: 5 / 8; }
+    .ends {
+      margin: 6px 0;
+    }
+    .loom[data-live] .txt {
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+    .share b {
+      font-size: 21px;
+    }
+    .share span {
+      gap: 5px;
+      padding-inline: 4px;
+      font-size: 13px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .years li,
+    .say,
+    .loom[data-live] .say,
+    .loom[data-live] .share {
+      transition: none !important;
+    }
+    .tags :global(span) {
+      animation: none;
+    }
+  }
+</style>

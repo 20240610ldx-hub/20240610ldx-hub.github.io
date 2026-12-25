@@ -6,6 +6,9 @@
 import type { L } from "./research";
 import { TECH_DOWNLOAD } from "./studies/technology-download";
 import { politicsDownload } from "./studies/politics-download";
+import { institutionsDownload } from "./studies/institutions-download";
+import { SOLAR_TERMS_DOWNLOAD } from "./studies/solar-terms-download";
+import { yangtzeBanDownload } from "./studies/yangtze-ban-download";
 
 export interface DataFile {
   /** under public/ */
@@ -231,4 +234,7 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
 }`,
   },
   "us-china-export-controls": politicsDownload,
+  "necessity-and-chance": institutionsDownload,
+  "solar-terms": SOLAR_TERMS_DOWNLOAD,
+  "yangtze-ban": yangtzeBanDownload,
 };

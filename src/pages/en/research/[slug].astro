@@ -7,6 +7,9 @@ import DormView from "../../../views/DormView.astro";
 import CopiesView from "../../../views/CopiesView.astro";
 import BoardView from "../../../views/BoardView.astro";
 import LedgerView from "../../../views/LedgerView.astro";
+import ClothView from "../../../views/ClothView.astro";
+import ShipanView from "../../../views/ShipanView.astro";
+import NetView from "../../../views/NetView.astro";
 import { STUDIES } from "../../../data/research";
 
 export function getStaticPaths() {
@@ -14,7 +17,7 @@ export function getStaticPaths() {
 }
 const { slug } = Astro.params as { slug: string };
 // each study is told in a form of its own; the particle narrative is the population study's
-const FORMS: Record<string, typeof StudyView> = { "local-governance": JourneyView, "smallholder-response": DeskView, "urban-agriculture-cooling": HeatView, "dormitory-life": DormView, "spinach-decimal-point": CopiesView, "promised-years": BoardView, "us-china-export-controls": LedgerView };
+const FORMS: Record<string, typeof StudyView> = { "local-governance": JourneyView, "smallholder-response": DeskView, "urban-agriculture-cooling": HeatView, "dormitory-life": DormView, "spinach-decimal-point": CopiesView, "promised-years": BoardView, "us-china-export-controls": LedgerView, "necessity-and-chance": ClothView, "solar-terms": ShipanView, "yangtze-ban": NetView };
 const View = FORMS[slug] ?? StudyView;
 ---
 

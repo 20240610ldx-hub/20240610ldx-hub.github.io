@@ -10,6 +10,9 @@ import type { Block } from "./types";
 import { sourcesLayout } from "./sources";
 import { TECH_LAYOUT } from "./technology-layout";
 import { politicsLayout } from "./politics";
+import { institutionsLayout } from "./institutions";
+import { solarTermsLayout } from "./solar-terms";
+import { yangtzeBanLayout } from "./yangtze-ban";
 
 export interface AnalysisLayout {
   /** the section that opens the page */
@@ -265,4 +268,7 @@ export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "spinach-decimal-point": sourcesLayout,
   "promised-years": TECH_LAYOUT,
   "us-china-export-controls": politicsLayout,
+  "necessity-and-chance": institutionsLayout,
+  "solar-terms": solarTermsLayout,
+  "yangtze-ban": yangtzeBanLayout,
 };

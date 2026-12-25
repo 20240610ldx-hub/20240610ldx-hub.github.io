@@ -1,0 +1,292 @@
+---
+/**
+ * The day the daily mean rises past 0 °C at each of the eleven stations, laid out as a strip of the
+ * same board: an outline where it stood in 1951-1980, a slip of bone where it stands in 1996-2025. Two
+ * ruled lines close off the fifteen days of 立春. Only the median of the eleven has an interval, and its
+ * slips are as long as that. Three stations no longer drop below zero on average and have no slip.
+ */
+import Plate from "./Plate.astro";
+import Strip from "./Strip.astro";
+import type { Lang } from "../../i18n/ui";
+import { ELEVEN, PLACES, day } from "../../data/forms/shipan";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const n = (d: number[], h = 12) => (Date.UTC(2001, d[0] - 1, d[1], h) - Date.UTC(2001, 0, 1)) / 86400e3;
+const A = n([1, 8], 0), B = n([3, 9], 0);
+const X = (v: number) => +(((v - A) / (B - A)) * 100).toFixed(2);
+const short = ([m, d]: number[]) => `${m}/${d}`;
+const both = (d: number[]) => [day(d, lang).replace(/ January/, " Jan").replace(/ February/, " Feb"), zh ? short(d) : day(d, lang).replace(/ (Jan|Feb)\w+/, " $1")];
+const rows = PLACES.filter((p) => p !== ELEVEN && p.zh !== "武汉")
+  .map((p) => ({ name: p[lang], a: p.marks.thaw.at[0]![0], b: p.marks.thaw.at[1]?.[0] }))
+  .sort((p, q) => n(q.a) - n(p.a));
+const [e0, e1] = ELEVEN.marks.thaw.at.map((d) => ({ at: d![0], lo: d![1]!, hi: d![2]! }));
+const TERMS3 = zh
+  ? [["大寒", [1, 20]], ["立春", [2, 4]], ["雨水", [2, 19]]]
+  : [["Greater Cold", [1, 20]], ["Start of Spring", [2, 4]], ["Rain Water", [2, 19]]];
+const gone = zh ? "现在平均已不到零下" : "average no longer below zero";
+const said = (r: (typeof rows)[number]) =>
+  zh ? `${r.name}：${day(r.a, lang)}，${r.b ? `后来是 ${day(r.b, lang)}` : gone}` : `${r.name}: ${day(r.a, lang)}, then ${r.b ? day(r.b, lang) : gone}`;
+---
+
+<Plate
+  id="fig-thaw"
+  title={zh ? "八个站的解冻早了，三个站已经没有冻可解" : "Eight stations thaw sooner; at three there is nothing left to thaw"}
+  sub={zh ? "日均温升过 0℃ 的日子。朱框是 1951—1980 年，骨片是 1996—2025 年。" : "The day the daily mean rises past 0 °C: outlined in vermilion for 1951–1980, in bone for 1996–2025."}
+>
+  <Strip label={[...rows.map(said), zh ? `十一站中位数：${day(e0.at, lang)}，后来是 ${day(e1.at, lang)}` : `Median of the eleven: ${day(e0.at, lang)}, then ${day(e1.at, lang)}`].join(zh ? "；" : "; ")}>
+    <div class="in" aria-hidden="true">
+    <div class="row top">
+      <span></span>
+      <div class="track">
+        {TERMS3.map(([t, d], i) => <span class:list={["term", { on: i === 1 }]} style={`left:${X(n(d as number[], 0))}%`}><b>{t}</b></span>)}
+      </div>
+    </div>
+    <div class="rows">
+      <div class="rule"><i style={`left:${X(n([2, 4], 0))}%;width:${X(n([2, 19], 0)) - X(n([2, 4], 0))}%`}></i></div>
+      {
+        rows.map((r) => (
+          <div class="row">
+            <span class="name">{r.name}</span>
+            <div class="track">
+              {r.b && <i class="way" style={`left:${X(n(r.b))}%;width:${X(n(r.a)) - X(n(r.b))}%`} />}
+              <i class="was" style={`left:${X(n(r.a))}%`} />
+              <span class:list={["d", "d-was", { none: !r.b }]} style={`left:${X(n(r.a))}%`}>{!r.b && <em>{gone}</em>}<b>{both(r.a)[0]}</b><b>{both(r.a)[1]}</b></span>
+              {r.b && <i class="now" style={`left:${X(n(r.b))}%`} />}
+              {r.b && <span class="d d-now" style={`left:${X(n(r.b))}%`}><b>{both(r.b)[0]}</b><b>{both(r.b)[1]}</b></span>}
+            </div>
+          </div>
+        ))
+      }
+      <div class="row all">
+        <span class="name">{zh ? "十一站中位数" : "Median"}</span>
+        <div class="track">
+          <i class="was long" style={`left:${X(n(e0.lo, 0))}%;width:${X(n(e0.hi, 24)) - X(n(e0.lo, 0))}%;--m:${((n(e0.at) - n(e0.lo, 0)) / (n(e0.hi, 24) - n(e0.lo, 0))) * 100}%`} />
+          <span class="d d-was" style={`left:${X(n(e0.hi, 24))}%`}><b>{both(e0.at)[0]}</b><b>{both(e0.at)[1]}</b></span>
+          <i class="now long" style={`left:${X(n(e1.lo, 0))}%;width:${X(n(e1.hi, 24)) - X(n(e1.lo, 0))}%;--m:${((n(e1.at) - n(e1.lo, 0)) / (n(e1.hi, 24) - n(e1.lo, 0))) * 100}%`} />
+          <span class="d d-now" style={`left:${X(n(e1.lo, 0))}%`}><b>{both(e1.at)[0]}</b><b>{both(e1.at)[1]}</b></span>
+        </div>
+      </div>
+    </div>
+    </div>
+  </Strip>
+  <Fragment slot="note">
+    {
+      zh
+        ? "两道双线之间是立春的十五天。最下面一行是十一站的中位数，长短是 95% 区间，单个站没有算区间。数据为 GHCN-Daily，按来源变更订正过，见附录。"
+        : "Between the two double lines are the fifteen days of Start of Spring. The bottom row is the median of the eleven stations and as long as its 95% interval; none was worked out for single stations. Data from GHCN-Daily, corrected for the change of source; see the appendix."
+    }
+  </Fragment>
+</Plate>
+
+<style>
+  .in {
+    --name: 104px;
+  }
+  .rows {
+    position: relative;
+  }
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--name) minmax(0, 1fr);
+    align-items: center;
+    height: 38px;
+  }
+  .top {
+    height: 44px;
+  }
+  .track {
+    position: relative;
+    height: 100%;
+  }
+  .rows .row:not(.all) .track::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% - 0.5px);
+    border-top: 1px solid rgb(233 220 191 / 0.13);
+  }
+  .name {
+    font-size: 15px;
+    color: var(--on-lac);
+  }
+  .term {
+    position: absolute;
+    bottom: 8px;
+    padding-left: 8px;
+    font-size: 14px;
+    line-height: 18px;
+    color: var(--on-lac-2);
+    white-space: nowrap;
+  }
+  .term.on {
+    color: var(--was);
+  }
+  .term b {
+    font-weight: 560;
+  }
+  .rule {
+    position: absolute;
+    inset: 0 0 0 var(--name);
+  }
+  .rule i {
+    position: absolute;
+    top: -40px;
+    bottom: -8px;
+    border-inline: 5px double var(--cinnabar-lit);
+    margin-inline: -2.5px;
+    background: rgb(200 60 32 / 0.13);
+  }
+  .track > i {
+    position: absolute;
+    top: 50%;
+  }
+  .way {
+    height: 7px;
+    margin-top: -3.5px;
+    background: linear-gradient(90deg, rgb(217 84 53 / 0.25), rgb(217 84 53 / 0.85));
+    clip-path: polygon(0 38%, 22% 26%, 55% 34%, 81% 12%, 100% 0, 100% 100%, 78% 84%, 49% 72%, 20% 76%, 0 62%);
+  }
+  .was,
+  .now {
+    width: 13px;
+    height: 21px;
+    margin: -10.5px 0 0 -6.5px;
+  }
+  .was {
+    border: 2px solid var(--was);
+    border-radius: 2px 3px 2px 4px;
+    background: var(--lacquer);
+  }
+  .now {
+    border-radius: 2px;
+    background: linear-gradient(100deg, #f1e6cc, #ddcba2 62%, #bfa877);
+    box-shadow: 1px 3px 4px rgb(0 0 0 / 0.55), inset 0 -2px 1px rgb(120 86 38 / 0.35), inset 0 1px 0 rgb(255 252 240 / 0.7);
+  }
+  .long {
+    margin-left: 0;
+  }
+  .was.long::after,
+  .now.long::after {
+    content: "";
+    position: absolute;
+    left: var(--m);
+    top: 0;
+    bottom: 0;
+    margin-left: -1px;
+    border-left: 2px solid var(--was);
+  }
+  .now.long::after {
+    border-color: var(--cinnabar-lit);
+  }
+  .d {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    gap: 12px;
+    font-size: 13px;
+    line-height: 18px;
+    margin-top: -9px;
+    white-space: nowrap;
+    color: var(--on-lac);
+    /* a date that crosses a ruled line stands clear of it */
+    text-shadow: 0 0 2px var(--lacquer), 0 0 2px var(--lacquer), 0 0 3px var(--lacquer), 0 0 4px var(--lacquer), 0 0 4px var(--lacquer);
+  }
+  .d b {
+    font-weight: 480;
+  }
+  .d b + b {
+    display: none;
+  }
+  .d em {
+    font-style: normal;
+    color: var(--on-lac-2);
+  }
+  .d-was {
+    padding-left: 15px;
+    color: var(--was);
+  }
+  .d-now,
+  .none {
+    transform: translateX(-100%);
+    padding-inline: 0 15px;
+  }
+  .all {
+    height: 58px;
+    margin-top: 6px;
+    border-top: 1px solid rgb(217 84 53 / 0.6);
+  }
+  .all .name {
+    font-weight: 640;
+  }
+  .all :is(.was, .now) {
+    height: 28px;
+    margin-top: -14px;
+  }
+  .all .d {
+    font-size: 16px;
+  }
+  .all .d b {
+    font-weight: 640;
+  }
+  .all .d-was {
+    padding-left: 9px;
+  }
+  .all .d-now {
+    padding-right: 9px;
+  }
+  @media (max-width: 767.98px) {
+    .in {
+      --name: 58px;
+    }
+    .name {
+      font-size: 13px;
+      line-height: 16px;
+    }
+    .d {
+      font-size: 12px;
+      gap: 7px;
+    }
+    .d b:nth-last-child(2) {
+      display: none;
+    }
+    .d b + b {
+      display: inline;
+    }
+    .d-was {
+      padding-left: 11px;
+    }
+    .d-now {
+      padding-right: 11px;
+    }
+    .none {
+      transform: none;
+      flex-direction: row-reverse;
+      padding-inline: 11px 0;
+    }
+    .all .d {
+      font-size: 14px;
+    }
+    .term {
+      font-size: 12px;
+      padding-left: 5px;
+    }
+    .term:lang(en) {
+      width: 5.6em;
+      line-height: 15px;
+      white-space: normal;
+    }
+    .d em:lang(en) {
+      width: 9em;
+      margin-block: -4px;
+      font-size: 11px;
+      line-height: 13px;
+      white-space: normal;
+    }
+  }
+</style>

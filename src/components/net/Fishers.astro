@@ -1,0 +1,138 @@
+---
+/** Four ages of former fishers, a cord to each: a wooden float for the share in work throughout, a clay
+ *  sinker for the share whose income was low in most of the years. */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import { FISHERS } from "../../data/forms/net";
+import { lay, line, lump, strands, type P } from "./twine";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const AGE: Record<string, string> = zh ? { "under 45": "45 岁以下", "45-54": "45—54 岁", "55-59": "55—59 岁", "60 and over": "60 岁以上" } : { "under 45": "Under 45", "45-54": "45–54", "55-59": "55–59", "60 and over": "60 and over" };
+const lay2 = (W: number, L: number, R: number, small: boolean) => {
+  const T = small ? 84 : 62, row = small ? 84 : 66, X = (v: number) => L + (v / 100) * (W - L - R);
+  return {
+    k: small ? "tall" : "wide", W, L, small, T, X, H: T + row * 4 + 8, right: W - R,
+    rows: FISHERS.map((f, i) => {
+      const y = T + 28 + i * row, cord = lay([[L, y], [(L + W - R) / 2, y + 3], [W - R, y]] as P[], i * 7 + 2, 0.9, 10);
+      return { ...f, y, cord };
+    }),
+  };
+};
+const views = [lay2(960, 150, 40, false), lay2(326, 4, 18, true)];
+---
+
+<Plate
+  id="fig-fishers"
+  title={zh ? "六十岁以上的人，多半没有一直工作，也多半收入偏低" : "Most of those over sixty were not in work throughout, and most had low incomes"}
+  sub={zh ? "退捕渔民，2021—2025 年，按退捕时的年龄分，占各组的百分比。浮子：五年里一直有工作。坠子：至少三年收入低于当地农村人均水平。" : "Former fishers, 2021–2025, by age when they gave up their boats, as a share of each group. Float: in work throughout the five years. Sinker: income below the local rural average in at least three of them."}
+>
+  {views.map((g) => (
+    <svg class={g.k} viewBox={`0 0 ${g.W} ${g.H}`} aria-hidden="true">
+      {[0, 25, 50, 75, 100].map((t) => (<><path class="tick" d={line(lay([[g.X(t), g.T - (g.small ? 36 : 18)], [g.X(t), g.H - 14]], t + 2, 0.5, 14))} /><text class="num" x={g.X(t)} y={g.T - (g.small ? 44 : 26)} text-anchor="middle">{t}{t === 100 || !t ? "%" : ""}</text></>))}
+      {g.rows.map((r, i) => {
+        const a = g.X(r.work), b = g.X(r.poor), up = r.work > r.poor;
+        return (
+          <g>
+            <text class="age" x={g.small ? g.L : g.L - 16} y={g.small ? r.y - 35 : r.y} text-anchor={g.small ? "start" : "end"}>{AGE[r.age]}{g.small && <tspan class="n" dx="8">{zh ? `${r.n} 人` : `${r.n.toLocaleString("en-US")} people`}</tspan>}</text>
+            {!g.small && <text class="n" x={g.L - 16} y={r.y + 17} text-anchor="end">{zh ? `${r.n} 人` : `${r.n.toLocaleString("en-US")} people`}</text>}
+            <path class="cord" d={line(r.cord)} />
+            <path class="lay" d={strands(r.cord, 2.6)} />
+            <path class="float" d={lump(a, r.y + 1.5, 17, 7, i + 4, 0.07)} />
+            <path class="tie" d={`M${a - 7} ${r.y - 5}l1 13M${a + 7} ${r.y - 5}l-1 13`} />
+            <path class="sink" d={lump(b, r.y + 2, 9.5, 8, i + 9, 0.09)} />
+            <path class="groove" d={`M${b - 0.5} ${r.y - 6}q3 8 0 16`} />
+            <text class="val" x={a} y={r.y - 13} text-anchor="middle">{r.work}</text>
+            <text class="val low" x={b} y={r.y + 29} text-anchor="middle">{r.poor}</text>
+            {i === 0 && !g.small && <text class="say" x={a - 24} y={r.y - 13} text-anchor="end">{zh ? "一直有工作" : "in work throughout"}</text>}
+            {i === 0 && !g.small && <text class="say low" x={b + 24} y={r.y + 29}>{zh ? "至少三年收入偏低" : "low income in three years or more"}</text>}
+            {i === 0 && g.small && <text class="say" x={a - 22} y={r.y - 13} text-anchor="end">{zh ? "一直有工作" : "in work"}</text>}
+            {i === 0 && g.small && <text class="say low" x={b + 20} y={r.y + 29}>{zh ? "至少三年收入偏低" : "low income, 3+ years"}</text>}
+          </g>
+        );
+      })}
+    </svg>
+  ))}
+  <ul class="visually-hidden">{FISHERS.map((f) => <li>{AGE[f.age]}{zh ? `：${f.n} 人，一直有工作 ${f.work}%，至少三年低收入 ${f.poor}%` : `: ${f.n} people, in work throughout ${f.work}%, low income in three years or more ${f.poor}%`}</li>)}</ul>
+  <Fragment slot="note">{zh ? "六十岁以上不再工作的，作者说多半是逐渐退休。两项比例问的是同一批 3881 人，不相加。论文数据，Li 等，2026，表 1。" : "Those over sixty who stopped work had, the authors say, largely retired. Both shares are of the same 3,881 people and do not add up. Data from a paper, Li et al., 2026, Table 1."}</Fragment>
+</Plate>
+
+<style>
+  .wide {
+    display: none !important;
+  }
+  @media (min-width: 768px) {
+    .wide {
+      display: block !important;
+    }
+    .tall {
+      display: none !important;
+    }
+  }
+  path {
+    fill: none;
+  }
+  .tick {
+    stroke: var(--rule);
+    stroke-width: 0.8;
+  }
+  .num {
+    font-size: 12px;
+    fill: var(--ink-3) !important;
+  }
+  .age {
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 5px;
+    font-size: 16px;
+    font-weight: 640;
+    fill: var(--ink) !important;
+  }
+  .n {
+    font-size: 13px;
+    font-weight: 400;
+    fill: var(--ink-3) !important;
+  }
+  .cord {
+    stroke: var(--n-540);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .lay {
+    stroke: var(--ground);
+    stroke-width: 0.8;
+    opacity: 0.65;
+  }
+  .float {
+    fill: var(--wood);
+    stroke: var(--ink);
+    stroke-width: 1.4;
+  }
+  .sink {
+    fill: var(--sinker);
+    stroke: var(--ink);
+    stroke-width: 1.4;
+  }
+  .tie,
+  .groove {
+    stroke: var(--ink);
+    stroke-width: 1.3;
+    opacity: 0.8;
+  }
+  .val {
+    font-size: 17px;
+    font-weight: 680;
+    fill: var(--ink) !important;
+  }
+  .val.low,
+  .say.low {
+    fill: var(--sinker) !important;
+  }
+  .say {
+    font-size: 13px;
+    fill: var(--ink-2);
+  }
+</style>

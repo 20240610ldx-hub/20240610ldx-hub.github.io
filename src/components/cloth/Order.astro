@@ -1,0 +1,29 @@
+---
+/** Which foretells which: income as a guide to later scores, scores as a guide to later growth. */
+import Plate from "./Plate.astro";
+import Lines from "./Lines.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/institutions-data.json";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const R = D.reverse as unknown as Record<string, { income_to_score: number[]; score_to_growth: number[] }>;
+const years = Object.keys(R).map(Number).sort((a, b) => a - b);
+---
+
+<Plate id="fig-order" title={zh ? "收入说得出以后的得分，得分说不出以后的增长" : "Income says something about later scores; scores say little about later growth"} sub={zh ? "预测误差减少多少，两个方向各算一遍。带子是 95% 区间。这是看过主结果以后加的检验。" : "How much the error of a prediction falls, worked out in both directions. Bands are 95% intervals. This test was added after the main result was known."}>
+  <Lines
+    id="order"
+    lang={lang}
+    years={years}
+    y={[-2, 12]}
+    ticks={[0, 5, 10]}
+    base={0}
+    axis={zh ? " 年后" : " years on"}
+    series={[
+      { name: zh ? "收入 → 以后的得分" : "Income → later score", c: "--weld-2", v: years.map((y) => R[y].income_to_score), say: 1 },
+      { name: zh ? "得分 → 以后的增长" : "Score → later growth", c: "--indigo-2", v: years.map((y) => R[y].score_to_growth), say: 1 },
+    ]}
+  />
+  <Fragment slot="note">{zh ? "两条线猜的不是同一样东西，高低不能相除。只能说，一条看得出，一条看不出。" : "The two lines guess at different things, so one cannot be divided by the other. One can be told from zero and the other cannot."}</Fragment>
+</Plate>

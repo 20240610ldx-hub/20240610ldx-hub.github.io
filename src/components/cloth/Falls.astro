@@ -1,0 +1,97 @@
+---
+/** Every country in every decade is one knitted stitch; the ones dyed madder ended the decade poorer. */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import { DECADES, N, decade, logInc, order, third, FROM } from "../../data/forms/cloth";
+import D from "../../data/studies/institutions-data.json";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const income = order((k) => logInc(k, FROM));
+const S = D.spread;
+const groups = [
+  { k: 0, name: zh ? "得分低的三分之一" : "Lowest third by score", s: S.low },
+  { k: 1, name: zh ? "中间的三分之一" : "Middle third", s: S.middle },
+  { k: 2, name: zh ? "得分高的三分之一" : "Highest third", s: S.high },
+];
+const w = 6.6, h = 17, COLS = 47;
+const stitch = (x: number, y: number) => `M${x.toFixed(1)} ${y}l2.3 11M${(x + 4.9).toFixed(1)} ${y}l-2.3 11`;
+const patch = (g: number) => {
+  let plain = "", fell = "";
+  for (let d = 0; d < DECADES; d++)
+    income
+      .filter((k) => third(k, d) === g)
+      .forEach((k, i) => (decade(k, d) < 0 ? (fell += stitch(2 + i * w, 3 + d * h)) : (plain += stitch(2 + i * w, 3 + d * h))));
+  return { plain, fell };
+};
+const f = (v: number[]) => (zh ? `${v[1]}%—${v[2]}%` : `${v[1]}%–${v[2]}%`);
+---
+
+<Plate id="fig-falls" title={zh ? "得分越高，跌掉的十年越少" : "The higher the score, the fewer the decades of falling income"} sub={zh ? "一针是一个国家或地区的一个十年，按十年开始时的得分分成三片。红针：十年下来人均收入下降。" : "A stitch is one country or territory in one decade, sorted into three patches by its score when the decade began. A red stitch ended the decade with lower income per head."}>
+  <div class="patches">
+    {groups.map((g) => {
+      const p = patch(g.k);
+      return (
+        <div class="patch">
+          <svg viewBox={`0 0 ${COLS * w + 2} ${DECADES * h + 2}`} aria-hidden="true">
+            <path class="plain" d={p.plain} />
+            <path class="fell" d={p.fell} />
+          </svg>
+          <p class="big">{g.s.fell[0]}%<small>{f(g.s.fell)}</small></p>
+          <p class="who">{g.name}</p>
+          <p class="more">{zh ? `增长超过 5% 的十年：${g.s.over5[0]}%（${f(g.s.over5)}）` : `Decades above 5% a year: ${g.s.over5[0]}% (${f(g.s.over5)})`}</p>
+        </div>
+      );
+    })}
+  </div>
+  <Fragment slot="note">{zh ? `每片从上到下是 1950 到 2010 年代七行，行内按 1950 年的收入从穷到富。小字是 95% 区间。${N} 个国家和地区里有些年代没有得分，没有织进来。` : `Each patch has seven rows, from the 1950s down to the 2010s, and runs from poorer to richer by income in 1950. Small figures are 95% intervals. Countries without a score in a decade are left out of it.`}</Fragment>
+</Plate>
+
+<style>
+  .patches {
+    display: grid;
+    gap: 28px 32px;
+  }
+  @media (min-width: 768px) {
+    .patches {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .patch path {
+    fill: none;
+    stroke-width: 2.7;
+    stroke-linecap: round;
+  }
+  .plain {
+    stroke: color-mix(in srgb, var(--undyed) 82%, var(--warp));
+  }
+  .fell {
+    stroke: var(--madder-2);
+  }
+  .big {
+    margin-top: 14px !important;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 34px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--madder-2);
+  }
+  .big small {
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-3);
+  }
+  .who {
+    margin-top: 4px !important;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .more {
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+</style>

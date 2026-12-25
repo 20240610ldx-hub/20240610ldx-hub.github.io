@@ -60,7 +60,7 @@ export function initSectionBar() {
     for (const a of toc) a.setAttribute("aria-current", String(decodeURIComponent(a.hash.slice(1)) === ids[i]));
   };
 
-  // the current section is the last one whose heading has passed just under the bar
+  // the current section is the last one whose heading has reached the spot where a jump would put it
   let raf = 0;
   const spy = () => {
     raf = 0;
@@ -71,7 +71,8 @@ export function initSectionBar() {
       bar.toggleAttribute("data-shown", shown);
       if (!shown) setOpen(false);
     }
-    const line = bar.getBoundingClientRect().bottom + 32;
+    // the line a jump lands on, not the bar's own box: while the bar slides in that box is still moving
+    const line = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 8;
     let i = 0;
     targets.forEach((t, k) => {
       if (t && t.getBoundingClientRect().top <= line) i = k;

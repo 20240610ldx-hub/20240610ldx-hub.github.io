@@ -1,0 +1,277 @@
+---
+/**
+ * Two threads drawn from the cloth: incomes level at the start, and only one thing told about them,
+ * which scored higher for the rule of law. The reader says which will be richer in thirty years; the
+ * two are then woven down year by year, drifting apart sideways as their incomes do. The pairs are
+ * the study's own. scripts/cloth/draw.ts plays it; without a script the numbers stand alone.
+ */
+import { phrases, words } from "../../lib/text";
+import { icon } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import { AHEAD, PAIRS } from "../../data/forms/cloth";
+import D from "../../data/studies/institutions-data.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const n = PAIRS.toLocaleString("en-US");
+const left = D.pairs["30"].n - PAIRS;
+const h = zh ? "抽两根线，猜三十年后" : "Draw two threads and guess thirty years on";
+---
+
+<section class="draw container" id="draw" data-draw data-lang={lang} data-read-hide aria-labelledby="draw-h">
+  <div class="ask">
+    <h2 id="draw-h">{zh ? phrases(h).map((p) => <span class="ph" set:html={words(p)} />) : h}</h2>
+    <p class="lead">
+      {zh
+        ? "从布上抽出两根线。起始那年，两地的人均收入相差不到 10%。你还知道哪一根的法治得分较高，别的都不知道。三十年后，谁更富？"
+        : "Two threads are drawn from the cloth. In the starting year their incomes per head were within 10% of each other. You also know which scored higher for the rule of law, and nothing else. Thirty years on, which is richer?"}
+    </p>
+    <div class="play" data-play hidden>
+      <div class="picks" data-picks role="group" aria-label={zh ? "三十年后更富的是" : "Richer in thirty years"}>
+        <button type="button" data-pick="0"><b>{zh ? "甲" : "A"}</b><span data-gold="0">{zh ? "得分较高" : "higher score"}</span></button>
+        <button type="button" data-pick="1"><b>{zh ? "乙" : "B"}</b><span data-gold="1">{zh ? "得分较高" : "higher score"}</span></button>
+      </div>
+      <p class="said" data-said aria-live="polite"></p>
+      <button class="again" type="button" data-again hidden>{zh ? "再抽一对" : "Draw another pair"}<Fragment set:html={icon("arrow-right")} /></button>
+      <dl class="tally" data-tally>
+        <div><dt>{zh ? "你猜中" : "You were right"}</dt><dd><b data-you>0</b> / <span data-of>0</span></dd></div>
+        <div><dt>{zh ? "每次都押得分高的" : "Always betting on the score"}</dt><dd><b data-score>0</b> / <span data-of>0</span></dd></div>
+      </dl>
+    </div>
+    <p class="fact">
+      <b>{AHEAD}%</b>
+      <span>{zh ? `全部 ${n} 对里，三十年后得分高的一方更富的比例。抛硬币是 50%。` : `of all ${n} pairs, the higher scorer is the richer after thirty years. A coin gives 50%.`}</span>
+    </p>
+  </div>
+  <figure class="pair" data-pair hidden>
+    <canvas data-threads role="img" aria-label={zh ? "两根线，起点相近，三十年里各自的人均收入" : "Two threads that start level, and their incomes per head over thirty years"}></canvas>
+    <figcaption>
+      {zh
+        ? `往下是一年一年，左右是人均收入，每格翻一倍，颜色仍是当年的涨跌。数据为 Maddison Project 2023，按 2011 年美元计。涉及中国（含香港、台湾）的 ${left} 对没有放进题目；算上它们，比例是 ${D.pairs["30"].win[0]}%。`
+        : `Downwards is year by year and sideways is income per head, doubling at each line; the dye is still the year's growth. Maddison Project 2023, in 2011 dollars. The ${left} pairs that involve China, with Hong Kong and Taiwan, are not dealt out; with them the share is ${D.pairs["30"].win[0]}%.`}
+    </figcaption>
+  </figure>
+</section>
+
+<script>
+  import { initDraw } from "../../scripts/cloth/draw";
+  document.querySelectorAll<HTMLElement>("[data-draw]").forEach(initDraw);
+</script>
+
+<style>
+  .draw {
+    display: grid;
+    gap: var(--space-32) var(--grid-gutter);
+    padding-block: var(--space-96) var(--space-64);
+    color: var(--ink);
+  }
+  h2 {
+    font-size: clamp(28px, calc(28px + 18 * (100vw - 390px) / 1050), 46px);
+    line-height: 1.24;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .lead {
+    margin-top: 16px;
+    max-width: 30em;
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .play {
+    margin-top: 28px;
+  }
+  .picks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    max-width: 440px;
+  }
+  .picks button {
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: 2px;
+    min-height: 76px;
+    padding: 10px 18px 12px;
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), opacity 200ms;
+  }
+  .picks b {
+    font-size: 26px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  .picks span {
+    display: none;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .picks span::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--weld-2);
+  }
+  .picks span[data-on] {
+    display: inline-flex;
+  }
+  .picks button:not(:disabled):hover {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .picks button:disabled {
+    cursor: default;
+    border-color: var(--thread);
+  }
+  .picks button:disabled:not([data-mine]) {
+    opacity: 0.55;
+  }
+  .picks button[data-mine] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .said {
+    margin-top: 18px;
+    min-height: 3.4em;
+    max-width: 27em;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .again {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    padding: 11px 18px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--ground);
+    font: 600 16px/22px var(--font-sans);
+    cursor: pointer;
+  }
+  .again[hidden] {
+    display: inline-flex;
+    visibility: hidden;
+  }
+  .again :global(svg) {
+    width: 18px;
+    height: 18px;
+    transition: translate 200ms var(--ease-out);
+  }
+  .again:hover :global(svg) {
+    translate: 3px 0;
+  }
+  .tally {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 40px;
+    margin: 28px 0 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--thread);
+    max-width: 440px;
+  }
+  .tally dt {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-3);
+  }
+  .tally dd {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .tally b {
+    font-size: 26px;
+    color: var(--ink);
+  }
+  .fact {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 14px;
+    margin-top: 20px;
+    max-width: 440px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .fact b {
+    font-size: 26px;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .pair {
+    margin: 0;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: clamp(420px, 116vw, 560px);
+  }
+  figcaption {
+    margin-top: 12px;
+    max-width: 52em;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink-3);
+    text-wrap: pretty;
+  }
+  /* on a narrow screen the threads hang between the question and the answers */
+  @media (max-width: 1023.98px) {
+    .ask {
+      display: contents;
+    }
+    .draw > * {
+      order: 3;
+    }
+    .draw :is(h2, .lead) {
+      order: 1;
+      margin-top: 0;
+    }
+    .draw {
+      row-gap: 18px;
+    }
+    .pair {
+      order: 2;
+    }
+    .play {
+      order: 3;
+      margin-top: 0;
+    }
+    .fact {
+      order: 4;
+      margin-top: 0;
+    }
+  }
+  @media (min-width: 1024px) {
+    .draw {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: 72px;
+      align-items: start;
+    }
+    canvas {
+      height: 600px;
+    }
+  }
+</style>

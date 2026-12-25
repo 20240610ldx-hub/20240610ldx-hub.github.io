@@ -1,0 +1,226 @@
+---
+/**
+ * The first autumn night at or below 2 °C, year by year, at three places, against the fifteen days of
+ * 霜降. Years with too many readings missing are marked along the foot, and the line of the later period
+ * is only as long as its record.
+ */
+import Plate from "./Plate.astro";
+import Strip from "./Strip.astro";
+import type { Lang } from "../../i18n/ui";
+import { day, placeOf } from "../../data/forms/shipan";
+import F from "../../data/forms/shipan-figures.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const n = ([m, d]: number[]) => (Date.UTC(2001, m - 1, d) - Date.UTC(2001, 0, 1)) / 86400e3;
+const A = n([9, 14]), B = n([12, 31]), Y0 = F.from, Y1 = 2025;
+/** later is lower, as a calendar is read */
+const Y = (v: number) => +(((v - A) / (B - A)) * 100).toFixed(2);
+const X = (y: number) => +(((y - Y0 + 0.5) / (Y1 - Y0 + 1)) * 100).toFixed(2);
+const panels = (["Jiexiu", "Zhengzhou", "Wuhan"] as const).map((en) => {
+  const p = placeOf(en), all = F.frost[en].map((d, i) => ({ y: Y0 + i, d }));
+  const lines = [[1951, 1980], [1996, 2025]].map(([a, b], k) => {
+    const have = all.filter((q) => q.d && q.y >= a && q.y <= b).map((q) => q.y);
+    return { from: have[0], to: have[have.length - 1], n: have.length, at: p.marks.frost.at[k]![0] };
+  });
+  return { en, name: p[lang], all, lines, gone: all.filter((q) => !q.d) };
+});
+const M = zh ? [[10, 1, "10 月"], [11, 1, "11 月"], [12, 1, "12 月"]] : [[10, 1, "Oct"], [11, 1, "Nov"], [12, 1, "Dec"]];
+const band = [n([10, 23]) - 0.5, n([11, 6]) + 0.5];
+const said = panels.map((p) => zh
+  ? `${p.name}：1951—1980 年中位数 ${day(p.lines[0].at, lang)}，1996 年以后 ${day(p.lines[1].at, lang)}，记录到 ${p.lines[1].to} 年`
+  : `${p.name}: median ${day(p.lines[0].at, lang)} in 1951–1980 and ${day(p.lines[1].at, lang)} from 1996, on record until ${p.lines[1].to}`).join(zh ? "；" : "; ");
+---
+
+<Plate
+  id="fig-frost"
+  title={zh ? "介休在霜降之前就见霜，郑州和武汉如今都要等到霜降以后" : "Jiexiu has frost before the term begins; Zhengzhou and Wuhan now wait until it is over"}
+  sub={zh ? "每年秋天日最低气温第一次不高于 2℃ 的日子，越往下越晚。" : "The first autumn night at or below 2 °C in each year; the lower, the later."}
+>
+  <Strip label={said}>
+    <div class="three" aria-hidden="true">
+      {
+        panels.map((p, k) => (
+          <div class="panel">
+            <p class="name">{p.name}</p>
+            <p class="vals">
+              {p.lines.map((l, j) => (
+                <span class:list={{ late: j === 1 }} style={`left:${X([1951, 1996][j]) - X(1951)}%`}>
+                  <small>{j === 0 ? (zh ? "1951—1980 年" : "1951–1980") : zh ? "1996 年起" : "from 1996"}</small>
+                  <b>{day(l.at, lang)}</b>
+                </span>
+              ))}
+            </p>
+            <div class="plot">
+              <span class="band" style={`top:${Y(band[0])}%;height:${(Y(band[1]) - Y(band[0])).toFixed(2)}%`}>{k === 0 && <b>{zh ? "霜降的十五天" : "Frost’s Descent"}</b>}</span>
+              {M.map(([m, d, t]) => <span class="mon" style={`top:${Y(n([m as number, d as number]))}%`}>{t}</span>)}
+              {p.all.map((q) => q.d && <i class:list={["dot", { mid: q.y > 1980 && q.y < 1996 }]} data-tip={zh ? `${p.name}，${q.y} 年 ${day(q.d, lang)}` : `${p.name}, ${day(q.d, lang)} ${q.y}`} style={`left:${X(q.y)}%;top:${Y(n(q.d))}%`} />)}
+              {p.lines.map((l, j) => (
+                <i class:list={["med", { late: j === 1 }]} style={`left:${X(l.from - 0.5)}%;width:${(X(l.to + 0.5) - X(l.from - 0.5)).toFixed(2)}%;top:${Y(n(l.at))}%`} />
+              ))}
+            </div>
+            <div class="foot">
+              <div class="gone">{p.gone.map((q) => <i style={`left:${X(q.y)}%`} />)}</div>
+              <span class="yr" style={`left:${X(1951)}%`}>1951</span>
+              <span class="yr c" style={`left:${X(1980)}%`}>1980</span>
+              <span class="yr c" style={`left:${X(1996)}%`}>1996</span>
+              <span class="yr e">2025</span>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </Strip>
+  <Fragment slot="note">
+    {
+      zh
+        ? "横线是两段时期的中位数，朱色为 1951—1980 年，骨白从 1996 年起，中间十五年的点画得淡。底下的空格是缺测太多、没有算的年份，所以郑州和武汉的骨白线只画到 2012 年。年数为双数时，中位数取居中两年里较早的一天，介休的 10 月 10 日就是这样。初霜由气温推出，不是地面观测。"
+        : "The lines are the medians of the two periods, vermilion for 1951–1980 and bone white from 1996; the years between are dimmed. Empty squares along the foot are years with too many readings missing, which is why the bone lines of Zhengzhou and Wuhan stop at 2012. With an even number of years the median is the earlier of the two middle dates, as in Jiexiu's 10 October. First frost is inferred from air temperature, not seen on the ground."
+    }
+  </Fragment>
+</Plate>
+
+<style>
+  .three {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+  .panel {
+    position: relative;
+  }
+  .name {
+    margin: 4px 0 8px 36px !important;
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 640;
+  }
+  .vals,
+  .plot,
+  .foot {
+    position: relative;
+    margin-left: 36px !important;
+  }
+  .plot {
+    height: 320px;
+  }
+  .band {
+    position: absolute;
+    inset-inline: 0;
+    border-block: 5px double var(--cinnabar-lit);
+    margin-block: -2.5px;
+    background: rgb(200 60 32 / 0.16);
+  }
+  .band b {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 560;
+    color: var(--was);
+    white-space: nowrap;
+  }
+  .mon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid rgb(233 220 191 / 0.13);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--on-lac-2);
+    text-indent: -36px;
+  }
+  .dot {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 1.5px;
+    background: var(--on-lac);
+    opacity: 0.8;
+  }
+  .dot.mid {
+    opacity: 0.32;
+  }
+  .dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+  }
+  .med {
+    position: absolute;
+    height: 4px;
+    margin-top: -2px;
+    background: var(--was);
+    box-shadow: 0 0 0 1.5px var(--lacquer);
+    clip-path: polygon(0 20%, 34% 0, 71% 24%, 100% 6%, 100% 84%, 60% 100%, 22% 80%, 0 100%);
+  }
+  .med.late {
+    background: #f1e6cc;
+  }
+  .vals {
+    height: 44px;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .vals span {
+    position: absolute;
+    display: grid;
+    white-space: nowrap;
+    color: var(--was);
+  }
+  .vals .late {
+    color: var(--on-lac);
+  }
+  .vals small {
+    font-size: 12px;
+    line-height: 16px;
+    opacity: 0.8;
+  }
+  .vals b {
+    font-weight: 640;
+  }
+  .foot {
+    height: 40px;
+    margin-top: 10px;
+  }
+  .gone i {
+    position: absolute;
+    top: 0;
+    width: 5px;
+    height: 7px;
+    margin-left: -2.5px;
+    box-shadow: inset 0 0 0 1px var(--on-lac-2);
+  }
+  .yr {
+    position: absolute;
+    top: 14px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--on-lac-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .yr.c {
+    transform: translateX(-50%);
+  }
+  .yr.e {
+    right: 0;
+  }
+  @media (max-width: 767.98px) {
+    .three {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 14px;
+    }
+    .plot {
+      height: 220px;
+    }
+    .foot {
+      height: 34px;
+    }
+  }
+</style>

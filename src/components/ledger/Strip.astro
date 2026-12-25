@@ -611,7 +611,7 @@ const follow = TS.filter((t) => t !== "all")
     translate: var(--x) 0;
     rotate: var(--tilt);
     filter: drop-shadow(0 1px 0.6px var(--shade)) drop-shadow(0 7px 9px var(--shade));
-    scroll-margin-top: calc(var(--header-h) + 130px);
+    scroll-margin-top: var(--space-16);
   }
   .sheet {
     position: relative;
@@ -943,7 +943,7 @@ const follow = TS.filter((t) => t !== "all")
     }
     .slip {
       --x: 0px !important;
-      scroll-margin-top: calc(var(--header-h) + 110px);
+      scroll-margin-top: var(--space-16);
     }
     .sheet {
       padding: 16px 15px 13px;

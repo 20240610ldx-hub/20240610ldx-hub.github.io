@@ -1,0 +1,355 @@
+---
+/**
+ * Haul one net: the reader picks a reach and a year, and that year's net comes up with what it held:
+ * the median, its interval, how many samples it rests on, and which net it was. Each haul is written
+ * into the log, so that after a few of them the change of net shows. scripts/net/haul.ts plays it;
+ * without a script the whole log is there to read.
+ */
+import { phrases, words } from "../../lib/text";
+import type { Lang } from "../../i18n/ui";
+import { YEARS, type Reach, type Year } from "../../data/forms/net";
+import { floatX } from "../../scripts/net/float";
+import { lay, line, lump } from "./twine";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const RS: Reach[] = ["middle", "lower"];
+const REACH: Record<Reach, string> = zh ? { middle: "中游", lower: "下游" } : { middle: "Middle reach", lower: "Lower reach" };
+const h = zh ? "起一网，看那年的渔获" : "Haul a net and see that year's catch";
+const MOST = 280, X = (g: number) => 4 + (g / MOST) * 292;
+const changed = (r: Reach, i: number) => i > 0 && YEARS[r][i].net !== YEARS[r][i - 1].net;
+const g = (x: number) => x.toFixed(0);
+const mostly = (y: Year) => (y.of < y.n ? (zh ? `（${y.n} 次里的 ${y.of} 次）` : ` (${y.of} of ${y.n} samples)`) : "");
+---
+
+<section class="haul container" id="haul" data-haul data-read-hide aria-labelledby="haul-h">
+  <div class="side">
+    <h2 id="haul-h">{zh ? phrases(h).map((p) => <span class="ph" set:html={words(p)} />) : h}</h2>
+    <p class="lead still">{zh ? "两段江，六年，每年的渔获。虚线处换了网，前后两年不能直接比。" : "Two reaches, six years, and what each year's nets caught. At a broken line the net was changed, and the years on either side cannot be compared directly."}</p>
+    <p class="lead live">
+      {zh
+        ? "水面上六只浮子，一只是一年。挑一段江，点一只浮子，那一年的网就提上来。多起几网，留意网是什么时候换的。"
+        : "Six floats lie on the water, a year to each. Choose a reach and press a float, and that year's net comes up. Haul a few, and watch for the year the net is changed."}
+    </p>
+    <div class="reaches" role="group" aria-label={zh ? "江段" : "Reach"}>
+      {RS.map((r, i) => <button type="button" data-reach={r} aria-pressed={String(!i)}>{REACH[r]}</button>)}
+    </div>
+  </div>
+
+  <div class="rig" data-rig role="group" aria-label={zh ? "年份" : "Year"}>
+    <canvas aria-hidden="true"></canvas>
+    {YEARS.middle.map((y, i) => <button type="button" class="year" data-year={i} aria-pressed="false" style={`left:${(floatX(i) * 100).toFixed(1)}%`}><span>{y.y}</span></button>)}
+  </div>
+
+  <div class="book">
+    <div class="tell">
+      {RS.map((r) =>
+        YEARS[r].map((y, i) => (
+          <p data-tell={`${r}-${i}`} hidden>
+            <span class="what">{zh ? `${REACH[r]}，${y.y} 年` : `${REACH[r]}, ${y.y}`}</span>
+            <span class="much"><b>{g(y.g)}</b> {zh ? "克" : "g"}</span>
+            <span class="rest">{zh ? `每 10 平方米网的中位数，95% 区间 ${g(y.lo)}—${g(y.hi)} 克，${y.n} 次采样。` : `Median per 10 m² of net, 95% interval ${g(y.lo)}–${g(y.hi)} g, ${y.n} samples.`}</span>
+            <span class={`rest n-${y.net}`}><i>{zh ? `${y.net} 平方米的网` : `Net of ${y.net} m²`}</i>{mostly(y)}{changed(r, i) && <strong>{zh ? "，和上一年不是同一种" : ", not the one used the year before"}</strong>}</span>
+          </p>
+        )),
+      )}
+    </div>
+    {RS.map((r, k) => (
+      <div class="log" data-log={r}>
+        <p class="which">{REACH[r]}</p>
+        <ol>
+          {YEARS[r].map((y, i) => (
+            <li class:list={[`n-${y.net}`, { cut: changed(r, i) }]} data-row={`${r}-${i}`}>
+              <span class="yy">{y.y}</span>
+              <svg class="ink" viewBox="0 0 300 18" aria-hidden="true">
+                <path class="span" d={line(lay([[X(y.lo), 9], [X(y.hi), 9]], i + k * 9 + 3, 0.8, 9))} />
+                <path class="span" d={`M${X(y.lo)} 5l.6 8M${X(y.hi)} 5l-.6 8`} />
+                <path class="knot" d={lump(X(y.g), 9, 5, 4.8, i + k * 9, 0.1)} />
+              </svg>
+              <span class="gg"><b>{g(y.g)}</b>{zh ? " 克" : " g"}</span>
+              <span class="nn">{y.net} m²</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    ))}
+    <p class="note">
+      {zh
+        ? "网宽照面积，网里画的是每 100 平方米的尾数和平均大小。换网的地方，前后两年不能直接比。本研究重算；数据来自 Xiong 等，2026。"
+        : "Nets are as wide as their area and hold what 100 m² held, by number and average size. Where the net changed, the two years cannot be compared directly. This study's re-analysis; data from Xiong et al., 2026."}
+    </p>
+    <p class="visually-hidden" data-said aria-live="polite"></p>
+  </div>
+</section>
+
+<script>
+  import { initHaul } from "../../scripts/net/haul";
+  document.querySelectorAll<HTMLElement>("[data-haul]").forEach(initHaul);
+</script>
+
+<style>
+  .haul {
+    display: grid;
+    gap: var(--space-24) var(--grid-gutter);
+    padding-block: clamp(56px, 7vw, 104px) clamp(24px, 3vw, 48px);
+    color: var(--ink);
+  }
+  h2 {
+    font-size: clamp(24px, calc(24px + 12 * (100vw - 390px) / 1050), 36px);
+    line-height: 1.25;
+    font-weight: 660;
+    text-wrap: balance;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .lead {
+    margin-top: 12px;
+    max-width: 32em;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .haul[data-live] .still,
+  .haul:not([data-live]) .live,
+  .reaches,
+  .rig,
+  .tell {
+    display: none;
+  }
+  .haul[data-live] .reaches {
+    display: flex;
+    gap: 26px;
+    margin-top: 18px;
+  }
+  .reaches button {
+    padding: 10px 2px 8px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    font: inherit;
+    font-size: 17px;
+    line-height: 1.2;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+  .reaches button:hover {
+    color: var(--ink);
+  }
+  .reaches button[aria-pressed="true"] {
+    border-bottom-color: var(--wood);
+    font-weight: 640;
+    color: var(--ink);
+  }
+  .haul[data-live] .rig {
+    display: block;
+    position: relative;
+    height: clamp(380px, 100vw, 470px);
+    margin-inline: -8px;
+    touch-action: pan-y;
+  }
+  .rig canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* a float and the year in the water under it are one button */
+  .year {
+    position: absolute;
+    top: calc(79% - 24px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 16.4%;
+    height: 72px;
+    padding: 0 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    transform: translateX(-50%);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--on-water);
+    cursor: pointer;
+  }
+  .year span {
+    padding: 3px 2px 2px;
+    border-bottom: 2px solid transparent;
+  }
+  .year:hover span {
+    border-bottom-color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+  .year[aria-pressed="true"] span {
+    border-bottom-color: currentColor;
+    font-weight: 700;
+  }
+  .haul[data-live] .tell {
+    display: grid;
+    min-height: 152px;
+  }
+  .tell p {
+    display: grid;
+    align-content: start;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .tell p[hidden] {
+    display: none;
+  }
+  .what {
+    color: var(--ink-3);
+  }
+  .much {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .much b {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+  .rest {
+    color: var(--ink-2);
+  }
+  .rest i {
+    font-style: normal;
+    font-weight: 640;
+    color: var(--c);
+  }
+  .rest strong {
+    font-weight: 640;
+    color: var(--ink);
+  }
+  .n-540 {
+    --c: var(--n-540);
+  }
+  .n-375 {
+    --c: var(--n-375);
+  }
+  .n-400 {
+    --c: var(--n-400);
+  }
+  .log + .log {
+    margin-top: 22px;
+  }
+  .which {
+    margin: 0 0 4px;
+    font-weight: 640;
+  }
+  .haul[data-live] .which {
+    display: none;
+  }
+  .haul[data-live] .log + .log {
+    margin-top: 0;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 58px 56px;
+    align-items: center;
+    column-gap: 10px;
+    height: 31px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    border-bottom: 1px solid var(--rule);
+  }
+  /* the line in the log is broken where the net was changed */
+  li.cut {
+    margin-top: 9px;
+    border-top: 1px dashed var(--ink-3);
+  }
+  li > svg {
+    grid-column: 2;
+    grid-row: 1;
+    display: block;
+    width: 100%;
+    height: 18px;
+    overflow: visible;
+  }
+  .span {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.7;
+  }
+  .knot {
+    fill: var(--c);
+  }
+  .gg {
+    text-align: end;
+  }
+  .gg b {
+    font-size: 16px;
+    font-weight: 680;
+  }
+  .nn {
+    text-align: end;
+    color: var(--c);
+  }
+  .haul[data-live] li :is(.ink, .gg, .nn) {
+    opacity: 0;
+    transition: opacity 500ms 900ms var(--ease-out);
+  }
+  .haul[data-live] li[data-in] :is(.ink, .gg, .nn) {
+    opacity: 1;
+  }
+  .haul[data-live] li:not([data-in]) .yy {
+    color: var(--ink-3);
+  }
+  li[data-now] .yy {
+    font-weight: 700;
+  }
+  .note {
+    margin-top: 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-3);
+    text-wrap: pretty;
+  }
+  @media (min-width: 1024px) {
+    .haul[data-live] {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 56px;
+    }
+    .haul[data-live] .rig {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      height: 640px;
+      margin: 0;
+    }
+    .year {
+      height: 84px;
+      font-size: 17px;
+    }
+    .haul:not([data-live]) .book {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px 56px;
+    }
+    .haul:not([data-live]) .note {
+      grid-column: 1 / -1;
+    }
+    .log + .log {
+      margin-top: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .haul[data-live] li :is(.ink, .gg, .nn) {
+      transition: none;
+    }
+  }
+</style>

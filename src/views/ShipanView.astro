@@ -1,0 +1,106 @@
+---
+/**
+ * The study of the solar terms: a diviner's board after those of the Han, the names of the terms on a
+ * round plate that keeps still and the days of warmth and cold in a square one, which have moved
+ * (components/shipan/Board.astro); then the report on the long-form page, its figures laid out on
+ * strips of the same lacquer.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Board from "../components/shipan/Board.astro";
+import Names from "../components/shipan/Names.astro";
+import Thaw from "../components/shipan/Thaw.astro";
+import Shift from "../components/shipan/Shift.astro";
+import Frost from "../components/shipan/Frost.astro";
+import Move from "../components/shipan/Move.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
+  <article class="shipan-study" data-shipan-study>
+    <StudyBar name={zh ? "二十四节气" : "Solar terms"} slug={slug} lang={lang} current="overview" />
+    <Board lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "资料" : "Data", value: zh ? "黄河中下游十一站和武汉，1951—2025 年" : "Eleven stations of the Yellow River, and Wuhan, 1951–2025" }]}>
+      <Names lang={lang} slot="lead" />
+      <Thaw lang={lang} slot="thaw" />
+      <Shift lang={lang} slot="shift" />
+      <Frost lang={lang} slot="frost" />
+      <Move lang={lang} slot="move" />
+    </StudyReport>
+  </article>
+</Base>
+
+<style lang="css" is:global>
+  /* moonlit white, lacquer, vermilion, bone and gilt: on the root, since the figures use them too */
+  html:has(.shipan-study) {
+    --ground: #e4ebf0;
+    --ink: #1a212a;
+    --ink-2: #3f4b58;
+    --ink-3: #596573;
+    --hair: #b7c4cf;
+    --lacquer: #17110e;
+    --cinnabar: #b5331b;
+    --cinnabar-lit: #c4442a;
+    --was: #f2896c;
+    --on-lac: #f0e6cf;
+    --on-lac-2: #b9ac95;
+  }
+  html[data-mode="dark"]:has(.shipan-study) {
+    --ground: #10151c;
+    --ink: #e8edf2;
+    --ink-2: #b9c3ce;
+    --ink-3: #8e9aa7;
+    --hair: #33404e;
+    --lacquer: #060403;
+    --cinnabar: #d4502f;
+  }
+</style>
+<style>
+  .shipan-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .shipan-study :global(.studybar),
+  :global(body:has([data-shipan-study]) .site-header) {
+    background: var(--ground);
+  }
+  .shipan-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
+  }
+  /* only the figures are numbered, not the passages quoted from old books */
+  .shipan-study :global(.prose figure.quote) {
+    counter-increment: none;
+  }
+  .shipan-study :global(.study-report) {
+    padding-top: var(--space-64);
+    border-top: 1px solid var(--hair);
+  }
+  :global(html[data-focus]) .shipan-study :global(.study-report) {
+    padding-top: 0;
+    border: 0;
+  }
+  /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
+  .shipan-study :global(.report-col .out) {
+    --col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .shipan-study :global(.report-col .out) {
+      margin-inline: calc(-1 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .shipan-study :global(.report-col .out) {
+      margin-inline: calc(-2 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+</style>

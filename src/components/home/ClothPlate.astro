@@ -1,0 +1,134 @@
+---
+/**
+ * The plate of the study of institutions and growth: its cloth, a thread to a country and a row to a
+ * year, as the loom on the study's page draws it (a still: tools/cloth/stills.py). It is woven from
+ * the top down as it comes into view; the two years that turned red right across are written beside.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+// where a year's row lies in the picture, wide and narrow: 14px of bare warp over it, 60px under
+const at = (y: number, h: number) => ((14 + ((y - 1950.5) / 72) * (h - 74)) / h) * 100;
+const years = [1951, 1980, 2009, 2020];
+---
+
+<div class="cloth" data-plate="cloth" role="img" aria-label={zh ? "一匹竖挂的织物，142 根经线是国家和地区，72 行纬线是年份，蓝色是收入增长，红色是下降；2009 年和 2020 年各有一道横贯的红线。" : "A hanging cloth: 142 warp threads for countries and territories, 72 rows of weft for years, blue where income grew and red where it fell; 2009 and 2020 each run red right across."}>
+  <span class="rod"></span>
+  <div class="hang">
+    {["day", "night"].map((m) => (
+      <picture class={m}>
+        <source media="(max-width: 767px)" srcset={`/stills/cloth-${m}-sm.webp`} width="966" height="975" />
+        <img src={`/stills/cloth-${m}.webp`} alt="" width="1863" height="635" loading="lazy" decoding="async" />
+      </picture>
+    ))}
+  </div>
+  {years.map((y) => <span class:list={["yr", { red: y > 2000 }]} style={`--a:${at(y, 423).toFixed(2)}%;--s:${at(y, 325).toFixed(2)}%`}>{y === 1951 ? 1950 : y}</span>)}
+</div>
+<p class="key">
+  <span><i class="f"></i>{zh ? "那一年的人均收入下降" : "Income per head fell that year"}<i class="g"></i>{zh ? "增长" : "Rose"}</span>
+  <span>{zh ? "左边是 1950 年最穷的，右边是最富的" : "Poorest in 1950 at the left, richest at the right"}</span>
+</p>
+
+<script>
+  import { initPlates } from "./plates";
+  initPlates();
+</script>
+
+<style>
+  .cloth {
+    --rod: #6d4a2b;
+    position: relative;
+    padding: 7px 0 0 46px;
+  }
+  :global(html[data-mode="dark"]) .cloth {
+    --rod: #8a6440;
+  }
+  .rod {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--rod);
+  }
+  .hang {
+    clip-path: inset(0 -1% 0 -1%);
+    transition: clip-path 2600ms cubic-bezier(0.3, 0, 0.5, 1);
+  }
+  .cloth[data-wait] .hang {
+    clip-path: inset(0 -1% 97% -1%);
+    transition: none;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+  }
+  .yr {
+    position: absolute;
+    left: 0;
+    top: var(--a);
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+    transform: translateY(-50%);
+  }
+  .yr.red {
+    font-weight: var(--weight-bold);
+    color: #b2482a;
+    transition: opacity 400ms 2200ms;
+  }
+  :global(html[data-mode="dark"]) .yr.red {
+    color: #ef8a68;
+  }
+  .cloth[data-wait] .yr.red {
+    opacity: 0;
+    transition: none;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-24);
+    padding-left: 46px;
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    color: var(--fg-3);
+  }
+  .key span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .key i {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+  }
+  .f {
+    background: #c0512f;
+  }
+  .g {
+    margin-left: 10px;
+    background: #4c76a3;
+  }
+  @media (max-width: 767px) {
+    .yr {
+      top: var(--s);
+    }
+    .key {
+      padding-left: 0;
+    }
+  }
+</style>

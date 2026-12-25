@@ -1,0 +1,134 @@
+---
+/**
+ * The study of institutions and growth: a piece of silk tapestry on the loom, a thread to a country
+ * and a row to a year (components/cloth/Loom.astro); two threads drawn from it, for the reader to
+ * guess at (Draw.astro); then the report on the long-form page, its figures worked in thread.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Loom from "../components/cloth/Loom.astro";
+import Draw from "../components/cloth/Draw.astro";
+import Ranks from "../components/cloth/Ranks.astro";
+import Gain from "../components/cloth/Gain.astro";
+import Wins from "../components/cloth/Wins.astro";
+import Forks from "../components/cloth/Forks.astro";
+import Falls from "../components/cloth/Falls.astro";
+import Order from "../components/cloth/Order.astro";
+import Swatches from "../components/cloth/Swatches.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
+  <article class="cloth-study" data-cloth-study>
+    <StudyBar name={zh ? "必然与偶然" : "Necessity and chance"} slug={slug} lang={lang} current="overview" />
+    <Loom lang={lang} study={s} />
+    <Draw lang={lang} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "样本" : "Sample", value: zh ? "142 个国家和地区，1950—2022 年" : "142 countries and territories, 1950–2022" }]}>
+      <Ranks lang={lang} slot="persistence" />
+      <Gain lang={lang} slot="horizon" />
+      <Wins lang={lang} slot="pairs" />
+      <Forks lang={lang} slot="named" />
+      <Falls lang={lang} slot="falls" />
+      <Order lang={lang} slot="direction" />
+      <Swatches lang={lang} slot="swatches" />
+    </StudyReport>
+  </article>
+</Base>
+
+<style lang="css" is:global>
+  /* the study's silk and dyes: on the root, since the figures and the game use them too */
+  html:has(.cloth-study) {
+    --ground: #faf6ec;
+    --undyed: #e9dfc8;
+    --indigo-1: #aebfce;
+    --indigo-2: #4c76a3;
+    --indigo-3: #17315a;
+    --madder-1: #e6b49a;
+    --madder-2: #c0512f;
+    --madder-3: #7d2113;
+    --weld-1: #e8cb7c;
+    --weld-2: #c4861a;
+    --warp: #a8956f;
+    --shade: #2a2013;
+    --thread: #cdbd9a;
+    --rod: #6d4a2b;
+    --rod-2: #4a301a;
+    --tag: #fffdf6;
+    --tag-2: rgb(70 50 20 / 0.28);
+    --ink: #221e17;
+    --ink-2: #4d463a;
+    --ink-3: #736a59;
+  }
+  html[data-mode="dark"]:has(.cloth-study) {
+    --ground: #191714;
+    --undyed: #4a4337;
+    --indigo-1: #5d7389;
+    --indigo-2: #84abd6;
+    --indigo-3: #d3e4f7;
+    --madder-1: #8a5442;
+    --madder-2: #dd7350;
+    --madder-3: #ffc1ab;
+    --weld-1: #98803f;
+    --weld-2: #edbd55;
+    --warp: #7a6d54;
+    --shade: #000000;
+    --thread: #5a5142;
+    --rod: #8a6440;
+    --rod-2: #5c3f25;
+    --tag: #efe7d5;
+    --tag-2: rgb(0 0 0 / 0.5);
+    --ink: #f1eadb;
+    --ink-2: #cbc2b0;
+    --ink-3: #9b917e;
+  }
+  html[data-mode="dark"] .cloth-study .tags span {
+    color: #221e17;
+  }
+</style>
+<style>
+  .cloth-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .cloth-study :global(.studybar),
+  :global(body:has([data-cloth-study]) .site-header) {
+    background: var(--ground);
+  }
+  .cloth-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--thread);
+  }
+  .cloth-study :global(.study-report) {
+    padding-top: var(--space-64);
+    border-top: 1px solid var(--thread);
+    margin-top: var(--space-64);
+  }
+  :global(html[data-focus]) .cloth-study :global(.study-report) {
+    padding-top: 0;
+    margin-top: 0;
+    border: 0;
+  }
+  /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
+  .cloth-study :global(.report-col .out) {
+    --col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  }
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .cloth-study :global(.report-col .out) {
+      margin-inline: calc(-1 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .cloth-study :global(.report-col .out) {
+      margin-inline: calc(-2 * (var(--col) + var(--grid-gutter)));
+    }
+  }
+</style>

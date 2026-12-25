@@ -1,0 +1,28 @@
+---
+/** A strip of the board: the black lacquer panel the figures of this study are laid out on, sawn by hand. */
+interface Props {
+  label: string;
+  /** a table inside reads for itself; anything else is one picture with a sentence for it */
+  table?: boolean;
+}
+const { label, table } = Astro.props;
+---
+
+<div class="strip" role={table ? undefined : "img"} aria-label={table ? undefined : label}><slot /></div>
+
+<style>
+  .strip {
+    position: relative;
+    padding: 14px clamp(14px, 2.4vw, 30px) 20px;
+    background: var(--lacquer);
+    color: var(--on-lac);
+    /* sawn and lacquered by hand: no edge is quite straight */
+    clip-path: polygon(0 3px, 12% 0, 31% 2px, 58% 0, 83% 3px, 100% 1px, calc(100% - 2px) 34%, 100% 71%, calc(100% - 3px) 100%, 74% calc(100% - 3px), 71.5% calc(100% - 1px), 40% 100%, 17% calc(100% - 2px), 1px 100%, 3px 63%, 0 29%);
+  }
+  @media (max-width: 767.98px) {
+    .strip {
+      margin-inline: calc(-0.5 * var(--grid-margin));
+      padding-inline: 12px 8px;
+    }
+  }
+</style>

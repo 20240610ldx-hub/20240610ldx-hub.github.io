@@ -1,0 +1,94 @@
+---
+/**
+ * The frame of a figure in this study's report: a strip of black lacquer with a vermilion line ruled
+ * under it, both a little uneven, then a title that says what the figure finds, a line on how to read
+ * it, the drawing, and the note with its number (styles/base.css). It runs on past the text into the
+ * empty columns (class "out").
+ */
+import { phrases, words } from "../../lib/text";
+
+interface Props {
+  id: string;
+  title: string;
+  sub?: string;
+  narrow?: boolean;
+}
+const { id, title, sub, narrow } = Astro.props;
+---
+
+<figure class:list={["plate-s", { out: !narrow }]} id={id} data-chart>
+  <svg class="lac" viewBox="0 0 960 14" preserveAspectRatio="none" aria-hidden="true">
+    <path class="b" d="M0 1.2 L141 .6 L148 2.1 L156 .9 L402 .3 L611 1 L688 .4 L694 1.9 L707 .8 L960 .5 L960 6.1 L871 6.6 L540 6 L533 5 L522 6.2 L214 6.7 L0 6.2Z" />
+    <path class="r" d="M0 10.2 C160 9.6 330 10.9 470 10.1 L474 10.2 M481 10.3 C640 9.7 800 10.8 960 10" />
+  </svg>
+  <p class="ttl">{/[\u4e00-\u9fff]/.test(title) ? phrases(title).map((p) => <span class="ph" set:html={words(p)} />) : title}</p>
+  {sub && <p class="sub">{sub}</p>}
+  <div class="art"><slot /></div>
+  <figcaption><slot name="note" /></figcaption>
+</figure>
+
+<style>
+  .plate-s {
+    margin-block: var(--space-64) !important;
+    font-family: var(--font-sans);
+    font-variation-settings: normal;
+    letter-spacing: 0;
+    text-align: start;
+    color: var(--ink);
+  }
+  .lac {
+    display: block;
+    width: 100%;
+    height: 14px;
+    margin-bottom: 18px;
+  }
+  .lac .b {
+    fill: var(--lacquer);
+  }
+  .lac .r {
+    fill: none;
+    stroke: var(--cinnabar);
+    stroke-width: 1.6;
+    vector-effect: non-scaling-stroke;
+  }
+  .ttl {
+    max-width: 30em;
+    font-size: clamp(20px, calc(20px + 4 * (100vw - 390px) / 1050), 24px);
+    line-height: 1.3;
+    font-weight: 620;
+    text-wrap: balance;
+  }
+  .ttl:lang(zh) {
+    line-height: 1.45;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .sub {
+    margin-top: 6px;
+    max-width: 48em;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-3);
+    text-wrap: pretty;
+  }
+  .art {
+    margin-top: var(--space-24);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .art :global(:is(p, li, dl, dd)) {
+    margin: 0;
+  }
+  .art :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  figcaption {
+    max-width: 720px;
+    color: var(--ink-3) !important;
+    text-wrap: pretty;
+  }
+</style>

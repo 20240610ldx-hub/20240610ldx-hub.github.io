@@ -1,4 +1,4 @@
-"""Render the seven ink studies with Python, Pillow and SciPy."""
+"""Render the eight ink studies with Python, Pillow and SciPy."""
 
 from itertools import pairwise
 from math import cos, pi, sin, tau
@@ -195,6 +195,33 @@ def technology(t):
     return cube, helix, atom, grid
 
 
+def development(t):
+    # A plain weave; two threads that part; fortunes up and down; a die.
+    weave = [
+        dot(x * 6.5 - 16.25, y * 6.5 - 16.25, 1.75, 4.1, pi / 2 * ((x + y) % 2) + 0.05 * sin(5 * t + x + y))
+        for x in range(6)
+        for y in range(6)
+    ]
+    fork = [dot(0.5 * sin(i + 4 * t), 18 - i * 1.95, 1.9, 2.5) for i in range(10)]
+    for s in (-1, 1):
+        for i in range(13):
+            u = i / 12
+            fork.append(dot(s * 16 * u**1.5, -1.5 - 16.5 * u**0.8, 2.1, 2.5, -s * 0.6 * u))
+    bars = [
+        dot(6 * i - 15, 17 - j * 3.75, 1.8, 2.35)
+        for i, n in enumerate((3, 6, 4, 8, 5, 10))
+        for j in range(n)
+    ]
+    bars = [dot(x, y + 1.1 * sin(x + 5 * t), r, h, a) for x, y, r, h, a in bars]
+    die = []
+    for i in range(28):
+        a = i * tau / 28 + t
+        k = 1 / (abs(cos(a)) ** 5 + abs(sin(a)) ** 5) ** 0.2
+        die.append(dot(16.5 * k * cos(a), 16.5 * k * sin(a), 1.95))
+    die += [dot(x, y, 3.1) for x, y in ((-7, -7), (7, 7), (-7, 7), (7, -7))] + ring(4, 1.2, 2.5, t)
+    return weave, fork, bars, die
+
+
 def match(a, b):
     # Minimise travel so neighbouring dabs stay together when a shape opens.
     assert len(a) == len(b)
@@ -287,4 +314,5 @@ if __name__ == "__main__":
     render(politics, ("meridian", "eye", "orbit", "meridian"), (48, 119, 202, 274), 23)
     render(governance, ("arch", "rungs", "arch", "eye"), (44, 126, 196, 277), 19)
     render(sources, ("thread", "iris", "twins", "thread"), (45, 118, 205, 269), 21)
+    render(development, ("thread", "stem", "iris", "rungs"), (46, 122, 201, 272), 22)
     render(technology, ("rungs", "meridian", "orbit", "rungs"), (49, 124, 199, 275), 24)
