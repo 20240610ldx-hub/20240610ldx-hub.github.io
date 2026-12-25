@@ -68,9 +68,9 @@ const zh: Analysis = {
   minutes: 40,
   blocks: [
     { h: "问题从哪里来", id: "why" },
-    "城市正在变热。高排放情景下，全球一千五百多座大城市里，年平均气温高于 29 °C 的，预计将从本世纪前段的 17 座增至末段的 217 座[^1]。绿地和水体能为城市降温，这一点在城市气候研究里少有争议；可建成区里的空地越来越少，目光自然转向城市边缘：那里还有大片农田、果园、苗圃和鱼塘，以及近十年兴起的采摘园、休闲农庄和市民农园。",
-    "这些城郊农业（urban and peri-urban agriculture，下称 UPA）能为城市降多少温？直接的证据很少，已有的研究又大多把它当作同一类土地。可一座草莓采摘大棚、一片露地苗圃、一口鱼塘和一块市民菜地，地表几乎没有共同点：植被、水面、塑料膜和硬化地面的比例相去甚远。把它们混在一起算，得到的是一个说不清来源的平均数。",
-    "更要紧的是拿什么来比。说 UPA 比旁边的建成区凉，几乎等于什么也没说；对规划有意义的问题是：<b>拿它替代城市边缘的普通农田，降温是多了还是少了？</b>这项研究就以普通农田为对照，问三个问题：",
+    "盛夏的柏油路正在一年比一年烫脚。高排放情景下，全球一千五百多座大城市里，年平均气温越过 29 °C 门槛的，预计将从本世纪初的 17 座猛增至末段的 217 座[^1]。公园绿地与水体能替城市降温，学界早无异议；可寸土寸金的建成区里早已难觅空地，规划者的目光顺理成章地投向了城市边缘——那里还留着成片的农田、果园、苗圃与鱼塘，以及近十年迅速铺开的采摘园、休闲农庄和市民农园。",
+    "这些城郊农业（urban and peri-urban agriculture，下称 UPA）到底能为城市降多少温？直接的实证原本不多，既有文献又惯于把它们笼统塞进同一个篮子。可只要走近细看就会发现，一座反光的草莓塑料大棚、一片露地苗圃、一口连片鱼塘和一块市民菜地，地表物理性质几乎毫无共同之处：植被覆盖、水面比例、塑料薄膜与硬化停车场各不相同。混在一起算平均数，无异于把绿荫与棚顶揉成一笔糊涂账。",
+    "更关键的，是挑对那把用来衡量的尺子。拿城郊农业和一墙之隔的混凝土街区比，它当然更凉，可那几乎等于什么也没说；对城市规划真正尖锐的问题是：<b>如果我们把城市边缘的一块普通农田改造成城郊农业，周边居民得到的降温，究竟是多了，还是少了？</b>这项研究以同城、同背景的普通农田为对照，沿着三条主线追问：",
     {
       ordered: true,
       list: [
@@ -201,7 +201,7 @@ const zh: Analysis = {
     r`$R$ 把“各组相等”写成线性约束：五组相等，等价于四个差值同时为零，所以 $q=4$。`,
 
     { h: "结果一：每一种陆地型都不如农田", id: "rq1", n: "04" },
-    r`答案没有悬念。在 103 座城市里，七种陆地型 UPA 对周边的降温都弱于同一背景下的普通农田，全地表 $\mathrm{LCI}_{500}$ 少 0.42 到 0.69 K，置信区间全不含零。水产养殖与小水体相比，看不出差别。`,
+    r`把 103 座城市的 4.46 万块斑块放上同一杆秤，答案几乎没有悬念：七种陆地型 UPA 对周边的降温全部弱于同一背景下的普通农田，全地表 $\mathrm{LCI}_{500}$ 少 0.42 到 0.69 K，置信区间清一色落在零以下。只有水产养殖与小水体打成了平手，看不出统计差别。`,
     {
       table: {
         head: ["类型", "斑块 / 城市", "ΔLCI 全地表 (K)", "ΔLCI 建成区 (K)", "Δ 斑块温度 (K)"],
@@ -230,7 +230,7 @@ const zh: Analysis = {
     "普通农田为什么这么难超过？一部分原因可能是灌溉：灌溉让中国白天的地表温度平均降低约 1 K，在干旱区降得更多[^7]。可农田并不天然是降温地表，全球约 60% 的农田相对相邻的自然生态系统反而使地表增暖[^8]。换成植被参照（REF_VEG）后，陆地型的差值依然全为负（全地表 −0.67 到 −0.39 K），所以换了对照，“UPA 降温偏弱”的结论仍然成立。",
     { quote: "按位置把毗邻农田一并计入，可能高估 UPA 经营主体本身的降温贡献。", by: "核心报告 · 结论 1" },
     { h3: "斑块凉不凉，和它让周边凉不凉，是两回事" },
-    "表 2 的最后一列讲的是另一件事。采摘园、科教基地、设施园艺和畜禽养殖的斑块，本身比农田热 0.25 到 0.51 K；休闲农庄反倒凉 0.43 K。可休闲农庄对周边的降温照样不如农田。斑块自身的温度和它对周边的降温，是两个不同的维度。",
+    "表 2 最后一列藏着一个颇反直觉的转折。采摘园、科教基地、设施园艺和畜禽养殖的斑块本身比农田热 0.25 到 0.51 K，降温偏弱尚在情理之中；可休闲农庄自身反倒比普通农田凉了 0.43 K——然而它送到周边街区的降温，照样不如农田（−0.13 K）。这提醒我们：<b>一块地“自己凉快”和它能“让邻居凉快”，并不是同一回事。</b>",
     "地表组成能解释多少？加入植被指数 NDVI 和乔木、温室、水体占比后（模型 B），全地表差值收窄到 −0.44 到 −0.29 K，仍然全为负。休闲农庄的斑块温度差则从 −0.43 K 变为 +0.06 K 且不显著：它的“凉”几乎全能用更多的植被、树和水来解释，与类型本身关系不大。剩下那部分差距，可能来自土地覆盖产品分不出的建筑、道路和停车场，也可能来自灌溉与经营方式；这份数据没法把它们拆开。",
     {
       fig: "patch",
@@ -276,7 +276,7 @@ const zh: Analysis = {
     "1 km 内其他 UPA 越多、降温越弱（−0.10 K），这不能读成“聚集不利于降温”。每个像元只归最近的斑块，相邻的斑块于是瓜分了缓冲环，剖面变短；这个负号有一部分来自方法本身。",
     r`线性模型假设每个属性的作用是直线的、可以相加的。为了检查这一点，研究又训练了一个随机森林：目标是城市去均值后的降温，用按城市分组的五折交叉验证，每一折都在没见过的城市上检验；它在留出城市上解释了 24% 的方差。再用 Shapley 值把每块斑块的预测分摊给各个属性：`,
     { eq: E.shap, n: "11" },
-    r`$F$ 是全部 $p$ 个属性，$f(S)$ 是只知道属性集 $S$ 时的预测；$\phi_m$ 就是属性 $m$ 在所有可能的“加入顺序”下带来的平均边际贡献。平均 $\lvert\phi\rvert$ 的排序与线性模型一致：NDVI（0.43 K）、建成区比例（0.25 K）、离核心的距离（0.20 K）。<b>类型指示变量里，平均 |SHAP| 最大的一个也只有 0.007 K</b>：控制了布局，类型本身几乎说明不了什么。`,
+    r`$F$ 是全部 $p$ 个属性，$f(S)$ 是只知道属性集 $S$ 时的预测；$\phi_m$ 就是属性 $m$ 在所有可能的“加入顺序”下带来的平均边际贡献。平均 $\lvert\phi\rvert$ 的排序与线性模型严丝合缝：NDVI（0.43 K）、建成区比例（0.25 K）、离核心的距离（0.20 K）。<b>而在所有类型指示变量里，平均 |SHAP| 最大的一个也只有 0.007 K</b>——换句话说，热浪与卫星几乎不在乎一块地挂着“采摘园”还是“科教基地”的招牌，它们只认它够不够绿、离房子够不够近、头上罩了多少塑料棚。`,
     {
       fig: "layout",
       kind: "plate",
@@ -333,7 +333,7 @@ const zh: Analysis = {
         caption: "表 5. 热暴露与公平性（103 座城市的中位数，自助法 95% 置信区间）。mK 为千分之一开尔文。",
       },
     },
-    "只有 1.63% 的居民因 UPA 凉了 0.1 K 以上。受益者平均降了 1.20 K，可摊到全城，人口加权的地表温度只差 19 mK，不到 0.02 度。更值得注意的是基尼系数：把 UPA 的降温拿掉，热超额的基尼系数反而<b>下降</b> 1.39 × 10⁻³。换句话说，眼下 UPA 的降温让热暴露的分布略微<b>更不均</b>了。",
+    "只有 1.63% 的城市居民因为 UPA 凉快了 0.1 K 以上。走进受益圈的那一小群人确实感受到了 1.20 K 的平均降温，可把这份清凉摊到整座城市，人口加权的地表温度只微动了 19 mK——不到百分之一摄氏度的两倍。更出人意料的是基尼系数：把 UPA 的降温整个拿掉后，热超额的基尼系数反而<b>下降</b> 1.39 × 10⁻³。也就是说，以今天的分布格局来看，城郊农业的降温甚至让城市热暴露的分配略微<b>更不均</b>了。",
     r`式 (15) 提示了一种可能的机制。降温高度集中在一小撮居民身上，他们住在城市边缘的农业斑块旁边；如果他们本来就不在最热的那一端，把他们的热超额再压低，人与人之间的差距就被拉大，而平均数 $\mu$ 几乎不动。这与欧洲的发现方向一致：只有约 5% 的市民农园服务于热风险最高的地区[^10]。不过，受益居民在热超额分布中的位置，本研究没有直接计算，这一解释仍待检验。`,
     {
       fig: "exposure",
@@ -480,9 +480,9 @@ const en: Analysis = {
   minutes: 40,
   blocks: [
     { h: "Where the question comes from", id: "why" },
-    "Cities are getting hotter. Under a high-emission scenario, the number of the world's 1,500-odd largest cities with a mean annual temperature above 29 °C is projected to rise from 17 early in the century to 217 by its end[^1]. That green space and water cool a city is little disputed in urban climate research. But open land inside built-up areas keeps shrinking, so attention turns to the urban edge, where there is still farmland, orchards, nurseries and fish ponds, alongside the pick-your-own orchards, leisure farms and allotments that have spread over the past decade.",
-    "How much can this urban and peri-urban agriculture (UPA) cool a city? Direct evidence is thin, and most of it treats UPA as a single kind of land. Yet a strawberry greenhouse, an open-field nursery, a fish pond and an allotment plot have almost nothing in common at the surface: their shares of vegetation, water, plastic film and paving differ enormously. Lump them together and the average has no clear source.",
-    "What matters more is the comparison. Saying that UPA is cooler than the built-up area next to it says almost nothing. The question that matters for planning is this: <b>put it in place of ordinary farmland at the city's edge, and does cooling go up or down?</b> This study uses ordinary farmland as the reference and asks three questions:",
+    "Summer asphalt is getting harder to bear. Under a high-emission scenario, the number of the world's 1,500-odd largest cities with a mean annual temperature above 29 °C is projected to jump from 17 early in the century to 217 by its end[^1]. That parks and water cool a city is little disputed in urban climate research. But open land inside built-up cores keeps shrinking, pushing attention to the urban edge—where farmland, orchards, nurseries and fish ponds still meet the street, alongside the pick-your-own orchards, leisure farms and allotments that have spread over the past decade.",
+    "How much can this urban and peri-urban agriculture (UPA) actually cool a city? Direct evidence is thin, and most of it lumps UPA into a single land class. Yet a reflective strawberry greenhouse, an open-field nursery, a fish pond and an allotment plot have almost nothing in common physically: their shares of vegetation, open water, plastic film and paved parking differ sharply. Average them together and the cooling signal blurs into a number with no clear physical source.",
+    "What matters even more is choosing the right yardstick. Saying that UPA is cooler than the concrete block next door says almost nothing. The real planning question is sharper: <b>replace ordinary farmland at the city's edge with urban agriculture, and do nearby residents gain cooling or lose it?</b> Using ordinary farmland in the same city and setting as the benchmark, this study asks three questions:",
     {
       ordered: true,
       list: [
@@ -613,7 +613,7 @@ const en: Analysis = {
     r`$R$ writes “all groups equal” as linear restrictions: five equal groups mean four differences that are all zero, so $q=4$.`,
 
     { h: "Result one: every land-based type falls short of farmland", id: "rq1", n: "04" },
-    r`There is no suspense. Across 103 cities, all seven land-based types of UPA cooled their surroundings less than ordinary farmland in the same setting, by 0.42 to 0.69 K of all-surface $\mathrm{LCI}_{500}$, and no confidence interval includes zero. Aquaculture could not be told apart from small water bodies.`,
+    r`Put all 44,612 patches across 103 cities on the same scale and there is little suspense: all seven land-based types of UPA cooled their surroundings less than ordinary farmland in the same setting, by 0.42 to 0.69 K of all-surface $\mathrm{LCI}_{500}$, with every confidence interval well below zero. Only aquaculture held even with small water bodies.`,
     {
       table: {
         head: ["Type", "Patches / cities", "ΔLCI all-surface (K)", "ΔLCI built-up (K)", "Δ patch temp. (K)"],
@@ -642,7 +642,7 @@ const en: Analysis = {
     "Why is ordinary farmland so hard to beat? Irrigation may be part of it: irrigation lowers daytime surface temperature in China by about 1 K on average, and by more in dry regions[^7]. But farmland is not a cooling surface by nature; about 60% of the world's cropland warms the surface relative to the natural ecosystems next to it[^8]. With the vegetation reference (REF_VEG) instead, the land-based differences stay negative throughout (−0.67 to −0.39 K all-surface), so the finding that UPA cools less holds with either reference.",
     { quote: "Counting the farmland next door by location may overstate how much the UPA operation itself cools.", by: "Final report · Conclusion 1" },
     { h3: "Whether a patch is cool and whether it cools its neighbours are different things" },
-    "The last column of Table 2 tells a different story. Pick-your-own, teaching, horticulture and livestock patches were themselves 0.25 to 0.51 K warmer than farmland, while leisure-farm patches were 0.43 K cooler. Yet leisure farms still cooled their surroundings less than farmland. A patch's own temperature and the cooling it gives its surroundings are two separate dimensions.",
+    "The last column of Table 2 holds a counter-intuitive twist. Pick-your-own, teaching, horticulture and livestock patches ran 0.25 to 0.51 K warmer than farmland, so weaker cooling is no surprise. Leisure farms, however, were 0.43 K cooler than farmland themselves—yet still cooled neighbouring built-up streets less than farmland (−0.13 K). <b>Being a cool patch and being a cooling neighbour are two separate dimensions.</b>",
     "How much does surface composition explain? With NDVI, a measure of greenness, and the shares of tree, greenhouse and water added (Model B), the all-surface differences narrow to −0.44 to −0.29 K but stay negative. The leisure-farm patch-temperature difference goes from −0.43 K to +0.06 K and is no longer significant: its coolness is almost entirely explained by more vegetation, trees and water, not by the type itself. The gap that remains may come from buildings, roads and car parks that land-cover products cannot separate, or from irrigation and management; these data cannot pull them apart.",
     {
       fig: "patch",
@@ -688,7 +688,7 @@ const en: Analysis = {
     "More UPA within 1 km means weaker cooling (−0.10 K), but this should not be read as “clustering is bad for cooling”. Nearest-patch assignment makes neighbouring patches split the rings between them, shortening the profiles, so the negative sign comes partly from the method itself.",
     r`A linear model assumes each property acts in a straight line and that effects add up. To check, the study also trained a random forest on city-demeaned cooling, with five-fold cross-validation grouped by city so that every fold is tested on unseen cities; on held-out cities it explained 24% of the variance. Shapley values then share out each patch's prediction among the properties:`,
     { eq: E.shap, n: "11" },
-    r`$F$ is the set of all $p$ properties and $f(S)$ the prediction knowing only the properties in $S$; $\phi_m$ is the average marginal contribution of property $m$ over every possible order of adding properties. Mean $\lvert\phi\rvert$ ranks them as the linear model does: NDVI (0.43 K), built-up share (0.25 K), distance to the core (0.20 K). <b>The largest mean |SHAP| of any type indicator is just 0.007 K</b>: once layout is accounted for, type on its own says almost nothing.`,
+    r`$F$ is the set of all $p$ properties and $f(S)$ the prediction knowing only the properties in $S$; $\phi_m$ is the average marginal contribution of property $m$ over every possible order of adding properties. Mean $\lvert\phi\rvert$ ranks them exactly as the linear model does: NDVI (0.43 K), built-up share (0.25 K), distance to the core (0.20 K). <b>The largest mean |SHAP| of any type indicator is just 0.007 K</b>: heat waves and satellites barely care whether a sign reads “pick-your-own” or “teaching farm”—what counts is how green it is, how close it sits to houses, and how much plastic sits overhead.`,
     {
       fig: "layout",
       kind: "plate",
@@ -745,7 +745,7 @@ const en: Analysis = {
         caption: "Table 5. Heat exposure and equity (medians over 103 cities, bootstrap 95% confidence intervals). mK is a thousandth of a kelvin.",
       },
     },
-    "Only 1.63% of residents are cooled by 0.1 K or more. Those who are get 1.20 K on average, but spread over the whole city, population-weighted surface temperature moves by just 19 mK, under two hundredths of a degree. The Gini coefficient is more striking. Remove UPA's cooling and the Gini of heat excess <b>falls</b> by 1.39 × 10⁻³. In other words, UPA's cooling today makes the distribution of heat exposure slightly <b>less</b> equal.",
+    "Only 1.63% of city residents are cooled by 0.1 K or more. Those who sit inside a patch's reach do feel 1.20 K of cooling on average, but spread across the whole city, population-weighted surface temperature budges by just 19 mK—under two hundredths of a degree. The Gini coefficient is even more striking: remove UPA's cooling altogether and the Gini of heat excess actually <b>falls</b> by 1.39 × 10⁻³. In today's locations, UPA cooling makes the city's heat distribution slightly <b>less</b> equal.",
     r`Equation (15) suggests one possible mechanism. The cooling is concentrated on a small group of residents living next to farm patches at the urban edge. If they were not at the hottest end to begin with, pushing their heat excess down further widens the gaps between people while the mean $\mu$ barely moves. This matches the direction of European findings, where only about 5% of allotments serve the areas of highest heat risk[^10]. But the study did not directly compute where the beneficiaries sit in the distribution of heat excess, so this explanation remains to be tested.`,
     {
       fig: "exposure",

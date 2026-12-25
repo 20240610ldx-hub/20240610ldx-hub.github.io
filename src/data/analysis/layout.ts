@@ -33,6 +33,12 @@ export interface AnalysisLayout {
 const UPA: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
+    stats: [
+      { num: "4.46 万块", lbl: "103 城城郊农业斑块", sub: "对照 5.29 万块普通农田，覆盖 2023—2025 三个夏天" },
+      { num: "−0.37 K", lbl: "陆地型均弱于农田", sub: "六类合并不及农田（分类型 −0.13 至 −0.69 K）" },
+      { num: "1.63%", lbl: "降温 ≥ 0.1 K 居民占比", sub: "中位数城市全城仅降 19 mK，热暴露基尼系数略升" },
+      { num: "1.41×", lbl: "挪近热点的人·K 增益", sub: "热点绿化搬迁斑块增效 41%；占农田转化反降至 0.74×" },
+    ],
     patterns: [
       "<b>不如农田。</b>六种陆地型 UPA 对周边建成区的降温强度，都比同城、同背景的普通农田弱 0.13—0.69 K。",
       "<b>气候与布局。</b>六种陆地型合起来看，与农田的差距随气候可差四倍；植被和是否紧邻建成区，比类型本身更能解释降温。",
@@ -62,10 +68,10 @@ const UPA: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     stats: [
-      { num: "−1.69 m", lbl: "Fewer residents by 2030", sub: "41.31 m → 39.62 m (−4.1%), 97% natural decline" },
-      { num: "−34.8%", lbl: "Primary-age drop (6–11)", sub: "1.84 m → 1.20 m; roughly 1 in 3 desks empties" },
-      { num: "100 / 100", lbl: "Every county unit falls", sub: "No exception across scenarios; median −38.6%" },
-      { num: "2026 peak", lbl: "Lower secondary (12–14)", sub: "Rises to 1.055 m, then falls to 0.920 m by 2030" },
+      { num: "44,612", lbl: "UPA patches · 103 cities", sub: "Matched against 52,891 farmland patches, 2023–2025" },
+      { num: "−0.37 K", lbl: "Pooled gap to farmland", sub: "All 6 land-based types trail by 0.13–0.69 K" },
+      { num: "1.63%", lbl: "Residents cooled ≥ 0.1 K", sub: "Citywide median moves just 19 mK; heat Gini edges higher" },
+      { num: "1.41×", lbl: "Person-K gain near heat", sub: "Hot-spot greening +41% moved; farmland swap drops to 0.74×" },
     ],
     patterns: [
       "<b>Less than farmland.</b> For every one of the six land-based types, the cooling intensity over nearby built-up land is 0.13–0.69 K lower than for ordinary farmland in the same city and setting.",
@@ -256,12 +262,6 @@ const GV: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
-    stats: [
-      { num: "−1.69 m", lbl: "Fewer residents by 2030", sub: "41.31 m → 39.62 m (−4.1%), 97% natural decline" },
-      { num: "−34.8%", lbl: "Primary-age drop (6–11)", sub: "1.84 m → 1.20 m; roughly 1 in 3 desks empties" },
-      { num: "100 / 100", lbl: "Every county unit falls", sub: "No exception across scenarios; median −38.6%" },
-      { num: "2026 peak", lbl: "Lower secondary (12–14)", sub: "Rises to 1.055 m, then falls to 0.920 m by 2030" },
-    ],
     patterns: [
       "<b>The engine is the leader.</b> In a system divided by sector and level, work across departments often moves only when the top leader coordinates it: from Zhang Zhidong's factories to Wuhan's Saturday meetings and a county secretary overseeing cases.",
       "<b>Costs spill over.</b> Incentives favour results visible within a term; debt, floods and personal risk often fall on successors, residents and the leader himself.",
