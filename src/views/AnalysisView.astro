@@ -19,6 +19,8 @@ import StudyBar from "../components/StudyBar.astro";
 import AnBlocks from "../components/AnBlocks.astro";
 import ClassroomCutaway from "../components/liaoning/ClassroomCutaway.astro";
 import CohortWave from "../components/liaoning/CohortWave.astro";
+import ThermalCurtain from "../components/heat/ThermalCurtain.astro";
+import ThermalLab from "../components/heat/ThermalLab.astro";
 import { localize, type Lang } from "../i18n/ui";
 import { arrow, icon } from "../lib/icons";
 import { words } from "../lib/text";
@@ -170,6 +172,8 @@ const toc = [
                 <CohortWave lang={lang} />
               </>
             )}
+            {slug === "urban-agriculture-cooling" && f.id === "rq1" && <ThermalCurtain lang={lang} />}
+            {slug === "urban-agriculture-cooling" && f.id === "rq2" && <ThermalLab lang={lang} />}
             <AnBlocks blocks={sec(f.id).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
           </div>
         </section>

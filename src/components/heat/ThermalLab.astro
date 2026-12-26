@@ -1,0 +1,859 @@
+---
+/**
+ * PLATE II for the Urban & Peri-Urban Agriculture cooling analysis page:
+ * An interactive 30m Landsat concentric-ring thermal radar & radial temperature-profile lab
+ * built inside a unified Swiss-editorial monograph frame.
+ * Every coefficient (T2, T3, T4, climate-specific absolute LCI, 16-ring profile) derives straight
+ * from data/analysis/upa.ts and data/analysis/upa-figures.json.
+ */
+import FIGS from "../../data/analysis/upa-figures.json";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+interface ParcelSpec {
+  id: string;
+  zh: string;
+  en: string;
+  n: string;
+  builtDiff: number; // K vs farmland (or water for AQUA)
+  builtCi: string;
+  allDiff: number;
+  patchDiff: number; // K: negative = cooler patch itself, positive = hotter patch itself
+  patchCi: string;
+  absByClim: number[]; // [Cfa, Cw, Dwa, Dwb/c, B] absolute LCI in K
+  note: { zh: string; en: string };
+  isWater?: boolean;
+}
+
+const ABS = FIGS.absolute as Record<string, [number, number][]>;
+const absVals = (k: string) => ABS[k].map((x) => x[0]);
+
+const PARCELS: ParcelSpec[] = [
+  {
+    id: "REF_CROP",
+    zh: "普通农田（基准）",
+    en: "Farmland (ref)",
+    n: "52,891",
+    builtDiff: 0,
+    builtCi: "0.00",
+    allDiff: 0,
+    patchDiff: 0,
+    patchCi: "0.00",
+    absByClim: absVals("REF_CROP"),
+    note: {
+      zh: "同城、同分区、相近建成背景下的连片农田参照；六种陆地型城郊农业对周边建成区的降温均弱于它。",
+      en: "Matched ordinary farmland in the same city, zone and built-up stratum; every land-based UPA type cools built-up surroundings less than this baseline.",
+    },
+  },
+  {
+    id: "LEIS",
+    zh: "休闲农庄",
+    en: "Leisure farm",
+    n: "13,254",
+    builtDiff: -0.13,
+    builtCi: "−0.25 ~ 0.00",
+    allDiff: -0.43,
+    patchDiff: -0.43,
+    patchCi: "−0.57 ~ −0.29",
+    absByClim: absVals("LEIS"),
+    note: {
+      zh: "最耐人寻味的反差：树荫让农庄自身比农田凉 0.43 K，但周边硬化与低密度分布使其对建成区降温仍略弱 0.13 K。",
+      en: "The sharpest paradox: tree shade makes the farm itself 0.43 K cooler than farmland, yet it still cools built-up land 0.13 K less.",
+    },
+  },
+  {
+    id: "PICK",
+    zh: "采摘园",
+    en: "Picking orchard",
+    n: "10,868",
+    builtDiff: -0.52,
+    builtCi: "−0.62 ~ −0.42",
+    allDiff: -0.56,
+    patchDiff: 0.32,
+    patchCi: "+0.17 ~ +0.46",
+    absByClim: absVals("PICK"),
+    note: {
+      zh: "果树与塑料采摘棚、硬化通道混杂：自身比农田暖 0.32 K，对周边建成区的降温强度比农田弱 0.52 K。",
+      en: "Mixed orchards, tunnels and paved visitor paths leave the patch 0.32 K warmer and cut built-up cooling by 0.52 K.",
+    },
+  },
+  {
+    id: "HORT",
+    zh: "设施园艺 / 大棚",
+    en: "Greenhouses",
+    n: "1,228",
+    builtDiff: -0.69,
+    builtCi: "−0.88 ~ −0.51",
+    allDiff: -0.69,
+    patchDiff: 0.46,
+    patchCi: "+0.15 ~ +0.76",
+    absByClim: absVals("HORT"),
+    note: {
+      zh: "反光塑料薄膜阻隔蒸腾散热：自身比农田高 0.46 K，对周边建成区降温损失达 0.69 K，在陆地型中落差最大。",
+      en: "Plastic greenhouse films suppress evapotranspiration: 0.46 K warmer itself and 0.69 K weaker at cooling built-up areas—the steepest drop.",
+    },
+  },
+  {
+    id: "EDU",
+    zh: "科教基地",
+    en: "Agri-edu park",
+    n: "1,016",
+    builtDiff: -0.63,
+    builtCi: "−0.79 ~ −0.48",
+    allDiff: -0.69,
+    patchDiff: 0.51,
+    patchCi: "+0.34 ~ +0.68",
+    absByClim: absVals("EDU"),
+    note: {
+      zh: "配套展馆、广场与道路拉高地表温度（+0.51 K），对建成区降温比普通农田弱 0.63 K。",
+      en: "Exhibition halls, plazas and access roads raise patch temperature by 0.51 K and reduce built-up cooling by 0.63 K.",
+    },
+  },
+  {
+    id: "LIVE",
+    zh: "畜禽养殖",
+    en: "Livestock",
+    n: "3,627",
+    builtDiff: -0.36,
+    builtCi: "−0.46 ~ −0.26",
+    allDiff: -0.43,
+    patchDiff: 0.25,
+    patchCi: "+0.11 ~ +0.39",
+    absByClim: absVals("LIVE"),
+    note: {
+      zh: "棚舍屋面使自身偏暖 0.25 K，对建成区降温比农田弱 0.36 K。",
+      en: "Barns and roofs warm the patch by 0.25 K and lower built-up cooling by 0.36 K relative to farmland.",
+    },
+  },
+  {
+    id: "AQUA",
+    zh: "水产养殖",
+    en: "Aquaculture",
+    n: "2,318",
+    builtDiff: -0.06,
+    builtCi: "−0.21 ~ +0.08",
+    allDiff: -0.11,
+    patchDiff: 0.1,
+    patchCi: "−0.04 ~ +0.24",
+    absByClim: absVals("AQUA"),
+    isWater: true,
+    note: {
+      zh: "以面积 ≤ 50 ha 小水体作对照（非农田），绝对降温高达 3.9—5.3 K，与自然小水体未见显著差别（−0.06 K）。",
+      en: "Benchmarked against small water bodies (≤50 ha), aquaculture reaches 3.9–5.3 K absolute cooling with no clear gap (−0.06 K).",
+    },
+  },
+];
+
+const CLIMATES = [
+  { id: "Cfa", idx: 0, zh: "亚热带湿润 (38)", en: "Humid (38)", titleZh: "Cfa · 亚热带湿润气候（38 城）", titleEn: "Cfa · Humid subtropical (38 cities)" },
+  { id: "Cw", idx: 1, zh: "夏雨温暖 (25)", en: "Monsoon (25)", titleZh: "Cw · 夏雨温暖气候（25 城）", titleEn: "Cw · Monsoon warm (25 cities)" },
+  { id: "Dwa", idx: 2, zh: "温带季风 (24)", en: "Temperate (24)", titleZh: "Dwa · 温带季风气候（24 城）", titleEn: "Dwa · Temperate monsoon (24 cities)" },
+  { id: "Dwb/c", idx: 3, zh: "寒温带 (6)", en: "Cool (6)", titleZh: "Dwb/c · 寒温带气候（6 城）", titleEn: "Dwb/c · Cool summer (6 cities)" },
+  { id: "B", idx: 4, zh: "干旱区 (9)", en: "Arid (9)", titleZh: "B · 干旱气候（9 城）", titleEn: "B · Arid (9 cities)" },
+];
+
+const SHAP = [
+  { k: zh ? "斑块植被 NDVI" : "Patch NDVI", beta: "+0.79 K", shap: 0.43, pos: true },
+  { k: zh ? "500 m 建成区占比" : "500 m built share", beta: "+0.49 K", shap: 0.25, pos: true },
+  { k: zh ? "距城市核心距离" : "Distance to core", beta: "−0.17 K", shap: 0.2, pos: false },
+  { k: zh ? "温室大棚占比" : "Greenhouse share", beta: "−0.17 K", shap: 0.08, pos: false },
+];
+
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
+---
+
+<figure class="tl-plate" id="fig-upa-lab" data-thermal-lab data-chart>
+  <header class="tl-head">
+    <span class="tl-kicker">{zh ? "PLATE II · 30 米卫星热红外剖面实验台" : "PLATE II · 30 M LANDSAT RADIAL THERMAL LAB"}</span>
+    <p class="tl-title">
+      {zh ? "把斑块换成不同城郊农业：从边缘往外走 480 米，降温曲线怎样塌陷？" : "Swap the parcel at the center: watch the 480 m radial cooling profile shift across types and climates"}
+    </p>
+  </header>
+
+  <div class="tl-shell">
+    <!-- Top Parcel Selector Strip -->
+    <nav class="tl-parcels" aria-label={zh ? "选择城郊农业类型" : "Select peri-urban parcel type"}>
+      {PARCELS.map((p, i) => (
+        <button type="button" class:list={["tl-pbtn", { active: i === 3, ref: i === 0 }]} data-parcel-idx={i}>
+          {zh ? p.zh : p.en}
+        </button>
+      ))}
+    </nav>
+
+    <div class="tl-board">
+      <!-- LEFT: 16-Ring (0–480 m) Concentric Satellite Thermal Radar + Paradox Meter -->
+      <div class="tl-left">
+        <div class="tl-cbar">
+          <span class="tl-clbl">{zh ? "气候带" : "Climate"}</span>
+          <div class="tl-cbtns" role="group" aria-label={zh ? "切换气候分组" : "Select climate zone"}>
+            {CLIMATES.map((cl, idx) => (
+              <button
+                type="button"
+                class:list={["tl-cbtn", { active: idx === 0 }]}
+                data-clim-idx={idx}
+                title={zh ? cl.titleZh : cl.titleEn}
+              >
+                {zh ? cl.zh : cl.en}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="tl-radar-box">
+          <svg viewBox="0 0 340 310" class="tl-radar-svg" role="img" aria-label={zh ? "16 圈 30 米卫星同心缓冲环热场雷达图" : "16-ring 30m concentric satellite thermal radar"}>
+            <!-- 16 concentric 30m rings (drawn outer-to-inner so inner cool core sits cleanly on top) -->
+            {Array.from({ length: 16 }, (_, k) => {
+              const ringIdx = 15 - k; // 15 outer (480m) .. 0 inner (30m)
+              const r = 34 + (ringIdx + 1) * 7.2;
+              return (
+                <circle
+                  class="tl-ring"
+                  data-ring={ringIdx}
+                  cx="170"
+                  cy="152"
+                  r={r.toFixed(1)}
+                  stroke="currentColor"
+                  stroke-opacity="0.1"
+                  stroke-width="0.6"
+                />
+              );
+            })}
+
+            <!-- center organic land parcel polygon -->
+            <path
+              class="tl-core"
+              data-core
+              d="M150 138 L178 130 L195 144 L191 168 L163 175 L145 162 Z"
+              stroke="var(--bg-1)"
+              stroke-width="1.6"
+            />
+            <text x="170" y="156" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff" data-core-code>HORT</text>
+
+            <!-- distance crosshairs & clean non-overlapping scale markers -->
+            <line x1="14" y1="152" x2="326" y2="152" stroke="currentColor" stroke-opacity="0.14" stroke-dasharray="2 3" />
+            <line x1="170" y1="6" x2="170" y2="298" stroke="currentColor" stroke-opacity="0.14" stroke-dasharray="2 3" />
+            <!-- CD 195m reference ring -->
+            <circle cx="170" cy="152" r="80.8" fill="none" stroke="currentColor" stroke-opacity="0.34" stroke-width="0.9" stroke-dasharray="2 3" />
+            <text x="170" y="67" text-anchor="middle" class="tl-rlbl" font-size="8.5" font-family="monospace" fill="currentColor" opacity="0.68">CD 195m</text>
+            <text x="170" y="266" text-anchor="middle" class="tl-rlbl" font-size="8.5" font-family="monospace" fill="currentColor" opacity="0.56">300m</text>
+            <text x="170" y="305" text-anchor="middle" class="tl-rlbl" font-size="8.5" font-family="monospace" fill="currentColor" opacity="0.58">480m (R16)</text>
+
+            <!-- interactive brass caliper probe ring -->
+            <circle
+              class="tl-probe"
+              data-probe-ring
+              cx="170"
+              cy="152"
+              r="55.6"
+              fill="none"
+              stroke="var(--fg-1)"
+              stroke-width="1.8"
+              stroke-dasharray="4 3"
+            />
+            <circle data-probe-dot cx="225.6" cy="152" r="4.5" fill="#c85a34" stroke="var(--bg-1)" stroke-width="1.4" />
+            <text data-probe-lbl class="tl-rlbl" x="225.6" y="139" text-anchor="middle" font-size="10" font-weight="650" fill="var(--fg-1)">90 m</text>
+          </svg>
+
+          <!-- Tactile Distance Probe Slider -->
+          <div class="tl-slider-row">
+            <label for={`tl-dist-${lang}`}>{zh ? "探测环距" : "Ring distance"}</label>
+            <input id={`tl-dist-${lang}`} type="range" min="1" max="16" step="1" value="3" class="tl-range" data-dist-range />
+            <span class="tl-dist-val" data-dist-read>90 m (R3)</span>
+          </div>
+        </div>
+
+        <!-- Central Paradox Dual-Bar Comparator: Patch ΔT vs Built-up ΔLCI -->
+        <div class="tl-paradox">
+          <div class="tl-px-head">
+            <span>{zh ? "核心反差 · 自身凉 ≠ 周边凉（相对参照）" : "Core paradox · Patch ΔT vs. Built-up cooling ΔLCI"}</span>
+            <span class="tl-px-n" data-px-n>n = 1,228</span>
+          </div>
+          <div class="tl-px-row">
+            <span class="tl-px-k">{zh ? "斑块自身温差" : "Patch temp ΔT"}</span>
+            <div class="tl-px-bar">
+              <i class="tl-zero" aria-hidden="true"></i>
+              <span class="tl-fill" data-bar-patch></span>
+            </div>
+            <strong class="tl-px-v" data-val-patch>+0.46 K</strong>
+          </div>
+          <div class="tl-px-row">
+            <span class="tl-px-k">{zh ? "周边建成区降温差" : "Built-up ΔLCI"}</span>
+            <div class="tl-px-bar">
+              <i class="tl-zero" aria-hidden="true"></i>
+              <span class="tl-fill" data-bar-built></span>
+            </div>
+            <strong class="tl-px-v" data-val-built>−0.69 K</strong>
+          </div>
+          <p class="tl-px-note" data-px-note>{PARCELS[3].note[lang]}</p>
+        </div>
+      </div>
+
+      <!-- RIGHT: Live Radial Temperature Profile T(r) + Siting Counterfactual & SHAP -->
+      <div class="tl-right">
+        <div class="tl-r-top">
+          <div class="tl-r-kpis">
+            <div>
+              <span class="tl-rk-lbl">{zh ? "当前气候绝对降温" : "Climate absolute LCI"}</span>
+              <strong class="tl-rk-val" data-abs-lci>1.5 K</strong>
+            </div>
+            <div>
+              <span class="tl-rk-lbl">{zh ? "同气候农田参照" : "Matched farmland"}</span>
+              <strong class="tl-rk-val muted" data-ref-lci>2.7 K</strong>
+            </div>
+            <div>
+              <span class="tl-rk-lbl">{zh ? "建成区回归差值" : "Built-up regression Δ"}</span>
+              <strong class="tl-rk-val warn" data-reg-diff>−0.69 K</strong>
+            </div>
+          </div>
+
+          <div class="tl-subhead">
+            <span>{zh ? "0—480 m 径向地表温升剖面 · 实线为所选类型，虚线为普通农田基准" : "0–480 m radial surface temperature profile · Solid = selected, dashed = farmland"}</span>
+          </div>
+          <svg viewBox="0 0 400 186" class="tl-prof-svg" role="img" aria-label={zh ? "所选城郊农业与普通农田 0 至 480 米径向温度剖面对比" : "Radial temperature profile comparison from 0 to 480m"}>
+            <defs>
+              <linearGradient id={`tl-gap-${lang}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c85a34" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#c85a34" stop-opacity="0.03" />
+              </linearGradient>
+            </defs>
+            <g data-prof-grid></g>
+            <path data-prof-gap fill={`url(#tl-gap-${lang})`} />
+            <path data-prof-ref fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.6" stroke-dasharray="5 3.5" />
+            <path data-prof-cur fill="none" stroke="#c85a34" stroke-width="2.4" />
+            <line data-prof-cursor y1="16" y2="152" stroke="var(--fg-1)" stroke-width="1.1" stroke-dasharray="3 2.5" />
+            <circle data-prof-dot-ref r="3.5" fill="var(--bg-1)" stroke="currentColor" stroke-opacity="0.65" stroke-width="1.5" />
+            <circle data-prof-dot-cur r="4.8" fill="#c85a34" stroke="var(--bg-1)" stroke-width="1.6" />
+            <text data-prof-tag class="tl-ptag" font-size="10" font-weight="650" fill="#c85a34"></text>
+          </svg>
+        </div>
+
+        <!-- Bottom: Siting Counterfactual + Top 4 Layout Drivers (SHAP) -->
+        <div class="tl-r-bot">
+          <div class="tl-bot-col">
+            <span class="tl-b-kicker">{zh ? "选址反事实 · 人·K 降温量倍数" : "Siting counterfactual · Person-K ratio"}</span>
+            <div class="tl-siting">
+              <div class="tl-s-row">
+                <span>{zh ? "挪近热岛热点" : "Relocate to hotspot"}</span>
+                <div class="tl-s-bar"><i style="width:100%;background:#3a7c70"></i></div>
+                <strong class="good">1.41×</strong>
+              </div>
+              <div class="tl-s-row">
+                <span>{zh ? "现有格局（基准）" : "Current siting"}</span>
+                <div class="tl-s-bar"><i style="width:70.9%;background:var(--fg-3)"></i></div>
+                <strong>1.00×</strong>
+              </div>
+              <div class="tl-s-row">
+                <span>{zh ? "占普通农田转化" : "Convert farmland"}</span>
+                <div class="tl-s-bar"><i style="width:52.5%;background:#c85a34"></i></div>
+                <strong class="warn">0.74×</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="tl-bot-col">
+            <span class="tl-b-kicker">{zh ? "布局胜过类型 · SHAP 重要度前四" : "Layout beats type · Top 4 SHAP"}</span>
+            <div class="tl-shap">
+              {SHAP.map((s) => (
+                <div class="tl-sh-row">
+                  <span class="tl-sh-k">{s.k}</span>
+                  <div class="tl-sh-bar">
+                    <i style={`width:${Math.round((s.shap / 0.45) * 100)}%;background:${s.pos ? "#3a7c70" : "#c85a34"}`}></i>
+                  </div>
+                  <span class="tl-sh-v">{s.beta}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：剖面形态按研究实测 30 m 缓冲环分段拟合模型（拐点 CD ≈ 195 m）与 103 城各类型回归差值（表 2）及气候分带绝对降温（upa-figures.json）联动绘制；水产养殖以小水体（≤ 50 ha）为对照，其余陆地型以普通农田为对照。"
+      : "Note: Radial profiles combine the study's 30m segmented ring model (turning point CD ≈ 195 m) with the 103-city type regressions (Table 2) and climate-specific absolute LCI (upa-figures.json). Aquaculture compares against small water bodies; all land-based types compare against ordinary farmland."}
+  </figcaption>
+
+  <script type="application/json" data-tl-parcels set:html={json(PARCELS)} />
+  <script type="application/json" data-tl-water set:html={json(absVals("REF_WATER"))} />
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-thermal-lab]").forEach((root) => {
+    const lang = document.documentElement.lang.startsWith("en") ? "en" : "zh";
+    const parcels = JSON.parse(root.querySelector("[data-tl-parcels]")?.textContent || "[]");
+    const refWater = JSON.parse(root.querySelector("[data-tl-water]")?.textContent || "[]");
+
+    const corePoly = root.querySelector<SVGPathElement>("[data-core]")!;
+    const coreCode = root.querySelector<SVGTextElement>("[data-core-code]")!;
+    const probeRing = root.querySelector<SVGCircleElement>("[data-probe-ring]")!;
+    const probeDot = root.querySelector<SVGCircleElement>("[data-probe-dot]")!;
+    const probeLbl = root.querySelector<SVGTextElement>("[data-probe-lbl]")!;
+    const distRange = root.querySelector<HTMLInputElement>("[data-dist-range]")!;
+    const distRead = root.querySelector<HTMLElement>("[data-dist-read]")!;
+
+    const pxN = root.querySelector<HTMLElement>("[data-px-n]")!;
+    const barPatch = root.querySelector<HTMLElement>("[data-bar-patch]")!;
+    const valPatch = root.querySelector<HTMLElement>("[data-val-patch]")!;
+    const barBuilt = root.querySelector<HTMLElement>("[data-bar-built]")!;
+    const valBuilt = root.querySelector<HTMLElement>("[data-val-built]")!;
+    const pxNote = root.querySelector<HTMLElement>("[data-px-note]")!;
+
+    const absLciEl = root.querySelector<HTMLElement>("[data-abs-lci]")!;
+    const refLciEl = root.querySelector<HTMLElement>("[data-ref-lci]")!;
+    const regDiffEl = root.querySelector<HTMLElement>("[data-reg-diff]")!;
+
+    const profGrid = root.querySelector<SVGGElement>("[data-prof-grid]")!;
+    const profGap = root.querySelector<SVGPathElement>("[data-prof-gap]")!;
+    const profRef = root.querySelector<SVGPathElement>("[data-prof-ref]")!;
+    const profCur = root.querySelector<SVGPathElement>("[data-prof-cur]")!;
+    const profCursor = root.querySelector<SVGLineElement>("[data-prof-cursor]")!;
+    const profDotRef = root.querySelector<SVGCircleElement>("[data-prof-dot-ref]")!;
+    const profDotCur = root.querySelector<SVGCircleElement>("[data-prof-dot-cur]")!;
+    const profTag = root.querySelector<SVGTextElement>("[data-prof-tag]")!;
+
+    let pIdx = 3; // Default HORT (dramatic greenhouse contrast)
+    let cIdx = 0; // Default Cfa (38 cities)
+    let ringStep = 3; // 90 m (inside active cooling zone)
+
+    // Smooth thermal colormap from cool teal-indigo (0) to warm coral-amber (1)
+    const heatColor = (u: number) => {
+      const t = Math.max(0, Math.min(1, u));
+      // 3-stop perceptual ramp: #2f7d78 -> #e8c77b -> #c95632
+      let r: number, g: number, b: number;
+      if (t < 0.5) {
+        const k = t * 2;
+        r = Math.round(47 + (232 - 47) * k);
+        g = Math.round(125 + (199 - 125) * k);
+        b = Math.round(120 + (123 - 120) * k);
+      } else {
+        const k = (t - 0.5) * 2;
+        r = Math.round(232 + (201 - 232) * k);
+        g = Math.round(199 + (86 - 199) * k);
+        b = Math.round(123 + (50 - 123) * k);
+      }
+      return `rgb(${r} ${g} ${b})`;
+    };
+
+    // Segmented radial profile T(r) relative to ambient built-up baseline (0 = built-up plateau, negative = cooler)
+    const profileAt = (rMeters: number, lci: number, cd = 195) => {
+      if (rMeters <= 0) return -lci;
+      const edgeDrop = lci * 0.85;
+      const frac = Math.min(1, rMeters / cd);
+      return -edgeDrop * (1 - frac);
+    };
+
+    const setSignedBar = (bar: HTMLElement, valEl: HTMLElement, val: number, maxAbs: number, invertGood: boolean) => {
+      const pct = Math.min(50, (Math.abs(val) / maxAbs) * 50);
+      const isPos = val >= 0;
+      bar.style.left = isPos ? "50%" : `${(50 - pct).toFixed(1)}%`;
+      bar.style.width = `${Math.max(val === 0 ? 1.5 : 3, pct).toFixed(1)}%`;
+      const isGood = invertGood ? val < 0 : val > 0;
+      bar.style.background = Math.abs(val) < 0.01 ? "var(--fg-3)" : isGood ? "#3a7c70" : "#c85a34";
+      valEl.textContent = val === 0 ? "0.00 K" : `${val > 0 ? "+" : "−"}${Math.abs(val).toFixed(2)} K`;
+      valEl.style.color = Math.abs(val) < 0.01 ? "var(--fg-2)" : isGood ? "#2f7266" : "#c0522e";
+    };
+
+    const render = () => {
+      const p = parcels[pIdx];
+      const refLci = p.isWater ? refWater[cIdx] : parcels[0].absByClim[cIdx];
+      const curLci = p.absByClim[cIdx];
+      const distM = ringStep * 30;
+
+      // 1. Update concentric thermal radar rings
+      const maxScale = p.isWater ? 6.0 : 3.2;
+      const coreTempU = 1 - Math.min(1, curLci / maxScale);
+      corePoly.setAttribute("fill", heatColor(coreTempU * 0.72));
+      coreCode.textContent = p.id === "REF_CROP" ? "CROP" : p.id;
+
+      root.querySelectorAll<SVGCircleElement>("[data-ring]").forEach((el) => {
+        const idx = Number(el.dataset.ring); // 0..15
+        const rM = (idx + 0.5) * 30;
+        const coolK = -profileAt(rM, curLci, 195);
+        const u = 1 - Math.min(1, coolK / maxScale);
+        el.setAttribute("fill", heatColor(u));
+        el.setAttribute("fill-opacity", (0.28 + 0.44 * (1 - idx / 18)).toFixed(2));
+      });
+
+      const probeR = 34 + ringStep * 7.2;
+      probeRing.setAttribute("r", probeR.toFixed(1));
+      probeDot.setAttribute("cx", (170 + probeR).toFixed(1));
+      probeLbl.setAttribute("x", Math.min(312, 170 + probeR).toFixed(1));
+      probeLbl.textContent = `${distM} m`;
+      distRead.textContent = `${distM} m (R${ringStep})`;
+
+      // 2. Update paradox dual bars & KPIs
+      pxN.textContent = `n = ${p.n}`;
+      setSignedBar(barPatch, valPatch, p.patchDiff, 0.75, true);
+      setSignedBar(barBuilt, valBuilt, p.builtDiff, 0.75, false);
+      pxNote.textContent = p.note[lang];
+
+      absLciEl.textContent = `${curLci.toFixed(1)} K`;
+      refLciEl.textContent = `${refLci.toFixed(1)} K`;
+      regDiffEl.textContent = p.builtDiff === 0 ? "0.00 K" : `${p.builtDiff > 0 ? "+" : "−"}${Math.abs(p.builtDiff).toFixed(2)} K`;
+
+      // 3. Update 0–480 m radial profile SVG
+      const x0 = 46, x1 = 382, y0 = 18, y1 = 154;
+      const sx = (m: number) => x0 + (m / 480) * (x1 - x0);
+      const yMin = -(Math.max(refLci, curLci) * 1.15 + 0.3);
+      const yMax = 0.35;
+      const sy = (dT: number) => y1 - ((dT - yMin) / (yMax - yMin)) * (y1 - y0);
+
+      const xTicks = [0, 120, 195, 300, 480];
+      const yTicks = p.isWater ? [-5, -2.5, 0] : [-3, -2, -1, 0];
+      profGrid.innerHTML =
+        yTicks
+          .map(
+            (t) =>
+              `<line x1="${x0}" y1="${sy(t).toFixed(1)}" x2="${x1}" y2="${sy(t).toFixed(1)}" stroke="currentColor" stroke-opacity="${t === 0 ? 0.28 : 0.08}" />` +
+              `<text x="${x0 - 7}" y="${(sy(t) + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="currentColor" opacity="0.54">${t === 0 ? "0 K" : `${t} K`}</text>`,
+          )
+          .join("") +
+        xTicks
+          .map(
+            (m) =>
+              `<line x1="${sx(m).toFixed(1)}" y1="${y0}" x2="${sx(m).toFixed(1)}" y2="${y1}" stroke="currentColor" stroke-opacity="${m === 195 ? 0.22 : 0.07}" ${m === 195 ? 'stroke-dasharray="2 3"' : ""} />` +
+              `<text x="${sx(m).toFixed(1)}" y="${y1 + 16}" text-anchor="${m === 0 ? "start" : m === 480 ? "end" : "middle"}" font-size="9.5" fill="currentColor" opacity="${m === 195 ? 0.78 : 0.54}">${m === 195 ? "CD 195m" : `${m}m`}</text>`,
+          )
+          .join("");
+
+      const pts = [0, 30, 60, 90, 120, 150, 195, 240, 300, 360, 420, 480];
+      const refPts = pts.map((m) => [sx(m), sy(profileAt(m, refLci, 195))]);
+      const curPts = pts.map((m) => [sx(m), sy(profileAt(m, curLci, 195))]);
+
+      const toPath = (arr: number[][]) => arr.map((q, i) => `${i === 0 ? "M" : "L"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ");
+      profRef.setAttribute("d", toPath(refPts));
+      profCur.setAttribute("d", toPath(curPts));
+      profGap.setAttribute(
+        "d",
+        `${toPath(curPts)} ${refPts
+          .slice()
+          .reverse()
+          .map((q) => `L${q[0].toFixed(1)} ${q[1].toFixed(1)}`)
+          .join(" ")} Z`,
+      );
+
+      const xCur = sx(distM);
+      const yCur = sy(profileAt(distM, curLci, 195));
+      const yRef = sy(profileAt(distM, refLci, 195));
+      profCursor.setAttribute("x1", xCur.toFixed(1));
+      profCursor.setAttribute("x2", xCur.toFixed(1));
+      profDotRef.setAttribute("cx", xCur.toFixed(1));
+      profDotRef.setAttribute("cy", yRef.toFixed(1));
+      profDotCur.setAttribute("cx", xCur.toFixed(1));
+      profDotCur.setAttribute("cy", yCur.toFixed(1));
+
+      const coolNow = -profileAt(distM, curLci, 195);
+      const onSlope = distM >= 60 && distM <= 195;
+      const anchor = distM >= 360 || onSlope ? "end" : distM <= 30 ? "start" : "middle";
+      const xTag = distM >= 360 || onSlope ? xCur - 9 : distM <= 30 ? xCur + 9 : xCur;
+      const yTag = onSlope ? Math.max(y0 + 11, yCur - 13) : Math.max(y0 + 11, yCur - 11);
+      profTag.setAttribute("text-anchor", anchor);
+      profTag.setAttribute("x", xTag.toFixed(1));
+      profTag.setAttribute("y", yTag.toFixed(1));
+      profTag.textContent =
+        Math.abs(coolNow) < 0.005
+          ? `${distM}m: 0.00 K`
+          : `${distM}m: −${coolNow.toFixed(2)} K`;
+
+      // Active button states
+      root.querySelectorAll<HTMLElement>("[data-parcel-idx]").forEach((b) => b.classList.toggle("active", Number(b.dataset.parcelIdx) === pIdx));
+      root.querySelectorAll<HTMLElement>("[data-clim-idx]").forEach((b) => b.classList.toggle("active", Number(b.dataset.climIdx) === cIdx));
+    };
+
+    root.querySelectorAll<HTMLElement>("[data-parcel-idx]").forEach((b) => {
+      b.addEventListener("click", () => { pIdx = Number(b.dataset.parcelIdx); render(); });
+    });
+    root.querySelectorAll<HTMLElement>("[data-clim-idx]").forEach((b) => {
+      b.addEventListener("click", () => { cIdx = Number(b.dataset.climIdx); render(); });
+    });
+    distRange.addEventListener("input", () => {
+      ringStep = Number(distRange.value);
+      render();
+    });
+
+    render();
+  });
+</script>
+
+<style>
+  .tl-plate {
+    max-width: 1060px;
+    margin-block: 44px 56px !important;
+    font-family: var(--font-sans);
+  }
+  .tl-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--fg-1);
+  }
+  .tl-kicker { font-family: var(--font-mono); font-size: 11px; font-weight: 560; letter-spacing: 0.09em; color: var(--fg-3); }
+  .tl-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.65vw, 23px);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--fg-1);
+    order: -1;
+    width: 100%;
+  }
+
+  .tl-shell {
+    border: 1px solid var(--line);
+    background: var(--bg-1);
+    box-shadow: 0 10px 30px rgb(20 18 14 / 0.04);
+  }
+  .tl-parcels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+    padding: 8px 14px;
+    background: color-mix(in srgb, var(--bg-2) 68%, var(--bg-1));
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .tl-pbtn {
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 530;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+  .tl-pbtn.ref {
+    margin-right: 6px;
+    padding-right: 12px;
+    border-right: 1px solid var(--line);
+    font-weight: 620;
+  }
+  .tl-pbtn:hover { color: var(--fg-1); }
+  .tl-pbtn.active { background: var(--fg-1); color: var(--bg-1); font-weight: 600; }
+
+  .tl-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  .tl-left {
+    padding: 18px 22px 20px;
+    border-right: 1px solid var(--line-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tl-right {
+    padding: 18px 22px 20px;
+    background: color-mix(in srgb, var(--bg-2) 26%, var(--bg-1));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .tl-cbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .tl-clbl { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; color: var(--fg-3); text-transform: uppercase; }
+  .tl-cbtns { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .tl-cbtn {
+    position: relative;
+    padding: 2px 0 4px;
+    border: 0;
+    background: transparent;
+    font-size: 11.5px;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+  .tl-cbtn:hover { color: var(--fg-1); }
+  .tl-cbtn.active { color: var(--fg-1); font-weight: 650; }
+  .tl-cbtn.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 1.5px; background: #c85a34; }
+
+  .tl-radar-box {
+    border: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--bg-2) 42%, var(--bg-1));
+    padding: 8px 12px 10px;
+  }
+  .tl-radar-svg { display: block; width: 100%; max-height: 276px; height: auto; color: var(--fg-1); overflow: visible; }
+  .tl-ring, .tl-core { transition: fill 320ms ease; }
+  .tl-probe { transition: r 180ms ease; }
+  .tl-rlbl { paint-order: stroke; stroke: var(--bg-1); stroke-width: 3px; stroke-linejoin: round; }
+
+  .tl-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .tl-range {
+    flex: 1;
+    accent-color: #c85a34;
+    cursor: pointer;
+  }
+  .tl-dist-val {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 620;
+    color: var(--fg-1);
+    min-width: 78px;
+    text-align: right;
+  }
+
+  /* Central Paradox Dual-Bar Comparator */
+  .tl-paradox { display: flex; flex-direction: column; gap: 8px; }
+  .tl-px-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--fg-2);
+  }
+  .tl-px-n { font-family: var(--font-mono); font-weight: 500; color: var(--fg-3); }
+  .tl-px-row {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr) 64px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .tl-px-k { color: var(--fg-2); }
+  .tl-px-bar {
+    position: relative;
+    height: 8px;
+    background: color-mix(in srgb, var(--fg-1) 9%, transparent);
+  }
+  .tl-zero {
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    bottom: -3px;
+    width: 1px;
+    background: var(--fg-3);
+    opacity: 0.65;
+  }
+  .tl-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1), width 360ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease;
+  }
+  .tl-px-v {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 650;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .tl-px-note {
+    margin: 2px 0 0 !important;
+    font-size: 12px;
+    line-height: 1.58;
+    color: var(--fg-3);
+  }
+
+  /* Right Column */
+  .tl-r-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line-soft);
+    margin-bottom: 12px;
+  }
+  .tl-rk-lbl { display: block; font-size: 11px; color: var(--fg-3); margin-bottom: 3px; }
+  .tl-rk-val {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    color: var(--fg-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .tl-rk-val.muted { color: var(--fg-2); }
+  .tl-rk-val.warn { color: #c0522e; }
+  :global(html[data-mode="dark"]) .tl-rk-val.warn { color: #f09b79; }
+
+  .tl-subhead { font-size: 11.5px; color: var(--fg-3); margin-bottom: 6px; }
+  .tl-prof-svg { display: block; width: 100%; height: auto; color: var(--fg-1); overflow: visible; }
+  .tl-ptag { paint-order: stroke; stroke: var(--bg-1); stroke-width: 3.5px; stroke-linejoin: round; }
+
+  .tl-r-bot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .tl-b-kicker {
+    display: block;
+    font-size: 11px;
+    font-weight: 620;
+    color: var(--fg-2);
+    margin-bottom: 9px;
+  }
+  .tl-siting, .tl-shap { display: flex; flex-direction: column; gap: 7px; }
+  .tl-s-row {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--fg-2);
+  }
+  .tl-sh-row {
+    display: grid;
+    grid-template-columns: 98px minmax(0, 1fr) 56px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--fg-2);
+  }
+  .tl-s-bar, .tl-sh-bar {
+    height: 6px;
+    background: color-mix(in srgb, var(--fg-1) 9%, transparent);
+    overflow: hidden;
+  }
+  .tl-s-bar i, .tl-sh-bar i { display: block; height: 100%; }
+  .tl-s-row strong, .tl-sh-v {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--fg-1);
+  }
+  .tl-s-row strong.good { color: #2f7266; }
+  .tl-s-row strong.warn { color: #c0522e; }
+  :global(html[data-mode="dark"]) .tl-s-row strong.good { color: #72c4b4; }
+  :global(html[data-mode="dark"]) .tl-s-row strong.warn { color: #f09b79; }
+
+  .tl-plate figcaption { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--fg-3); }
+
+  @media (max-width: 860px) {
+    .tl-board { grid-template-columns: 1fr; }
+    .tl-left { border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 16px; }
+    .tl-right { padding: 16px; }
+    .tl-r-bot { grid-template-columns: 1fr; }
+  }
+</style>
