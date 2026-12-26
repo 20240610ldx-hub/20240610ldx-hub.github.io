@@ -43,6 +43,8 @@ export default defineConfig({
     "/en/research/solar-terms/analysis": "/en/research/solar-terms",
     "/research/yangtze-ban/analysis": "/research/yangtze-ban",
     "/en/research/yangtze-ban/analysis": "/en/research/yangtze-ban",
+    "/research/first-bend/analysis": "/research/first-bend",
+    "/en/research/first-bend/analysis": "/en/research/first-bend",
   },
   build: { format: "directory" },
   devToolbar: { enabled: false },

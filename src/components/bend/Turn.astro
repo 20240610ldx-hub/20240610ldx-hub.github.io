@@ -1,0 +1,110 @@
+---
+/**
+ * The bend from straight above: the real ground and the real river, the turn close to under a lens, and
+ * the way the river would have gone had it kept straight on.
+ */
+import Plate from "./Plate.astro";
+import Land from "./Land.astro";
+import type { Lang } from "../../i18n/ui";
+import { ANGLE, LAND, SILL } from "../../data/forms/bend";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+/** headings in degrees from north, fitted to 3 km of river before the turn and 3 km after it; where the two lines cross, km from Shigu */
+const { enter: IN, leave: OUT, cross: CROSS, sweep } = ANGLE;
+const rad = (d: number) => (d * Math.PI) / 180;
+const view = (k: "wide" | "tall") => {
+  const L = LAND.turn[k], small = k === "tall", [lx, ly, r] = L.lens;
+  const X = (e: number) => +((e - L.x0) * L.km).toFixed(1), Y = (n: number) => +((L.y0 - n) * L.km).toFixed(1);
+  // inside the lens: 3.8 km across, centred 0.15 km east and north of Shigu
+  const z = (2 * r) / 3.8, U = (e: number) => lx + (e - 0.15) * z, V = (n: number) => ly - (n - 0.15) * z, cx = U(CROSS[0]), cy = V(CROSS[1]);
+  const ray = (h: number, d: number) => [cx + Math.sin(rad(h)) * d, cy - Math.cos(rad(h)) * d].map((q) => +q.toFixed(1));
+  const edge = (h: number) => { let d = 0; for (; Math.hypot(ray(h, d)[0] - lx, ray(h, d)[1] - ly) < r - 1; d += 0.5); return ray(h, d); };
+  const a = small ? 28 : 40, [ax, ay] = ray(IN, a), [bx, by] = ray(OUT, a);
+  // the ring on the map that the lens enlarges, and the two lines that carry it over
+  const o = [X(0.15), Y(0.15)], ro = 1.9 * L.km, D = Math.hypot(lx - o[0], ly - o[1]), th = Math.atan2(ly - o[1], lx - o[0]), ph = Math.acos((ro - r) / D);
+  const tan = [th + ph, th - ph].map((t) => `M${(o[0] + ro * Math.cos(t)).toFixed(1)} ${(o[1] + ro * Math.sin(t)).toFixed(1)}L${(lx + r * Math.cos(t)).toFixed(1)} ${(ly + r * Math.sin(t)).toFixed(1)}`).join("");
+  const on = (d: number) => [X(CROSS[0] + Math.sin(rad(IN)) * d), Y(CROSS[1] + Math.cos(rad(IN)) * d)];
+  return { k, L, small, X, Y, lx, ly, r, z, cx, cy, tan, o, ro, inn: edge(IN + 180), out: edge(OUT), on: edge(IN), arc: `M${ax} ${ay}A${a} ${a} 0 0 0 ${bx} ${by}`, straight: `M${on(2.6)}L${on(15)}`, tip: on(15) };
+};
+const views = [view("wide"), view("tall")];
+---
+
+<Plate
+  id="fig-map"
+  title={zh ? "金沙江到石鼓，一公里之内转过 110 度" : "At Shigu the Jinsha turns through 110 degrees within a kilometre"}
+  sub={zh ? "从正上方往下看，北在上。江从西北来，到石鼓掉头往东北去；要是不拐，就该一直往南。南边有一条宽谷，里面今天只有小溪和几个湖。" : "Seen from straight above, north at the top. The river comes from the north-west, turns back at Shigu and leaves to the north-east; without the turn it would have gone on south. To the south is a wide valley that today holds only small streams and a few lakes."}
+>
+  <Land name="turn" wide={LAND.turn.wide} tall={LAND.turn.tall}>
+    {views.map((v) => (
+      <svg class={v.k} viewBox={`0 0 ${v.L.w} ${v.L.h}`} aria-hidden="true">
+        {!v.small && <><path class="straight" d={v.straight} />
+        <text class="key on" x={v.tip[0]} y={v.tip[1] + 17} text-anchor="middle">{zh ? "不拐，就往这边" : "straight on"}</text></>}
+
+        <path class="hair over" d={v.tan} /><circle class="glass" cx={v.o[0]} cy={v.o[1]} r={v.ro} />
+        <circle class="glass rim" cx={v.lx} cy={v.ly} r={v.r} />
+        <path class="cal" d={`M${v.inn}L${v.cx} ${v.cy}L${v.out}`} /><path class="straight" d={`M${v.cx} ${v.cy}L${v.on}`} />
+        <path class="cal" d={v.arc} />
+        <text x={v.small ? 205 : 305} y={v.small ? 411 : 651} class="on small">{zh ? "转角" : "Change of course"}</text>
+        <text class="small on" x={v.lx - v.r * .54} y={v.ly + 5} text-anchor="middle">{(v.z / v.L.km).toFixed(1)}×</text>
+        <text class="key deg on" x={v.small ? 205 : 305} y={v.small ? 445 : 693}>{sweep[3]}°</text>
+
+        <text class="water on" transform={v.small ? `translate(${v.X(-9.2)} ${v.Y(20)}) rotate(53)` : `translate(${v.X(-13.2)} ${v.Y(25)}) rotate(50)`} text-anchor="middle">{zh ? "金沙江" : "Jinsha"}</text>
+        <text class="water on" transform={`translate(${v.X(v.small ? 13.6 : 12.6)} ${v.Y(16)}) rotate(-80)`} text-anchor="middle">{zh ? "金沙江" : "Jinsha"}</text>
+        <circle class="ring" cx={v.X(0)} cy={v.Y(0)} r="2.6" />
+        <text class="on place" x={v.X(0)} y={v.o[1] - v.ro - 8} text-anchor="middle">{zh ? "石鼓" : "Shigu"}</text>
+        <text class="small on" x={v.X(9.2)} y={v.small ? 9 : 12} text-anchor="middle">{zh ? "往下是虎跳峡" : "to Tiger Leaping Gorge"}</text>
+        <circle class="ring" cx={v.X(3.718)} cy={v.Y(-9.846)} r="2.8" />
+        {v.small ? <text class="on place" x={v.X(5.4)} y={v.Y(-9.846) + 4}>{zh ? "宽谷" : "Wide valley"}</text> : <><text class="on head" x={v.X(5)} y={v.Y(-9.846) - 1}>{zh ? "宽谷" : "The wide valley"}</text><text class="on small" x={v.X(5)} y={v.Y(-9.846) + 15}>{zh ? `最高处 ${SILL} 米，是分水处` : `its top, ${SILL.toLocaleString("en-US")} m, is the divide`}</text></>}
+        {!v.small && <><path class="peak" d={`M${v.X(21.2085)} ${v.Y(25.254) - 5}l4.6 8h-9.2z`} /><text class="hill on" x={v.X(22)} y={v.Y(25.254) - 14} text-anchor="middle">{zh ? "玉龙雪山" : "YULONG"}</text><text class="small on" x={v.X(22)} y={v.Y(25.254) + 18} text-anchor="middle">{zh ? "5596 米" : "5,596 m"}</text>
+          <circle class="ring" cx={v.X(26.2658)} cy={v.Y(1.168)} r="2.8" /><text class="on place" x={v.X(27.2)} y={v.Y(1.168) + 4}>{zh ? "丽江" : "Lijiang"}</text></>}
+        <path class="hair" d={`M${v.L.w - (v.small ? 12 : 34)} ${v.small ? v.L.h - 14 : v.L.h - 26}v-4M${v.L.w - (v.small ? 12 : 34)} ${v.small ? v.L.h - 14 : v.L.h - 26}h${-10 * v.L.km}v-4`} />
+        <text class="small on" x={v.L.w - (v.small ? 12 : 34) - 10 * v.L.km - 7} y={v.small ? v.L.h - 11 : v.L.h - 23} text-anchor="end">{zh ? "10 公里" : "10 km"}</text>
+      </svg>
+    ))}
+  </Land>
+  <Fragment slot="note">{zh
+    ? `110 度和一公里的说法出自 Kong 等 2012 年的论文。本研究在石鼓前后各留出 500 米，沿江两头各取 3 公里拟合直线，转角约 ${sweep[3]} 度。两头改取 1、2、5、8 公里，分别是 ${sweep[1]}、${sweep[2]}、${sweep[5]}、${sweep[8]} 度。虚线只表示进弯的方向，不是古河道。地形和水面据 Copernicus DEM GLO-30，江面略加宽；地名位置 © OpenStreetMap contributors。`
+    : `Kong et al. (2012) report 110 degrees within a kilometre. Leaving 500 m on either side of Shigu out of the fit, this study finds a ${sweep[3]}° turn between straight lines fitted to 3 km of river on each side. Using 1, 2, 5 or 8 km gives ${sweep[1]}°, ${sweep[2]}°, ${sweep[5]}° or ${sweep[8]}° respectively. The dotted line extends the incoming direction, not an ancient channel. Relief and water: Copernicus DEM GLO-30, with the river drawn slightly wider. Place positions © OpenStreetMap contributors.`}</Fragment>
+</Plate>
+
+<style>
+  .straight {
+    fill: none;
+    stroke: var(--rust);
+    stroke-width: 1.6;
+    stroke-dasharray: 2 5;
+    stroke-linecap: round;
+  }
+  .glass {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 0.9;
+  }
+  .glass.rim {
+    stroke: var(--plaster);
+    stroke-width: 3;
+  }
+  :global(html[data-mode="dark"]) .glass.rim {
+    stroke: var(--ink-3);
+    stroke-width: 1.5;
+  }
+  svg .deg {
+    font-size: 34px;
+    letter-spacing: -0.02em;
+  }
+  .tall .deg {
+    font-size: 28px;
+  }
+  svg .hill {
+    font-size: 13px;
+    letter-spacing: 0.32em;
+    fill: var(--ink-2);
+  }
+  .peak {
+    fill: var(--ink);
+  }
+</style>

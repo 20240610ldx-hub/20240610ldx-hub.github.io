@@ -1,7 +1,7 @@
-"""Render the eight ink studies with Python, Pillow and SciPy."""
+"""Render the nine ink studies with Python, Pillow and SciPy."""
 
 from itertools import pairwise
-from math import cos, pi, sin, tau
+from math import atan2, cos, pi, sin, tau
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -222,6 +222,45 @@ def development(t):
     return weave, fork, bars, die
 
 
+def along(points, n, r, length, shift=0.0):
+    # n strokes laid end to end on a broken line, each pointing the way it runs.
+    legs = [((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5 for (x0, y0), (x1, y1) in pairwise(points)]
+    out = []
+    for i in range(n):
+        d = (i + 0.5 + shift) % n / n * sum(legs)
+        for ((x0, y0), (x1, y1)), leg in zip(pairwise(points), legs):
+            if d <= leg:
+                u = d / leg
+                out.append(dot(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, r, length, atan2(x0 - x1, y1 - y0)))
+                break
+            d -= leg
+    return out
+
+
+def geography(t):
+    # Two peaks with the slopes hatched; a river that turns back; contours; a compass.
+    peaks = along([(-20, 15), (-7, -15), (0.5, 0.5), (7.5, -8), (20, 15)], 22, 1.75, 3)
+    for x, y, down in ((-6, -8, 5), (-3.2, -1.6, 4), (8.4, -1.4, 4), (11.4, 4.4, 2), (-12, 3, 2), (1.5, 6.5, 2)):
+        peaks += [dot(x + 0.9 * i, y + 4.9 * i, 1.25, 1.9, -0.3) for i in range(down)][: down - (down > 3)]
+    bend = []
+    for w, n in ((-5.4, 13), (0, 13), (5.4, 11)):
+        path = [(-19 + w * 0.2, -11 - w), (-9 + w * 0.45, -3 - w), (-1 + w * 0.1, 13.5 - w * 1.15), (4 - w * 0.5, 13 - w * 1.2), (9 - w * 0.8, 0), (17 - w * 0.6, -14 - w * 0.5)]
+        bend += along(path, n, 1.7, 2.75, 1.2 * sin(2 * t))
+    contours = []
+    for k, n in ((1.0, 21), (0.62, 12), (0.27, 5)):
+        for i in range(n):
+            a = tau * i / n + 0.8 * t
+            q = 18.2 * k * (1 + 0.13 * sin(2 * a + 1) + 0.07 * sin(3 * a))
+            contours.append(dot(q * cos(a) - 2 * (1 - k), 0.86 * q * sin(a) + 3 * (1 - k), 1.6, 2.35, a))
+    rose = ring(17, 18, 1.35, t * 0.6)
+    for i in range(4):
+        a = i * pi / 2 + 0.35 * sin(3 * t)
+        long = 13 if i % 2 == 0 else 9
+        rose += [dot(d * sin(a), -d * cos(a), 2.9 * (1 - d / (long + 3)) + 0.55, 2.2, a) for d in [3 + (long - 3) * j / 4 for j in range(5)]]
+    n = min(len(peaks), len(bend), len(contours), len(rose))
+    return tuple(p[:n] for p in (peaks, bend, contours, rose))
+
+
 def match(a, b):
     # Minimise travel so neighbouring dabs stay together when a shape opens.
     assert len(a) == len(b)
@@ -315,4 +354,5 @@ if __name__ == "__main__":
     render(governance, ("arch", "rungs", "arch", "eye"), (44, 126, 196, 277), 19)
     render(sources, ("thread", "iris", "twins", "thread"), (45, 118, 205, 269), 21)
     render(development, ("thread", "stem", "iris", "rungs"), (46, 122, 201, 272), 22)
+    render(geography, ("wave", "wave", "iris", "arch"), (45, 123, 200, 273), 22)
     render(technology, ("rungs", "meridian", "orbit", "rungs"), (49, 124, 199, 275), 24)

@@ -16,6 +16,7 @@ import { politics } from "./studies/politics";
 import { institutions } from "./studies/institutions";
 import { solarTerms } from "./studies/solar-terms";
 import { yangtzeBan } from "./studies/yangtze-ban";
+import { firstBend } from "./studies/first-bend";
 
 export type L = Record<Lang, string>;
 
@@ -57,7 +58,7 @@ export interface DotGroup {
 
 /** The research fields, after the reference's research teams: the home lists them all, with a
  *  count, before any study has been written for most of them. */
-export type FieldId = "urban" | "population" | "rural" | "politics" | "governance" | "sources" | "technology" | "development";
+export type FieldId = "urban" | "geography" | "population" | "rural" | "politics" | "governance" | "sources" | "technology" | "development";
 export interface ResearchField {
   id: FieldId;
   branch: "natural" | "social";
@@ -70,6 +71,12 @@ export const FIELDS: ResearchField[] = [
     branch: "natural",
     name: { zh: "城市与气候", en: "Cities and climate" },
     desc: { zh: "城市的热、节气的早晚、江里的鱼：用观测数据看环境变了多少。", en: "A city's heat, the timing of the seasons, the fish in a river: how far the environment has moved, read from observations." },
+  },
+  {
+    id: "geography",
+    branch: "natural",
+    name: { zh: "地理与山川", en: "Geography" },
+    desc: { zh: "江为什么拐弯，山怎样挪动过水路：把地形、地层和历来的说法放在一起对。", en: "Why a river turns, and what the mountains did to its course: terrain, strata and ninety years of argument, set side by side." },
   },
   {
     id: "population",
@@ -120,6 +127,10 @@ export const FIELD_NOTES: Record<FieldId, { question: L; approach: L }> = {
   urban: {
     question: { zh: "身边的环境变了多少？哪些变化量得准，哪些还说不准？", en: "How far has the environment around us changed, and which of those changes can be measured with confidence?" },
     approach: { zh: "卫星地表温度、气象站逐日气温与渔获调查；先查清数据是怎么量出来的，再把结论连同它的区间或口径一起给出。", en: "Satellite surface temperature, daily station records and catch surveys; how each was measured is checked first, and every result comes with its interval or its basis." },
+  },
+  geography: {
+    question: { zh: "眼前的山川是怎么变成今天这样的？哪些有证据，哪些还是猜想？", en: "How did this ground come to look as it does, and which parts of the story have evidence behind them?" },
+    approach: { zh: "把历来的论文按时间排开，看答案怎样改；再用公开的地形数据自己量一遍，量不出的照实写。", en: "The papers are laid out in order to see how the answer changed; then the ground is measured again from open terrain data, and what cannot be measured is said to be so." },
   },
   population: {
     question: { zh: "人口往哪里去？学校、医院与岗位要跟着怎样变？", en: "Where are people going, and how must schools, hospitals and jobs follow?" },
@@ -1096,7 +1107,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>

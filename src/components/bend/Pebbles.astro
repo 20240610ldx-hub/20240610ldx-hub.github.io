@@ -1,0 +1,123 @@
+---
+/**
+ * What the gravels are made of: a hundred pebbles to a row, laid out with the limestone to the left, so that
+ * each row is its own measure. The pebbles between a count's low figure and its high one are left as outlines.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import { LIMESTONE } from "../../data/forms/bend";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const share = (q: (typeof LIMESTONE)[number]) => (q.lo === q.hi ? `${q.lo}%` : zh ? `${q.lo}%—${q.hi}%` : `${q.lo}–${q.hi}%`);
+const ROWS = LIMESTONE.map((q, i) => ({
+  ...q, i: i + 1, share: share(q),
+  what: zh ? ["龙应村的砾岩", "金沙江的砾石，石鼓附近", "金沙江的砾石，江边阶地"][i] : ["Conglomerate at Longying", "Jinsha gravel, near Shigu", "Jinsha gravel, in its terraces"][i],
+  by: zh ? ["何浩生等，1989 年", "沈玉昌、杨逸畴，1963 年", "何浩生等，1989 年"][i] : ["He Haosheng et al., 1989", "Shen and Yang, 1963", "He Haosheng et al., 1989"][i],
+}));
+---
+
+<Plate
+  id="fig-pebbles"
+  title={zh ? "龙应村的砾岩，不像金沙江留下的砾石" : "The conglomerate at Longying is not like the gravel the Jinsha left"}
+  sub={zh ? "每排一百颗，浅色的是石灰岩，都拨到左边。只画轮廓的，在原文的低数和高数之间。金沙江的两排出自两篇论文，彼此对不上，但都离第一排很远。" : "A hundred pebbles to a row, the pale ones limestone, all moved to the left. Those left as outlines lie between the low and the high figure a paper gives. The two rows for the Jinsha come from two papers and do not agree, but both are far from the first."}
+>
+  <ol class="rows">
+    {ROWS.map((r) => (
+      <li>
+        <div class="lab">
+          <p class:list={["share", { key: r.i === 1 }]}>{r.share}</p>
+          <p class="what">{r.what}</p>
+          <p class="by">{r.by}</p>
+        </div>
+        <div class="lay">
+          {["day", "night"].map((m) => (
+            <picture class={m}>
+              <source media="(width < 960px)" srcset={`/figures/first-bend/stones-${r.i}-sm-${m}.webp`} width="978" height="588" />
+              <img src={`/figures/first-bend/stones-${r.i}-${m}.webp`} width="1560" height="264" alt="" loading="lazy" decoding="async" />
+            </picture>
+          ))}
+        </div>
+      </li>
+    ))}
+  </ol>
+  <Fragment slot="note">{zh ? "石子是画的，只表示比例；深色各样石头的颜色不代表种类。1963 年数的是石鼓附近的砾石层，1989 年数的是江边阶地里的砾石，口径不完全相同。" : "The pebbles are drawn, and show only the shares; the colours of the darker ones stand for no particular rock. The count of 1963 is of gravel beds near Shigu, that of 1989 of gravel in the river’s terraces, so the two are not quite the same measure."}</Fragment>
+</Plate>
+
+<style>
+  .rows {
+    display: grid;
+    gap: 26px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lab {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: baseline;
+  }
+  .share {
+    grid-row: span 2;
+    font-size: 30px;
+    line-height: 1.1;
+    font-weight: 690;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .share.key {
+    color: var(--rust);
+  }
+  .what {
+    font-size: 14px;
+    font-weight: 620;
+  }
+  .by {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .lay {
+    margin: 6px -10px 0;
+  }
+  .lay img {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    border-radius: 0;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: contents;
+  }
+  @media (min-width: 960px) {
+    .rows {
+      gap: 18px;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 172px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+    .lab {
+      display: block;
+    }
+    .what {
+      margin-top: 8px !important;
+    }
+    .lay {
+      margin: 0 -10px 0 0;
+    }
+  }
+</style>

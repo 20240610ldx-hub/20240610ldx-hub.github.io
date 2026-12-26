@@ -1,0 +1,161 @@
+---
+/**
+ * Two valleys cut across at one scale, the wide valley above and the river's own below, a real section of
+ * each: the one whose widths come nearest the medians. The calipers are set to the medians. In the lower
+ * drawing the outline of the upper valley stands inside the river's.
+ */
+import Plate from "./Plate.astro";
+import Land from "./Land.astro";
+import type { Lang } from "../../i18n/ui";
+import { LAND, WIDTHS } from "../../data/forms/bend";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const num = (n: number) => (zh ? `${n}` : n.toLocaleString("en-US"));
+const f = (n: number) => n.toFixed(1);
+const view = (v: "sill" | "river", k: "wide" | "tall") => {
+  const L = LAND[v][k], small = k === "tall", X = (t: number) => L.w / 2 + t * L.px, Y = (h: number) => L.floor - h * L.py;
+  const line = L.line;
+  /** middle of this opening at height h, on the drawn section */
+  const middle = (h: number) => {
+    let i = line.reduce((a, q, j) => (Math.abs(q[0]) < 600 && q[1] < line[a][1] ? j : a), Math.floor(line.length / 2)), a = i, b = i;
+    while (a > 0 && line[a][1] <= h) a--;
+    while (b < line.length - 1 && line[b][1] <= h) b++;
+    return (line[a][0] + line[b][0]) / 2;
+  };
+  const cal = WIDTHS[v === "sill" ? "wide" : "river"].map((w) => { const c = middle(w.h); return { ...w, y: Y(w.h), a: X(c - w.v / 2), b: X(c + w.v / 2), c: X(c) }; });
+  return { v, k, L, small, X, Y, cal };
+};
+/** the upper valley's own outline, laid into the river's opening fading out above the highest caliper */
+const ghost = (k: "wide" | "tall") => {
+  const { X, Y, L } = view("river", k), q = LAND.sill[k].line, top = 310;
+  let a = q.findIndex(([t]) => t > -40), b = a;
+  while (a > 0 && q[a][1] < top) a--;
+  while (b < q.length - 1 && q[b][1] < top) b++;
+  const p = q.slice(a, b + 1).map(([t, h]) => [X(t), Y(Math.max(h, 0))]);
+  // the ground between that outline and the river's own valley
+  const own = LAND.river[k].line, y0 = p[0][1], y1 = p[p.length - 1][1], side = (from: number, way: 1 | -1, lim: number) => {
+    const out: number[][] = [];
+    for (let i = from; i >= 0 && i < own.length; i += way) { out.push([X(own[i][0]), Math.min(L.floor, Y(own[i][1]))]); if (Y(own[i][1]) <= lim) break; }
+    return out;
+  };
+  const mid = own.findIndex(([t]) => t > -40), low = p.reduce((m, q_, i) => (q_[1] > p[m][1] ? i : m), 0);
+  const ring = (g: number[][]) => `M${g.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}Z`;
+  const fill = ring([...side(mid, -1, y0), ...p.slice(0, low + 1)]) + ring([...side(mid, 1, y1), ...p.slice(low).reverse()]);
+  return { d: `M${p.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}`, fill };
+};
+const NAME = {
+  sill: zh ? ["宽谷，分水处一带", "今天只有小溪和湖"] : ["The wide valley, at the divide", "only streams and lakes today"],
+  river: zh ? ["金沙江的谷", "石鼓以上约 16 公里"] : ["The Jinsha’s own valley", "about 16 km above Shigu"],
+};
+const parts = (["sill", "river"] as const).map((v) => ({ v, views: [view(v, "wide"), view(v, "tall")] }));
+const say = (w: { v: number; lo: number; hi: number }) => (zh ? `${w.v} 米（一半在 ${w.lo}—${w.hi} 米）` : `${num(w.v)} m (half within ${num(w.lo)}–${num(w.hi)} m)`);
+---
+
+<Plate
+  id="fig-stones"
+  title={zh ? "宽谷到了分水处，比金沙江自己的谷窄" : "At the divide, the wide valley is narrower than the Jinsha’s own"}
+  sub={zh ? "两条谷横着切开，用同一把尺，都朝上游看。下面那幅里，红线是上面那条谷的轮廓，线外半透明的地，就是江谷多出来的宽度。" : "Both valleys are cut across at one scale, looking upstream. In the lower drawing the red line is the upper valley’s outline, and the half-clear ground outside it is the width the river’s valley has to spare."}
+>
+  {parts.map((p) => (
+    <div class={p.v}>
+      <Land name={p.v} wide={LAND[p.v].wide} tall={LAND[p.v].tall}>
+        {p.views.map((g) => { const h = ghost(g.k); return (
+          <svg class={g.k} viewBox={`0 0 ${g.L.w} ${g.L.h}`} aria-hidden="true">
+            <text class={`head on ${p.v === "sill" ? "key" : ""}`} x={g.L.w / 2 + (g.small ? 0 : p.v === "sill" ? 30 : 60)} y={g.small ? 14 : 44} text-anchor="middle">{NAME[p.v][0]}</text>
+            <text class="small on" x={g.L.w / 2 + (g.small ? 0 : p.v === "sill" ? 30 : 60)} y={g.small ? 29 : 63} text-anchor="middle">{NAME[p.v][1]}</text>
+            {p.v === "river" && <defs>
+              <linearGradient id={`bend-out-${g.k}`} x1="0" x2="0" y1={g.Y(305)} y2={g.Y(212)} gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000" /><stop offset="1" stop-color="#fff" /></linearGradient>
+              <mask id={`bend-in-${g.k}`} maskUnits="userSpaceOnUse" x="0" y="0" width={g.L.w} height={g.L.h}><rect width={g.L.w} height={g.L.h} fill={`url(#bend-out-${g.k})`} /></mask>
+            </defs>}
+            {p.v === "river" && <g mask={`url(#bend-in-${g.k})`}><path class="slab" d={h.fill} /><path class="ghost" d={h.d} /></g>}
+            {g.cal.map((c) => (
+              <g class={p.v === "sill" ? "red" : "ink"}>
+                <path class="half" d={`M${f(c.c - (c.lo * g.L.px) / 2)} ${f(c.y)}H${f(c.c - (c.hi * g.L.px) / 2)}M${f(c.c + (c.lo * g.L.px) / 2)} ${f(c.y)}H${f(c.c + (c.hi * g.L.px) / 2)}`} />
+                <path class="bar" d={`M${f(c.a)} ${f(c.y)}H${f(c.b)}M${f(c.a)} ${f(c.y - 5)}v10M${f(c.b)} ${f(c.y - 5)}v10`} />
+                <text class="n on" x={c.c} y={c.y - (g.small ? 4 : 6)} text-anchor="middle">{num(c.v)}{g.small ? "" : zh ? " 米" : " m"}</text>
+                {c.c + (c.hi * g.L.px) / 2 + 26 > g.L.w
+                  ? <text class="small on" x={g.L.w - 2} y={c.y - 6} text-anchor="end">{c.h}</text>
+                  : <text class="small" x={c.c + (c.hi * g.L.px) / 2 + (g.small ? 4 : 8)} y={c.y + 4}>{g.small ? c.h : zh ? `离谷底 ${c.h} 米` : `${c.h} m up`}</text>}
+              </g>
+            ))}
+          </svg>
+        ); })}
+      </Land>
+    </div>
+  ))}
+  <ul class="visually-hidden">
+    {WIDTHS.wide.map((w, i) => <li>{zh ? `离谷底 ${w.h} 米：宽谷 ${say(w)}，江谷 ${say(WIDTHS.river[i])}` : `${w.h} m above the floor: wide valley ${say(w)}, river valley ${say(WIDTHS.river[i])}`}</li>)}
+  </ul>
+  <Fragment slot="note">{zh ? <><span class="wide">高度放大 2.5 倍。</span><span class="tall">地面线高度放大 4 倍，后面的山放大 3 倍；右边的数是离谷底的高度，都以米计。</span>卡尺上的数是中位数：宽谷取分水处两侧各 5 公里的 21 个剖面，江谷取石鼓以上 60 公里的 121 个。两幅画的都是最接近中位数的那一处真实地形，与卡尺最多差一成左右。卡尺两端淡色的粗段，是一半剖面所在的范围。树和地里的颗粒是画的，不表示植被和地层。宽谷较窄，单凭这一条不能说江没有来过。本研究量算，地形数据为 Copernicus DEM GLO-30。</> : <><span class="wide">Heights are drawn up 2.5 times. </span><span class="tall">The ground line is drawn up 4 times and the hills 3 times; figures at the right are metres above the floor. </span>The calipers show medians: of 21 sections within 5 km of the divide for the wide valley, and of 121 along the 60 km above Shigu for the river’s. Each drawing is the real ground at the section nearest those medians, within about a tenth of them. The pale, thicker stretch at each end of a caliper is where half the sections fall. Trees and the grain in the earth are drawn, and stand for no vegetation or strata. That the valley is narrower does not by itself show the river was never there. Measured for this study on Copernicus DEM GLO-30.</>}</Fragment>
+</Plate>
+
+<style>
+  /* the lower drawing comes forward over the foot of the upper one */
+  .river {
+    position: relative;
+    margin-top: -3.2%;
+  }
+  .bar,
+  .half,
+  .ghost {
+    fill: none;
+  }
+  .slab {
+    fill: #c4b49b;
+    opacity: 0.62;
+  }
+  :global(html[data-mode="dark"]) .slab {
+    fill: #4a443b;
+    opacity: 0.72;
+  }
+  .half {
+    stroke: var(--ink);
+    stroke-width: 5;
+    opacity: 0.3;
+  }
+  .red .half {
+    stroke: var(--rust);
+    opacity: 0.38;
+  }
+  .red .bar {
+    stroke: var(--rust);
+    stroke-width: 1.6;
+  }
+  .ink .bar {
+    stroke: var(--ink);
+    stroke-width: 1.4;
+  }
+  .ghost {
+    stroke: var(--rust);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  svg .n {
+    font-size: 18px;
+    font-weight: 680;
+  }
+  .tall .n {
+    font-size: 13px;
+  }
+  .red .n {
+    fill: var(--rust);
+  }
+  span.wide,
+  span.tall {
+    display: inline;
+  }
+  @media (width < 960px) {
+    span.wide {
+      display: none;
+    }
+  }
+  @media (min-width: 960px) {
+    span.tall {
+      display: none;
+    }
+  }
+</style>

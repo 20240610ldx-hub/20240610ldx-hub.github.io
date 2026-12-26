@@ -1,0 +1,191 @@
+---
+/**
+ * The plate of the First Bend study: the block of mountains round Shigu seen straight on (a still on a
+ * clear ground, from the study's own scene), with the names the story needs written on the land. It
+ * comes up out of the page as it comes into view, and then its names appear.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+/** where each stands on the picture, in hundredths of its width and height */
+const names = [
+  { x: 61.2, y: 11.7, up: 30, k: "peak", b: zh ? "玉龙雪山" : "Yulong", s: zh ? "5596 米" : "5,596 m" },
+  { x: 36.21, y: 65.2, up: 74, k: "", b: zh ? "石鼓" : "Shigu", s: "" },
+  { x: 52.12, y: 27.09, up: 44, k: "water left", b: zh ? "虎跳峡" : "Tiger Leaping Gorge", s: "" },
+  { x: 40.6, y: 82.2, up: 40, k: "note", b: zh ? "往南的宽谷" : "The wide valley south", s: zh ? "里面没有大江" : "no large river in it" },
+];
+---
+
+<div class="land" data-plate="bend" role="img" aria-label={zh ? "一块按实测高程做成的立体地形，正面看去：金沙江从左边流来，在石鼓折成一个尖角，掉头流向雪山之间的虎跳峡；往南有一条宽谷。" : "A relief block built from measured heights, seen straight on: the Jinsha comes in from the left, turns in a sharp angle at Shigu and heads for the gorge between the snow mountains; a wide valley runs on south."}>
+  <div class="block">
+    {["day", "night"].map((m) => (
+      <picture class={m}>
+        <source media="(max-width: 767px)" srcset={`/stills/bend-wide-${m}-sm.webp`} />
+        <img src={`/stills/bend-wide-${m}.webp`} alt="" width="1968" height="804" loading="lazy" decoding="async" />
+      </picture>
+    ))}
+    <span class="river">{zh ? "金沙江" : "Jinsha River"}</span>
+    {names.map((n) => (
+      <span class:list={["nm", n.k]} style={`left:${n.x}%;top:${n.y}%;--up:${n.up}px`}>
+        <span><b>{n.b}</b>{n.s && <small>{n.s}</small>}</span>
+      </span>
+    ))}
+  </div>
+</div>
+<p class="key">
+  <span>{zh ? "按实测高程，竖直放大 1.8 倍" : "From measured heights, stretched 1.8 times upward"}</span>
+  <span>{zh ? "地表颜色取自卫星土地覆盖，雪按冬天画" : "Colours from satellite land cover; the snow is as in winter"}</span>
+</p>
+
+<style>
+  .block {
+    position: relative;
+    margin: 44px calc(-1 * var(--grid-margin)) -1% -2%;
+    transition:
+      translate 1600ms cubic-bezier(0.2, 0.75, 0.2, 1),
+      opacity 700ms ease;
+  }
+  .land[data-wait] .block {
+    translate: 0 46px;
+    opacity: 0;
+    transition: none;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+  }
+  .nm,
+  .river {
+    --halo: rgb(26 36 24 / 0.8);
+    position: absolute;
+    color: #fffdf6;
+    font-size: 15px;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo), 0 0 12px var(--halo);
+    transition: opacity 600ms 1300ms;
+  }
+  .land[data-wait] :is(.nm, .river) {
+    opacity: 0;
+    transition: none;
+  }
+  .nm {
+    width: 0;
+    height: 0;
+  }
+  .nm::before {
+    content: "";
+    position: absolute;
+    left: -0.5px;
+    bottom: 4px;
+    height: calc(var(--up) - 4px);
+    border-left: 1px solid currentColor;
+    opacity: 0.85;
+  }
+  .nm::after {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    border: 1.25px solid currentColor;
+    border-radius: 50%;
+  }
+  .nm > span {
+    position: absolute;
+    left: 9px;
+    bottom: calc(var(--up) - 1.3em);
+    display: grid;
+  }
+  .nm.left > span {
+    left: auto;
+    right: 9px;
+  }
+  .nm b {
+    font-weight: 660;
+  }
+  .nm small {
+    font-size: 13px;
+  }
+  /* it stands over the skyline, on the page */
+  .nm.peak {
+    --halo: var(--bg-1);
+    color: var(--fg-1);
+  }
+  .nm.peak b {
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+  .water b,
+  .river {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-style: italic;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .water b:lang(zh),
+  .river:lang(zh) {
+    font-style: normal;
+    letter-spacing: 0.16em;
+  }
+  .water b:lang(zh) {
+    display: inline-block;
+    transform: skewX(11deg);
+  }
+  .water,
+  .river {
+    --halo: rgb(9 44 46 / 0.85);
+    color: #e4fbf6;
+  }
+  .river {
+    left: 25.9%;
+    top: 28.2%;
+    transform: rotate(23deg);
+    transform-origin: 0 100%;
+  }
+  .river:lang(zh) {
+    transform: rotate(23deg) skewX(11deg);
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px var(--space-24);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    color: var(--fg-3);
+  }
+  @media (max-width: 767px) {
+    .block {
+      margin: 34px calc(-1 * var(--grid-margin)) 0 -5%;
+    }
+    .nm,
+    .river {
+      font-size: 12.5px;
+    }
+    .nm small {
+      font-size: 11px;
+    }
+    .river,
+    .water,
+    .note {
+      display: none;
+    }
+    .nm {
+      --up: 26px !important;
+    }
+  }
+</style>

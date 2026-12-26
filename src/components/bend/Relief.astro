@@ -1,0 +1,724 @@
+---
+/**
+ * The study's form: a block cut from the mountains round Shigu, set down on the page the way the makers
+ * of relief models and natural-colour maps would show it. Scrolling turns it round, lays it flat as the
+ * map of the 1930s, cuts it through a borehole, brings in the country to the south, and in the end holds
+ * the river back until it runs over the sill. scripts/bend/relief.ts draws it, opening.ts moves it.
+ * Without them a picture of the block stands in its place and the findings follow as text.
+ * The names follow the mapmaker's habit: water in slanted serif along its course, peaks with their
+ * height, places by a small ring.
+ */
+import { formatDate, phrases, words } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+const cut = s.title[lang].search(/[：:]/);
+const head = s.title[lang].slice(0, cut);
+const rest = s.title[lang].slice(cut + 1).trim();
+
+const by = (id: string) => s.findings.find((f) => f.id === id)!;
+const of = (id: string, no: string) => ({ id, no, h: by(id).title[lang], brief: s.hero[Number(no) - 1].text[lang].replace(/‘([^‘’]*)’/g, "“$1”"), more: `#${id}` });
+/** each pose, and how much scrolling it takes (in screens) */
+const poses = [
+  { pose: "all", id: "block", run: 1.15 },
+  { pose: "map", ...of("map", "01"), p: 1, run: 1.2 },
+  { pose: "field", ...of("field", "02"), p: 0, run: 1.2 },
+  { pose: "stones", ...of("stones", "03"), p: 1, run: 1.2 },
+  { pose: "sand", ...of("sand", "04"), p: 0, run: 1.2 },
+  { pose: "water", ...of("twice", "05"), p: 2, run: 2.9 },
+  { pose: "hand", id: "hand", run: 0.6 },
+];
+let top = 0;
+const at = poses.map((p) => ((top += p.run), top - p.run));
+const told = poses.filter((p): p is (typeof poses)[1] & { no: string; h: string; p: number; brief: string; more: string } => "no" in p);
+
+const asides: Record<string, string> = zh
+  ? {
+      all: "按实测高程做的地块，竖直放大 1.8 倍。地表颜色取自卫星土地覆盖，雪按冬天画。江从左后方来，到石鼓掉头，往右后方的虎跳峡去。",
+      map: "把山压平，就是当年能看到的样子。两条虚线是当时的两种说法，走向是示意。",
+      field: "从北往南看。红线是宽谷，从江边经分水处到剑湖，约 45 公里。石鼓江边那根竖杆高 581 米，顶上拉一条水平线过去，正好碰到分水处。",
+      stones: "从 1 号钻孔把地切开。谷里浅黄的一层是钻孔见到的沉积，深 97 米，形状是推测。下面的岩层纹理是示意，横线每 500 米一道。",
+      sand: "红线是 Kong 等人 2012 年的走法，从论文的图上量下来。蓝线是 Clark 等人 2004 年的，石鼓到剑川一段定不下来，空着。两条线都搭在今天的山上，不是当年的河床。",
+      water: "坝是假想的，约 600 米高，没有实例。湖面只算到数据的北缘，是下限。流量按每秒 1640 立方米，不扣蒸发和渗漏。",
+      hand: "左右拖动，可以绕着它看。拉动水位，看水先淹到哪里。",
+    }
+  : {
+      all: "A block built from measured heights, stretched 1.8 times upward. The colours come from satellite land cover; the snow is as in winter. The river enters at the back left, turns at Shigu, and leaves for Tiger Leaping Gorge at the back right.",
+      map: "Press the mountains flat and this is what there was to look at. The dashed lines are the two views of the time; their courses are only indicated.",
+      field: "Looking south. The red line is the wide valley, some 45 km from the river over the sill to Jianhu Lake. The post on the bank at Shigu is 581 m high; a level line from its top just meets the sill.",
+      stones: "Cut through borehole 1. The pale layer in the valley is the sediment the borehole met, 97 m deep, its shape a guess. The beds below are an illustration; a line is ruled every 500 m.",
+      sand: "The red line is the course of Kong and colleagues, 2012, read off their figure. The blue one is Clark and colleagues, 2004; from Shigu to Jianchuan theirs cannot be placed, and is left out. Both are laid on today's mountains, not on an old river bed.",
+      water: "The dam is imaginary, about 600 m high, with no counterpart anywhere. The lake is counted only to the northern edge of the data, so its area is a minimum. Flow 1,640 m³ a second, nothing taken off for evaporation or seepage.",
+      hand: "Drag sideways to walk round it. Move the water to see what floods first.",
+    };
+const hand = zh ? { h: "转过来看看" } : { h: "Turn it round" };
+
+/** what is written on the land: km east and north of Shigu, metres; `up` the height of the leader in px */
+type Tag = { k: "water" | "peak" | "place" | "note" | "scale" | "region"; zh: string; en: string; sub?: { zh: string; en: string }; e: number; n: number; z?: number; to?: [number, number]; up?: number; dn?: boolean; side?: "l" | "r"; in: string; small?: boolean; roomy?: boolean; dam?: 1 | -1 };
+const tags: Tag[] = [
+  { k: "water", zh: "金沙江", en: "Jinsha River", e: -13.4, n: 31.6, to: [-8.2, 25.6], in: "all field-0 water-0 hand" },
+  { k: "water", zh: "金沙江", en: "Jinsha River", e: -12.2, n: 29.6, to: [-5.4, 20.6], in: "map" },
+  { k: "water", zh: "虎跳峡", en: "Tiger Leaping Gorge", e: 18, n: 41, up: 62, side: "l", in: "all hand", roomy: true, dam: -1 },
+  { k: "water", zh: "剑湖", en: "Jianhu Lake", sub: { zh: "2188 米", en: "2,188 m" }, e: -2.7, n: -42.3, up: 44, side: "r", in: "field map-0" },
+  { k: "water", zh: "洱海", en: "Erhai Lake", e: 21, n: -124, up: 30, side: "r", in: "sand" },
+  { k: "peak", zh: "玉龙雪山", en: "Yulong", sub: { zh: "5596 米", en: "5,596 m" }, e: 21.2, n: 25.25, z: 5400, up: 48, side: "r", in: "all water hand" },
+  { k: "peak", zh: "哈巴雪山", en: "Haba", sub: { zh: "5396 米", en: "5,396 m" }, e: 14, n: 49.9, z: 5300, up: 30, side: "l", in: "all" },
+  { k: "place", zh: "石鼓", en: "Shigu", e: 0, n: 0, up: 66, side: "l", in: "all sand water hand" },
+  { k: "place", zh: "石鼓", en: "Shigu", e: 0, n: 0, up: 0, side: "l", in: "map" },
+  { k: "place", zh: "丽江", en: "Lijiang", e: 26.27, n: 1.17, up: 34, side: "r", in: "all hand" },
+  { k: "place", zh: "剑川", en: "Jianchuan", e: -5.16, n: -37.4, up: 0, side: "l", in: "map" },
+  { k: "note", zh: "入澜沧江？", en: "To the Mekong?", sub: { zh: "丁文江", en: "Ding Wenjiang" }, e: -13, n: -47, up: 0, side: "l", in: "map" },
+  { k: "note", zh: "入红河？", en: "To the Red River?", sub: { zh: "李春昱、巴尔博", en: "Li Chunyu, Barbour" }, e: 7, n: -47, up: 0, side: "r", in: "map" },
+  { k: "note", zh: "三股水", en: "Sangushui", sub: { zh: "1959 年说的改道处", en: "where the river turned, said the party of 1959" }, e: 7.34, n: 2.97, up: 22, side: "l", in: "field" },
+  { k: "note", zh: "分水处", en: "The sill", sub: { zh: "2398 米", en: "2,398 m" }, e: 3.72, n: -9.85, z: 2400, up: 58, side: "r", in: "field water hand" },
+  { k: "scale", zh: "581 米", en: "581 m", sub: { zh: "江面 1817 米", en: "river 1,817 m" }, e: 0, n: 0, z: 2110, side: "r", in: "field" },
+  { k: "note", zh: "1 号孔", en: "Borehole 1", sub: { zh: "97 米见基岩", en: "rock at 97 m" }, e: -0.286, n: -21.99, z: 2265, up: 92, side: "l", in: "stones" },
+  { k: "note", zh: "2 号孔", en: "Borehole 2", sub: { zh: "69 米未见底", en: "no rock at 69 m" }, e: 0.93, n: -18.6, up: 84, side: "r", in: "stones" },
+  { k: "place", zh: "石鼓", en: "Shigu", e: 0, n: 0, up: 40, side: "l", in: "stones" },
+  { k: "scale", zh: "2000 米", en: "2,000 m", e: -3.6, n: -21.99, z: 2000, side: "l", in: "stones", small: true },
+  { k: "scale", zh: "1500 米", en: "1,500 m", e: -3.6, n: -21.99, z: 1500, side: "l", in: "stones", small: true },
+  { k: "scale", zh: "海拔 1000 米", en: "Altitude 1,000 m", e: -3.6, n: -21.99, z: 1000, side: "l", in: "stones", small: true },
+  { k: "note", zh: "Kong 等，2012", en: "Kong et al., 2012", sub: { zh: "170 万至 130 万年前改道", en: "rerouted 1.7–1.3 million years ago" }, e: 4.85, n: -137.8, up: 34, dn: true, side: "l", in: "sand" },
+  { k: "note", zh: "Clark 等，2004", en: "Clark et al., 2004", e: -8.6, n: -56, up: 78, side: "r", in: "sand" },
+  { k: "region", zh: "剑川一带的老砂岩", en: "Jianchuan sandstone", sub: { zh: "今在 2500—3000 米", en: "now at 2,500–3,000 m" }, e: -10, n: -38, up: 104, side: "r", in: "sand" },
+  { k: "place", zh: "南涧", en: "Nanjian", e: 56.5, n: -200.5, up: 30, side: "l", in: "sand" },
+  { k: "note", zh: "假想的坝", en: "An imaginary dam", sub: { zh: "虎跳峡上口", en: "head of the gorge" }, e: 13.4, n: 34.2, z: 2397, up: 70, side: "l", in: "water hand", dam: 1 },
+];
+/** the picture that stands in for the drawing, where there is no script or no WebGL */
+const alt = zh
+  ? "一块按实测高程做成的立体地形：金沙江从左后方流来，在石鼓折成一个尖角，掉头流向玉龙雪山和哈巴雪山之间的虎跳峡；折角以南有一条没有大江的宽谷。"
+  : "A relief block built from measured heights: the Jinsha comes in from the back left, turns in a sharp angle at Shigu, and heads for the gorge between the Yulong and Haba mountains. South of the angle lies a wide valley with no large river in it.";
+const pic = (m: string, cls: string) =>
+  `<picture class="${cls}"><source media="(max-width: 767px)" srcset="/stills/bend-${m}-sm.webp" /><img src="/stills/bend-${m}.webp" width="1100" height="760" loading="lazy" alt="${alt}" /></picture>`;
+const still = `<span class="still">${pic("day", "lt")}${pic("night", "dk")}</span>`;
+const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "米", km: "平方公里", y: "年", least: "至少" } : { level: "Level", area: "Lake", years: "To fill", m: "m", km: "km²", y: "years", least: "at least" };
+---
+
+<section class="relief" data-relief data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "地形块" : "The relief block"}>
+  <div class="stage" data-stage>
+    <canvas role="img" aria-label={alt}></canvas>
+    <div class="tags" aria-hidden="true">
+      {
+        tags.map((t) => (
+          <span class:list={["tag", t.k, t.side && `side-${t.side}`, t.up ? "led" : t.k !== "water" && t.k !== "scale" && "flat", t.small && "tick", t.dn && "dn"]} data-tag data-e={t.e} data-n={t.n} data-z={t.z} data-to={t.to?.join(" ")} data-in={t.in} data-roomy={t.roomy ? "" : undefined} data-dam={t.dam} style={t.up ? `--up:${t.up}px` : undefined}>
+            <span class="lab"><b>{t[lang]}</b>{t.sub && <small>{t.sub[lang]}</small>}</span>
+          </span>
+        ))
+      }
+      <span class="ruler" data-ruler><b></b></span>
+    </div>
+
+    <div class="gauge" data-gauge aria-hidden="true">
+      <span class="lv"><small>{read.level}</small><b><i data-level>1817</i> {read.m}</b></span>
+      <span><small>{read.area}</small><b><i class="least" data-least>{read.least} </i><i data-area>0</i> {read.km}</b></span>
+      <span><small>{read.years}</small><b><i data-years>0</i> {read.y}</b></span>
+    </div>
+
+    <div class="says">
+      <div class="say" data-say="0">
+        <p class="date">{formatDate(new Date(s.date), lang)}</p>
+        <h1>
+          <span class="lead">{zh ? phrases(head).map((p) => <span class="ph" set:html={words(p)} />) : head}</span>
+          <span class="rest">{zh ? phrases(rest).map((p) => <span class="ph" set:html={words(p)} />) : rest}</span>
+        </h1>
+        <p class="dek">{s.dek[lang]}</p>
+        <p class="aside">{asides.all}</p>
+        <p class="go"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>
+      </div>
+      <noscript set:html={still} />
+      {
+        told.map((p, i) => (
+          <div class="say" data-say={i + 1}>
+            <p class="no">{p.no}</p>
+            <h2>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</h2>
+            <p class="long">{by(p.id).body[p.p][lang]}</p>
+            <p class="brief">{p.brief}</p>
+            <p class="aside">{asides[p.pose]}</p>
+            <p class="go"><a href={p.more}>{zh ? "报告里的这一节" : "This part of the report"} <Fragment set:html={arrow({ bold: true })} /></a></p>
+          </div>
+        ))
+      }
+      <div class="say hand" data-say={poses.length - 1}>
+        <h2>{hand.h}</h2>
+        <p>{asides.hand}</p>
+        <label class="water">
+          <span>{zh ? "水位" : "Water"} <output data-out>{zh ? "不堵江" : "River running free"}</output></span>
+          <input type="range" min="1800" max="2398" step="2" value="1800" data-water />
+        </label>
+        <div class="looks" role="group" aria-label={zh ? "看哪里" : "Look at"}>
+          {([["hand", "全景", "The whole block"], ["bend", "石鼓", "Shigu"], ["sill", "分水处", "The sill"], ["gorge", "虎跳峡", "The gorge"]] as const).map(([k, a, b], i) => <button type="button" data-look={k} aria-pressed={i === 0 ? "true" : "false"}>{zh ? a : b}</button>)}
+        </div>
+      </div>
+    </div>
+  </div>
+  {poses.map((p, i) => <span class="step" id={`bend-${p.id}`} data-pose={p.pose} style={`--at:${at[i]};--span:${p.run}`} />)}
+</section>
+
+<script>
+  import { initRelief } from "../../scripts/bend/opening";
+  document.querySelectorAll<HTMLElement>("[data-relief]").forEach(initRelief);
+</script>
+
+<style>
+  .relief {
+    position: relative;
+    color: var(--ink);
+  }
+  .stage {
+    position: relative;
+    display: grid;
+    padding: clamp(24px, 4vw, 56px) var(--grid-margin) var(--space-48);
+    gap: var(--space-32);
+  }
+  canvas,
+  .tags,
+  .gauge {
+    display: none;
+  }
+  .stage :global(.still img) {
+    display: block;
+    width: 100%;
+    max-width: 1100px;
+    height: auto;
+  }
+  .stage :global(.still .dk),
+  :global(html[data-mode="dark"]) .stage :global(.still .lt) {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .stage :global(.still .dk) {
+    display: inline;
+  }
+  .relief[data-live] {
+    height: calc(100svh - 60px + var(--run) * 100svh);
+  }
+  .relief[data-live] .stage {
+    position: sticky;
+    top: 60px;
+    height: calc(100svh - 60px);
+    min-height: 580px;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    touch-action: pan-y;
+    isolation: isolate;
+    background: var(--ground);
+  }
+  .relief[data-live] :is(canvas, .tags) {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .relief[data-live] .tags {
+    pointer-events: none;
+  }
+  .relief canvas {
+    opacity: 0;
+    transition: opacity 900ms var(--ease-out);
+  }
+  .relief[data-drawn] canvas {
+    opacity: 1;
+  }
+  .relief[data-view="hand"] canvas {
+    cursor: grab;
+  }
+  .relief[data-view="hand"] canvas:active {
+    cursor: grabbing;
+  }
+  .step {
+    position: absolute;
+    left: 0;
+    top: calc(var(--at) * 100svh);
+    height: calc(var(--span) * 100svh);
+    pointer-events: none;
+  }
+
+  /* ───────── what is written beside it ───────── */
+  .says {
+    display: grid;
+    gap: var(--space-48);
+  }
+  .say {
+    max-width: 44em;
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    font-size: 16px;
+    line-height: 1.75;
+    color: var(--ink-2);
+  }
+  .say p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .date,
+  .no {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-3);
+  }
+  .no {
+    color: var(--rust);
+    font-size: 21px;
+    line-height: 24px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  h1 {
+    display: grid;
+    gap: 8px;
+    font-weight: 400;
+    color: var(--ink);
+  }
+  .lead {
+    font-family: var(--font-sans);
+    font-size: clamp(33px, calc(33px + 13 * (100vw - 390px) / 1050), 46px);
+    line-height: 1.16;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .rest {
+    font-family: var(--font-serif);
+    font-size: clamp(20px, calc(20px + 6 * (100vw - 390px) / 1050), 27px);
+    line-height: 1.38;
+  }
+  .ph {
+    display: inline-block;
+  }
+  h2 {
+    font-size: clamp(23px, calc(23px + 8 * (100vw - 390px) / 1050), 31px);
+    line-height: 1.32;
+    font-weight: 660;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .say .aside {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink-3);
+  }
+  .go {
+    font-size: 15px;
+  }
+  .go a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--hair);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+  .go a:hover {
+    text-decoration-color: currentColor;
+  }
+  .brief {
+    display: none;
+  }
+  .relief[data-live] .says {
+    display: block;
+  }
+  .relief[data-live] .say {
+    position: absolute;
+    left: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+    width: clamp(300px, 26vw, 392px);
+    top: clamp(28px, 7.5svh, 76px);
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 16px;
+    transition: opacity 240ms var(--ease-out), translate 240ms var(--ease-out), visibility 0s 240ms;
+  }
+  .relief[data-live] .say[data-on] {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition: opacity 620ms 520ms var(--ease-out), translate 620ms 520ms var(--ease-out), visibility 0s 520ms;
+  }
+  .relief[data-live] .say:first-child[data-on] {
+    transition-delay: 0s;
+  }
+  .relief[data-cold] .say {
+    transition: none !important;
+  }
+
+  /* ───────── the last pose: the reader's own hand ───────── */
+  .relief:not([data-live]) .hand {
+    display: none;
+  }
+  .water {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .water > span {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .water output {
+    color: var(--ink);
+    font-weight: 620;
+  }
+  .water input {
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: none;
+    appearance: none;
+    cursor: pointer;
+  }
+  .water input::-webkit-slider-runnable-track {
+    height: 2px;
+    background: var(--ink-3);
+  }
+  .water input::-moz-range-track {
+    height: 2px;
+    background: var(--ink-3);
+  }
+  .water input::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -8px;
+    border: 2px solid var(--ground);
+    border-radius: 50%;
+    background: var(--jade);
+    box-shadow: 0 0 0 1.5px var(--jade);
+  }
+  .water input::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--ground);
+    border-radius: 50%;
+    background: var(--jade);
+    box-shadow: 0 0 0 1.5px var(--jade);
+  }
+  .looks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+  }
+  .looks button {
+    padding: 5px 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ink-3);
+    font: 500 15px/22px var(--font-sans);
+    cursor: pointer;
+  }
+  .looks button:hover {
+    color: var(--ink);
+  }
+  .looks button[aria-pressed="true"] {
+    color: var(--ink);
+    border-color: var(--rust);
+  }
+
+  /* ───────── what is written on the land ───────── */
+  .tag,
+  .ruler {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    transition: opacity 220ms var(--ease-out);
+    white-space: nowrap;
+  }
+  .tag {
+    --pen: var(--ink);
+    --soft: var(--ink-2);
+    --halo: var(--ground);
+    width: 0;
+    height: 0;
+    font-size: 15px;
+    line-height: 1.32;
+    color: var(--pen);
+  }
+  .tag:is(.water) {
+    --pen: var(--water-ink);
+  }
+  .tag:is(.note) {
+    --pen: var(--rust);
+  }
+  /* over the mountains the letters turn white, with the wood's own dark round them */
+  .tag[data-land] {
+    --pen: #fffdf6;
+    --soft: #f3efe2;
+    --halo: rgb(26 36 24 / 0.8);
+  }
+  .tag.water[data-land] {
+    --pen: #e4fbf6;
+    --halo: rgb(9 44 46 / 0.85);
+  }
+  .tag[data-show],
+  .ruler[data-show] {
+    opacity: 1;
+    transition: opacity 480ms var(--ease-out);
+  }
+  .lab {
+    position: absolute;
+    display: grid;
+    text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo), 0 0 12px var(--halo);
+  }
+  .tag b {
+    font-weight: 660;
+  }
+  .tag small {
+    font-size: 13px;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+  /* a hairline and a ring: what it points at stands inside the ring */
+  .led::before {
+    content: "";
+    position: absolute;
+    left: -0.5px;
+    bottom: 3.5px;
+    height: calc(var(--up) - 3.5px);
+    border-left: 1px solid var(--pen);
+    opacity: 0.85;
+  }
+  .led::after,
+  .flat::after {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    border: 1.25px solid var(--pen);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--halo) 45%, transparent);
+  }
+  /* This formation is known by area, not by a sample coordinate. */
+  .region::after {
+    width: 30px;
+    height: 17px;
+    left: -15px;
+    top: -8px;
+    border-style: dashed;
+    background: transparent;
+  }
+  .region::before {
+    bottom: 8px;
+    height: calc(var(--up) - 8px);
+  }
+  .led .lab {
+    bottom: calc(var(--up) - 1.32em);
+  }
+  /* the leader may also hang */
+  .dn::before {
+    top: 4px;
+    bottom: auto;
+  }
+  .dn .lab {
+    top: calc(var(--up) - 0.9em);
+    bottom: auto;
+  }
+  .side-l .lab {
+    right: 9px;
+    text-align: right;
+  }
+  .side-r .lab {
+    left: 9px;
+  }
+  .flat .lab {
+    top: -0.66em;
+  }
+  .flat.side-l .lab {
+    right: 11px;
+  }
+  .flat.side-r .lab {
+    left: 11px;
+  }
+  .tag.water b {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: 0.05em;
+  }
+  /* no italic is cut for the Chinese serif: the letters are leant, as the map offices lean them */
+  .tag.water b:lang(zh) {
+    font-style: normal;
+    display: inline-block;
+    transform: skewX(11deg);
+    letter-spacing: 0.16em;
+  }
+  .tag.water:not(.led) .lab {
+    rotate: var(--turn, 0deg);
+    translate: -50% calc(-50% - 15px);
+    transform-origin: 50% calc(50% + 15px);
+  }
+  .tag.peak b {
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+  .tag.scale .lab {
+    top: -0.66em;
+  }
+  .tag.scale.side-r .lab {
+    left: 12px;
+  }
+  .tag.scale.side-l .lab {
+    right: 14px;
+  }
+  .tag.scale:not(.tick) b {
+    font-size: 21px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .tag.tick {
+    --pen: var(--ink);
+    --halo: var(--ground);
+  }
+  .tag.tick b {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .tag.tick::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: -0.5px;
+    width: 9px;
+    border-top: 1px solid var(--ink-2);
+  }
+  /* the scale lies along the foot of the block */
+  .ruler {
+    height: 5px;
+    border: solid var(--ink-2);
+    border-width: 0 1px 1px;
+    transform-origin: 0 0;
+  }
+  .ruler b {
+    position: absolute;
+    left: 0;
+    top: 8px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+
+  /* ───────── the level, the lake, the years ───────── */
+  .relief[data-live] .gauge {
+    position: absolute;
+    right: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+    top: clamp(28px, 7.5svh, 76px);
+    display: flex;
+    gap: 34px;
+    opacity: 0;
+    transition: opacity 300ms var(--ease-out);
+    pointer-events: none;
+  }
+  .relief[data-flood] .gauge {
+    opacity: 1;
+  }
+  .gauge span {
+    display: grid;
+    gap: 2px;
+  }
+  .gauge small {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-3);
+  }
+  .gauge b {
+    font-size: 15px;
+    line-height: 30px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .gauge i {
+    font-style: normal;
+    font-size: 26px;
+    font-weight: 660;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .gauge .least {
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-3);
+    visibility: hidden;
+  }
+  .gauge[data-min] .least {
+    visibility: visible;
+  }
+
+  @media (max-width: 1023.98px) {
+    .relief[data-live] .long {
+      display: none;
+    }
+    .relief[data-live] .brief {
+      display: block;
+    }
+    .relief[data-live] .say {
+      width: min(620px, calc(100vw - 2 * var(--grid-margin)));
+      top: 28px;
+    }
+    .relief[data-live] .gauge {
+      right: auto;
+      left: var(--grid-margin);
+      top: auto;
+      bottom: 24px;
+    }
+  }
+  @media (max-width: 767.98px) {
+    .relief[data-live] .say {
+      width: auto;
+      right: var(--grid-margin);
+      top: 20px;
+      gap: 10px;
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+    .relief[data-live] .say .aside {
+      display: none;
+    }
+    .tag {
+      font-size: 13px;
+    }
+    .tag small {
+      font-size: 11.5px;
+    }
+    .tag.water b {
+      font-size: 14.5px;
+    }
+    .gauge {
+      gap: 22px;
+    }
+    .gauge i {
+      font-size: 21px;
+    }
+  }
+  @media (max-height: 760px) {
+    .relief[data-live] .say:not(:first-child):not(.hand) .aside {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .relief[data-live] .say,
+    .relief canvas,
+    .tag,
+    .ruler,
+    .gauge {
+      transition: none !important;
+    }
+  }
+</style>

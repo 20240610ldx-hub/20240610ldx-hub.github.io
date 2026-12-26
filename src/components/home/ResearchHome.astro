@@ -3,7 +3,8 @@
  * Research on the home page: every study in its own form, so that no two pieces are drawn alike.
  * The cooling study leads across the page, the city's edge under a scan line; then an ink gorge
  * beside a stippled tree; then a desk of catalogue cards; a cloth of 142
- * countries, hung across the page; a net in the river beside a lacquer board; three of sixteen voices; last, a copier's
+ * countries, hung across the page; a net in the river beside a lacquer board; a block of mountains with
+ * the river's bend in it; three of sixteen voices; last, a copier's
  * sheet, an arrivals board and a ledger strip side by side. Stills
  * and dots taken from the studies' own openings, no WebGL here. Titles and summaries come from data/research.ts.
  */
@@ -20,6 +21,7 @@ import LedgerPlate from "./LedgerPlate.astro";
 import ClothPlate from "./ClothPlate.astro";
 import NetPlate from "./NetPlate.astro";
 import ShipanPlate from "./ShipanPlate.astro";
+import BendPlate from "./BendPlate.astro";
 import { posts } from "../../lib/posts";
 import { phrases, words } from "../../lib/text";
 import { localize, t, type Lang } from "../../i18n/ui";
@@ -31,7 +33,7 @@ const { lang } = Astro.props;
 const zh = lang === "zh";
 const all = (await posts(lang)).filter((p) => p.kind === "study");
 const by = (slug: string) => all.find((p) => p.slug === slug)!;
-const [lead, gorge, tree, desk, rooms, copy, board, ledger, cloth, net, terms] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response", "dormitory-life", "spinach-decimal-point", "promised-years", "us-china-export-controls", "necessity-and-chance", "yangtze-ban", "solar-terms"].map(by);
+const [lead, gorge, tree, desk, rooms, copy, board, ledger, cloth, net, terms, bend] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response", "dormitory-life", "spinach-decimal-point", "promised-years", "us-china-export-controls", "necessity-and-chance", "yangtze-ban", "solar-terms", "first-bend"].map(by);
 const meta = (p: typeof lead) => ({ rel: p.key, title: p.title, category: p.category, date: p.date, lang });
 const read = zh ? "阅读研究" : "Read the study";
 ---
@@ -107,6 +109,19 @@ const read = zh ? "阅读研究" : "Read the study";
       <p class="dk">{terms.dek}</p>
     </article>
   </div>
+
+  <article class="lead bend-a">
+    <div class="lead-text grid">
+      <div class="lead-title">
+        <TopicMeta {...meta(bend)} />
+        <h3 class="ti big"><a href={bend.href}>{zh ? phrases(bend.title).map((p) => <span class="ph" set:html={words(p)} />) : bend.title}</a></h3>
+      </div>
+      <div class="lead-dek">
+        <p class="dk">{bend.dek}</p>
+      </div>
+    </div>
+    <a class="art" href={bend.href} tabindex="-1" aria-hidden="true"><BendPlate lang={lang} /></a>
+  </article>
 
   <article class="rooms">
     <div class="rooms-text">
@@ -249,20 +264,24 @@ const read = zh ? "阅读研究" : "Read the study";
     line-height: 1.25;
   }
 
-  /* ───────── the cloth ───────── */
-  .cloth-a {
+  /* ───────── the cloth, the block ───────── */
+  :is(.cloth-a, .bend-a) {
     margin-top: var(--section-lg);
     padding-top: 0;
   }
-  .cloth-a .art {
+  :is(.cloth-a, .bend-a) .art {
     display: grid;
     gap: var(--space-12);
     margin-top: var(--space-32);
   }
-  .cloth-a .dk {
+  :is(.cloth-a, .bend-a) .dk {
     margin-top: 0;
     font-size: var(--fs-caption);
     line-height: 1.7;
+  }
+
+  .bend-a .art {
+    margin-top: 0;
   }
 
   /* ───────── the voices ───────── */

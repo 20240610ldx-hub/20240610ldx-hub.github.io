@@ -17,9 +17,9 @@ export const mul = (P: ArrayLike<number>, V: ArrayLike<number>) => {
 };
 export const look = (r: V3, u: V3, f: V3, eye: V3) => [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1];
 /** projection × view, column-major, with the picture's centre slid sideways and down by (ox, oy) */
-export function camera(eye: V3, at: V3, fov: number, aspect: number, ox: number, oy: number) {
+export function camera(eye: V3, at: V3, fov: number, aspect: number, ox: number, oy: number, n = 0.05, far = 60) {
   const f = unit(sub(at, eye)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f);
-  const n = 0.05, far = 60, t = 1 / Math.tan(fov / 2);
+  const t = 1 / Math.tan(fov / 2);
   return mul([t / aspect, 0, 0, 0, 0, t, 0, 0, -ox, -oy, (far + n) / (n - far), -1, 0, 0, (2 * far * n) / (n - far), 0], look(r, u, f, eye));
 }
 /** the sun's own view of a box of the world, straight-on and as tight as the box allows */

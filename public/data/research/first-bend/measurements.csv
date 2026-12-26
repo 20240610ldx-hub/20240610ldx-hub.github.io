@@ -1,0 +1,20 @@
+﻿what_zh,what_en,value,low,high,unit,how_zh,how_en
+石鼓江面海拔,"River at Shigu, elevation",1817,,,m,水面像元,water cells
+分水处海拔,"The sill, elevation",2398,,,m,连通江与剑湖的最低点；石鼓以南约 10 公里,"lowest point joining the river to Jianhu Lake, about 10 km south of Shigu"
+分水处高出石鼓江面,The sill above the river at Shigu,581,575,589,m,加高程噪声重算 24 次，取 5%—95%,"24 runs with noise added to the heights, 5th to 95th percentile"
+宽谷长度,Length of the wide valley,45.5,,,km,从江边量到剑湖,from the river to Jianhu Lake
+分水处两侧各 5 公里的宽谷，离谷底 50 米处的宽度,"Wide valley, 5 km each side of the sill, width 50 m above the floor",749,584,902,m,21 个剖面的中位数，范围为四分位,"median of 21 sections, with quartiles"
+分水处两侧各 5 公里的宽谷，离谷底 100 米处的宽度,"Wide valley, 5 km each side of the sill, width 100 m above the floor",1133,992,1211,m,21 个剖面的中位数，范围为四分位,"median of 21 sections, with quartiles"
+分水处两侧各 5 公里的宽谷，离谷底 200 米处的宽度,"Wide valley, 5 km each side of the sill, width 200 m above the floor",1836,1686,2038,m,21 个剖面的中位数，范围为四分位,"median of 21 sections, with quartiles"
+石鼓以上 60 公里的江谷，离谷底 50 米处的宽度,"River valley, last 60 km above Shigu, width 50 m above the floor",1173,1017,1360,m,121 个剖面的中位数，范围为四分位,"median of 121 sections, with quartiles"
+石鼓以上 60 公里的江谷，离谷底 100 米处的宽度,"River valley, last 60 km above Shigu, width 100 m above the floor",1535,1376,1870,m,121 个剖面的中位数，范围为四分位,"median of 121 sections, with quartiles"
+石鼓以上 60 公里的江谷，离谷底 200 米处的宽度,"River valley, last 60 km above Shigu, width 200 m above the floor",2264,1827,2848,m,120 个剖面的中位数，范围为四分位,"median of 120 sections, with quartiles"
+宽谷与江谷宽度之比,"Wide valley over river valley, width",0.74,0.56,0.86,ratio,离谷底 100 米处；范围为各种量法,100 m above the floor; range over all ways of measuring
+虎跳峡陡段落差,Fall of the steep reach in Tiger Leaping Gorge,204,,,m,1792 米到 1588 米，长 17.2 公里,"1,792 m to 1,588 m over 17.2 km"
+虎跳峡宽度，高出江面 100 米处,"Tiger Leaping Gorge, width 100 m above the river",322,187,,m,中位数；low 为最窄处,median; “low” is the narrowest section
+虎跳峡宽度，高出江面 1000 米处,"Tiger Leaping Gorge, width 1,000 m above the river",2882,1830,,m,同上,as above
+玉龙雪山主峰高出最近的江面,Yulong summit above the nearest reach of river,3784,,,m,主峰用测绘值 5596 米；水平距离 10.6 公里,"surveyed summit, 5,596 m; 10.6 km away"
+堵江后向南翻出的水位,Level at which a blocked river spills south,2398,,,m,坝设在石鼓下游 44 公里，那里江面 1796 米,"dam 44 km below Shigu, where the river is at 1,796 m"
+堵江后向东绕出的水位,Level at which it would spill east instead,2664,,,m,同上,as above
+灌满到 2394 米所需时间,"Time to fill to 2,394 m",6.3,6.3,,years,下限；按 1640 立方米/秒，未扣蒸发和渗漏，湖只算到 28°N,"a minimum: at 1,640 m³/s, without evaporation or seepage, and with the lake cut off at 28°N"
+从石鼓上游到通甸最低要翻过的高度,Lowest ground between the river above Shigu and Tongdian,3194,,,m,按 Kong 等 2012 图 1 的走向，在 99.40—99.95°E、26.62—27.30°N 内找,"along the line in figure 1 of Kong et al. 2012, searched within 99.40–99.95°E, 26.62–27.30°N"

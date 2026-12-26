@@ -1,0 +1,139 @@
+---
+/**
+ * The wide valley from the river to Jianhu Lake, cut open along its floor and seen from the west: real
+ * ground behind the cut, and the one height that matters measured on it, with a tower everyone knows
+ * standing beside. The phone gets the first seventeen kilometres, where the rise is.
+ */
+import Plate from "./Plate.astro";
+import Land from "./Land.astro";
+import type { Lang } from "../../i18n/ui";
+import { LAKE, LAND, RISE, RIVER, SILL } from "../../data/forms/bend";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const m = (n: number) => (zh ? `${n} 米` : `${n.toLocaleString("en-US")} m`);
+/** height of the Shanghai Tower, by the CTBUH's count */
+const TOWER = 632;
+const PLACES = [
+  { km: 14, zh: "白汉场", en: "Baihanchang" },
+  { km: 26.6, zh: "九河", en: "Jiuhe" },
+  { km: 40.3, zh: "剑川", en: "Jianchuan" },
+];
+const view = (k: "wide" | "tall") => {
+  const L = LAND.long[k], small = k === "tall", [sx, sy] = L.sill, Y = (h: number) => L.river - (h - RIVER) * L.m;
+  // the tower: twisted, tapering, its top cut on the slant; drawn as slim as it is
+  const t = TOWER * L.m, w = t * 0.19, x = sx - (small ? 30 : 34), b = L.river, at = (u: number, v: number) => `${(x + u * w * (1 - 0.46 * v)).toFixed(1)} ${(b - v * t).toFixed(1)}`;
+  const tower = `M${at(-0.5, 0)}C${at(-0.5, 0.35)} ${at(-0.52, 0.7)} ${at(-0.5, 0.965)}L${at(0.42, 1)}C${at(0.5, 0.96)} ${at(0.52, 0.5)} ${at(0.5, 0)}Z`;
+  // the groove that winds up it, the side turned from the light, and its nine zones
+  const shade = `M${at(0.02, 0)}C${at(0.1, 0.35)} ${at(0.26, 0.62)} ${at(0.24, 0.988)}L${at(0.42, 1)}C${at(0.5, 0.96)} ${at(0.52, 0.5)} ${at(0.5, 0)}Z`;
+  const zones = Array.from({ length: 8 }, (_, i) => (i + 1) / 9).map((q) => `M${at(-0.5, q)}Q${at(-0.1, q - 0.008)} ${at(0.5, q + 0.004)}`).join("");
+  // how much of the way to the lake lies beyond the edge of the phone's drawing
+  const last = L.floor[L.floor.length - 1], rest = Math.round(45.5 - last[0] - (L.w - last[1]) / L.km);
+  return { k, rest, L, small, sx, sy, Y, x, w, t, b, tower, shade, zones, on: (km: number) => L.floor.find((f) => f[0] === km), lake: L.floor.find((f) => f[0] === 45.5) };
+};
+const views = [view("wide"), view("tall")];
+/** heights ticked on the measure itself */
+const TICKS = [1900, 2000, 2100, 2200, 2300];
+---
+
+<Plate
+  id="fig-field"
+  title={zh ? "今天的江要往南，先得升高 581 米" : "To run south today, the river would first have to rise 581 metres"}
+  sub={zh ? "从石鼓附近的江边沿宽谷往南，把地剖开，站在西边看。谷不是平的：走到分水处一路上坡，过了那里才慢慢低下去，通到剑湖。" : "The ground is cut open along the wide valley, from the river near Shigu south to Jianhu Lake, and seen from the west. The valley is not level: it climbs all the way to the divide, and only then falls slowly to the lake."}
+>
+  <div class="pad">
+    <Land name="long" wide={LAND.long.wide} tall={LAND.long.tall}>
+      {views.map((v) => (
+        <svg class={v.k} viewBox={`0 0 ${v.L.w} ${v.L.h}`} aria-hidden="true">
+          <g class="ridges">
+            {v.small ? <>
+              <text class="small" x="4" y="-23">{zh ? "地面线放大 15 倍" : "Valley floor: 15×"}</text>
+              <text class="small" x="4" y="-8">{zh ? "远山只放大 4 倍" : "Hills behind: only 4×"}</text>
+              <path class="hair" d="M94 -3V64" /><circle class="ring" cx="94" cy="67" r="2.7" />
+            </> : <>
+              <text class="small" x="545" y="-16" text-anchor="middle">{zh ? "远山只放大 4 倍，不能用地面线的 15 倍竖尺量山高" : "Hills behind: only 4×. The 15× scale applies to the valley floor."}</text>
+              <path class="hair" d="M545 -9V40" /><circle class="ring" cx="545" cy="43" r="2.7" />
+            </>}
+          </g>
+          <path class="level" d={`M${v.small ? 6 : 10} ${v.b}H${v.L.w - (v.small ? 4 : 8)}`} />
+
+          <path class="tower" d={v.tower} /><path class="shade" d={v.shade} /><path class="zones" d={v.zones} />
+          <path class="hair" d={v.small ? `M${v.x - v.w * 0.5} ${v.b - 18}h-7` : `M${v.x - v.w * 0.5} ${v.b - 30}h-14`} />
+          <text x={v.x - v.w * 0.5 - (v.small ? 10 : 19)} y={v.b - (v.small ? 21 : 32)} text-anchor="end">{zh ? "上海中心大厦" : "Shanghai Tower"}</text>
+          <text class="small" x={v.x - v.w * 0.5 - (v.small ? 10 : 19)} y={v.b - (v.small ? 7 : 16)} text-anchor="end">{m(TOWER)}</text>
+
+          <path class="cal" d={`M${v.sx} ${v.b}V${v.sy}M${v.sx - 5} ${v.b}h10M${v.sx - 5} ${v.sy}h10${TICKS.map((h) => `M${v.sx} ${v.Y(h)}h${h % 200 ? 4 : 7}`).join("")}`} />
+          {(v.small ? [] : [2000, 2200]).map((h) => <text class="small" x={v.sx + 11} y={v.Y(h) + 4}>{h.toLocaleString(zh ? "zh-CN" : "en-US", { useGrouping: !zh })}</text>)}
+          <text class="key big" x={v.sx + (v.small ? 10 : 48)} y={v.Y(2068)}>{m(RISE.v)}</text>
+          {!v.small && (zh ? ["这是分水处与石鼓江面的高差。分水处", "是江和剑湖之间最低的通道，水要过去，", "别处都更高。"] : ["from the river at Shigu to the divide,", "the lowest way through between", "the river and the lake."]).map((s, i) => <text x={v.sx + 49} y={v.Y(2068) + 24 + i * 19}>{s}</text>)}
+
+          <path class="hair" d={`M${v.sx} ${v.sy - 3.4}V${v.small ? -3 : -5}`} /><circle class="ring" cx={v.sx} cy={v.sy} r="3.2" />
+          <text class="head" x={v.sx} y={v.small ? -23 : -27} text-anchor="middle">{zh ? "分水处" : "The divide"}</text>
+          <text class="small" x={v.sx} y={v.small ? -9 : -11} text-anchor="middle">{m(SILL)}</text>
+
+          <text class="water" x={v.small ? 4 : 10} y={v.b + 19}>{zh ? "金沙江" : "Jinsha"}</text>
+          <text class="small" x={v.L.w - (v.small ? 6 : 10)} y={v.b + (v.small ? 15 : 17)} text-anchor="end">{zh ? `石鼓的江面，${m(RIVER)}` : `The river at Shigu, ${m(RIVER)}`}</text>
+          {v.lake && <><text class="water" x={v.lake[1]} y={v.lake[2] + 21} text-anchor="middle">{zh ? "剑湖" : "Jianhu Lake"}</text><text class="small" x={v.lake[1]} y={v.lake[2] + 36} text-anchor="middle">{m(LAKE.m)}</text></>}
+          {PLACES.map((p) => { const f = v.on(p.km); return f && <><circle class="ring" cx={f[1]} cy={f[2]} r="2.6" /><text class="place" x={f[1]} y={f[2] + (p.km === 14 ? 33 : 19)} text-anchor={p.km === 14 ? "start" : "middle"}>{p[lang]}</text></>; })}
+
+          <path class="hair" d={`M${v.L.w - (v.small ? 6 : 10)} ${v.b + (v.small ? 33 : 38)}v4h${-10 * v.L.km}v-4`} />
+          <text class="small" x={v.L.w - (v.small ? 6 : 10) - 10 * v.L.km - 7} y={v.b + (v.small ? 40 : 45)} text-anchor="end">{zh ? "10 公里" : "10 km"}</text>
+          {v.small && <><text class="water" x={v.L.w - 6} y={v.b - 24} text-anchor="end">{zh ? "剑湖" : "Jianhu Lake"}</text><text class="small" x={v.L.w - 6} y={v.b - 9} text-anchor="end">{zh ? `再往南 ${v.rest} 公里 →` : `${v.rest} km farther →`}</text></>}
+        </svg>
+      ))}
+    </Land>
+  </div>
+  <p class="visually-hidden">{zh ? `从江边往南：石鼓江面 ${RIVER} 米；约 12 公里处是分水处，${SILL} 米；此后一路降低，44.5 公里处到剑湖，${LAKE.m} 米。` : `Going south from the river: the river at Shigu is at ${m(RIVER)}; the divide, about 12 km on, at ${m(SILL)}; from there the floor falls to Jianhu Lake, 44.5 km on, at ${m(LAKE.m)}.`}</p>
+  <Fragment slot="note">{zh ? `地面线放大 15 倍，后面的山放大 4 倍；大厦与地面线用同一把竖尺。地面取谷中两侧 600 米内的最低处，后面是谷东 13 公里内的真实地形；地里的颗粒和坡上的纹理是画的，不表示地层和植被。高程加噪声重算 24 次，高差在 ${RISE.lo} 到 ${RISE.hi} 米之间。这是今天的高差，不是江往下切了多少。本研究量算，地形数据为 Copernicus DEM GLO-30；大厦高度据世界高层建筑与都市人居学会。` : `The line of the ground is drawn up 15 times and the hills behind it 4 times; the tower is on the same upright scale as the ground. The floor is the lowest ground within 600 m either side, and behind it is the real terrain for 13 km to the east. The grain in the earth and the texture of the slopes are drawn, and stand for no strata or vegetation. With noise added to the heights and the search run 24 times, the difference is ${RISE.lo} to ${RISE.hi} m. It is a difference in height today, not the depth the river has cut. Measured for this study on Copernicus DEM GLO-30; height of the tower from the Council on Tall Buildings and Urban Habitat.`}</Fragment>
+</Plate>
+
+<style>
+  .pad {
+    padding-top: 44px;
+  }
+  .level {
+    fill: none;
+    stroke: var(--jade);
+    stroke-width: 1.2;
+  }
+  .tower {
+    fill: var(--plaster);
+    fill-opacity: 0.9;
+    stroke: var(--ink);
+    stroke-width: 0.75;
+    stroke-linejoin: round;
+  }
+  .shade {
+    fill: var(--shadow);
+    opacity: 0.34;
+  }
+  :global(html[data-mode="dark"]) .tower {
+    fill: #cfcabf;
+  }
+  :global(html[data-mode="dark"]) .shade {
+    fill: #454a63;
+    opacity: 0.6;
+  }
+  :global(html[data-mode="dark"]) .zones {
+    stroke: #23262b;
+  }
+  .zones {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 0.4;
+    opacity: 0.5;
+  }
+  svg .big {
+    font-size: 40px;
+    letter-spacing: -0.02em;
+  }
+  .tall .big {
+    font-size: 29px;
+  }
+  svg .place {
+    font-size: 12.5px;
+  }
+</style>

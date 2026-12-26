@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><canvas id="c"></canvas><script>
+// Light on a landscape, traced: a soft sun, the sky, and what the slopes throw at one another.
+// Driven by tools/bend/light.py, which hands over the heights and takes the three sums back.
+const VS = `#version 300 es
+void main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1)*4. - 1.; gl_Position = vec4(p, 0., 1.); }`;
+const FS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform sampler2D Z, B;       // the ground as it is, and as it is modelled for the light (great forms and detail together)
+uniform vec2 uN; uniform float uCell, uTop, uOut; uniform vec3 uSun, uSide; uniform int uSeed;
+out vec4 o;
+uint h; uint nx(){ h ^= h << 13; h ^= h >> 17; h ^= h << 5; return h; }
+float rnd(){ return float(nx())/4294967296.; }
+float at(sampler2D T, vec2 p){ p = clamp(p, vec2(0.), uN - 1.001); ivec2 i = ivec2(p); vec2 f = p - vec2(i);
+  return mix(mix(texelFetch(T,i,0).r, texelFetch(T,i+ivec2(1,0),0).r, f.x), mix(texelFetch(T,i+ivec2(0,1),0).r, texelFetch(T,i+ivec2(1,1),0).r, f.x), f.y); }
+vec3 nor(vec2 p){ return normalize(vec3(at(B,p-vec2(1,0)) - at(B,p+vec2(1,0)), at(B,p+vec2(0,1)) - at(B,p-vec2(0,1)), 2.*uCell)); } // east, north, up
+vec3 cone(vec3 d, float r){ float a = 6.2832*rnd(), s = r*sqrt(rnd()); vec3 u = normalize(cross(d, vec3(0,0,1.0001))), v = cross(u, d); return normalize(d + s*(cos(a)*u + sin(a)*v)); }
+vec3 dome(vec3 n){ float a = 6.2832*rnd(), z = 2.*rnd() - 1., s = sqrt(max(0., 1. - z*z)); return normalize(n + .999*vec3(s*cos(a), s*sin(a), z)); }
+// walks out over the ground; returns how far it got, or -1 if it met nothing
+float walk(vec2 p, float z, vec3 d){
+  float t = uCell*(1.2 + .8*rnd());
+  for (int i = 0; i < 90; i++) {
+    float zz = z + d.z*t; if (zz > uTop) return -1.;
+    vec2 q = p + vec2(d.x, -d.y)*t/uCell; if (q.x < 0. || q.y < 0. || q.x > uN.x - 1. || q.y > uN.y - 1.) return -1.;
+    float gap = zz - at(Z, q); if (gap < 0.) return t;
+    t += max(uCell*.7, gap*.55) + t*.012;
+  }
+  return -1.;
+}
+float sunOn(vec2 p, float z, vec3 n){ vec3 s = cone(uSun, .085); float l = dot(n, s); return l <= 0. || walk(p, z, s) >= 0. ? 0. : l; }
+void main(){
+  vec2 p = (floor(gl_FragCoord.xy) + vec2(rnd()*0. + .5))*uOut - .5;
+  h = uint(gl_FragCoord.x)*1973u + uint(gl_FragCoord.y)*9277u + uint(uSeed)*26699u | 1u; for (int i=0;i<4;i++) nx();
+  p += (vec2(rnd(), rnd()) - .5)*uOut;
+  float z = at(Z, p) + uCell*.12; vec3 n = nor(p);
+  float s = .8*sunOn(p, z, n) + .2*max(0., dot(n, uSide)), sky = 0., back = 0.;
+  vec3 d = dome(n);
+  float t = d.z <= 0. ? 1e9 : walk(p, z, d);
+  if (d.z > 0. && t < 0.) sky = .75 + .35*max(0., dot(d, normalize(vec3(uSun.xy, .25))));
+  else if (t < 1e8) { vec2 q = p + vec2(d.x, -d.y)*t/uCell; vec3 m = nor(q); back = dot(m, d) < 0. ? sunOn(q, at(Z,q) + uCell*.12, m) + .25 : 0.; }
+  else back = .2;
+  o = vec4(s, sky, back, 1.);
+}`;
+const gl = c.getContext("webgl2", { antialias: false }); gl.getExtension("EXT_color_buffer_float"); gl.getExtension("EXT_float_blend");
+const pr = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); gl.attachShader(pr, x); }
+gl.linkProgram(pr); gl.useProgram(pr); const U = (n) => gl.getUniformLocation(pr, n);
+const tex = (unit, w, h, data, inner = gl.R32F, fmt = gl.RED) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inner, w, h, 0, fmt, gl.FLOAT, data); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return t; };
+window.load = async (w, h, cell, out, top, sun, side) => {
+  const [z, b] = await Promise.all(["z", "b"].map((n) => fetch("/" + n + ".f32").then((r) => r.arrayBuffer()).then((q) => new Float32Array(q))));
+  tex(0, w, h, z); tex(1, w, h, b); gl.uniform1i(U("Z"), 0); gl.uniform1i(U("B"), 1);
+  gl.uniform2f(U("uN"), w, h); gl.uniform1f(U("uCell"), cell); gl.uniform1f(U("uTop"), top); gl.uniform1f(U("uOut"), out); gl.uniform3fv(U("uSun"), sun); gl.uniform3fv(U("uSide"), side);
+  window.W = Math.floor(w / out); window.H = Math.floor(h / out);
+  const t = tex(2, W, H, null, gl.RGBA32F, gl.RGBA); gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer()); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.enable(gl.SCISSOR_TEST); return [W, H, gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE];
+};
+window.run = (from, n) => { const a = performance.now(), px = new Float32Array(4); for (let s = from; s < from + n; s++) { gl.uniform1i(U("uSeed"), s + 1); for (let y = 0; y < H; y += 512) for (let x = 0; x < W; x += 512) { gl.scissor(x, y, 512, 512); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px); } return performance.now() - a; };
+window.take = async () => { const px = new Float32Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, px); await fetch("/done", { method: "POST", body: px.buffer }); return px[3]; };
+</script>

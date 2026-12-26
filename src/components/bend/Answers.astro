@@ -1,0 +1,89 @@
+---
+/**
+ * Where the river went, by ninety years of papers: a river that parts into five strands, each leaving
+ * the main water about when its answer first appeared, and every work a stone in the strand it speaks
+ * for. Down a page on the phone, a row to each work.
+ */
+import Plate from "./Plate.astro";
+import Land from "./Land.astro";
+import type { Lang } from "../../i18n/ui";
+import { LAND, WORKS } from "../../data/forms/bend";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const { wide, tall } = LAND.answers;
+const who = (w: (typeof WORKS)[number]) => (zh ? w.zh : w.en.replace(" et al.", ""));
+/** where a stone's name stands on the wide drawing: up, down, or to the right; then l or r for the side it runs to */
+const SIDE = ["lead", "dl", "dr", "u", "ul", "dr", "d", "u", "u", "ul", "d", "u", "d", "u", "dl", "u", "d", "ul", "d", "u", "u", "r", "d", "r"];
+const labels = WORKS.map((w, i) => {
+  const [x, y] = wide.stones[i], s = SIDE[i];
+  // The 2023–25 stones are one year apart: stack their labels on opposite sides.
+  if (i === 18) return { w, x: x - 4, y: y + 19, end: "end" };
+  if (i === 20) return { w, x: x + 8, y: y - 25, end: "start" };
+  if (s === "lead") return { w, x: x - 34, y: y - 74, end: "middle", hair: `M${x - 30} ${y - 55}L${x - 6} ${y - 11}` };
+  if (s === "r") return { w, x: x + 14, y: y - 1, end: "start" };
+  const end = s.endsWith("l") ? "end" : s.endsWith("r") ? "start" : "middle";
+  return { w, x: x + (end === "end" ? 9 : end === "start" ? -8 : 0), y: y + (s[0] === "u" ? -27 : 24), end };
+});
+const near = (k: keyof typeof wide.strands, x: number) => wide.strands[k].reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a))[1];
+const NAMES = [
+  { k: "none", x: 700, dy: -16, zh: "没有往南的江", en: "No southward river", water: false },
+  { k: "unsaid", x: 640, at: 150, zh: "没有说去了哪里", en: "Does not say where", water: false },
+  { k: "south", x: 500, dy: -17, zh: "往南，去向未定", en: "South, outlet unknown", water: false },
+  { k: "mekong", x: 610, dy: -13, zh: "澜沧江", en: "Mekong", water: true },
+  { k: "red", x: 540, dy: 28, zh: "红河", en: "Red River", water: true },
+] as const;
+/** the same five at the foot of the phone's drawing */
+const FEET = zh ? { none: ["没有", "往南"], unsaid: ["没有说"], south: ["往南，", "去向未定"], mekong: ["澜沧江"], red: ["红河"] } : { none: ["Not", "south"], unsaid: ["Not said"], south: ["South,", "unclear"], mekong: ["Mekong"], red: ["Red", "River"] };
+const read = zh ? {full: "全文", part: "主要部分", quoted: "摘要或引述"} : {full: "full text", part: "main parts", quoted: "abstract or quotation"};
+const n = (k: string) => WORKS.filter((w) => w.to === k).map((w) => `${who(w)}${zh ? "，" : ", "}${w.year} (${read[w.read]})`).join(zh ? "；" : "; ");
+---
+
+<Plate
+  id="fig-lead"
+  title={zh ? "江从前去了哪里？九十多年来，答案几次改写" : "Ninety years on, there is no one answer to where the river went"}
+  sub={zh ? "顺水看，从 1933 年到 2026 年。每颗石子是一份材料，所在河汊表示它给出的答案。8 份读过全文，画整颗；11 份读了主要部分，画半颗；5 份只见到摘要或引述，画轮廓。" : "Follow the current from 1933 to 2026. Each stone is a work, placed in the channel that matches its answer. Whole stones mark the eight works read in full, half stones the eleven read in part, and outlines the five seen only in abstracts or quotations."}
+>
+  <Land name="answers" wide={wide} tall={tall}>
+    <svg class="wide" viewBox={`0 0 ${wide.w} ${wide.h}`} aria-hidden="true">
+      <text class="water on" x="8" y={near("mekong", 60) + 32}>{zh ? "金沙江" : "Jinsha"}</text>
+      {NAMES.map((q) => <text class:list={["on", q.water ? "water" : "head"]} x={q.x} y={"at" in q ? q.at : near(q.k, q.x) + q.dy} text-anchor="middle">{q[lang]}</text>)}
+      {labels.map((l) => <>{l.hair && <path class="hair" d={l.hair} />}<text class="who on" x={l.x} y={l.y} text-anchor={l.end}>{who(l.w)}<tspan class="yr" x={l.x} dy="13">{l.w.year}</tspan></text></>)}
+    </svg>
+    <svg class="tall" viewBox={`0 0 ${tall.w} ${tall.h}`} aria-hidden="true">
+      <text class="water on" x={tall.strands.mekong[0][0] - 14} y="22" text-anchor="end">{zh ? "金沙江" : "Jinsha"}</text>
+      {WORKS.map((w, i) => { const [x, y] = tall.stones[i], left = w.to === "mekong" || w.to === "red"; return <text class="who on" x={x + (left ? -12 : 12)} y={y + 4} text-anchor={left ? "end" : "start"}>{who(w)}<tspan class="yr" dx="4">{w.year}</tspan></text>; })}
+      {Object.entries(FEET).map(([k, t]) => { const s = tall.strands[k as "none"], x = s[s.length - 1][0]; return t.map((q, i) => <text class={k === "mekong" || k === "red" ? "water" : "foot"} x={x} y={tall.h + 14 + i * 16} text-anchor="middle">{q}</text>); })}
+    </svg>
+  </Land>
+  <p class="visually-hidden">{zh ? `红河：${n("red")}。澜沧江：${n("mekong")}。往南，去向未定：${n("south")}。没有往南的江：${n("none")}。没有说去了哪里：${n("unsaid")}。` : `Red River: ${n("red")}. Mekong: ${n("mekong")}. South, undecided: ${n("south")}. No southward river: ${n("none")}. Does not say where: ${n("unsaid")}.`}</p>
+  <Fragment slot="note">{zh ? "石子多少不算输赢：各家看的东西和管的年代都不一样。说没有往南的几份，多半只讲石鼓以南的宽谷，或最近两百多万年。米士只说到漾濞谷；Zhang Z. 等 2021 年只说不是红河；Zhao 等 2026 年讲的是七百多万年前的一次改道，写的是可能流入澜沧江水系。河汊只用来分组，不表示真实河道或观点的传承。" : "The stones are not votes: the works look at different things and speak for different times. Most of those that find no southward river deal only with the wide valley south of Shigu, or with the last two million years or so. Misch goes no farther than the Yangbi valley; Zhang Z., 2021, says only that it was not the Red River; Zhao, 2026, is about a turn some seven million years ago, possibly into the Mekong system. The channels group answers; they do not trace real rivers or lines of influence."}</Fragment>
+</Plate>
+
+<style>
+  svg .who {
+    font-size: 12px;
+  }
+  svg .yr {
+    font-size: 11px;
+    fill: var(--ink-2);
+  }
+  svg .water {
+    font-size: 18px;
+  }
+  .tall .water {
+    font-size: 15px;
+  }
+  .tall .foot {
+    font-size: 12.5px;
+    font-weight: 660;
+  }
+  @media (width < 960px) {
+    :global(#fig-lead .art) {
+      padding-bottom: clamp(36px, 10vw, 50px);
+    }
+  }
+</style>

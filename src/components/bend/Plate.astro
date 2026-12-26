@@ -1,0 +1,158 @@
+---
+/**
+ * How a figure sits in this study's report: no frame and no ground of its own. The title and a few lines
+ * stand on the page, the drawing lies on it and fades into it, and the lettering is set once for every
+ * figure: names of water in slanted serif, places small beside a ring, measures in the one accent colour,
+ * scales and sources smallest. It runs on past the text into the empty columns (class "out").
+ */
+import { phrases, words } from "../../lib/text";
+
+interface Props {
+  id: string;
+  title: string;
+  sub?: string;
+}
+const { id, title, sub } = Astro.props;
+---
+
+<figure class="plate-b out" id={id} data-chart>
+  <p class="ttl">{/[\u4e00-\u9fff]/.test(title) ? phrases(title).map((p) => <span class="ph" set:html={words(p)} />) : title}</p>
+  {sub && <p class="sub">{sub}</p>}
+  <div class="art"><slot /></div>
+  <figcaption><slot name="note" /></figcaption>
+</figure>
+
+<style>
+  .plate-b {
+    margin-block: var(--space-96, 96px) !important;
+    font-family: var(--font-sans);
+    font-variation-settings: normal;
+    letter-spacing: 0;
+    text-align: start;
+    color: var(--ink);
+  }
+  .ttl {
+    max-width: 24em;
+    font-size: clamp(23px, calc(23px + 7 * (100vw - 390px) / 1050), 30px);
+    line-height: 1.22;
+    font-weight: 660;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .ttl:lang(zh) {
+    line-height: 1.38;
+    letter-spacing: 0;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .sub {
+    margin-top: 10px;
+    max-width: 36em;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .sub:lang(zh) {
+    line-height: 1.75;
+  }
+  .art {
+    margin-top: var(--space-24);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .art :global(:is(p, li, dl, dd)) {
+    margin: 0;
+  }
+  .art :global(svg) {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  /* one drawing for a wide page and one for a phone, each at its own size */
+  /* On narrow tablets the 956-unit landscape would shrink names to seven pixels. */
+  @media (width < 960px) {
+    .art {
+      max-width: 452px;
+      margin-inline: auto;
+    }
+  }
+  .art :global(.wide) {
+    display: none;
+  }
+  @media (min-width: 960px) {
+    .art :global(.wide) {
+      display: block;
+    }
+    .art :global(.tall) {
+      display: none;
+    }
+  }
+
+  /* lettering */
+  .art :global(svg text) {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    fill: var(--ink);
+  }
+  .art :global(svg .on) {
+    paint-order: stroke;
+    stroke: color-mix(in srgb, var(--ground) 80%, transparent);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+  }
+  .art :global(svg .head) {
+    font-size: 15px;
+    font-weight: 680;
+  }
+  .art :global(svg .water) {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    font-weight: 600;
+    font-style: italic;
+    fill: var(--water-ink);
+  }
+  .art :global(svg .key) {
+    fill: var(--rust);
+    font-weight: 700;
+  }
+  .art :global(svg .small) {
+    font-size: 11.5px;
+    fill: var(--ink-2);
+  }
+  /* leaders: a hair line, ended by a ring round the thing it means */
+  .art :global(svg .hair) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 0.75;
+  }
+  .art :global(svg .ring) {
+    fill: var(--ground);
+    stroke: var(--ink);
+    stroke-width: 0.9;
+  }
+  .art :global(svg .cal) {
+    fill: none;
+    stroke: var(--rust);
+    stroke-width: 1.5;
+  }
+  /* what holds for only one of the two drawings, in the small print */
+  figcaption :global(.w) {
+    display: none;
+  }
+  @media (min-width: 960px) {
+    figcaption :global(.w) {
+      display: inline;
+    }
+    figcaption :global(.t) {
+      display: none;
+    }
+  }
+  figcaption {
+    max-width: 720px;
+    color: var(--ink-3) !important;
+    text-wrap: pretty;
+  }
+</style>

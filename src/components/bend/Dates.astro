@@ -1,0 +1,93 @@
+---
+/** A vertical time scale, not a measured stratigraphic column. The same bounds drive strata.py and these labels. */
+import Plate from "./Plate.astro";
+import Land from "./Land.astro";
+import type { Lang } from "../../i18n/ui";
+import { DATES, LAND } from "../../data/forms/bend";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const { wide, tall } = LAND.dates;
+const evidence: Record<string, [string, string]> = {
+  kong: ["通甸、马登一带的河砂", "River sand near Tongdian and Madeng"],
+  zhao: ["大松坪的砂，推断江又往南流了一次", "Sand at Dasongping suggests a second turn south"],
+  mcphillips: ["石鼓以西溶洞里的砾石", "River gravel in caves west of Shigu"],
+  zhang22: ["从三条支流的坡度反推", "Reconstructed from the slopes of three tributaries"],
+  end: ["剑川盆地的沉积物和火山岩", "Sediments and volcanic rocks in the Jianchuan Basin"],
+  start: ["同一篇论文，开始和完成各给了一道界限", "The same paper sets a separate limit on the start"],
+  zhang23: ["剑川砂岩里矿物颗粒的来源", "The origin of mineral grains in Jianchuan sandstone"],
+};
+function label(d: (typeof DATES)[number]) {
+  const author = `${d.author}${zh ? " 等，" : " et al., "}${d.year}`;
+  const age = (n: number) => zh ? `${Math.round(n * 100)} 万年前` : `${n} million years ago`;
+  let when: string;
+  if (d.old === null) {
+    when = d.key === "mcphillips"
+      ? (zh ? `若有袭夺，早于 ${age(d.young!)}` : `If captured, before ${age(d.young!)}`)
+      : (zh ? `不晚于约 ${age(d.young!)}` : `By about ${age(d.young!)}`);
+  } else if (d.young === null) {
+    const start = d.key === "start";
+    when = zh ? `${start ? "约 " : ""}${age(d.old)}以后${start ? "开始" : "完成"}` : `${start ? "Began after about" : "Ended after"} ${age(d.old)}`;
+  } else {
+    const span = zh ? `${Math.round(d.old * 100)} 万—${age(d.young)}` : `${d.old}–${age(d.young)}`;
+    when = d.key === "zhao" ? (zh ? `再南流：约 ${Math.round(d.old * 100)}—${age(d.young)}` : `South again, about ${span}`) : span;
+  }
+  return { author, when, note: evidence[d.key][zh ? 0 : 1] };
+}
+const eras = [[1.29, "第四纪", "Quaternary"], [4, "上新世", "Pliocene"], [13, "中新世", "Miocene"], [27, "渐新世", "Oligocene"], [36, "始新世", "Eocene"]] as const;
+const views = (["wide", "tall"] as const).map((k) => {
+  const L = LAND.dates[k], small = k === "tall", Y = (ma: number) => +(L.top + ma * L.my).toFixed(1);
+  const marks = DATES.map((d) => {
+    const ma = d.old === null ? d.young! : d.young === null ? d.old : (d.old + d.young) / 2;
+    const dy = d.key === "zhao" || d.key === "start" ? -13 : d.key === "mcphillips" || d.key === "zhang23" ? 15 : 0;
+    const x = d.key === "zhang22" ? (small ? 79 : 252) : (small ? 118 : 394);
+    const tx = small ? 153 : 488, y = Y(ma), ty = y + dy;
+    const text = label(d);
+    return { ...text, x, y, tx, ty, hair: `M${x + 3} ${y}H${tx - 12 - Math.abs(dy)}L${tx - 12} ${ty}` };
+  });
+  return { k, L, small, Y, marks, x: small ? 7 : 24 };
+});
+---
+
+<Plate
+  id="fig-sand"
+  title={zh ? "什么时候断的，各家相差几千万年" : "Estimates of when the river turned differ by tens of millions of years"}
+  sub={zh ? "把时间画成地层，越深越老。每道红色夹层表示一篇论文给出的年代。边缘清楚，表示论文给了界限；往哪边散开，哪边就没有定。" : "Read down through the beds from the present into the past. Each red seam marks a date proposed in a paper. A sharp edge marks a limit. Where the grains scatter, the date is open on that side."}
+>
+  <Land name="dates" wide={wide} tall={tall}>
+    {views.map((v) => (
+      <svg class={v.k} viewBox={`0 0 ${v.L.w} ${v.L.h}`} aria-hidden="true">
+        <text class="small" x={v.x} y="8">{zh ? "距今（万年）" : "Million years ago"}</text>
+        <path class="hair" d={`M${v.x} ${v.Y(0)}V${v.Y(40)}${Array.from({ length: 41 }, (_, i) => `M${v.x} ${v.Y(i)}h${i % 5 ? 4 : 9}`).join("")}`} />
+        {[0, 5, 10, 15, 20, 25, 30, 35, 40].map((q) => <text class="small on" x={v.x + 12} y={v.Y(q) + 4}>{zh ? q * 100 : q}</text>)}
+        {!v.small && eras.map(([age, cn, en]) => <text class="epoch on" x="84" y={v.Y(age) + 4}>{zh ? cn : en}</text>)}
+        {v.marks.map((q) => (
+          <>
+            <path class="hair" d={q.hair} /><circle class="ring" cx={q.x} cy={q.y} r="3" />
+            <text class="when on" x={q.tx} y={q.ty - 3}>{v.small && !zh ? q.when.replace(" million years ago", " Ma") : q.when}</text>
+            <text class="by on" x={q.tx} y={q.ty + (v.small ? 13 : 17)}>{q.author}</text>
+            {!v.small && <text class="detail on" x={q.tx + 149} y={q.ty + 17}>{q.note}</text>}
+          </>
+        ))}
+      </svg>
+    ))}
+  </Land>
+  <p class="visually-hidden">{views[0].marks.map((q) => `${q.author}: ${q.when} (${q.note})`).join("; ")}</p>
+  <Fragment slot="note">{zh ? "只画六篇论文自己给出年数的判断。Zheng 等给的是开始和完成的两道界限，不是一个封闭区间。Zhao 等说的是后来又一次南流。各层深浅按时间等比例绘制，散开的长度不代表误差大小。岩层是示意，不是剑川的实测剖面。分期据国际地层委员会年代表。" : "Only six papers that put numbers to their own estimates are shown. Zheng et al. set separate limits on the start and finish, not a closed interval. Zhao et al. describe a later turn south. Depth is proportional to time (Ma means million years ago). The length of a fade does not measure uncertainty. The beds are illustrative, not a section measured at Jianchuan. Epochs follow the International Commission on Stratigraphy."}</Fragment>
+</Plate>
+
+<style>
+  svg .epoch {
+    letter-spacing: 0.06em;
+    fill: var(--ink-2);
+  }
+  svg .when {
+    font-size: 17px;
+    font-weight: 680;
+  }
+  svg .by { font-weight: 600; }
+  svg .detail { fill: var(--ink-2); }
+  .tall .when { font-size: 12px; }
+  .tall .by { font-size: 11.5px; font-weight: 450; }
+</style>

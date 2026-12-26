@@ -1,0 +1,55 @@
+---
+/**
+ * A piece of drawn ground (public/figures/first-bend/, tools/bend/): by day or by night with the page, in
+ * one cut for a wide page and one for a phone, and over it the lettering, set in the picture's own pixels.
+ */
+interface Props {
+  name: string;
+  wide: { w: number; h: number };
+  tall: { w: number; h: number };
+}
+const { name, wide, tall } = Astro.props;
+---
+
+<div class="land" style={`--w:${wide.w}/${wide.h};--t:${tall.w}/${tall.h}`}>
+  {["day", "night"].map((m) => (
+    <picture class={m}>
+      <source media="(width < 960px)" srcset={`/figures/first-bend/${name}-sm-${m}.webp`} />
+      <img src={`/figures/first-bend/${name}-${m}.webp`} alt="" loading="lazy" decoding="async" />
+    </picture>
+  ))}
+  <slot />
+</div>
+
+<style>
+  .land {
+    position: relative;
+    aspect-ratio: var(--t);
+  }
+  .land img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: contents;
+  }
+  .land :global(svg) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  @media (min-width: 960px) {
+    .land {
+      aspect-ratio: var(--w);
+    }
+  }
+</style>

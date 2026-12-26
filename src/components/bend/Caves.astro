@@ -1,0 +1,89 @@
+---
+/**
+ * The hillside west of Shigu cut open and seen from across the river, everything at its true height: three
+ * caves with river pebbles in them, the lowest of them below the divide that lies in the gap at the left.
+ */
+import Plate from "./Plate.astro";
+import Land from "./Land.astro";
+import type { Lang } from "../../i18n/ui";
+import { LAND, RIVER, SILL } from "../../data/forms/bend";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const m = (n: number) => (zh ? `${n} 米` : `${n.toLocaleString("en-US")} m`);
+/** how long ago the pebbles were buried, in units of ten thousand years (McPhillips et al., 2016; aluminium and beryllium) */
+const BURIED: Record<number, number> = { 2285: 920, 2905: 1050, 3320: 1240 };
+const age = (n: number) => (zh ? `埋了约 ${n} 万年` : `buried ${(n / 100).toFixed(1)} million years`);
+const views = (["wide", "tall"] as const).map((k) => {
+  const L = LAND.caves[k], small = k === "tall", low = L.caves[0];
+  const labels = L.caves.map(([h, x, y], i) => {
+    const cx = x + L.cave[0] * .38, cy = y - L.cave[1] * .5;
+    // Two upper labels go into the sky; the lowest sits under the gauge on the cut face.
+    const tx = i === 0 ? (small ? L.w - 6 : x + L.cave[0] + 20) : x - (small ? 28 : 42);
+    const ty = i === 0 ? (small ? y + 21 : y + 4) : y - (small ? 34 : 50);
+    const hair = `M${tx + 5} ${ty + 7}H${cx - (cy - ty - 7)}L${cx} ${cy}`;
+    return { h, cx, cy, tx, ty, hair: i > 0 ? hair : undefined, anchor: i === 0 && !small ? 'start' : 'end' };
+  });
+  return { k, L, small, low, labels, gauge: low[1] - (small ? 10 : 16) };
+});
+const GAP = SILL - LAND.caves.wide.caves[0][0];
+---
+
+<Plate
+  id="fig-twice"
+  title={zh ? `今天，最低的洞口比分水处低 ${GAP} 米` : `The lowest cave now lies ${GAP} metres below the divide`}
+  sub={zh ? "从江北往南看，石鼓以西的三个溶洞里都有江水带进去的石英砾石。最低一处的砾石埋了约 920 万年。要判断江后来能不能再次向南流，还得知道这些山和河床各抬高了多少。" : "Looking south across the river, three caves west of Shigu hold quartz pebbles washed in by the river. Those in the lowest cave were buried about 9.2 million years ago. Whether the river could have turned south again depends on how far the hills and the riverbed rose relative to each other."}
+>
+  <Land name="caves" wide={LAND.caves.wide} tall={LAND.caves.tall}>
+    {views.map((v) => { const [sx, sy] = v.L.sill, W = v.L.w; return (
+      <svg class={v.k} viewBox={`0 0 ${W} ${v.L.h}`} aria-hidden="true">
+        <path class="cal thin" d={`M${sx} ${sy}H${W - (v.small ? 6 : 24)}`} />
+        <path class="hair" d={`M${sx} ${sy - 3.2}V${sy - (v.small ? 38 : 74)}`} /><circle class="ring" cx={sx} cy={sy} r="3.2" />
+        <text class="head on" x={v.small ? sx - 22 : sx} y={sy - (v.small ? 58 : 96)} text-anchor={v.small ? "start" : "middle"}>{zh ? "今天的分水处" : "Today’s divide"}</text>
+        <text class="small on" x={v.small ? sx - 22 : sx} y={sy - (v.small ? 43 : 80)} text-anchor={v.small ? "start" : "middle"}>{m(SILL)}</text>
+
+        {v.labels.map((q) => (
+          <>
+            {q.hair && <><path class="hair" d={q.hair} /><circle class="ring" cx={q.cx} cy={q.cy} r="2.5" /></>}
+            <text class:list={["on h", { key: !q.hair }]} x={q.tx} y={q.ty} text-anchor={q.anchor}>{m(q.h)}</text>
+            <text class="on age" x={q.tx} y={q.ty + (v.small ? 14 : 17)} text-anchor={q.anchor}>{age(BURIED[q.h])}</text>
+          </>
+        ))}
+        <path class="cal" d={`M${v.gauge} ${sy}V${v.low[2]}H${v.low[1] + 4}M${v.gauge - 4} ${sy}h8M${v.gauge - 4} ${v.low[2]}h4`} />
+        <text class="on key" x={v.gauge - 9} y={v.low[2] - (v.small ? 2 : 6)} text-anchor="end">{zh ? `低 ${GAP} 米` : `${GAP} m lower`}</text>
+        <path class="today" d={`M6 ${v.L.river}H${W - 6}`} />
+        <text class="water on" x={v.small ? 20 : 250} y={v.L.river + (v.small ? 17 : 21)}>{zh ? "金沙江" : "Jinsha"}</text>
+        <text class="small on" x={v.small ? 84 : 316} y={v.L.river + (v.small ? 16 : 20)}>{zh ? `石鼓的江面，${m(RIVER)}` : `at Shigu, ${m(RIVER)}`}</text>
+      </svg>
+    ); })}
+  </Land>
+  <p class="visually-hidden">{views[0].labels.map((q) => `${m(q.h)}: ${age(BURIED[q.h])}`).join("; ")}. {zh ? "分水处" : "Divide"}: {m(SILL)}. {zh ? "石鼓江面" : "River at Shigu"}: {m(RIVER)}.</p>
+  <Fragment slot="note">{zh ? <>高度放大<span class="w"> 3.8 </span><span class="t"> 6.2 </span>倍；远近都画在真实的高度上，没有透视。三个洞不在一条线上，这里按高度放到同一面坡上，洞和砾石画大了许多，岩层是画的。这些都是今天的高程，当时有多高并不知道。埋藏年龄按铍和铝算；按氖算，最低的洞是 1540 万年，中间的是 1280 万年，最高的一个作者没有采用。溶洞据 McPhillips 等 2016 年；分水处和江面为本研究量算，地形数据为 Copernicus DEM GLO-30。</> : <>Heights are drawn up <span class="w">3.8</span><span class="t">6.2</span> times, and everything near and far stands at its true height, without perspective. The caves do not lie in one line; they are set on this slope by their heights. Caves and pebbles are drawn far larger than they are, and the beds of rock are drawn. All heights are today’s; what they were then is not known. The ages are from beryllium and aluminium. Neon gives 15.4 million years for the lowest cave and 12.8 for the middle one; for the highest the authors set it aside. Caves from McPhillips et al., 2016; the divide and the river measured for this study on Copernicus DEM GLO-30.</>}</Fragment>
+</Plate>
+
+<style>
+  .today {
+    fill: none;
+    stroke: var(--jade);
+    stroke-width: 1.2;
+  }
+  svg .thin {
+    stroke-width: 1;
+  }
+  svg .h {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  svg .age {
+    font-size: 12.5px;
+  }
+  .tall .h {
+    font-size: 13px;
+  }
+  .tall .age {
+    font-size: 11px;
+  }
+</style>

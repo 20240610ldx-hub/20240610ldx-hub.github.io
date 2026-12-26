@@ -9,6 +9,7 @@ import { politicsDownload } from "./studies/politics-download";
 import { institutionsDownload } from "./studies/institutions-download";
 import { SOLAR_TERMS_DOWNLOAD } from "./studies/solar-terms-download";
 import { yangtzeBanDownload } from "./studies/yangtze-ban-download";
+import { firstBendDownload } from "./studies/first-bend-download";
 
 export interface DataFile {
   /** under public/ */
@@ -237,4 +238,5 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
   "necessity-and-chance": institutionsDownload,
   "solar-terms": SOLAR_TERMS_DOWNLOAD,
   "yangtze-ban": yangtzeBanDownload,
+  "first-bend": firstBendDownload,
 };
