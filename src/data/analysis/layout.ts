@@ -258,30 +258,27 @@ const SH: Record<Lang, AnalysisLayout> = {
 const GV: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
-    stats: [
-      { num: "2 份档案", lbl: "武汉与巴东两任主官", sub: "武汉城建九年，巴东治县五年" },
-      { num: "55 件事", lbl: "逐条核查到出处", sub: "A 级 50 件，B 级 5 件，0 件 C 级" },
-      { num: "130 余年", lbl: "晚清至今三次转折", sub: "督抚新政、县政实验到当代分权" },
-      { num: "6 处纠偏", lbl: "初稿误传逐一订正", sub: "只保留经得起复核的公开记录" },
-    ],
-    patterns: [
-      "<b>发动机是主官。</b>在条块分割的体制里，跨部门的事往往要一把手亲自协调才推得动：从张之洞办厂，到武汉的周六协调会，再到巴东县委书记督办案件。",
-      "<b>代价会外溢。</b>激励偏向任期内看得见的成果；债务、内涝与个人的风险，常由后任、市民和主官本人承担。",
-      "<b>传动轴是规则。</b>把一位主官的成果传给下一任的，是规划、预算、判决书、医保目录与公开的账目。",
-      "<b>约束在收紧。</b>过去十年，预算与债务、巡视与问责的约束明显加强；新的难题是激励与约束怎样平衡。",
-    ],
+    leadSub: "武汉城建九年与巴东治县五年，55 件逐条核验的公开记录，放回晚清以来一百三十年的地方治理脉络里看。",
+    patterns: [],
+    setupPlacement: "back",
+    setupKicker: "档案与尺度",
+    setupTitle: "两份时间线与三条核查底线",
     setup: [
       "材料来自两份为人物纪录视频写的事实底稿：阮成发（武汉，2008—2016 年）与陈行甲（巴东，2011—2016 年，及此后的公益）。两份时间线共 55 件事，逐条核对到出处，并按出处分级。",
       "两个个案放回晚清以来地方治理的三次转折里看，对照学界关于压力型体制、运动型治理、晋升锦标赛与项目制的研究。问题始终是同一组：主官的力量从哪里来，代价由谁承担，人走以后留下了什么。",
       { note: "B 级事实出自本人讲述，文中一律标明；只见于自媒体的说法不用；涉及在世官员的未经证实的说法不写。", title: "关于出处" },
     ],
     findings: [
-      { id: "history", h: "从晚清督抚到今天的县委书记，地方的现代化常常从一个人开始。", scene: "gv-eras" },
-      { id: "city", h: "一把手能让五千个工地同时开工，靠的是越过部门的亲自协调。", scene: "gv-city" },
-      { id: "county", h: "一位县委书记能把一个县扫干净，却保证不了下一任也这样。", scene: "gv-county" },
-      { id: "after", h: "人走以后还在起作用的，是写进规则里的东西。", scene: "gv-rules" },
+      { id: "history", kicker: "百年三折", h: "从晚清督抚到今天的县委书记，地方的现代化常常从一个人开始", scene: "gv-eras" },
+      { id: "city", kicker: "武汉九年", h: "一把手能让五千个工地同时开工，靠的是越过部门的亲自协调", scene: "gv-city" },
+      { id: "county", kicker: "巴东五年", h: "一位县委书记能把一个县扫干净，却保证不了下一任也这样", scene: "gv-county" },
+      { id: "after", kicker: "人走以后", h: "人走以后还在起作用的，是写进规则里的东西", scene: "gv-rules" },
     ],
     after: ["outlook", "limits"],
+    afterMeta: {
+      outlook: { kicker: "机制与走向", h: "激励收紧之后，普通官员如何把事做成" },
+      limits: { kicker: "个案边界", h: "两个个案能说到哪一步" },
+    },
     appendix: ["sources", "appendix"],
     authors: [
       "研究设计、事实核查与写作：Dongxu Lee。",
@@ -290,30 +287,27 @@ const GV: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
-    stats: [
-      { num: "2 dossiers", lbl: "Wuhan and Badong", sub: "Nine years in a city × five in a county" },
-      { num: "55 events", lbl: "Checked to sources", sub: "50 grade-A public records, 5 grade-B" },
-      { num: "130+ years", lbl: "Three historical turns", sub: "Late-Qing governors to today's rules" },
-      { num: "6 fixes", lbl: "Early myths corrected", sub: "Zero self-media claims kept as fact" },
-    ],
-    patterns: [
-      "<b>The engine is the leader.</b> In a system divided by sector and level, work across departments often moves only when the top leader coordinates it: from Zhang Zhidong's factories to Wuhan's Saturday meetings and a county secretary overseeing cases.",
-      "<b>Costs spill over.</b> Incentives favour results visible within a term; debt, floods and personal risk often fall on successors, residents and the leader himself.",
-      "<b>The drive shaft is rules.</b> What carries a leader's results to the next is plans, budgets, court judgments, the insurance list and published accounts.",
-      "<b>Constraints are tightening.</b> Over the past decade the limits of budgets and debt, inspection and accountability have clearly strengthened; the new problem is balancing incentive and constraint.",
-    ],
+    leadSub: "Nine years of building in Wuhan, five years of reform in Badong, and 55 source-graded events read inside more than a century of Chinese local government.",
+    patterns: [],
+    setupPlacement: "back",
+    setupKicker: "Dossiers & grading",
+    setupTitle: "Two timelines and three guardrails",
     setup: [
       "The material comes from two fact files written for documentary films: Ruan Chengfa (Wuhan, 2008–2016) and Chen Xingjia (Badong, 2011–2016, and his charity work since). Their timelines hold 55 events, each checked to a source and graded.",
       "The cases are set in three turns of local government since the late Qing and compared with research on the pressure-driven system, campaign-style governance, the promotion tournament and project-based governance. The questions stay the same: where a leader's power comes from, who bears its costs, and what remains when they leave.",
       { note: "Grade-B facts come from the person's own account and are always marked; claims found only on self-media are not used; nothing unproven about a living official is written.", title: "On sources" },
     ],
     findings: [
-      { id: "history", h: "From late-Qing governors to today's county secretaries, local modernisation has often begun with one person.", scene: "gv-eras" },
-      { id: "city", h: "A city's top leader could open five thousand building sites at once by coordinating across departments himself.", scene: "gv-city" },
-      { id: "county", h: "A county secretary could clean up a county, but could not promise the next one would.", scene: "gv-county" },
-      { id: "after", h: "What still works after a person leaves is what was written into rules.", scene: "gv-rules" },
+      { id: "history", kicker: "Three turns", h: "From late-Qing governors to today's county secretaries, local modernisation has often begun with one person", scene: "gv-eras" },
+      { id: "city", kicker: "Wuhan, 2008–2016", h: "A city's top leader could open five thousand building sites at once by coordinating across departments himself", scene: "gv-city" },
+      { id: "county", kicker: "Badong, 2011–2016", h: "A county secretary could clean up a county, but could not promise the next one would", scene: "gv-county" },
+      { id: "after", kicker: "After they leave", h: "What still works after a person leaves is what was written into rules", scene: "gv-rules" },
     ],
     after: ["outlook", "limits"],
+    afterMeta: {
+      outlook: { kicker: "Mechanisms & outlook", h: "Mechanisms and where things stand" },
+      limits: { kicker: "Case limits", h: "What two cases cannot prove" },
+    },
     appendix: ["sources", "appendix"],
     authors: [
       "Study design, fact-checking and writing: Dongxu Lee.",
