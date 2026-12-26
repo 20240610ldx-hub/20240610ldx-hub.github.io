@@ -1,0 +1,507 @@
+---
+/**
+ * How both export-control regimes escalated structurally over four years: not just more documents,
+ * but a shift from listing individual items to redrawing legal perimeters (performance-density
+ * thresholds, HBM & FDPR, foundry presumption, remote compute on the US side; neutral 30-day
+ * licensing, targeted presumption of denial, immediate-effect heavy rare earths, 0.1%
+ * extraterritorial rules on the Chinese side).
+ *
+ * Pure CSS :has() tab switch (zero JS) in the ledger's archival typewriter & stamp-pad language.
+ * Every document code links straight back to its slip on the perforated strip (#d-<id>).
+ */
+import type { Lang } from "../../i18n/ui";
+import { by, STATES, type State } from "../../data/forms/ledger";
+import Plate from "./Plate.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+interface Step {
+  n: string;
+  date: string;
+  ids: string[];
+  tag: { zh: string; en: string };
+  head: { zh: string; en: string };
+  body: { zh: string; en: string };
+  shift: { zh: string; en: string };
+  tone: "force" | "paused" | "mixed";
+}
+
+const US_STEPS: Step[] = [
+  {
+    n: "01",
+    date: "2022.10",
+    ids: ["us-2022-21658", "us-2023-00888"],
+    tag: { zh: "划定起跑线", en: "Baseline perimeter" },
+    head: { zh: "先进计算芯片、设备与美国人员活动", en: "Advanced chips, tools, and US-person limits" },
+    body: {
+      zh: "首次成体系把算力芯片、超算用途、部分芯片制造设备与美国人员支持并入同一套规则，三个月后扩至澳门。",
+      en: "Bundles advanced computing chips, supercomputer end uses, chipmaking equipment, and US-person activities into one rule, extended to Macau three months later.",
+    },
+    shift: { zh: "单点物项 → 成套技术生态", en: "Single items → full ecosystem" },
+    tone: "force",
+  },
+  {
+    n: "02",
+    date: "2023.10",
+    ids: ["us-2023-23055", "us-2023-23049"],
+    tag: { zh: "重画红线尺子", en: "Redrawing thresholds" },
+    head: { zh: "总处理性能 × 性能密度双门槛", en: "Total processing performance × density" },
+    body: {
+      zh: "用总处理性能（TPP）与性能密度重新划定受控芯片、堵住降配绕行口，同步扩大须申请许可的境外目的地与制造设备清单。",
+      en: "Replaces earlier cut-offs with TPP and performance density to catch down-tuned variants, while widening destinations and controlled chipmaking equipment.",
+    },
+    shift: { zh: "单一带宽指标 → 密度双红线", en: "Interconnect cut-off → TPP × density" },
+    tone: "force",
+  },
+  {
+    n: "03",
+    date: "2024.12",
+    ids: ["us-2024-28270"],
+    tag: { zh: "拉进存储与海外产线", en: "HBM & overseas fabs" },
+    head: { zh: "高带宽存储器与两条新 FDPR", en: "High-bandwidth memory & two new FDPRs" },
+    body: {
+      zh: "把 HBM 高带宽存储器与更多制造设备纳入管制，并设立两条新的外国直接产品规则，将部分境外产线产品拉进美国许可网。",
+      en: "Brings HBM and additional tools under control and adds two foreign-direct-product rules extending US licensing onto overseas-made equipment and chips.",
+    },
+    shift: { zh: "美国原产 → 境外产线穿透", en: "US-origin → foreign-produced reach" },
+    tone: "force",
+  },
+  {
+    n: "04",
+    date: "2025.01",
+    ids: ["us-2025-00711", "us-2025-00636"],
+    tag: { zh: "代工推定与权重试水", en: "Foundry presumption" },
+    head: { zh: "代工/封测先推定受控；AI 扩散框架（后撤销）", en: "Foundry due diligence; AI diffusion (withdrawn)" },
+    body: {
+      zh: "要求代工与封测厂对先进逻辑芯片实行“先推定受控、自证才排除”；同期发布的 AI 扩散框架首次写入模型权重，但在法规里挂了 675 天从未执行即告撤销。",
+      en: "Requires foundries and packagers to presume advanced logic chips controlled unless cleared; the parallel AI diffusion framework touched model weights but sat 675 days unenforced before repeal.",
+    },
+    shift: { zh: "事后抽查 → 制造端举证倒置", en: "Post-hoc audit → foundry burden of proof" },
+    tone: "mixed",
+  },
+  {
+    n: "05",
+    date: "2026.01 / 11",
+    ids: ["us-2026-00789", "us-2026-23529"],
+    tag: { zh: "松紧分化与云端算力", en: "Selective easing & cloud" },
+    head: { zh: "H200 逐案审查；境外远程算力入网", en: "H200 case-by-case; remote compute controlled" },
+    body: {
+      zh: "一面将 H200 及以下性能芯片改为附条件逐案审查，一面在正式撤销扩散框架的同时，把向中资背景公司远程提供大量算力的境外数据中心及五国出口纳入许可。",
+      en: "Moves H200-class and lower chips to conditional case-by-case review while repealing AI diffusion and pulling overseas remote-compute data centres plus five transit countries under licence.",
+    },
+    shift: { zh: "物理运进国境 → 境外云端算力", en: "Physical shipment → remote cloud access" },
+    tone: "force",
+  },
+];
+
+const CN_STEPS: Step[] = [
+  {
+    n: "01",
+    date: "2023.07 / 10",
+    ids: ["cn-2023-23", "cn-2023-39"],
+    tag: { zh: "中性许可起步", en: "Neutral licensing" },
+    head: { zh: "镓、锗 14 类物项与高纯石墨", en: "14 gallium/germanium items & graphite" },
+    body: {
+      zh: "从上游关键矿产试水出口许可，不点名具体对象国，公布到生效稳稳留出 29 至 42 天窗口，为企业留足清关缓冲。",
+      en: "Starts with global, country-neutral export licensing on gallium, germanium, and high-purity graphite, giving exporters 29 to 42 days of notice.",
+    },
+    shift: { zh: "无专项许可 → 全球中性准入", en: "Open trade → country-neutral licences" },
+    tone: "force",
+  },
+  {
+    n: "02",
+    date: "2023.12 / 24.08",
+    ids: ["cn-2023-57", "cn-2024-33"],
+    tag: { zh: "锁住工艺与装备", en: "Process & equipment" },
+    head: { zh: "稀土磁体工艺禁出；锑与六面顶压机入列", en: "Magnet-making barred; antimony & presses listed" },
+    body: {
+      zh: "技术目录明确把稀土提炼加工及磁体制备技术留在禁止出口栏；随后把锑冶炼分离技术与超硬材料压机等上游设备一并纳入管制。",
+      en: "Locks rare-earth processing and magnet-making inside the banned-technology catalogue, then adds antimony smelting and cubic-press equipment.",
+    },
+    shift: { zh: "只管原材料 → 原料 + 冶炼工艺与母机", en: "Raw ore → refining tech & machinery" },
+    tone: "force",
+  },
+  {
+    n: "03",
+    date: "2024.12",
+    ids: ["cn-2024-46"],
+    tag: { zh: "首次点名与当天生效", en: "Targeted & immediate" },
+    head: { zh: "对美军用禁令与四类材料原则拒批", en: "US military ban & four-mineral refusal" },
+    body: {
+      zh: "第 46 号公告取消一个月缓冲期、公布当天落地：第一款直禁对美军事用户/用途出口；第二款确立镓锗锑超硬原则上不予许可对美出口（后于 2025.11 暂停第二款）。",
+      en: "Announcement No. 46 drops the one-month buffer for same-day effect: §1 bars US military uses (still in force); §2 establishes refusal in principle for four minerals to the US (suspended Nov 2025).",
+    },
+    shift: { zh: "全球缓冲许可 → 定向点名、当日落地", en: "30-day global → named-country, same-day" },
+    tone: "mixed",
+  },
+  {
+    n: "04",
+    date: "2025.02 / 04",
+    ids: ["cn-2025-10", "cn-2025-18"],
+    tag: { zh: "关键重稀土入网", en: "Heavy rare earths" },
+    head: { zh: "五种小金属与七种中重稀土当日实施", en: "Five metals & seven heavy rare earths" },
+    body: {
+      zh: "钨碲铋钼铟与钐、钆、铽、镝、镥、钪、钇及永磁材料先后入列，均采当天生效节奏；即便同年秋天六份新公告暂停，这两份核心管制仍保持完全有效。",
+      en: "Tungsten–indium items and seven medium/heavy rare earths plus permanent magnets take effect immediately—and remain fully in force through the autumn 2025 pause.",
+    },
+    shift: { zh: "单一稀土工艺 → 永磁与七种重稀土全链", en: "Process ban → heavy rare earths & magnets" },
+    tone: "force",
+  },
+  {
+    n: "05",
+    date: "2025.10 / 26.11",
+    ids: ["cn-2025-61", "cn-2026-48", "cn-2026-63"],
+    tag: { zh: "域外规则与前沿延伸", en: "Extraterritorial & new tech" },
+    head: { zh: "0.1% 境外稀土规则（已暂停）；机器人与 AI 目录", en: "0.1% foreign-made rule (paused); robots & AI" },
+    body: {
+      zh: "2025 年第 61 号首次亮出境外产品含中国稀土 ≥ 0.1% 或用中国技术即须许可的域外机制（29 天后同步暂停）；2026 年秋进一步延向盾构机、腿式机器人及 40 项拟议 AI/光伏/医药技术。",
+      en: "No. 61 introduces a 0.1% Chinese-origin rare-earth and technology re-export rule (paused 29 days later); autumn 2026 extends controls toward tunnel borers, legged robots, and 40 draft AI/solar/biomed entries.",
+    },
+    shift: { zh: "境内出关管理 → 域外穿透 + 高端装备", en: "Border control → extraterritorial + robotics" },
+    tone: "paused",
+  },
+];
+
+const statusLabel = (id: string) => STATES[by(id).state].name[lang];
+---
+
+<Plate
+  id="fig-escalation"
+  title={zh ? "从“管物项”到“管边界”：四年里两条主线的五次规则跃迁" : "From listing items to redrawing borders: five structural shifts on each side"}
+  sub={zh
+    ? "切换上方两枚卷宗签，分别检视华盛顿芯片主线与北京关键材料主线怎样一层层改写法律工具。点文号直接跳回上方纸带。"
+    : "Switch between the two dossier tabs to trace how Washington’s chip rules and Beijing’s mineral rules evolved structurally. Select any document number to jump back to its slip on the strip."}
+>
+  <div class="esc">
+    <div class="etabs" role="radiogroup" aria-label={zh ? "选择管制主线" : "Choose control track"}>
+      <label class="etab et0">
+        <input type="radio" name="esc-track" checked class="er0" />
+        <span class="edot us" aria-hidden="true"></span>
+        <span class="el">{zh ? "美国 · 芯片与算力五步收口" : "United States · Five steps on chips"}</span>
+        <small>2022.10 — 2026.11</small>
+      </label>
+      <label class="etab et1">
+        <input type="radio" name="esc-track" class="er1" />
+        <span class="edot cn" aria-hidden="true"></span>
+        <span class="el">{zh ? "中国 · 关键材料与前沿五步演化" : "China · Five steps on minerals & tech"}</span>
+        <small>2023.07 — 2026.11</small>
+      </label>
+    </div>
+
+    <!-- Supply-chain chokepoint comparison strip: makes asymmetry immediate -->
+    <div class="choke" aria-label={zh ? "两国主要管制环节在供应链上的位置" : "Where each side controls the supply chain"}>
+      <div class="ck cn-zone">
+        <span class="ck-k">{zh ? "上游矿产与冶炼" : "Upstream minerals & refining"}</span>
+        <span class="ck-v">{zh ? "镓 · 锗 · 锑 · 钨 · 石墨 · 中重稀土与永磁（中国主控）" : "Gallium · germanium · antimony · graphite · heavy rare earths (China)"}</span>
+      </div>
+      <div class="ck mid-zone">
+        <span class="ck-k">{zh ? "交汇点" : "Overlap"}</span>
+        <span class="ck-v">{zh ? "石墨 · 无人机 · 钨" : "Graphite · drones · tungsten"}</span>
+      </div>
+      <div class="ck us-zone">
+        <span class="ck-k">{zh ? "中下游芯片、母机与云算力" : "Chip tools, logic, HBM & cloud"}</span>
+        <span class="ck-v">{zh ? "光刻/沉积设备 · 先进计算芯片 · HBM · 境外远程算力（美国主控）" : "Lithography/etch tools · AI chips · HBM · remote compute (US)"}</span>
+      </div>
+    </div>
+
+    {
+      [
+        { cls: "panel p0", steps: US_STEPS },
+        { cls: "panel p1", steps: CN_STEPS },
+      ].map(({ cls, steps }) => (
+        <ol class={cls} role="list">
+          {steps.map((st) => (
+            <li class:list={["step", st.tone]}>
+              <div class="meta">
+                <span class="sn">{st.n}</span>
+                <span class="sd">{st.date}</span>
+                <span class="stag">{st.tag[lang]}</span>
+              </div>
+              <div class="main">
+                <p class="sh">{st.head[lang]}</p>
+                <p class="sb">{st.body[lang]}</p>
+                <div class="foot">
+                  <span class="shift">{st.shift[lang]}</span>
+                  <span class="docs">
+                    {st.ids.map((id) => (
+                      <a
+                        class:list={["doc", by(id).state]}
+                        href={`#d-${id}`}
+                        data-tooltip={`${by(id).announced} ${by(id).title[lang]} · ${statusLabel(id)}`}
+                      >
+                        {by(id).no[lang].replace("联邦公报 ", "FR ").replace("公告 ", "").replace("Announcement ", "")}
+                      </a>
+                    ))}
+                  </span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "每一步均取自本档案 57 份一手政府文件中的关键节点。紫框文号表示截至 2026 年 12 月 22 日仍有效，红虚框文号表示暂停或已撤销。两条路径并非因果对应，而是各自围绕不同产业链咽喉推进工具升级。"
+      : "Every step cites landmark filings from the 57 primary texts in this ledger. Violet badges remain in force as of 22 December 2026; dashed red badges are suspended or withdrawn. The two tracks do not imply one-to-one causation; each upgrades legal reach around its own industrial chokepoint."}
+  </Fragment>
+</Plate>
+
+<style>
+  .esc {
+    font-family: var(--font-sans);
+  }
+  .etabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .etab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 15px;
+    border: 1.2px solid var(--type-3);
+    border-radius: 3px;
+    background: var(--slip);
+    color: var(--fg-2);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+  .etab input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .etab .edot {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    background: var(--ink-violet);
+    flex: none;
+  }
+  .etab .edot.cn {
+    background: var(--ink-red);
+  }
+  .etab .el {
+    font-size: 13.5px;
+    font-weight: 620;
+  }
+  .etab small {
+    font-family: var(--typed);
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .etab:hover {
+    border-color: var(--type);
+    color: var(--fg-1);
+  }
+  .etab:has(input:checked) {
+    border-color: var(--type);
+    background: var(--bg-1);
+    color: var(--fg-1);
+    box-shadow: inset 0 -2.5px 0 var(--ink-violet);
+  }
+  .etab.et1:has(input:checked) {
+    box-shadow: inset 0 -2.5px 0 var(--ink-red);
+  }
+  .etab:has(input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .choke {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0;
+    margin-bottom: 18px;
+    border: 1px solid var(--type);
+    background: var(--slip);
+  }
+  .ck {
+    padding: 10px 14px;
+    display: grid;
+    gap: 3px;
+  }
+  .ck + .ck {
+    border-left: 1px dashed var(--type-3);
+  }
+  .mid-zone {
+    background: color-mix(in srgb, var(--bg-2) 70%, transparent);
+    text-align: center;
+    min-width: 120px;
+  }
+  .ck-k {
+    font-family: var(--typed);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--fg-3);
+  }
+  .cn-zone .ck-k {
+    color: var(--ink-red);
+  }
+  .us-zone .ck-k {
+    color: var(--ink-violet);
+  }
+  .ck-v {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--fg-1);
+  }
+
+  .panel {
+    display: none;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none;
+    border-top: 1.5px solid var(--type);
+  }
+  .esc:has(.er0:checked) .p0,
+  .esc:has(.er1:checked) .p1 {
+    display: grid;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr);
+    gap: 18px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--line-soft);
+    align-items: start;
+  }
+  .meta {
+    display: grid;
+    gap: 3px;
+    padding-right: 12px;
+    border-right: 1px solid var(--line-soft);
+  }
+  .sn {
+    font-family: var(--typed);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--fg-3);
+  }
+  .sd {
+    font-family: var(--typed);
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--type);
+  }
+  .stag {
+    display: inline-block;
+    margin-top: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-violet);
+  }
+  .step.paused .stag {
+    color: var(--ink-red);
+  }
+  .step.mixed .stag {
+    color: var(--fg-2);
+  }
+
+  .sh {
+    font-size: 15.5px;
+    font-weight: 640;
+    line-height: 1.4;
+    color: var(--fg-1);
+  }
+  .sb {
+    margin-top: 5px !important;
+    font-size: 13.5px;
+    line-height: 1.66;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .foot {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+  }
+  .shift {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg-1);
+    padding: 3px 9px;
+    background: color-mix(in srgb, var(--bg-2) 78%, transparent);
+    border-left: 2.5px solid var(--ink-violet);
+  }
+  .esc:has(.er1:checked) .shift {
+    border-left-color: var(--ink-red);
+  }
+  .docs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .doc {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1.2px solid var(--ink-violet);
+    border-radius: 2px;
+    background: var(--bg-1);
+    font-family: var(--typed);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-violet);
+    text-decoration: none !important;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .doc:hover {
+    background: var(--ink-violet);
+    color: var(--bg-1);
+  }
+  .doc.paused,
+  .doc.withdrawn,
+  .doc.part,
+  .doc.draft {
+    border-style: dashed;
+    border-color: var(--ink-red);
+    color: var(--ink-red);
+  }
+  .doc.paused:hover,
+  .doc.withdrawn:hover,
+  .doc.part:hover,
+  .doc.draft:hover {
+    background: var(--ink-red);
+    color: var(--bg-1);
+  }
+
+  @media (max-width: 767px) {
+    .choke {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ck + .ck {
+      border-left: 0;
+      border-top: 1px dashed var(--type-3);
+    }
+    .mid-zone {
+      text-align: left;
+    }
+    .step {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+      padding-right: 0;
+      border-right: 0;
+    }
+  }
+</style>

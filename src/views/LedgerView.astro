@@ -11,6 +11,7 @@ import Stamps from "../components/ledger/Stamps.astro";
 import Life from "../components/ledger/Life.astro";
 import Pause from "../components/ledger/Pause.astro";
 import Shelf from "../components/ledger/Shelf.astro";
+import Escalation from "../components/ledger/Escalation.astro";
 import Notice from "../components/ledger/Notice.astro";
 import Waits from "../components/ledger/Waits.astro";
 import type { Lang } from "../i18n/ui";
@@ -33,6 +34,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
       <Life lang={lang} slot="life" />
       <Pause lang={lang} slot="pause" />
       <Shelf lang={lang} slot="items" />
+      <Escalation lang={lang} slot="escalation" />
       <Notice lang={lang} slot="notice" />
       <Waits lang={lang} slot="waits" />
     </StudyReport>

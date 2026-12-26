@@ -30,7 +30,7 @@ const cols = (side: "us" | "cn") => {
           <p class="who">{side === "us" ? (zh ? "美国 22 份" : "United States, 22") : (zh ? "中国 29 份" : "China, 29")}</p>
           {cols(side).map(([d, ms]) => (
             <div class="c" style={`left:${((d + 0.5) / MAX) * 100}%`}>
-              {ms.map((k) => <a href={`#d-${k.m.id}`} aria-label={`${k.m.title[lang]}${zh ? `，${d} 天` : `, ${d} days`}`} />)}
+              {ms.map((k) => <a href={`#d-${k.m.id}`} aria-label={`${k.m.title[lang]}${zh ? `，${d} 天` : `, ${d} days`}`} data-tooltip={`${k.m.announced} · ${k.m.title[lang]} · ${d === 0 ? (zh ? "当天生效" : "same day") : zh ? `${d} 天` : `${d} d`}`} />)}
               {ms.length > 2 && <span>{ms.length}</span>}
             </div>
           ))}

@@ -27,7 +27,7 @@ const year = (d: string) => d.slice(0, 4);
           const up = by(t.to).side === "us";
           return (
             <li class:list={[up ? "up" : "dn", { yr: i === 0 || year(T[i - 1].date) !== year(t.date) }]} style={`--n:${t.days}`} data-y={year(t.date)}>
-              <a href={`#d-${t.to}`} aria-label={zh ? `${t.date}，${by(t.to).title.zh}，隔 ${t.days} 天` : `${t.date}, ${by(t.to).title.en}, ${t.days} days`}>
+              <a href={`#d-${t.to}`} aria-label={zh ? `${t.date}，${by(t.to).title.zh}，隔 ${t.days} 天` : `${t.date}, ${by(t.to).title.en}, ${t.days} days`} data-tooltip={zh ? `${t.date} · ${by(t.to).title.zh}（隔 ${t.days} 天）` : `${t.date} · ${by(t.to).title.en} (${t.days} d)`}>
                 <i />
                 <b>{t.days}</b>
               </a>
