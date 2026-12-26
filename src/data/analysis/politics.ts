@@ -52,7 +52,7 @@ const zh: Analysis = {
   blocks: [
     { h: "问题与材料", id: "why" },
     "讲大国关系的消息里，表态、拟议、公布和生效常常混在一起。出口管制是个分得清的题目：每一步都要落成文件，文件上有编号，有日期，也写明哪天生效。",
-    `本研究只读两国政府自己发布的文件。美国一侧，是工业和安全局（BIS）登在《联邦公报》上的规则和拟议规则；中国一侧，是商务部单独或会同海关总署等部门发布的公告和征求意见稿。从 2022 年 10 月 7 日到 2026 年 12 月 22 日，符合收录规则的有 ${N} 份：美国 ${side("us")} 份，中国 ${side("cn")} 份。每份都打开原文读过，记下哪天公布、哪天生效、管什么，再查它今天是否还有效。`,
+    `这里只读两国政府自己发布的文件。美国一侧，是工业和安全局（BIS）登在《联邦公报》上的规则和拟议规则；中国一侧，是商务部单独或会同海关总署等部门发布的公告和征求意见稿。从 2022 年 10 月 7 日到 2026 年 12 月 22 日，符合收录规则的有 ${N} 份：美国 ${side("us")} 份，中国 ${side("cn")} 份。每份都打开原文读过，记下哪天公布、哪天生效、管什么，再查它今天是否还有效。`,
     "上面的纸带登记了全部文件。下面说从中能看出什么，又有哪些看不出来。",
 
     { h: "今天哪些有效", id: "status" },
@@ -68,7 +68,7 @@ const zh: Analysis = {
     { slot: "pause" },
     "到暂停那天，关联公司规则实施了 42 天，第 62 号和第 61 号的一部分实施了 29 天，其余四份一天也没有实施。",
     "第一次暂停，两边都写了大约一年。2026 年 11 月两边又各自延长：美国 11 月 5 日公布，中国 11 月 9 日公布，写明的终止日都是 2027 年 1 月 10 日。第 46 号第二款的暂停另行延长到 2027 年 1 月 27 日。",
-    "六份暂停和延长的文件都没有说明理由，也没有提到对方的文件。到期以后怎样，要看届时公布的文件，本研究不作预测。",
+    "六份暂停和延长的文件都没有说明理由，也没有提到对方的文件。到期以后怎样，要看届时公布的文件，这里不作预测。",
 
     { h: "两份清单管什么", id: "items" },
     `顺着物项读，两份清单很少碰头。芯片有 ${th("ch", "us")} 份文件，芯片设备有 ${th("eq", "us")} 份，都在美国一侧；镓有 ${th("ga", "cn")} 份，稀土有 ${th("re", "cn")} 份，都在中国一侧。纸带上能单独跟踪的六种物项里，两边都有的只有石墨和无人机。`,
@@ -118,7 +118,7 @@ const en: Analysis = {
   blocks: [
     { h: "The question and the material", id: "why" },
     "News about great powers tends to run statements, proposals, announcements and rules in force together. Export controls are a subject where they can be told apart: every step has to become a document, with a number, a date and a day on which it takes effect.",
-    `This study reads only what the two governments published themselves. On the American side these are the rules and proposed rules of the Bureau of Industry and Security (BIS) in the Federal Register; on the Chinese side, the announcements and drafts of the Ministry of Commerce, alone or with the customs administration and other ministries. From 7 October 2022 to 22 December 2026, ${N} documents met the rule for inclusion: ${side("us")} American and ${side("cn")} Chinese. Each was opened and read for the day it was announced, the day it took effect and what it controls, and then checked for whether it still applies.`,
+    `We read only what the two governments published themselves. On the American side these are the rules and proposed rules of the Bureau of Industry and Security (BIS) in the Federal Register; on the Chinese side, the announcements and drafts of the Ministry of Commerce, alone or with the customs administration and other ministries. From 7 October 2022 to 22 December 2026, ${N} documents met the rule for inclusion: ${side("us")} American and ${side("cn")} Chinese. Each was opened and read for the day it was announced, the day it took effect and what it controls, and then checked for whether it still applies.`,
     "The strip above records all of them. What follows says what can be seen in it, and what cannot.",
 
     { h: "What is in force today", id: "status" },
@@ -181,6 +181,12 @@ export const politics: Record<Lang, Analysis> = { zh, en };
 export const politicsLayout: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
+    stats: [
+      { num: `${N} 份`, lbl: "逐份核读原始文件", sub: `美国 ${side("us")} 份规则 × 中国 ${side("cn")} 份公告` },
+      { num: `${st("force")} 份`, lbl: "截至今日仍然有效", sub: `美 ${st("force", "us")} 份、中 ${st("force", "cn")} 份；${st("paused")} 份暂停` },
+      { num: `${median(td)} 天`, lbl: "两国换边间隔中位数", sub: `共 ${T.length} 次换边，最短 1 天` },
+      { num: "0 份", lbl: "文件写明回应对方", sub: "日期靠拢不等于因果" },
+    ],
     patterns: [
       `<b>过半有效，不是全部。</b>${N} 份文件里，${st("force")} 份今天有效，1 份部分暂停，${st("paused")} 份暂停，${st("due")} 份还没到生效日，${st("draft")} 份停在征求意见，${gone} 份已被取代、定稿或撤销。`,
       "<b>2025 年秋天的管制停在同一天。</b>美国的一份规则和中国的六份公告先后暂停，现在写明的终止日都是 2027 年 1 月 10 日。",
@@ -210,6 +216,12 @@ export const politicsLayout: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: `${N}`, lbl: "Official documents read", sub: `${side("us")} US BIS rules × ${side("cn")} MOFCOM` },
+      { num: `${st("force")}`, lbl: "In force today", sub: `${st("force", "us")} US, ${st("force", "cn")} China; ${st("paused")} paused` },
+      { num: `${median(td)} days`, lbl: "Median side-change wait", sub: `${T.length} turns, from 1 to ${Math.max(...td)} days` },
+      { num: "0", lbl: "Cite the other side", sub: "Close dates alone are not cause" },
+    ],
     patterns: [
       `<b>More than half apply, not all.</b> Of ${N} documents, ${st("force")} are in force today, one is suspended in part, ${w(st("paused"))} are suspended, ${w(st("due"))} are not yet in force, ${w(st("draft"))} are still proposals and ${w(gone)} have been replaced, adopted or withdrawn.`,
       "<b>The controls of autumn 2025 are paused to the same day.</b> One American rule and six Chinese announcements were suspended in turn, and all now carry the same last day, 10 January 2027.",
