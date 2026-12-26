@@ -278,14 +278,18 @@ export const WORKS: Work[] = [
         title: { zh: "替人拆信的差事", en: "Opening somebody else’s mail" },
         body: {
           zh: [
-            "我去实习，领到一件差事。各处每日公布的采购、政策消息，劳烦机器先读过，择出同公司有干系的，送到销售手里。原先各人自己上网翻找，譬如各人自己到门房取信。如今雇了我这么一个代拆信的，第一等本领，自然是认得哪封信不必送。",
-            "需求里有四个字，我起初看着极顺眼，叫“少而准”。想来谁肯一早开了企业微信，先翻几十条同自己毫无干系的公告？后来把事情掉过来看。多送了一封，收信人瞧一眼，说送错了，我隔日可改。少送了一封，收信人既不知道有这封信，如何来告诉我送错了？",
+            "我去实习，领到一件差事。各处每日公布的采购、政策消息，劳烦机器先读过，择出同公司有干系的，送到销售手里。原先各人自己上网翻找，譬如各人自己到门房取信。",
+            "如今雇了我这么一个代拆信的，第一等本领，自然是认得哪封信不必送。",
+            "需求里有四个字，我起初看着极顺眼，叫“少而准”。想来谁肯一早开了企业微信，先翻几十条同自己毫无干系的公告？",
+            "后来把事情掉过来看。多送了一封，收信人瞧一眼，说送错了，我隔日可改。少送了一封，收信人既不知道有这封信，如何来告诉我送错了？",
             "若我专拣那些有十成把握的送，送一封中一封，月终考绩，好看得很。可惜考我的人同我一样，桌上只有送到的这几封。",
             "磐隐这个系统，往后许多看似琐碎的地方，譬如为什么首页留一块地方报自己的毛病，为什么有了分档还留一栏待人工，都从这桩不甚公平的考绩里生出来。",
           ],
           en: [
-            "During my internship I was asked to have a machine read the day’s procurement and policy notices and forward the relevant ones to sales. It was rather like hiring someone to open the mail. The obvious qualification was knowing what to discard.",
-            "“Few and accurate” sounded excellent. Who wants to start the day with dozens of irrelevant notices? Then I tried reversing the transaction. Deliver a letter to the wrong person and they can tell me tomorrow. Withhold a letter and how will they know to complain?",
+            "During my internship I was asked to have a machine read the day’s procurement and policy notices and forward the relevant ones to sales. It was rather like hiring someone to open the mail.",
+            "The obvious qualification was knowing what to discard.",
+            "“Few and accurate” sounded excellent. Who wants to start the day with dozens of irrelevant notices?",
+            "Then I tried reversing the transaction. Deliver a letter to the wrong person and they can tell me tomorrow. Withhold a letter and how will they know to complain?",
             "I could forward only the surest bets and achieve a magnificent record. The person marking my performance would have exactly the same stack of letters on the desk as I did.",
             "That unfair examination explains some unlikely uses of space on the homepage, including a prominent account of the system’s own troubles and a queue of decisions it has declined to make.",
           ],
@@ -303,14 +307,18 @@ export const WORKS: Work[] = [
           zh: [
             "有一个礼拜一，接口送回一千六百六十八条，扣过旧账，新增八条。这两数单挑哪一个给人看，都有些冤枉。说查了一千多条，怎么一件可做的也难寻？说只得八条，莫非程序睡过了头？两下一对，才知道这回收回来的大半是旧日公告。礼拜六礼拜日过去，网站上的旧文章又没跟着放假。",
             "八条也还不够说明问题。甲处八条，乙处零条，究竟乙处无事，抑或我压根儿没有到过乙处？头一个接口便教我学了个乖。查询的参数写岔了，它照样客客气气答复成功，列表空，总数零。同一日当真没有公告，答复也如此。那一个“成功”，原来只管到了有人应门为止。",
-            "于是每一回去看，存下批次，记明来处、时间、读回几条、认出几条，连失败的缘故也一并记下。网页上原该摆列表的地方若已换了模样，先报一声。原文、附件留底，今日读错，明日尚能取旧卷重勘。下图是我拿演示库故意让一栏归零的情形，别处的好消息并未因此取消，这一栏的毛病也不许它们遮住。",
-            "这番手脚又曾做过了头。起初，两天不见新增也要报警。偏有些栏目一礼拜只肯发一两回。照此说来，人家每礼拜倒有大半时候须向我的机器请病假。后来把来源自己更新得慢，和我这一趟读不成，分开料理。警铃天天响，最先坏掉的恐怕是听铃人的耳朵。",
+            "于是每一回去看，存下批次，记明来处、时间、读回几条、认出几条，连失败的缘故也一并记下。网页上原该摆列表的地方若已换了模样，先报一声。原文、附件留底，今日读错，明日尚能取旧卷重勘。",
+            "下图是我拿演示库故意让一栏归零的情形，别处的好消息并未因此取消，这一栏的毛病也不许它们遮住。",
+            "这番手脚又曾做过了头。起初，两天不见新增也要报警。偏有些栏目一礼拜只肯发一两回。照此说来，人家每礼拜倒有大半时候须向我的机器请病假。后来把来源自己更新得慢，和我这一趟读不成，分开料理。",
+            "警铃天天响，最先坏掉的恐怕是听铃人的耳朵。",
           ],
           en: [
             "On one Monday the feed returned 1,668 entries. Eight were new. Either figure alone seemed to accuse somebody of negligence. How could so much reading turn up so little? Or had the collector slept in? Side by side the numbers made sense. Most of the weekend’s reading was old material.",
             "Eight new items from A and zero from B still do not say whether I visited B. The first interface returned success, an empty list and a zero count both when we supplied the wrong query and when there really were no notices.",
-            "Each visit now leaves a record of its timing, response, parsed rows and failures. The collector checks the expected page structure and retains source text and attachments for a second reading. In the demo one feed goes quiet. Good news from other feeds need not disappear or conceal the warning.",
-            "We overdid it once. Two days without additions would raise an alarm. Some columns publish only once or twice a week. We had to distinguish their leisurely habits from our own failure to read them. Ring a bell every day and the first thing to wear out may be the listener.",
+            "Each visit now leaves a record of its timing, response, parsed rows and failures. The collector checks the expected page structure and retains source text and attachments for a second reading.",
+            "In the demo one feed goes quiet. Good news from other feeds need not disappear or conceal the warning.",
+            "We overdid it once. Two days without additions would raise an alarm. Some columns publish only once or twice a week. We had to distinguish their leisurely habits from our own failure to read them.",
+            "Ring a bell every day and the first thing to wear out may be the listener.",
           ],
         },
         image: {
@@ -352,13 +360,15 @@ export const WORKS: Work[] = [
         title: { zh: "凭什么说这一家能投", en: "What makes a bidder eligible?" },
         body: {
           zh: [
-            "检索里有个极小的笑话。找 AI 二字，连英文 CHAIN 也有份。给英文词补一道边界，这件事就完了。另有许多题目通篇不见 AI，却在附件里认真要人辨认扫描件。这样的漏法，给字母加一百道边界也无用。",
+            "检索里有个极小的笑话。找 AI 二字，连英文 CHAIN 也有份。给英文词补一道边界，这件事就完了。",
+            "另有许多题目通篇不见 AI，却在附件里认真要人辨认扫描件。这样的漏法，给字母加一百道边界也无用。",
             "后来开两条路。一路凭词，技术名目之外，也认应用场合和基础设施。一路凭采购单位，遇着平日须留意的单位，标题再平淡，也先取来读读。两路合并，不过取得了一张候选单。把入选候选单当成值得投标，犹如收了名帖，便当亲事说成了。",
             "轮到模型读标书，我要它把需求、资格、限制各从哪一句得来，连同原话交回。程序回到正文和附件逐字寻找，再由规则定档。试想一份文件，前头许联合体投标，后头补充条款另有限制。把前一句一字不差地抄给我，能证明它没有杜撰这句话，却不能证明它读完了后一句。",
             "所以我颇看重下面这张不大漂亮的三栏表。左边排着没断完的案子，中间放转来的缘故和原件，右边给人落笔。证据对不上、材料截断、前后结论抵牾，都可送来。还留了个“暂存，看下一个”。倘若为了使待办归零，硬逼人此刻在甲乙丙里拣一个，那一番周折，无非把机器的冒失改由人签字罢了。",
           ],
           en: [
-            "The letters AI occur in CHAIN. A word boundary sorts that out. No number of word boundaries will find a requirement for scanned text recognition buried in the attachment to a blandly titled tender.",
+            "The letters AI occur in CHAIN. A word boundary sorts that out.",
+            "No number of word boundaries will find a requirement for scanned text recognition buried in the attachment to a blandly titled tender.",
             "One path searches technical terms, applications and infrastructure. Another brings in notices from buyers of interest regardless of title. Their union is a reading list. It is a long way from a recommendation to bid.",
             "The model extracts requirements and qualifications with their supporting words. Code checks the passages against the originals and rules assign grades. Suppose an early clause allows joint bids and a supplement narrows the permission. An exact quotation proves the first sentence exists. It cannot prove the next one was read.",
             "This is why I value the three columns below. Pending cases sit beside the reasons for referral and the source documents, with room for a person to decide or defer. Forcing a grade simply to clear the queue would put a human signature on the machine’s haste.",
@@ -414,13 +424,17 @@ export const WORKS: Work[] = [
         body: {
           zh: [
             "请看图里第一格。沈阳出现两回，一回是 9.1，一回是 1.9。第二格把同名的放在一处相加，第三格拣各处总数中最大的一个印出来。底下一行小字，明明白白写着 max=10.0。其余几个数又都小，想赖在别处也赖不成。",
-            "这几行是演示用的假数据。我做 NovaLab 这本科研笔记，倒很愿意保存这一张有错的截图。假如拿纸笔算，改了前一页的数，后页的合计当然不会自己动，稍有记性的人还晓得翻回去查。电脑就有这么一种讨巧的地方，新的字和旧的字排得一样端正，墨色一般深浅，连涂改的一点痕迹也没有。印在末尾，便仿佛是末了算的。",
-            "其实图中一共留了两份稿子。上半截是眼下的写法，下半截是上回运行的结果。它们各有自己的年月。单元格编号旁那个小小的 stale，便是我给旧稿所作的批注。旧数可以供我比较，已经不便拿它作新稿的证了。",
+            "这几行是演示用的假数据。我做 NovaLab 这本科研笔记，倒很愿意保存这一张有错的截图。假如拿纸笔算，改了前一页的数，后页的合计当然不会自己动，稍有记性的人还晓得翻回去查。",
+            "电脑就有这么一种讨巧的地方，新的字和旧的字排得一样端正，墨色一般深浅，连涂改的一点痕迹也没有。印在末尾，便仿佛是末了算的。",
+            "其实图中一共留了两份稿子。上半截是眼下的写法，下半截是上回运行的结果。它们各有自己的年月。",
+            "单元格编号旁那个小小的 stale，便是我给旧稿所作的批注。旧数可以供我比较，已经不便拿它作新稿的证了。",
           ],
           en: [
             "Shenyang appears twice in the first cell, with values of 9.1 and 1.9. The second cell sums by place. The third prints the largest total, max=10.0. The other entries are too small to explain it.",
-            "These are invented data. I am rather fond of this flawed screenshot. If I change a figure on the first page of a paper ledger, I know I ought to check the sum overleaf. A computer sets the old and new figures in equally fresh ink. Whatever comes last on the page looks as though it was calculated last.",
-            "There are two drafts on screen. The code belongs to the current one, the output to an earlier run. The word stale beside each cell number is my marginal note. I can keep the old number for comparison while withholding it as evidence for the new draft.",
+            "These are invented data. I am rather fond of this flawed screenshot. If I change a figure on the first page of a paper ledger, I know I ought to check the sum overleaf.",
+            "A computer sets the old and new figures in equally fresh ink. Whatever comes last on the page looks as though it was calculated last.",
+            "There are two drafts on screen. The code belongs to the current one, the output to an earlier run.",
+            "The word stale beside each cell number is my marginal note. I can keep the old number for comparison while withholding it as evidence for the new draft.",
           ],
         },
         image: {
@@ -436,12 +450,14 @@ export const WORKS: Work[] = [
           zh: [
             "为了弄清这个批注究竟有多少效力，写本文时又拿实际内核做了个小试验。另起四格，甲写两个数，乙求和，丙印出这个和。丁与前三位素无来往，独自印一个 2026。先照项目测试里的办法，假定四格均已算过，把过期记号清掉。",
             "第一回，甲里的 9.1 和 0.9 改作 9.1 和 1.9。问内核哪几格须重新过目，报来甲乙丙。很好。再清掉记号，把 9.1 和 1.9 掉个头，改作 1.9 和 9.1。明知加起来仍是十一，内核照旧报来甲乙丙。两回都没惊动丁。",
-            "乍看第二回有些笨。可是乙格若改作取头一个数，单单掉个头，答数便不同。机器若要先知道下面每一笔新账究竟变没变，往往得先把那笔账算过。原想省一遍工，倒已经做了一遍工。至此我才觉得，过期二字下得很轻，分寸正好。它说这张凭单须重验，至于验罢仍是十一，原也无妨。",
+            "乍看第二回有些笨。可是乙格若改作取头一个数，单单掉个头，答数便不同。机器若要先知道下面每一笔新账究竟变没变，往往得先把那笔账算过。原想省一遍工，倒已经做了一遍工。",
+            "至此我才觉得，过期二字下得很轻，分寸正好。它说这张凭单须重验，至于验罢仍是十一，原也无妨。",
           ],
           en: [
             "For this essay I tried a four-cell example in the actual kernel. A holds two numbers, B sums them, C prints the result. D independently prints 2026. Following the test fixture I cleared the stale flags to represent an already executed notebook.",
             "Changing 9.1 and 0.9 to 9.1 and 1.9 flagged A, B and C. I reset the flags and reversed those last two numbers. The sum is still eleven. Again the kernel returned A, B and C. It left D alone both times.",
-            "This looks wasteful until B takes the first element instead of summing. Reversing the inputs now matters. To find out whether every answer changed, the notebook might have to do the very work it hoped to avoid. Stale is a modest claim. The result needs checking. It may well survive.",
+            "This looks wasteful until B takes the first element instead of summing. Reversing the inputs now matters. To find out whether every answer changed, the notebook might have to do the very work it hoped to avoid.",
+            "Stale is a modest claim. The result needs checking. It may well survive.",
           ],
         },
         inset: {
@@ -457,13 +473,17 @@ export const WORKS: Work[] = [
         body: {
           zh: [
             "笔记本把每一格 Python 拆开，记下它立过哪些名字，又借用过别格的哪些名字。乙用甲的数，丙用乙的和，两条线一接，甲虽没同丙说过话，改了甲，也得去知会丙。丁在纸面上离丙最近，倒不相干。若只图省事，从改动的一行往下统统重来，丁便白受牵连。",
-            "为这几条线，我也向用笔记本的人讨了一点方便。同一个名字，不许今天在甲格定义，明天又在丁格另立一个。两格彼此等着对方先算，也要报出来。人家在草稿本上随手试试，原有把 x 写上十遍的自由。我既要他少写九遍，便欠他一个说得过去的缘故。隔了半个月再打开，光看纸上的字，就该能辨认此处的 x 究竟承谁的上文，用不着把半个月前按键的次序也背下来。",
-            "这办法仍有管不到处。譬如代码原封未动，所读的文件被人换过。同一行字，明日去读，已是另一宗材料。单凭语法里找来的这几条线，无从知道昨夜文件夹里发生了什么。说一本笔记可以重算，离说一项研究可以重做，尚隔着好几层手续。",
+            "为这几条线，我也向用笔记本的人讨了一点方便。同一个名字，不许今天在甲格定义，明天又在丁格另立一个。两格彼此等着对方先算，也要报出来。人家在草稿本上随手试试，原有把 x 写上十遍的自由。",
+            "我既要他少写九遍，便欠他一个说得过去的缘故。隔了半个月再打开，光看纸上的字，就该能辨认此处的 x 究竟承谁的上文，用不着把半个月前按键的次序也背下来。",
+            "这办法仍有管不到处。譬如代码原封未动，所读的文件被人换过。同一行字，明日去读，已是另一宗材料。单凭语法里找来的这几条线，无从知道昨夜文件夹里发生了什么。",
+            "说一本笔记可以重算，离说一项研究可以重做，尚隔着好几层手续。",
           ],
           en: [
             "The kernel reads each Python cell for the names it defines and the names it borrows. C depends on B and B on A. D is nearest to C on the page and has no connection to it.",
-            "There is a price. Separate cells cannot both define the same name, and circular dependencies must be resolved. A scratchpad affords the luxury of defining x ten times. My reason for asking people to give up some of that freedom is that a fortnight later they should be able to identify which x a calculation uses without remembering the order of their keystrokes.",
-            "Identical code can read a file someone replaced overnight. A graph of names alone cannot tell me what happened in that folder. Rerunning a notebook falls well short of reproducing a study.",
+            "There is a price. Separate cells cannot both define the same name, and circular dependencies must be resolved. A scratchpad affords the luxury of defining x ten times.",
+            "My reason for asking people to give up some of that freedom is that a fortnight later they should be able to identify which x a calculation uses without remembering the order of their keystrokes.",
+            "Identical code can read a file someone replaced overnight. A graph of names alone cannot tell me what happened in that folder.",
+            "Rerunning a notebook falls well short of reproducing a study.",
           ],
         },
       },
@@ -474,12 +494,14 @@ export const WORKS: Work[] = [
           zh: [
             "说到重算，我也不敢一味主张勤快。求和多做一遍，不过白费片刻，若下一格恰把表写回原文件，多做一遍，有时连供你比对的旧稿也没有了。所以做了三种处置，可让相干的格子接着算，可单作记号，也可临到要算先问一声。手头正在试一幅图，与正要交一张表，脾气自当不同。",
             "下图另开一局。助手说替我把合计数留一位小数，顺便起个名字。左边原稿，右边改稿，只添了寥寥几个字。倘本意是嫌表上小数太多，给读者看的时候少印几位也就够了。此处添的 round(1)，却把以后还要拿去用的数一道改了。",
-            "试拿 10.03 和 10.04 来，列在纸上，都印作 10.0，自无不可。存在手里的也都变作 10.0，下一格再问孰大，岂非平白多了一个并列第一？所以红绿两栏摆在这里，我颇愿它碍手一回。按 Tab 便收，按 Esc 便退。至于这一位小数该在哪儿省掉，须得做这张表的人拿主意。",
+            "试拿 10.03 和 10.04 来，列在纸上，都印作 10.0，自无不可。存在手里的也都变作 10.0，下一格再问孰大，岂非平白多了一个并列第一？所以红绿两栏摆在这里，我颇愿它碍手一回。",
+            "按 Tab 便收，按 Esc 便退。至于这一位小数该在哪儿省掉，须得做这张表的人拿主意。",
           ],
           en: [
             "An extra sum is cheap. An extra write to a file can erase the previous version. NovaLab can rerun the affected cells, mark them or ask before proceeding.",
             "In a different run the assistant offers to round totals to one decimal place and name the result. The small addition on the right, round(1), changes the values consumed by later cells. I might only have wanted a tidier display.",
-            "Print 10.03 and 10.04 as 10.0 and the table looks fine. Store them that way and the next cell may find a tie for first place. This is one interruption I welcome. Tab accepts the proposal and Esc declines it. Only the person making the table knows where the precision can be spared.",
+            "Print 10.03 and 10.04 as 10.0 and the table looks fine. Store them that way and the next cell may find a tie for first place. This is one interruption I welcome.",
+            "Tab accepts the proposal and Esc declines it. Only the person making the table knows where the precision can be spared.",
           ],
         },
         image: {
@@ -494,11 +516,13 @@ export const WORKS: Work[] = [
         body: {
           zh: [
             "本子存作普通的 Python 文件，一页有一页的内核。请外面的模型帮忙，需给它看代码、报错、变量结构，有时还给一小段预览。预览限在四千零九十六字节以内。莫小看这点地方，一句人名地址绰绰有余，代码本身也可能早把材料写进去了。因而我宁肯把外发的项目列给人看，材料不便外传时，留在本机，配离线模型使用。",
-            "还有一件应当附记。开头那笔演示数据，沈阳的两行，年份一为 2024，一为 2025。即便重算得了十一，倘有人竟把它题作“沈阳某年人口”，这本子也会泰然地让他印出来。算术我已替它辩护了半天，临了倒要替那个十说句公道话。它至少还挂着一张叫人起疑的字条。",
+            "还有一件应当附记。开头那笔演示数据，沈阳的两行，年份一为 2024，一为 2025。即便重算得了十一，倘有人竟把它题作“沈阳某年人口”，这本子也会泰然地让他印出来。",
+            "算术我已替它辩护了半天，临了倒要替那个十说句公道话。它至少还挂着一张叫人起疑的字条。",
           ],
           en: [
             "Each tab has its own kernel and the notebook is an ordinary Python file. An external assistant can receive code, errors, variable structure and a preview capped at 4,096 bytes. A name and address fit comfortably inside that limit. The code itself may contain data. I want the user to see what goes out and be able to choose an offline model.",
-            "One last detail. The two Shenyang rows are labelled 2024 and 2025. After a flawless rerun, someone could still put “Population of Shenyang in a single year” above eleven. The notebook would let them. For all my objections to ten, at least it carried a note inviting doubt.",
+            "One last detail. The two Shenyang rows are labelled 2024 and 2025. After a flawless rerun, someone could still put “Population of Shenyang in a single year” above eleven. The notebook would let them.",
+            "For all my objections to ten, at least it carried a note inviting doubt.",
           ],
         },
       },

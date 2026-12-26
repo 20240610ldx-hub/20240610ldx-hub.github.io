@@ -2,9 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { terms, tfidf, cosine, neighbours, sharedTerms } from "../src/lib/vectors.ts";
 
-test("Chinese runs become bigrams without function characters", () => {
+test("Chinese runs become segmented words without cross-boundary fragments", () => {
   assert.deepEqual(terms("情报的核验"), ["情报", "核验"]);
   assert.ok(!terms("我们的系统").includes("的系"));
+  assert.ok(!terms("七条原则与笔记本和一张表").includes("条原"));
+  assert.ok(!terms("七条原则与笔记本和一张表").includes("记本"));
+  assert.ok(!terms("七条原则与笔记本和一张表").includes("张表"));
+  assert.ok(terms("七条原则与笔记本").includes("原则"));
 });
 
 test("English words are lower-cased, stop words dropped, plurals folded", () => {
