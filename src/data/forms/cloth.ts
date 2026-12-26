@@ -27,11 +27,62 @@ export const mean = (k: number, a: number, b: number) => (100 * (logInc(k, b) - 
 export const decade = (k: number, d: number) => mean(k, FROM + d * 10, FROM + d * 10 + 10);
 
 export const thread = (iso: string) => D.iso.indexOf(iso);
+export const isoOf = (k: number) => D.iso[k];
 export const nameOf = (k: number, lang: Lang) => D[lang][k];
 /** which third the country's rule-of-law score fell in at the start of decade `d`: 0 low, 1, 2 high; 3 no score */
 export const third = (k: number, d: number) => Number(D.third[Math.min(d, DECADES - 1)][k]);
 export const FELL = D.fell;
 export const SIZE = D.size;
+
+export const REGIONS = [
+  { id: "ea", zh: "东亚", en: "East Asia" },
+  { id: "sea", zh: "东南亚", en: "Southeast Asia" },
+  { id: "sa", zh: "南亚", en: "South Asia" },
+  { id: "eu", zh: "欧洲", en: "Europe" },
+  { id: "mena", zh: "中东与北非", en: "Middle East & N. Africa" },
+  { id: "ssa", zh: "撒哈拉以南非洲", en: "Sub-Saharan Africa" },
+  { id: "lac", zh: "拉美与加勒比", en: "Latin America & Caribbean" },
+  { id: "nao", zh: "北美与大洋洲", en: "North America & Oceania" },
+] as const;
+
+export type RegionId = (typeof REGIONS)[number]["id"];
+
+const REGION_LISTS: Record<RegionId, readonly string[]> = {
+  ea: ["CHN", "HKG", "TWN", "JPN", "KOR", "MNG"],
+  sea: ["IDN", "KHM", "LAO", "MMR", "MYS", "PHL", "SGP", "THA", "VNM"],
+  sa: ["AFG", "BGD", "IND", "LKA", "NPL", "PAK"],
+  eu: ["ALB", "AUT", "BEL", "BGR", "CHE", "CYP", "DEU", "DNK", "ESP", "FIN", "FRA", "GBR", "GRC", "HUN", "IRL", "ISL", "ITA", "LUX", "MLT", "NLD", "NOR", "POL", "PRT", "ROU", "RUS", "SWE"],
+  mena: ["BHR", "DZA", "EGY", "IRN", "IRQ", "ISR", "JOR", "KWT", "LBN", "LBY", "MAR", "OMN", "PSE", "QAT", "SAU", "SYR", "TUN", "TUR", "YEM"],
+  ssa: ["AGO", "BDI", "BEN", "BFA", "BWA", "CAF", "CIV", "CMR", "COD", "COG", "COM", "CPV", "DJI", "ETH", "GAB", "GHA", "GIN", "GMB", "GNB", "GNQ", "KEN", "LBR", "LSO", "MDG", "MLI", "MOZ", "MRT", "MUS", "MWI", "NAM", "NER", "NGA", "RWA", "SDN", "SEN", "SLE", "STP", "SWZ", "SYC", "TCD", "TGO", "TZA", "UGA", "ZAF", "ZMB", "ZWE"],
+  lac: ["ARG", "BOL", "BRA", "BRB", "CHL", "COL", "CRI", "CUB", "DMA", "DOM", "ECU", "GTM", "HND", "HTI", "JAM", "LCA", "MEX", "NIC", "PAN", "PER", "PRI", "PRY", "SLV", "TTO", "URY", "VEN"],
+  nao: ["AUS", "CAN", "NZL", "USA"],
+};
+
+const ISO_REGION = new Map<string, RegionId>();
+for (const [id, list] of Object.entries(REGION_LISTS) as [RegionId, readonly string[]][]) {
+  for (const iso of list) ISO_REGION.set(iso, id);
+}
+
+/** world region for thread `k` */
+export const regionOf = (k: number): RegionId => ISO_REGION.get(D.iso[k]) ?? "eu";
+
+/** 1950 income third for thread `k`: 0 poorest third, 1 middle third, 2 richest third */
+let incTierCache: Uint8Array | null = null;
+export const incomeThird = (k: number): 0 | 1 | 2 => {
+  if (!incTierCache) {
+    incTierCache = new Uint8Array(N);
+    const sorted = order((i) => logInc(i, FROM));
+    const cut1 = Math.round(N / 3);
+    const cut2 = Math.round((2 * N) / 3);
+    sorted.forEach((idx, pos) => {
+      incTierCache![idx] = pos < cut1 ? 0 : pos < cut2 ? 1 : 2;
+    });
+  }
+  return incTierCache[k] as 0 | 1 | 2;
+};
+
+/** representative countries shown before expanding all 142 */
+export const FEATURED_ISOS = ["CHN", "USA", "JPN", "KOR", "DEU", "IND", "BRA", "BWA"] as const;
 
 /** threads in the order of `by`, smallest first */
 export const order = (by: (k: number) => number) => {

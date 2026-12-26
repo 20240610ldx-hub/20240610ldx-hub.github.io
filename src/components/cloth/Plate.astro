@@ -63,7 +63,7 @@ const { id, title, sub, narrow } = Astro.props;
   .art :global(:is(p, li, dl, dd)) {
     margin: 0;
   }
-  .art :global(svg) {
+  .art :global(svg:not(.cp-svg)) {
     display: block;
     width: 100%;
     height: auto;

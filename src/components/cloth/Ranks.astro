@@ -5,6 +5,7 @@
  */
 import Plate from "./Plate.astro";
 import Yarn from "./Yarn.astro";
+import CountryPicker from "./CountryPicker.astro";
 import type { Lang } from "../../i18n/ui";
 import { DECADES, N, nameOf, ranks, thread } from "../../data/forms/cloth";
 import D from "../../data/studies/institutions-data.json";
@@ -27,27 +28,24 @@ const SIX: [string, string][] = [["JPN", "--madder-2"], ["IRL", "--indigo-2"], [
 const six = SIX.map(([c, col]) => ({ k: thread(c), col }));
 const ends = six.map((s) => ({ ...s, r: R[DECADES - 1][s.k], y: Y(R[DECADES - 1][s.k]) })).sort((a, b) => a.y - b.y);
 ends.forEach((e, i) => i && (e.y = Math.max(e.y, ends[i - 1].y + 20)));
-const names = Array.from({ length: N }, (_, k) => k).sort((a, b) => nameOf(a, lang).localeCompare(nameOf(b, lang), zh ? "zh-Hans-CN" : "en"));
 ---
 
 <Plate id="fig-ranks" title={zh ? "没有一根线一直待在前列" : "No thread stays near the top"} sub={zh ? `每根线是一个国家或地区，高低是它在那个十年里的增长名次，第 1 名在最上。浅色带是前 ${TOP} 名，也就是最快的五分之一。` : `A thread is a country or territory, and its height is its place in growth in each decade, first at the top. The pale band holds the first ${TOP}, the fastest fifth.`}>
   <div class="ranks" data-ranks data-lang={lang}>
-    <label class="pick">
-      <span>{zh ? "看另一根线" : "Follow another thread"}</span>
-      <select data-thread>
-        <option value="">{zh ? "国家和地区" : "Country or territory"}</option>
-        {names.map((k) => <option value={k}>{nameOf(k, lang)}</option>)}
-      </select>
+    <div class="pick">
+      <span class="pick-lab">{zh ? "看另一根线" : "Follow another thread"}</span>
+      <CountryPicker lang={lang} id="ranks-thread" triggerLabel={zh ? "筛选国家和地区" : "Filter countries"} max={6} attr="data-thread" />
       <output data-line aria-live="polite"></output>
-    </label>
+    </div>
     <div class="scroll" tabindex="0" role="group" aria-label={zh ? "名次图，可左右滑动" : "The chart of places; scrolls sideways"}>
-      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+      <svg data-chart-svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         <rect class="top" x={L - 14} y={Y(1) - 5} width={W - L - RR + 28} height={Y(TOP) - Y(1) + 8} />
         {Array.from({ length: DECADES }, (_, d) => <><path class="beam" d={`M${X(d)} ${T - 6}V${H - B + 6}`} /><text class="t" x={X(d)} y={14} text-anchor="middle">{zh ? `${1950 + d * 10} 年代` : `${1950 + d * 10}s`}</text></>)}
         {[1, TOP, 71, 142].map((r) => <text class="t" x={L - 20} y={Y(r) + 4} text-anchor="end">{r}</text>)}
         <g class="all">{Array.from({ length: N }, (_, k) => <path d={curve(k)} data-k={k} />)}</g>
         {[...six].reverse().map((s) => <Yarn d={curve(s.k)} c={s.col} w={s.col === "--ink-3" ? 2.4 : 4.6} />)}
         {ends.map((e) => <text class="name" x={X(DECADES - 1) + 14} y={e.y + 5} style={`--c:var(${e.col})`}>{nameOf(e.k, lang)}<tspan dx="6">{e.r}</tspan></text>)}
+        <g class="picked" data-picked></g>
         <path class="hot" data-hot d="" />
       </svg>
     </div>
@@ -65,7 +63,7 @@ const names = Array.from({ length: N }, (_, k) => k).sort((a, b) => nameOf(a, la
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 12px;
+    gap: 8px 12px;
     margin-bottom: 14px;
     font-size: 14px;
     color: var(--ink-2);
@@ -73,18 +71,21 @@ const names = Array.from({ length: N }, (_, k) => k).sort((a, b) => nameOf(a, la
   .ranks:not([data-live]) .pick {
     display: none;
   }
-  select {
-    width: 12em;
-    padding: 6px 8px;
-    border: 1px solid var(--thread);
-    border-radius: 6px;
-    background: var(--ground);
-    color: var(--ink);
-    font: 14px/20px var(--font-sans);
-  }
   output {
     color: var(--ink);
-    font-weight: 600;
+    font-size: 13.5px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+  }
+  .picked :global(path) {
+    fill: none;
+    stroke: var(--c, var(--ink));
+    stroke-width: 3.6;
+    stroke-linecap: round;
+    opacity: 0.96;
+  }
+  .picked :global(circle) {
+    fill: var(--c, var(--ink));
   }
   .top {
     fill: color-mix(in srgb, var(--undyed) 55%, transparent);
@@ -117,7 +118,7 @@ const names = Array.from({ length: N }, (_, k) => k).sort((a, b) => nameOf(a, la
   .name tspan {
     font-weight: 400;
   }
-  .ranks svg {
+  .ranks .scroll svg {
     cursor: crosshair;
   }
   @media (max-width: 767.98px) {
@@ -130,9 +131,6 @@ const names = Array.from({ length: N }, (_, k) => k).sort((a, b) => nameOf(a, la
     .scroll svg {
       width: 760px !important;
       max-width: none;
-    }
-    select {
-      font-size: 16px;
     }
   }
 </style>

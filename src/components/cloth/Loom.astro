@@ -8,9 +8,10 @@
  */
 import { formatDate, phrases, words } from "../../lib/text";
 import { arrow } from "../../lib/icons";
+import CountryPicker from "./CountryPicker.astro";
 import type { Lang } from "../../i18n/ui";
 import type { Study } from "../../data/research";
-import { DECADES, FELL, FROM, N, ROWS, SIZE, logInc, nameOf, order, third } from "../../data/forms/cloth";
+import { DECADES, FELL, FROM, N, ROWS, SIZE, logInc, order, third } from "../../data/forms/cloth";
 
 interface Props {
   lang: Lang;
@@ -22,7 +23,6 @@ const cut = s.title[lang].search(/[：]|: /);
 const head = s.title[lang].slice(0, cut);
 const rest = s.title[lang].slice(cut + 1).trim().replace(/^./, (c) => c.toUpperCase());
 
-const names = Array.from({ length: N }, (_, k) => k).sort((a, b) => nameOf(a, lang).localeCompare(nameOf(b, lang), zh ? "zh-Hans-CN" : "en"));
 const sum = (t: number[][], k: number) => t.reduce((n, d) => n + d[k], 0);
 const share = [0, 1, 2].map((k) => Math.round((100 * sum(FELL, k)) / sum(SIZE, k)));
 /** of the threads that score high in decade d, how many were among the richest third in 1950 */
@@ -104,13 +104,9 @@ const asides: Record<string, string> = zh
           <span class="k-falls"><em><i class="m2"></i>{zh ? "十年下来收入下降" : "Fell over the decade"}</em><em><i class="u"></i>{zh ? "没有下降" : "Did not"}</em></span>
           <span class="k-weld"><em><i class="u"></i>{zh ? "得分低" : "Low score"}</em><em><i class="w1"></i>{zh ? "中间" : "Middle"}</em><em><i class="w2"></i>{zh ? "高" : "High"}</em></span>
         </p>
-        <label class="find">
-          <span class="visually-hidden">{zh ? "找一根线" : "Find a thread"}</span>
-          <select data-find>
-            <option value="">{zh ? "找一根线" : "Find a thread"}</option>
-            {names.map((k) => <option value={k}>{nameOf(k, lang)}</option>)}
-          </select>
-        </label>
+        <div class="find">
+          <CountryPicker lang={lang} id="loom-find" triggerLabel={zh ? "找一根线" : "Find a thread"} max={5} attr="data-find" />
+        </div>
       </div>
       <div class="ends" aria-hidden="true">
         {poses.map((p, i) => <p class={`e-${i}`}><span>← {p.ends[0]}</span><span>{p.ends[1]} →</span></p>)}
@@ -354,18 +350,6 @@ const asides: Record<string, string> = zh
   .loom[data-live] .find {
     display: flex;
   }
-  .find:has(:disabled) {
-    opacity: 0.35;
-  }
-  .find select {
-    width: 11.5em;
-    padding: 6px 8px;
-    border: 1px solid var(--thread);
-    border-radius: 6px;
-    background: var(--ground);
-    color: var(--ink);
-    font: 14px/20px var(--font-sans);
-  }
   .ends {
     position: relative;
     z-index: 2;
@@ -548,20 +532,22 @@ const asides: Record<string, string> = zh
     z-index: 4;
     display: block;
     margin: 0;
-    padding: 6px 11px 7px;
-    border-radius: 6px;
-    background: var(--ink);
-    color: var(--ground);
-    font-size: 14px;
-    line-height: 20px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: var(--tip-bg, var(--ink));
+    color: var(--tip-fg, var(--ground));
+    box-shadow: var(--tip-shadow);
+    font-size: 12.5px;
+    line-height: 17px;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     pointer-events: none;
-    transform: translate(14px, -46px);
+    transform: translate(12px, -32px);
     opacity: 0;
     transition: opacity 120ms;
   }
   .loom[data-live] .probe[data-left] {
-    transform: translate(calc(-100% - 14px), -46px);
+    transform: translate(calc(-100% - 12px), -32px);
   }
   .loom[data-live] .cross {
     position: absolute;
@@ -721,10 +707,6 @@ const asides: Record<string, string> = zh
     }
     .key {
       padding-top: 10px;
-    }
-    .find select {
-      width: 8.4em;
-      font-size: 16px;
     }
     .loom .k-years {
       grid-template-columns: repeat(7, 22px);

@@ -14,6 +14,7 @@
  * are drawn on a 2D canvas, without the flights.
  */
 import { program, type Prog } from "../gl";
+import type { DotCloud } from "./morph";
 import type { Solved } from "./solve";
 
 const VERT = `#version 300 es
@@ -336,6 +337,47 @@ export class Field {
     this.hot = hot;
     this.held = held;
     this.kick();
+  }
+
+  /** Snapshot currently visible dots in viewport CSS coordinates for cross-mode particle flights */
+  snapshotViewportDots(): DotCloud {
+    const L = this.L;
+    if (!L || !L.n) {
+      return { x: new Float32Array(0), y: new Float32Array(0), rgba: new Float32Array(0), size: new Float32Array(0) };
+    }
+    const r = this.cv.getBoundingClientRect();
+    const ox = r.left + PAD, oy = r.top + PAD;
+    const n = L.n;
+    const x = new Float32Array(n);
+    const y = new Float32Array(n);
+    const rgba = new Float32Array(n * 4);
+    const size = new Float32Array(n);
+    const s = this.dot;
+    let out = 0;
+    for (let j = 0; j < n; j++) {
+      const p = L.part[j];
+      const here = L.rank[j] < this.lead[p];
+      if (!here && L.rank[j] >= this.base[p]) continue;
+      x[out] = ox + L.x[j];
+      y[out] = oy + L.y[j];
+      const col = here ? this.ink : this.hue;
+      rgba[out * 4] = col[0];
+      rgba[out * 4 + 1] = col[1];
+      rgba[out * 4 + 2] = col[2];
+      rgba[out * 4 + 3] = here ? 0.86 : this.ghost;
+      size[out] = s;
+      out++;
+    }
+    return {
+      x: x.subarray(0, out),
+      y: y.subarray(0, out),
+      rgba: rgba.subarray(0, out * 4),
+      size: size.subarray(0, out),
+    };
+  }
+
+  setHidden(hide: boolean) {
+    this.cv.style.opacity = hide ? "0" : "";
   }
 
   // ---------------------------------------------------------------- frames

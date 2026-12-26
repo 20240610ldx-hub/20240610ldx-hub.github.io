@@ -1,0 +1,727 @@
+---
+/**
+ * Anthropic-inspired Filter Modal for selecting one or more countries/territories across the 142
+ * threads in the "necessity and chance" study. Replaces native browser <select> menus with a
+ * searchable, region-filtered, income-tier-segmented dialog rendered in the browser Top Layer.
+ */
+import type { Lang } from "../../i18n/ui";
+import { FEATURED_ISOS, N, REGIONS, incomeThird, isoOf, nameOf, regionOf, thread } from "../../data/forms/cloth";
+
+interface Props {
+  lang: Lang;
+  id: string;
+  triggerLabel: string;
+  max?: number;
+  attr?: string;
+}
+
+const { lang, id, triggerLabel, max = 6, attr = "data-country-picker" } = Astro.props;
+const zh = lang === "zh";
+
+const featuredSet = new Set(FEATURED_ISOS.map(thread).filter((k) => k >= 0));
+const sorted = Array.from({ length: N }, (_, k) => k).sort((a, b) =>
+  nameOf(a, lang).localeCompare(nameOf(b, lang), zh ? "zh-Hans-CN" : "en"),
+);
+const items = sorted.map((k) => ({
+  k,
+  iso: isoOf(k),
+  zh: nameOf(k, "zh"),
+  en: nameOf(k, "en"),
+  label: nameOf(k, lang),
+  region: regionOf(k),
+  tier: incomeThird(k),
+  featured: featuredSet.has(k),
+}));
+// Put featured countries in our curated display order for the collapsed initial 8-item view
+const featuredOrder = new Map(FEATURED_ISOS.map((iso, idx) => [thread(iso), idx]));
+const tiers = zh
+  ? [
+      { v: "all", label: "全部" },
+      { v: "0", label: "最穷 1/3" },
+      { v: "1", label: "中间 1/3" },
+      { v: "2", label: "最富 1/3" },
+    ]
+  : [
+      { v: "all", label: "All" },
+      { v: "0", label: "Bottom ⅓" },
+      { v: "1", label: "Middle ⅓" },
+      { v: "2", label: "Top ⅓" },
+    ];
+---
+
+<div
+  class="cp"
+  data-picker
+  data-picker-id={id}
+  data-lang={lang}
+  data-max={max}
+  data-default-label={triggerLabel}
+  {...{ [attr]: "" }}
+>
+  <div class="cp-ctrl">
+    <button
+      type="button"
+      class="cp-trigger"
+      data-cp-open
+      aria-haspopup="dialog"
+      aria-controls={`${id}-dialog`}
+      aria-expanded="false"
+    >
+      <svg class="cp-svg cp-ico" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.25 4.25h11.5M4.5 8h7M6.75 11.75h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+      <span class="cp-trigger-label" data-cp-label>{triggerLabel}</span>
+      <span class="cp-badge" data-cp-badge hidden></span>
+    </button>
+    <button
+      type="button"
+      class="cp-quick-clear"
+      data-cp-quick-clear
+      hidden
+      aria-label={zh ? "清除所选国家和地区" : "Clear selected countries"}
+      data-tooltip={zh ? "清除选择" : "Clear selection"}
+    >
+      <svg class="cp-svg" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path d="M3 3l6 6M9 3L3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  <dialog class="cp-dialog" id={`${id}-dialog`} data-cp-dialog aria-labelledby={`${id}-title`}>
+    <div class="cp-panel">
+      <header class="cp-head">
+        <h3 id={`${id}-title`}>{zh ? "筛选国家和地区" : "Filter"}</h3>
+        <button type="button" class="cp-x" data-cp-close aria-label={zh ? "关闭" : "Close"}>
+          <svg class="cp-svg" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="cp-body">
+        <div class="cp-regions" role="group" aria-label={zh ? "按地区筛选" : "Filter by region"}>
+          {
+            REGIONS.map((r) => (
+              <button type="button" class="cp-chip" data-cp-region={r.id} aria-pressed="false">
+                {zh ? r.zh : r.en}
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="cp-sec">
+          <div class="cp-sec-head">
+            <span class="cp-sec-title">{zh ? "国家和地区" : "Countries"}</span>
+            <span class="cp-hint" data-cp-hint>
+              {zh ? `最多同选 ${max} 根线` : `Up to ${max} threads`}
+            </span>
+          </div>
+
+          <label class="cp-search">
+            <svg class="cp-svg cp-search-ico" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7.2" cy="7.2" r="4.7" stroke="currentColor" stroke-width="1.45" />
+              <path d="M10.8 10.8L13.8 13.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+            </svg>
+            <input
+              type="search"
+              data-cp-search
+              placeholder={zh ? "搜索国家、地区或代码" : "Search countries"}
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="cp-search-clr" data-cp-search-clear hidden aria-label={zh ? "清空搜索" : "Clear search"}>
+              <svg class="cp-svg" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M3 3l6 6M9 3L3 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </button>
+          </label>
+
+          <div class="cp-grid" data-cp-grid role="group" aria-label={zh ? "国家和地区列表" : "Countries list"}>
+            {
+              items.map((it) => (
+                <label
+                  class="cp-opt"
+                  data-cp-opt
+                  data-k={it.k}
+                  data-region={it.region}
+                  data-tier={it.tier}
+                  data-featured={it.featured ? String(featuredOrder.get(it.k)) : undefined}
+                  data-search={`${it.zh} ${it.en} ${it.iso}`.toLowerCase()}
+                >
+                  <input type="checkbox" value={it.k} data-cp-check />
+                  <span class="cp-box" aria-hidden="true">
+                    <svg class="cp-svg" width="10" height="10" viewBox="0 0 12 12" fill="none">
+                      <path d="M2.2 6.3L4.8 8.9L9.8 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span class="cp-name">{it.label}</span>
+                </label>
+              ))
+            }
+          </div>
+
+          <p class="cp-empty" data-cp-empty hidden>
+            {zh ? "没有找到匹配的国家和地区。" : "No matching countries or territories."}
+          </p>
+
+          <button type="button" class="cp-more" data-cp-more>
+            {zh ? `显示全部 ${N} 个国家和地区` : `Show all ${N} countries`}
+          </button>
+        </div>
+
+        <div class="cp-seg-row">
+          <span class="cp-seg-label">{zh ? "1950 年起点收入" : "1950 income tier"}</span>
+          <div class="cp-seg" role="radiogroup" aria-label={zh ? "1950 年起点收入分组" : "1950 income tier"}>
+            {
+              tiers.map((t, idx) => (
+                <button
+                  type="button"
+                  role="radio"
+                  class="cp-seg-btn"
+                  data-cp-tier={t.v}
+                  aria-checked={idx === 0 ? "true" : "false"}
+                >
+                  {t.label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <footer class="cp-foot">
+        <button type="button" class="cp-clear" data-cp-clear disabled>
+          {zh ? "清除全部" : "Clear all"}
+        </button>
+        <div class="cp-foot-r">
+          <span class="cp-count" data-cp-count>{zh ? `${N} 个国家和地区` : `${N} countries`}</span>
+          <button type="button" class="cp-done" data-cp-done>
+            {zh ? "完成" : "Done"}
+          </button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import { initCountryPicker } from "../../scripts/cloth/picker";
+  document.querySelectorAll<HTMLElement>("[data-picker]").forEach(initCountryPicker);
+</script>
+
+<style>
+  .cp {
+    display: inline-flex;
+    align-items: center;
+  }
+  .cp .cp-svg {
+    display: block;
+    width: auto;
+    height: auto;
+    flex: none;
+    overflow: visible;
+  }
+  .cp-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .cp-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--thread);
+    border-radius: 999px;
+    background: var(--ground);
+    color: var(--ink);
+    font: 500 13px/1 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 140ms var(--ease-out),
+      border-color 140ms var(--ease-out),
+      color 140ms var(--ease-out),
+      opacity 140ms var(--ease-out);
+  }
+  .cp-trigger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--undyed) 58%, var(--ground));
+    border-color: color-mix(in srgb, var(--ink) 32%, var(--thread));
+  }
+  .cp-trigger[data-has-value] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--ground);
+  }
+  .cp-trigger[data-has-value]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 88%, var(--ground));
+    border-color: var(--ink);
+  }
+  .cp-trigger:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .cp-ico {
+    flex: none;
+    opacity: 0.85;
+  }
+  .cp-trigger-label {
+    max-width: 15em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cp-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ground) 20%, transparent);
+    color: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .cp-badge[hidden] {
+    display: none;
+  }
+  .cp-quick-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--thread);
+    border-radius: 999px;
+    background: var(--ground);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background-color 120ms, color 120ms, border-color 120ms;
+  }
+  .cp-quick-clear:hover {
+    background: var(--undyed);
+    border-color: color-mix(in srgb, var(--ink) 35%, var(--thread));
+    color: var(--ink);
+  }
+  .cp-quick-clear[hidden] {
+    display: none;
+  }
+
+  /* ───────── Top-layer Anthropic-style Filter Dialog ───────── */
+  .cp-dialog {
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    max-width: min(512px, calc(100vw - 24px));
+    width: min(512px, calc(100vw - 24px));
+    overflow: visible;
+  }
+  .cp-dialog::backdrop {
+    background: rgb(20 18 14 / 0.32);
+    backdrop-filter: blur(2px);
+    animation: cp-fade 160ms var(--ease-out);
+  }
+  .cp-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: min(670px, calc(100dvh - 36px));
+    border-radius: 20px;
+    border: 1px solid color-mix(in srgb, var(--thread) 72%, transparent);
+    background: #fffdf8;
+    color: var(--ink);
+    box-shadow:
+      0 24px 60px rgb(20 16 10 / 0.16),
+      0 4px 14px rgb(20 16 10 / 0.06);
+    overflow: hidden;
+    animation: cp-pop 180ms var(--ease-out);
+  }
+  :global(html[data-mode="dark"]) .cp-panel {
+    background: #201d19;
+    border-color: color-mix(in srgb, var(--thread) 85%, transparent);
+    box-shadow:
+      0 24px 64px rgb(0 0 0 / 0.56),
+      0 4px 16px rgb(0 0 0 / 0.34);
+  }
+  @keyframes cp-fade {
+    from { opacity: 0; }
+  }
+  @keyframes cp-pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+
+  .cp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 12px 24px;
+    flex: none;
+  }
+  .cp-head h3 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .cp-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background-color 120ms, color 120ms;
+  }
+  .cp-x:hover {
+    background: color-mix(in srgb, var(--undyed) 70%, transparent);
+    color: var(--ink);
+  }
+
+  .cp-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 24px 18px;
+    scrollbar-width: thin;
+  }
+
+  /* Region pill chips */
+  .cp-regions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 18px;
+  }
+  .cp-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 31px;
+    padding: 0 13px;
+    border: 1px solid color-mix(in srgb, var(--thread) 78%, transparent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font: 400 13px/1 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 130ms var(--ease-out),
+      border-color 130ms var(--ease-out),
+      color 130ms var(--ease-out);
+  }
+  .cp-chip:hover {
+    background: color-mix(in srgb, var(--undyed) 52%, transparent);
+    border-color: color-mix(in srgb, var(--ink) 28%, var(--thread));
+  }
+  .cp-chip[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--ground);
+  }
+
+  /* Countries search & 2-col checkbox grid */
+  .cp-sec {
+    padding-top: 2px;
+  }
+  .cp-sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .cp-sec-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .cp-hint {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .cp-hint[data-limit] {
+    color: var(--madder-2);
+    font-weight: 500;
+  }
+
+  .cp-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 38px;
+    padding: 0 12px 0 14px;
+    margin-bottom: 14px;
+    border: 1px solid color-mix(in srgb, var(--ink) 24%, var(--thread));
+    border-radius: 999px;
+    background: var(--ground);
+    color: var(--ink-3);
+    transition: border-color 140ms, box-shadow 140ms;
+  }
+  :global(html[data-mode="dark"]) .cp-search {
+    background: #171512;
+  }
+  .cp-search:focus-within {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+    color: var(--ink);
+  }
+  .cp-search-ico {
+    flex: none;
+  }
+  .cp-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 14px/1.2 var(--font-sans);
+    outline: none;
+  }
+  .cp-search input::placeholder {
+    color: var(--ink-3);
+  }
+  .cp-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .cp-search-clr {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    color: var(--ink-3);
+    cursor: pointer;
+  }
+  .cp-search-clr:hover {
+    background: color-mix(in srgb, var(--undyed) 70%, transparent);
+    color: var(--ink);
+  }
+  .cp-search-clr[hidden] {
+    display: none;
+  }
+
+  .cp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 14px;
+  }
+  .cp-opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+    padding: 4px 6px;
+    margin-inline: -6px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 110ms;
+  }
+  .cp-opt:hover {
+    background: color-mix(in srgb, var(--undyed) 48%, transparent);
+  }
+  .cp-opt[hidden] {
+    display: none;
+  }
+  .cp-opt input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cp-box {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 4.5px;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 28%, var(--thread));
+    background: transparent;
+    color: transparent;
+    transition: background-color 120ms, border-color 120ms, color 120ms;
+  }
+  .cp-opt input:checked + .cp-box {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--ground);
+  }
+  .cp-opt input:focus-visible + .cp-box {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .cp-opt[data-disabled] {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+  .cp-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cp-empty {
+    margin: 12px 0 4px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .cp-empty[hidden] {
+    display: none;
+  }
+
+  .cp-more {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 2px 0;
+    font: 400 13.5px/1.4 var(--font-sans);
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-decoration-color: var(--thread);
+    text-underline-offset: 4px;
+    cursor: pointer;
+    transition: color 120ms, text-decoration-color 120ms;
+  }
+  .cp-more:hover {
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+  .cp-more[hidden] {
+    display: none;
+  }
+
+  /* Segmented 1950 income-tier row */
+  .cp-seg-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid color-mix(in srgb, var(--thread) 55%, transparent);
+  }
+  .cp-seg-label {
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .cp-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border: 1px solid color-mix(in srgb, var(--thread) 82%, transparent);
+    border-radius: 999px;
+    background: transparent;
+  }
+  .cp-seg-btn {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font: 450 12.5px/1 var(--font-sans);
+    color: var(--ink-2);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  }
+  .cp-seg-btn:hover {
+    color: var(--ink);
+  }
+  .cp-seg-btn[aria-checked="true"] {
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  /* Sticky Footer */
+  .cp-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 20px 15px 24px;
+    border-top: 1px solid color-mix(in srgb, var(--thread) 55%, transparent);
+    background: inherit;
+  }
+  .cp-clear {
+    font: 400 13.5px/1 var(--font-sans);
+    color: var(--ink-2);
+    padding: 6px 2px;
+    cursor: pointer;
+    transition: color 120ms, opacity 120ms;
+  }
+  .cp-clear:hover:not(:disabled) {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .cp-clear:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .cp-foot-r {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .cp-count {
+    font-size: 13px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .cp-done {
+    height: 36px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--ground);
+    font: 500 14px/1 var(--font-sans);
+    cursor: pointer;
+    transition: opacity 120ms, transform 120ms;
+  }
+  .cp-done:hover {
+    opacity: 0.88;
+  }
+  .cp-done:active {
+    transform: scale(0.98);
+  }
+
+  @media (max-width: 480px) {
+    .cp-head {
+      padding: 16px 16px 10px 18px;
+    }
+    .cp-body {
+      padding: 2px 18px 16px;
+    }
+    .cp-foot {
+      padding: 12px 16px 14px 18px;
+    }
+    .cp-grid {
+      grid-template-columns: 1fr;
+    }
+    .cp-seg-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cp-panel,
+    .cp-dialog::backdrop {
+      animation: none;
+    }
+  }
+</style>

@@ -60,13 +60,31 @@ const cards = [...m.cities.map((u, i) => ({ u, key: `t${i}` })), ...m.counties.m
   };
 });
 
-const slim = (u: Unit) => ({ ...u, primary: { ...u.primary, change: undefined }, junior: { ...u.junior, change: undefined }, total: { ...u.total, change: undefined } });
-const data = { lang, years: m.years, province: m.province, cities: m.cities.map(slim), counties: m.counties.map(slim), questions: qs, note: m.note };
+const data = { lang, years: m.years, province: m.province, cities: m.cities, counties: m.counties, questions: qs, note: m.note };
 
 const ways = [
-  { id: "map", label: zh ? "分布" : "Groups" },
-  { id: "compare", label: zh ? "对比" : "Compare" },
+  { id: "map", label: zh ? "分区" : "Groups" },
+  { id: "geo", label: zh ? "地理分布" : "Geography" },
+  { id: "compare", label: zh ? "地区对比" : "Compare" },
 ];
+const leads = {
+  map: m.h1,
+  geo: zh ? "按地理位置查看辽宁 14 座城市与 100 个县级单元" : "Explore projections across Liaoning’s 14 cities and 100 county units",
+  compare: zh ? "对比两座城市的人口与学龄结构变化" : "Compare how two cities change from 2025 to 2030",
+};
+const geoMetrics = zh
+  ? [
+      { id: "primary25", label: "小学适龄" },
+      { id: "decline", label: "五年降幅" },
+      { id: "migration", label: "净迁移" },
+      { id: "total25", label: "常住人口" },
+    ]
+  : [
+      { id: "primary25", label: "Primary age" },
+      { id: "decline", label: "5-yr decline" },
+      { id: "migration", label: "Migration" },
+      { id: "total25", label: "Residents" },
+    ];
 const ranked = m.counties.map((u, i) => ({ u, i })).sort((a, b) => a.u.primary.change - b.u.primary.change);
 const rowOf = (u: Unit) => {
   const b = u.primary.y2025;
@@ -81,7 +99,7 @@ const deepest = Math.max(...ranked.map(({ u }) => -rowOf(u).lo));
     <div data-main>
       <header class="head">
         <div class="lead">
-          <h1 data-lead>{m.h1}</h1>
+          <h1 data-lead data-lead-map={leads.map} data-lead-geo={leads.geo} data-lead-compare={leads.compare}>{m.h1}</h1>
           <div class="here" data-here hidden></div>
         </div>
         <div class="ways" role="tablist" aria-label={zh ? "看法" : "Views"}>
@@ -218,30 +236,112 @@ const deepest = Math.max(...ranked.map(({ u }) => -rowOf(u).lo));
         </section>
       </div>
 
+      <section id="pane-geo" role="tabpanel" aria-labelledby="way-geo" data-pane="geo" class="geo-pane" hidden>
+        <div class="geo-bar">
+          <div class="geo-crumb" data-geo-crumb></div>
+          <div class="geo-metrics" role="group" aria-label={zh ? "地图着色指标" : "Map metric"}>
+            {geoMetrics.map((gm, i) => (
+              <button type="button" class="geo-m" data-geo-metric={gm.id} aria-pressed={i === 0 ? "true" : "false"}>
+                {gm.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="geo-stage" data-geo-stage>
+          <canvas class="geo-cv" data-geo-cv aria-hidden="true"></canvas>
+          <div class="geo-labels" data-geo-labels></div>
+          <p class="geo-tip" data-geo-tip role="status" hidden></p>
+          <div class="geo-ctl" role="group" aria-label={zh ? "缩放地图" : "Map zoom"}>
+            <button type="button" class="geo-z" data-geo-zin aria-label={zh ? "放大" : "Zoom in"} data-tooltip={zh ? "放大" : "Zoom in"} data-tooltip-side="left">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3.25v9.5M3.25 8h9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            </button>
+            <button type="button" class="geo-z" data-geo-zout disabled aria-label={zh ? "缩小" : "Zoom out"} data-tooltip={zh ? "缩小" : "Zoom out"} data-tooltip-side="left">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.25 8h9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            </button>
+            <button type="button" class="geo-z" data-geo-reset disabled aria-label={zh ? "查看全省" : "Show all Liaoning"} data-tooltip={zh ? "查看全省" : "Show all Liaoning"} data-tooltip-side="left">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 6V3.5A.5.5 0 0 1 3.5 3H6M10 3h2.5a.5.5 0 0 1 .5.5V6M13 10v2.5a.5.5 0 0 1-.5.5H10M6 13H3.5a.5.5 0 0 1-.5-.5V10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="geo-foot">
+          <div class="geo-legend" data-geo-legend></div>
+          <p class="geo-note">{zh ? "基于真实省市县边界采样：市级以空白分割，周边浅灰点阵为相邻省份；Ctrl/Cmd + 滚轮或右侧按钮可缩放。" : "Sampled from real municipal & county land boundaries with municipal white-space channels and pale-grey neighboring provinces; zoom with Ctrl/Cmd + scroll or controls."}</p>
+        </div>
+        <ul class="geo-list" role="list" data-geo-list></ul>
+      </section>
+
       <section id="pane-compare" role="tabpanel" aria-labelledby="way-compare" data-pane="compare" class="cmp" hidden>
-        <h2 class="cmp-h">{zh ? "100 个县级单元：2025—2030 年小学适龄人口变化（基准情景）" : "All 100 county units: change in primary-age population, 2025–2030 (baseline)"}</h2>
-        <p class="note">{zh ? "点为基准情景的变化率，浅条为 P10—P90 区间（不可跨县相加）。" : "Dots are the baseline change; the pale bar spans P10–P90 (which cannot be summed across counties)."}</p>
-        <ol class="rk" role="list">
-          {ranked.map(({ u }) => {
-            const r = rowOf(u);
-            const x = (v: number) => `${((-v / deepest) * 100).toFixed(2)}%`;
-            return (
-              <li>
-                <a href={`#unit-${u.id}`}>
-                  <span class="rl">
-                    {u.name} <span class="mt">{m.cities[u.city!].name}</span>
-                  </span>
-                  <span class="rb" aria-hidden="true">
-                    <i class="ci" style={`left:${x(Math.min(0, r.hi))};width:${(((Math.min(0, r.hi) - r.lo) / deepest) * 100).toFixed(2)}%`} />
-                    <i class="to" style={`width:${x(r.v)}`} />
-                    <i class="pt" style={`left:${x(r.v)}`} />
-                  </span>
-                  <span class="rv">{pct(r.v)}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ol>
+        <div class="cm-studio">
+          <div class="cm-body">
+            <div class="cm-dd cm-d0" data-cm-dd="left">
+              <button type="button" class="cm-ddb" aria-haspopup="listbox" aria-expanded="false">
+                <i class="cm-dot-i cm-dot-l" aria-hidden="true"></i>
+                <span class="cm-dd-t"></span>
+                <svg class="cm-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.2 6.2L8 10l3.8-3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <div class="cm-ddl" role="listbox" hidden></div>
+            </div>
+
+            <div class="cm-dd cm-dq" data-cm-dd="lens">
+              <button type="button" class="cm-ddb cm-ddb-q" aria-haspopup="listbox" aria-expanded="false">
+                <span class="cm-dd-t"></span>
+                <svg class="cm-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.2 6.2L8 10l3.8-3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <div class="cm-ddl" role="listbox" hidden></div>
+            </div>
+
+            <div class="cm-dd cm-d1" data-cm-dd="right">
+              <button type="button" class="cm-ddb" aria-haspopup="listbox" aria-expanded="false">
+                <i class="cm-dot-i cm-dot-r" aria-hidden="true"></i>
+                <span class="cm-dd-t"></span>
+                <svg class="cm-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.2 6.2L8 10l3.8-3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <div class="cm-ddl" role="listbox" hidden></div>
+            </div>
+
+            <div class="cm-g cm-g0">
+              <canvas class="cm-globe" data-cm-globe="left" aria-label={zh ? "点击地图切换左侧城市" : "Click map to switch left city"}></canvas>
+              <p class="cm-tip" data-cm-tip="left" role="status" hidden></p>
+              <p class="cm-cap" data-cm-cap="left"></p>
+            </div>
+
+            <div class="cm-slope" data-cm-slope></div>
+
+            <div class="cm-g cm-g1">
+              <canvas class="cm-globe" data-cm-globe="right" aria-label={zh ? "点击地图切换右侧城市" : "Click map to switch right city"}></canvas>
+              <p class="cm-tip" data-cm-tip="right" role="status" hidden></p>
+              <p class="cm-cap" data-cm-cap="right"></p>
+            </div>
+          </div>
+
+          <div class="cm-cols" data-cm-cols></div>
+        </div>
+
+        <div class="cmp-all">
+          <h2 class="cmp-h">{zh ? "全省 100 个县级单元：2025—2030 年小学适龄人口变化（基准情景）" : "All 100 county units: change in primary-age population, 2025–2030 (baseline)"}</h2>
+          <p class="note">{zh ? "点为基准情景的变化率，浅条为 P10—P90 区间（不可跨县相加）。" : "Dots are the baseline change; the pale bar spans P10–P90 (which cannot be summed across counties)."}</p>
+          <ol class="rk" role="list">
+            {ranked.map(({ u }) => {
+              const r = rowOf(u);
+              const x = (v: number) => `${((-v / deepest) * 100).toFixed(2)}%`;
+              return (
+                <li>
+                  <a href={`#unit-${u.id}`}>
+                    <span class="rl">
+                      {u.name} <span class="mt">{m.cities[u.city!].name}</span>
+                    </span>
+                    <span class="rb" aria-hidden="true">
+                      <i class="ci" style={`left:${x(Math.min(0, r.hi))};width:${(((Math.min(0, r.hi) - r.lo) / deepest) * 100).toFixed(2)}%`} />
+                      <i class="to" style={`width:${x(r.v)}`} />
+                      <i class="pt" style={`left:${x(r.v)}`} />
+                    </span>
+                    <span class="rv">{pct(r.v)}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </section>
     </div>
     <article class="read" data-read tabindex="-1" hidden></article>

@@ -13,6 +13,9 @@ import type { Series, Unit } from "../../data/explore/people";
 import { rgb } from "../gl";
 import { arrow } from "../../lib/icons";
 import { Field, type Counts } from "./field";
+import { initGeoMap, type GeoController } from "./geo";
+import { initCompareStudio, type CompareController } from "./compare";
+import { MorphBridge, type DotCloud } from "./morph";
 import { readUnit, type Book } from "./reader";
 import { solve, type Req, type Solved, type Tag } from "./solve";
 import { strip } from "./strip";
@@ -751,18 +754,106 @@ export function initPeople() {
     floatSoon();
   });
 
-  // ---------------------------------------------------------------- the other view, sizes, colours
-  wayBtns.forEach((b) =>
-    b.addEventListener("click", () => {
-      wayBtns.forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-      panes.forEach((p) => (p.hidden = p.dataset.pane !== b.dataset.way));
-      slide();
-      const now = panes.find((p) => !p.hidden)!;
-      move(now, [{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], 420);
-      if (b.dataset.way === "map") resize();
-      floatSoon();
-    }),
-  );
+  // ---------------------------------------------------------------- the other views (Geography & Compare), sizes, colours
+  let activeWay = "map";
+  let geoCtrl: GeoController | null = null;
+  let cmpCtrl: CompareController | null = null;
+  const morph = new MorphBridge();
+  const openUnitFromView = (k: string) => {
+    const u = unitOf(k);
+    history.pushState(null, "", `#unit-${u.id}`);
+    readKey(k);
+  };
+  const ensureGeo = () => {
+    if (!geoCtrl) {
+      geoCtrl = initGeoMap($("[data-pane='geo']"), M, { onSelectUnit: openUnitFromView });
+    }
+    return geoCtrl;
+  };
+  const ensureCompare = () => {
+    if (!cmpCtrl) {
+      cmpCtrl = initCompareStudio($("[data-pane='compare']"), M, { onSelectUnit: openUnitFromView });
+    }
+    return cmpCtrl;
+  };
+  const snapshotOf = (way: string): DotCloud => {
+    if (way === "map") return field.snapshotViewportDots();
+    if (way === "geo") return ensureGeo().snapshotViewportDots();
+    return ensureCompare().snapshotViewportDots();
+  };
+  const revealView = (way: string, animateChrome: boolean) => {
+    if (way === "map") {
+      field.setHidden(false);
+      labels.classList.remove("away");
+    } else if (way === "geo") {
+      ensureGeo().revealCanvas(animateChrome);
+    } else {
+      ensureCompare().revealCanvas(animateChrome);
+    }
+  };
+  const setLeadForWay = (way: string) => {
+    const mapText = lead.dataset.leadMap ?? lead.textContent ?? "";
+    const next = way === "geo" ? lead.dataset.leadGeo : way === "compare" ? lead.dataset.leadCompare : mapText;
+    if (next && lead.textContent !== next) {
+      lead.textContent = next;
+      move(lead, [{ opacity: 0.25, translate: "0 4px" }, { opacity: 1, translate: "0 0" }], 340);
+    }
+    if (way !== "map") {
+      here.hidden = true;
+      lead.hidden = false;
+    } else if (open >= 0) {
+      here.hidden = false;
+      lead.hidden = true;
+    }
+  };
+  const switchWay = (way: string, animate = true) => {
+    if (way === activeWay && !panes.find((p) => p.dataset.pane === way)?.hidden) return;
+    const prevWay = activeWay;
+    const fromDots = animate && !still ? snapshotOf(prevWay) : null;
+    morph.cancel();
+
+    activeWay = way;
+    wayBtns.forEach((x) => x.setAttribute("aria-selected", String(x.dataset.way === way)));
+    panes.forEach((p) => (p.hidden = p.dataset.pane !== way));
+    slide();
+    setLeadForWay(way);
+
+    // Prepare destination layout synchronously so we can snapshot exact target viewport dot positions
+    if (way === "map") {
+      resize();
+      if (fromDots?.x.length) {
+        field.setHidden(true);
+        labels.classList.add("away");
+      }
+    } else if (way === "geo") {
+      ensureGeo().prepareForMorph();
+    } else if (way === "compare") {
+      ensureCompare().prepareForMorph();
+    }
+
+    if (fromDots?.x.length) {
+      requestAnimationFrame(() => {
+        if (activeWay !== way) return;
+        const toDots = snapshotOf(way);
+        const isSplit = prevWay === "compare" || way === "compare";
+        const flew = morph.fly(fromDots, toDots, {
+          split: isSplit,
+          duration: 1050,
+          onReveal: () => {
+            if (activeWay === way) revealView(way, true);
+          },
+          onDone: () => {
+            if (activeWay === way) revealView(way, false);
+          },
+        });
+        if (!flew) revealView(way, true);
+      });
+    } else {
+      revealView(way, false);
+    }
+    floatSoon();
+  };
+  wayBtns.forEach((b) => b.addEventListener("click", () => switchWay(b.dataset.way!, true)));
   /** the switch's dark plate slides under the chosen word */
   const slide = () => {
     const b = wayBtns.find((x) => x.getAttribute("aria-selected") === "true")!;
@@ -773,8 +864,19 @@ export function initPeople() {
     const cs = getComputedStyle(root);
     const c = (n: string) => rgb(cs.getPropertyValue(n));
     field.colours(c("--dot-ink"), c("--dot-hue"), c("--dot-new"), Number(cs.getPropertyValue("--dot-ghost")) || 0.2);
+    geoCtrl?.refreshTheme();
+    cmpCtrl?.refreshTheme();
   };
   const resize = () => {
+    slide();
+    if (activeWay === "geo") {
+      geoCtrl?.resize();
+      return;
+    }
+    if (activeWay === "compare") {
+      cmpCtrl?.resize();
+      return;
+    }
     const r = map.getBoundingClientRect();
     const w = Math.round(r.width), h = Math.round(r.height);
     if (w < 40 || (w === W && h === H)) return;
@@ -782,7 +884,6 @@ export function initPeople() {
     H = h;
     kept.clear();
     field.size(W, H);
-    slide();
     void show("jump").then(() => {
       floatSoon();
       // have the neighbours ready once the page is quiet
@@ -795,17 +896,20 @@ export function initPeople() {
   new ResizeObserver(() => {
     window.clearTimeout(rt);
     rt = window.setTimeout(resize, 120);
-  }).observe(map);
+  }).observe(root);
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
 
   // without the script #unit-… is the card; with it, the page made for it, so the browser must not jump
   for (const c of cards) c.removeAttribute("id");
   colours();
   setYear(q.year, false);
+  const initHash = decodeURIComponent(location.hash.slice(1));
   follow();
   const start = () => {
     resize();
     sync();
+    if (initHash === "geo") switchWay("geo", false);
+    else if (initHash === "compare") switchWay("compare", false);
   };
   // the labels are measured in the page's own fonts
   if (document.fonts?.status === "loaded") start();

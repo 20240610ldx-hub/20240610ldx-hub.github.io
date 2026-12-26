@@ -10,6 +10,7 @@
 import { program, attributes, type Prog } from "../gl";
 import { DECADES, FROM, N, ROWS, decade, growth, logInc, nameOf, order, said, third, thread } from "../../data/forms/cloth";
 import { DYES, dyes } from "./dye";
+import type { PickerElement } from "./picker";
 import type { Lang } from "../../i18n/ui";
 
 const LEN = N * DECADES;
@@ -193,14 +194,14 @@ export function initLoom(root: HTMLElement) {
   const g = { gap: 0, shift: 0, end: 0, years: 1, falls: 0, score: 0 };
   let a = { ...g }, b = { ...g };
   let pose = 0, moving = 1, t0 = 0, woven = still.matches ? ROWS + 1 : 0, weaving = 0;
-  let marked = -1;
+  let marked: number[] = [];
   const income = order((k) => logInc(k, FROM));
   const byDecade = Array.from({ length: DECADES }, (_, d) => order((k) => decade(k, d)));
   const byScore = Array.from({ length: DECADES }, (_, d) => order((k) => third(k, d) * 1000 + income.indexOf(k)));
 
   /** where every length lies in a pose */
   function lay(p: Pose, into: Float32Array) {
-    const pulled = new Set([...(p.pull ?? []).map(thread), ...(marked >= 0 && p.by !== "score" ? [marked] : [])]);
+    const pulled = new Set([...(p.pull ?? []).map(thread), ...(p.by !== "score" ? marked : [])]);
     const fat = Math.max(2.2, Math.min(5, 26 / (B / N)));
     for (let d = 0; d < DECADES; d++) {
       const o = p.by === "income" ? income : p.by === "score" ? byScore[d] : byDecade[p.by.decade];
@@ -301,19 +302,21 @@ export function initLoom(root: HTMLElement) {
       moving = 1;
       draw(0);
     }
-    find.disabled = poses[i].by === "score" || poses[i].show === "score" || !!poses[i].bare;
+    const off = poses[i].by === "score" || poses[i].show === "score" || !!poses[i].bare;
+    find.toggleAttribute("data-picker-disabled", off);
+    find.setPickerDisabled?.(off);
     signs();
     probe(null);
     wake();
   }
 
   // ---- what is written about the cloth: tags at the ends of the pulled threads
-  const find = root.querySelector<HTMLSelectElement>("[data-find]")!;
+  const find = root.querySelector<PickerElement>("[data-find]")!;
   const tags = stage.querySelector<HTMLElement>("[data-tags]")!;
   function signs() {
     const p = poses[pose];
     stage.style.setProperty("--gap", `${b.gap}px`);
-    const ks = p.by === "score" || p.show === "score" || p.bare ? [] : [...new Set([...(p.pull ?? []).map(thread), ...(marked >= 0 ? [marked] : [])])];
+    const ks = p.by === "score" || p.show === "score" || p.bare ? [] : [...new Set([...(p.pull ?? []).map(thread), ...marked])];
     const end = Y + ROWS * R;
     const at = ks.map((k) => ({ k, x: next[((DECADES - 1) * N + k) * 4] + next[((DECADES - 1) * N + k) * 4 + 1] / 2 })).sort((m, n) => m.x - n.x);
     let right = -1e9, row = 0;
@@ -374,8 +377,8 @@ export function initLoom(root: HTMLElement) {
   stage.addEventListener("pointermove", probe);
   stage.addEventListener("pointerdown", probe);
   stage.addEventListener("pointerleave", () => probe(null));
-  find.addEventListener("change", () => {
-    marked = find.value === "" ? -1 : Number(find.value);
+  find.addEventListener("picker-change", (e) => {
+    marked = (e as CustomEvent<{ selected: number[] }>).detail.selected;
     take(pose, true);
   });
 
