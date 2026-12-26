@@ -1,0 +1,1135 @@
+---
+/**
+ * An editorial horological 24-hour circadian instrument & architectural nocturnal dormitory facade
+ * for the dormitory study. Every clock anchor, wake-up arc, window filter, and verbatim excerpt
+ * comes straight from data/studies/dorm-interviews.ts.
+ *
+ * Tactile craft: Bauhaus/watchmaker 72-tick chapter ring, shortest-path spring-sweeping brass hand,
+ * architectural concrete 4-floor facade with windowpane mullions and staggered tungsten lamp warm-up,
+ * hairline editorial ledger controls (zero plastic SaaS pills or nested rounded cards).
+ */
+import { PEOPLE, type Person } from "../../data/studies/dorm-interviews";
+import { localize, type Lang } from "../../i18n/ui";
+import { DORM } from "../../data/studies/dorm";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const explore = localize(`/research/${DORM}/explore`, lang);
+const two = (n: number) => String(n).padStart(2, "0");
+
+interface Moment {
+  id: string;
+  hour: number;
+  clock: string;
+  phase: "morning" | "noon" | "afternoon" | "dusk" | "night" | "late";
+  tone: "warm" | "cool" | "amber";
+  tag: { zh: string; en: string };
+  title: { zh: string; en: string };
+  who: number[];
+  quote: { zh: string; en: string };
+  by: { zh: string; en: string };
+  detail: { zh: string; en: string };
+}
+
+const MOMENTS: Moment[] = [
+  {
+    id: "m0730",
+    hour: 7.5,
+    clock: "07:30",
+    phase: "morning",
+    tone: "amber",
+    tag: { zh: "另一种按时", en: "Alternate clock" },
+    title: { zh: "早起坐在桌前，从电脑翻到纸质书", en: "Up early at the desk, cycling from screen to paper book" },
+    who: [12, 7],
+    quote: {
+      zh: "“按照宅的过程来讲，他是十分按时的，只不过按的不是平常的时。十二点吃饭，晚上十一二点上床，都很按时。”",
+      en: "“By the clock of staying in, it is very punctual, just not the usual clock. Lunch at twelve, bed at eleven or twelve—all very punctual.”",
+    },
+    by: { zh: "12 号 薛** · 自认宅 · 留给将来", en: "No. 12 Xue ** · Stays in · Leaves it open" },
+    detail: {
+      zh: "07 号与 12 号打破了“宅＝昼夜颠倒”的刻板印象：12 号七八点起床、十二点吃饭；07 号夏天八九点醒，在屋里看新闻与课件，称之为“心流”。",
+      en: "Nos. 07 and 12 overturn the stereotype of chaos: No. 12 wakes at 7–8 and eats punctually at noon; No. 07 wakes at 8–9 in summer and calls his wandering reading “flow”.",
+    },
+  },
+  {
+    id: "m1215",
+    hour: 12.25,
+    clock: "12:15",
+    phase: "noon",
+    tone: "cool",
+    tag: { zh: "正午睁眼", en: "Waking at noon" },
+    title: { zh: "没课的周六，睁眼已过午饭点", en: "A free Saturday: eyes open past lunch" },
+    who: [2, 8, 9, 10, 5],
+    quote: {
+      zh: "“周六，一睁眼就 12 点了，中午也没有吃饭，下午也没有出去，蓬头垢面地在宿舍看了会儿小说。”",
+      en: "“A Saturday: I opened my eyes and it was noon. No lunch. I didn't go out in the afternoon either, just sat there unwashed reading a novel.”",
+    },
+    by: { zh: "02 号 侯** · 自认宅 · 避难所", en: "No. 02 Hou ** · Stays in · Shelter" },
+    detail: {
+      zh: "七位提及具体起床时刻的受访者中，有五人集中在 10:00—14:00：09 号十一点，08 号临近中午，10 号 12:30 起床点外卖，05 号甚至下午两点才起。",
+      en: "Of seven students who gave clock times for waking, five fall between 10:00 and 14:00—No. 09 at 11, No. 08 near noon, No. 10 at 12:30, and No. 05 at 2 p.m.",
+    },
+  },
+  {
+    id: "m1530",
+    hour: 15.5,
+    clock: "15:30",
+    phase: "afternoon",
+    tone: "warm",
+    tag: { zh: "联机与陪伴", en: "Shared play" },
+    title: { zh: "屏幕里的输赢，与屏幕外的朋友", en: "Wins on the screen, friends beside it" },
+    who: [11, 13, 15, 2, 4],
+    quote: {
+      zh: "“非常好的一次，就是打了一下午游戏，和朋友。我觉得更偏向于和朋友一起玩。”",
+      en: "“A very good one was an afternoon of games with friends. It was more the being with friends.”",
+    },
+    by: { zh: "11 号 王** · 自认宅 · 避难所", en: "No. 11 Wang ** · Stays in · Shelter" },
+    detail: {
+      zh: "13 号下午连赢两把“高兴坏了”，15 号在宿舍做完社团工作觉得“比较充实”；下午是情绪最易分岔的时段——有人在完成感里升温，有人滑向无聊。",
+      en: "No. 13 won twice in a row and was “over the moon”; No. 15 finished society tasks indoors and felt fulfilled. Afternoon is where ease and boredom begin to fork.",
+    },
+  },
+  {
+    id: "m1920",
+    hour: 19.33,
+    clock: "19:20",
+    phase: "dusk",
+    tone: "cool",
+    tag: { zh: "傍晚落差", en: "Twilight drop" },
+    title: { zh: "睡到傍晚七点多，醒来屋里空无一人", en: "Waking past seven to an empty room" },
+    who: [8, 16, 15],
+    quote: {
+      zh: "“睡到傍晚 7 点多，宿舍里一个人也没有，因为大家都在外面干自己的事儿……仿佛整个世界和我已经无关了。”",
+      en: "“Slept until past seven in the evening, and there was nobody in the room… it's as if the whole world had nothing to do with me.”",
+    },
+    by: { zh: "08 号 李* · 自认宅 · 想改变", en: "No. 08 Li * · Stays in · Wants change" },
+    detail: {
+      zh: "白天的放松在黄昏最容易骤冷：朋友圈里别人外出聚餐的照片、熄灯前突然断电却不会交电费（16 号），把独处的静谧瞬间照成与世隔绝。",
+      en: "Daytime calm drops sharply at dusk: seeing friends out on social feeds, or a sudden power cut with no idea how to pay the meter (No. 16), turns solitude into isolation.",
+    },
+  },
+  {
+    id: "m2340",
+    hour: 23.67,
+    clock: "23:40",
+    phase: "night",
+    tone: "warm",
+    tag: { zh: "冬夜熄灯", en: "Lights out" },
+    title: { zh: "关了灯以后，一间屋子才真正暖起来", en: "After lights out, the room grows warm" },
+    who: [4, 5, 1, 6],
+    quote: {
+      zh: "“冬天夜里，跟几个同学在一个宿舍一起玩，灯关了之后，这种感觉特别好。”",
+      en: "“A winter night, playing with classmates in one room after the lights went out. That felt wonderful.”",
+    },
+    by: { zh: "04 号 宋** · 不算宅 · 像家", en: "No. 04 Song ** · Not staying in · Home" },
+    detail: {
+      zh: "五位讲出“特别好的一次”的受访者里，三位明确提到有人在场：冬夜熄灯后的玩笑（04 号）、几个人各自专注做事的安静（05 号）、和朋友联机（11 号）。",
+      en: "Of five students who recalled an especially good time, three involved company: winter lights-out talk (No. 04), roommates absorbed in their own work (No. 05), and games with friends (No. 11).",
+    },
+  },
+  {
+    id: "m0230",
+    hour: 2.5,
+    clock: "02:30",
+    phase: "late",
+    tone: "cool",
+    tag: { zh: "凌晨反噬", en: "Late-night echo" },
+    title: { zh: "玩到凌晨四点，或者饿得发晕", en: "Playing until four a.m., or dizzy with hunger" },
+    who: [10, 3, 12, 13],
+    quote: {
+      zh: "“12:30 起床点外卖，2 点吃完，一直玩到凌晨 4 点……也该改变自己，要不然以后活不下去了。”",
+      en: "“Up at 12:30, done eating by 2, then games until 4 in the morning… It's time I changed myself, or I won't get by later.”",
+    },
+    by: { zh: "10 号 王** · 自认宅 · 想改变", en: "No. 10 Wang ** · Stays in · Wants change" },
+    detail: {
+      zh: "03 号打了一天游戏没吃午晚饭、夜里饿得发晕；12 号在凌晨前写下清醒注脚：“确实很快乐，但是一种虚幻的快乐。”所有想改变的 6 人，皆出自自认宅者。",
+      en: "No. 03 skipped both lunch and dinner until dizzy; No. 12 calls the pull “an unreal kind of happiness”. Every single student wanting change (6 of 6) calls himself a stayer-in.",
+    },
+  },
+];
+
+const LIKE_ZH: Record<string, string> = { shelter: "避难所", charge: "充电区", home: "像家", nest: "舒适圈", sponge: "啃老族" };
+const LIKE_EN: Record<string, string> = { shelter: "Shelter", charge: "Charger", home: "Home", nest: "Comfort zone", sponge: "Sponging" };
+const NEXT_ZH: Record<string, string> = { change: "想改变", keep: "想保持", open: "留给将来" };
+const NEXT_EN: Record<string, string> = { change: "Wants change", keep: "Would keep", open: "Leaves open" };
+
+const peopleMeta = PEOPLE.map((p: Person) => ({
+  n: p.n,
+  code: two(p.n),
+  name: p.name[lang],
+  self: p.self,
+  like: p.like ?? "none",
+  likeLbl: p.like ? (zh ? LIKE_ZH[p.like] : LIKE_EN[p.like]) : zh ? "未打比方" : "No metaphor",
+  next: p.next ?? "gap",
+  nextLbl: p.next ? (zh ? NEXT_ZH[p.next] : NEXT_EN[p.next]) : zh ? "录音中断" : "Stopped",
+  line: p.line[lang],
+  href: `${explore}#p-${two(p.n)}`,
+  hasLow: p.a.some((x) => x.codes?.some((c) => c === "empty" || c === "meals")),
+}));
+
+// Split 16 rooms into 4 architectural floors (4F top → 1F bottom)
+const floors = [
+  { label: "4F", rooms: peopleMeta.slice(0, 4) },
+  { label: "3F", rooms: peopleMeta.slice(4, 8) },
+  { label: "2F", rooms: peopleMeta.slice(8, 12) },
+  { label: "1F", rooms: peopleMeta.slice(12, 16) },
+];
+
+const cx = 140;
+const cy = 140;
+const rOuter = 114;
+const rTrack = 98;
+const rInner = 64;
+const angleOf = (h: number) => ((h / 24) * 360 - 90) * (Math.PI / 180);
+const pt = (h: number, r: number) => [cx + r * Math.cos(angleOf(h)), cy + r * Math.sin(angleOf(h))];
+const arcPath = (h1: number, h2: number, r: number) => {
+  const [x1, y1] = pt(h1, r);
+  const [x2, y2] = pt(h2, r);
+  const span = (h2 - h1 + 24) % 24;
+  const large = span > 12 ? 1 : 0;
+  return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+};
+const initialDeg = (19.33 / 24) * 360;
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
+---
+
+<figure class="dc-plate out" id="fig-dorm-clock" data-dorm-clock data-chart>
+  <header class="dc-head">
+    <div class="dc-meta-row">
+      <span class="dc-kicker">{zh ? "PLATE II · 昼夜表盘与立面标本" : "PLATE II · CIRCADIAN DIAL & FACADE"}</span>
+      <span class="dc-rule-line" aria-hidden="true"></span>
+      <span class="dc-hint">{zh ? "拨动时刻 · 观察十六扇窗明灭" : "Turn the dial · Watch sixteen windows"}</span>
+    </div>
+    <p class="dc-title">
+      {zh ? "同一间屋子，在清晨、正午、黄昏与熄灯后呈现出截然不同的体温" : "The same room shifts temperature from morning through twilight to lights out"}
+    </p>
+  </header>
+
+  <div class="dc-board" data-phase="dusk">
+    <!-- Left Column: Watchmaker 24h Dial + Editorial Time Index -->
+    <div class="dc-left">
+      <div class="dc-dial-wrap">
+        <svg viewBox="0 0 280 280" class="dc-svg" role="img" aria-label={zh ? "24 小时宿舍作息与情绪表盘" : "24-hour dormitory circadian dial"}>
+          <defs>
+            <radialGradient id={`dc-amb-${lang}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="var(--dc-accent)" stop-opacity="0.16" />
+              <stop offset="68%" stop-color="var(--dc-accent)" stop-opacity="0.04" />
+              <stop offset="100%" stop-color="var(--dc-accent)" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- ambient atmospheric aura -->
+          <circle cx={cx} cy={cy} r="132" fill={`url(#dc-amb-${lang})`} />
+          <!-- outer engraved bezel hairline -->
+          <circle cx={cx} cy={cy} r="122" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="1" />
+          <circle cx={cx} cy={cy} r="106" fill="none" stroke="currentColor" stroke-opacity="0.09" stroke-width="0.75" />
+
+          <!-- four subtle sky-phase arcs -->
+          <path d={arcPath(6, 11.6, rOuter)} fill="none" stroke="#d9aa5b" stroke-width="3.2" stroke-opacity="0.75" stroke-linecap="round" />
+          <path d={arcPath(11.9, 17.6, rOuter)} fill="none" stroke="#cf6a47" stroke-width="3.2" stroke-opacity="0.78" stroke-linecap="round" />
+          <path d={arcPath(17.9, 22.6, rOuter)} fill="none" stroke="#5c84ad" stroke-width="3.2" stroke-opacity="0.82" stroke-linecap="round" />
+          <path d={arcPath(22.9, 5.7, rOuter)} fill="none" stroke="#2f3f54" stroke-width="3.2" stroke-opacity="0.85" stroke-linecap="round" />
+
+          <!-- wake-up cluster band (10:00–14:00, 5 of 7 recorded clock times) -->
+          <path d={arcPath(10, 14, rInner)} fill="none" stroke="#cf6a47" stroke-width="7" stroke-opacity="0.16" stroke-linecap="round" />
+
+          <!-- 72 horological chapter ticks (every 20 minutes) -->
+          {Array.from({ length: 72 }, (_, idx) => {
+            const h = idx / 3;
+            const isSix = idx % 18 === 0;
+            const isHour = idx % 3 === 0;
+            const r1 = isSix ? rTrack - 8 : isHour ? rTrack - 4.5 : rTrack - 2.2;
+            const [x1, y1] = pt(h, r1);
+            const [x2, y2] = pt(h, rTrack + 1.5);
+            const lblR = idx === 18 || idx === 54 ? rTrack - 26 : rTrack - 20;
+            const [lx, ly] = pt(h, lblR);
+            return (
+              <g>
+                <line
+                  x1={x1.toFixed(1)}
+                  y1={y1.toFixed(1)}
+                  x2={x2.toFixed(1)}
+                  y2={y2.toFixed(1)}
+                  stroke="currentColor"
+                  stroke-opacity={isSix ? "0.7" : isHour ? "0.32" : "0.14"}
+                  stroke-width={isSix ? "1.35" : isHour ? "0.9" : "0.65"}
+                />
+                {isSix && (
+                  <text x={lx.toFixed(1)} y={(ly + 3.2).toFixed(1)} text-anchor="middle" font-size="9.5" font-weight="600" letter-spacing="0.04em" fill="currentColor" opacity="0.54">
+                    {String(Math.round(h)).padStart(2, "0")}:00
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+          <!-- inner recessed horological sub-dial -->
+          <circle cx={cx} cy={cy} r="46" fill="var(--bg-1)" stroke="currentColor" stroke-opacity="0.16" stroke-width="1" />
+          <circle cx={cx} cy={cy} r="42.5" fill="none" stroke="currentColor" stroke-opacity="0.07" stroke-width="0.75" stroke-dasharray="2 3" />
+
+          <!-- smoothly rotating machined brass/slate pointer needle -->
+          <g class="dc-rotor" data-rotor style={`transform: rotate(${initialDeg.toFixed(1)}deg)`}>
+            <!-- thin precision needle from outer rim of sub-dial to track -->
+            <line x1={cx} y1={cy - 46} x2={cx} y2={cy - rTrack + 5} stroke="var(--dc-accent)" stroke-width="2" stroke-linecap="round" />
+            <polygon points={`${cx},${cy - rTrack - 2} ${cx - 3.6},${cy - rTrack + 7} ${cx + 3.6},${cy - rTrack + 7}`} fill="var(--dc-accent)" />
+            <!-- delicate counterweight pip on opposite edge of sub-dial -->
+            <circle cx={cx} cy={cy + 46} r="2.2" fill="var(--dc-accent)" opacity="0.55" />
+          </g>
+
+          <!-- 6 interactive moment jewels along the track -->
+          {MOMENTS.map((m, idx) => {
+            const [mx, my] = pt(m.hour, rTrack);
+            return (
+              <g class="dc-node" data-moment-idx={idx} role="button" tabindex="0" aria-label={`${m.clock} ${m.tag[lang]}`}>
+                <circle cx={mx.toFixed(1)} cy={my.toFixed(1)} r="13" fill="transparent" />
+                <circle
+                  class:list={["dc-jewel", { active: idx === 3 }]}
+                  cx={mx.toFixed(1)}
+                  cy={my.toFixed(1)}
+                  r={idx === 3 ? "5.8" : "4.2"}
+                  data-tone={m.tone}
+                />
+              </g>
+            );
+          })}
+
+          <!-- center serif/mono digital readout -->
+          <text x={cx} y={cy - 5} text-anchor="middle" class="dc-time-read" data-clock-read>19:20</text>
+          <text x={cx} y={cy + 16} text-anchor="middle" class="dc-tag-read" data-tag-read>{MOMENTS[3].tag[lang]}</text>
+        </svg>
+      </div>
+
+      <!-- Hairline Time Ledger (replaces chunky boxed pills) -->
+      <ol class="dc-ledger" role="tablist" aria-label={zh ? "六个访谈时刻" : "Six interview moments"}>
+        {MOMENTS.map((m, idx) => (
+          <li>
+            <button type="button" class:list={["dc-lbtn", { active: idx === 3 }]} data-moment-btn={idx} aria-pressed={idx === 3 ? "true" : "false"}>
+              <span class="dc-ldot" data-tone={m.tone} aria-hidden="true"></span>
+              <span class="dc-ltime">{m.clock}</span>
+              <span class="dc-ltag">{m.tag[lang]}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+
+    <!-- Right Column: Editorial Excerpt + Architectural 4-Floor Nocturnal Facade -->
+    <div class="dc-right">
+      <div class="dc-excerpt" data-excerpt>
+        <div class="dc-ex-head">
+          <span class="dc-ex-clock" data-m-clock>19:20</span>
+          <span class="dc-ex-sep" aria-hidden="true">/</span>
+          <span class="dc-ex-title" data-m-title>{MOMENTS[3].title[lang]}</span>
+        </div>
+        <blockquote class="dc-ex-quote" data-m-quote>{MOMENTS[3].quote[lang]}</blockquote>
+        <p class="dc-ex-by" data-m-by>{MOMENTS[3].by[lang]}</p>
+        <p class="dc-ex-detail" data-m-detail>{MOMENTS[3].detail[lang]}</p>
+      </div>
+
+      <div class="dc-facade-block">
+        <!-- Editorial underlined filter bar (zero plastic pills) -->
+        <div class="dc-ftabs" role="group" aria-label={zh ? "按特征点亮十六扇窗" : "Filter sixteen windows"}>
+          <span class="dc-flbl">{zh ? "窗格筛选" : "Facade"}</span>
+          <div class="dc-fset">
+            <button type="button" class="dc-ftab active" data-filter="moment">{zh ? "此时刻" : "This hour"}</button>
+            <button type="button" class="dc-ftab" data-filter="shelter">{zh ? "避难所" : "Shelter"}<sup>4</sup></button>
+            <button type="button" class="dc-ftab" data-filter="charge">{zh ? "充电区" : "Charger"}<sup>3</sup></button>
+            <button type="button" class="dc-ftab" data-filter="change">{zh ? "想改变" : "Change"}<sup>6</sup></button>
+            <button type="button" class="dc-ftab" data-filter="low">{zh ? "空虚误饭" : "Hollow"}<sup>5</sup></button>
+            <button type="button" class="dc-ftab" data-filter="all">{zh ? "全部" : "All"}<sup>16</sup></button>
+          </div>
+        </div>
+
+        <!-- Architectural 4-Floor Concrete & Glass Facade -->
+        <div class="dc-building" data-win-grid>
+          <div class="dc-roof" aria-hidden="true">
+            <span>{zh ? "DORM BLOCK · 夜里十一点四十分立面" : "DORM BLOCK · 11:40 PM ELEVATION"}</span>
+            <span class="dc-roof-key">
+              <i class="k-warm"></i>{zh ? "自认宅" : "Stays in"}
+              <i class="k-cool"></i>{zh ? "不算宅" : "Does not"}
+            </span>
+          </div>
+          {floors.map((fl, fIdx) => (
+            <div class="dc-floor">
+              <span class="dc-fl-no" aria-hidden="true">{fl.label}</span>
+              <div class="dc-fl-row">
+                {fl.rooms.map((p, rIdx) => {
+                  const litInit = MOMENTS[3].who.includes(p.n);
+                  const delay = (fIdx * 4 + rIdx) * 16;
+                  return (
+                    <button
+                      type="button"
+                      class:list={["dc-pane", { lit: litInit, self: p.self === "yes" }]}
+                      data-win-n={p.n}
+                      style={`--d:${delay}ms`}
+                      aria-label={`${p.code} ${p.name}`}
+                    >
+                      <span class="dc-mullion" aria-hidden="true"></span>
+                      <span class="dc-p-top">
+                        <span class="dc-p-no">{p.code}</span>
+                        <span class="dc-p-lamp" aria-hidden="true"></span>
+                      </span>
+                      <span class="dc-p-name">{p.name}</span>
+                      <span class="dc-p-like">{p.likeLbl}</span>
+                      <span class="dc-sill" aria-hidden="true"></span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <!-- Recessed Specimen Footnote Bar -->
+        <div class="dc-specimen" data-specimen>
+          <div class="dc-sp-body">
+            <div class="dc-sp-top">
+              <strong data-in-id>08 李*</strong>
+              <span data-in-tags>{zh ? "自认宅 · 充电区 · 想改变" : "Stays in · Charger · Wants change"}</span>
+            </div>
+            <p data-in-line>“{peopleMeta[7].line}”</p>
+          </div>
+          <a class="dc-sp-go" data-in-link href={peopleMeta[7].href}>
+            <span>{zh ? "读这份访谈" : "Read interview"}</span>
+            <i aria-hidden="true">→</i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：表盘内圈琥珀弧标出七位报告具体起床时刻受访者的高频区间（10:00—14:00，占 5/7）；拨动时刻或切换立面筛选，可逐窗核对每位受访者的自评、比喻与原话。"
+      : "Note: The inner amber arc marks the peak wake-up band (10:00–14:00, 5 of 7 students who cited clock times). Select any hour or facade filter to inspect every window's self-label, metaphor, and transcript."}
+  </figcaption>
+
+  <script type="application/json" data-dc-moments set:html={json(MOMENTS)} />
+  <script type="application/json" data-dc-people set:html={json(peopleMeta)} />
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-dorm-clock]").forEach((root) => {
+    const lang = document.documentElement.lang.startsWith("en") ? "en" : "zh";
+    const moments = JSON.parse(root.querySelector("[data-dc-moments]")?.textContent || "[]");
+    const people = JSON.parse(root.querySelector("[data-dc-people]")?.textContent || "[]");
+    const board = root.querySelector<HTMLElement>(".dc-board")!;
+    const rotor = root.querySelector<SVGGElement>("[data-rotor]")!;
+    const excerpt = root.querySelector<HTMLElement>("[data-excerpt]")!;
+    const specimen = root.querySelector<HTMLElement>("[data-specimen]")!;
+    const clockRead = root.querySelector<SVGTextElement>("[data-clock-read]")!;
+    const tagRead = root.querySelector<SVGTextElement>("[data-tag-read]")!;
+    const mClock = root.querySelector<HTMLElement>("[data-m-clock]")!;
+    const mTitle = root.querySelector<HTMLElement>("[data-m-title]")!;
+    const mQuote = root.querySelector<HTMLElement>("[data-m-quote]")!;
+    const mBy = root.querySelector<HTMLElement>("[data-m-by]")!;
+    const mDetail = root.querySelector<HTMLElement>("[data-m-detail]")!;
+
+    const inId = root.querySelector<HTMLElement>("[data-in-id]")!;
+    const inTags = root.querySelector<HTMLElement>("[data-in-tags]")!;
+    const inLine = root.querySelector<HTMLElement>("[data-in-line]")!;
+    const inLink = root.querySelector<HTMLAnchorElement>("[data-in-link]")!;
+
+    let activeIdx = 3;
+    let activeFilter = "moment";
+    let currentDeg = (19.33 / 24) * 360;
+
+    // Shortest-arc rotational interpolation so crossing 00:00 glides naturally
+    const sweepHand = (hour: number) => {
+      const target = (hour / 24) * 360;
+      let delta = ((target - currentDeg) % 360 + 540) % 360 - 180;
+      currentDeg += delta;
+      rotor.style.transform = `rotate(${currentDeg.toFixed(1)}deg)`;
+    };
+
+    const pulseSwap = (el: HTMLElement) => {
+      el.classList.remove("swap");
+      void el.offsetWidth;
+      el.classList.add("swap");
+    };
+
+    const inspectPerson = (n: number, animate = true) => {
+      const p = people.find((x: any) => x.n === n);
+      if (!p) return;
+      inId.textContent = `${p.code} ${p.name}`;
+      const selfLbl = p.self === "yes" ? (lang === "zh" ? "自认宅" : "Stays in") : lang === "zh" ? "不算宅" : "Does not";
+      inTags.textContent = `${selfLbl} · ${p.likeLbl} · ${p.nextLbl}`;
+      inLine.textContent = `“${p.line}”`;
+      inLink.href = p.href;
+      root.querySelectorAll<HTMLElement>("[data-win-n]").forEach((el) => {
+        el.classList.toggle("selected", Number(el.dataset.winN) === n);
+      });
+      if (animate) pulseSwap(specimen);
+    };
+
+    const applyFilter = () => {
+      const m = moments[activeIdx];
+      const matchIds = new Set<number>();
+      people.forEach((p: any) => {
+        const hit =
+          activeFilter === "all" ||
+          (activeFilter === "moment" && m.who.includes(p.n)) ||
+          (activeFilter === "shelter" && p.like === "shelter") ||
+          (activeFilter === "charge" && p.like === "charge") ||
+          (activeFilter === "change" && p.next === "change") ||
+          (activeFilter === "low" && p.hasLow);
+        if (hit) matchIds.add(p.n);
+      });
+      root.querySelectorAll<HTMLElement>("[data-win-n]").forEach((el) => {
+        el.classList.toggle("lit", matchIds.has(Number(el.dataset.winN)));
+      });
+      const first = [...matchIds][0];
+      if (first) inspectPerson(first, true);
+    };
+
+    const selectMoment = (idx: number) => {
+      activeIdx = idx;
+      const m = moments[idx];
+      if (!m) return;
+      board.dataset.phase = m.phase;
+      sweepHand(m.hour);
+      clockRead.textContent = m.clock;
+      tagRead.textContent = m.tag[lang];
+      mClock.textContent = m.clock;
+      mTitle.textContent = m.title[lang];
+      mQuote.textContent = m.quote[lang];
+      mBy.textContent = m.by[lang];
+      mDetail.textContent = m.detail[lang];
+      pulseSwap(excerpt);
+
+      root.querySelectorAll<HTMLElement>("[data-moment-btn]").forEach((b, i) => {
+        b.classList.toggle("active", i === idx);
+        b.setAttribute("aria-pressed", i === idx ? "true" : "false");
+      });
+      root.querySelectorAll<SVGCircleElement>(".dc-jewel").forEach((d, i) => {
+        d.classList.toggle("active", i === idx);
+        d.setAttribute("r", i === idx ? "5.8" : "4.2");
+      });
+      activeFilter = "moment";
+      root.querySelectorAll<HTMLElement>("[data-filter]").forEach((f) => {
+        f.classList.toggle("active", f.dataset.filter === "moment");
+      });
+      applyFilter();
+    };
+
+    root.querySelectorAll<HTMLElement>("[data-moment-btn]").forEach((b) => {
+      b.addEventListener("click", () => selectMoment(Number(b.dataset.momentBtn)));
+    });
+    root.querySelectorAll<HTMLElement>("[data-moment-idx]").forEach((n) => {
+      n.addEventListener("click", () => selectMoment(Number(n.dataset.momentIdx)));
+      n.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectMoment(Number(n.dataset.momentIdx));
+        }
+      });
+    });
+    root.querySelectorAll<HTMLElement>("[data-filter]").forEach((f) => {
+      f.addEventListener("click", () => {
+        activeFilter = f.dataset.filter || "moment";
+        root.querySelectorAll<HTMLElement>("[data-filter]").forEach((x) => x.classList.toggle("active", x === f));
+        applyFilter();
+      });
+    });
+    root.querySelectorAll<HTMLElement>("[data-win-n]").forEach((w) => {
+      w.addEventListener("click", () => inspectPerson(Number(w.dataset.winN), true));
+    });
+
+    inspectPerson(8, false);
+  });
+</script>
+
+<style>
+  .dc-plate {
+    margin-block: var(--space-56, 56px) !important;
+    padding-top: 18px;
+    border-top: 1.5px solid var(--fg-1);
+    font-family: var(--font-sans);
+  }
+  .dc-head {
+    margin-bottom: 18px;
+  }
+  .dc-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .dc-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 560;
+    letter-spacing: 0.1em;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .dc-rule-line {
+    flex: 1;
+    height: 1px;
+    background: var(--line-soft);
+  }
+  .dc-hint {
+    font-size: 11.5px;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .dc-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(20px, 1.8vw, 25px);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--fg-1);
+    text-wrap: balance;
+  }
+
+  /* Unified architectural broadsheet plate (no nested rounded SaaS boxes) */
+  .dc-board {
+    --dc-accent: #557ca4;
+    --dc-wash: rgb(92 132 173 / 0.045);
+    display: grid;
+    grid-template-columns: 312px minmax(0, 1fr);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(135deg, var(--dc-wash) 0%, transparent 56%);
+    transition: background 480ms ease;
+  }
+  .dc-board[data-phase="morning"],
+  .dc-board[data-phase="afternoon"],
+  .dc-board[data-phase="night"] {
+    --dc-accent: #c85c37;
+    --dc-wash: rgb(208 101 64 / 0.055);
+  }
+  :global(html[data-mode="dark"]) .dc-board[data-phase="noon"],
+  :global(html[data-mode="dark"]) .dc-board[data-phase="dusk"],
+  :global(html[data-mode="dark"]) .dc-board[data-phase="late"] {
+    --dc-accent: #8cb6d9;
+  }
+  :global(html[data-mode="dark"]) .dc-board[data-phase="morning"],
+  :global(html[data-mode="dark"]) .dc-board[data-phase="afternoon"],
+  :global(html[data-mode="dark"]) .dc-board[data-phase="night"] {
+    --dc-accent: #ec9773;
+  }
+
+  .dc-left {
+    padding: 22px 24px 20px 6px;
+    border-right: 1px solid var(--line-soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .dc-dial-wrap {
+    width: 248px;
+    height: 248px;
+    color: var(--fg-1);
+  }
+  .dc-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .dc-rotor {
+    transform-origin: 140px 140px;
+    transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dc-time-read {
+    font-family: var(--font-mono);
+    font-size: 25px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    fill: var(--fg-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .dc-tag-read {
+    font-size: 11.5px;
+    font-weight: 600;
+    fill: var(--dc-accent);
+  }
+  .dc-node {
+    cursor: pointer;
+    outline: none;
+  }
+  .dc-jewel {
+    fill: var(--bg-1);
+    stroke: var(--fg-3);
+    stroke-width: 1.8;
+    transition: r 220ms cubic-bezier(0.22, 1, 0.36, 1), fill 220ms ease, stroke 220ms ease;
+  }
+  .dc-jewel[data-tone="warm"],
+  .dc-jewel[data-tone="amber"] {
+    stroke: #cf6a47;
+  }
+  .dc-jewel[data-tone="cool"] {
+    stroke: #5c84ad;
+  }
+  .dc-jewel.active {
+    fill: var(--dc-accent);
+    stroke: var(--bg-1);
+    stroke-width: 2.2;
+  }
+
+  /* Hairline Time Ledger */
+  .dc-ledger {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    border-top: 1px solid var(--line-soft);
+  }
+  .dc-ledger li {
+    margin: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .dc-lbtn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--fg-3);
+    font-size: 12.5px;
+    cursor: pointer;
+    text-align: left;
+    position: relative;
+    transition: color 180ms ease, padding-left 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+  }
+  .dc-lbtn:hover {
+    color: var(--fg-1);
+    padding-left: 10px;
+  }
+  .dc-lbtn.active {
+    color: var(--fg-1);
+    padding-left: 11px;
+    background: color-mix(in srgb, var(--dc-accent) 9%, transparent);
+  }
+  .dc-lbtn.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background: var(--dc-accent);
+  }
+  .dc-ldot {
+    width: 5px;
+    height: 5px;
+    border-radius: 99px;
+    flex: none;
+    opacity: 0.6;
+  }
+  .dc-ldot[data-tone="warm"],
+  .dc-ldot[data-tone="amber"] { background: #cf6a47; }
+  .dc-ldot[data-tone="cool"] { background: #5c84ad; }
+  .dc-lbtn.active .dc-ldot {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  .dc-ltime {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    width: 40px;
+    flex: none;
+  }
+  .dc-ltag {
+    font-weight: 560;
+    white-space: nowrap;
+  }
+
+  /* Right Column: Editorial Excerpt + Architectural Concrete Facade */
+  .dc-right {
+    padding: 20px 6px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 18px;
+    min-width: 0;
+  }
+  .dc-excerpt {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .dc-excerpt.swap,
+  .dc-specimen.swap {
+    animation: dc-fade-up 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes dc-fade-up {
+    from {
+      opacity: 0.25;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .dc-ex-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .dc-ex-clock {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--dc-accent);
+  }
+  .dc-ex-sep {
+    color: var(--line);
+    font-size: 12px;
+  }
+  .dc-ex-title {
+    font-size: 14.5px;
+    font-weight: 620;
+    color: var(--fg-1);
+  }
+  .dc-ex-quote {
+    margin: 0 !important;
+    padding: 2px 0 2px 14px !important;
+    border-left: 2px solid var(--dc-accent) !important;
+    font-family: var(--font-serif);
+    font-size: clamp(16px, 1.25vw, 17.5px);
+    line-height: 1.62;
+    color: var(--fg-1);
+  }
+  .dc-ex-by {
+    margin: 7px 0 0 !important;
+    font-size: 12px;
+    font-weight: 560;
+    color: var(--dc-accent);
+  }
+  .dc-ex-detail {
+    margin: 7px 0 0 !important;
+    font-size: 12.5px;
+    line-height: 1.62;
+    color: var(--fg-3);
+  }
+
+  /* Underlined Architectural Filter Tabs */
+  .dc-facade-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dc-ftabs {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--line-soft);
+    padding-bottom: 6px;
+  }
+  .dc-flbl {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .dc-fset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .dc-ftab {
+    position: relative;
+    padding: 2px 0 5px;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 540;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: color 160ms ease;
+  }
+  .dc-ftab sup {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    margin-left: 2px;
+    opacity: 0.72;
+  }
+  .dc-ftab::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -7px;
+    height: 1.5px;
+    background: var(--dc-accent);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dc-ftab:hover {
+    color: var(--fg-1);
+  }
+  .dc-ftab.active {
+    color: var(--fg-1);
+    font-weight: 620;
+  }
+  .dc-ftab.active::after {
+    transform: scaleX(1);
+  }
+
+  /* Architectural Nocturnal Concrete & Glass 4-Floor Facade */
+  .dc-building {
+    background: linear-gradient(180deg, #1b1d22 0%, #15171b 100%);
+    border: 1px solid #2b2f38;
+    padding: 10px 12px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+  .dc-roof {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px 6px 26px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    color: #828894;
+  }
+  .dc-roof-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+    font-size: 10.5px;
+  }
+  .dc-roof-key i {
+    width: 7px;
+    height: 7px;
+    display: inline-block;
+  }
+  .k-warm { background: #f2c472; box-shadow: 0 0 6px rgb(242 196 114 / 0.65); }
+  .k-cool { background: #9bc3df; box-shadow: 0 0 6px rgb(155 195 223 / 0.55); margin-left: 6px; }
+
+  .dc-floor {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .dc-fl-no {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: #5d6370;
+    text-align: right;
+  }
+  .dc-fl-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dc-pane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 7px 8px 8px;
+    border: 1px solid #2a2f39;
+    background: linear-gradient(180deg, #1f232b 0%, #191c23 100%);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.55);
+    color: #676e7c;
+    cursor: pointer;
+    text-align: left;
+    overflow: hidden;
+    transition:
+      background 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms),
+      border-color 320ms ease var(--d, 0ms),
+      color 260ms ease var(--d, 0ms),
+      box-shadow 420ms ease var(--d, 0ms),
+      transform 180ms ease;
+  }
+  /* delicate vertical windowpane mullion */
+  .dc-mullion {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 32%;
+    width: 1px;
+    background: rgb(0 0 0 / 0.14);
+    pointer-events: none;
+  }
+  .dc-sill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgb(255 255 255 / 0.05);
+    pointer-events: none;
+  }
+  .dc-pane:hover {
+    border-color: #5c6575;
+    color: #c7ccd6;
+    transform: translateY(-1px);
+  }
+  .dc-pane.lit {
+    background: radial-gradient(circle at 52% 95%, #fff5d4 0%, #f4c878 52%, #c98c44 100%);
+    border-color: #f6d48e;
+    color: #24190c;
+    box-shadow: 0 2px 16px rgb(244 196 112 / 0.32), inset 0 -4px 10px rgb(255 248 220 / 0.45);
+  }
+  .dc-pane.lit:not(.self) {
+    background: radial-gradient(circle at 52% 95%, #e8f4fd 0%, #a5cae3 55%, #688eab 100%);
+    border-color: #b7d6ec;
+    color: #10202e;
+    box-shadow: 0 2px 14px rgb(155 198 228 / 0.28), inset 0 -4px 10px rgb(232 244 253 / 0.4);
+  }
+  .dc-pane.lit .dc-sill {
+    background: rgb(255 252 240 / 0.6);
+  }
+  .dc-pane.selected {
+    outline: 1.5px solid #fffdf8;
+    outline-offset: 2px;
+    z-index: 2;
+  }
+  .dc-p-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+  .dc-p-no {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 650;
+    opacity: 0.72;
+  }
+  .dc-p-lamp {
+    width: 4px;
+    height: 4px;
+    border-radius: 99px;
+    background: currentColor;
+    opacity: 0.22;
+  }
+  .dc-pane.lit .dc-p-lamp {
+    opacity: 0.75;
+  }
+  .dc-p-name {
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+  .dc-p-like {
+    font-size: 10px;
+    opacity: 0.78;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  /* Recessed Specimen Bar */
+  .dc-specimen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 2px 2px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .dc-sp-body {
+    min-width: 0;
+  }
+  .dc-sp-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .dc-sp-top strong {
+    font-weight: 650;
+    color: var(--fg-1);
+  }
+  .dc-sp-top span {
+    color: var(--fg-3);
+  }
+  .dc-sp-body p {
+    margin: 3px 0 0 !important;
+    font-family: var(--font-serif);
+    font-size: 14px;
+    color: var(--fg-2);
+    line-height: 1.5;
+  }
+  .dc-sp-go {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg-1);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 1px;
+    white-space: nowrap;
+    transition: color 180ms ease, border-color 180ms ease;
+  }
+  .dc-sp-go i {
+    font-style: normal;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dc-sp-go:hover {
+    color: var(--dc-accent);
+    border-bottom-color: var(--dc-accent);
+  }
+  .dc-sp-go:hover i {
+    transform: translateX(3px);
+  }
+
+  .dc-plate figcaption {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dc-rotor,
+    .dc-pane,
+    .dc-excerpt,
+    .dc-specimen {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+  @media (max-width: 860px) {
+    .dc-board {
+      grid-template-columns: 1fr;
+    }
+    .dc-left {
+      border-right: 0;
+      border-bottom: 1px solid var(--line-soft);
+      padding: 18px 0;
+    }
+    .dc-right {
+      padding: 18px 0;
+    }
+    .dc-fl-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .dc-specimen {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
