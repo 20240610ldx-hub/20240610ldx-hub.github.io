@@ -1,0 +1,542 @@
+---
+/**
+ * Interactive five-screen attribution audit for the Yangtze fishing ban: switches across the four
+ * headline mid-term claims, displays the five confounding screens (hydrology, stocking, reservoir
+ * releases, gear/metric changes, pre-existing trend), and embeds an exact sensitivity forest plot
+ * for the 570 Dryad net samples. Pure CSS :has() (zero JS), styled in NetView's river-and-twine
+ * palette.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import NET from "../../data/forms/net.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+type Status = "clean" | "mixed" | "confounded";
+
+interface Claim {
+  id: string;
+  n: string;
+  metric: { zh: string; en: string };
+  title: { zh: string; en: string };
+  screens: Status[]; // [water, stocking, dam, gear, trend]
+  holds: { zh: string; en: string };
+  confounds: { zh: string; en: string };
+  nextFive: { zh: string; en: string };
+  hasForest?: boolean;
+}
+
+const SCREENS = [
+  { zh: "01 水情与水位", en: "01 Hydrology" },
+  { zh: "02 人工放流", en: "02 Stocking" },
+  { zh: "03 水库调度", en: "03 Dam flow" },
+  { zh: "04 网具与口径", en: "04 Gear & metric" },
+  { zh: "05 既有趋势", en: "05 Prior trend" },
+];
+
+const STATUS_LABEL: Record<Status, { zh: string; en: string }> = {
+  clean: { zh: "影响较弱", en: "Low impact" },
+  mixed: { zh: "部分叠加", en: "Mixed" },
+  confounded: { zh: "强混杂 / 未排除", en: "Confounded" },
+};
+
+const CLAIMS: Claim[] = [
+  {
+    id: "c0",
+    n: "01",
+    metric: { zh: "3.53× · 570 次采样", en: "3.53× · 570 samples" },
+    title: { zh: "干流渔获中位数变重", en: "Heavier main-stem catches" },
+    screens: ["mixed", "mixed", "clean", "confounded", "confounded"],
+    hasForest: true,
+    holds: {
+      zh: "57 个采样点里有 52 个变重（中游 26/30、下游 26/27）；即使严格锁死在同一张 540 m² 网具内，中游 2021 年仍比 2018—2019 年重 1.80 倍（1.11–2.87×），大鱼（>20 cm）增重 4.6 倍、全流域平均体长由 21.7 拉长到 24.3 cm。",
+      en: "52 of 57 sites grew heavier (26/30 middle, 26/27 lower). Even locked inside the exact same 540 m² net, the middle reach rose 1.80× (1.11–2.87×) in 2021 over 2018–2019, species >20 cm gained 4.6×, and mean body length stretched from 21.7 to 24.3 cm.",
+    },
+    confounds: {
+      zh: "最大一跳落在禁渔前一年的 2020 年（34.7 → 107.7 g）：当年 332 个保护区率先禁捕、大通站径流偏多 24%，且下游悄悄将 540 m² 网换成 375 m²、2022 年全干流又换 400 m²。一旦加入逐年趋势项，禁渔阶跃降至 0.76×（0.49–1.16×）。",
+      en: "The steepest jump occurred in 2020 (34.7 → 107.7 g), one year before full closure—combining 332 early reserve bans, +24% flood discharge at Datong, and an unnoted gear switch (540 → 375 → 400 m²). Adding a linear year trend reduces the ban step to 0.76× (0.49–1.16×).",
+    },
+    nextFive: {
+      zh: "2026—2030 年保持同一网具规格、公开网目与采样努力量元数据，并公开 2024—2025 年原始采样表，才能测出禁渔净斜率。",
+      en: "Keep one standardized net geometry through 2026–2030, publish mesh/effort metadata, and release 2024–2025 raw sample tables.",
+    },
+  },
+  {
+    id: "c1",
+    n: "02",
+    metric: { zh: "12.3 → 94.8 亿", en: "1.23 → 9.48 bn" },
+    title: { zh: "监利家鱼苗汛暴涨", en: "Jianli carp fry surge" },
+    screens: ["mixed", "confounded", "confounded", "confounded", "mixed"],
+    holds: {
+      zh: "2021—2025 年统一按“卵苗”口径监测，监利断面仍从 58.7 亿持续走高至 2025 年的 94.8 亿，显示中游产卵场亲鱼存量与繁殖产出在禁渔后保持高位。",
+      en: "Even inside the uniform 2021–2025 “eggs and fry” metric, Jianli climbed from 5.87 bn to 9.48 bn by 2025, confirming sustained spawning output in the middle reach.",
+    },
+    confounds: {
+      zh: "2020 到 2021 年的四倍首跳（12.3 → 58.7 亿）不可能来自禁渔后出生的新一代（四大家鱼性成熟需 3–7 年）；恰在 2021 年全流域监测网建成、统计对象由“鱼苗”改为“卵苗”；且 PeerJ 亲子鉴定表明野生鲢仔鱼中 10.4%–11.6% 来自放流亲鱼。",
+      en: "The 2020–2021 fourfold leap (1.23 → 5.87 bn) outran carp biology (3–7 years to mature); the basin monitoring network launched and switched from “fry” to “eggs and fry” in 2021; and PeerJ genetics traced 10.4–11.6% of wild silver carp larvae to hatchery stock.",
+    },
+    nextFive: {
+      zh: "从 2024—2025 年往后（第一批禁渔后出生的四大家鱼陆续达到性成熟），才真正进入检验代际接力的有效窗口；需同时公布亲鱼年龄结构与放流遗传占比。",
+      en: "2024–2025 onward is the first true test of ban-born cohorts reaching spawning age; future bulletins should report spawner ages alongside hatchery parentage shares.",
+    },
+  },
+  {
+    id: "c2",
+    n: "03",
+    metric: { zh: "上中游 ×2 · 下游平", en: "Upper/Mid ×2 · Lower flat" },
+    title: { zh: "流域上下游与两湖分化", en: "Basin-wide reach divergence" },
+    screens: ["confounded", "mixed", "mixed", "confounded", "clean"],
+    holds: {
+      zh: "2025 年公报同口径（1,000 m²·h）显示：上游（1.2 → 2.8 kg）、中游（1.3 → 3.1 kg）与长江口（0.3 → 2.3 kg）五年稳步抬升；嘉陵江（0.7 → 3.9 kg）、乌江（2.0 → 4.4 kg）等支流同样明显回暖。",
+      en: "Under uniform 1,000 m²·h monitoring (2025 bulletin), upper (1.2 → 2.8 kg), middle (1.3 → 3.1 kg), estuary (0.3 → 2.3 kg), and tributaries like Jialing (0.7 → 3.9 kg) and Wu (2.0 → 4.4 kg) climbed steadily.",
+    },
+    confounds: {
+      zh: "下游干流五年几乎原地踏步（1.2 → 1.3 kg），洞庭湖微降（4.7 → 4.4 kg），鄱阳湖在持续低枯水位冲击下由 5.5 kg 跌至 2.5 kg（2025 回调至 4.1 kg）。更尖锐的是，2021—2023 年下游在 Science 数据里上升（124 → 190 g），在公报里却下降（1.2 → 1.0 kg）。",
+      en: "The lower main stem stayed flat (1.2 → 1.3 kg), Dongting slipped (4.7 → 4.4 kg), and drought cut Poyang from 5.5 to 2.5 kg (4.1 kg in 2025). Worse, for 2021–2023 the lower reach rose in Science (124 → 190 g) yet fell in the official bulletin (1.2 → 1.0 kg).",
+    },
+    nextFive: {
+      zh: "把学术采样点与官方公报监测点做交叉校准，查明下游两套监测方向相反的原因，并将两湖枯水位调度纳入联合评估。",
+      en: "Cross-calibrate academic and ministry monitoring sites on the lower reach to resolve their opposite trends, and track lake drought hydrology alongside catch.",
+    },
+  },
+  {
+    id: "c3",
+    n: "04",
+    metric: { zh: "1,426 头 vs 11 尾", en: "1,426 vs 11" },
+    title: { zh: "江豚回升与双鲟困局", en: "Porpoise gains vs. sturgeon wall" },
+    screens: ["mixed", "confounded", "confounded", "mixed", "mixed"],
+    holds: {
+      zh: "长江江豚从 2017 年的 1,012 头（791–1,233）增至 2022 年的 1,249 头、2025 年的 1,426 头（干流 690、鄱阳湖 542、洞庭湖 194），三片水域同步走高，饵料充足与误捕消失已见实效。",
+      en: "Yangtze finless porpoise climbed from 1,012 (791–1,233) in 2017 to 1,249 in 2022 and 1,426 in 2025 (690 main stem, 542 Poyang, 194 Dongting), rising across all three habitats.",
+    },
+    confounds: {
+      zh: "2022 与 2025 年江豚普查尚未公开置信区间，且 2017—2022 年跨着禁渔起点；另一边，葛洲坝下中华鲟产卵群体跌至 11 尾、连续九年未监测到自然繁殖，2025 年录得的 1,606 尾长江鲟全部来自人工放流——收起渔网推不开大坝阻隔。",
+      en: "Public releases omit confidence intervals for the 2022 and 2025 porpoise counts. Meanwhile, Chinese sturgeon spawners fell to 11 (nine straight years without wild breeding) and all 1,606 Yangtze sturgeon were hatchery-released: nets cannot reopen a dammed corridor.",
+    },
+    nextFive: {
+      zh: "公布江豚普查误差范围以确认净增速；对洄游鲟类而言，禁渔只是托底，决定生死的是产卵场水文修复与过鱼通道突破。",
+      en: "Publish porpoise survey uncertainty bounds; for migratory sturgeons, survival hinges on spawning-ground hydrology and fish-passage engineering beyond the ban.",
+    },
+  },
+];
+
+// Forest plot rows derived directly from net.json + documented linear-trend check
+const FOREST = [
+  {
+    label: { zh: "全量前后比（570 次，含换网）", en: "All 570 samples (nets mixed)" },
+    v: NET.weight.v,
+    lo: NET.weight.lo,
+    hi: NET.weight.hi,
+    tone: "n540",
+  },
+  {
+    label: { zh: "中游 540 m² 同网（2021 vs 18–19）", en: "Middle 540 m² same-net (2021 vs 18–19)" },
+    v: NET.middle540.v,
+    lo: NET.middle540.lo,
+    hi: NET.middle540.hi,
+    tone: "n400",
+  },
+  {
+    label: { zh: "全干流 400 m² 同网（2023 vs 2022）", en: "Both reaches 400 m² same-net (23 vs 22)" },
+    v: NET.both400.v,
+    lo: NET.both400.lo,
+    hi: NET.both400.hi,
+    tone: "n400",
+  },
+  {
+    label: { zh: "下游 375 m² 同网（2021 vs 2020）", en: "Lower 375 m² same-net (2021 vs 2020)" },
+    v: NET.lower375.v,
+    lo: NET.lower375.lo,
+    hi: NET.lower375.hi,
+    tone: "n375",
+  },
+  {
+    label: { zh: "加入逐年时间趋势后的禁渔阶跃", en: "Ban step after controlling year trend" },
+    v: 0.76,
+    lo: 0.49,
+    hi: 1.16,
+    tone: "sinker",
+  },
+];
+
+// Map ratio [0.3 .. 5.0] onto SVG x [308 .. 724] (linearly readable from 0 to 5)
+const fx = (val: number) => 308 + (val / 5) * 416;
+const x1 = fx(1);
+---
+
+<Plate
+  id="fig-audit"
+  title={zh ? "五道归因滤网：每一条回升，能过几道关？" : "The five-screen attribution audit: how each headline holds up"}
+  sub={zh
+    ? "切换四项核心发现，查看它们在水情、放流、调度、网具口径与既有趋势五道核查下的真实成色；第一项附 570 次采样敏感性森林图。"
+    : "Switch across the four headline claims to inspect each against five confounding screens—plus an exact sensitivity forest plot for the 570 Dryad samples."}
+>
+  <div class="aud">
+    <div class="atabs" role="radiogroup" aria-label={zh ? "选择待核查发现" : "Choose finding to audit"}>
+      {
+        CLAIMS.map((c, i) => (
+          <label class={`atab at${i}`}>
+            <input type="radio" name="net-audit" checked={i === 0} class={`ar${i}`} />
+            <span class="an">{c.n} · {c.metric[lang]}</span>
+            <span class="aname">{c.title[lang]}</span>
+          </label>
+        ))
+      }
+    </div>
+
+    {
+      CLAIMS.map((c, i) => (
+        <div class={`apanel ap${i}`}>
+          <!-- Five-Screen Status Strip -->
+          <div class="screens" role="list" aria-label={zh ? "五道归因滤网状态" : "Five attribution screens"}>
+            {SCREENS.map((sc, k) => {
+              const st = c.screens[k];
+              return (
+                <div class={`scr st-${st}`} role="listitem">
+                  <span class="scr-k">{sc[lang]}</span>
+                  <span class="scr-v"><i class="dot" aria-hidden="true" />{STATUS_LABEL[st][lang]}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {c.hasForest && (
+            <div class="forest-wrap">
+              <p class="forest-h">
+                {zh
+                  ? "570 次采样敏感性重算：从“全量 3.53×”到“锁死同网”与“控制趋势”（中位数比值与 95% 采样点重抽样区间）"
+                  : "Sensitivity re-analysis of the 570 samples: median ratio & 95% site-cluster bootstrap interval across specifications"}
+              </p>
+              <svg class="forest" viewBox="0 0 860 202" role="img" aria-label={zh ? "敏感性森林图：全量前后比 3.53 倍，中游 540 平方米同网 1.80 倍，全干流 400 平方米同网 1.40 倍，下游 375 平方米同网 0.97 倍，加入逐年趋势后阶跃 0.76 倍。" : "Sensitivity forest plot comparing 3.53x overall, 1.80x middle 540 m² same-net, 1.40x 400 m² same-net, 0.97x lower 375 m² same-net, and 0.76x trend-adjusted step."}>
+                <!-- Vertical grid & 1.0x null line -->
+                {[0, 1, 2, 3, 4, 5].map((tick) => {
+                  const tx = fx(tick);
+                  return (
+                    <g>
+                      <line class={tick === 1 ? "f-null" : "f-grid"} x1={tx} y1="14" x2={tx} y2="170" />
+                      <text class={tick === 1 ? "f-ax-hi" : "f-ax"} x={tx} y="190" text-anchor="middle">
+                        {tick === 1 ? (zh ? "1.0× (无变化)" : "1.0× (no change)") : `${tick}×`}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {FOREST.map((row, idx) => {
+                  const cy = 30 + idx * 32;
+                  return (
+                    <g class={`frow t-${row.tone}`}>
+                      <text class="f-lbl" x="292" y={cy + 4} text-anchor="end">{row.label[lang]}</text>
+                      <line class="f-ci" x1={fx(row.lo)} y1={cy} x2={fx(row.hi)} y2={cy} />
+                      <line class="f-cap" x1={fx(row.lo)} y1={cy - 4.5} x2={fx(row.lo)} y2={cy + 4.5} />
+                      <line class="f-cap" x1={fx(row.hi)} y1={cy - 4.5} x2={fx(row.hi)} y2={cy + 4.5} />
+                      <circle class="f-dot" cx={fx(row.v)} cy={cy} r="5.2" />
+                      <text class="f-val" x="742" y={cy + 4}>
+                        {row.v.toFixed(2)}× ({row.lo.toFixed(2)}–{row.hi.toFixed(2)})
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          )}
+
+          <div class="acols">
+            <div class="acol holds">
+              <span class="atag">{zh ? "站得住的观察事实" : "What clearly holds"}</span>
+              <p>{c.holds[lang]}</p>
+            </div>
+            <div class="acol conf">
+              <span class="atag">{zh ? "混在一起的干扰因子" : "What confounds attribution"}</span>
+              <p>{c.confounds[lang]}</p>
+            </div>
+          </div>
+
+          <div class="anext">
+            <span class="antag">{zh ? "后五年需补齐的尺子" : "What the next five years need"}</span>
+            <p>{c.nextFive[lang]}</p>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "森林图前四行直接取自 Dryad 570 次采样重算（net.json，按采样点整组重抽样一万次），第五行为加入逐年线性趋势项后的模型阶跃值；虚线标示 1.0× 无变化基线。"
+      : "The first four forest-plot rows come directly from our 10,000-draw site-cluster bootstrap of the 570 Dryad samples (net.json); the fifth row adds a linear yearly trend. The dashed line marks 1.0× (no step change)."}
+  </Fragment>
+</Plate>
+
+<style>
+  .aud {
+    font-family: var(--font-sans);
+  }
+  .atabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .atab {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ground) 72%, var(--on));
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+  :global(html[data-mode="dark"]) .atab {
+    background: color-mix(in srgb, var(--ground) 62%, var(--w5));
+  }
+  .atab input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .an {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .aname {
+    font-size: 13.5px;
+    font-weight: 620;
+    line-height: 1.3;
+  }
+  .atab:hover {
+    border-color: var(--ink-2);
+    color: var(--ink);
+  }
+  .atab:has(input:checked) {
+    border-color: var(--ink);
+    background: var(--ground);
+    color: var(--ink);
+    box-shadow: inset 0 -2.5px 0 var(--n-400);
+  }
+  .atab:has(input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .apanel {
+    display: none;
+    border: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--ground) 80%, var(--on));
+  }
+  :global(html[data-mode="dark"]) .apanel {
+    background: color-mix(in srgb, var(--ground) 74%, var(--w6));
+  }
+  .aud:has(.ar0:checked) .ap0,
+  .aud:has(.ar1:checked) .ap1,
+  .aud:has(.ar2:checked) .ap2,
+  .aud:has(.ar3:checked) .ap3 {
+    display: block;
+  }
+
+  .screens {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-bottom: 1px solid var(--rule);
+  }
+  .scr {
+    padding: 10px 12px;
+    display: grid;
+    gap: 4px;
+  }
+  .scr + .scr {
+    border-left: 1px solid var(--rule);
+  }
+  .scr-k {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .scr-v {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 620;
+    color: var(--ink);
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: none;
+  }
+  .st-clean .dot {
+    background: var(--n-400);
+  }
+  .st-clean .scr-v {
+    color: var(--n-400);
+  }
+  .st-mixed .dot {
+    background: var(--wood);
+  }
+  .st-mixed .scr-v {
+    color: var(--n-540);
+  }
+  .st-confounded .dot {
+    background: var(--sinker);
+  }
+  .st-confounded .scr-v {
+    color: var(--sinker);
+  }
+
+  .forest-wrap {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--ground) 92%, transparent);
+  }
+  .forest-h {
+    margin: 0 0 8px !important;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .forest {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .f-grid {
+    stroke: var(--rule);
+    stroke-width: 0.8;
+  }
+  .f-null {
+    stroke: var(--sinker);
+    stroke-width: 1.3;
+    stroke-dasharray: 4 3;
+  }
+  .f-ax {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    fill: var(--ink-3);
+  }
+  .f-ax-hi {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    fill: var(--sinker);
+  }
+  .f-lbl {
+    font-size: 12px;
+    fill: var(--ink);
+  }
+  .f-val {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--ink-2);
+  }
+  .f-ci,
+  .f-cap {
+    stroke-width: 2;
+    fill: none;
+  }
+  .t-n540 .f-ci,
+  .t-n540 .f-cap {
+    stroke: var(--n-540);
+  }
+  .t-n540 .f-dot {
+    fill: var(--n-540);
+  }
+  .t-n400 .f-ci,
+  .t-n400 .f-cap {
+    stroke: var(--n-400);
+  }
+  .t-n400 .f-dot {
+    fill: var(--n-400);
+  }
+  .t-n375 .f-ci,
+  .t-n375 .f-cap {
+    stroke: var(--n-375);
+  }
+  .t-n375 .f-dot {
+    fill: var(--n-375);
+  }
+  .t-sinker .f-ci,
+  .t-sinker .f-cap {
+    stroke: var(--sinker);
+  }
+  .t-sinker .f-dot {
+    fill: var(--sinker);
+  }
+
+  .acols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acol {
+    padding: 15px 16px 16px;
+  }
+  .acol + .acol {
+    border-left: 1px solid var(--rule);
+  }
+  .atag {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    font-weight: 640;
+    letter-spacing: 0.04em;
+    color: var(--n-400);
+  }
+  .acol.conf .atag {
+    color: var(--sinker);
+  }
+  .acol p {
+    font-size: 13.5px;
+    line-height: 1.72;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  .anext {
+    padding: 12px 16px;
+    border-top: 1px dashed var(--rule);
+    background: color-mix(in srgb, var(--n-400) 7%, transparent);
+  }
+  .antag {
+    display: inline-block;
+    margin-right: 10px;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--n-400);
+  }
+  .anext p {
+    display: inline;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 767px) {
+    .atabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .screens {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .scr + .scr {
+      border-left: 0;
+    }
+    .scr {
+      border-bottom: 1px solid var(--rule);
+    }
+    .acols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .acol + .acol {
+      border-left: 0;
+      border-top: 1px solid var(--rule);
+    }
+  }
+</style>
