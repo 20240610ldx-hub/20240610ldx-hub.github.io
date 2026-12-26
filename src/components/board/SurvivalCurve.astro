@@ -1,0 +1,477 @@
+---
+/**
+ * Interactive Kaplan–Meier arrival survival curve (0–10 years post-deadline) and scope/sector
+ * staircase, computed live from forms/board.ts so every number stays locked to the dataset.
+ * Pure CSS :has() tab switcher (zero JS), styled in BoardView's split-flap station palette.
+ */
+import Frame from "./Frame.astro";
+import type { Lang } from "../../i18n/ui";
+import { DUE, N, TECHS, slip, tally, type Tech } from "../../data/forms/board";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+// Live Kaplan–Meier cumulative arrival percentage for t = 0..10 years after named year
+const KM: { t: number; pct: number; risk: number; came: number }[] = [];
+let surv = 1;
+for (let t = 0; t <= 10; t++) {
+  const risk = DUE.filter((p) => p.st === "given" || slip(p) >= t).length;
+  const came = DUE.filter((p) => (p.st === "kept" || p.st === "late") && slip(p) === t).length;
+  if (risk > 0) surv *= 1 - came / risk;
+  KM.push({ t, pct: Math.round((1 - surv) * 100), risk, came });
+}
+
+// SVG plot geometry for KM step curve
+const X0 = 64;
+const X1 = 804;
+const Y0 = 28;
+const Y1 = 212;
+const kx = (t: number) => X0 + (t / 10) * (X1 - X0);
+const ky = (pct: number) => Y1 - (pct / 100) * (Y1 - Y0);
+
+// Build SVG step path & fill area
+let stepPath = `M ${kx(0)} ${ky(KM[0].pct)}`;
+for (let i = 1; i < KM.length; i++) {
+  stepPath += ` H ${kx(KM[i].t)} V ${ky(KM[i].pct)}`;
+}
+const areaPath = `${stepPath} V ${Y1} H ${kx(0)} Z`;
+
+// Scope & tech breakdown rows (live from board.ts)
+const SCOPES = [
+  { key: "P" as const, zh: "样机 / 单台实验", en: "Prototype / single rig", n: N.scope.P },
+  { key: "L" as const, zh: "小范围试运行", en: "Limited pilot / first units", n: N.scope.L },
+  { key: "S" as const, zh: "面向大众成规模投用", en: "At public scale", n: N.scope.S },
+];
+const SECTORS = (["M", "F", "D", "B"] as Tech[]).map((t) => ({
+  key: t,
+  zh: TECHS[t].name.zh,
+  en: TECHS[t].name.en,
+  n: N.by[t],
+}));
+const segW = (k: number, total: number) => `${((k / total) * 100).toFixed(2)}%`;
+---
+
+<Frame
+  id="fig-survival"
+  title={zh ? "说好的年份过了以后，等几年还能等到？" : "Once the named year passes, how many ever arrive?"}
+  sub={zh
+    ? "切换两张面板：左图按 Kaplan–Meier 生存分析画出逾期 0 至 10 年的累计兑现概率；右图拆开“样机 → 试运行 → 量产”三道工程台阶与四条赛道。"
+    : "Switch between the Kaplan–Meier cumulative arrival curve (0–10 years past deadline) and the outcome breakdown across scale rungs and technologies."}
+>
+  <div class="km-wrap">
+    <div class="km-tabs" role="radiogroup" aria-label={zh ? "切换分析视图" : "Choose view"}>
+      <label class="km-tab kmt0">
+        <input type="radio" name="board-km" checked class="kmr0" />
+        <span class="km-n">01 · KAPLAN–MEIER</span>
+        <span class="km-name">{zh ? "逾期 0—10 年累计兑现曲线" : "0–10 year cumulative arrival curve"}</span>
+      </label>
+      <label class="km-tab kmt1">
+        <input type="radio" name="board-km" class="kmr1" />
+        <span class="km-n">02 · SCOPE &amp; TRACK</span>
+        <span class="km-name">{zh ? "三道工程台阶与四条赛道" : "Three scale rungs & four tracks"}</span>
+      </label>
+    </div>
+
+    <!-- Panel 0: Kaplan-Meier Step Curve -->
+    <div class="km-panel kmp0">
+      <svg class="km-svg" viewBox="0 0 860 256" role="img" aria-label={zh ? `Kaplan–Meier 累计兑现曲线：当年按时约 ${KM[0].pct}%，逾期 3 年约 ${KM[3].pct}%，逾期 5 年约 ${KM[5].pct}%，逾期 10 年约 ${KM[10].pct}%。` : `Kaplan–Meier cumulative arrival curve: ${KM[0].pct}% on time, ${KM[3].pct}% within 3 years, ${KM[5].pct}% within 5 years, and ${KM[10].pct}% by year 10.`}>
+        <!-- Horizontal grid lines -->
+        {[0, 25, 50, 75, 100].map((v) => {
+          const y = ky(v);
+          return (
+            <g>
+              <line class={v === 50 ? "k-mid" : "k-grid"} x1={X0} y1={y} x2={X1} y2={y} />
+              <text class="k-ylbl" x={X0 - 10} y={y + 4} text-anchor="end">{v}%</text>
+            </g>
+          );
+        })}
+
+        <!-- Plateau annotation band (years 4..10) -->
+        <rect class="k-plat" x={kx(4)} y={Y0} width={kx(10) - kx(4)} height={Y1 - Y0} />
+        <text class="k-plat-lbl" x={(kx(4) + kx(10)) / 2} y={Y0 + 18} text-anchor="middle">
+          {zh ? "逾期 3—4 年后平台期：迟到补齐极少" : "Plateau after year 3–4: late rescues grow rare"}
+        </text>
+
+        <!-- Area & Step line -->
+        <path class="k-area" d={areaPath} />
+        <path class="k-step" d={stepPath} />
+
+        <!-- Key milestone points -->
+        {[0, 3, 5, 10].map((t) => {
+          const cx = kx(t);
+          const cy = ky(KM[t].pct);
+          const anchor = t === 0 ? "start" : t === 10 ? "end" : "middle";
+          const dx = t === 0 ? 6 : t === 10 ? -6 : 0;
+          const dy = t === 5 ? 20 : -11;
+          return (
+            <g>
+              <circle class="k-dot" cx={cx} cy={cy} r="5" />
+              <text class="k-val" x={cx + dx} y={cy + dy} text-anchor={anchor}>
+                {t === 0
+                  ? zh
+                    ? `当年 ${KM[0].pct}%`
+                    : `Yr 0: ${KM[0].pct}%`
+                  : t === 10
+                    ? zh
+                      ? `+10 年 ${KM[10].pct}% (NIF)`
+                      : `+10 yr: ${KM[10].pct}% (NIF)`
+                    : zh
+                      ? `+${t} 年 ${KM[t].pct}%`
+                      : `+${t} yr: ${KM[t].pct}%`}
+              </text>
+            </g>
+          );
+        })}
+
+        <!-- X axis ticks -->
+        <line class="k-ax" x1={X0} y1={Y1} x2={X1} y2={Y1} />
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => (
+          <g transform={`translate(${kx(t)}, ${Y1})`}>
+            <line class="k-tick" x1="0" y1="0" x2="0" y2="5" />
+            <text class="k-xlbl" x="0" y="19" text-anchor="middle">
+              {t === 0 ? (zh ? "当年" : "Due yr") : `+${t}${zh ? "年" : "y"}`}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <div class="km-stats">
+        <div>
+          <span class="ks-k">{zh ? "当年按时" : "Within due year"}</span>
+          <strong class="ks-v">{KM[0].pct}%</strong>
+        </div>
+        <div>
+          <span class="ks-k">{zh ? "再等 3 年累计" : "Within +3 years"}</span>
+          <strong class="ks-v">{KM[3].pct}%</strong>
+        </div>
+        <div>
+          <span class="ks-k">{zh ? "再等 5 年累计" : "Within +5 years"}</span>
+          <strong class="ks-v">{KM[5].pct}%</strong>
+        </div>
+        <div>
+          <span class="ks-k">{zh ? "至今未到（逾期+撤回）" : "Still absent"}</span>
+          <strong class="ks-v miss">{N.missed + N.given} / {N.due}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 1: Scope & Track Breakdown -->
+    <div class="km-panel kmp1">
+      <div class="st-grid">
+        <div class="st-block">
+          <p class="st-h">{zh ? "按工程规模切分：从单台样机到大众量产" : "By scale: from single prototype to public mass scale"}</p>
+          <ul class="bars" role="list">
+            {SCOPES.map((s) => (
+              <li>
+                <div class="b-top">
+                  <span class="b-nm">{s[lang]}</span>
+                  <span class="b-num">{zh ? `按时 ${s.n.kept}/${s.n.due}（${s.n.pct}%）` : `${s.n.kept}/${s.n.due} on time (${s.n.pct}%)`}</span>
+                </div>
+                <div class="b-track" aria-hidden="true">
+                  <i class="seg kept" style={`width:${segW(s.n.kept, s.n.due)}`} />
+                  <i class="seg late" style={`width:${segW(s.n.late, s.n.due)}`} />
+                  <i class="seg missed" style={`width:${segW(s.n.missed, s.n.due)}`} />
+                  <i class="seg given" style={`width:${segW(s.n.given, s.n.due)}`} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="st-block">
+          <p class="st-h">{zh ? "按四条硬科技赛道切分：无一过五分之一" : "By technology track: none clears one in five"}</p>
+          <ul class="bars" role="list">
+            {SECTORS.map((s) => (
+              <li>
+                <div class="b-top">
+                  <span class="b-nm">{s[lang]}</span>
+                  <span class="b-num">{zh ? `按时 ${s.n.kept}/${s.n.due}（${s.n.pct}%）` : `${s.n.kept}/${s.n.due} on time (${s.n.pct}%)`}</span>
+                </div>
+                <div class="b-track" aria-hidden="true">
+                  <i class="seg kept" style={`width:${segW(s.n.kept, s.n.due)}`} />
+                  <i class="seg late" style={`width:${segW(s.n.late, s.n.due)}`} />
+                  <i class="seg missed" style={`width:${segW(s.n.missed, s.n.due)}`} />
+                  <i class="seg given" style={`width:${segW(s.n.given, s.n.due)}`} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div class="b-leg" aria-hidden="true">
+        <span><i class="sw kept" />{zh ? "按时" : "On time"}</span>
+        <span><i class="sw late" />{zh ? "晚到" : "Late"}</span>
+        <span><i class="sw missed" />{zh ? "到期未到" : "Overdue"}</span>
+        <span><i class="sw given" />{zh ? "撤回或改期" : "Withdrawn"}</span>
+      </div>
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "所有比例由承诺档案表（promises.json）实时计算。Kaplan–Meier 估计将到期未到项按已等待年数计入风险集，撤回或改期项视为永不到站；第 10 年跳升仅依赖国家点火装置一项，不确定性较高。"
+      : "All percentages are computed live from promises.json. The Kaplan–Meier estimate censors overdue items at elapsed years and treats withdrawn dates as never arriving; the year-10 step reflects a single event (NIF) and carries wide uncertainty."}
+  </Fragment>
+</Frame>
+
+<style>
+  .km-wrap {
+    font-family: var(--font-sans);
+  }
+  .km-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .km-tab {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--bg-2);
+    color: var(--fg-2);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+  .km-tab input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .km-n {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    color: var(--fg-3);
+  }
+  .km-name {
+    font-size: 14px;
+    font-weight: 620;
+  }
+  .km-tab:hover {
+    border-color: var(--fg-2);
+    color: var(--fg-1);
+  }
+  .km-tab:has(input:checked) {
+    border-color: var(--fg-1);
+    background: var(--bg-1);
+    color: var(--fg-1);
+    box-shadow: inset 0 -2.5px 0 var(--b-kept);
+  }
+  .km-tab:has(input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .km-panel {
+    display: none;
+    border: 1px solid var(--line);
+    background: var(--bg-1);
+  }
+  .km-wrap:has(.kmr0:checked) .kmp0,
+  .km-wrap:has(.kmr1:checked) .kmp1 {
+    display: block;
+  }
+
+  .km-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 12px 12px 4px;
+  }
+  .k-grid {
+    stroke: var(--line-soft);
+    stroke-width: 1;
+  }
+  .k-mid {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+  .k-plat {
+    fill: color-mix(in srgb, var(--b-missed) 6%, transparent);
+  }
+  .k-plat-lbl {
+    font-size: 11px;
+    fill: var(--b-missed);
+    font-weight: 560;
+  }
+  .k-area {
+    fill: color-mix(in srgb, var(--b-kept) 14%, transparent);
+  }
+  .k-step {
+    fill: none;
+    stroke: var(--b-kept);
+    stroke-width: 2.6;
+  }
+  .k-dot {
+    fill: var(--b-kept);
+    stroke: var(--bg-1);
+    stroke-width: 2;
+  }
+  .k-val {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    font-weight: 640;
+    fill: var(--fg-1);
+    paint-order: stroke;
+    stroke: var(--bg-1);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .k-ax,
+  .k-tick {
+    stroke: var(--fg-3);
+    stroke-width: 1;
+  }
+  .k-ylbl,
+  .k-xlbl {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    fill: var(--fg-3);
+  }
+
+  .km-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg-2) 55%, transparent);
+  }
+  .km-stats > div {
+    padding: 11px 14px;
+    display: grid;
+    gap: 2px;
+  }
+  .km-stats > div + div {
+    border-left: 1px solid var(--line-soft);
+  }
+  .ks-k {
+    font-size: 11px;
+    color: var(--fg-3);
+  }
+  .ks-v {
+    font-family: "Board Cut", var(--font-sans);
+    font-size: 26px;
+    line-height: 1.1;
+    font-weight: 400;
+    color: var(--b-kept);
+  }
+  .ks-v.miss {
+    color: var(--b-missed);
+  }
+
+  .st-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .st-block {
+    padding: 16px 18px 18px;
+  }
+  .st-block + .st-block {
+    border-left: 1px solid var(--line-soft);
+  }
+  .st-h {
+    margin: 0 0 14px !important;
+    font-size: 13px;
+    font-weight: 620;
+    color: var(--fg-1);
+  }
+  .bars {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 14px;
+  }
+  .bars li {
+    display: grid;
+    gap: 5px;
+  }
+  .b-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12.5px;
+  }
+  .b-nm {
+    font-weight: 560;
+    color: var(--fg-1);
+  }
+  .b-num {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .b-track {
+    display: flex;
+    height: 14px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--bg-2);
+  }
+  .seg {
+    display: block;
+    height: 100%;
+  }
+  .seg.kept,
+  .sw.kept {
+    background: var(--b-kept);
+  }
+  .seg.late,
+  .sw.late {
+    background: var(--b-late);
+  }
+  .seg.missed,
+  .sw.missed {
+    background: var(--b-missed);
+  }
+  .seg.given,
+  .sw.given {
+    background: var(--b-given);
+  }
+
+  .b-leg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg-2) 55%, transparent);
+    font-size: 12px;
+    color: var(--fg-2);
+  }
+  .b-leg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sw {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+  }
+
+  @media (max-width: 767px) {
+    .km-tabs,
+    .st-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .st-block + .st-block {
+      border-left: 0;
+      border-top: 1px solid var(--line-soft);
+    }
+    .km-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .km-stats > div:nth-child(odd) {
+      border-left: 0;
+    }
+    .km-stats > div:nth-child(n + 3) {
+      border-top: 1px solid var(--line-soft);
+    }
+  }
+</style>

@@ -42,7 +42,7 @@ const zh: Analysis = {
   title: "说好的那一年：新技术的到来日期会推迟多少",
   dek: `“2020 年重返月球。”“五年之内坐上无人车。”这样的话，${N.all} 项都写明了年份。到今天，${N.due} 项有了结局：按时的 ${N.kept} 项，晚到的 ${N.late} 项，还有 ${ABSENT} 项没有来。`,
   date: "2026 年 12 月",
-  minutes: 13,
+  minutes: 16,
   blocks: [
     { h: "翻旧闻", id: "why" },
     "新技术的发布会总喜欢挂出一个年份。政府照着它排预算，资本照着它给估值，等着换车的人照着它决定今年买不买。可等那一年真正走完，当年许下的话到底算不算数，往往得自己一页页去翻旧闻。",
@@ -61,11 +61,25 @@ const zh: Analysis = {
     "这一年过完，一项也没有做到。",
     "固然那一年撞上了疫情。可从 2020 年底算起又过去了整整六年，这八项里后来真正做到的，依然只有两项——日本限定区域无人服务（2023）与 Zoox 载客（2025）。",
     `事情铺得越大，按时越难。单台样机与实验，${N.scope.P.due} 项里按时 <b>${N.scope.P.kept} 项</b>；小范围试运行，${N.scope.L.due} 项里按时 <b>${N.scope.L.kept} 项</b>；到了面向大众的成规模投用，${N.scope.S.due} 项里只剩 <b>${N.scope.S.kept} 项</b>。`,
+    {
+      explainer: {
+        tag: "工程拆解 · 为什么“造出样机”和“人人买得到”隔着一道断崖？",
+        title: "同样叫“技术落地”，三道台阶的按时率逐级塌方",
+        lead: "把全部到期承诺按交付规模拆成三层，能立刻看出新闻标题里最容易混淆的落差：",
+        items: [
+          { k: `样机 / 单台实验（${N.scope.P.kept}/${N.scope.P.due} 按时 · ${N.scope.P.pct}%）`, v: "只需在受控环境里把一台装置跑通（如 MIT/CFS 高温超导磁体、德国仿星器 W7-X、日产固态电池试制线），工程边界清晰，最容易如期交卷。" },
+          { k: `小范围试运行（${N.scope.L.due ? `${N.scope.L.kept}/${N.scope.L.due}` : ""} 按时 · ${N.scope.L.pct}%）`, v: "限定地理围栏、少数城市或首批车队（如 Waymo 落地新城市、日本限定区域无人服务），需要跨过监管许可与现场运维关。" },
+          { k: `面向大众量产（${N.scope.S.kept}/${N.scope.S.due} 按时 · ${N.scope.S.pct}%）`, v: "必须同时过良率、成本、供应链、法规与长尾安全五重考验——截至判定日，大众买得到的全固态量产车与全国无监督无人车依然稀缺。" },
+        ],
+        source: "按 promises.json 全部到期记录实时统计。",
+      },
+    },
 
     { h: "晚到的晚一到十年；没到的还在等", id: "slip" },
     { slot: "slips" },
     `已经迟到的 ${N.late} 项里，${lateIn(1, 3)} 项晚了一到三年，其余分别晚了四年、五年和十年。最久的一笔来自美国国家点火装置：2010 年定下 2012 财年末之前实现聚变点火，真正做到已是 2022 年 12 月 5 日，整整晚了十年。`,
     `但如果只盯着已经晚到的这 ${N.late} 项算平均，会把前景看得分外乐观——因为最慢、最难的那 ${ABSENT} 项根本还没进站。把到期未到的承诺按“已经等了几年”一并纳入生存分析后，结果冷峻得多：说好的当年做到的约 <b>${done[0]}%</b>，再等三年升至约 <b>${done[3]}%</b>，再等五年约 <b>${done[5]}%</b>，拉长到第十年也不过 <b>${done[10]}%</b> 左右[^1]。在这份样本里，过了原定年份三四年还没见影子的技术，后来真能补上的极少。`,
+    { slot: "survival" },
     {
       side: "在医学和工程统计里，不能只拿“已经发生”的样本求平均，否则会丢掉所有仍在苦等或中途退场的案例。表 4 采用乘积限法（Kaplan–Meier）：到期未到的承诺按已等待年数计入风险集，撤回或改期的视作永不到站，从而还原一个时间窗口内真实的兑现概率。",
       title: "为什么不能只算“已经晚到的”",
@@ -103,6 +117,19 @@ const zh: Analysis = {
     "<b>再看无人车。</b>Waymo 2018 年底对外开业时，主驾上仍坐着受过训练的安全司机，直到 2020 年 10 月才撤下；特斯拉 2025 年 6 月在奥斯汀启动服务时，副驾上同样坐着安全员，次年 1 月才撤走。在这张表里，两项都只从车里真正没有工作人员的那一天算起。",
     "<b>最后看核聚变。</b>国家点火装置实现的“点火”，是指聚变放出的能量超过照在靶丸上的激光能量，并没有扣除激光器自身消耗的庞大电网电力。Helion 在 2021 年说要演示“净发电”，如今已把官网口径改成“演示用聚变发电”，并坦承“净”字当初没有定义清楚[^2]。",
     "同一个词挂在新闻标题里，它所指代的范围却会悄悄缩水。读到“到了”的消息，值得对照当初那句话再看一遍。",
+    {
+      explainer: {
+        tag: "词义核对 · 三个在发布会与验收之间悄悄变窄的硬科技词汇",
+        title: "当新闻宣布“已经实现”时，先核对它删掉了哪一个定语",
+        lead: "承诺落空不一定表现为公然跳票，更常见的是在交付那天悄悄收窄词义：",
+        items: [
+          { k: "“固态电池”", v: "大众听到的是陶瓷/硫化物全固态电池；实际交付的博洛雷（2011）为固态聚合物，蔚来与名爵方案仍含少量液态电解质（半固态）。" },
+          { k: "“无人驾驶开业”", v: "Waymo 2018 年底主驾有安全员、特斯拉 2025 年 6 月副驾有安全员——两家真正做到车内无工作人员分别晚了一年十个月与七个月。" },
+          { k: "“聚变点火 / 净发电”", v: "NIF 的“点火”仅指聚变产热大于打在靶丸上的激光能量，未扣激光器庞大电网耗电；Helion 则在 2021 年后将“净发电”改口为“用聚变发电”。" },
+        ],
+        source: "据本研究收录规则与各公司公开技术说明整理。",
+      },
+    },
 
     { h: "推迟的账单落在谁身上", id: "costs" },
     "日期往后挪一年，从来不是撕掉一页日历那么轻省。团队要发薪，场馆要运维，推倒重来的设计要重新开模。下面是六个有公开数字的案例——规模和口径各不相同，不能相加也不能算平均，只用来看清最终是谁在付钱。",
@@ -139,6 +166,20 @@ const zh: Analysis = {
     "四项技术并非随机抽样，而是刻意挑出的“喊了十年以上、至今尚未完全普及”的硬骨头。那些迅速铺开的新技术不在里面，因此这里的按时率不能直接套用到所有科技预测上。",
     "收集过程本身也带着双向偏差：落空的大话常被反复翻出来嘲笑，按时交付的反而波澜不惊，这会拉低表观按时率；反过来，做砸了直接关门的小公司往往连官网一起消失，这又会让留下的样本偏乐观。我们收集时专门去搜寻过按时兑现的案例，但两边偏差各自抵消了多少，无法精确估算。此外，只收录写明年份的表态，“很快”“未来几年”均未入表。",
     `少数高频发声者占了不小比重，尤其是特斯拉、NASA 与 ITER。作为稳健性检查：如果每个承诺人只取第一次表态，按时率是 <b>${tally(first).pct}%</b>；如果整批剔除特斯拉和 SpaceX，按时率是 <b>${tally(bare).pct}%</b>——方向纹丝不动。检索语种以中英文为主、辅以少量日文，韩、德、法、俄语原话多取自英文权威转述；部分结局仅见于行业媒体，所有条目均附原始链接，欢迎逐条复核纠错。`,
+    {
+      contrast: {
+        left: {
+          tag: "最强的反方辩护（Steelmanning）",
+          head: "“激进的截止年份本来就是大工程的动员令，不是死板的火车时刻表”",
+          body: "支持“激进目标文化”的工程与资本界人士会指出：在登月、核聚变和无人驾驶这类从未有人走通的无人区，保守排期根本拉不到十年期的公共预算与风险投资。正是激进的年份把供应链和顶尖工程师拧成一股绳——NIF 晚了十年仍点着了火，阿尔忒弥斯二号改了四次期仍飞完了绕月。",
+        },
+        right: {
+          tag: "本研究守住的实用底线",
+          head: "“动员令对造东西的人有用，但掏钱和等车的人必须分清它不是日程表”",
+          body: "承认激进目标具有动员价值，并不妨碍给听众一把冷静的尺子：当一份时间表提前三年以上时，按时兑现率会从四分之一骤降到约十六分之一，而延迟的账单（50 亿欧元超支、百亿美元停摆或预售选装件漫长等待）并不会由喊口号的人独自承担。区分“愿景”和“排班表”，是对自己钱包最朴素的保护。",
+        },
+      },
+    },
 
     { h: "附录：收录规则", id: "rule" },
     "规则在收集之前写定，收集中补充的几条，对所有记录一律适用。一项承诺要同时满足下面五条才收：",
@@ -200,7 +241,7 @@ const en: Analysis = {
   title: "The year they named: how far the arrival of new technology slips",
   dek: `“Back on the Moon by 2020.” “Driverless cars within five years.” Here are ${N.all} statements of that kind, each with a year in it. By today ${N.due} have run their course: ${N.kept} came on time, ${N.late} came late, and ${ABSENT} are not here.`,
   date: "December 2026",
-  minutes: 14,
+  minutes: 17,
   blocks: [
     { h: "Checking old news", id: "why" },
     "Announcements of new technology love a named year. Governments write budgets around it, markets price valuations on it, and buyers decide whether to hold off another season. Yet once that year actually ends, finding out whether the promise held usually means digging through old clippings yourself.",
@@ -219,11 +260,25 @@ const en: Analysis = {
     "The year ended with none of them met.",
     "True, 2020 collided with a pandemic. Yet six more years have passed since, and only two of those eight have arrived even now: Japan’s limited-area service (2023) and Zoox’s passenger rides (2025).",
     `Scale makes deadlines merciless. Among prototypes and experiments, <b>${N.scope.P.kept} of ${N.scope.P.due}</b> came on time; among limited services and first units, <b>${N.scope.L.kept} of ${N.scope.L.due}</b>; at mass scale, just <b>${N.scope.S.kept} of ${N.scope.S.due}</b>.`,
+    {
+      explainer: {
+        tag: "Engineering anatomy · Why “building a prototype” and “shipping at scale” live on different clocks",
+        title: "On-time arrival rates step down sharply across three rungs of delivery",
+        lead: "Sorting every due promise by what actually had to be delivered exposes the steepest fault line in tech timelines:",
+        items: [
+          { k: `Prototypes & single rigs (${N.scope.P.kept}/${N.scope.P.due} · ${N.scope.P.pct}%)`, v: "Proving one machine in a controlled lab (MIT/CFS magnet, Wendelstein 7-X, Nissan’s pilot line) carries tight engineering boundaries and the best odds." },
+          { k: `Limited pilots (${N.scope.L.kept}/${N.scope.L.due} · ${N.scope.L.pct}%)`, v: "Geofenced fleets or initial batches (Waymo entering new cities, Japan’s designated driverless routes) add permitting and real-world operations." },
+          { k: `Public mass scale (${N.scope.S.kept}/${N.scope.S.due} · ${N.scope.S.pct}%)`, v: "Yield, unit cost, supply chains, regulators, and tail-risk safety must all clear simultaneously—still rare across these four fields." },
+        ],
+        source: "Computed live from all due records in promises.json.",
+      },
+    },
 
     { h: "The late ones took one to ten years; the rest are still waiting", id: "slip" },
     { slot: "slips" },
     `Of the ${N.late} promises that arrived late, ${lateIn(1, 3)} slipped by one to three years, and the remainder by four, five, and ten. The longest wait belongs to the US National Ignition Facility: targeted in 2010 for the end of fiscal 2012, ignition finally arrived on 5 December 2022—ten years behind schedule.`,
     `Looking only at those ${N.late} late arrivals paints too rosy a picture, because the slowest ${ABSENT} have never reached the platform. Counting overdue promises for the years already waited yields a sobering survival curve: about <b>${done[0]}%</b> are met within the named year, roughly <b>${done[3]}%</b> within three years after, <b>${done[5]}%</b> within five, and still only around <b>${done[10]}%</b> at ten[^1]. In this record, once a deadline passes by three or four years with nothing to show, late rescues are rare.`,
+    { slot: "survival" },
     {
       side: "Averaging only the trains that eventually arrive hides every train still stranded on the line. Table 4 uses the Kaplan–Meier product-limit estimator: overdue promises remain in the risk set for as many years as have elapsed, while withdrawn promises are treated as never arriving.",
       title: "Why late arrivals alone flatter the record",
@@ -261,6 +316,19 @@ const en: Analysis = {
     "<b>Driverless cars.</b> When Waymo opened commercial rides in late 2018, a trained safety driver still sat behind the wheel until October 2020. When Tesla launched in Austin in June 2025, a safety monitor rode in the passenger seat until the following January. Both are credited here only from the day staff stepped out of the vehicle.",
     "<b>Fusion power.</b> Ignition at the National Ignition Facility means fusion yield exceeded the laser energy hitting the pellet—ignoring the far larger grid electricity consumed to fire the lasers. Helion spoke in 2021 of demonstrating “net electricity”; it now describes the milestone as generating electricity from fusion, noting that “net” had not been rigorously defined[^2].",
     "A word can stay the same while what it covers shrinks. When something is reported to have arrived, it is worth reading the first promise again beside it.",
+    {
+      explainer: {
+        tag: "Vocabulary audit · Three technical phrases that quietly narrowed at delivery",
+        title: "When a headline announces “it’s here,” check which qualifier was dropped",
+        lead: "Delays do not always look like missed dates—often the label survives while its scope shrinks:",
+        items: [
+          { k: "“Solid-state battery”", v: "Buyers picture an all-ceramic or all-sulphide showroom cell; Bolloré (2011) used solid polymer, while NIO and MG packs still retain liquid electrolyte (semi-solid)." },
+          { k: "“Driverless launch”", v: "Waymo (late 2018) kept a safety driver in the seat and Tesla (June 2025) kept a monitor beside it—true staff-free rides arrived 22 and 7 months later." },
+          { k: "“Ignition / net power”", v: "NIF’s ignition measures fusion yield against laser light hitting the target, excluding grid power; Helion later softened “net electricity” to “electricity from fusion.”" },
+        ],
+        source: "Compiled from company disclosures and this study’s inclusion criteria.",
+      },
+    },
 
     { h: "Who picks up the bill for delay", id: "costs" },
     "Slipping a year is never free: payrolls keep running, facilities stay open, and hardware gets redesigned. Six cases with published numbers follow. They differ in scope and accounting—do not sum or rank them—but together they show where the bill lands.",
@@ -297,6 +365,20 @@ const en: Analysis = {
     "These four technologies were chosen precisely because they have been promised for over a decade without fully arriving. Fast-diffusing breakthroughs sit outside the sample, so these rates cannot be generalized to all technological forecasts.",
     "Search itself pulls both ways: missed boasts are replayed endlessly while kept dates make dull news (making the record look worse), whereas defunct startups take their webpages down with them (making it look better). We actively hunted for kept promises, though neither bias can be measured exactly. Vague phrases like “soon” or “in the coming years” were excluded; anyone willing to attach a hard year may already differ from those who hedge.",
     `A handful of speakers—Tesla, NASA, and ITER—appear repeatedly. Counting only each speaker’s first promise gives <b>${tally(first).pct}%</b> on time; dropping Tesla and SpaceX entirely gives <b>${tally(bare).pct}%</b>. The pattern does not budge. Sources were searched mainly in English and Chinese with a little Japanese; some outcomes rest on trade press, and every row links directly to its evidence so readers can audit and correct it.`,
+    {
+      contrast: {
+        left: {
+          tag: "Strongest Counter-Case (Steelmanning)",
+          head: "“Aggressive dates are rally cries for hard engineering, not railway timetables”",
+          body: "Defenders of ambitious timelines argue that moonshots—fusion reactors, lunar landers, autonomous fleets—never secure decade-long budgets or top talent with timid schedules. Aggressive targets compress supply chains and force breakthroughs: NIF still achieved ignition ten years late, and Artemis II still flew round the Moon on its fourth date.",
+        },
+        right: {
+          tag: "Where Listeners Need a Cooler Ruler",
+          head: "“A rallying cry helps the builders—but anyone paying upfront must read it as a goal”",
+          body: "Granting that ambitious deadlines motivate teams does not make them reliable schedules. Beyond a two-year horizon, on-time delivery collapses from roughly one in four to one in sixteen, while delay bills (€5B overruns, $10B shutdowns, years of waiting for pre-paid features) fall on taxpayers, shareholders, and buyers. Separating vision from schedule is basic self-defence.",
+        },
+      },
+    },
 
     { h: "Appendix: the rule for inclusion", id: "rule" },
     "The rule was written before anything was collected; the few clarifications added on the way were applied to every record. A promise is in only if all five hold:",

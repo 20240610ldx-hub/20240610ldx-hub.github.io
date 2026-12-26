@@ -3,12 +3,29 @@
  *  practical questions, limits, definitions, and the three appendices. */
 import type { Lang } from "../../i18n/ui";
 import type { AnalysisLayout } from "./layout";
-import { N } from "../forms/board";
+import { ABSENT, DUE, N, slip } from "../forms/board";
+
+const doneAt = (target: number) => {
+  let s = 1;
+  for (let t = 0; t <= target; t++) {
+    const risk = DUE.filter((p) => p.st === "given" || slip(p) >= t).length;
+    const came = DUE.filter((p) => (p.st === "kept" || p.st === "late") && slip(p) === t).length;
+    if (risk > 0) s *= 1 - came / risk;
+  }
+  return Math.round((1 - s) * 100);
+};
+const DONE5 = doneAt(5);
 
 export const TECH_LAYOUT: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
     leadSub: `跨越 ${N.makers} 个机构、四大硬科技赛道与二十二年公开记录，一张写满截止日期的科技时刻表。`,
+    stats: [
+      { num: `${N.pct}%`, lbl: "到期承诺按时率", sub: `${N.due} 项到期中仅 ${N.kept} 项按时，${ABSENT} 项未到` },
+      { num: `${N.y2020.kept} / ${N.y2020.due}`, lbl: "2020 年按时兑现", sub: "当年无一兑现，六年后仅 2 项补齐" },
+      { num: `${N.vfar.kept} / ${N.vfar.due}`, lbl: "提前 7+ 年按时数", sub: `2 年内 ${N.near.kept}/${N.near.due}，跨过 3 年断崖跌落` },
+      { num: `${DONE5}%`, lbl: "逾期五年累计兑现", sub: "Kaplan–Meier 估计；过三四年补齐极少" },
+    ],
     patterns: [],
     setupPlacement: "back",
     setupKicker: "判定口径",
@@ -39,6 +56,12 @@ export const TECH_LAYOUT: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     leadSub: `Twenty-two years, ${N.makers} speakers, and four flagship technologies tracked from their first public deadline to the day the calendar ran out.`,
+    stats: [
+      { num: `${N.pct}%`, lbl: "Met on time", sub: `${N.kept} of ${N.due} due arrived; ${ABSENT} still absent` },
+      { num: `${N.y2020.kept} / ${N.y2020.due}`, lbl: "2020 deadlines met", sub: "Zero by end of 2020; only 2 arrived since" },
+      { num: `${N.vfar.kept} / ${N.vfar.due}`, lbl: "7+ yr lead on time", sub: `vs. ${N.near.kept}/${N.near.due} within 2 yrs` },
+      { num: `${DONE5}%`, lbl: "Done within +5 yrs", sub: "Kaplan–Meier estimate; rare after yr 4" },
+    ],
     patterns: [],
     setupPlacement: "back",
     setupKicker: "Definitions",

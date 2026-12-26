@@ -11,6 +11,7 @@ import StudyReport from "../components/StudyReport.astro";
 import Board from "../components/board/Board.astro";
 import BoardDesk from "../components/board/BoardDesk.astro";
 import Slips from "../components/board/Slips.astro";
+import SurvivalCurve from "../components/board/SurvivalCurve.astro";
 import Leads from "../components/board/Leads.astro";
 import Distance from "../components/board/Distance.astro";
 import Ledger from "../components/board/Ledger.astro";
@@ -42,6 +43,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     >
       <BoardDesk lang={lang} slot="lead" />
       <Slips lang={lang} slot="slips" />
+      <SurvivalCurve lang={lang} slot="survival" />
       <Leads lang={lang} slot="leads" />
       <Distance lang={lang} slot="distance" />
       <Ledger lang={lang} slot="after-a-sources" />
