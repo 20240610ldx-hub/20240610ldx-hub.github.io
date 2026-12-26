@@ -20,6 +20,7 @@ import SaturdayTable from "../components/journey/SaturdayTable.astro";
 import Valley from "../components/journey/Valley.astro";
 import Tally from "../components/journey/Tally.astro";
 import Afterwards from "../components/journey/Afterwards.astro";
+import MechanismMatrix from "../components/journey/MechanismMatrix.astro";
 
 interface Props {
   lang: Lang;
@@ -63,6 +64,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
       <SaturdayTable lang={lang} slot="saturday" />
       <Valley lang={lang} slot="top-after" />
       <Afterwards lang={lang} slot="after-after" />
+      <MechanismMatrix lang={lang} slot="mechanism" />
       <Tally lang={lang} slot="top-a-sources" />
     </StudyReport>
   </article>

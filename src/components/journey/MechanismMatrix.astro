@@ -1,0 +1,368 @@
+---
+/**
+ * Interactive institutional-mechanism workbench for the Local Governance study: maps the three
+ * recurring forces (Engine, Spillover, Drive Shaft) across late-Qing Hubei, Wuhan (2008–2016),
+ * and Badong (2011–2016 + post-office charity). Pure CSS :has() (zero JS), styled in JourneyView's
+ * ink, river-sky, terracotta-clay, and rule-leaf palette.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+interface Mech {
+  id: string;
+  n: string;
+  tone: "sky" | "clay" | "leaf";
+  tag: { zh: string; en: string };
+  name: { zh: string; en: string };
+  thesis: { zh: string; en: string };
+  qing: { zh: string; en: string };
+  wuhan: { zh: string; en: string };
+  badong: { zh: string; en: string };
+  scholars: { zh: string; en: string };
+}
+
+const MECHS: Mech[] = [
+  {
+    id: "m0",
+    n: "01",
+    tone: "sky",
+    tag: { zh: "发动 · ENGINE", en: "01 · ENGINE" },
+    name: { zh: "主官集中协调打破条块僵局", en: "Top-leader mobilisation breaks silos" },
+    thesis: {
+      zh: "当常规科层陷入“条块分割、各管一摊”时，一把手以集中权力与高频督办强行拉齐部门，在任期内撬动超大项目或破除地方板结。",
+      en: "When routine agencies stall in silos, a top leader concentrates authority and personal attention to pull bureaus onto a single target within a term.",
+    },
+    qing: {
+      zh: "湖广总督张之洞手握财权与兵权，就地筹饷、主政十八年，接连立起汉阳铁厂、枪炮厂、纺织局与芦汉铁路。",
+      en: "Governor-General Zhang Zhidong controlled provincial revenues and troops for eighteen years, launching the Hanyang ironworks, arsenal, mills, and Beijing–Hankou railway.",
+    },
+    wuhan: {
+      zh: "阮成发每周六亲自主持城建协调会（内部戏称“吵架会”），现场调度资金、拆迁与管线，把五千个工地同时推开。",
+      en: "Ruan Chengfa chaired a weekly Saturday city-building meeting—a “quarrel table” allocating funds, clearance, and pipes so 5,000 sites moved at once.",
+    },
+    badong: {
+      zh: "陈行甲立“四不承诺”、脱稿公开三笔工程账、亲自指挥反腐并推“农民办事不出村”，硬生生撕开山区县的利益板结。",
+      en: "Chen Xingjia posted speeches online, laid bare three procurement ledgers off-the-cuff, and personally drove anti-corruption to crack entrenched local capture.",
+    },
+    scholars: {
+      zh: "对应学理：运动型治理（周雪光，2012）· 压力型体制（荣敬本等，1998）· 政策试点（Heilmann，2008）",
+      en: "Scholarship: Campaign-style governance (Zhou Xueguang 2012) · Pressure-driven system (Rong et al. 1998) · Policy experimentation (Heilmann 2008)",
+    },
+  },
+  {
+    id: "m1",
+    n: "02",
+    tone: "clay",
+    tag: { zh: "外溢 · SPILLOVER", en: "02 · SPILLOVER" },
+    name: { zh: "任期激励越强，看不见的账单外溢越广", en: "Stronger term incentives widen hidden spillovers" },
+    thesis: {
+      zh: "考核天然偏爱任期内看得见的地上政绩；缺少匹配约束时，财政负债、地下短板与个人风险就会被转嫁给后任、市民或主官本人。",
+      en: "Term-bounded incentives reward visible works while offloading debt, underground deficits, and personal peril onto successors, citizens, or the leader himself.",
+    },
+    qing: {
+      zh: "成就与亏空同系于督抚一人：汉阳铁厂长期亏损，民国基层则在汲取上升的同时滑向治理“内卷化”。",
+      en: "Triumphs and deficits hung on one official: the Hanyang ironworks bled losses, while Republican counties slid into fiscal extraction without governance capacity.",
+    },
+    wuhan: {
+      zh: "高负债城建伴随数年拥堵与拆迁摩擦；2016 年 7 月 560.5 毫米特大暴雨引发全城内涝，暴露地下管网的滞后账单。",
+      en: "Debt-heavy buildouts brought years of gridlock and friction; 560.5 mm of rain in July 2016 flooded the city, exposing under-built underground drainage.",
+    },
+    badong: {
+      zh: "铁腕反腐把报复风险集中到一人身上：威胁传话、汽车加装排爆装置、夜晚不敢独行，2012 年一度重度焦虑抑郁。",
+      en: "Personal anti-corruption focused peril on one man: threats, a car bomb-detection device, inability to walk out alone at night, and severe depression in 2012.",
+    },
+    scholars: {
+      zh: "对应学理：晋升锦标赛（周黎安，2007）· 国家政权内卷化（杜赞奇，1988）· 分税制与土地财政（周飞舟，2006）",
+      en: "Scholarship: Promotion tournament (Zhou Li-An 2007) · State involution (Duara 1988) · Tax-sharing & land finance (Zhou Feizhou 2006)",
+    },
+  },
+  {
+    id: "m2",
+    n: "03",
+    tone: "leaf",
+    tag: { zh: "传动 · DRIVE SHAFT", en: "03 · DRIVE SHAFT" },
+    name: { zh: "人走以后还在运转的，是写进规则与土地的东西", en: "What outlives departure is concrete or written rule" },
+    thesis: {
+      zh: "个人品格与周六例会极难复制给继任者；真正能跨任期延续的，是埋进地下的工程资产、逐级接力的制度安排，以及经得起查验的公开规则。",
+      en: "Personal charisma rarely transfers to successors; what endures across terms are physical assets in the ground, institutional relays, and auditable written rules.",
+    },
+    qing: {
+      zh: "汉阳铁厂靠招商承办续命；芦汉铁路成为跨时代的交通干线，比任何一任湖广总督留得都久。",
+      en: "The ironworks survived only once transferred to merchant management; the Beijing–Hankou railway outlasted every governor-general.",
+    },
+    wuhan: {
+      zh: "长江隧道、地铁 2 号线与 126 公里轨交沉淀进城市肌理；2014 年新《预算法》与 43 号文则给地方举债画下制度硬笼子。",
+      en: "The Yangtze tunnel, Metro Line 2, and 126 km of rail endure in Wuhan’s soil, while the 2014 Budget Law and Document No. 43 walled in local borrowing.",
+    },
+    badong: {
+      zh: "322 村水泥路与后续三年接力助巴东 2020 年摘帽；离任后借高校卫生技术评估将两药送进国家医保目录，而 2026 年公开年报同样约束了发起人本人。",
+      en: "322 village roads plus a three-year relay lifted Badong off the poverty list in 2020; university assessments placed two drugs on the national insurance list, and public annual reports bound the founder too.",
+    },
+    scholars: {
+      zh: "对应学理：制度问题更带根本性（邓小平，1980）· 项目制（渠敬东，2012）· 国家建设的财政—社会张力（孔飞力，2002）",
+      en: "Scholarship: Institutional durability (Deng Xiaoping 1980) · Project-based governance (Qu Jingdong 2012) · Constitutional agenda (Kuhn 2002)",
+    },
+  },
+];
+---
+
+<Plate
+  id="fig-mechanism"
+  title={zh ? "发动、外溢与传动：三台机器的跨百年解剖" : "Engine, spillover, and drive shaft: three recurring forces across a century"}
+  sub={zh
+    ? "切换三道机制签，把晚清督抚、武汉九年与巴东五年放进同一张制度剖析表，看清个人意志如何在不同环节转化为结构结果。"
+    : "Switch across the three institutional stages to set late-Qing Hubei, Wuhan (2008–2016), and Badong (2011–2016) side by side."}
+>
+  <div class="mm-wrap">
+    <!-- Top SVG 3-Stage Flow Bar -->
+    <svg class="mm-flow" viewBox="0 0 860 56" role="img" aria-label={zh ? "地方治理三步传导链：01 发动机（主官协调）→ 02 代价外溢（账单落向何处）→ 03 传动轴（规则与资产延续）。" : "Three-stage governance loop: 01 Engine -> 02 Spillover -> 03 Drive shaft."}>
+      <line class="fl-line" x1="145" y1="28" x2="715" y2="28" />
+      <polygon class="fl-arr" points="318,24 328,28 318,32" />
+      <polygon class="fl-arr" points="588,24 598,28 588,32" />
+
+      <g class="fl-node fn0">
+        <rect x="20" y="10" width="244" height="36" rx="3" />
+        <text x="142" y="33" text-anchor="middle">{zh ? "01 发动机 · 主官集中协调" : "01 Engine · Leader mobilisation"}</text>
+      </g>
+      <g class="fl-node fn1">
+        <rect x="334" y="10" width="212" height="36" rx="3" />
+        <text x="440" y="33" text-anchor="middle">{zh ? "02 代价外溢 · 账单转移" : "02 Spillover · Cost offload"}</text>
+      </g>
+      <g class="fl-node fn2">
+        <rect x="604" y="10" width="236" height="36" rx="3" />
+        <text x="722" y="33" text-anchor="middle">{zh ? "03 传动轴 · 规则与资产延续" : "03 Drive shaft · Written rules"}</text>
+      </g>
+    </svg>
+
+    <div class="mm-tabs" role="radiogroup" aria-label={zh ? "选择地方治理机制" : "Choose governance mechanism"}>
+      {
+        MECHS.map((m, i) => (
+          <label class={`mm-tab mmt${i} t-${m.tone}`}>
+            <input type="radio" name="gov-mech" checked={i === 2} class={`mmr${i}`} />
+            <span class="mm-n">{m.tag[lang]}</span>
+            <span class="mm-name">{m.name[lang]}</span>
+          </label>
+        ))
+      }
+    </div>
+
+    {
+      MECHS.map((m, i) => (
+        <div class={`mm-panel mmp${i} t-${m.tone}`}>
+          <p class="mm-thesis">{m.thesis[lang]}</p>
+          <div class="mm-cols">
+            <div class="mm-col c-ink">
+              <span class="mc-tag">{zh ? "晚清民国 · 百年参照" : "Late Qing & Republic"}</span>
+              <p>{m.qing[lang]}</p>
+            </div>
+            <div class="mm-col c-sky">
+              <span class="mc-tag">{zh ? "省会城市 · 武汉九年" : "City · Wuhan (2008–2016)"}</span>
+              <p>{m.wuhan[lang]}</p>
+            </div>
+            <div class="mm-col c-clay">
+              <span class="mc-tag">{zh ? "贫困县域 · 巴东及公益" : "County · Badong & after"}</span>
+              <p>{m.badong[lang]}</p>
+            </div>
+          </div>
+          <p class="mm-sch">{m.scholars[lang]}</p>
+        </div>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "三个机制均直接提炼自文中两份 55 件公开人物档案与 12 篇学术文献；切换三签可对照同一结构在晚清、省会城市与贫困县域中的不同变形。"
+      : "Each stage synthesizes the two 55-event dossiers alongside the 12 cited works of scholarship, tracing how one institutional structure repeats across eras and tiers."}
+  </Fragment>
+</Plate>
+
+<style>
+  .mm-wrap {
+    font-family: var(--font-sans);
+  }
+  .mm-flow {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 12px;
+  }
+  .fl-line {
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+  }
+  .fl-arr {
+    fill: var(--fg-3);
+  }
+  .fl-node rect {
+    fill: var(--bg-2);
+    stroke: var(--line);
+    stroke-width: 1.2;
+    transition: fill 180ms ease, stroke 180ms ease;
+  }
+  .fl-node text {
+    font-size: 12.5px;
+    font-weight: 600;
+    fill: var(--fg-2);
+    transition: fill 180ms ease;
+  }
+  .mm-wrap:has(.mmr0:checked) .fn0 rect {
+    fill: color-mix(in srgb, var(--j-sky) 15%, var(--bg-1));
+    stroke: var(--j-sky);
+    stroke-width: 2;
+  }
+  .mm-wrap:has(.mmr0:checked) .fn0 text {
+    fill: var(--j-sky);
+  }
+  .mm-wrap:has(.mmr1:checked) .fn1 rect {
+    fill: color-mix(in srgb, var(--j-clay) 15%, var(--bg-1));
+    stroke: var(--j-clay);
+    stroke-width: 2;
+  }
+  .mm-wrap:has(.mmr1:checked) .fn1 text {
+    fill: var(--j-clay);
+  }
+  .mm-wrap:has(.mmr2:checked) .fn2 rect {
+    fill: color-mix(in srgb, var(--j-leaf) 15%, var(--bg-1));
+    stroke: var(--j-leaf);
+    stroke-width: 2;
+  }
+  .mm-wrap:has(.mmr2:checked) .fn2 text {
+    fill: var(--j-leaf);
+  }
+
+  .mm-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .mm-tab {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--bg-2);
+    color: var(--fg-2);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+  .mm-tab input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .mm-n {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: var(--fg-3);
+  }
+  .mm-name {
+    font-size: 13.5px;
+    font-weight: 620;
+    line-height: 1.35;
+  }
+  .mm-tab:hover {
+    border-color: var(--fg-2);
+    color: var(--fg-1);
+  }
+  .mm-tab:has(input:checked) {
+    border-color: var(--fg-1);
+    background: var(--bg-1);
+    color: var(--fg-1);
+  }
+  .mm-tab.t-sky:has(input:checked) {
+    box-shadow: inset 0 -2.5px 0 var(--j-sky);
+  }
+  .mm-tab.t-clay:has(input:checked) {
+    box-shadow: inset 0 -2.5px 0 var(--j-clay);
+  }
+  .mm-tab.t-leaf:has(input:checked) {
+    box-shadow: inset 0 -2.5px 0 var(--j-leaf);
+  }
+  .mm-tab:has(input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .mm-panel {
+    display: none;
+    border: 1px solid var(--line);
+    background: var(--bg-1);
+  }
+  .mm-wrap:has(.mmr0:checked) .mmp0,
+  .mm-wrap:has(.mmr1:checked) .mmp1,
+  .mm-wrap:has(.mmr2:checked) .mmp2 {
+    display: block;
+  }
+
+  .mm-thesis {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg-2) 55%, transparent);
+    font-size: 14px;
+    line-height: 1.68;
+    color: var(--fg-1);
+  }
+  .mm-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mm-col {
+    padding: 15px 16px 16px;
+  }
+  .mm-col + .mm-col {
+    border-left: 1px solid var(--line-soft);
+  }
+  .mc-tag {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    font-weight: 640;
+    letter-spacing: 0.04em;
+    color: var(--j-ink);
+  }
+  .mm-col.c-sky .mc-tag {
+    color: var(--j-sky);
+  }
+  .mm-col.c-clay .mc-tag {
+    color: var(--j-clay);
+  }
+  .mm-col p {
+    font-size: 13.5px;
+    line-height: 1.72;
+    color: var(--fg-1);
+    text-wrap: pretty;
+  }
+
+  .mm-sch {
+    padding: 10px 16px;
+    border-top: 1px dashed var(--line);
+    background: color-mix(in srgb, var(--bg-2) 45%, transparent);
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--fg-3);
+  }
+
+  @media (max-width: 767px) {
+    .mm-tabs,
+    .mm-cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .mm-col + .mm-col {
+      border-left: 0;
+      border-top: 1px solid var(--line-soft);
+    }
+  }
+</style>

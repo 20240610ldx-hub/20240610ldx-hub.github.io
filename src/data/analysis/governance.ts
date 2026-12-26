@@ -23,7 +23,7 @@ const zh: Analysis = {
   title: "人走以后：从武汉与巴东看中国地方治理的发动与延续",
   dek: "一位主官能把一座城、一个县推多远，代价由谁承担，人走以后又靠什么留下来。两个当代个案，放回晚清以来一百多年的地方治理里看。",
   date: "2026 年 12 月",
-  minutes: 21,
+  minutes: 24,
   blocks: [
     { h: "发动靠一个人，延续靠什么", id: "why" },
     "谈中国的地方治理，有一句听过无数遍的话，说得对，却远远不够：一个地方能不能变好，要看碰没碰上一个好的“一把手”。",
@@ -43,6 +43,21 @@ const zh: Analysis = {
     { h3: "分权、竞争与约束" },
     "改革开放后，地方获得了前所未有的激励。1980 年代财政包干，1994 年分税制上收财权而将大量事权留在地方，土地出让收入由此成为地方财政的支柱[^5]；干部考核紧扣经济绩效，形成周黎安所称的“晋升锦标赛”[^6]；县乡则在“压力型体制”下把上级指标层层分解、限期交卷[^7]；专项资金越来越多地通过“项目制”下达[^8]；中央亦鼓励地方先行试点、成熟后再推广[^9]。2008 年之后的城建大潮，大多借地方融资平台举债撬动。",
     "紧接着，约束开始收紧：2014 年修订《预算法》，同年国务院印发加强地方政府性债务管理的意见（国发〔2014〕43 号），给地方举债画下红线；2012 年起作风建设与反腐持续推进；2013—2020 年脱贫攻坚以驻村帮扶和逐级考核把资源压到最基层，至 2020 年底全国 832 个贫困县全部摘帽。武汉与巴东的两段经历，正好落在激励最强、约束开始收紧的这十年里。",
+    {
+      explainer: {
+        tag: "概念速读 · 读懂百年地方治理的六把学术钥匙",
+        title: "不同时代换了制度外壳，反复出现的是六组治理机制",
+        lead: "社会学与政治学界用六个高频概念解剖中国地方治理，它们分别对应前文三条历史转折：",
+        items: [
+          { k: "双轨政治 / 简约治理", v: "费孝通与黄宗智用来概括传统基层：正式官僚止于县衙，县以下依靠乡绅与半正式准官员维持低成本运转。" },
+          { k: "国家政权内卷化", v: "杜赞奇（1988）观察 1900—1942 年华北农村：国家财政汲取能力变强，但基层公共服务与合法治理能力反而在退化。" },
+          { k: "晋升锦标赛", v: "周黎安（2007）概括改革开放后的官员激励：地方主官围绕可量化经济增长展开跨区竞逐，极易放大任期内可见工程。" },
+          { k: "压力型体制与项目制", v: "荣敬本等（1998）与渠敬东（2012）剖析的县乡现实：指标与专项资金自上而下层层打包压实，责任最终收束在主官一人。" },
+          { k: "运动型治理", v: "周雪光（2012）指出的非常规机制：常规科层难以跨部门协同时，由高层强力动员打断惯例，集中资源攻坚。" },
+        ],
+        source: "据文末注释 [^1]—[^10] 相关学术文献整理。",
+      },
+    },
 
     { h: "城市：武汉的九年", id: "city" },
     "阮成发是土生土长的武汉人。1975 年从服装厂工人起步，一路历任武昌区委书记、武汉市委秘书长、黄石市长、湖北省政府秘书长、襄樊市委书记、湖北省副省长。2008 年初他出任武汉市长，2011 年升任市委书记，直至 2016 年 12 月调任云南，主政武汉整整九年。",
@@ -65,6 +80,19 @@ const zh: Analysis = {
     "五千个工地同时铺开，最难的从来不是画图纸，而是协调。钱从哪块地来，房子怎么拆，地下管线归谁迁，主干道怎么导流——每一件事背后都有主管局委，每一个部门也都能理直气壮地说“这不归我”。据第一财经报道，那些年阮成发每周六主持城建协调会，风雨无阻；会上现场调度资金与人力，扯皮的难题当场拍板，知情人私下说，那更像一场“吵架会”[^12]。",
     { slot: "saturday" },
     "学界把这种打法归入周雪光所说的“运动型治理”：常规科层习惯按部就班，一旦需要集中资源啃硬骨头，上级便以强动员打断常规，将注意力和财力瞬间拧向单一目标[^10]。武汉的周六协调会，就是这种机制在省会城市里的常态化版本——由一把手亲自把条块拉到同一张桌子上。它解释了五千个工地为何能一起动起来，也解释了这种速度为何极难完整交给一位不具备同等权力与意志的继任者。",
+    {
+      explainer: {
+        tag: "机制解剖 · 周六“吵架会”究竟在疏通哪三道科层死结？",
+        title: "五千个工地同时破土，难的不是施工图，是跨部门权责接口",
+        lead: "在条块分割的城市政府里，每一条跨江地铁和隧道都会同时撞上三堵部门墙：",
+        items: [
+          { k: "资金与土地拼盘", v: "1994 年分税制后地方财权收窄，大基建高度依赖土地出让与地方融资平台举债，需发改、财政、国土与城投同步拍板。" },
+          { k: "拆迁与地下管线", v: "水、电、气、通信分属不同垂直系统（条），街道与区政府管属地（块），常规公文流转往往耗时数月。" },
+          { k: "交通导流与民怨缓冲", v: "主干道围挡引发的拥堵与施工扬尘由市民直接承受；没有最高主官现场背书，没有哪个部门敢先签封路令。" },
+        ],
+        source: "据第一财经（2016）、澎湃新闻（2014、2016）及周雪光（2012）整理。",
+      },
+    },
     "代价同样摆在台面上。巨额城建倚重举债，武汉一度被视为负债率最高的中国城市之一；漫长的扬尘、拥堵与拆迁纠纷让市民怨声载道；2016 年 7 月的特大暴雨引发全城多处严重内涝，冷峻地提醒人们：看不见的地下排水管网，和看得见的摩天大楼一样，需要经年累月才能修好。晋升锦标赛的逻辑天然偏向任期内看得见的工程[^6]，看不见的账单，往往留给后任与市民。",
     { quote: "我会顶着骂名继续挖下去。", by: "阮成发（据第一财经，2016）" },
     "评价至今仍两极分化。有人把他与张之洞相提并论，有人记住的是堵车与债务。这里不替读者下结论，只记下一个事实：那些年修进土地里的地铁、隧道与桥，比任何一位主官留得都久。",
@@ -113,6 +141,7 @@ const zh: Analysis = {
 
     { h: "机制与走向", id: "outlook" },
     "把两个当代个案放进一百多年的脉络里，三条反复出现的机制清晰可见。",
+    { slot: "mechanism" },
     {
       list: [
         "<b>发动机是主官。</b>在条块分割的体制里，跨部门、跨层级的事往往要靠一把手亲自协调才推得动。从张之洞办厂，到武汉的周六协调会，再到巴东县委书记亲自督办案件，主官集中的权力与注意力，能在任期内办成常规科层办不成的事。",
@@ -121,6 +150,20 @@ const zh: Analysis = {
       ],
     },
     "过去十年，约束那一侧明显收紧了：地方举债套上了预算法与专门文件的硬笼子，巡视、问责与反腐成为常态。新难题随之浮出水面——激励与约束怎样拿捏平衡？约束太松，一把手可以把账单甩给未来；约束太死，普通官员又可能宁可不干，也不愿犯错。近年提出的容错纠错机制，就是对后一种担忧的回应。",
+    {
+      contrast: {
+        left: {
+          tag: "强人破局派的最强辩护（Steelmanning）",
+          head: "“在基建欠账或利益板结期，强力主官就是最快打破僵局的解”",
+          body: "支持“能人治城 / 强人破局”的观察者会指出：如果坐等条块部门慢吞吞按常规程序协调，武汉可能晚十年才跨江通地铁，巴东的工程腐败窝案也未必撕得开缺口。在特定攻坚窗口，把权力和责任集中到敢拍板的主官手里，本身就是一种高效的动员制度。",
+        },
+        right: {
+          tag: "本研究守住的制度边界",
+          head: "“强人能按下启动键，却解决不了可复制性与代价外溢”",
+          body: "承认强人能按下启动键，并不意味着它能充当长期底盘：一方面，没有同等意志和筹码的继任者无法照搬周六协调会或铁腕督办；另一方面，缺乏对等预算与审计约束时，债务、内涝和人身风险会成倍外溢。治理真正成熟的标准，不是寄望下一位奇才，而是让普通官员在好规则里也能做成事。",
+        },
+      },
+    },
     "往更长远处看，与其指望不断出现下一个陈行甲或阮成发，不如让普通官员在好规则里也能把事办成：把跨部门协调从一把手的周六例会变成常设机制；把财政与债务放进公开、可审计的预算；让卫生技术评估这类第三方证据常态化进入公共决策；也让公益组织的账目像政府账目一样经得起查。邓小平在 1980 年讲过，制度问题“更带有根本性、全局性、稳定性和长期性”[^11]。一百多年来的地方治理，兜兜转转，大概都在回答这一句话。",
 
     { h: "个案能说到哪一步", id: "limits" },
@@ -169,7 +212,7 @@ const en: Analysis = {
   title: "After they leave: how local change in China starts and lasts, seen from Wuhan and Badong",
   dek: "How far one leader can push a city or a county, who pays for it, and what keeps it going once they have gone. Two recent cases, set in more than a century of Chinese local government.",
   date: "December 2026",
-  minutes: 22,
+  minutes: 25,
   blocks: [
     { h: "One person starts it—what keeps it going?", id: "why" },
     "There is a familiar saying about Chinese local government, true as far as it goes, yet nowhere near enough: whether a place flourishes depends on whether it lands a good “number one.”",
@@ -189,6 +232,21 @@ const en: Analysis = {
     { h3: "Decentralisation, competition and constraint" },
     "Reform after 1978 gave localities unprecedented drive. Fiscal contracting in the 1980s was followed by the 1994 tax-sharing reform, which pulled revenue upward while leaving spending duties below, turning land sales into a pillar of local finance [^5]. Cadre promotion tied to economic growth formed what Zhou Li-An calls a “promotion tournament” [^6]; counties and townships split targets downward under a “pressure-driven system” [^7]; earmarked funds flowed through “project-based governance” [^8]; and the centre invited local pilots before scaling what worked [^9]. After 2008, vast urban buildouts were funded largely via local financing vehicles.",
     "Constraints tightened soon after. The revised Budget Law and State Council Document No. 43 (2014) put formal walls around local debt; sustained discipline and anti-corruption drives began after 2012; and the 2013–2020 poverty campaign pushed resident work teams and multi-tier audits down to the village until all 832 poor counties exited the list by late 2020. Wuhan and Badong unfolded squarely across that decade—when local incentives peaked and constraints began closing in.",
+    {
+      explainer: {
+        tag: "Concept guide · Six scholarly lenses on Chinese local government",
+        title: "Institutional shells change across eras, yet six mechanisms keep recurring",
+        lead: "Historians, sociologists, and economists use six classic concepts to map how local governance works below the centre:",
+        items: [
+          { k: "Dual-track & centralised minimalism", v: "Fei Xiaotong and Philip Huang’s portrait of imperial governance: formal state offices stopped at the county seat, relying on gentry and semi-formal intermediaries below." },
+          { k: "State involution", v: "Prasenjit Duara (1988) on North China (1900–1942): fiscal extraction expanded while legitimate local governance capacity stagnated." },
+          { k: "Promotion tournament", v: "Zhou Li-An (2007): career advancement tied to quantifiable local GDP growth incentivizes visible, term-bounded mega-projects." },
+          { k: "Pressure-driven & project governance", v: "Rong et al. (1998) and Qu Jingdong (2012): targets and earmarked funds cascade downward until accountability converges on the local chief." },
+          { k: "Campaign-style governance", v: "Zhou Xueguang (2012): periodic top-down mobilisation interrupts siloed routine to push breakthrough tasks through." },
+        ],
+        source: "Synthesized from cited works in notes [^1]–[^10].",
+      },
+    },
 
     { h: "The city: Wuhan’s nine years", id: "city" },
     "Born in Wuhan, Ruan Chengfa started in a garment factory in 1975 before rising through Wuchang district secretary, Wuhan municipal party secretary-general, mayor of Huangshi, Hubei government secretary-general, Xiangfan party secretary, and vice-governor of Hubei. He took office as mayor of Wuhan in early 2008, became party secretary in 2011, and departed for Yunnan in December 2016—nine years at the helm.",
@@ -211,6 +269,19 @@ const en: Analysis = {
     "Running five thousand building sites at once is less an engineering test than a coordination war: where money comes from, how plots are cleared, which bureau relocates pipes, how arteries reroute traffic. Every slice belongs to a separate bureau, and every bureau can claim a deadlock belongs elsewhere. According to Yicai, Ruan chaired a city-building meeting every Saturday, rain or shine—allocating funds and resolving turf fights on the spot; insiders called it closer to a weekly quarrel [^12].",
     { slot: "saturday" },
     "Sociologist Zhou Xueguang calls this pattern “campaign-style governance”: routine bureaucracy moves in silos until superiors interrupt routine with top-down mobilisation to concentrate attention and resources on one target [^10]. Wuhan’s Saturday table made mobilisation a weekly urban habit—the top leader physically pulling agencies into one room. That explains how five thousand sites broke ground together, and why such tempo rarely transfers intact to a successor lacking equal clout and will.",
+    {
+      explainer: {
+        tag: "Mechanism breakdown · Three bureaucratic deadlocks the Saturday table had to break",
+        title: "Opening 5,000 sites is less about blueprints than cutting across agency walls",
+        lead: "In China’s matrix of vertical ministries (tiao) and territorial governments (kuai), mega-projects collide with three bottlenecks:",
+        items: [
+          { k: "Land & financing vehicles", v: "After 1994 tax-sharing narrowed local revenues, rapid infrastructure hinged on land leases and debt platforms needing simultaneous sign-off across finance, planning, and land bureaus." },
+          { k: "Clearance & buried utilities", v: "Water, power, gas, and telecoms report up separate vertical chains while districts manage demolition—routine memos stall for months." },
+          { k: "Traffic & public backlash", v: "No single bureau wants to sign off on closing main arteries unless the city’s top leader personally absorbs the public blame." },
+        ],
+        source: "Drawn from Yicai (2016), The Paper (2014, 2016), and Zhou Xueguang (2012).",
+      },
+    },
     "The price was just as concrete. Debt mounted until Wuhan ranked among China’s most indebted cities; dust, gridlock, and demolition friction exhausted residents; and when extreme rains struck in July 2016, severe flooding across the city showed that underground drains, like towers, take decades to build. Tournament incentives tilt toward what is visible inside a term [^6]; what lies underground falls to successors and citizens.",
     { quote: "I will carry on digging, and bear the abuse.", by: "Ruan Chengfa (per Yicai, 2016)" },
     "Verdicts remain split. Some set him beside Zhang Zhidong; others remember the traffic and the debt. We issue no verdict here—only note that the tunnels, bridges, and metro lines poured into Wuhan’s soil outlast any single officeholder.",
@@ -259,6 +330,7 @@ const en: Analysis = {
 
     { h: "Mechanisms and where things stand", id: "outlook" },
     "Set the two cases beside more than a century of experience and three regularities recur.",
+    { slot: "mechanism" },
     {
       list: [
         "<b>The engine is the leader.</b> In a fragmented matrix of bureaus and tiers, cross-cutting action often moves only when the top leader intervenes personally—from Zhang Zhidong’s mills to Wuhan’s Saturday table and Badong’s anti-corruption push.",
@@ -267,6 +339,20 @@ const en: Analysis = {
       ],
     },
     "Over the past decade the constraint side has visibly tightened: the Budget Law and debt rules hem in local borrowing, while inspection and anti-corruption have become routine. That brings a fresh dilemma—balancing incentive against constraint. Too weak, and leaders offload costs onto tomorrow; too rigid, and ordinary officials choose inaction over risk. Recent tolerance-and-correction frameworks are an attempt to answer that second fear.",
+    {
+      contrast: {
+        left: {
+          tag: "Strongest Counter-Case (Steelmanning)",
+          head: "“During infrastructure catch-up or entrenched capture, a forceful chief is the fastest breaker of jams”",
+          body: "Defenders of strong-leader mobilisation argue that waiting for siloed bureaus to coordinate politely would have delayed Wuhan’s river-crossing metro by a decade and left Badong’s procurement rings intact. In narrow breakthrough windows, concentrating power and blame in one decisive officeholder works.",
+        },
+        right: {
+          tag: "Where the Institutional Ceiling Lies",
+          head: "“One leader can start the engine, but cannot guarantee replication or contain spillover”",
+          body: "Granting that strong leaders press the starter button does not make personal rule a durable operating system: successors rarely inherit identical clout or zeal, and without matching budget and audit guardrails, debt, flood deficits, and personal peril compound. Mature governance lets ordinary officials deliver inside durable rules.",
+        },
+      },
+    },
     "Over the long haul, the real prize is less finding another Chen or Ruan than building rules under which ordinary officials can deliver: turning the top leader’s Saturday meeting into standing inter-agency coordination, putting debt into transparent budgets, feeding third-party health assessments into policy, and holding charities to public-grade audits. As Deng Xiaoping put it in 1980, institutional questions are “more fundamental, comprehensive, stable and long-term” [^11]. More than a century of Chinese local government keeps circling back to that line.",
 
     { h: "What two cases cannot prove", id: "limits" },

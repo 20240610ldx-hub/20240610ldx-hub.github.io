@@ -267,6 +267,12 @@ const GV: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
     leadSub: "武汉城建九年与巴东治县五年，55 件逐条核验的公开记录，放回晚清以来一百三十年的地方治理脉络里看。",
+    stats: [
+      { num: "55 件", lbl: "分级核验公开档案", sub: "武汉 20 件 + 巴东及公益 35 件，C 级零采用" },
+      { num: "5,000 个", lbl: "武汉高峰在建工地", sub: "2015 年轨交近 126 km，城建投资约 1,770 亿" },
+      { num: "0.34%", lbl: "巴东摘帽贫困率", sub: "2014 年初 39.09%，2020 年两任接力摘帽" },
+      { num: "540 名", lbl: "白血病公益救助患儿", sub: "两药入国家医保目录；公开年报亦约束本人" },
+    ],
     patterns: [],
     setupPlacement: "back",
     setupKicker: "档案与尺度",
@@ -296,6 +302,12 @@ const GV: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     leadSub: "Nine years of building in Wuhan, five years of reform in Badong, and 55 source-graded events read inside more than a century of Chinese local government.",
+    stats: [
+      { num: "55", lbl: "Source-graded events", sub: "20 Wuhan + 35 Badong/charity; zero grade-C used" },
+      { num: "5,000", lbl: "Peak Wuhan work sites", sub: "126 km metro by 2015; ~177B yuan plan" },
+      { num: "0.34%", lbl: "Badong 2020 poverty", sub: "Down from 39.09% (2014) via multi-year relay" },
+      { num: "540", lbl: "Children aided", sub: "2 drugs added to national list; audited pay rules" },
+    ],
     patterns: [],
     setupPlacement: "back",
     setupKicker: "Dossiers & grading",
