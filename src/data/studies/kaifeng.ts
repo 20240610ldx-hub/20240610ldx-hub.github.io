@@ -208,8 +208,8 @@ export const kaifeng: Study = {
           en: "Back at Xinzheng Gate, the city limits had changed. The site of a gate in the Song outer wall now lay outside the Ming city. In 1642 floodwater tore through older deposits along its path. By 1841 people had made homes here. Sediment from another flood buried their courtyards.",
         },
         {
-          zh: "研究者把新郑门和明城内的四处剖面放到一起，按海拔对照。1642 年的洪水痕迹，在新郑门埋得更深。连一场有确切年份的大水，留下的泥沙也没有铺成一张平面。",
-          en: "Researchers compared the section at Xinzheng Gate with four inside the Ming walls on a scale of metres above sea level. The traces of the 1642 flood lay farther below today’s ground at the gate. Even the sediment left by a flood in a known year does not make a level sheet.",
+          zh: "研究者在新郑门和明城内的四处剖面里都认出了 1642 年的洪水。到 1841 年，只有城外的新郑门留下了能明确辨认的洪水层。论文图 9c 纵轴标的是海拔；要从图上读埋深，还得知道各处地表在哪儿。",
+          en: "Researchers identified the flood of 1642 at Xinzheng Gate and at four sites inside the Ming walls. Only Xinzheng, outside the walls, showed a clear deposit from 1841. The vertical scale in figure 9c is elevation above mean sea level. Reading burial depth from it would require the ground level at each site.",
         },
         {
           zh: "所以，在一处挖下去能见到六座城吗？这次查到的记录里，没有一处把这六座都挖了出来。能在原地看清的，有一道门怎样盖在旧门上，一面石壁怎样被后来的桥挡住，一条路又怎样被水冲断。要把它们拼成开封，还得在城里走一走。",

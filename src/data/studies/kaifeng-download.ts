@@ -44,7 +44,7 @@ export const kaifengDownload: DownloadInfo = {
       path: `${base}/sources.csv`,
       title: { zh: "九份材料的出处", en: "The nine sources" },
       format: "CSV",
-      about: { zh: "链接指向本次读到的版本，转存或转载另作说明。外文题名附中文释名，中文题名附英文释名。", en: "Links point to the versions consulted, with mirrors and reprints noted. Translated titles are supplied for reference." },
+      about: { zh: "转存或转载另作说明。G 只列原站链接，未能直连。题名附另一种语言的释名。", en: "Reprints are noted. G links only to the original site, which could not be reached directly. Translated titles are supplied for reference." },
       fields: [
         ["id, year, kind", { zh: "代号、刊发或上网年份、类别。field 发掘者撰文、项目介绍或实测论文，review 综述，report 报道，history 讲座纪要或地方史", en: "ID, publication or posting year and type: field accounts and research, review, news report or historical account" }],
         ["author, title, url, read", { zh: "作者或发布机构、题名、链接，以及本研究读了哪里、怎样使用", en: "Author or institution, title, link and what was consulted and used" }],
