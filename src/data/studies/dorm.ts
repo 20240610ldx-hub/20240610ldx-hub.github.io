@@ -234,7 +234,11 @@ export const REPORT: Record<"zh" | "en", Report> = {
           },
           {
             kind: "p",
-            html: "有人按时钟丈量：07 号认真算了一笔账，扣掉八小时睡眠，一天剩下十六小时可支配，“至少有八个小时待在一个地方，才算得上宅”；02 号的门槛更低，正常时间有一半在宿舍就算。有人按屋里在做什么来划界：05 号明确反对把“在宿舍学习”叫作宅，他觉得只有干那些“与自己目前生活状态不太匹配的事”，才配得上这个字。而 16 号干脆把这顶帽子摘了下来——他大部分课余都在宿舍度过，却坚持“待在宿舍不算是宅，我放假挺喜欢出去的”，在他眼里，这个词带着点挥之不去的贬义。",
+            html: "有人按时钟丈量：07 号认真算了一笔账，扣掉八小时睡眠，一天剩下十六小时可支配，“至少有八个小时待在一个地方，才算得上宅”；02 号的门槛更低，正常时间有一半在宿舍就算。有人按屋里在做什么来划界：05 号明确反对把“在宿舍学习”叫作宅，他觉得只有干那些“与自己目前生活状态不太匹配的事”，才配得上这个字。",
+          },
+          {
+            kind: "p",
+            html: "而 16 号干脆把这顶帽子摘了下来——他大部分课余都在宿舍度过，却坚持“待在宿舍不算是宅，我放假挺喜欢出去的”。在他眼里，这个词带着点挥之不去的贬义。",
           },
           {
             kind: "voice",
@@ -246,7 +250,11 @@ export const REPORT: Record<"zh" | "en", Report> = {
           },
           {
             kind: "p",
-            html: "按各人自评加上作息核对，十六人里十一位算宅，五位不算。可从楼下仰望夜里十一点四十分亮着的十六扇窗，灯光的亮度一模一样。外人看到的是同一种静止，屋里装着的却是十六种彼此错位的自我理解。",
+            html: "按各人自评加上作息核对，十六人里十一位算宅，五位不算。可从楼下仰望夜里十一点四十分亮着的十六扇窗，灯光的亮度一模一样。",
+          },
+          {
+            kind: "p",
+            html: "外人看到的是同一种静止，屋里装着的却是十六种彼此错位的自我理解。",
           },
         ],
       },
@@ -316,7 +324,11 @@ export const REPORT: Record<"zh" | "en", Report> = {
           },
           {
             kind: "p",
-            html: "在这个模型里，最容易被外人忽略的是<b>宿舍微环境与社交媒体的双重拉扯</b>。宿舍从来不是绝对的孤岛——室友同样偏宅、打游戏在寝室里就能完成陪伴，04 号甚至说，自己只有在“跟同学玩、有社交的情况下”才会主动待在宿舍；但与此同时，手机屏幕也是一扇随时可能刺痛人的窗。当 08 号在宿舍里刷到朋友圈里别人聚餐、出游的照片时，外部参照瞬间把他的独处照成了落单，“待了一天以后，仿佛整个世界和我已经无关了”。",
+            html: "在这个模型里，最容易被外人忽略的是<b>宿舍微环境与社交媒体的双重拉扯</b>。",
+          },
+          {
+            kind: "p",
+            html: "宿舍从来不是绝对的孤岛——室友同样偏宅、打游戏在寝室里就能完成陪伴，04 号甚至说，自己只有在“跟同学玩、有社交的情况下”才会主动待在宿舍；但与此同时，手机屏幕也是一扇随时可能刺痛人的窗。当 08 号在宿舍里刷到朋友圈里别人聚餐、出游的照片时，外部参照瞬间把他的独处照成了落单，“待了一天以后，仿佛整个世界和我已经无关了”。",
           },
           {
             kind: "p",
@@ -398,7 +410,11 @@ export const REPORT: Record<"zh" | "en", Report> = {
           },
           {
             kind: "p",
-            html: "回头看我们原报告里的思考，最可取的不是“如何根治宅病”，而是<b>承认“宅”具有双重性，并认真区分两类截然不同的愿望</b>：对于平时紧绷、渴望一段不被打扰时光的人，应当承认宿舍作为精神充电区与私密空间的合法价值，不必用“群居”“合群”的标尺制造额外焦虑；而对于困在空虚与惯性里、真心想走出去或想把屋里时间过扎实的人，光靠说教毫无用处——他们需要的，是离宿舍更近一点的公共去处、少一点“为了加分”的形式主义活动、多一点能把小圈子向外牵一牵的真实同伴，以及把刷手机的被动消磨，慢慢挪向读书、兴趣或同伴协作的一点支点。",
+            html: "回头看我们原报告里的思考，最可取的不是“如何根治宅病”，而是<b>承认“宅”具有双重性，并认真区分两类截然不同的愿望</b>。",
+          },
+          {
+            kind: "p",
+            html: "对于平时紧绷、渴望一段不被打扰时光的人，应当承认宿舍作为精神充电区与私密空间的合法价值，不必用“群居”“合群”的标尺制造额外焦虑；而对于困在空虚与惯性里、真心想走出去或想把屋里时间过扎实的人，光靠说教毫无用处——他们需要的，是离宿舍更近一点的公共去处、少一点“为了加分”的形式主义活动、多一点能把小圈子向外牵一牵的真实同伴，以及把刷手机的被动消磨，慢慢挪向读书、兴趣或同伴协作的一点支点。",
           },
           {
             kind: "p",
@@ -423,7 +439,11 @@ export const REPORT: Record<"zh" | "en", Report> = {
           },
           {
             kind: "p",
-            html: "把这项研究做成公开网页时，我们重新逐字通读了十六份整理稿，改按<b>“一人一事只计一次”</b>重新核账。这一步自查改写了一处原报告的核心判断：原报告把“充电区”排在正面意义之首（14 条编码片段），但按人数统计，在十一位打了比方的受访者里，把宿舍比作<b>避难所</b>的有 4 人（02、09、11、16 号），略多于比作<b>充电区</b>的 3 人（03、06、08 号）。把新旧两套口径并排公开，正是为了提醒自己也提醒读者：质性研究里的数字，永远要先问清它数的是“话”，还是“人”。",
+            html: "把这项研究做成公开网页时，我们重新逐字通读了十六份整理稿，改按<b>“一人一事只计一次”</b>重新核账。这一步自查改写了一处原报告的核心判断：原报告把“充电区”排在正面意义之首（14 条编码片段），但按人数统计，在十一位打了比方的受访者里，把宿舍比作<b>避难所</b>的有 4 人（02、09、11、16 号），略多于比作<b>充电区</b>的 3 人（03、06、08 号）。",
+          },
+          {
+            kind: "p",
+            html: "把新旧两套口径并排公开，正是为了提醒自己也提醒读者：质性研究里的数字，永远要先问清它数的是“话”，还是“人”。",
           },
           {
             kind: "diagram",
@@ -496,7 +516,11 @@ export const REPORT: Record<"zh" | "en", Report> = {
           },
           {
             kind: "p",
-            html: "Counted by their own words and daily schedules, eleven count as staying in and five do not. From the courtyard at twenty to midnight, all sixteen lit windows look alike; behind the glass sit sixteen distinct ways of naming a life.",
+            html: "Counted by their own words and daily schedules, eleven count as staying in and five do not.",
+          },
+          {
+            kind: "p",
+            html: "From the courtyard at twenty to midnight, all sixteen lit windows look alike; behind the glass sit sixteen distinct ways of naming a life.",
           },
         ],
       },
@@ -566,7 +590,11 @@ export const REPORT: Record<"zh" | "en", Report> = {
           },
           {
             kind: "p",
-            html: "What outsiders often miss is the <b>double pull of roommates and social feeds</b>. A dormitory is rarely pure solitude: roommates share games and small circles, and No. 04 chooses to stay in specifically when classmates are playing together. Yet the same phone brings other people's outings onto the pillow—when No. 08 scrolls past friends dining out, a calm afternoon turns sudden and lonely: “as if the whole world had nothing to do with me.”",
+            html: "What outsiders often miss is the <b>double pull of roommates and social feeds</b>.",
+          },
+          {
+            kind: "p",
+            html: "A dormitory is rarely pure solitude: roommates share games and small circles, and No. 04 chooses to stay in specifically when classmates are playing together. Yet the same phone brings other people's outings onto the pillow—when No. 08 scrolls past friends dining out, a calm afternoon turns sudden and lonely: “as if the whole world had nothing to do with me.”",
           },
           {
             kind: "p",
@@ -673,7 +701,11 @@ export const REPORT: Record<"zh" | "en", Report> = {
           },
           {
             kind: "p",
-            html: "Before publishing this page, we reread every edited transcript and recounted strictly on <b>one person, one count</b>. One headline shifted as a result: the report placed “charging station” first among positive meanings (14 passages), whereas by headcount among the eleven who gave a likeness, <b>shelter</b> (4 people: Nos. 02, 09, 11, 16) slightly edges out <b>charger</b> (3 people: Nos. 03, 06, 08). Showing both ledgers side by side is a small reminder for any qualitative work: always ask whether a number counts utterances, or people.",
+            html: "Before publishing this page, we reread every edited transcript and recounted strictly on <b>one person, one count</b>. One headline shifted as a result: the report placed “charging station” first among positive meanings (14 passages), whereas by headcount among the eleven who gave a likeness, <b>shelter</b> (4 people: Nos. 02, 09, 11, 16) slightly edges out <b>charger</b> (3 people: Nos. 03, 06, 08).",
+          },
+          {
+            kind: "p",
+            html: "Showing both ledgers side by side is a small reminder for any qualitative work: always ask whether a number counts utterances, or people.",
           },
           {
             kind: "diagram",
