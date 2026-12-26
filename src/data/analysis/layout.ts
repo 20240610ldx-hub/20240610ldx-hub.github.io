@@ -192,11 +192,17 @@ const SH: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
     leadSub: "田野调查动身之前的一张书桌：十篇 2018—2025 年核心文献，四篇农户实证与六篇战略研判并排对照，把空缺摆在明处。",
+    stats: [
+      { num: "109 万 km²", lbl: "东北黑土总面积", sub: "典型黑土耕地 2.78 亿亩，商品粮调出占全国约 1/3" },
+      { num: "98% / 70%", lbl: "大国小农底盘", sub: "第三次农普：小农户占主体超 98%、经营约 70% 耕地" },
+      { num: "10 篇", lbl: "书桌核心文献", sub: "2018—2025 年核心期刊：4 篇农户实证 + 6 篇研判" },
+      { num: "0 / 10", lbl: "三问全答“是”", sub: "数智赋能 × 黑土情境 × 小农响应交汇处仍为空格" },
+    ],
     patterns: [],
     setupKicker: "书桌与卡片",
     setupTitle: "动身去田野之前，先摊开十篇文献",
     setup: [
-      "这一阶段的工作是文献梳理：围绕“技术怎样到村、小农户的数字素养、黑土地保护采纳、什么措施管用”四道题，选取十篇 2018—2025 年代表性研究逐篇阅读。",
+      "这一阶段的工作是文献梳理与研究设计：围绕“技术怎样到村、小农户的数字素养、黑土地保护采纳、什么措施管用”四道题，选取十篇 2018—2025 年代表性研究逐篇阅读。",
       "每篇卡片分别记下研究对象、证据类型与核心结论，将使用农户调查数据的实证与战略论述、区域评估分开摆放——两类并排，三处缺口与本研究的问题由此浮现。",
       { note: "本研究尚处于设计阶段：下面每一条发现都是文献的，不是本研究的实证结论。", title: "研究所处的阶段" },
     ],
@@ -206,8 +212,9 @@ const SH: Record<Lang, AnalysisLayout> = {
       { id: "adoption", kicker: "黑土采纳", h: "要不要采用保护性耕作，不只是一本经济账", scene: "sh-adoption" },
       { id: "measures", kicker: "组合拳", h: "管用的赋能是一套组合拳；哪一拳真起作用，还没人比过", scene: "sh-measures" },
     ],
-    after: ["gaps", "significance", "limits"],
+    after: ["counter", "gaps", "significance", "limits"],
     afterMeta: {
+      counter: { kicker: "反方发问", h: "反方发问：土地托管与合作社，能不能绕开小农户？" },
       gaps: { kicker: "三处空白", h: "三处空白，和我们要补的那一块" },
       significance: { kicker: "理论与田头", h: "为什么值得补这一块" },
       limits: { kicker: "研究边界", h: "哪些话不能说过头" },
@@ -221,11 +228,17 @@ const SH: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     leadSub: "One reading desk before fieldwork begins: ten core papers from 2018–2025, pairing four household surveys beside six strategy and regional assessments to locate the blank slot.",
+    stats: [
+      { num: "1.09 m km²", lbl: "Northeast black soil", sub: "18.53 m ha typical farmland; ~1/3 of national grain outflow" },
+      { num: "98% / 70%", lbl: "Smallholder base", sub: "3rd Agricultural Census: >98% of farms, ~70% of cropland" },
+      { num: "10", lbl: "Core reading desk", sub: "2018–2025 peer-reviewed: 4 household surveys + 6 studies" },
+      { num: "0 / 10", lbl: "Yes to all three", sub: "Digital tools × black soil × smallholder response stays blank" },
+    ],
     patterns: [],
     setupKicker: "The reading desk",
     setupTitle: "Ten papers laid out before fieldwork",
     setup: [
-      "At this stage the work is a structured literature audit around four questions—how tools reach the village, smallholder digital literacy, black-soil conservation adoption, and which measures work—reading ten representative studies from 2018–2025 one by one.",
+      "At this stage the work is a structured literature audit and research design around four questions—how tools reach the village, smallholder digital literacy, black-soil conservation adoption, and which measures work—reading ten representative studies from 2018–2025 one by one.",
       "Each card logs subject, evidence type, and main finding, keeping survey-based empirical work apart from strategy essays and regional assessments; laid side by side, they reveal the three gaps and this study’s design.",
       { note: "This study is at its design stage: every finding below is the literature's, not an empirical result of this study.", title: "Where the study stands" },
     ],
@@ -235,8 +248,9 @@ const SH: Record<Lang, AnalysisLayout> = {
       { id: "adoption", kicker: "Black-soil adoption", h: "Taking up conservation tillage is not only a matter of money", scene: "sh-adoption" },
       { id: "measures", kicker: "Policy mix", h: "Empowerment that works is a combination of measures, and no one has yet compared which of them count", scene: "sh-measures" },
     ],
-    after: ["gaps", "significance", "limits"],
+    after: ["counter", "gaps", "significance", "limits"],
     afterMeta: {
+      counter: { kicker: "Counter-argument", h: "The counter-argument: can land trusteeship bypass smallholders?" },
       gaps: { kicker: "Three gaps", h: "Three gaps—and the slot this study plans to fill" },
       significance: { kicker: "Why it matters", h: "Why filling that slot matters" },
       limits: { kicker: "Boundaries", h: "What must not be over-read" },

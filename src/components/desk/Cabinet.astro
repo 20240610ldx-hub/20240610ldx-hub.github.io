@@ -230,6 +230,12 @@ const at = (f: number, o: number) => TESTED.find((t) => t[0] === f && t[1] === o
     border: 1.5px solid var(--ink);
     border-radius: 2px;
     background: var(--manila);
+    box-shadow: 0 4px 10px rgb(28 42 35 / 0.14);
+    transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .open:hover .front {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 14px rgb(28 42 35 / 0.2);
   }
   .open .pull {
     border-color: var(--ink);

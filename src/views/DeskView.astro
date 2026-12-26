@@ -10,6 +10,7 @@ import StudyReport from "../components/StudyReport.astro";
 import Cabinet from "../components/desk/Cabinet.astro";
 import Drawer from "../components/desk/Drawer.astro";
 import Field from "../components/desk/Field.astro";
+import LiteracySieve from "../components/desk/LiteracySieve.astro";
 import Plan from "../components/desk/Plan.astro";
 import Road from "../components/desk/Road.astro";
 import type { Lang } from "../i18n/ui";
@@ -83,9 +84,10 @@ const NUM = ["一", "二", "三", "四"];
       <StudyReport lang={lang} study={s} facts={[{ label: zh ? "阶段" : "Stage", value: BLANK.stamp[lang] }, { label: zh ? "材料" : "Material", value: zh ? "十篇核心文献，2018—2025" : "Ten core papers, 2018–2025" }]}>
         <Drawer slot="after-setup" lang={lang} n={1} />
         <Road slot="road" lang={lang} n={2} />
-        <Field slot="after-adoption" lang={lang} n={3} />
-        <Cabinet slot="after-measures" lang={lang} n={4} />
-        <Plan slot="after-gaps" lang={lang} n={5} />
+        <LiteracySieve slot="after-literacy" lang={lang} n={3} />
+        <Field slot="after-adoption" lang={lang} n={4} />
+        <Cabinet slot="after-measures" lang={lang} n={5} />
+        <Plan slot="after-gaps" lang={lang} n={6} />
       </StudyReport>
     </div>
   </article>

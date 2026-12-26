@@ -37,6 +37,17 @@ export type Block =
         right: { tag: string; head: string; body: string };
       };
     }
+  /** a print-journal explainer / dossier box: concept breakdown, mechanism card, or field calculation */
+  | {
+      explainer: {
+        tag: string;
+        title: string;
+        lead?: string;
+        items?: { k: string; v: string }[];
+        body?: string;
+        source?: string;
+      };
+    }
   /** the place of a figure the page draws itself, between two paragraphs (StudyReport's slots) */
   | { slot: string };
 

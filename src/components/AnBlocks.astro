@@ -38,7 +38,7 @@ const rich = (html: string) =>
 /** {fig:name} in a note: the number of that figure on this page */
 const refs = (t: string) => t.replace(/\{fig:(\w+)\}/g, (_, f: string) => `${[...figNo].find(([b]) => typeof b === "object" && "fig" in b && b.fig === f)?.[1] ?? ""}`);
 const methodSrc = (name: string, zhOnly?: boolean) => `/figures/research/${study.slug}/m-${name}-${zhOnly ? "zh" : lang}.webp`;
-const KINDS = ["h", "h3", "eq", "derive", "fig", "quote", "table", "list", "note", "side", "contrast"] as const;
+const KINDS = ["h", "h3", "eq", "derive", "fig", "quote", "table", "list", "note", "side", "contrast", "explainer"] as const;
 const kind = (b: Block) => (typeof b === "string" ? "p" : (KINDS.find((k) => k in b) ?? "p"));
 const H3 = shift ? "h4" : "h3";
 ---
@@ -159,6 +159,39 @@ const H3 = shift ? "h4" : "h3";
                 <p class="ed-body" set:html={rich(c.right.body)} />
               </div>
             </div>
+          );
+        }
+        case "explainer": {
+          const ex = (
+            b as {
+              explainer: {
+                tag: string;
+                title: string;
+                lead?: string;
+                items?: { k: string; v: string }[];
+                body?: string;
+                source?: string;
+              };
+            }
+          ).explainer;
+          return (
+            <aside class="ed-exp" aria-label={ex.title}>
+              <p class="ed-exp-tag">{ex.tag}</p>
+              <p class="ed-exp-title" set:html={rich(ex.title)} />
+              {ex.lead && <p class="ed-exp-lead" set:html={rich(ex.lead)} />}
+              {ex.items && ex.items.length > 0 && (
+                <dl class="ed-exp-grid">
+                  {ex.items.map((it) => (
+                    <div class="ed-exp-row">
+                      <dt set:html={rich(it.k)} />
+                      <dd set:html={rich(it.v)} />
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {ex.body && <p class="ed-exp-body" set:html={rich(ex.body)} />}
+              {ex.source && <p class="ed-exp-src" set:html={rich(ex.source)} />}
+            </aside>
           );
         }
       }
@@ -521,6 +554,78 @@ const H3 = shift ? "h4" : "h3";
     }
     .ed-col + .ed-col {
       border-top: 1px solid var(--line-soft);
+    }
+  }
+
+  /* Print-journal explainer / dossier box: top ink rule, quiet ivory ground, crisp key-value anatomy */
+  .ed-exp {
+    max-width: 720px;
+    margin-block: var(--space-40, 40px) !important;
+    padding: 18px 22px 16px;
+    border-top: 2px solid var(--fg-1);
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg-2) 52%, transparent);
+    font-family: var(--font-sans);
+  }
+  .ed-exp-tag {
+    margin: 0 !important;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+  .ed-exp-title {
+    margin: 6px 0 0 !important;
+    font-size: 16.5px;
+    font-weight: 620;
+    line-height: 1.4;
+    color: var(--fg-1);
+  }
+  .ed-exp-lead,
+  .ed-exp-body {
+    margin: 10px 0 0 !important;
+    font-size: 14px;
+    line-height: 1.72;
+    color: var(--fg-2);
+  }
+  .ed-exp-grid {
+    margin: 14px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .ed-exp-row {
+    display: grid;
+    grid-template-columns: minmax(112px, 0.34fr) minmax(0, 1fr);
+    gap: 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 13.5px;
+    line-height: 1.62;
+  }
+  .ed-exp-row dt {
+    margin: 0;
+    font-weight: 600;
+    color: var(--fg-1);
+  }
+  .ed-exp-row dd {
+    margin: 0;
+    color: var(--fg-2);
+  }
+  .ed-exp-src {
+    margin: 12px 0 0 !important;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--fg-3);
+  }
+  @media (max-width: 639px) {
+    .ed-exp {
+      padding: 15px 16px 14px;
+    }
+    .ed-exp-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 3px;
     }
   }
 </style>

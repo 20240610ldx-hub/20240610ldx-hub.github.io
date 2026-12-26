@@ -35,7 +35,7 @@ const word = (r: number, i: number) => (DRAWER[i].rows[r] ? (zh ? "是" : "yes")
       <span class="corner" role="columnheader"><span class="holder">{zh ? "十篇核心文献" : "Ten core papers"}<small>2018—2025</small></span></span>
       {
         DRAWER.map((c) => (
-          <span class:list={["c", c.tone, ...c.rows.map((v, r) => v && `r${r}`)]} role="columnheader">
+          <span class:list={["c", c.tone, ...c.rows.map((v, r) => v && `r${r}`)]} role="columnheader" data-tooltip={`${c.name[lang]} (${c.year})`}>
             <span class="card"><i class="sig" /><b>{c.name[lang]}</b><small>{c.year}</small></span>
           </span>
         ))

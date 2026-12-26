@@ -1,0 +1,535 @@
+---
+/**
+ * How the digital divide compounds existing rural stratification: four sequential sieves between
+ * "tools arriving at the village gate" and "green / conservation practices on the plot".
+ * Grounded strictly in Yin et al. (2020), Su & Peng (2022, 654 Sichuan/Chongqing households),
+ * and Du et al. (2023, 2021 CLES). Three stationery-tab lenses (pure CSS :has(), zero JS) let the
+ * reader watch the same empowerment flow pass cleanly through an advantaged household and snag at
+ * Gates 2 and 3 for an older or lower-literacy smallholder.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+
+const GATES = zh
+  ? [
+      {
+        no: "01",
+        name: "接入层",
+        sub: "网络覆盖与终端可达",
+        ref: "殷浩栋等 2020",
+        all: "宽带、信号与智能手机是入场券；基础不平，起跑线先错开一步。",
+        high: "网络覆盖稳、终端齐全，能实时获取气象、农情与补贴通知。",
+        low: "信号薄弱或仅作通话用途，工具停在“听过名字、装不上或用不顺”。",
+      },
+      {
+        no: "02",
+        name: "数字素养层",
+        sub: "通用 · 社交 · 创意 · 安全四维分化",
+        ref: "苏岚岚、彭艳玲 2022",
+        all: "川渝 654 户调查：农民数字素养整体偏低，且在群体间分化剧烈。",
+        high: "体制内及双重身份乡村精英具备更高信息检索与工具操控力，参与深度明显跃升。",
+        low: "高龄与低学历小农难以甄别线上农技真伪，对陌生界面与防骗风险天然警惕。",
+      },
+      {
+        no: "03",
+        name: "经济转化层",
+        sub: "缓解信贷约束 · 拉长生产预期",
+        ref: "杜凤君等 2023",
+        all: "2021 CLES 实证：数字素养经由信贷可得性与长期决策两条渠道起作用。",
+        high: "更容易打通正规信贷、看清跨季收益，把数字信息折算成实打实的投入能力。",
+        low: "资金与信息双重受限，面对短期减产风险更倾向保守，长期生态回报算不过眼前账。",
+      },
+      {
+        no: "04",
+        name: "田头落地",
+        sub: "绿色生产与保护性耕作采纳",
+        ref: "红利分布",
+        all: "三道筛子层层叠加后，同一套数智赋能最终落到田里，红利并不均分。",
+        high: "率先接住补贴、示范与新技术红利，形成“越有条件越易受益”的正反馈。",
+        low: "被挡在门槛外或停在观望期——数字鸿沟叠在经济鸿沟之上，扩大了内部落差。",
+      },
+    ]
+  : [
+      {
+        no: "01",
+        name: "Access",
+        sub: "Networks & devices at the lane",
+        ref: "Yin et al. 2020",
+        all: "Broadband, signal, and a working smartphone set the starting line before any tool is opened.",
+        high: "Stable signal and devices keep weather, agronomic alerts, and subsidy calls within reach.",
+        low: "Patchy coverage or voice-only use leaves tools as names heard about, rarely opened.",
+      },
+      {
+        no: "02",
+        name: "Digital literacy",
+        sub: "General · social · creative · safety",
+        ref: "Su & Peng 2022",
+        all: "654 Sichuan & Chongqing households: overall literacy is low and sharply stratified across groups.",
+        high: "Institutional and dual-identity village elites navigate platforms easily and participate far more deeply.",
+        low: "Older or less-schooled smallholders struggle to separate reliable advice from noise and stay wary of scams.",
+      },
+      {
+        no: "03",
+        name: "Economic channel",
+        sub: "Credit access & long-term planning",
+        ref: "Du et al. 2023",
+        all: "2021 CLES survey: literacy shifts green farming by easing credit constraints and lengthening horizons.",
+        high: "Turns digital access into formal credit and multi-season investment capacity.",
+        low: "Tight cash flow and short planning horizons make any first-spring yield risk hard to absorb.",
+      },
+      {
+        no: "04",
+        name: "On the plot",
+        sub: "Green & conservation adoption",
+        ref: "Who gains",
+        all: "After three filters stack up, the same package yields very different returns across households.",
+        high: "Captures subsidies, demos, and productivity gains first—compounding an existing head start.",
+        low: "Stalls at the threshold: the digital divide rests directly on top of the economic divide.",
+      },
+    ];
+
+const TABS = zh
+  ? [
+      { id: "m0", label: "机制全景", sub: "四道传导筛" },
+      { id: "m1", label: "优势农户路径", sub: "高学历 · 乡村精英" },
+      { id: "m2", label: "弱势小农卡点", sub: "高龄 · 低数字素养" },
+    ]
+  : [
+      { id: "m0", label: "Full mechanism", sub: "Four stacked filters" },
+      { id: "m1", label: "Better-placed farms", sub: "Higher schooling · elites" },
+      { id: "m2", label: "Where smallholders snag", sub: "Older · lower literacy" },
+    ];
+---
+
+<Plate
+  lang={lang}
+  n={n}
+  title={zh ? "四道筛子：同一套数智赋能进村后，红利在哪里分流" : "Four sieves: where the same digital package splits once it enters the village"}
+  note={zh
+    ? "点上方三枚金属索引签，切换观察两类农户在同一套传导链上的不同去向。|机制示意，不代表定量比例，综合自殷浩栋等（2020）、苏岚岚与彭艳玲（2022，川渝 654 户）及杜凤君等（2023，2021 年 CLES 调查）。红铅笔圈出的是文献指向的分化最剧烈处：并非工具本身排斥小农，而是素养与信贷/预期两道筛子把原有差距又放大了一轮。"
+    : "Pick one of the three index tabs above to compare how two household profiles pass through the same chain.|Schematic synthesis, not measured shares, drawn from Yin et al. (2020), Su & Peng (2022, 654 households in Sichuan and Chongqing), and Du et al. (2023, 2021 CLES). Red pencil circles where the literature locates the sharpest divergence: tools rarely exclude smallholders by design, yet literacy and credit/horizon filters compound pre-existing gaps."}
+>
+  <div class="sieve-box">
+    <div class="tabs" role="radiogroup" aria-label={zh ? "切换农户视角" : "Switch household lens"}>
+      {
+        TABS.map((t, i) => (
+          <label class={`tab t${i}`}>
+            <input type="radio" name="sieve-lens" checked={i === 0} class={`l${i}`} />
+            <i class="clip" aria-hidden="true"></i>
+            <span class="tl">{t.label}</span>
+            <small class="ts">{t.sub}</small>
+          </label>
+        ))
+      }
+    </div>
+
+    <div class="board">
+      <!-- Architectural SVG schematic: 4 vertical brass-and-wood mesh frames with flowing ink streams -->
+      <svg class="stage" viewBox="0 0 920 248" role="img" aria-label={zh ? "四道传导筛示意：接入层、数字素养层、经济转化层与田头落地。优势农户路径宽阔贯通；弱势小农路径在第二、第三道筛子明显收窄并截留。" : "Schematic of four sequential sieves—access, digital literacy, economic channel, and on-plot adoption—showing a wide stream for better-placed households and sharp narrowing at gates two and three for lower-literacy smallholders."}>
+        <defs>
+          <pattern id="mesh-wide" width="10" height="10" patternUnits="userSpaceOnUse">
+            <path d="M0 5H10M5 0V10" stroke="currentColor" stroke-width="0.65" opacity="0.28" />
+          </pattern>
+          <pattern id="mesh-tight" width="5.5" height="5.5" patternUnits="userSpaceOnUse">
+            <path d="M0 2.75H5.5M2.75 0V5.5" stroke="currentColor" stroke-width="0.7" opacity="0.48" />
+          </pattern>
+        </defs>
+
+        <!-- faint drafting grid -->
+        <path class="guide" d="M24 126H896" />
+
+        <!-- Stream A: All / Overview (split into two parallel rivers: olive upper, muted lower) -->
+        <g class="flow flow-all">
+          <path class="river river-hi" d="M22 104 C110 104, 160 92, 240 90 C340 88, 420 82, 505 80 C610 78, 700 78, 876 78" />
+          <path class="river river-lo" d="M22 146 C110 146, 160 156, 240 160 C340 164, 420 170, 505 174 C610 177, 700 178, 876 178" />
+          <path class="arrow-hi" d="M866 70 L882 78 L866 86" />
+          <path class="arrow-lo" d="M869 172 L881 178 L869 184" />
+        </g>
+
+        <!-- Stream B: Advantaged path (broad, steady olive band all the way across) -->
+        <g class="flow flow-hi">
+          <path class="band-hi" d="M22 98 C140 98, 260 96, 380 96 C520 96, 680 98, 872 98 L872 148 C680 148, 520 150, 380 150 C260 150, 140 148, 22 148 Z" />
+          <path class="river river-hi strong" d="M22 123 H876" />
+          <path class="arrow-hi" d="M864 114 L882 123 L864 132" />
+        </g>
+
+        <!-- Stream C: Snagged smallholder path (broad entering Gate 1, sharply choked at Gate 2 & 3, red pencil callout) -->
+        <g class="flow flow-lo">
+          <path class="band-lo" d="M22 98 L190 102 L216 108 L430 117 L456 121 L686 124 L872 124 L872 130 L686 130 L456 133 L430 137 L216 146 L190 152 L22 154 Z" />
+          <!-- pooled droplets held back before Gate 2 and Gate 3 -->
+          <g class="trapped">
+            <circle cx="312" cy="94" r="4" /><circle cx="326" cy="103" r="3.2" /><circle cx="304" cy="158" r="3.8" /><circle cx="322" cy="150" r="3" />
+            <circle cx="554" cy="104" r="3.5" /><circle cx="542" cy="150" r="3.6" /><circle cx="560" cy="144" r="2.8" />
+          </g>
+          <!-- red pencil ring around the choke zone (Gates 2 & 3) -->
+          <path class="pencil-ring" d="M318 58 C400 44, 560 44, 622 64 C652 80, 650 178, 616 196 C550 214, 390 214, 320 194 C286 178, 288 76, 318 58 Z" />
+        </g>
+
+        <!-- Four archival wooden/brass sieve frames -->
+        {
+          [110, 345, 580, 800].map((x, idx) => (
+            <g class={`gate g${idx}`} transform={`translate(${x}, 52)`}>
+              <rect class="frame-bg" x="-20" y="0" width="40" height="148" rx="3" />
+              <rect class={idx === 1 || idx === 2 ? "frame-mesh tight" : "frame-mesh"} x="-16" y="10" width="32" height="128" rx="1.5" />
+              <path class="frame-top" d="M-23 0 H23 M-23 148 H23" />
+              <rect class="badge" x="-14" y="-12" width="28" height="18" rx="2" />
+              <text class="gno" x="0" y="1" text-anchor="middle">{GATES[idx].no}</text>
+              <text class="gnm" x="0" y="172" text-anchor="middle">{GATES[idx].name}</text>
+            </g>
+          ))
+        }
+
+        <!-- Clean top annotation lane ABOVE all sieve frames (zero overlap in any tab or language) -->
+        <g class="flow flow-all">
+          <text class="lbl-hi" x="24" y="24" text-anchor="start">{zh ? "▲ 绿线：高素养 / 精英农户，顺畅转化" : "▲ Olive: higher-literacy / elite farms pass cleanly"}</text>
+          <text class="lbl-lo" x="896" y="24" text-anchor="end">{zh ? "▼ 红虚线：低素养 / 弱势小农，逐层衰减" : "▼ Dashed red: lower-literacy smallholders attenuate"}</text>
+        </g>
+        <g class="flow flow-hi">
+          <text class="lbl-hi" x="460" y="24" text-anchor="middle">{zh ? "接入 → 检索辨识 → 信贷与长期规划 → 率先接住红利" : "Access → literacy → credit & horizon → early adoption"}</text>
+        </g>
+        <g class="flow flow-lo">
+          <text class="lbl-red" x="462" y="24" text-anchor="middle">{zh ? "红利截留带：素养鸿沟叠在信贷与风险约束之上" : "Bottleneck zone: literacy gap stacked on credit & risk constraints"}</text>
+        </g>
+      </svg>
+
+      <!-- Four archival ledger cards aligned directly under the four gates -->
+      <ol class="cards" role="list">
+        {
+          GATES.map((g, i) => (
+            <li class={`gcard gc${i}`}>
+              <p class="gh">
+                <span class="gn">{g.no}</span>
+                <b>{g.name}</b>
+              </p>
+              <p class="gsub">{g.sub}</p>
+              <p class="gcopy c-all">{g.all}</p>
+              <p class="gcopy c-hi">{g.high}</p>
+              <p class="gcopy c-lo">{g.low}</p>
+              <p class="gref">{g.ref}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</Plate>
+
+<style>
+  .sieve-box {
+    font-family: var(--font-sans);
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: -1px;
+    padding-left: 14px;
+    position: relative;
+    z-index: 2;
+  }
+  .tab {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 9px 15px 9px 14px;
+    border: 1.2px solid var(--edge);
+    border-bottom-color: transparent;
+    border-radius: 5px 5px 0 0;
+    background: color-mix(in srgb, var(--celadon) 55%, var(--stock));
+    color: var(--fg-2);
+    cursor: pointer;
+    transition: background-color 180ms ease, color 180ms ease, translate 180ms ease;
+  }
+  .tab input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tab .clip {
+    position: absolute;
+    top: -4px;
+    left: 14px;
+    width: 22px;
+    height: 7px;
+    border-radius: 1.5px;
+    background: var(--sky-d);
+    outline: 1px solid var(--ink);
+  }
+  .tab.t1 .clip {
+    background: var(--olive-d);
+  }
+  .tab.t2 .clip {
+    background: var(--red);
+  }
+  .tab .tl {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .tab .ts {
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .tab:hover {
+    color: var(--fg-1);
+    background: color-mix(in srgb, var(--stock) 85%, var(--celadon));
+  }
+  .tab:has(input:checked) {
+    background: var(--stock);
+    color: var(--fg-1);
+    border-color: var(--ink);
+    border-bottom: 1.5px solid var(--stock);
+    z-index: 3;
+  }
+  .tab:has(input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .board {
+    border: 1.3px solid var(--ink);
+    border-radius: 4px;
+    background:
+      linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 34px,
+      var(--stock);
+    padding: 18px 18px 16px;
+  }
+  .stage {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .guide {
+    stroke: var(--edge);
+    stroke-width: 1;
+    stroke-dasharray: 4 5;
+    opacity: 0.55;
+  }
+  .frame-bg {
+    fill: var(--stock-2);
+    stroke: var(--ink);
+    stroke-width: 1.4;
+  }
+  .frame-mesh {
+    fill: url(#mesh-wide);
+    color: var(--note);
+    stroke: var(--edge);
+    stroke-width: 0.9;
+  }
+  .frame-mesh.tight {
+    fill: url(#mesh-tight);
+  }
+  .frame-top {
+    stroke: var(--kraft-d);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+  }
+  .badge {
+    fill: var(--stock);
+    stroke: var(--ink);
+    stroke-width: 1.2;
+  }
+  .gno {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--fg-1);
+  }
+  .gnm {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 620;
+    fill: var(--fg-1);
+  }
+
+  /* Flow visibility toggled by CSS :has() */
+  .flow {
+    opacity: 0;
+    transition: opacity 260ms ease;
+    pointer-events: none;
+  }
+  .sieve-box:has(.l0:checked) .flow-all,
+  .sieve-box:has(.l1:checked) .flow-hi,
+  .sieve-box:has(.l2:checked) .flow-lo {
+    opacity: 1;
+  }
+
+  .river {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .river-hi {
+    stroke: var(--olive-d);
+    stroke-width: 7;
+    opacity: 0.85;
+  }
+  .river-hi.strong {
+    stroke-width: 3;
+    stroke-dasharray: 7 6;
+    opacity: 0.7;
+  }
+  .river-lo {
+    stroke: var(--red);
+    stroke-width: 3;
+    stroke-dasharray: 6 5;
+    opacity: 0.82;
+  }
+  .band-hi {
+    fill: var(--olive-d);
+    opacity: 0.24;
+  }
+  .band-lo {
+    fill: var(--red);
+    opacity: 0.24;
+  }
+  .arrow-hi {
+    fill: none;
+    stroke: var(--olive-d);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .arrow-lo {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .trapped circle {
+    fill: var(--red);
+    opacity: 0.72;
+  }
+  .pencil-ring {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 1.9;
+    stroke-dasharray: 8 5;
+    stroke-linecap: round;
+    opacity: 0.9;
+  }
+  .lbl-hi,
+  .lbl-lo,
+  .lbl-red {
+    font-family: var(--script);
+    font-size: 15.5px;
+  }
+  .lbl-hi {
+    fill: var(--olive-d);
+  }
+  .lbl-lo,
+  .lbl-red {
+    fill: var(--red);
+  }
+  .lbl-hi:lang(en),
+  .lbl-lo:lang(en),
+  .lbl-red:lang(en) {
+    font-style: italic;
+    font-size: 14px;
+  }
+
+  /* Gate highlight on lens 2 (choke gates 2 & 3) */
+  .sieve-box:has(.l2:checked) .g1 .frame-bg,
+  .sieve-box:has(.l2:checked) .g2 .frame-bg {
+    stroke: var(--red);
+    stroke-width: 2;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 14px 0 0 !important;
+    padding: 0 !important;
+    list-style: none;
+  }
+  .gcard {
+    display: flex;
+    flex-direction: column;
+    margin: 0 !important;
+    padding: 12px 12px 10px;
+    border: 1px solid var(--edge);
+    border-top: 2.5px solid var(--sky-d);
+    border-radius: 3px;
+    background: var(--stock);
+    transition: border-color 220ms ease;
+  }
+  .gcard.gc1,
+  .gcard.gc2 {
+    border-top-color: var(--olive-d);
+  }
+  .gcard.gc3 {
+    border-top-color: var(--kraft-d);
+  }
+  .sieve-box:has(.l2:checked) .gcard.gc1,
+  .sieve-box:has(.l2:checked) .gcard.gc2 {
+    border-color: var(--red);
+    border-top-width: 3px;
+  }
+  .gh {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0 !important;
+    font-size: 14px;
+    color: var(--fg-1);
+  }
+  .gn {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .gsub {
+    margin: 2px 0 0 !important;
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  .gcopy {
+    display: none;
+    margin: 8px 0 0 !important;
+    font-size: 13px;
+    line-height: 1.62;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+  .sieve-box:has(.l0:checked) .c-all,
+  .sieve-box:has(.l1:checked) .c-hi,
+  .sieve-box:has(.l2:checked) .c-lo {
+    display: block;
+  }
+  .gref {
+    margin: auto 0 0 !important;
+    padding-top: 8px;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    color: var(--fg-3);
+  }
+
+  @container plate (max-width: 780px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tabs {
+      padding-left: 0;
+    }
+    .tab .ts {
+      display: none;
+    }
+  }
+  @container plate (max-width: 500px) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .board {
+      padding: 12px;
+    }
+  }
+</style>
