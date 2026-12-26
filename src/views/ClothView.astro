@@ -15,6 +15,7 @@ import Wins from "../components/cloth/Wins.astro";
 import Forks from "../components/cloth/Forks.astro";
 import Falls from "../components/cloth/Falls.astro";
 import Order from "../components/cloth/Order.astro";
+import Scorecard from "../components/cloth/Scorecard.astro";
 import Swatches from "../components/cloth/Swatches.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
@@ -40,6 +41,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
       <Forks lang={lang} slot="named" />
       <Falls lang={lang} slot="falls" />
       <Order lang={lang} slot="direction" />
+      <Scorecard lang={lang} slot="scorecard" />
       <Swatches lang={lang} slot="swatches" />
     </StudyReport>
   </article>

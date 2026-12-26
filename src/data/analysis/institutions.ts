@@ -137,6 +137,19 @@ const zh: Analysis = {
     decades(true),
     `顺着表 1 横着读，没有哪一个大国的曲线是平直的。前苏联地区在 1950 和 1960 年代年均增长高达 ${f1(DEC.SUN.growth[0] as number)}% 与 ${f1(DEC.SUN.growth[1] as number)}%，到 1980 年代骤降至 ${f1(DEC.SUN.growth[3] as number)}%，1990 年代甚至以每年 ${f1(Math.abs(DEC.SUN.growth[4] as number))}% 的速度塌方，2000 年代又反弹回 ${f1(DEC.SUN.growth[5] as number)}%。越南在 1960 年代战火中萎缩，1990 年代起却稳稳跑在 5% 上下。博茨瓦纳 1950 年代还排在全球第 ${DEC.BWA.rank![0]}，短短二十年后就跃居 1970 年代的第 ${DEC.BWA.rank![2]}。`,
     "在这团难以捉摸的“偶然”里，有一小块曾被经济学家巧妙地剥离出来称过重量——<b>国家领导人</b>。Jones 与 Olken 收集了 57 位因病或意外死在任上的国家元首：死期与经济周期无关，因此前后的增长落差可以干净地归因于换人。他们发现，领导人质量相差一个标准差，年均增速就会差出整整 1.5 个百分点，但这一效应只在非民主国家显著[^3]。Berry 与 Fowler 拿 1876 到 2010 年的跨世纪数据换了套算法，得到了几乎一致的量级：一国内部增长起伏的约 24% 与换领导人有关，而在始终实行民主制的国家里同样看不出来[^4]（不过作者也公平地注明，学界另有研究认为民主国家里领导人的分量并不比这轻）。",
+    {
+      explainer: {
+        tag: "机制拆解 · 为什么“基本面”猜不准增长",
+        title: "慢变量与快变量的错位：把七十年拆成三层噪声",
+        lead: "把各国长期不变的底色拿来猜十年一变的增速，天生就像拿地形图去猜下周的阵雨。",
+        items: [
+          { k: "国家特征 r ≈ 0.6—0.9", v: "受教育程度、政治稳定度、制度得分等结构性变量在十年尺度上变化极慢，今年高、十年后大概率仍高[^1]。" },
+          { k: `增速延续 r = ${f2(P.mean[0])}`, v: `本样本相邻十年增长相关均值仅 ${f2(P.mean[0])}，拉长到三十年更跌至 ${f2(P.thirty[0])}；七个十年常驻前五分之一的常胜国为 0。` },
+          { k: "任上换人 ≈ 1.5 百分点/年", v: "57 例非政治性任上离世表明，在非民主国家里，仅领导人质量一个标准差就足以撬动 1.5 个百分点年增速[^3]，跨世纪面板亦对应约 24% 的国内起伏[^4]。" },
+        ],
+        source: "据 Easterly 等 (1993)、Pritchett & Summers (2013)、Jones & Olken (2005)、Berry & Fowler (2021) 与本研究底表汇总。",
+      },
+    },
 
     { h: "知道制度得分，几乎猜不准谁会增长", id: "horizon" },
     "现在把制度请进考场。制度的尺子取自政治学界最常用的 V-Dem 法治指数：由各国研究者逐项评估官员是否守法、法院是否独立、行政是否公正、腐败程度几何，合成一个 0 到 1 之间的分数。",
@@ -151,6 +164,18 @@ const zh: Analysis = {
     "需要反复申明：这绝不意味着“制度无关紧要”。",
     "至少有三层原因会让法治得分在盲测里保持沉默：专家打分天然带有测量误差，噪声会把真实关系冲淡；法治只是制度的一个切面，土地制度、产业扶持、财政动员与政令能否直达村庄，都装不进这个 0 到 1 的数字里；最重的那部分制度红利，或许早在 1950 年之前就已兑现，静静写在了起点的贫富差距里。",
     "学术界在这个战场也远未握手言和。Acemoglu、Johnson 与 Robinson 凭借殖民时代欧洲定居者死亡率推算制度的因果分量，Albouy 后来翻出底表指出，64 个样本国里约 36 个的死亡率其实是从别国借来的[^6]；三位作者则反击称，Albouy 的做法删掉了约六成样本，原结论依然站得住[^7]。近年 Kremer 等人发现制度特征与未来增长的关系正在变弱[^8]，而 Acemoglu 与 Molina 换用国家固定效应重算后，又宣布它从未减弱[^9]。",
+    {
+      explainer: {
+        tag: "学界公案 · 制度因果之争的三大断点",
+        title: "同一批历史数据，为什么顶尖学者能读出相反的剧本？",
+        items: [
+          { k: "工具变量之争（AJR vs Albouy）", v: "定居者死亡率样本中约 36/64 国数据系跨国借用[^6]；原作者回应称剔除借用数据会砍掉 60% 样本，且主方向并未翻转[^7]。" },
+          { k: "人力资本 vs 政治得分（Glaeser）", v: `本盲测中受教育年限在 40—70 年可减误 ${f1(H["40"].school[0])}%—${f1(H["70"].school[0])}%（始终高于零），而法治得分峰值仅 ${f1(best)}%，呼应了 Glaeser 等人对“先教育、后制度”的强调[^5]。` },
+          { k: "趋势减弱 vs 固定效应（KWY vs AM）", v: "横截面回归显示制度对增长的解释力在近几十年趋弱[^8]，但加入国家固定效应控制长期底色后，该衰减便不再显现[^9]。" },
+        ],
+        source: "综述自 AER (2012)、NBER WP 10568 / 29484 / 28992 及本研究留一国盲测结果。",
+      },
+    },
 
     { h: "起点相近的两国，得分高的一方只略占上风", id: "pairs" },
     `回归误差的百分比对普通读者来说还是太抽象，我们把它换成一场一目了然的配对赌局。在 1950、1960 直到 2010 年每个整十年，凡是人均收入相差在 10% 以内的两个国家，统统两两配成一对——一共凑出 ${Q["10"].n} 对起跑线几乎齐平的对手。然后揭晓谜底：起跑时法治得分更高的那一方，几十年后跑在前面了吗？`,
@@ -199,6 +224,7 @@ const zh: Analysis = {
     "它同样不是铁证：把法治指数换成选举民主指数后，全样本里的这条单向预告就会消失；Acemoglu 等人 2008 年的经典检验也指出，扣掉各国数百年前形成的不变底色，收入与民主之间并无统计因果，两者更像是几百年前同一批历史岔路口结出的两颗果子[^12]。",
     `可一个格外耀眼的例外把故事引向了下一节。把 ${D.oil_exporters} 个石油出口国从样本里拿掉，收入对未来法治的预告骤然更准：30 年上误差再多降 ${f1(OIL["30"][0])} 个百分点（${f1(OIL["30"][1])} 到 ${f1(OIL["30"][2])}），40 年上再多降 ${f1(OIL["40"][0])} 个百分点（${f1(OIL["40"][1])} 到 ${f1(OIL["40"][2])}）。`,
     "石油国手里握着巨额财富，法治得分却没有照例跟着抬升。为什么？",
+    { slot: "scorecard" },
     {
       side: "需要坦诚交代：本节和上一节里“扣除收入”“剔除石油国”的检验，都是在看到主结果之后临时加上的。事后追问很容易撞上巧合，在科学规范里分量必须打折扣，真正要算数，还得拿未来的新数据再验一次。",
       title: "边注 · 事后加的检验要打折扣",
@@ -211,6 +237,19 @@ const zh: Analysis = {
     "“富了以后法治往往变好”背后，有一条古老的政治经济学逻辑：国家想要征税、修路、造工厂、打仗，就离不开千百万普通人做工、纳粮、服役和协作；因为离不开他们，权力就不得不作出妥协与制度回应。石油国之所以是个例外，在于财富直接从地下涌出，只需少数工程师与管道即可维持财政，国家对普通公民的依赖骤降，制度回应也随之变薄（当然，学界对石油究竟是否阻碍民主仍在争论：有人认为控制历史底色后效应消失[^13]，也有人指出 1980 年前后以来这种阻碍相当明显[^14]）。",
     "2025 年，Kulveit 等人把这套逻辑推演到了人工智能时代：如果未来大部分经济产出和税收来自算力与自动化机器，甚至治安与军事也不再依赖庞大的人力，国家对普通公民的财政与治理依赖便会松动——今天的石油国，或许只是明天的一面预演。作者在论文里克制地用了“可能”（could），没有断言这已经发生[^15]。",
     "历史也留过相反的注脚。英国工业革命前半程曾出现过长达半世纪的“恩格斯停顿”：人均产出节节攀升，工人工资却原地踏步，红利几乎全进了资本利润；但 19 世纪中叶以后，工资与社会权利还是追了上来[^16]。机器一时压低人的议价筹码，未必永远压得住。",
+    {
+      explainer: {
+        tag: "历史参照 · 财政契约为何在自动化时代受考",
+        title: "从地下油井到算力机房：四条可对照的历史刻度",
+        items: [
+          { k: "传统增长：税收依赖劳动", v: `剔除 ${D.oil_exporters} 个石油国后，收入对 40 年后法治的误差缩减升至 ${f1(R["40"].income_to_score_nooil[0])}%（净增 ${f1(OIL["40"][0])} 个百分点），体现“要征税便要回应”的长期互赖。` },
+          { k: "石油例外：财政绕过公民", v: "资源租金直接从地下涌出，无需大规模社会动员即可维持预算，因而富起来以后法治得分常常原地踏步[^14]。" },
+          { k: "恩格斯停顿：半世纪滞后", v: "工业革命前半程人均产出大涨而工资停滞长达五十年，但 19 世纪中叶后工资与政治话语权最终仍追了上来[^16]。" },
+          { k: "魏玛广播：中性机器与执柄者", v: "同一张德国无线电网，1930 年在共和国手中阻挡纳粹，1933 年易手后立刻放大纳粹动员[^23]。" },
+        ],
+        source: "对照 Andersen & Ross (2014)、Kulveit 等 (2025)、Allen (2009) 与 Adena 等 (2015)。",
+      },
+    },
     { h3: "对威权制度：更稳，还是更脆" },
     "“更稳”的逻辑在于看管成本大幅下降。Frantz 等人跨国比较发现，较多采用数字压制工具的威权政府遇到抗议的概率更低，2000 到 2017 年间没有垮台的政权平均用得也更多[^17]——不过这仍是相关，也可能只是本来就稳固的政权更有财力铺设系统；至于 AI 会进一步压低看管所需人力，这一步属于推断。",
     "“更脆”的隐患则埋在信息底座里。人害怕时便不再说真话，拿被审查过滤过的语料训练出来的模型，同样学不到真话。Yang 在一篇工作论文中用审查数据做实验：原有审查越重，模型在判断社会真实状态时越不准确，遇到危机时偏差更大，单靠堆数据也补不回来；反倒是来自开放社会的文本能帮它校准[^18]。机器让上层“看见”的数据越来越多，其中有多少是真的，反而可能越来越难分辨。",
@@ -252,6 +291,20 @@ const zh: Analysis = {
 
     { h: "能说到哪一步", id: "limits" },
     "把七十年的数据合上，<b>能稳稳说出的只有三句</b>：1950 年以来，在能量到的国家里，法治得分说得清谁富，说不清谁会变富；得分高的国家明显跌得少，但这一保护伞在最穷的三分之一国家里看不出来。",
+    {
+      contrast: {
+        left: {
+          tag: "制度论者最强有力的反驳",
+          head: "“1950 年以前的旧账与富国护城河”",
+          body: `制度最重的作用或许早在 1950 年前就已凝结进起点贫富差（横截面相关达 ${f2(LV["1950"])}—${f2(LV["2020"])}）；专家打分误差会稀释盲测；而在最富三分之一国家里，高法治确实把十年下跌率从 ${f1(inc.income2_score0[0])}% 压到了 ${f1(inc.income2_score1[0])}%。`,
+        },
+        right: {
+          tag: "留一国盲测依然立得住的边界",
+          head: "“它仍答不出下一个谁会起飞”",
+          body: `即便全盘接受上述辩护，站在任意十年起点，加上事前五年法治得分对未来 10—70 年增速的减误仍不超过 ${f1(best)}%（八种变体 ≤ ${f1(D.horizon_max_any_variant[0] as number)}%），起跑齐平对决胜率仅 ${f0(Q["10"].win[0])}%—${f0(Q["40"].win[0])}%，而反向“收入→法治”（去石油国）则高达 ${f1(R["40"].income_to_score_nooil[0])}%。`,
+        },
+      },
+    },
     "<b>不能说出口的同样清楚</b>：不能说制度不重要，不能说收入单向决定了制度，更不能据此给任何政治体制排座次。全文检验的是统计预测力而非实验室因果，且指标自带噪声；七十年的大窗口只有一个，相邻较长的窗口彼此重叠，国家之间又经由贸易与战争互相牵连，真正独立的信息远比 142 这个样本数要少。",
     "还要留意“事后光环”：V-Dem 的专家在给几十年前打分时，早就知道哪些国家后来发了财，可能不自觉地给赢家多打了几分。不过这种偏误只会让制度显得<b>比实际更有用</b>——因此，它反倒不太可能制造出本文“得分几乎帮不上忙”的冷淡结果。",
     "最后是疆域口径的零星缝隙：1990 年前德国的法治分取自西德，收入序列却合计东西两部分；越南统一前的法治分取自北方，收入则是全国合计。这类例子极少，不影响全局走向。",
@@ -334,6 +387,19 @@ const en: Analysis = {
     decades(false),
     `Read across Table 1 and hardly a single row runs flat. The former Soviet area grew by ${f1(DEC.SUN.growth[0] as number)}% and ${f1(DEC.SUN.growth[1] as number)}% a year in the 1950s and 1960s, slowed to ${f1(DEC.SUN.growth[3] as number)}% in the 1980s, contracted by ${f1(Math.abs(DEC.SUN.growth[4] as number))}% a year in the 1990s and rebounded to ${f1(DEC.SUN.growth[5] as number)}% in the 2000s. Vietnam shrank in the war years of the 1960s and has averaged roughly 5% since the 1990s. Botswana sat ${DEC.BWA.rank![0]}th in the 1950s and jumped to first in the 1970s.`,
     "One slice of chance has been weighed directly: <b>national leaders</b>. Jones and Olken assembled 57 leaders who died in office of natural causes or accidents—timing unrelated to the business cycle—and estimated that one standard deviation in leader quality moves annual growth by 1.5 percentage points, though visibly only in autocracies[^3]. Using data from 1876 to 2010 and a different design, Berry and Fowler reach a matching scale: roughly 24% of within-country growth swings track changes in leadership, vanishing in continuous democracies[^4] (while fairly noting other studies that find leaders matter just as much in democracies).",
+    {
+      explainer: {
+        tag: "Mechanism dossier · Why fundamentals miss growth",
+        title: "Slow traits vs fast swings: three layers of unpredictability",
+        lead: "Using slow-moving country traits to forecast volatile decade growth is like reading a topographic map to predict next week's squall.",
+        items: [
+          { k: "Country traits r ≈ 0.6–0.9", v: "Schooling, political stability and rule-of-law indices move glacially across decades—high today usually means high ten years on[^1]." },
+          { k: `Growth persistence r = ${f2(P.mean[0])}`, v: `Neighbouring-decade growth averages just ${f2(P.mean[0])} here and collapses to ${f2(P.thirty[0])} over thirty years; zero nations stayed in the top fifth across all seven decades.` },
+          { k: "Leader turnover ≈ 1.5 pp/yr", v: "Across 57 natural or accidental deaths in office, one SD in leader quality shifts autocratic growth by 1.5 pp/yr[^3]; century-scale panels tie ~24% of within-country swings to leadership changes[^4]." },
+        ],
+        source: "Synthesised from Easterly et al. (1993), Pritchett & Summers (2013), Jones & Olken (2005), Berry & Fowler (2021), and this study's panel.",
+      },
+    },
 
     { h: "The score for institutions barely helps to say who will grow", id: "horizon" },
     "Now bring institutions into the exam. Our yardstick is V-Dem's rule-of-law index—a 0-to-1 composite of expert ratings on whether officials obey the law, courts are independent, administration is impartial and corruption is restrained.",
@@ -347,6 +413,18 @@ const en: Analysis = {
     "Years of schooling—the ochre band above—performs markedly better, staying above zero at every horizon and cutting error by 8%–9.5% over 40 to 70 years, though still just shy of the 10% bar. That echoes Glaeser and colleagues (2004), who argued that human capital is a deeper engine of growth than formal political indices[^5]—though schooling may itself stand in for state capacity to deliver public goods.",
     "None of this means “institutions do not matter”. Three quiet reasons can mute an index in a blind test: expert scores carry measurement error that dilutes correlations; rule of law omits land tenure, industrial policy and local administrative reach; and much of institutions' historical work may already have been baked into starting incomes before 1950.",
     "Economists themselves remain divided. Acemoglu, Johnson and Robinson inferred institutional effects from colonial settler mortality; Albouy showed that roughly 36 of their 64 countries borrowed mortality rates from elsewhere[^6], while the three replied that Albouy's cuts discard 60% of the sample without overturning the core claim[^7]. Kremer and colleagues find traits like institutions losing predictive power in recent decades[^8]; Acemoglu and Molina redo the test with country fixed effects and report no decline[^9].",
+    {
+      explainer: {
+        tag: "Scholarly dossier · Three fault lines in the debate",
+        title: "Why leading economists read opposite scripts from the same history",
+        items: [
+          { k: "Settler mortality (AJR vs Albouy)", v: "Roughly 36 of 64 mortality rates were borrowed across borders[^6]; the original authors replied that dropping them discards 60% of the sample without overturning the result[^7]." },
+          { k: "Human capital vs political scores (Glaeser)", v: `In our blind test, years of schooling cuts error by ${f1(H["40"].school[0])}%–${f1(H["70"].school[0])}% over 40–70 years (always above zero), while rule of law peaks at ${f1(best)}%—echoing Glaeser et al.'s human-capital argument[^5].` },
+          { k: "Fading signal vs fixed effects (KWY vs AM)", v: "Cross-sectional regressions show institutional traits losing predictive bite in recent decades[^8], whereas country fixed effects restore an undiminished slope[^9]." },
+        ],
+        source: "Drawn from AER (2012), NBER WPs 10568 / 29484 / 28992, and this study's leave-one-out blind tests.",
+      },
+    },
 
     { h: "When two countries start level, the higher scorer has only a slight edge", id: "pairs" },
     `Prediction-error percentages are abstract, so turn them into a head-to-head wager. At every decade from 1950 to 2010, pair every two countries whose starting incomes per head lie within 10% of each other—producing ${Q["10"].n.toLocaleString("en")} level-start contests. Did the country with the stronger rule-of-law score pull ahead?`,
@@ -395,6 +473,7 @@ const en: Analysis = {
     "It still stops short of proof. Swap rule of law for electoral democracy and the signal vanishes across all countries; and Acemoglu and colleagues (2008) showed that removing fixed country legacies erases the income–democracy link, pointing instead to shared historical forks centuries back[^12].",
     `Yet one striking exception opens the door to the final chapter. Drop ${D.oil_exporters} oil exporters and income predicts future rule of law even more sharply—cutting error by an extra ${f1(OIL["30"][0])} points (${f1(OIL["30"][1])} to ${f1(OIL["30"][2])}) at thirty years and ${f1(OIL["40"][0])} (${f1(OIL["40"][1])} to ${f1(OIL["40"][2])}) at forty.`,
     "Oil states grew rich, and their legal scores refused to follow. Why?",
+    { slot: "scorecard" },
     {
       side: "A candid disclosure: the income-adjusted and no-oil checks in this section and the last were added after seeing the main results. Post-hoc tests risk mistaking noise for pattern, deserve a discount, and await confirmation on fresh data.",
       title: "Margin note · Discounting post-hoc checks",
@@ -407,6 +486,19 @@ const en: Analysis = {
     "One classic explanation for why wealth improves rule of law is simple interdependence: to collect taxes, staff factories, build roads and field armies, a state needs millions of citizens—and because it cannot do without them, it must answer to them. Oil wealth breaks that bargain because revenue rises from the ground with minimal labour (though scholars still debate whether oil suppresses democracy once fixed country traits are removed[^13], or whether the brake became unmistakable after 1980[^14]).",
     "In 2025, Kulveit and colleagues extended that logic to AI: if machines generate most output and tax revenue—and automate policing and defence—states may rely far less on ordinary citizens, making today's oil states an early rehearsal. They carefully write “could”, not “will”[^15].",
     "History offers a counter-example too. During the first half of Britain's industrial revolution—the famous “Engels' pause”—output per worker climbed while wages froze and gains flowed to capital; from the mid-nineteenth century onward, wages and political voice caught up anyway[^16]. Machines can depress human leverage for decades without erasing it forever.",
+    {
+      explainer: {
+        tag: "Historical dossier · Testing the fiscal bargain",
+        title: "From oil wells to compute clusters: four historical benchmarks",
+        items: [
+          { k: "Broad-tax growth: mutual dependence", v: `Dropping ${D.oil_exporters} oil exporters pushes 40-year income-to-rule-of-law error reduction to ${f1(R["40"].income_to_score_nooil[0])}% (+${f1(OIL["40"][0])} pp), matching the fiscal-bargain mechanism.` },
+          { k: "Oil exception: revenue without labour", v: "Subsoil rents bypass mass taxation and civic mobilisation, letting wealth rise while legal restraints stay flat[^14]." },
+          { k: "Engels' pause: a half-century lag", v: "British output per worker surged while wages stalled for fifty years before labour and political rights caught up after mid-century[^16]." },
+          { k: "Weimar radio: one tool, two hands", v: "The same German radio network slowed Nazi vote gains in 1930 under the Republic and accelerated Nazi recruitment after 1933[^23]." },
+        ],
+        source: "Synthesised from Andersen & Ross (2014), Kulveit et al. (2025), Allen (2009), and Adena et al. (2015).",
+      },
+    },
     { h3: "Authoritarian rule: steadier, or more brittle" },
     "The case for steadier rests on cheaper monitoring. Frantz and colleagues find that autocracies deploying more digital repression face lower protest risk, and regimes surviving 2000–2017 used more of it on average[^17]—a correlation that could equally reflect secure regimes affording better tools, with AI's labour-saving leap remaining an inference.",
     "The case for more brittle lies in corrupted information. Fear silences honest feedback, and models trained on censored speech inherit its blind spots. A working paper by Yang experiments with censorship data: heavier prior censorship degrades model accuracy, worst of all in a crisis, and adding more domestic data does not fix it—whereas text from open societies does[^18]. Rulers may gather ever more data while knowing less and less of what is true.",
@@ -448,6 +540,20 @@ const en: Analysis = {
 
     { h: "How far this goes", id: "limits" },
     "<b>What holds firmly:</b> since 1950, across measurable nations, rule-of-law scores tell who is rich and fail to foretell who will grow rich; high scorers lose far fewer decades to contraction, though not visibly among the poorest third.",
+    {
+      contrast: {
+        left: {
+          tag: "Strongest institutionalist rebuttal",
+          head: "“Pre-1950 legacy & the rich-world shield”",
+          body: `Institutions may have already forged starting wealth before 1950 (cross-sectional r = ${f2(LV["1950"])}–${f2(LV["2020"])}); expert-rating noise dilutes blind forecasts; and inside the richest third, higher rule of law slashes decade contraction from ${f1(inc.income2_score0[0])}% to ${f1(inc.income2_score1[0])}%.`,
+        },
+        right: {
+          tag: "What the blind exam still proves",
+          head: "“It still cannot pick who surges next”",
+          body: `Even granting every defense above, adding pre-start rule of law cuts 10–70 year growth error by at most ${f1(best)}% (all eight variants ≤ ${f1(D.horizon_max_any_variant[0] as number)}%), leaves level-start wagers at ${f0(Q["10"].win[0])}%–${f0(Q["40"].win[0])}%, while reverse income-to-law climbs to ${f1(R["40"].income_to_score_nooil[0])}% once oil states are excluded.`,
+        },
+      },
+    },
     "<b>What does not follow:</b> that institutions do not matter, that income causes institutions, or that any regime type is superior. These are predictive correlations on noisy indices; there is only one seventy-year span, longer windows overlap, and nations spill into each other, leaving far less independent evidence than 142 countries implies.",
     "One possible bias cuts in our favour: V-Dem experts scoring past decades already know which countries grew rich and may unconsciously grade winners upward. That would inflate institutions' apparent usefulness—making it unlikely to explain a null result.",
     "A few border quirks also remain: pre-1990 German scores cover West Germany while incomes sum both halves; pre-unification Vietnamese scores cover the North while incomes cover the whole country. Too few exist to sway the totals.",
@@ -515,6 +621,12 @@ export const institutionsLayout: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
     leadSub: `以 Maddison 1950—2022 年人均 GDP 与 V-Dem 法治指数为底表，在下载数据前先立规则、先写盲猜押注，再把 ${D.countries} 个国家和地区放进“留一国盲测”——检验制度到底说得清什么、说不清什么。`,
+    stats: [
+      { num: `${D.countries} 国`, lbl: "1950—2022 完整面板", sub: `含 ${D.scored} 国法治评分与 ${D.oil_exporters} 个石油出口国` },
+      { num: f2(P.mean[0]), lbl: "相邻十年增长均值相关", sub: `三十年跌至 ${f2(P.thirty[0])}，七十年全前列为 0 国` },
+      { num: `≤ ${f1(best)}%`, lbl: "法治预测增长最大减误", sub: `10—70 年置信带全跨零；八种变体 ≤ ${f1(D.horizon_max_any_variant[0] as number)}%` },
+      { num: `${f1(inc.income2_score1[0])}%`, lbl: "富国高法治十年下跌率", sub: `同档低法治 ${f1(inc.income2_score0[0])}%；最穷档无差（${f1(inc.income0_score1[0])}% vs ${f1(inc.income0_score0[0])}%）` },
+    ],
     patterns: [],
     setupPlacement: "back",
     setupKicker: "研究档案 · 预注册方法",
@@ -543,6 +655,12 @@ export const institutionsLayout: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     leadSub: `Using Maddison 1950–2022 GDP per head and V-Dem's rule-of-law index, we fixed our rules and logged blind bets before downloading the data—then put ${D.countries} countries and territories through a leave-one-country-out exam.`,
+    stats: [
+      { num: String(D.countries), lbl: "Unbroken 1950–2022 series", sub: `${D.scored} scored on V-Dem rule of law; ${D.oil_exporters} oil exporters` },
+      { num: f2(P.mean[0]), lbl: "Mean decade-to-decade r", sub: `Drops to ${f2(P.thirty[0])} over 30 yrs; 0 stay top-fifth for all 7` },
+      { num: `≤ ${f1(best)}%`, lbl: "Max rule-of-law error cut", sub: `Every 10–70 yr band crosses 0; all 8 variants ≤ ${f1(D.horizon_max_any_variant[0] as number)}%` },
+      { num: `${f1(inc.income2_score1[0])}%`, lbl: "Rich high-law fall rate", sub: `Vs ${f1(inc.income2_score0[0])}% for rich low-law; flat in poorest third` },
+    ],
     patterns: [],
     setupPlacement: "back",
     setupKicker: "Study dossier · Pre-registered design",
