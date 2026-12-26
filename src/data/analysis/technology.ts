@@ -1,7 +1,7 @@
 /**
- * The report of the "promised years" study. Every count is taken from the records themselves
- * (forms/board.ts), so the text cannot drift from the table; the estimates in the appendix are
- * worked out here from the same records.
+ * The report of the "promised years" study. Every count is computed live from the records
+ * (forms/board.ts), so the text cannot drift from the tables; the survival estimates in the
+ * appendix come from the same dataset.
  */
 import type { Lang } from "../../i18n/ui";
 import type { Analysis, Block } from "./types";
@@ -42,55 +42,70 @@ const zh: Analysis = {
   title: "说好的那一年：新技术的到来日期会推迟多少",
   dek: `“2020 年重返月球。”“五年之内坐上无人车。”这样的话，${N.all} 项都写明了年份。到今天，${N.due} 项有了结局：按时的 ${N.kept} 项，晚到的 ${N.late} 项，还有 ${ABSENT} 项没有来。`,
   date: "2026 年 12 月",
-  minutes: 14,
+  minutes: 13,
   blocks: [
-    { h: "问题", id: "why" },
-    "新技术的消息里常带着一个年份。政府照着它排预算，投资人照着它估价，买车的人照着它决定等不等。那一年过完以后，话兑现了没有，往往要自己去翻旧闻才知道。",
-    `我们做的正是翻旧闻：收集 2004 年以来关于四种技术的 ${N.all} 项公开承诺，记下谁、哪天、说的是哪一年，再看那一年过完时发生了什么。四种技术是重返月球、核聚变、无人驾驶汽车和固态电池汽车。它们都已经说了十年以上，到没到，外人也看得出来。`,
-    "想弄清两件事：离真正用上还有多远，说出来的年份能当几分真；日期往后推的时候，代价落在谁头上。",
+    { h: "翻旧闻", id: "why" },
+    "新技术的发布会总喜欢挂出一个年份。政府照着它排预算，资本照着它给估值，等着换车的人照着它决定今年买不买。可等那一年真正走完，当年许下的话到底算不算数，往往得自己一页页去翻旧闻。",
+    `我们把 2004 年以来关于四项硬科技的 <b>${N.all} 项</b>公开承诺全部翻了出来——重返月球、可控核聚变、无人驾驶汽车和固态电池汽车。每一项都记下说话人、说话日期与写明的年份，再对照那个年份过完时的现实。四项技术都喊了十年以上，而且到没到，外人一眼就能看出来。`,
+    "翻完这张时刻表，只为看清两件事：一个写明的年份到底能当几分真；当日期一再往后推，账单落在谁身上。",
 
-    { h: "按时的有多少", id: "kept" },
-    `到期的 ${N.due} 项承诺里，${N.kept} 项在说好的年份之内做到，占 ${N.pct}%；${N.late} 项后来做到了；${N.missed} 项年份已过，还没有做到；${N.given} 项由承诺人取消，或者没到期就换了年份。把后两类加在一起，有 ${ABSENT} 项到今天没有来，占六成多。`,
+    { h: "年份到了，七项里只有一项按时", id: "kept" },
+    `截至 2026 年 12 月 22 日，已经到期的 ${N.due} 项承诺里，在说好的年份之内做到的只有 <b>${N.kept} 项</b>，占 <b>${N.pct}%</b>。后来补上来的晚到项有 ${N.late} 项；年份已过仍无踪影的有 ${N.missed} 项；还没到期就由承诺人取消或改期的有 ${N.given} 项。后两类合起来共 <b>${ABSENT} 项</b>——超过六成至今没有到站。`,
     table(
       ["技术", "到期", "按时", "晚到", "到期未到", "撤回或改期", "按时占"],
       (Object.keys(TECHS) as Tech[]).map((t) => row(TECHS[t].name.zh, by(t))),
       `表 1. 四种技术各自的结局。另有 ${N.open} 项还没有到期，不在表里。`,
     ),
-    "四种技术里，按时的都不到五分之一。每一种到期的只有十几到三十项，谁高谁低不必当真。",
-    `2020 年是最整齐的一个例子。${N.y2020.due} 项承诺落在这一年：美国人重返月球，商业公司送人登月，东京街头坐得到无人车，英伟达和奥迪的四级自动驾驶汽车上路，日本在限定地区开通无人移动服务，Zoox 的无人车接客，特斯拉有一百万辆自动出租车，丰田的固态电池车上市。这一年过完，一项也没有做到。那年有疫情，但到今天又过了六年，后来做到的也只有两项：日本在 2023 年，Zoox 在 2025 年。`,
-    `事情越大越难。样机和实验 ${N.scope.P.due} 项里 ${N.scope.P.kept} 项按时，小范围投用 ${N.scope.L.due} 项里 ${N.scope.L.kept} 项，成规模投用 ${N.scope.S.due} 项里 ${N.scope.S.kept} 项。`,
+    "四条赛道里，没有任何一条的按时率过得了五分之一。各组到期样本都在十几到三十项之间，谁比谁高出几个百分点，不必过度解读。",
+    `2020 年是最整齐的一面镜子。整整 <b>${N.y2020.due} 项</b>重量级承诺都约在这一年落地：美国宇航员重返月球、商业公司送人登月、东京街头搭上无人车、英伟达与奥迪的四级自动驾驶汽车上路、日本在限定区域开通无人移动服务、Zoox 无人车接客、特斯拉跑起一百万辆自动出租车、丰田的固态电池车正式上市。`,
+    "这一年过完，一项也没有做到。",
+    "固然那一年撞上了疫情。可从 2020 年底算起又过去了整整六年，这八项里后来真正做到的，依然只有两项——日本限定区域无人服务（2023）与 Zoox 载客（2025）。",
+    `事情铺得越大，按时越难。单台样机与实验，${N.scope.P.due} 项里按时 <b>${N.scope.P.kept} 项</b>；小范围试运行，${N.scope.L.due} 项里按时 <b>${N.scope.L.kept} 项</b>；到了面向大众的成规模投用，${N.scope.S.due} 项里只剩 <b>${N.scope.S.kept} 项</b>。`,
 
-    { h: "晚了多少", id: "slip" },
+    { h: "晚到的晚一到十年；没到的还在等", id: "slip" },
     { slot: "slips" },
-    `晚到的 ${N.late} 项里，晚一到三年的有 ${lateIn(1, 3)} 项，其余晚四年、五年和十年。最久的是美国的国家点火装置：2010 年说 2012 财年末之前实现聚变点火，2022 年 12 月 5 日做到，晚了十年。`,
-    `只看晚到的这 ${N.late} 项，会把事情看得太好，因为最慢的那些还没有到，也就没有算进来。把到期未到的也按已经等了多久算上，得到的估计是：说好的那一年之内做到的约 ${done[0]}%，再过三年约 ${done[3]}%，再过五年约 ${done[5]}%，到第十年也只有 ${done[10]}% 左右[^1]。换句话说，在这份样本里，年份过去三四年还没有来的，后来才来的很少。`,
-
-    { h: "说得越远，越不准", id: "lead" },
-    { slot: "leads" },
-    `从说话那年到所说的年份，隔两年以内的有 ${N.near.due} 项到期，${N.near.kept} 项按时，另有 ${N.near.late} 项晚到；隔三年以上的有 ${N.far.due} 项，按时的只有 ${N.far.kept} 项；隔七年以上的 ${N.vfar.due} 项，一项也没有。`,
-    "隔了三年以上还按时的那三项，值得单独看。麻省理工学院和 CFS 在 2018 年说三年之内做出大型高温超导磁体，2021 年 9 月试验成功。日产在 2021 年说 2024 财年建成固态电池试制线，2025 年 1 月投入运行，还在那个财年之内。德国的仿星器 W7-X 在 2008 年说 2014 年建成，也做到了，不过那已经是改过的工期。三件都是造出一台东西，不是让很多人用上。",
-    "两年以内按时的，多半是已经在做同一件事的人说的。Waymo 在几座城市载客以后，说明年开进奥斯汀、亚特兰大和迈阿密；小马智行已经在载客，说年底车队到一千辆；阿尔忒弥斯二号在 2026 年 4 月载人绕月，那是它的第四个日期，说的时候只差一年多。这样的年份更像日程，隔得远的年份更像目标。",
-
-    { h: "改了日期，近了没有", id: "moves" },
-    "把同一件事前后说过的年份连起来看，更能看出离它还有多远。要是一切照计划走，每过一年就该近一年。",
-    { slot: "distance" },
-    "ITER 在 2007 年说第一束等离子体是 2016 年，2008 年改说 2018 年，2010 年改说 2019 年，2016 年改说 2025 年；2024 年的新工期把开始科研运行排在 2034 年。说的时候，每次都还差九年或十年。十七年过去，离开机的年数没有少。",
-    "特斯拉是另一种情形。2015 年说大约两年，2019 年说第二年，2024 年说次年，2026 年 10 月说 2027 年第二季度，距离一直在一两年上下。",
-    "也有真的在变近的。NASA 的登月日期改过六次，中间还停过九年，可是距离从 2004 年的十六年，缩到 2019 年的五年，再到今天的两年，其间载人绕月已经完成。所以，改过几次期并不说明问题，要看距离是不是在变短。",
-
-    { h: "到了的，是不是当初说的那个", id: "words" },
-    "这里按承诺人自己的口径判断做到没有，标准已经算宽。有几项到是到了，和一般人听到那句话时想的却不完全一样。",
+    `已经迟到的 ${N.late} 项里，${lateIn(1, 3)} 项晚了一到三年，其余分别晚了四年、五年和十年。最久的一笔来自美国国家点火装置：2010 年定下 2012 财年末之前实现聚变点火，真正做到已是 2022 年 12 月 5 日，整整晚了十年。`,
+    `但如果只盯着已经晚到的这 ${N.late} 项算平均，会把前景看得分外乐观——因为最慢、最难的那 ${ABSENT} 项根本还没进站。把到期未到的承诺按“已经等了几年”一并纳入生存分析后，结果冷峻得多：说好的当年做到的约 <b>${done[0]}%</b>，再等三年升至约 <b>${done[3]}%</b>，再等五年约 <b>${done[5]}%</b>，拉长到第十年也不过 <b>${done[10]}%</b> 左右[^1]。在这份样本里，过了原定年份三四年还没见影子的技术，后来真能补上的极少。`,
     {
-      list: [
-        "<b>固态电池。</b>博洛雷 2011 年装车的是固态聚合物电池；蔚来和名爵交付的，电芯里仍有少量液体，通常叫半固态。把电解质全部换成陶瓷或硫化物的全固态电池，到今天没有查到装在哪一款顾客买得到的车里。",
-        "<b>无人车。</b>Waymo 2018 年底开业时，车上仍坐着受过训练的司机，到 2020 年 10 月才撤下；特斯拉 2025 年 6 月在奥斯汀开业时，副驾上坐着安全员，次年 1 月才撤下。这两项都按车里没有人的那天算。",
-        "<b>聚变。</b>国家点火装置的点火，是说聚变放出的能量超过照在靶上的激光，没有算激光器自己耗掉的电。Helion 在 2021 年说演示“净发电”，现在把目标改称“演示用聚变发电”，并说“净”字当初没有定义清楚[^2]。",
-      ],
+      side: "在医学和工程统计里，不能只拿“已经发生”的样本求平均，否则会丢掉所有仍在苦等或中途退场的案例。表 4 采用乘积限法（Kaplan–Meier）：到期未到的承诺按已等待年数计入风险集，撤回或改期的视作永不到站，从而还原一个时间窗口内真实的兑现概率。",
+      title: "为什么不能只算“已经晚到的”",
     },
-    "同一个词，范围会悄悄变小。读到“到了”的消息，值得对照当初那句话再看一遍。",
 
-    { h: "推迟的代价谁来付", id: "costs" },
-    "推迟本身就要花钱：队伍要养，场地要付，设计要重来。下面是有公开数字的几个例子。它们是挑出来的，规模各不相同，不能拿来算平均，只能看出付账的是哪几种人。",
+    { h: "说两年以内的事还有几分准，再远几乎都不准", id: "lead" },
+    { slot: "leads" },
+    `把每条承诺按“提前几年喊出来”切开，断层干脆利落。提前两年以内的 ${N.near.due} 项到期承诺里，按时 <b>${N.near.kept} 项</b>，另有 ${N.near.late} 项晚到；只要提前到三年以上，${N.far.due} 项里按时的骤降至 <b>${N.far.kept} 项</b>；而提前七年以上的 <b>${N.vfar.due} 项</b>，无一按时兑现。`,
+    "提前三年以上却依然兑现的那三项，值得凑近看清它们的底色。麻省理工学院与 CFS 在 2018 年立下三年造出大型高温超导磁体的军令状，2021 年 9 月试验成功；日产 2021 年承诺 2024 财年建成固态电池试制线，2025 年 1 月正式运行，卡在财年结束前交卷；德国仿星器 W7-X 在 2008 年定于 2014 年建成，如期完工（但那已是改过后的工期）。三件事无一例外都是“把一台装置造出来”，没有一件是“让成千上万人日常用上”。",
+    "两年以内按时的，多半是已经在做同一件事的人说的。Waymo 在几座城市常态化载客之后，再报明年开进奥斯汀、亚特兰大和迈阿密；小马智行已有车队在跑，再报年底扩到一千辆；阿尔忒弥斯二号于 2026 年 4 月载人绕月，那是它的第四个日期，公布时距离起飞只剩一年多。这样的年份更像排班表，隔得远的年份更像动员令。",
+
+    { h: "日期一改再改，距离不一定在变短", id: "moves" },
+    "把同一件事前后喊过的年份串成一条线，比孤立地看最新承诺管用得多。要是一切照计划走，每过一年就该近一年。",
+    { slot: "distance" },
+    "现实里，这条线走出截然相反的两种姿态。ITER 在 2007 年说第一束等离子体是 2016 年，2008 年改成 2018 年，2010 年改成 2019 年，2016 年改成 2025 年；到 2024 年的新工期，科研运行被排到了 2034 年。说的时候，每次都还差九年或十年。十七年过去，离开机的年数没有少。",
+    "特斯拉走的是另一条水平线：2015 年说大约两年，2019 年说第二年，2024 年说次年，2026 年 10 月说 2027 年第二季度——距离始终悬在一两年之间，像地平线一样跟着你往前走。",
+    {
+      contrast: {
+        left: {
+          tag: "静止的距离",
+          head: "ITER 与特斯拉：时间在走，倒计时不动",
+          body: "ITER 十七年间换过五个日期，每次公布时都还差九到十年；特斯拉的无人驾驶时间表十余年间始终停在“明年或后年”。日期刷新了，剩下的路程却几乎原地踏步。",
+        },
+        right: {
+          tag: "缩短的距离",
+          head: "NASA 登月：改过六次期，但真的在靠近",
+          body: "NASA 的登月日期改过六次、中间还中断九年，可距离从 2004 年的十六年缩到 2019 年的五年，再到如今的两年，期间载人绕月已经飞完。改过几次期不致命，距离有没有变短才是关键。",
+        },
+      },
+    },
+
+    { h: "有几项到了，却不完全是当初说的那个", id: "words" },
+    "本研究按承诺人自己当年的口径验收，尺度其实已经很宽。即便如此，有几项名义上“到了”的里程碑，拆开细看，和当年大众听见那句话时想象的画面并不完全是一回事。",
+    "<b>先看固态电池。</b>博洛雷 2011 年装车的是固态聚合物电池；蔚来和名爵交付的方案，电芯里仍留有少量液体，行业里通常称为半固态。至于把电解质彻底换成陶瓷或硫化物的全固态电池，截至判定日，没有查到哪一款普通消费者买得到的量产车真正装上了它。",
+    "<b>再看无人车。</b>Waymo 2018 年底对外开业时，主驾上仍坐着受过训练的安全司机，直到 2020 年 10 月才撤下；特斯拉 2025 年 6 月在奥斯汀启动服务时，副驾上同样坐着安全员，次年 1 月才撤走。在这张表里，两项都只从车里真正没有工作人员的那一天算起。",
+    "<b>最后看核聚变。</b>国家点火装置实现的“点火”，是指聚变放出的能量超过照在靶丸上的激光能量，并没有扣除激光器自身消耗的庞大电网电力。Helion 在 2021 年说要演示“净发电”，如今已把官网口径改成“演示用聚变发电”，并坦承“净”字当初没有定义清楚[^2]。",
+    "同一个词挂在新闻标题里，它所指代的范围却会悄悄缩水。读到“到了”的消息，值得对照当初那句话再看一遍。",
+
+    { h: "推迟的账单落在谁身上", id: "costs" },
+    "日期往后挪一年，从来不是撕掉一页日历那么轻省。团队要发薪，场馆要运维，推倒重来的设计要重新开模。下面是六个有公开数字的案例——规模和口径各不相同，不能相加也不能算平均，只用来看清最终是谁在付钱。",
     {
       table: {
         head: ["事情", "公开的数字", "谁来付"],
@@ -106,31 +121,24 @@ const zh: Analysis = {
         stack: true,
       },
     },
-    "公共项目由纳税人付，公司的项目由股东付，先收钱后交货的由买家付。还有一种代价不在账上：2023 年 10 月，Cruise 的无人车在旧金山卷入一起涉及行人的严重事故，公司随后停运。在路上试一项还没有做好的技术，路上的人也担了一份风险。",
+    "公共项目由纳税人兜底，企业押注由股东消化，预售选装件则由先掏了钱的买家承担等待成本。还有一笔账压根不在财务报表里：2023 年 10 月，Cruise 的无人车在旧金山卷入一起涉及行人的严重事故，公司随后全面停运。把尚未成熟的技术放到开放道路上试跑，街上的每一个行人，也都替它背了一份风险。",
 
-    { h: "听到一个年份时，可以问的四件事", id: "use" },
+    { h: "下次再听见一个年份，先问四句", id: "use" },
     {
       list: [
-        `<b>离现在几年？</b>在这份样本里，两年以内的大约四项有一项按时，三年以上的大约十六项有一项。`,
-        "<b>说话的人是不是已经在做同一件事？</b>把做过的事换个地方再做一次，日期通常靠得住些。",
-        "<b>上一次说的是哪一年？</b>看距离有没有变短，不要只看新日期。",
-        "<b>说的是样机，是一小片地方，还是人人买得到？</b>这三样中间常常隔着好几年。",
+        "<b>离现在还有几年？</b>在这份样本里，两年以内的承诺约四项有一项按时，三年以上的掉到约十六项才有一项。",
+        "<b>说话的人是不是已经在做同一件事？</b>把跑通的业务复制到下一座城市，日期通常靠得住得多。",
+        "<b>上一次说的是哪一年？</b>别光盯着新日期，先看倒计时的长度到底缩了没有。",
+        "<b>它说的是一台样机、一小片试运营区，还是人人买得到的量产货？</b>这三道台阶之间，常常隔着好几年。",
       ],
       ordered: true,
     },
     "远的年份并非没有用，它能让很多人朝一处使劲。只是要先付钱、先等着的人，最好把它当作目标，不要当作日程。",
 
-    { h: "局限", id: "limits" },
-    {
-      list: [
-        "<b>技术是挑出来的。</b>四种都是说了十年以上、还没有完全到来的技术。很快就普及的技术不在里面，所以这里的比例不能推到所有新技术上。",
-        "<b>承诺是找来的，不是抽样抽来的。</b>落空的大话常被人反复提起，按时的反而没有新闻，这会让结果显得更差；做不下去就关门的小公司，网页一起消失，这会让结果显得更好。收集时专门去找过按时的例子，两边各偏了多少，说不准。",
-        "<b>只收写明年份的话。</b>“很快”“未来几年”都没有收。肯说年份的人，本来就和不肯说的不一样。",
-        "<b>同一个承诺人会出现几次。</b>特斯拉、NASA 和 ITER 的次数最多。每个承诺人只取第一次，按时的比例是 " + `${tally(first).pct}%；去掉特斯拉和 SpaceX，是 ${tally(bare).pct}%。结论的方向不变。`,
-        "<b>材料以英文和中文为主，</b>另有少量日文。韩文、德文、法文和俄文的原话多半是从英文报道里读到的。",
-        "<b>有的结局只有行业媒体可查。</b>表里每一项都附了链接，可以逐条复核；发现错误，欢迎指出。",
-      ],
-    },
+    { h: "这份样本的边界", id: "limits" },
+    "四项技术并非随机抽样，而是刻意挑出的“喊了十年以上、至今尚未完全普及”的硬骨头。那些迅速铺开的新技术不在里面，因此这里的按时率不能直接套用到所有科技预测上。",
+    "收集过程本身也带着双向偏差：落空的大话常被反复翻出来嘲笑，按时交付的反而波澜不惊，这会拉低表观按时率；反过来，做砸了直接关门的小公司往往连官网一起消失，这又会让留下的样本偏乐观。我们收集时专门去搜寻过按时兑现的案例，但两边偏差各自抵消了多少，无法精确估算。此外，只收录写明年份的表态，“很快”“未来几年”均未入表。",
+    `少数高频发声者占了不小比重，尤其是特斯拉、NASA 与 ITER。作为稳健性检查：如果每个承诺人只取第一次表态，按时率是 <b>${tally(first).pct}%</b>；如果整批剔除特斯拉和 SpaceX，按时率是 <b>${tally(bare).pct}%</b>——方向纹丝不动。检索语种以中英文为主、辅以少量日文，韩、德、法、俄语原话多取自英文权威转述；部分结局仅见于行业媒体，所有条目均附原始链接，欢迎逐条复核纠错。`,
 
     { h: "附录：收录规则", id: "rule" },
     "规则在收集之前写定，收集中补充的几条，对所有记录一律适用。一项承诺要同时满足下面五条才收：",
@@ -192,55 +200,70 @@ const en: Analysis = {
   title: "The year they named: how far the arrival of new technology slips",
   dek: `“Back on the Moon by 2020.” “Driverless cars within five years.” Here are ${N.all} statements of that kind, each with a year in it. By today ${N.due} have run their course: ${N.kept} came on time, ${N.late} came late, and ${ABSENT} are not here.`,
   date: "December 2026",
-  minutes: 15,
+  minutes: 14,
   blocks: [
-    { h: "The question", id: "why" },
-    "News of a technology often carries a year. Governments budget by it, investors price by it, and people who need a car decide by it whether to wait. Whether the year was kept is something you usually have to look up in old news yourself.",
-    `We looked it up—gathering ${N.all} public promises made since 2004 about four technologies, noting who said what on which day and for which year, and checking what had happened when that year ended. The four are a return to the Moon, fusion power, driverless cars and solid-state batteries for cars. Each has been promised for more than ten years, and an outsider can tell whether it has arrived.`,
-    "Two things are at issue: how far these technologies are from real use, and so what a named year is worth; and who bears the cost when the year moves.",
+    { h: "Checking old news", id: "why" },
+    "Announcements of new technology love a named year. Governments write budgets around it, markets price valuations on it, and buyers decide whether to hold off another season. Yet once that year actually ends, finding out whether the promise held usually means digging through old clippings yourself.",
+    `We did the digging—compiling <b>${N.all} public promises</b> made since 2004 across four marquee technologies: returning astronauts to the Moon, fusion power, driverless cars, and solid-state car batteries. Every entry records who spoke, when, and for which year, then checks what existed when the clock ran out. Each field has been promised for more than a decade, and an outsider can tell whether it arrived.`,
+    "Two questions sit beneath the timetable: what a named year is actually worth, and who pays when it slips.",
 
-    { h: "How many came on time", id: "kept" },
-    `Of the ${N.due} promises that have run their course, ${N.kept} were met within the year named, or ${N.pct}%. Another ${N.late} were met later. ${N.missed} are past their year and still not done, and ${N.given} were cancelled by their makers or given a new year before the old one was up. The last two groups together make ${ABSENT} that are not here today, more than six in ten.`,
+    { h: "When the year came, one promise in seven had been met", id: "kept" },
+    `By 22 December 2026, ${N.due} promises had reached their deadline. Only <b>${N.kept}</b> arrived within the year named—<b>${N.pct}%</b>. Another ${N.late} arrived late; ${N.missed} passed their year and remain unfulfilled; and ${N.given} were cancelled or re-dated before their deadline expired. Taken together, <b>${ABSENT} promises</b>—more than six in ten—are still not here.`,
     table(
       ["Technology", "Due", "On time", "Late", "Overdue", "Withdrawn", "On time, %"],
       (Object.keys(TECHS) as Tech[]).map((t) => row(TECHS[t].name.en, by(t))),
       `Table 1. Results by technology. A further ${N.open} promises are not yet due and are left out.`,
     ),
-    "In none of the four did as many as one in five come on time. With only a dozen to thirty due in each, the differences between them mean little.",
-    `The year 2020 makes the neatest example. Eight promises fell due in it: Americans back on the Moon; a company landing paying crews there; driverless cars to ride in Tokyo; a Level 4 car from Nvidia and Audi; unmanned transport in selected areas of Japan; Zoox’s driverless cars picking up passengers; a million Tesla robotaxis; Toyota cars with solid-state batteries. The year ended with none of them met. It was the year of the pandemic, but six more have passed since, and only two of the eight have come: Japan’s in 2023 and Zoox’s in 2025.`,
-    `The bigger the thing, the harder it was. Of prototypes and experiments, ${N.scope.P.kept} of ${N.scope.P.due} came on time; of limited services and first units, ${N.scope.L.kept} of ${N.scope.L.due}; of arrivals at scale, ${N.scope.S.kept} of ${N.scope.S.due}.`,
+    "Not a single one of the four fields cleared one in five on time. With only a dozen to thirty due in each group, small gaps between them mean little.",
+    `The year 2020 makes the cleanest mirror. Eight headline promises converged on that single year: Americans back on the Moon, private crews landing there, driverless rides in Tokyo, a Level 4 Audi–Nvidia car on public roads, unmanned mobility in designated areas of Japan, Zoox picking up passengers, a million Tesla robotaxis, and Toyota solid-state cars on sale.`,
+    "The year ended with none of them met.",
+    "True, 2020 collided with a pandemic. Yet six more years have passed since, and only two of those eight have arrived even now: Japan’s limited-area service (2023) and Zoox’s passenger rides (2025).",
+    `Scale makes deadlines merciless. Among prototypes and experiments, <b>${N.scope.P.kept} of ${N.scope.P.due}</b> came on time; among limited services and first units, <b>${N.scope.L.kept} of ${N.scope.L.due}</b>; at mass scale, just <b>${N.scope.S.kept} of ${N.scope.S.due}</b>.`,
 
-    { h: "How late they were", id: "slip" },
+    { h: "The late ones took one to ten years; the rest are still waiting", id: "slip" },
     { slot: "slips" },
-    `Of the ${N.late} that came late, ${lateIn(1, 3)} took one to three years more, and the rest four, five and ten. The longest was the US National Ignition Facility: in 2010 ignition was planned by the end of fiscal 2012, and it came on 5 December 2022, ten years late.`,
-    `Those ${N.late} alone give too kind a picture, because the slowest have not arrived and so are not among them. If the overdue ones are counted for as long as they have been awaited, the estimate is this: about ${done[0]}% are done within the year named, about ${done[3]}% within three years after it, about ${done[5]}% within five, and only some ${done[10]}% within ten[^1]. In this sample, in other words, few of the promises still unmet three or four years past their date were met afterwards.`,
-
-    { h: "The further off, the less it holds", id: "lead" },
-    { slot: "leads" },
-    `Where no more than two years lay between the saying and the year, ${N.near.due} promises have come due; ${N.near.kept} were on time and ${N.near.late} more came late. Where three years or more lay between, ${N.far.due} have come due and ${N.far.kept} were on time. Of the ${N.vfar.due} made seven or more years ahead, none was.`,
-    "The three that held over three years or more deserve a look. In 2018 MIT and Commonwealth Fusion Systems gave themselves three years for a large high-temperature superconducting magnet, and it worked in September 2021. In 2021 Nissan said its pilot line for solid-state batteries would be ready in fiscal 2024; it was running in January 2025, still inside that fiscal year. In 2008 the German stellarator Wendelstein 7-X was to be complete by 2014, and was, though that date was already a revised one. All three are a matter of building one thing, not of putting it in many hands.",
-    "Most of those kept within two years were made by people already doing the same thing. Waymo was carrying passengers in several cities when it named Austin, Atlanta and Miami for the following year. Pony.ai was already running a service when it said a thousand cars by December. Artemis II took a crew round the Moon in April 2026 on the fourth date it was given, named little more than a year ahead. A year like that is closer to a timetable; a distant year is closer to a goal.",
-
-    { h: "Did a new date bring it nearer?", id: "moves" },
-    "Joining up the years given to one thing shows better how far off it is. If all went to plan, every year that passed would bring it a year nearer.",
-    { slot: "distance" },
-    "In 2007 ITER put its first plasma in 2016; in 2008 it said 2018, in 2010 it said 2019, and in 2016 it said 2025. The new schedule of 2024 puts the start of research operation in 2034. At each saying the date was nine or ten years off. Seventeen years on, the number of years until it runs has not come down.",
-    "Tesla is a different case. In 2015 it was about two years, in 2019 the next year, in 2024 the next year again, and in October 2026 the second quarter of 2027. The distance has stayed at one or two years.",
-    "Some things really are getting nearer. NASA’s landing date has been changed six times and was off the timetable altogether for nine years, but the distance has gone from sixteen years in 2004 to five in 2019 and two today, and in the meantime a crew has flown round the Moon. The number of changes tells you little; what counts is whether the distance is shrinking.",
-
-    { h: "Was what came the thing that was promised?", id: "words" },
-    "Each promise is judged by its maker’s own words, which is generous. Several did arrive, though not quite as someone hearing the promise would have pictured.",
+    `Of the ${N.late} promises that arrived late, ${lateIn(1, 3)} slipped by one to three years, and the remainder by four, five, and ten. The longest wait belongs to the US National Ignition Facility: targeted in 2010 for the end of fiscal 2012, ignition finally arrived on 5 December 2022—ten years behind schedule.`,
+    `Looking only at those ${N.late} late arrivals paints too rosy a picture, because the slowest ${ABSENT} have never reached the platform. Counting overdue promises for the years already waited yields a sobering survival curve: about <b>${done[0]}%</b> are met within the named year, roughly <b>${done[3]}%</b> within three years after, <b>${done[5]}%</b> within five, and still only around <b>${done[10]}%</b> at ten[^1]. In this record, once a deadline passes by three or four years with nothing to show, late rescues are rare.`,
     {
-      list: [
-        "<b>Solid-state batteries.</b> The cell Bolloré put in a car in 2011 was a solid polymer one. Those delivered by NIO and MG still hold a little liquid and are usually called semi-solid. No car that a customer can buy was found with a cell whose electrolyte is all ceramic or sulphide.",
-        "<b>Driverless cars.</b> When Waymo opened at the end of 2018 there was still a trained driver aboard, who left only in October 2020. When Tesla opened in Austin in June 2025 there was a monitor in the passenger seat until the following January. Both are dated here from the day the car was empty of staff.",
-        "<b>Fusion.</b> Ignition at the National Ignition Facility means that the fusion gave off more energy than the laser light on the target, without counting the electricity the lasers used. Helion spoke in 2021 of showing “net electricity”; it now calls the goal electricity from fusion, and says that “net” had not been well defined[^2].",
-      ],
+      side: "Averaging only the trains that eventually arrive hides every train still stranded on the line. Table 4 uses the Kaplan–Meier product-limit estimator: overdue promises remain in the risk set for as many years as have elapsed, while withdrawn promises are treated as never arriving.",
+      title: "Why late arrivals alone flatter the record",
     },
+
+    { h: "A date within two years holds some weight; further out, almost none", id: "lead" },
+    { slot: "leads" },
+    `Split the board by lead time, and the cliff is unmistakable. When a promise was made two years or less ahead, <b>${N.near.kept} of ${N.near.due}</b> arrived on time, with ${N.near.late} more arriving late. At three years or more out, just <b>${N.far.kept} of ${N.far.due}</b> held. Of the ${N.vfar.due} made seven or more years ahead, none was.`,
+    "The three exceptions at three years or more share one trait. MIT and Commonwealth Fusion Systems gave themselves three years in 2018 to build a large high-temperature superconducting magnet and succeeded in September 2021. Nissan promised a solid-state pilot line for fiscal 2024 and switched it on in January 2025, inside that fiscal year. Germany’s Wendelstein 7-X stellarator hit its 2014 target set in 2008—itself a revised date. All three involved building one piece of hardware, not delivering a product into public hands.",
+    "Short-range promises that held came mostly from operators repeating what they already knew how to run. Waymo was carrying paying riders before naming Austin, Atlanta, and Miami for the next year; Pony.ai was already operating before promising a thousand cars by December; Artemis II flew astronauts round the Moon in April 2026 on its fourth date, announced barely a year ahead. A year like that is closer to a timetable; a distant year is closer to a goal.",
+
+    { h: "The date keeps moving—does the distance shrink?", id: "moves" },
+    "Connecting every date ever given for the same project reveals far more than its latest press release. If work moves to plan, each passing year should cut the wait by a year.",
+    { slot: "distance" },
+    "In 2007 ITER promised first plasma in 2016; in 2008 it moved to 2018, in 2010 to 2019, and in 2016 to 2025. Under its 2024 baseline, research operation begins in 2034. Every time a new year was named, it still sat nine or ten years away. Seventeen years later, the countdown had not budged.",
+    "Tesla traces a flatter horizon: roughly two years away in 2015, next year in 2019, next year again in 2024, and Q2 2027 in October 2026—a finish line perpetually twelve to twenty-four months ahead.",
+    {
+      contrast: {
+        left: {
+          tag: "Frozen countdowns",
+          head: "ITER & Tesla: calendars turn, distance stays flat",
+          body: "ITER named five dates over seventeen years, each nine or ten years out. Tesla’s unsupervised driving remained one to two years away for a decade. New dates kept replacing old ones without closing the gap.",
+        },
+        right: {
+          tag: "Closing distance",
+          head: "NASA’s Moon programme: six revisions, shorter wait",
+          body: "NASA changed its lunar landing date six times and paused for nine years, yet the remaining wait shrank from sixteen years in 2004 to five in 2019 and two today—with a crewed flyby already flown. The number of changes tells you little; what counts is whether the distance is shrinking.",
+        },
+      },
+    },
+
+    { h: "Some arrived—just not quite as first described", id: "words" },
+    "Judging every promise by its speaker’s own phrasing is already generous. Even so, several milestones recorded as “arrived” look subtly narrower up close than the headlines that launched them.",
+    "<b>Solid-state batteries.</b> Bolloré’s 2011 EV used a solid-polymer cell; the packs delivered by NIO and MG still contain a small amount of liquid electrolyte and are usually classed as semi-solid. No showroom car available to ordinary buyers was found running an all-ceramic or all-sulphide solid-state cell.",
+    "<b>Driverless cars.</b> When Waymo opened commercial rides in late 2018, a trained safety driver still sat behind the wheel until October 2020. When Tesla launched in Austin in June 2025, a safety monitor rode in the passenger seat until the following January. Both are credited here only from the day staff stepped out of the vehicle.",
+    "<b>Fusion power.</b> Ignition at the National Ignition Facility means fusion yield exceeded the laser energy hitting the pellet—ignoring the far larger grid electricity consumed to fire the lasers. Helion spoke in 2021 of demonstrating “net electricity”; it now describes the milestone as generating electricity from fusion, noting that “net” had not been rigorously defined[^2].",
     "A word can stay the same while what it covers shrinks. When something is reported to have arrived, it is worth reading the first promise again beside it.",
 
-    { h: "Who pays for the delay", id: "costs" },
-    "Delay costs money in itself: teams are kept on, sites are paid for, designs are done again. Here are some cases with published figures. They were picked, they differ in scale, and no average can be taken from them; they show only what kinds of people pay.",
+    { h: "Who picks up the bill for delay", id: "costs" },
+    "Slipping a year is never free: payrolls keep running, facilities stay open, and hardware gets redesigned. Six cases with published numbers follow. They differ in scope and accounting—do not sum or rank them—but together they show where the bill lands.",
     {
       table: {
         head: ["Case", "Published figure", "Who pays"],
@@ -256,31 +279,24 @@ const en: Analysis = {
         stack: true,
       },
     },
-    "Taxpayers pay for public projects, shareholders for a company’s, and buyers where the money was taken first. One cost is in no account. In October 2023 a driverless Cruise car was in a serious crash in San Francisco involving a pedestrian, and the company took its cars off the road. When an unfinished technology is tried out in traffic, everyone in the traffic carries part of the risk.",
+    "Taxpayers absorb public slips, shareholders absorb corporate write-offs, and pre-paying buyers absorb the wait. One cost never hits a balance sheet: in October 2023 a driverless Cruise vehicle was involved in a severe crash with a pedestrian in San Francisco, halting its fleet. Testing unfinished technology in open traffic spreads part of the risk to everyone sharing the street.",
 
-    { h: "Four things to ask when a year is named", id: "use" },
+    { h: "Four questions to ask the next time a year is named", id: "use" },
     {
       list: [
-        "<b>How far off is it?</b> In this sample about one in four held within two years, and about one in sixteen at three years or more.",
-        "<b>Is the speaker already doing the same thing?</b> A date for doing again, elsewhere, what has been done before is usually safer.",
-        "<b>Which year was named last time?</b> See whether the distance has shrunk, not only what the new date is.",
-        "<b>Is it a prototype, a service in one small area, or something anyone can buy?</b> Several years often lie between them.",
+        "<b>How far off is it?</b> In this record roughly one in four held within two years, falling to about one in sixteen at three years or more.",
+        "<b>Is the speaker already doing the same thing?</b> Copying a working operation into a new city is far safer than promising an unproven leap.",
+        "<b>Which year was named last time?</b> Watch whether the wait is shrinking, not just the new label on the board.",
+        "<b>Is it a prototype, a fenced pilot, or a product anyone can buy?</b> Years often separate one rung from the next.",
       ],
       ordered: true,
     },
-    "A distant year is not useless: it can get many people pulling the same way. But those asked to pay or wait beforehand would do better to take it as a goal than as a timetable.",
+    "A distant year is not useless: it can get many people pulling the same way. Yet anyone asked to pay or wait in advance does better treating it as an ambition rather than a schedule.",
 
-    { h: "Limits", id: "limits" },
-    {
-      list: [
-        "<b>The technologies were picked.</b> All four have been promised for over ten years and have not fully arrived. Those that spread quickly are not here, so the shares cannot be carried over to new technology in general.",
-        "<b>The promises were searched for, not sampled.</b> Bold claims that failed are retold often, while a date that was kept makes no news, which makes the results look worse; small companies that closed took their web pages with them, which makes the results look better. Kept promises were deliberately searched for. How far each bias goes is not known.",
-        "<b>Only statements with a year are in.</b> “Soon” and “in the coming years” are not. People willing to name a year may differ from those who are not.",
-        `<b>Some speakers appear several times,</b> Tesla, NASA and ITER most of all. With only the first promise of each speaker, ${tally(first).pct}% were on time; without Tesla and SpaceX, ${tally(bare).pct}%. The direction of the findings does not change.`,
-        "<b>The material is mostly in English and Chinese,</b> with a little Japanese. Statements first made in Korean, German, French or Russian were mostly read in English reports.",
-        "<b>Some outcomes are documented only in the trade press.</b> Every row has its links and can be checked one by one; corrections are welcome.",
-      ],
-    },
+    { h: "Where the sample stops", id: "limits" },
+    "These four technologies were chosen precisely because they have been promised for over a decade without fully arriving. Fast-diffusing breakthroughs sit outside the sample, so these rates cannot be generalized to all technological forecasts.",
+    "Search itself pulls both ways: missed boasts are replayed endlessly while kept dates make dull news (making the record look worse), whereas defunct startups take their webpages down with them (making it look better). We actively hunted for kept promises, though neither bias can be measured exactly. Vague phrases like “soon” or “in the coming years” were excluded; anyone willing to attach a hard year may already differ from those who hedge.",
+    `A handful of speakers—Tesla, NASA, and ITER—appear repeatedly. Counting only each speaker’s first promise gives <b>${tally(first).pct}%</b> on time; dropping Tesla and SpaceX entirely gives <b>${tally(bare).pct}%</b>. The pattern does not budge. Sources were searched mainly in English and Chinese with a little Japanese; some outcomes rest on trade press, and every row links directly to its evidence so readers can audit and correct it.`,
 
     { h: "Appendix: the rule for inclusion", id: "rule" },
     "The rule was written before anything was collected; the few clarifications added on the way were applied to every record. A promise is in only if all five hold:",
