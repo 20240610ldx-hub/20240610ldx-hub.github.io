@@ -38,7 +38,7 @@ const zh: Analysis = {
   title: "没人找到的小数点：菠菜含铁的故事怎样抄成事实",
   dek: "一位德国化学家点错了小数点，菠菜的铁多算了十倍，于是有了大力水手。这个故事有名有姓，有年份，有数字。沿着出处一份份往回走，走到头，那个小数点并不在那里。",
   date: "2026 年 12 月",
-  minutes: 12,
+  minutes: 15,
   blocks: [
     { h: "一个用来教人核对出处的故事", id: "why" },
     "“菠菜补铁的说法，来自一个点错的小数点。”这几乎是科普写作里最顺手的一则反面教材——拿来教人不要轻信传闻，务必查证原始出处。",
@@ -53,11 +53,40 @@ const zh: Analysis = {
     { slot: "hedges" },
     "第二年，本德自己合著的教科书也改了口风，径直写下这一说法“可以追溯到”1870 年的一处誊写错误[^5]。究竟是他找到了新材料，还是被前一年的医学顶刊文章带硬了语气，现有档案给不出答案。",
     "语气一旦变硬，年代就开始乱飞。在哈姆林笔下，错误出在 1890 年代，被揭穿是在 1930 年代。1989 年，《医学中的愚行与谬误》转引了他，顺手把犯错的人搬进了 1930 年代，把查证的功劳记在哈姆林名下——讽刺的是，这一段就紧挨在“同一句话说三遍就成真”的谬误标题下面[^6]。到了 1995 年，《内科学杂志》一篇题为《引用不当怎样散布假数据》的论文，照单全收地又抄了一遍同样的错[^7]。",
+    {
+      explainer: {
+        tag: "传播机制拆解 · 一句推测怎样在四次转手后变成“教科书定论”？",
+        title: "语气硬化四步曲：没有添过一条新证据，确定性却一路升到 100%",
+        lead: "翻检 1972 至 1995 年间五份关键文本，可以看到一则都市学术传说在同行评审体系里自我加固的标准路径：",
+        items: [
+          { k: "1972 · 演讲起头（留白）", v: "本德明言“很可能（may well）”，交代 den Hartog、Wolff、1920 年手册与 1937 年重测四条线索。" },
+          { k: "1977 · 读者来信（削线索）", v: "同一作者改口“似乎（appears）”，最初替他追查的荷兰教授 den Hartog 从文本里蒸发。" },
+          { k: "1981 · 顶刊焊死（零引文）", v: "哈姆林在《英国医学杂志》直接写“已经证明（had shown）”，文末 13 条参考文献无一条涉菠菜。" },
+          { k: "1989 / 1995 · 错引闭环", v: "《医学中的愚行与谬误》与《内科学杂志》接连把 1981 年文章当成一手查证，把犯错年代误搬到 1930 年代——从此每引一次，权威感加厚一层。" },
+        ],
+        source: "据 Bender (1972/1977)、Hamblin (1981)、Skrabanek & McCormick (1989) 及 Larsson (1995) 原文对照。",
+      },
+    },
 
     { h: "丢的是来历，添的是细节", id: "detail" },
     "故事传到四十年后，出现了一个极耐人寻味的倒挂：越靠近亲眼所见的细节，出现得越晚。",
     { slot: "threads" },
     "化学家名字的演变几乎可以逐字还原。Emil Wolff 确有其人，1871 年编过一本植物灰分分析汇编；本德写作 E. von Wolff；2006 年 BBC 网站的一篇短文漏打了一个 f，变成 Wolf[^8]；2012 年的畅销书干脆把缩写 E. 补全成了一个并不存在的名字 Erich[^9]；次年夏天，中文报纸照着英国报纸，稳稳当当译作了“埃里希·冯·沃尔夫”[^10]。",
+    {
+      explainer: {
+        tag: "文本考古 · 一个不存在的人名“埃里希·冯·沃尔夫”是怎样拼出来的？",
+        title: "五次转抄，每过一手改掉一个零件",
+        lead: "细节越具体，读者越容易相信它来自实验室现场；可只要把时间轴排开，就会发现最像“目击证词”的部件全都是后来拼装上去的：",
+        items: [
+          { k: "1871 · Emil Wolff", v: "真实存在的德国农学家，在《植物灰分分析》第 101 页汇编了前人两行菠菜灰分数据，自己并未做该化验。" },
+          { k: "1972 · E. von Wolff", v: "本德用首字母缩写 E.，并加上德语贵族前缀 von。" },
+          { k: "2006 · E. von Wolf", v: "BBC 网站 h2g2 词条漏敲了一个字母 f，Wolff 变成 Wolf。" },
+          { k: "2012 · Erich von Wolf", v: "《事实的半衰期》直接替 E. 补全出一个并不存在的名字 Erich，顺带添上“从笔记本誊抄”与“3.5 → 35 mg”细节。" },
+          { k: "2013 · 埃里希·冯·沃尔夫", v: "中文报纸照着英国《每日邮报》音译定型——尽管书作者早在 2012 年 9 月就在《连线》公开认错。" },
+        ],
+        source: "据 Wolff (1871)、BBC h2g2 (2006)、Arbesman (2012) 及《青年参考》(2013.7.17) 逐字比对。",
+      },
+    },
     {
       contrast: {
         left: {
@@ -83,6 +112,23 @@ const zh: Analysis = {
     "菠菜九成是水。拿掉水，数字自然大约乘十，根本用不着谁手滑点错小数点。",
     "这当然只是最省事的解释，还算不上抓了现行——没有证据能指认哪位抄表员真的看混了鲜重与干重两栏。但看混实在太容易了：1912 年的一本食物手册就把鲜重 <b>0.0045</b> 和干重 <b>0.045</b> 并排印在一起，扫一眼过去，可不正是差了十倍[^19]。",
     { note: "亨泽尔 1909 年测得干菠菜 311 毫克，是邦格的 9.5 倍，最接近“十倍”，萨顿也曾猜想故事源于此处。但他的鲜重同样偏高（25.4 毫克），两栏彼此对得上，并不像单独点错了一位小数点[^20]。", title: "唯一接近十倍的一组化验" },
+    {
+      explainer: {
+        tag: "化验拆解 · 为什么 19 世纪的灰分表容易比鲜菜高出十倍？",
+        title: "先看懂“鲜重、干重与灰分”三张表，十倍之谜立刻退烧",
+        lead: "十九世纪农业化学习惯把植物烧成灰再称氧化物，和今天营养标签上的“每 100 克鲜菜”隔着两道换算：",
+        items: [
+          { k: "第一道：九成水分", v: "现行美国农业部测得鲜菠菜含水 <b>91.4%</b>（谢尔曼 1907 年样品含水 89.9%）。烘干去水后，每 100 克干菠菜的铁浓度天然放大约 10—11.6 倍。" },
+          { k: "第二道：灰分折算单质铁", v: "老表不直接写铁，而写纯灰分占比与氧化铁占比，需乘以 <b>0.69943</b> 才折成单质铁；任何一栏混用或仪器污染，都会把终值成倍拉高。" },
+          { k: "肉眼陷阱：并排印两栏", v: "1912 年蒂布尔斯手册直接把鲜重 <b>0.0045</b> 和干重 <b>0.045</b> 印在同一处，无需谁手滑点错小数点，扫一眼就是十倍。" },
+        ],
+        source: "据 Wolff (1871)、Sherman (1907)、Tibbles (1912) 及 USDA FoodData Central #168462 换算。",
+      },
+    },
+
+    { h: "化验单真伪对照台：四起“疑似小数点现场”逐项验伤", id: "suspects" },
+    "既然传说找不到原件，研究者先后翻出过四处最像“真凶”的历史现场：Wolff 1871 年那两行灰分表、1907—1912 年并排的鲜干重数据、1909 年亨泽尔那组 9.5 倍风干化验，以及 1898 年与 1939 年两起千真万确的错印事故。点开下面四份卷宗，把它们放上同一张验伤台，就能看清为什么每一份都拼不回那个传说。",
+    { slot: "suspects" },
 
     { h: "来纠正它的人，自己也抄错过", id: "repair" },
     "追查到最后，连“辟谣”本身也排成了一条互相修补的链。",
@@ -108,6 +154,20 @@ const zh: Analysis = {
     "没有找到，并不等于历史上一定没发生过。本研究能稳妥说出的只有一句：在查到的全部公开材料里，没有一份指得出那个小数点究竟点错在哪本书、哪一页、哪个数上。",
     "有几份关键文献我们也没能拿到原件：本德 1972 年的讲稿、拉松 1995 年的论文全文、1960 年的德文刊物，以及 1920 年那本营养手册，都只见到了后人的转引。对于 1920 年手册里究竟列了多少铁，两位现代研究者的说法甚至互相矛盾，本研究不作裁断。此外，den Hartog 教授当年究竟说过什么，至今没有留下任何书面记录；有研究者猜测本德把菠菜和 1939 年利马豆的那次更正记混了，那也同样只是猜测。",
     "入选的十种讲法是挑选出来的样本，而非穷举：标准是能读到具体文本、且相较前一份出现了清晰变异；其中三篇中文材料靠公开检索得来，不能代表中文世界最早的源头。另需提醒一句：菠菜的实际含铁量随品种、土壤与水分波动，人体能吸收多少更是另一回事，本文不提供任何营养建议。",
+    {
+      contrast: {
+        left: {
+          tag: "最强的反方辩护（Steelmanning）",
+          head: "“查不到原件，并不能证明历史上从未点错过小数点”",
+          body: "严谨的史学批评会指出：19 世纪末至 1930 年代的大量德国地方手册、课堂讲义与大众报刊并未全面数字化；1920 年那本营养手册（von Noorden & Salomon）我们也未见原书，den Hartog 当年口头提到的线索亦无笔录留存。在“未见”与“不存在”之间，永远留着一道不能一笔勾销的缝隙。",
+        },
+        right: {
+          tag: "本研究守住的举证责任",
+          head: "“哪怕某处真有过错印，流传至今的这版故事也已被证实是层层拼造的”",
+          body: "举证责任在断言者一方。今天人尽皆知的整套情节——名字 Erich、1870 年笔记本、3.5 变 35、大力水手带火销量三分之一——每一件都在时间轴上暴露出“越晚越具体”的后添痕迹；甚至连 2019 年那篇专门拆穿传说的 82 页论文，都被 2023 年网文错引成支持传说的“1981 年 BMJ 文献”。拆清这一层，已经足以说明二次转引的危险。",
+        },
+      },
+    },
 
     { h: "逐份出处", id: "ledger" },
     "下面列出全部十种讲法的核对记录，每一份都标明核对到哪一步。没有读到原件的，写明是从谁那里看到的。所有网址都在 2026 年 12 月 22 日读取。",
@@ -165,7 +225,7 @@ const en: Analysis = {
   title: "The decimal point nobody found: how a story about spinach was copied into fact",
   dek: "A German chemist misplaced a decimal point, spinach was credited with ten times its iron, and so we got Popeye. The story has a name, a date and a pair of numbers. Followed back source by source to where it should begin, the decimal point is not there.",
   date: "December 2026",
-  minutes: 12,
+  minutes: 15,
   blocks: [
     { h: "A parable about checking sources", id: "why" },
     "“Spinach got its reputation for iron from a misplaced decimal point.” Few anecdotes are pulled out more eagerly to lecture people about verifying original sources.",
@@ -180,11 +240,40 @@ const en: Analysis = {
     { slot: "hedges" },
     "A year later Bender’s own medical textbook turned equally certain: the belief “can be traced back to” an 1870 transcription slip[^5]. Whether he had turned up new evidence or simply absorbed the prior year’s <em>BMJ</em> essay, the record does not say.",
     "Once certainty set in, the dates began drifting. In Hamblin, the mistake happened in the 1890s and was caught in the 1930s. <em>Follies and Fallacies in Medicine</em> (1989) cited Hamblin yet relocated the blunder to the 1930s and credited Hamblin with uncovering it—placing the paragraph directly beneath the fallacy that anything repeated three times becomes true[^6]. In 1995 the <em>Journal of Internal Medicine</em> copied that exact mistake into a paper titled “The dissemination of false data through inadequate citation”[^7].",
+    {
+      explainer: {
+        tag: "Transmission mechanics · How a hunch hardened into textbook certainty in four hops",
+        title: "Zero new evidence added, yet hedging evaporated from “may well” to “had shown”",
+        lead: "Tracking five landmark texts between 1972 and 1995 shows the exact anatomy of an academic urban legend:",
+        items: [
+          { k: "1972 · Inaugural lecture (hedged)", v: "Bender wrote “may well” and gave four named leads: den Hartog, Wolff, a 1920 handbook, and Schupan’s 1937 re-check." },
+          { k: "1977 · Letter to The Spectator", v: "The same author shifted to “appears” and silently dropped Professor den Hartog from the letter." },
+          { k: "1981 · BMJ essay (zero citations)", v: "Hamblin declared chemists “had shown” the decimal slip—with thirteen references at the end, not one about spinach." },
+          { k: "1989 / 1995 · The mis-citation loop", v: "Both Follies and Fallacies in Medicine and the Journal of Internal Medicine cited Hamblin as the primary sleuth and moved the blunder itself into the 1930s." },
+        ],
+        source: "Compared across Bender (1972/1977), Hamblin (1981), Skrabanek & McCormick (1989), and Larsson (1995).",
+      },
+    },
 
     { h: "Sources drop out while eyewitness details multiply", id: "detail" },
     "Forty years into the chain, a neat inversion appears: the details that sound most like an eyewitness arrive last.",
     { slot: "threads" },
     "Watch the chemist’s name mutate step by step. Emil Wolff was a real scholar who compiled plant-ash tables in 1871. Bender wrote E. von Wolff. A 2006 BBC page dropped the second f[^8]. By 2012 a bestselling book expanded the initial E. into an invented first name, Erich[^9]—and the next summer a Chinese newspaper, translating from a British one, faithfully rendered Erich von Wolf in Chinese characters[^10].",
+    {
+      explainer: {
+        tag: "Textual forensics · How a non-existent chemist named “Erich von Wolf” was assembled",
+        title: "Five retellings, each swapping one part of a real scholar’s name",
+        lead: "Specific details feel witnessed—until you line up the years and see the sharpest eyewitness touches arriving last:",
+        items: [
+          { k: "1871 · Emil Wolff", v: "Real German agricultural chemist who compiled two earlier spinach ash rows on page 101 of Aschen-Analysen." },
+          { k: "1972 · E. von Wolff", v: "Bender shortened Emil to E. and added the noble particle von." },
+          { k: "2006 · E. von Wolf", v: "A BBC h2g2 entry dropped the second f." },
+          { k: "2012 · Erich von Wolf", v: "The Half-Life of Facts expanded E. into an invented first name, Erich, adding a notebook and the exact 3.5 → 35 mg slip." },
+          { k: "2013 · Chinese press", v: "Qingnian Cankao translated Erich von Wolf straight from the Daily Mail—ten months after Arbesman had publicly retracted it in Wired." },
+        ],
+        source: "Tracked across Wolff (1871), BBC h2g2 (2006), Arbesman (2012), and Qingnian Cankao (17 July 2013).",
+      },
+    },
     {
       contrast: {
         left: {
@@ -210,6 +299,23 @@ const en: Analysis = {
     "Spinach is nine-tenths water. Dry it out and the number jumps roughly tenfold, with no careless clerk required.",
     "That is the cleanest explanation, not a smoking gun: no archive catches a specific copyist mixing up the two columns. Yet the mix-up sits right on the page—a 1912 food handbook prints a fresh figure and a dry figure side by side as <b>0.0045</b> and <b>0.045</b>, looking ten times apart at a glance[^19].",
     { note: "In 1909 Haensel found 311 mg in dried spinach—9.5 times Bunge, the closest match to “tenfold,” and Sutton once wondered if the legend began here. Yet Haensel’s fresh value was equally inflated (25.4 mg); both columns agree with each other, ruling out a single misplaced point[^20].", title: "The one analysis near tenfold" },
+    {
+      explainer: {
+        tag: "Lab-table primer · Why 19th-century ash tables sit ~10× above modern fresh labels",
+        title: "Fresh weight, dry weight, and iron oxide explain tenfold gaps without a typo",
+        lead: "Nineteenth-century chemists burned plants to ash and weighed oxides—two conversions away from today’s “mg per 100 g fresh”:",
+        items: [
+          { k: "Step 1: Nine-tenths water", v: "Raw spinach is <b>91.4%</b> water in USDA #168462 (89.9% in Sherman’s 1907 sample). Dry it out and iron concentration jumps ~10–11.6× automatically." },
+          { k: "Step 2: Ash to elemental iron", v: "Old tables report ash % and Fe₂O₃ %, requiring multiplication by <b>0.69943</b> to yield elemental iron—any column mix-up or crucible contamination multiplies the result." },
+          { k: "The side-by-side trap", v: "Tibbles (1912) printed fresh <b>0.0045</b> right next to dry <b>0.045</b> on the same page—an exact tenfold spread with no decimal slip at all." },
+        ],
+        source: "Converted from Wolff (1871), Sherman (1907), Tibbles (1912), and USDA FoodData Central #168462.",
+      },
+    },
+
+    { h: "Forensic proof-sheet: testing four suspects on one bench", id: "suspects" },
+    "Because no original decimal slip has ever surfaced, sleuths have pointed to four real archival candidates: Wolff’s 1871 rows, fresh-versus-dry column pairings (1907/1912), Haensel’s 1909 air-dried assay, and two genuine typos from 1898 and 1939. Open each dossier below to see where every suspect falls short of the legend.",
+    { slot: "suspects" },
 
     { h: "Even the debunkers copied mistakes", id: "repair" },
     "Follow the corrections long enough and they braid into a second chain of their own.",
@@ -235,6 +341,20 @@ const en: Analysis = {
     "Not found is not proof of non-existence. All this audit establishes is that no source examined here can point to the book, page, or figure where a decimal point was misplaced.",
     "Several key links were read only through quotation: Bender’s 1972 lecture, Larsson’s full 1995 paper, the 1960 German note, and the 1920 handbook—on whose iron number two modern researchers directly contradict each other, leaving this study neutral. Nor did Professor den Hartog leave a written trace; one scholar’s guess that Bender mixed up spinach with the 1939 butter-bean correction remains a guess.",
     "The ten tellings are a curated chain of readable, visibly mutating texts rather than an exhaustive census, and the three Chinese pieces were surfaced by search rather than proving the earliest Chinese telling. Finally, iron in spinach varies with cultivar, soil, and moisture—and absorption is another question entirely; nothing here is dietary advice.",
+    {
+      contrast: {
+        left: {
+          tag: "Strongest Counter-Case (Steelmanning)",
+          head: "“Absence of an archive page does not prove no clerk ever slipped a decimal”",
+          body: "Careful historians rightly note that countless German regional handbooks, lecture notes, and popular pamphlets from 1890–1937 remain undigitized; we have not seen the original 1920 von Noorden & Salomon handbook, nor did den Hartog leave written notes. Between “not located” and “never happened” sits a genuine historical gap.",
+        },
+        right: {
+          tag: "Where the Burden of Proof Rests",
+          head: "“Even if some lost pamphlet erred, the famous story we tell today is demonstrably assembled”",
+          body: "The burden of proof belongs to the claim. Every signature detail of the modern legend—Erich, the 1870 notebook, 3.5 turning into 35, Popeye lifting sales by a third—can be dated arriving decades late; even the 82-page 2019 debunking paper was mis-cited in 2023 as a “1981 BMJ” proof of the myth. That chain alone is the lesson.",
+        },
+      },
+    },
 
     { h: "Source by source", id: "ledger" },
     "Each entry below records how far it was checked. Where the original was not seen, it names the intermediary. All URLs were read on 22 December 2026.",
@@ -294,6 +414,12 @@ export const sourcesLayout: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
     leadSub: "十种讲法、半个世纪的转述与 1846 年以来的灰分化验表：顺着复印机里的字迹往回找，那个小数点从头到尾不在那里。",
+    stats: [
+      { num: "10 份", lbl: "54 年传播链样本", sub: "1972—2026 年，仅 3 份标明引自前一份" },
+      { num: "7.3–16.4×", lbl: "Wolff 1871 两行倍率", sub: "相对邦格 32.7 mg，算术上皆非整十倍" },
+      { num: "91.4%", lbl: "鲜菠菜含水率", sub: "USDA 实测；烘干去水自然放大十倍" },
+      { num: "82 页", lbl: "2019 辟谣长文被反引", sub: "2023 网文张冠李戴标成 1981 BMJ 佐证" },
+    ],
     patterns: [],
     setupPlacement: "back",
     setupKicker: "灯箱与叠片",
@@ -307,6 +433,7 @@ export const sourcesLayout: Record<Lang, AnalysisLayout> = {
       { id: "hedge", kicker: "语气变硬", h: "九年里，“很可能”硬成了“已经证明”" },
       { id: "detail", kicker: "细节增殖", h: "丢的是来历，添的是细节" },
       { id: "number", kicker: "十倍的算术", h: "算术对不上：不是十倍，是 7.3 倍和 16.4 倍" },
+      { id: "suspects", kicker: "真伪对照台", h: "化验单真伪对照台：四起“疑似小数点现场”逐项验伤" },
       { id: "repair", kicker: "更正的链条", h: "来纠正它的人，自己也抄错过" },
     ],
     after: ["use", "limits"],
@@ -323,6 +450,12 @@ export const sourcesLayout: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     leadSub: "Ten tellings, fifty-four years of copying, and chemical ash tables back to 1846: follow the toner back to the glass, and the decimal point is not there.",
+    stats: [
+      { num: "10", lbl: "Retellings (54 yrs)", sub: "1972–2026; only 3 cite an earlier link" },
+      { num: "7.3–16.4×", lbl: "Wolff 1871 ratios", sub: "Above Bunge’s 32.7 mg—neither is tenfold" },
+      { num: "91.4%", lbl: "Raw spinach water", sub: "Drying multiplies iron ~10× without a typo" },
+      { num: "82 pp.", lbl: "2019 debunk mis-cited", sub: "Quoted in 2023 as a “1981 BMJ” proof" },
+    ],
     patterns: [],
     setupPlacement: "back",
     setupKicker: "The Light Table",
@@ -336,6 +469,7 @@ export const sourcesLayout: Record<Lang, AnalysisLayout> = {
       { id: "hedge", kicker: "Hardening tone", h: "Within nine years, “may well” hardened into “had shown”" },
       { id: "detail", kicker: "Invented details", h: "Sources drop out while eyewitness details multiply" },
       { id: "number", kicker: "Arithmetic of ten", h: "The arithmetic does not fit: 7.3× and 16.4×, not 10×" },
+      { id: "suspects", kicker: "Forensic bench", h: "Forensic proof-sheet: testing four suspects on one bench" },
       { id: "repair", kicker: "Drifting debunks", h: "Even the debunkers copied mistakes" },
     ],
     after: ["use", "limits"],

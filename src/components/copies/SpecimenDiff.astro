@@ -1,0 +1,403 @@
+---
+/**
+ * Forensic proof-sheet comparing the four real historical suspects behind the "tenfold spinach iron"
+ * legend. Pure CSS :has() tab switcher (zero JS), styled in the study's photocopier toner, archival
+ * sheet (--c-sheet), yellow highlighter (--c-pen), and green board (--c-board-pale) palette.
+ */
+import Frame from "./Frame.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+interface Suspect {
+  id: string;
+  n: string;
+  year: string;
+  name: { zh: string; en: string };
+  ratio: { zh: string; en: string };
+  consistency: { zh: string; en: string };
+  record: { zh: string; en: string };
+  verdict: { zh: string; en: string };
+  verdictTone: "no" | "maybe" | "wrong";
+  slipTitle: { zh: string; en: string };
+  slipLines: { zh: string; en: string; hi?: boolean }[];
+  whySuspected: { zh: string; en: string };
+  whyFails: { zh: string; en: string };
+}
+
+const SUSPECTS: Suspect[] = [
+  {
+    id: "s0",
+    n: "01",
+    year: "1846 / 1848 → 1871",
+    name: { zh: "Wolff 汇编第 101 页", en: "Wolff 1871, p. 101" },
+    ratio: { zh: "7.3× 与 16.4×", en: "7.3× & 16.4×" },
+    consistency: { zh: "仅列干灰分", en: "Dry ash only" },
+    record: { zh: "原页已核", en: "Original page read" },
+    verdict: { zh: "否决小数点", en: "Not a 10× slip" },
+    verdictTone: "no",
+    slipTitle: { zh: "Wolff (1871)《Aschen-Analysen》第 101 页 · 第 51、52 行折算", en: "Wolff (1871), Aschen-Analysen, p. 101, rows 51–52 converted" },
+    slipLines: [
+      { zh: "第 51 行 · 扎尔米勒 (1846)：纯灰 16.27% × 氧化铁 2.10% × 0.69943 = 239 mg/100g 干重（为邦格 32.7 mg 的 7.3 倍）", en: "Row 51 · Saalmüller (1846): 16.27% ash × 2.10% Fe₂O₃ × 0.69943 = 239 mg/100 g dry (7.3× Bunge’s 32.7 mg)", hi: true },
+      { zh: "第 52 行 · 理查森 (1848)：纯灰 16.70% × 氧化铁 4.60% × 0.69943 = 537 mg/100g 干重（为邦格 32.7 mg 的 16.4 倍）", en: "Row 52 · Richardson (1848): 16.70% ash × 4.60% Fe₂O₃ × 0.69943 = 537 mg/100 g dry (16.4× Bunge’s 32.7 mg)", hi: true },
+    ],
+    whySuspected: {
+      zh: "本德 1972 年就点名了“1870 年 E. von Wolff”，邦格 1892 年也确实在论文里怒斥前人汇编里的菠菜含铁量高出了 16 倍。",
+      en: "Bender (1972) named “E. von Wolff, 1870,” and Bunge (1892) did denounce the compiled spinach iron figure as sixteen times too high.",
+    },
+    whyFails: {
+      zh: "Wolff 只是汇编者而非化验者；两行原数分别是 7.3 倍和 16.4 倍，各自左移一位小数点得 23.9 与 53.7，都不是邦格测得的 32.7——算术上根本不是“点错一位”。",
+      en: "Wolff compiled rather than assayed the figures. Shifting either row by one decimal place gives 23.9 or 53.7 mg—neither matches Bunge’s 32.7 mg.",
+    },
+  },
+  {
+    id: "s1",
+    n: "02",
+    year: "1907 / 1912 / 1960",
+    name: { zh: "鲜重与干重两栏看混", en: "Fresh vs. dry column mix-up" },
+    ratio: { zh: "9.7× 与 10.0×", en: "9.7× & 10.0×" },
+    consistency: { zh: "含水 89.9%–91.4%", en: "89.9–91.4% water" },
+    record: { zh: "原表已核", en: "Original tables read" },
+    verdict: { zh: "最省事解释（未抓现行）", en: "Cleanest fit (no smoking gun)" },
+    verdictTone: "maybe",
+    slipTitle: { zh: "鲜菠菜与干菠菜并排对照：拿掉九成水，数字自然乘十", en: "Fresh vs. dried spinach side by side: remove ~90% water, multiply by ~10" },
+    slipLines: [
+      { zh: "谢尔曼 (1907) 美国农业部公报 185 表 13（含水 89.9%）：鲜重 3.8 mg vs 干重 37 mg → 恰好相差 9.7 倍", en: "Sherman (1907), USDA Bulletin 185, Table 13 (89.9% water): 3.8 mg fresh vs. 37 mg dry → factor of 9.7×", hi: true },
+      { zh: "蒂布尔斯 (1912) 食物手册第 4–5 页：鲜重 0.0045 与干重 0.045 并排印在同一页 → 肉眼正好差整十倍", en: "Tibbles (1912), Foods, pp. 4–5: 0.0045 fresh printed beside 0.045 dry → literally 10× apart on the page", hi: true },
+      { zh: "美国农业部现行数据库 (168462)：鲜重 2.71 mg（含水 91.4%）→ 折干重 31.5 mg（11.6 倍）", en: "Current USDA FoodData Central (#168462): 2.71 mg fresh (91.4% water) → 31.5 mg dry" },
+    ],
+    whySuspected: {
+      zh: "流传最广的“3.5 毫克写成 35 毫克”里，两个数字在真实化验表里都存在；1960 年德文刊物也曾提醒手册把干重 300–400 mg/kg 当成鲜重 30–40 mg/kg 印了出来。",
+      en: "Both halves of the famous 3.5-versus-35 pair actually exist in real tables, and a 1960 German note warned that handbooks printed dry mg/kg as fresh.",
+    },
+    whyFails: {
+      zh: "虽然物理机制最顺理成章、完全不需要谁手滑点错小数点，但现存档案里同样抓不出哪一位具体抄表员真的看错栏并引发了全美热潮。",
+      en: "Though physically effortless and requiring no clerical slip, no archive identifies a single copyist who actually misread the column and sparked Popeye’s boom.",
+    },
+  },
+  {
+    id: "s2",
+    n: "03",
+    year: "1909",
+    name: { zh: "亨泽尔风干样品化验", en: "Haensel 1909 air-dried assay" },
+    ratio: { zh: "9.5×（最接近 10×）", en: "9.5× (nearest to 10×)" },
+    consistency: { zh: "鲜干两栏同步偏高", en: "Both columns high" },
+    record: { zh: "原文已核", en: "Original paper read" },
+    verdict: { zh: "排除单点错位", en: "Rules out single slip" },
+    verdictTone: "no",
+    slipTitle: { zh: "Haensel (1909)《Biochemische Zeitschrift》第 16 卷 9–19 页折算", en: "Haensel (1909), Biochemische Zeitschrift 16: 9–19 converted" },
+    slipLines: [
+      { zh: "风干样品：氧化铁 0.450% / 0.440% → 折铁 311 mg/100g（为邦格 32.7 mg 的 9.5 倍）", en: "Air-dried sample: 0.450% & 0.440% Fe₂O₃ → 311 mg Fe/100 g (9.5× Bunge’s 32.7 mg)", hi: true },
+      { zh: "鲜菠菜样品：氧化铁 0.0363% → 折铁 25.4 mg/100g（同样高达邦格鲜重 4.36 mg 的 5.8 倍）", en: "Fresh sample: 0.0363% Fe₂O₃ → 25.4 mg Fe/100 g (also 5.8× Bunge’s fresh 4.36 mg)" },
+    ],
+    whySuspected: {
+      zh: "在所有十九、二十世纪初干菠菜化验里，311 mg 除以邦格的 32.7 mg 等于 9.5 倍，最接近“十倍”传说，萨顿（2010）曾猜测源头或许在此。",
+      en: "At 9.5× Bunge’s dry value, Haensel’s 311 mg comes closer to tenfold than any other historical assay, prompting Sutton (2010) to float it as a candidate.",
+    },
+    whyFails: {
+      zh: "亨泽尔的鲜重（25.4 mg）与风干重（311 mg）彼此按含水率对得上，说明两栏整体偏高（可能是污染或化验偏差），绝不是单独把某一个数的小数点点错了一位。",
+      en: "Haensel’s fresh and air-dried readings agree internally with water content—pointing to systematic assay inflation or contamination rather than one slipped decimal.",
+    },
+  },
+  {
+    id: "s3",
+    n: "04",
+    year: "1898 / 1939",
+    name: { zh: "两起确有其事的错印", en: "Two genuine historical typos" },
+    ratio: { zh: "1,000× 与 10×（利马豆）", en: "1,000× & 10× (beans)" },
+    consistency: { zh: "均非传说本身", en: "Wrong scale or crop" },
+    record: { zh: "经现代学者转引", en: "Via archival scholars" },
+    verdict: { zh: "真错印，但张冠李戴", en: "Real typos, wrong story" },
+    verdictTone: "wrong",
+    slipTitle: { zh: "档案里确实存在“点错”或“印错单位”，但都对不上大力水手传说", en: "Genuine printing slips exist in the archive—just not the legend’s" },
+    slipLines: [
+      { zh: "1898 年 · 巴尔的摩德文报：将菠菜含铁量的“毫克”误印为“克” → 夸大整整 1,000 倍（据 Mielewczik & Moll 2019）", en: "1898 · Baltimore German newspaper: printed spinach iron as grams instead of milligrams → 1,000× error (via Mielewczik & Moll 2019)", hi: true },
+      { zh: "1939 年 ·《Science》表格：将利马豆（butter beans）的数值点错一位小数点，次年在《家政学杂志》刊登更正（据 Dagg）", en: "1939 · Science table: misplaced a decimal point for butter beans, corrected in Journal of Home Economics (1940, via Dagg)", hi: true },
+    ],
+    whySuspected: {
+      zh: "这两起确凿的印刷事故，让部分学者怀疑 1972 年本德在口头演讲时，是否把“1939 年利马豆小数点更正”与“19 世纪菠菜铁争议”记混在了一起。",
+      en: "Because a real 1939 decimal-point correction existed for butter beans, one historian suggested Bender’s 1972 lecture may have fused it with spinach.",
+    },
+    whyFails: {
+      zh: "1898 年错的是千倍单位而非十倍小数点，1939 年错的是利马豆而非菠菜；且“本德记混”本身并无书面日记佐证，同样只能停留在猜测。",
+      en: "The 1898 error was 1,000× (units, not decimal) and the 1939 error wasn’t spinach; even the “Bender conflated them” hypothesis remains unproven speculation.",
+    },
+  },
+];
+---
+
+<Frame
+  id="fig-suspects"
+  lang={lang}
+  title={zh ? "化验单真伪对照台：四个“疑似小数点现场”的逐项验伤" : "Forensic proof-sheet: testing four suspects behind the tenfold myth"}
+  sub={zh
+    ? "切换四份档案卷宗，对照原书化验折算与倍率——看看为什么每一条最像“真凶”的线索，放到放大镜下都对不上传说。"
+    : "Switch across four archival dossiers to compare converted lab figures and ratios—and see why none matches the famous misplaced decimal point."}
+>
+  <div class="sp-wrap">
+    <div class="sp-tabs" role="radiogroup" aria-label={zh ? "选择疑似小数点档案" : "Choose archival suspect"}>
+      {
+        SUSPECTS.map((s, i) => (
+          <label class={`sp-tab spt${i}`}>
+            <input type="radio" name="spinach-sp" checked={i === 0} class={`spr${i}`} />
+            <span class="sp-n">{s.n} · {s.year}</span>
+            <span class="sp-name">{s.name[lang]}</span>
+          </label>
+        ))
+      }
+    </div>
+
+    {
+      SUSPECTS.map((s, i) => (
+        <div class={`sp-panel spp${i}`}>
+          <!-- Top 4-cell forensic stamp strip -->
+          <div class="sp-meta">
+            <div class="sm-cell">
+              <span class="sm-k">{zh ? "账面倍率" : "Implied ratio"}</span>
+              <span class="sm-v">{s.ratio[lang]}</span>
+            </div>
+            <div class="sm-cell">
+              <span class="sm-k">{zh ? "鲜干一致性" : "Fresh / dry check"}</span>
+              <span class="sm-v">{s.consistency[lang]}</span>
+            </div>
+            <div class="sm-cell">
+              <span class="sm-k">{zh ? "档案核查深度" : "Source checked"}</span>
+              <span class="sm-v">{s.record[lang]}</span>
+            </div>
+            <div class={`sm-cell sm-verdict v-${s.verdictTone}`}>
+              <span class="sm-k">{zh ? "核查裁决" : "Verdict"}</span>
+              <span class="sm-v">{s.verdict[lang]}</span>
+            </div>
+          </div>
+
+          <!-- Photocopied paper slip with highlighter band -->
+          <div class="sp-slip">
+            <p class="slip-h">{s.slipTitle[lang]}</p>
+            <ul class="slip-ul" role="list">
+              {s.slipLines.map((ln) => (
+                <li class:list={{ hi: ln.hi }}><span>{ln[lang]}</span></li>
+              ))}
+            </ul>
+          </div>
+
+          <!-- Two-column forensic analysis -->
+          <div class="sp-cols">
+            <div class="sp-col why">
+              <span class="sc-tag">{zh ? "为什么曾被当成源头" : "Why it looked like the source"}</span>
+              <p>{s.whySuspected[lang]}</p>
+            </div>
+            <div class="sp-col fail">
+              <span class="sc-tag">{zh ? "放回原件后的破绽与边界" : "Where the trail breaks"}</span>
+              <p>{s.whyFails[lang]}</p>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "全部折算按每 100 克菠菜单质铁计（氧化铁含铁 69.943%），与文末“数字怎样折算”一节及图 4 十倍尺完全同源。"
+      : "All conversions express elemental iron per 100 g spinach (69.943% Fe in Fe₂O₃), matching the unit appendix and Figure 4’s tenfold ruler."}
+  </Fragment>
+</Frame>
+
+<style>
+  .sp-wrap {
+    font-family: var(--font-sans);
+    padding: 18px 20px 20px;
+    background: var(--c-board-pale);
+  }
+  .sp-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .sp-tab {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--fg-1) 20%, transparent);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--c-sheet) 72%, var(--c-board-pale));
+    color: var(--fg-2);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+  :global(html[data-mode="dark"]) .sp-tab {
+    background: color-mix(in srgb, var(--c-board) 85%, #fff 5%);
+    color: var(--fg-2);
+  }
+  .sp-tab input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sp-n {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--fg-3);
+  }
+  .sp-name {
+    font-size: 13px;
+    font-weight: 620;
+    line-height: 1.3;
+  }
+  .sp-tab:hover {
+    border-color: var(--fg-2);
+    color: var(--fg-1);
+  }
+  .sp-tab:has(input:checked) {
+    border-color: var(--fg-1);
+    background: var(--bg-1);
+    color: var(--fg-1);
+    box-shadow: inset 0 -2.5px 0 var(--c-leaf);
+  }
+  .sp-tab:has(input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .sp-panel {
+    display: none;
+    border: 1px solid color-mix(in srgb, var(--fg-1) 22%, transparent);
+    background: var(--bg-1);
+  }
+  .sp-wrap:has(.spr0:checked) .spp0,
+  .sp-wrap:has(.spr1:checked) .spp1,
+  .sp-wrap:has(.spr2:checked) .spp2,
+  .sp-wrap:has(.spr3:checked) .spp3 {
+    display: block;
+  }
+
+  .sp-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  .sm-cell {
+    padding: 11px 14px;
+    display: grid;
+    gap: 3px;
+  }
+  .sm-cell + .sm-cell {
+    border-left: 1px solid var(--line-soft);
+  }
+  .sm-k {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 10.5px;
+    color: var(--fg-3);
+  }
+  .sm-v {
+    font-size: 13px;
+    font-weight: 620;
+    color: var(--fg-1);
+  }
+  .v-no .sm-v {
+    color: var(--c-last);
+  }
+  .v-maybe .sm-v {
+    color: var(--c-leaf);
+  }
+  .v-wrong .sm-v {
+    color: var(--c-first);
+  }
+  :global(html[data-mode="dark"]) .v-wrong .sm-v {
+    color: #7eb2f0;
+  }
+
+  /* Photocopied archival paper sheet */
+  .sp-slip {
+    margin: 14px 16px;
+    padding: 14px 16px;
+    background: var(--c-sheet);
+    color: var(--c-toner);
+    border: 1px solid color-mix(in srgb, var(--c-toner) 20%, transparent);
+    box-shadow: 2px 3px 0 color-mix(in srgb, var(--c-toner) 10%, transparent);
+  }
+  .slip-h {
+    margin: 0 0 8px !important;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--c-toner) 68%, transparent);
+    letter-spacing: 0.02em;
+  }
+  .slip-ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 7px;
+  }
+  .slip-ul li {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--c-toner);
+  }
+  .slip-ul li.hi span {
+    background: color-mix(in srgb, var(--c-pen) 62%, transparent);
+    padding: 1px 4px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .sp-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+  }
+  .sp-col {
+    padding: 14px 16px 16px;
+  }
+  .sp-col + .sp-col {
+    border-left: 1px solid var(--line-soft);
+  }
+  .sc-tag {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    font-weight: 640;
+    letter-spacing: 0.04em;
+    color: var(--c-leaf);
+  }
+  .sp-col.fail .sc-tag {
+    color: var(--c-last);
+  }
+  .sp-col p {
+    font-size: 13.5px;
+    line-height: 1.72;
+    color: var(--fg-1);
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 767px) {
+    .sp-wrap {
+      padding: 14px 12px;
+    }
+    .sp-tabs,
+    .sp-meta {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sm-cell + .sm-cell {
+      border-left: 0;
+    }
+    .sm-cell {
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .sp-cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sp-col + .sp-col {
+      border-left: 0;
+      border-top: 1px solid var(--line-soft);
+    }
+  }
+</style>
