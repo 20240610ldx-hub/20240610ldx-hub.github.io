@@ -25,15 +25,17 @@ const ZH: Analysis = {
   minutes: 11,
   blocks: [
     { h: "两只走得不一样快的表", id: "why" },
-    "每年立春、立秋前后，社交媒体上总会响起同一场争论：节气究竟还准不准？争论之所以常年各说各话，是因为人们把两件完全不同的事混在了一起。如果问的是日子——太阳行至黄经 315° 是不是立春、行至 135° 是不是立秋——答案永远是准的，轨道力学不会因为地球变暖而慢半拍。",
-    "真正会走样的，是节气附带的那张“天气说明书”。两千多年前，黄河中下游的历法家把一年切成二十四段，顺手用当时最贴切的风物为它们命名：立春要“东风解冻”，惊蛰要虫蚁醒转，霜降要草木黄落，大寒要水泽腹坚。这些名字之所以在华北平原流传至今，是因为它们曾经确实踩在季节的鼓点上。",
-    "为了查清这张古老刻度在今天偏移了多少，我们调取了 1951 年以来黄河中下游十一个气象站（外加长江中游的武汉作对照）共七十五年的逐日气温，把早段三十年（1951—1980 年）与近三十年（1996—2025 年）并排摆开。二十四个节气里，二分二至只谈太阳方位，清明、谷雨、小满、芒种关乎草木农事，露与雪依赖湿度和降水记录，全部留白不判；剩下十二个直接点名冷暖的节气，放进今天的温度计下逐一核对——结果，稳稳对得上的只剩四个。",
+    "每年立春、立秋前后，社交媒体上总会响起同一场争论：节气究竟还准不准？争论之所以常年各说各话，是因为人们把两件事混在了一起——问日子（太阳行至黄经 315° 是不是立春），答案永远是准的，轨道力学不会因为地球变暖而慢半拍。",
+    "真正会走样的，是节气附带的那张“天气说明书”。",
+    "两千多年前，黄河中下游的历法家把一年切成二十四段，顺手用当时最贴切的风物为它们命名：立春“东风解冻”，惊蛰虫蚁醒转，霜降草木黄落，大寒水泽腹坚。这些名字在华北平原流传至今，是因为它们曾经确实踩在季节的鼓点上。",
+    "为了查清这张古老刻度偏移了多少，我们调取了 1951 年以来黄河中下游十一个气象站（外加长江中游的武汉作对照）共七十五年的逐日气温，把早段三十年（1951—1980 年）与近三十年（1996—2025 年）并排摆开。二分二至只谈太阳方位，清明、谷雨、小满、芒种关乎草木农事，露与雪依赖湿度和降水，十二个全部留白不判；剩下十二个直接点名冷暖的节气放进温度计下核对——稳稳对得上的，只剩四个。",
 
     { h: "“东风解冻”早了十天，赶在立春之前", id: "thaw" },
     { quote: "立春之日，东风解冻。", by: "《逸周书·时训解》" },
     { quote: "距日冬至四十六日而立春，阳气冻解。", by: "《淮南子·天文训》" },
-    "在北方农耕社会里，日均温越过 0℃ 是一道肉眼可见的门槛：河冰开始松动，冻了一冬的表土在午后化开，犁铧才下得去地。我们把日均温稳定升过 0℃ 的那一天当作“解冻”。在 1951—1980 年间，黄河中下游十一站的中位数落在 2 月 8 日（95% 区间为 2 月 3 日至 2 月 13 日）——正好在立春的十五天窗口里，只是统计把握刚巧卡在 95% 判定线上，勉强算说不准。",
-    "到了 1996—2025 年，悬念彻底消失了：十一站解冻的中位数整整前移了十天，落到 1 月 29 日（95% 区间 1 月 25 日至 2 月 2 日），稳稳退进了前一个节气“大寒”里。紧随其后的惊蛰同样提前——日均温升过 5℃、蛰虫开始活跃的门槛，从早段的 3 月 7 日挪到了近三十年的 2 月 25 日，也快了十天。",
+    "在北方农耕社会里，日均温越过 0℃ 是一道肉眼可见的门槛：河冰松动，冻了一冬的表土在午后化开，犁铧才下得去地。以日均温稳定升过 0℃ 代表“解冻”，1951—1980 年黄河中下游十一站的中位数落在 2 月 8 日（95% 区间 2 月 3 日至 2 月 13 日）——虽在立春十五天窗口内，统计把握却刚好卡在 95% 判定线上，勉强算说不准。",
+    "到了 1996—2025 年，悬念彻底消失了。",
+    "十一站解冻的中位数整整前移十天，落到 1 月 29 日（95% 区间 1 月 25 日至 2 月 2 日），稳稳退进了前一个节气“大寒”里。紧随其后的惊蛰同步提前——日均温升过 5℃ 的门槛从早段的 3 月 7 日挪到了近三十年的 2 月 25 日，也快了十天。",
     { slot: "thaw" },
     "把十一站摊开单看，会发现气候变暖并不是整齐划一的齐步走。位置偏北、海拔偏高的惠民、介休与延安，当年要拖到 2 月下旬才解冻，如今提前一两周后，反倒正好跌进了立春的十五天里；而在偏南的郑州、徐州和西安，近三十年的日均温曲线甚至不再跌破零度线——整整一个冬天平均都不结冰，“东风解冻”失去了可以解的对象。",
 
@@ -50,8 +52,9 @@ const ZH: Analysis = {
     { h: "立秋不是入秋，七十年前也不是", id: "start-of-autumn" },
     { quote: "立秋之日，凉风至。", by: "《逸周书·时训解》" },
     { quote: "又五日，水泽腹坚。", by: "《逸周书·时训解》，说大寒" },
-    "每年 8 月上旬“立秋”一到，总有人抱怨天气依旧酷热难当，以为是全球变暖毁掉了老祖宗的历法。但把数据倒拨回七十年前，立秋其实从来就不是气象意义上的秋天。按现行国家标准，日均温稳定降到 22℃ 以下才算入秋：1951—1980 年，十一站的中位数是 9 月 8 日，已经比立秋晚了整整 32 天；近三十年只是进一步推到 9 月 12 日，晚了 36 天。",
-    "这背后的元凶不是气候失常，而是地球表面的热惯性。在天文体系里，“四立”（立春、立夏、立秋、立冬）卡在二至与二分正中，衡量的是太阳辐射强弱的转折点；可大气与陆地吸热、散热都要慢上半拍，气温的波峰与波谷通常比太阳高度角滞后三十天上下。所以 8 月初太阳虽然开始南撤，华北大地积攒的暑热正处在巅峰；真正贴近气象入秋的，从来是名字直白道出“暑气到此为止”的处暑——即便在近三十年里，它也只比入秋早了几天。",
+    "每年 8 月上旬“立秋”一到，总有人抱怨暑热难当，以为是全球变暖毁掉了老祖宗的历法。可把数据倒拨回七十年前，立秋从来就不是气象意义上的秋天。",
+    "按现行国家标准，日均温稳定降到 22℃ 以下才算入秋：1951—1980 年，十一站中位数是 9 月 8 日，已比立秋晚整整 32 天；近三十年只是进一步推到 9 月 12 日，晚了 36 天。",
+    "元凶不是气候失常，而是地表热惯性。天文体系里的“四立”卡在二至与二分正中，量的是太阳辐射强弱的转折；大气与陆地吸热、散热却要慢上半拍，气温波峰通常比太阳高度角滞后三十天上下。所以 8 月初太阳虽已南撤，华北大地积攒的暑热正处巅峰；真正贴近气象入秋的，从来是直白道出“暑气到此为止”的处暑——即便在近三十年，它也只比入秋早了几天。",
     {
       contrast: {
         left: {
@@ -85,8 +88,8 @@ const ZH: Analysis = {
     },
 
     { h: "这篇研究能说到哪一步", id: "limits" },
-    "把结论收进它站得住的边界里：第一，十一个气象站只是一条穿过黄河中下游的采样带，不能代表整个黄河流域，更不能外推到全国——即便在同省之内，山谷与平原的初霜就能相差半月。第二，多数台站缺乏完整的历史迁站档案，我们也未剥离城市热岛效应，因此这里测到的“提前”与“推迟”，是全球背景变暖与站点周边城市化叠加后的总结果。",
-    "第三，本文用日最低气温 ≤2℃ 推算初霜，并非气象观测员清晨在草叶上亲眼见霜；若改换阈值，惊蛰（5℃）与霜降的归类边界会随之挪动。不过对核心结论“立春解冻已赶在立春之前”，换用另一套平滑算法复算，日期相差不到两天，方向稳如磐石。",
+    "把结论收进十一个温度计撑得住的边界里。它们只是一条穿过黄河中下游的采样带，不能代表整个黄河流域，更不能外推到全国——同省之内，山谷与平原的初霜就能相差半月。多数台站也缺乏完整的迁站档案，我们亦未剥离城市热岛，因此测到的“提前”与“推迟”，是全球背景变暖与站点周边城市化叠加后的总结果。",
+    "另外，日最低气温 ≤2℃ 只是初霜的代理指标，不等于观测员清晨在草叶上亲眼见霜；挪动阈值会改变惊蛰（5℃）与霜降的归类边界。不过对最核心的“立春解冻已赶在立春之前”，换用另一套平滑算法复算，日期相差不到两天，方向稳如磐石。",
 
     { h: "选站与年代", id: "stations" },
     "节气体系成型于黄河中下游，因此选站框定在北纬 34°—37.5°、东经 106°—119°、海拔 1000 米以下，纳入前后两段三十年缺测率均低于 20% 的全部站点，共十一个：惠民、介休、延安、济南、安阳、兖州、运城、郑州、徐州、卢氏、西安。西安在初轮筛选时遗漏、后按原规则补入，补入前后 1996—2025 年所有节气的判定结论未发生任何变化。全部逐日气温取自美国国家海洋和大气管理局（NOAA）的 GHCN-Daily 数据集；运城与徐州记录始于 1956 年。",
@@ -110,15 +113,17 @@ const EN: Analysis = {
   minutes: 12,
   blocks: [
     { h: "Two clocks running out of step", id: "why" },
-    "Every February and August, the same debate flares across Chinese social media: do the traditional solar terms still work? The argument goes in circles because it fuses two entirely different claims. If you ask about the calendar dates—whether the Sun reaches 315° of ecliptic longitude at Start of Spring or 135° at Start of Autumn—the answer is always yes. Orbital mechanics does not slow down for a warming planet.",
-    "What drifts is the seasonal field guide baked into the names. Two thousand years ago, calendar makers along the middle and lower Yellow River sliced the solar year into twenty-four segments and named each after the most vivid cue in the fields: east winds melting ice at Start of Spring, dormant insects stirring at Awakening of Insects, leaves yellowing under first frost at Frost’s Descent. Those names endured across the North China Plain because, for centuries, they kept real time with the land.",
-    "To measure how far the old weather labels have pulled away from the sky clock, we assembled seventy-five years of daily temperatures (1951–2025) from eleven weather stations across the middle and lower Yellow River—plus Wuhan on the Yangtze as a southern control—and set the first thirty years (1951–1980) beside the most recent thirty (1996–2025). Twelve of the twenty-four terms are left unjudged because they name purely astronomical points, crop phenology, or dew and snow requiring humidity or snowfall logs. Of the twelve names that speak directly of warmth and cold, only four still land squarely on schedule.",
+    "Every February and August, the same debate flares across Chinese social media: do the traditional solar terms still work? Asked about calendar dates—whether the Sun hits 315° of ecliptic longitude at Start of Spring—the answer is always yes. Orbital mechanics does not slow for a warming planet.",
+    "What drifts is the seasonal field guide baked into the names.",
+    "Two thousand years ago, calendar makers along the middle and lower Yellow River sliced the solar year into twenty-four segments and named each after vivid cues in the fields: east winds melting ice, insects stirring, leaves yellowing under frost. Those names endured across the North China Plain because, for centuries, they kept real time with the land.",
+    "To measure how far the old weather labels have pulled away from the sky clock, we assembled seventy-five years of daily temperatures (1951–2025) from eleven Yellow River stations—plus Wuhan on the Yangtze as a southern control—setting 1951–1980 beside 1996–2025. Twelve terms are left unjudged because they name purely astronomical points, crop cues, or dew and snow requiring humidity or snowfall logs. Of the twelve names speaking directly of warmth and cold, only four still land squarely on schedule.",
 
     { h: "The thaw that Start of Spring speaks of now arrives before it", id: "thaw" },
     { quote: "On the day spring starts, the east wind melts the ice.", by: "Yi Zhou Shu, “Shixun”; translated for this study" },
     { quote: "Forty-six days from the winter solstice spring starts, and the warm breath thaws what was frozen.", by: "Huainanzi, “Tianwen”; translated for this study" },
-    "Across northern China’s farming belt, a daily mean temperature crossing 0 °C is a physical hinge: river ice loosens, frozen topsoil softens by afternoon, and plows can bite again. Defining the thaw as that 0 °C crossing, the eleven-station median in 1951–1980 fell on 8 February (95% interval 3 to 13 February)—inside the fifteen-day window of Start of Spring, though sitting right on the 95% statistical boundary, leaving it formally undecided.",
-    "By 1996–2025, the ambiguity had vanished. The regional median thaw jumped ten full days earlier to 29 January (95% interval 25 January to 2 February), firmly inside the preceding term, Greater Cold. Awakening of Insects followed in lockstep: the 5 °C threshold when overwintering insects stir shifted from 7 March in the early period to 25 February today.",
+    "Across northern China’s farming belt, a daily mean crossing 0 °C is a physical hinge: river ice loosens, frozen topsoil softens by afternoon, and plows can bite again. In 1951–1980, the eleven-station median thaw fell on 8 February (95% interval 3 to 13 February)—inside Start of Spring, though right on the 95% statistical edge, leaving it formally undecided.",
+    "By 1996–2025, the ambiguity had vanished.",
+    "The regional median thaw jumped ten full days earlier to 29 January (25 January to 2 February), firmly inside Greater Cold. Awakening of Insects followed in lockstep: the 5 °C threshold shifted from 7 March in the early era to 25 February today.",
     { slot: "thaw" },
     "Read station by station, warming reshuffles the map unevenly. Cooler northern and upland stations—Huimin, Jiexiu, and Yan’an—used to thaw late in February and have now slid neatly <em>into</em> Start of Spring. Further south, in Zhengzhou, Xuzhou, and Xi’an, the thirty-year daily average curve no longer dips below zero at all: with no winter freeze left on average, there is nothing for the east wind to thaw.",
 
