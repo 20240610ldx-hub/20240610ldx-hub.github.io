@@ -38,7 +38,7 @@ const rich = (html: string) =>
 /** {fig:name} in a note: the number of that figure on this page */
 const refs = (t: string) => t.replace(/\{fig:(\w+)\}/g, (_, f: string) => `${[...figNo].find(([b]) => typeof b === "object" && "fig" in b && b.fig === f)?.[1] ?? ""}`);
 const methodSrc = (name: string, zhOnly?: boolean) => `/figures/research/${study.slug}/m-${name}-${zhOnly ? "zh" : lang}.webp`;
-const KINDS = ["h", "h3", "eq", "derive", "fig", "quote", "table", "list", "note"] as const;
+const KINDS = ["h", "h3", "eq", "derive", "fig", "quote", "table", "list", "note", "side", "contrast"] as const;
 const kind = (b: Block) => (typeof b === "string" ? "p" : (KINDS.find((k) => k in b) ?? "p"));
 const H3 = shift ? "h4" : "h3";
 ---
@@ -133,6 +133,32 @@ const H3 = shift ? "h4" : "h3";
               {n.title && <p class="ct">{n.title}</p>}
               <p set:html={rich(n.note)} />
             </aside>
+          );
+        }
+        case "side": {
+          const s = b as { side: string; title: string };
+          return (
+            <aside class="ed-side" aria-label={s.title}>
+              <strong class="ed-side-t">{s.title}</strong>
+              <p set:html={rich(s.side)} />
+            </aside>
+          );
+        }
+        case "contrast": {
+          const c = (b as { contrast: { left: { tag: string; head: string; body: string }; right: { tag: string; head: string; body: string } } }).contrast;
+          return (
+            <div class="ed-contrast">
+              <div class="ed-col">
+                <span class="ed-tag">{c.left.tag}</span>
+                <p class="ed-head" set:html={rich(c.left.head)} />
+                <p class="ed-body" set:html={rich(c.left.body)} />
+              </div>
+              <div class="ed-col">
+                <span class="ed-tag">{c.right.tag}</span>
+                <p class="ed-head" set:html={rich(c.right.head)} />
+                <p class="ed-body" set:html={rich(c.right.body)} />
+              </div>
+            </div>
           );
         }
       }
@@ -417,5 +443,84 @@ const H3 = shift ? "h4" : "h3";
   }
   .blocks :global(sup.fn a) {
     font-size: 0.7em;
+  }
+
+  /* Editorial side-note (magazine marginalia): fine top hairline, warm quiet type, no boxiness */
+  .ed-side {
+    max-width: 720px;
+    margin-block: var(--space-32) !important;
+    padding: 13px 0 13px 18px;
+    border-left: 1px solid var(--line-strong);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.72;
+    color: var(--fg-2);
+  }
+  .ed-side-t {
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+  .ed-side p {
+    margin: 0 !important;
+  }
+
+  /* Bare-ivory two-column editorial contrast pair */
+  .ed-contrast {
+    max-width: 720px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: var(--space-32) !important;
+    border-top: 1.5px solid var(--line-strong);
+    border-bottom: 1px solid var(--line);
+  }
+  .ed-col {
+    padding: 16px 18px 18px 0;
+  }
+  .ed-col + .ed-col {
+    padding: 16px 0 18px 18px;
+    border-left: 1px solid var(--line-soft);
+  }
+  .ed-tag {
+    display: block;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+  }
+  .ed-head {
+    margin: 6px 0 0 !important;
+    font-family: var(--font-sans);
+    font-size: 15.5px;
+    font-weight: 620;
+    line-height: 1.4;
+    color: var(--fg-1);
+  }
+  .ed-body {
+    margin: 8px 0 0 !important;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.68;
+    color: var(--fg-2);
+  }
+  @media (max-width: 639px) {
+    .ed-contrast {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ed-col,
+    .ed-col + .ed-col {
+      padding: 14px 0;
+      border-left: 0;
+    }
+    .ed-col + .ed-col {
+      border-top: 1px solid var(--line-soft);
+    }
   }
 </style>

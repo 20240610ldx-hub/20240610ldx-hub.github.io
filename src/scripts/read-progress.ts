@@ -1,6 +1,7 @@
 /**
- * Sitewide reading progress bar (SiteHeader.astro + StudyBar.astro) and editorial entrance
- * choreography for reports that follow a full-bleed scroll opening (Opening.astro -> StudyReport).
+ * Sitewide reading progress bar (SiteHeader.astro + StudyBar.astro) and unified editorial entrance
+ * choreography for EVERY study report following a front-end opening component (Opening.astro,
+ * Strip, Loom+Draw, Shipan Board, Net River+Haul, First Bend Relief, etc.).
  *
  * - On pages with a scroll-driven opening ([data-opening] + #report), progress begins cleanly at 0
  *   once the reader enters #report, and reaches 1 at the bottom of <main> (excluding the footer).
@@ -14,13 +15,18 @@ export function initReadProgress() {
   const report = document.querySelector<HTMLElement>(".study-report");
   const main = document.getElementById("main");
 
-  // 1. Editorial entrance for StudyReport after a scroll-driven Opening
-  if (opening && report) {
+  // 1. Unified editorial entrance for ANY StudyReport preceded by a front-end opening component
+  const prev = report?.previousElementSibling ?? null;
+  const hasLeadStage = !!report && (!!opening || (!!prev && !prev.matches("[data-studybar]")));
+
+  if (hasLeadStage && report) {
+    report.setAttribute("data-after-stage", "");
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isFocus = () => document.documentElement.hasAttribute("data-focus");
     const enter = () => report.setAttribute("data-entered", "");
+    const alreadyInView = () => report.getBoundingClientRect().top <= innerHeight * 0.92;
 
-    if (still || isFocus() || location.hash === "#report" || scrollY > opening.offsetHeight * 0.6) {
+    if (still || isFocus() || location.hash === "#report" || alreadyInView()) {
       enter();
     } else {
       report.setAttribute("data-reveal-ready", "");
@@ -34,9 +40,9 @@ export function initReadProgress() {
         { threshold: 0.01, rootMargin: "0px 0px -6% 0px" },
       );
       io.observe(report);
-      // Safety net: also reveal immediately if scrolled past opening or jumping via anchor
+      // Safety net: reveal immediately on programmatic scroll, focus toggle, or anchor jump
       const checkEnter = () => {
-        if (report.getBoundingClientRect().top <= innerHeight * 0.96 || isFocus()) {
+        if (report.getBoundingClientRect().top <= innerHeight * 0.95 || isFocus()) {
           enter();
           io.disconnect();
           removeEventListener("scroll", checkEnter);

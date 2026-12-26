@@ -18,14 +18,23 @@ import { firstBendLayout } from "./first-bend";
 export interface AnalysisLayout {
   /** the section that opens the page */
   intro: string;
-  /** optional 4-column monograph topline ledger under the dateline */
+  /** optional secondary standfirst line under the serif dek (magazine feature cadence) */
+  leadSub?: string;
+  /** optional monograph topline ledger under the lead (use selectively, not on every study) */
   stats?: { num: string; lbl: string; sub: string }[];
-  /** "Several patterns stood out:", one line each, a bold lead first */
+  /** optional summary bullets ("Several patterns stood out:"); omit or leave empty for pure narrative features */
   patterns: string[];
+  /** where the methodological setup lives: "front" (legacy default) or "back" (magazine narrative first, dossier at end) */
+  setupPlacement?: "front" | "back";
+  /** optional bespoke title & kicker for the setup / methodology dossier */
+  setupTitle?: string;
+  setupKicker?: string;
   setup: Block[];
-  findings: { id: string; h: string; scene?: string }[];
+  findings: { id: string; h: string; kicker?: string; scene?: string }[];
   /** unnumbered sections after the findings */
   after: string[];
+  /** optional custom heading/kicker overrides for `after` sections */
+  afterMeta?: Record<string, { kicker?: string; h?: string }>;
   /** the method, in order, lettered A, B, … */
   appendix: string[];
   authors: Block[];

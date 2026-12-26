@@ -136,10 +136,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     border-bottom-color: var(--rule);
   }
   .net-study :global(.study-report) {
-    padding-top: var(--space-64);
-  }
-  :global(html[data-focus]) .net-study :global(.study-report) {
-    padding-top: 0;
+    border-top-color: var(--rule);
   }
   /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
   .net-study :global(.report-col .out) {

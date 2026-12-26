@@ -40,12 +40,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
 </Base>
 
 <style>
-  .ledger-study :global(.study-report) {
-    padding-top: var(--space-64);
-  }
-  :global(html[data-focus]) .ledger-study :global(.study-report) {
-    padding-top: 0;
-  }
+  /* opening-to-report breathing space is unified in StudyReport.astro */
   /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
   .ledger-study :global(.report-col .out) {
     --col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);

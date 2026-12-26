@@ -28,6 +28,15 @@ export type Block =
   | { list: string[]; ordered?: boolean }
   /** a boxed note: a caveat the reader should not miss */
   | { note: string; title?: string }
+  /** an editorial marginalia / side-note explaining a concept, legal distinction, or method inline */
+  | { side: string; title: string }
+  /** a bare-ivory two-column contrast card for sharp comparisons */
+  | {
+      contrast: {
+        left: { tag: string; head: string; body: string };
+        right: { tag: string; head: string; body: string };
+      };
+    }
   /** the place of a figure the page draws itself, between two paragraphs (StudyReport's slots) */
   | { slot: string };
 

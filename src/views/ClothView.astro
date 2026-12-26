@@ -108,14 +108,11 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     border-bottom-color: var(--thread);
   }
   .cloth-study :global(.study-report) {
-    padding-top: var(--space-64);
-    border-top: 1px solid var(--thread);
-    margin-top: var(--space-64);
+    border-top-color: var(--thread);
+    margin-top: var(--space-48);
   }
   :global(html[data-focus]) .cloth-study :global(.study-report) {
-    padding-top: 0;
     margin-top: 0;
-    border: 0;
   }
   /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
   .cloth-study :global(.report-col .out) {

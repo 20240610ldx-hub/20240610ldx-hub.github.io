@@ -82,12 +82,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     counter-increment: none;
   }
   .shipan-study :global(.study-report) {
-    padding-top: var(--space-64);
-    border-top: 1px solid var(--hair);
-  }
-  :global(html[data-focus]) .shipan-study :global(.study-report) {
-    padding-top: 0;
-    border: 0;
+    border-top-color: var(--hair);
   }
   /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
   .shipan-study :global(.report-col .out) {

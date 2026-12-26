@@ -87,10 +87,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     border-bottom-color: var(--hair);
   }
   .bend-study :global(.study-report) {
-    padding-top: var(--space-64);
-  }
-  :global(html[data-focus]) .bend-study :global(.study-report) {
-    padding-top: 0;
+    border-top-color: var(--hair);
   }
   /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
   .bend-study :global(.report-col .out) {

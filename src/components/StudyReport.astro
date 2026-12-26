@@ -47,14 +47,41 @@ const figNo = new Map<Block, number>();
 let fn = 0;
 for (const list of [sec(L.intro).blocks, L.setup, ...[...L.findings.map((f) => f.id), ...L.after, ...L.appendix].map((id) => sec(id).blocks)])
   for (const b of list) if (typeof b === "object" && "fig" in b) figNo.set(b, ++fn);
-const parts = [
-  { id: "setup", h: zh ? "怎样做这项研究" : "How the study was done", blocks: L.setup },
-  ...L.findings.map((f) => ({ id: f.id, h: f.h, blocks: sec(f.id).blocks })),
-  ...L.after.map((id) => ({ id, h: plain(sec(id).h), blocks: sec(id).blocks })),
-  ...L.appendix.map((id) => ({ id: `a-${id}`, h: plain(sec(id).h), blocks: sec(id).blocks, app: true })),
-];
+type Part = { id: string; h: string; kicker?: string; blocks: Block[]; app?: boolean; tocText?: string };
+const setupPart: Part = {
+  id: "setup",
+  h: L.setupTitle ?? (zh ? "怎样做这项研究" : "How the study was done"),
+  kicker: L.setupKicker,
+  blocks: L.setup,
+};
+const findingParts: Part[] = L.findings.map((f, i) => ({
+  id: f.id,
+  h: f.h,
+  kicker: f.kicker ? `${String(i + 1).padStart(2, "0")} · ${f.kicker}` : undefined,
+  blocks: sec(f.id).blocks,
+  tocText: f.kicker ?? undefined,
+}));
+const afterParts: Part[] = L.after.map((id) => {
+  const m = L.afterMeta?.[id];
+  return {
+    id,
+    h: m?.h ?? plain(sec(id).h),
+    kicker: m?.kicker,
+    blocks: sec(id).blocks,
+  };
+});
+const appParts: Part[] = L.appendix.map((id) => ({
+  id: `a-${id}`,
+  h: plain(sec(id).h),
+  blocks: sec(id).blocks,
+  app: true,
+}));
+const parts: Part[] =
+  L.setupPlacement === "back"
+    ? [...findingParts, ...afterParts, ...(L.setup.length ? [setupPart] : []), ...appParts]
+    : [...(L.setup.length ? [setupPart] : []), ...findingParts, ...afterParts, ...appParts];
 const short = (h: string) => h.replace(/[。.]$/, "").split(/[，；：]|, |; |: /)[0];
-const toc = parts.map((p) => ({ id: p.id, text: short(p.h) }));
+const toc = parts.map((p) => ({ id: p.id, text: p.tocText ?? short(p.h) }));
 const slot = (name: string) => (Astro.slots.has(name) ? Astro.slots.render(name) : "");
 /** a section's text, cut where a figure of the page's own stands between two paragraphs */
 type Run = { slot?: string; blocks: Block[] };
@@ -80,6 +107,7 @@ const rows = [
   <ReportPage title={s.title[lang]} lang={lang} toc={toc} tocLabel={zh ? "目录" : "Contents"} factsLabel={zh ? "研究信息" : "Study facts"} opened>
     <div class="prose rep">
       <p class="rep-dek">{a.dek}</p>
+      {L.leadSub && <p class="rep-lead-sub">{L.leadSub}</p>}
       {
         L.stats && L.stats.length > 0 && (
           <dl class="rep-ledger" aria-label={zh ? "核心数字" : "Key numbers"}>
@@ -94,18 +122,19 @@ const rows = [
         )
       }
       <AnBlocks blocks={sec(L.intro).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
-      <ul class="rep-points">{L.patterns.map((p) => <li set:html={p} />)}</ul>
+      {L.patterns.length > 0 && <ul class="rep-points">{L.patterns.map((p) => <li set:html={p} />)}</ul>}
       <slot name="lead" />
       {
         parts.map((p) => (
-          <section id={p.id} class:list={{ app: "app" in p }}>
+          <section id={p.id} class:list={{ app: p.app, "has-kicker": !!p.kicker }}>
+            {p.kicker && <p class="sec-kicker">{p.kicker}</p>}
             <h2>{zh ? phrases(p.h).map((q) => <span class="ph">{q}</span>) : p.h}</h2>
             <Fragment set:html={own.get(`top-${p.id}`)} />
             {
               runs(p.blocks).map((r) => (
                 <>
                   {r.slot && <Fragment set:html={own.get(r.slot)} />}
-                  {r.blocks.length > 0 && <AnBlocks blocks={r.blocks} study={s} lang={lang} figNo={figNo} charts={charts} shift={"app" in p} />}
+                  {r.blocks.length > 0 && <AnBlocks blocks={r.blocks} study={s} lang={lang} figNo={figNo} charts={charts} shift={p.app} />}
                 </>
               ))
             }
@@ -144,14 +173,16 @@ const rows = [
 </script>
 
 <style>
-  /* Generous architectural breathing transition when following a full-bleed Opening stage */
-  :global(article:has([data-opening])) .study-report {
+  /* Generous architectural breathing transition when following ANY front-end opening stage */
+  :global(article:has([data-opening])) .study-report,
+  .study-report[data-after-stage] {
     position: relative;
     border-top: 1px solid var(--line-soft);
     background: var(--bg-1);
   }
-  :global(article:has([data-opening])) .study-report :global(.report-body) {
-    padding-top: clamp(68px, 9svh, 112px);
+  :global(article:has([data-opening])) .study-report :global(.report-body),
+  .study-report[data-after-stage] :global(.report-body) {
+    padding-top: clamp(64px, 8.5svh, 108px);
   }
   :global(html[data-focus]) .study-report {
     border-top: 0 !important;
@@ -159,13 +190,13 @@ const rows = [
   :global(html[data-focus]) .study-report :global(.report-body) {
     padding-top: 0 !important;
   }
-  /* Silky staggered editorial reveal as the report enters after the opening dissolves */
+  /* Silky staggered editorial reveal as the report enters after ANY front-end opening component */
   .study-report[data-reveal-ready]:not([data-entered]) :global(.rep-dek),
   .study-report[data-reveal-ready]:not([data-entered]) :global(.rep-ledger),
   .study-report[data-reveal-ready]:not([data-entered]) :global(.report-toc),
   .study-report[data-reveal-ready]:not([data-entered]) :global(.report-facts) {
     opacity: 0;
-    transform: translateY(22px);
+    transform: translateY(24px);
   }
   .study-report[data-reveal-ready] :global(.rep-dek) {
     transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -191,9 +222,17 @@ const rows = [
     margin-top: 0 !important;
   }
   .rep-dek {
-    font-size: 1.22em;
-    line-height: 1.6;
-    color: var(--fg-2);
+    font-size: clamp(19px, 1.35vw, 21.5px);
+    line-height: 1.72;
+    color: var(--fg-1);
+    text-wrap: pretty;
+  }
+  .rep-lead-sub {
+    margin-top: 14px !important;
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    line-height: 1.74;
+    color: var(--fg-3);
     text-wrap: pretty;
   }
   .rep-ledger {
@@ -257,6 +296,19 @@ const rows = [
   }
   .rep section {
     margin-top: var(--space-64);
+  }
+  .rep section.has-kicker {
+    padding-top: 22px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .sec-kicker {
+    margin: 0 0 8px !important;
+    font-family: var(--font-mono), "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 11.5px;
+    font-weight: 560;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-3);
   }
   .rep section > h2 {
     margin-top: 0;
