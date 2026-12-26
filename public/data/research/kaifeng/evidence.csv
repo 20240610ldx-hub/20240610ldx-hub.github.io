@@ -1,0 +1,40 @@
+﻿id,site_zh,site_en,period_zh,period_en,claim_zh,claim_en,level,measure,reference,qualifier,low_m,high_m,source,locator
+T1W,外城西墙南段 T1 西侧,Outer west wall T1 west,宋,Song,墙外始见宋代文化层,First Song deposits outside the wall,observed,depth,ground,about,8,,M,p. 350
+T1E,外城西墙南段 T1 东侧,Outer west wall T1 east,宋,Song,墙内始见宋代文化层,First Song deposits inside the wall,observed,depth,ground,nearly,11,,M,p. 350
+T1L,外城西墙南段 T1,Outer west wall T1,勘探时,At excavation,探沟东西长，非墙宽,East–west length of the trench rather than the width of the wall,observed,length,trench,value,46,,M,p. 348
+T1B,外城西墙南段 T1,Outer west wall T1,宋,Song,墙基宽,Width at the base of the wall,observed,width,structure,value,34.2,,M,p. 348
+T1T,外城西墙南段 T1,Outer west wall T1,宋,Song,残存墙顶宽,Surviving width at the top,observed,width,structure,value,4,,M,p. 348
+T1H,外城西墙南段 T1,Outer west wall T1,宋,Song,城墙残高,Surviving wall height,observed,height,structure,value,8.7,,M,p. 348
+T1N,外城西墙南段 T1 两侧,Outer west wall T1 both sides,宋至近现代,Song to modern,墙两侧各有十二三层堆积，不是十二三座城,Twelve or thirteen deposits on either side are not twelve or thirteen cities,observed,none,none,,,,M,pp. 349–350 fig. 4
+T1M,外城西墙南段 T1 东侧,Outer west wall T1 east,明,Ming,第九层有宋砖宋钱，也有明瓷片和明钱,Layer 9 contains Song bricks and coins as well as Ming pottery sherds and coins,observed,none,none,,,,M,p. 350
+T2A,顺天门瓮城门北端 T2,Shuntian barbican gate north end T2,推测明,Possibly Ming,有三道车辙的路面；路土有明代或更早瓷片,Surface with three wheel ruts; pottery of Ming date or earlier,observed,depth,ground,about,4,,M,p. 350
+T2B,顺天门瓮城门北端 T2,Shuntian barbican gate north end T2,时代未定,Date uncertain,上层路土下的砖瓦堆积厚度，不用来外推宋路埋深,Thickness of brick and tile debris below upper road; not used to infer Song road depth,observed,thickness,deposit,about,0.8,,M,p. 350
+T2C,顺天门瓮城门北端 T2,Shuntian barbican gate north end T2,宋,Song,下层宋路面,Lower Song road surface,observed,depth,ground,value,5.7,,M,p. 350
+T2D,顺天门瓮城门北端 T2,Shuntian barbican gate north end T2,宋,Song,宋路土厚度,Thickness of Song road deposits,observed,thickness,deposit,about,1.1,,M,p. 350
+DL,大梁城址未定,Daliang location unresolved,战国魏,Wei in the Warring States period,偏西北为位置推断；未报告可核对的墙址测深,Proposed north-westerly position; no measured wall depth tied to a specific point,interpretation,none,none,,,,D,末段 / final paragraph
+R1,今西门北古马道,Old ramp north of the present west gate,明清,Ming and Qing,此深度见明清西墙；非墙厚，未拆分两朝,Ming and Qing west wall recorded at this depth; not thickness or separate levels,observed,depth,ground,value,3,,M,p. 355
+R2,今西门北古马道,Old ramp north of the present west gate,北宋,Northern Song,内城西墙所占深度区间，下部有钻探,Vertical interval occupied by the west wall of the inner city; lower part probed,observed,depth,ground,interval,3,11,M,p. 355
+R3,今西门北古马道,Old ramp north of the present west gate,唐,Tang,汴州西墙基础所占深度区间，其下见生土,Depth interval of the Bianzhou west wall foundations above natural soil,observed,depth,ground,interval,11,11.4,M,p. 355
+J1,景龙门旁内城北墙,North wall by Jinglong Gate,晚唐至金,Late Tang to Jin,夯土墙始建于晚唐，五代北宋修筑沿用，金代废弃；记录的是残高,Surviving height of a late Tang wall reused in the Five Dynasties and Northern Song and abandoned in the Jin,observed,height,structure,about,3.3,,J,内城北墙 / north wall
+J2,景龙门楼台南部,Jinglong platform south,北宋晚期,Late Northern Song,台基南部压在较早的内城北墙上,South end of platform overlies earlier inner city north wall,observed,none,none,,,,J,楼台建筑 / platform
+J3,景龙门楼台北部,Jinglong platform north,北宋晚期至金,Late Northern Song to Jin,台基北半部上压金南京皇城北墙；与南部不同点,North half of platform under the Jin imperial north wall; distinct from south end,observed,none,none,,,,J,楼台建筑 / platform
+J4,景龙门内城北墙东段,Jinglong wall eastern stretch,北宋晚期,Late Northern Song,门基槽切入原有墙体,Gate foundation trench cuts earlier wall,observed,none,none,,,,J,内城北墙 / north wall
+G1,顺天门主城门,Shuntian main gate,后周至北宋,Later Zhou to Northern Song,后周迎秋门一道，北宋顺天门三道，后者叠压前者基础,Three Northern Song passages above foundations of the single-passage Later Zhou gate,observed,none,none,,,,G,城门结构及沿革 / layout and sequence
+G2,顺天门门道旧址,Former Shuntian gateway,元至明清,Yuan through Ming and Qing,门废后仍通行；道路堆积厚度为下限,Traffic continued after abandonment; lower bound on thickness of road deposits,observed,thickness,deposit,over,5,,G,考古工作收获 / findings
+Z1,州桥原皮鞋厂门前,Zhou Bridge outside former shoe factory,明,Ming,早期试掘从当时路面下见青石板桥面,Stone paving encountered below the street in early trial excavation,observed,depth,street,about,4.3,,M,pp. 369–370
+Z2,州桥东北角接岸处,Zhou Bridge north-east bank junction,北宋至明,Northern Song to Ming,明补砖壁下见雕石；借壁外夯土瓷片和宋陵石刻比对断代,Carved stone below Ming brickwork; dated with pottery behind the facing and parallels at Song tombs,observed,none,none,,,,W,多方论证 / dating the bridge
+Z3,州桥北侧石壁,Zhou Bridge north facing,北宋,Northern Song,北侧石壁顶埋深,Depth to top of north stone facing,observed,depth,ground,about,6.8,,B,王三营介绍 / Wang on north facing
+Z4,州桥北侧石壁,Zhou Bridge north facing,北宋,Northern Song,整面石壁通高,Total height of stone facing,observed,height,structure,value,5.3,,B,王三营介绍 / Wang on north facing
+Z5,州桥北侧石壁,Zhou Bridge north facing,北宋,Northern Song,有纹饰的十六层石块通高，已计入石壁全高,Height of sixteen carved courses included in overall height,observed,height,structure,value,3.3,,B,王三营介绍 / Wang on north facing
+Z6,州桥东区汴河,Zhou Bridge east area Bian River,唐宋,Tang and Song,河堤距地表深度范围，未指明单一高程,Reported range of depths to embankments; not one elevation,observed,depth,ground,range,9.5,10,K,二 东侧探方 / II eastern area
+Z7,州桥东区汴河,Zhou Bridge east area Bian River,唐宋,Tang and Song,该次报道中河底最深处距地表深度；非水深或城区地面,Deepest bed below ground in this account; neither water depth nor an urban surface,observed,depth,ground,deepest,14.5,,K,二 东侧探方 / II eastern area
+Z8,州桥西区桥面,Zhou Bridge west area deck,明末 1642,Late Ming 1642,明桥面被洪水泥沙埋没，年份据项目报道,Flood sediment buried the Ming deck; event year from the project coverage,interpretation,none,none,,,,K,二 西侧探方 / II western area
+WW,外城西墙土城村南,Outer west wall south of Tucheng,北宋,Northern Song,勘探出的墙体缺口宽度；认作汴河西水门为推测,Width of a surveyed gap; identification as west water gate is tentative,observed,width,gap,about,25,,M,pp. 351–352
+WE,外城东墙汴河候选水门,Outer east wall proposed Bian water gate,北宋,Northern Song,城墙缺口宽度，不是出土闸扇宽度,Gap in wall rather than an excavated sluice leaf,observed,width,gap,about,35,,M,p. 352 text
+WED,外城东墙汴河候选水门,Outer east wall proposed Bian water gate,北宋,Northern Song,探到门址夯土的深度范围，非河底深度,Range of depths at which rammed earth was found; not riverbed depth,observed,depth,ground,range,4.5,8,M,p. 352 text
+WEI,外城东墙汴河候选水门,Outer east wall proposed Bian water gate,北宋,Northern Song,缺口及外围防御遗迹提示可能是汴河东水门，依正文不依图十七图题,Gap and outer defences suggest the east water gate; follows text rather than fig. 17 heading,interpretation,none,none,,,,M,pp. 352–353
+F1,新郑门 S1,Xinzheng S1,明末 1642,Late Ming 1642,归于此年洪水的冲沟切过旧路，底沙上有偏红粉砂,Channel attributed to this flood cuts older roads; reddish silt above sand,interpretation,none,none,,,,F,Results fig. 3
+F2,新郑门 S1,Xinzheng S1,清 1841,Qing 1841,清代院落被归于此年洪水的堆积覆盖，非同址所有遗迹的埋深,Qing compounds buried by sediment attributed to this flood; no site-wide depth,interpretation,none,none,,,,F,Results figs. 2–3
+F3,新郑门 S1 东剖面,Xinzheng S1 east section,元层位（图 3）,Yuan context in fig. 3,表 1 中 S1-8 的 L14 木炭样本高程，不是按木炭测年划定元代,Elevation of charcoal from L14 in S1-8; context label is not a radiocarbon age,observed,elevation,amsl,value,66.1,,F,Table 1 and fig. 3
+F4,新郑门 S1 东剖面,Xinzheng S1 east section,清层位（图 3）,Qing context in fig. 3,表 1 中 S1-6 的 H231 木炭样本高程，不是水位,Elevation of H231 charcoal in S1-6; not a water level,observed,elevation,amsl,value,68.5,,F,Table 1 and fig. 3
+F5,明城内外 S1–S5,Five sections S1–S5 across the Ming wall,明末与清 1642 和 1841,Late Ming and Qing 1642 and 1841,五处均对照出 1642 年洪水，城内四处未辨明 1841 年洪水层。不能外推至其余地点,1642 correlated across five sites; no clear 1841 deposit at the four inside. Not a city-wide absence,synthesis,none,none,,,,F,Fig. 9c and Discussion
