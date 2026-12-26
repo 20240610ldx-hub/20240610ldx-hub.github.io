@@ -199,10 +199,14 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
       display: block;
       grid-column: 11 / span 2;
     }
-    /* a figure of class "out" runs on into the three columns right of the text */
+    /* a figure of class "out" breaks out symmetrically (1.5 cols each side = 9 cols total,
+       keeping the exact designed plate width while staying centred on the prose axis) */
     .report-col :global(.out) {
       --col: calc((min(100vw, var(--grid-max)) - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
-      margin-right: calc(-3 * (var(--col) + var(--grid-gutter)));
+      margin-inline: calc(-1.5 * (var(--col) + var(--grid-gutter)));
+    }
+    :global(html[data-focus]) .report-col :global(.out) {
+      margin-inline: 0;
     }
     /* the facts column carries the meta line on wide screens */
     .report-col :global(.topic) {

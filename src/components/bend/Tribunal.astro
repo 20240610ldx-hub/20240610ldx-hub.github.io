@@ -1,0 +1,455 @@
+---
+/**
+ * Four generations of geological evidence at the First Bend (1933–2026), cross-examined across the
+ * time horizons each method can actually reach. Pure CSS :has() tab switch (zero JS), styled in
+ * the study's plaster, jade-water, sunlit-ochre and rust-vermilion relief palette.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+interface Era {
+  id: string;
+  n: string;
+  years: string;
+  name: { zh: string; en: string };
+  tool: { zh: string; en: string };
+  horizon: { zh: string; en: string };
+  /** x range aligned to the four stratigraphic bands on the 0–900 SVG ruler */
+  bar: [number, number];
+  /** label horizontal anchor so edge eras never clip */
+  lblAnchor?: "start" | "middle" | "end";
+  forSouth: { zh: string; en: string };
+  against: { zh: string; en: string };
+  blindspot: { zh: string; en: string };
+  papers: { zh: string; en: string };
+}
+
+const ERAS: Era[] = [
+  {
+    id: "e0",
+    n: "01",
+    years: "1933—1957",
+    name: { zh: "地图与水系形态", en: "Maps & drainage geometry" },
+    tool: { zh: "地形图 · 路线观察", en: "Topographic maps · route notes" },
+    horizon: { zh: "现代地表形态（无绝对测年）", en: "Modern surface shape (undated)" },
+    bar: [40, 186],
+    lblAnchor: "start",
+    forSouth: {
+      zh: "110° 急弯、倒钩状支流、正南宽谷与高出江面约 600 米的风口，加上民间流传的“江原南流”传说，看起来像教科书般的河流袭夺。",
+      en: "A 110° hairpin, barbed tributaries, a broad southern valley, a ~600 m wind gap, and local memory all read like textbook river capture.",
+    },
+    against: {
+      zh: "李承三（1956）怀疑宽谷是冰川刨蚀，袁复礼（1957）认为只是下切曲流；更重要的是，当时几乎没人对宽谷地层做过系统的剖面实测。",
+      en: "Li Chengsan (1956) suspected glacial carving and Yuan Fuli (1957) an entrenched meander; none yet had systematic stratigraphy from inside the valley.",
+    },
+    blindspot: {
+      zh: "只看平面几何形状，分不清“河流袭夺折角”与“两组共轭断层拉出的折角”。",
+      en: "Plan-view geometry alone cannot separate an elbow of capture from a corner carved along intersecting faults.",
+    },
+    papers: {
+      zh: "丁文江 1933 · 李春昱 1933 · 巴尔博 1936 · 米士 1945 · 李承三 1956 · 袁复礼 1957",
+      en: "Ding 1933 · Li 1933 · Barbour 1936 · Misch 1945 · Li 1956 · Yuan 1957",
+    },
+  },
+  {
+    id: "e1",
+    n: "02",
+    years: "1959—2016",
+    name: { zh: "锤子、砾石与钻孔", en: "Hammers, pebbles & boreholes" },
+    tool: { zh: "砾石统计 · 阶地实测 · 岩芯钻孔", en: "Pebble counts · terrace survey · cores" },
+    horizon: { zh: "第四纪（最近约 200 万年）", en: "Quaternary (last ~2 Myr)" },
+    bar: [190, 374],
+    forSouth: {
+      zh: "任美锷等（1959）将拐点改定到下游 9 公里的三股水，并提出 50 公里宽谷、三级阶地、串珠湖泊与龙应村砾岩四项野外证据。",
+      en: "Ren et al. (1959) moved the turn 9 km downstream to Sangushui, citing the 50 km valley, three terrace levels, lakes, and the Longying conglomerate.",
+    },
+    against: {
+      zh: "四重实测接连拆台：雄古圆石原是牧童带上去的（1963）；龙应村砾岩含 93% 灰岩，远高于金沙江的 10%—47%（1963/1989）；东侧“阶地”反坡抬高 530 米（1982）；两口钻孔（97 米与 69 米）全无大河河砂（2016）。",
+      en: "Four checks dismantled the valley case: Xionggu pebbles were dropped by herd boys (1963); Longying is 93% limestone vs. 10–47% in the Jinsha (1963/1989); the east bench rises 530 m southward (1982); two boreholes (97 m, 69 m) found zero big-river sand (2016).",
+    },
+    blindspot: {
+      zh: "彻底否定了“宽谷是近期古河道”，但阶地与浅层钻孔只管得到最近两百万年，驳不倒三千万年前的高地老砂岩。",
+      en: "Decisively rules out a young river in the wide valley, yet terraces and shallow cores reach only ~2 Myr and cannot speak to 30 Myr-old hilltop sandstones.",
+    },
+    papers: {
+      zh: "任美锷等 1959 · 沈玉昌、杨逸畴 1963 · 许仲路、李行健 1982 · 何浩生等 1989/1991 · Wei 等 2016",
+      en: "Ren et al. 1959 · Shen & Yang 1963 · Xu & Li 1982 · He et al. 1989/1991 · Wei et al. 2016",
+    },
+  },
+  {
+    id: "e2",
+    n: "03",
+    years: "2004—2025",
+    name: { zh: "碎屑锆石与溶洞埋藏", en: "Zircons & cave burial" },
+    tool: { zh: "锆石 U-Pb · 钾长石铅同位素 · 溶洞核素", en: "Detrital zircon · feldspar Pb · cave nuclides" },
+    horizon: { zh: "晚始新世—中新世（3,700 万—900 万年）", en: "Late Eocene–Miocene (37–9 Ma)" },
+    bar: [378, 860],
+    forSouth: {
+      zh: "剑川城西高地 800 米厚古砂岩下部出现金沙江上游锆石指纹、上部转本地（Zheng 2021、Zhang 2023），支持 3,700 万至 2,000 万年前古江曾向南流；Cao（2025）则改判其接入澜沧江而非红河。",
+      en: "Up to 800 m of ancient sandstone west of Jianchuan shifts from upper-Jinsha zircons below to local grains above (Zheng 2021; Zhang 2023), pointing to a 37–20 Ma southward river; Cao (2025) routes it to the Mekong rather than the Red River.",
+    },
+    against: {
+      zh: "锆石极其耐磨，老砂岩风化后的“二次搬运”会让本地沉积冒充远方来客；加上古水流并不一律向南，Li 等（2024）汇总全部已发表锆石后结论为“既不足以支持、也不足以否定古红河”。",
+      en: "Nearly indestructible zircons recycle out of older sandstones and mimic distant provenance; with mixed palaeocurrents, Li et al. (2024) pooled all published ages and found them inconclusive either way.",
+    },
+    blindspot: {
+      zh: "同一套双河组砂岩，2023 年论文判本地、2026 年论文判远方；更靠西的 Kong（2012）铝测年误差高达 24%—87%。",
+      en: "The exact same Shuanghe Formation is read as local in 2023 and distant in 2026; meanwhile Kong (2012) carries 24–87% Al-measurement errors.",
+    },
+    papers: {
+      zh: "Clark 2004 · Kong 2012 · McPhillips 2016 · Zheng 2021 · Zhang 2022/2023 · Li 2024 · Cao 2025",
+      en: "Clark 2004 · Kong 2012 · McPhillips 2016 · Zheng 2021 · Zhang 2022/2023 · Li 2024 · Cao 2025",
+    },
+  },
+  {
+    id: "e3",
+    n: "04",
+    years: "2026",
+    name: { zh: "二次折返与地形算账", en: "A second turn & terrain math" },
+    tool: { zh: "大松坪剖面 · 地貌数值模拟 · 30m DEM", en: "Dasongping section · landscape model · 30 m DEM" },
+    horizon: { zh: "晚中新世（1,240 万—640 万年）", en: "Late Miocene (12.4–6.4 Ma)" },
+    bar: [378, 586],
+    forSouth: {
+      zh: "Zhao 等（2026）在大理大松坪剖面测得 670 万年以前砂层含 71%—84% 金沙江上游锆石，提出 740 万至 640 万年前金沙江可能第二次短暂折返南下。",
+      en: "Zhao et al. (2026) find 71–84% upper-Jinsha zircons below 6.7 Ma at Dasongping in the Dali Basin, proposing a second southward excursion around 7.4–6.4 Ma.",
+    },
+    against: {
+      zh: "石鼓西侧溶洞砾石（McPhillips 2016）显示 920 万年前江面已切至 2,285 米——低于今日分水处 113 米；大松坪老层位仅 2 个样，且模型换一组侵蚀参数二次转向即消失。",
+      en: "Cave gravels west of Shigu (McPhillips 2016) place the river at 2,285 m by 9.2 Ma—113 m below today's divide; the older Dasongping interval rests on just two samples and vanishes under alternate erosion parameters.",
+    },
+    blindspot: {
+      zh: "若靠现代地形堵死虎跳峡口，江水需暴涨约 600 米、蓄成 ≥ 326 km³ 巨湖才翻得过南边分水处；新假说所依赖的雪山抬升垫高幅度，目前尚无定量算账。",
+      en: "On today's relief, plugging Tiger Leaping Gorge requires a ~600 m water rise and a ≥ 326 km³ lake to spill south; how much uplift actually raised the bed at 7.4 Ma remains unquantified.",
+    },
+    papers: {
+      zh: "McPhillips 2016 · Zhang 2026（EPSL 679）· Zhao 2026（EPSL 686）· Lin 2026（11,346 颗锆石汇编）",
+      en: "McPhillips 2016 · Zhang 2026 (EPSL 679) · Zhao 2026 (EPSL 686) · Lin 2026 (11,346 zircons)",
+    },
+  },
+];
+---
+
+<Plate
+  id="fig-tribunal"
+  title={zh ? "四代证据工具，其实站在不同的时间层里互相追问" : "Four generations of tools, arguing across four different slices of time"}
+  sub={zh
+    ? "切换四枚年代标尺签，查看每一代地质学家凭什么立论、被哪项反证拆台，以及该工具看不见哪一段地质史。"
+    : "Switch across the four tabs to inspect what each generation of geologists measured, what challenged it, and which stretch of geological time lay outside its reach."}
+>
+  <div class="trib">
+    <div class="ttabs" role="radiogroup" aria-label={zh ? "选择地质证据世代" : "Choose generation of evidence"}>
+      {
+        ERAS.map((e, i) => (
+          <label class={`ttab tt${i}`}>
+            <input type="radio" name="bend-era" checked={i === 1} class={`tr${i}`} />
+            <span class="tn">{e.n} · {e.years}</span>
+            <span class="tname">{e.name[lang]}</span>
+          </label>
+        ))
+      }
+    </div>
+
+    <!-- Stratigraphic Time-Horizon Ruler SVG -->
+    <div class="ruler-wrap">
+      <svg class="ruler" viewBox="0 0 900 108" role="img" aria-label={zh ? "地质时间尺度标尺：从现代地表（今天）、第四纪宽谷（<2.6 Ma）、晚中新世溶洞与大松坪（6—12.4 Ma）一直延展到渐新—始新世剑川老砂岩（20—37 Ma）。" : "Geological time-horizon bar from modern surface (Now) through Quaternary (<2.6 Ma) and Late Miocene caves/Dali (6–12.4 Ma) to Oligocene–Eocene Jianchuan sandstone (20–37 Ma)."}>
+        <!-- Background geological bands -->
+        <rect class="band b-now" x="40" y="32" width="146" height="34" rx="2" />
+        <rect class="band b-q" x="190" y="32" width="184" height="34" rx="2" />
+        <rect class="band b-m" x="378" y="32" width="208" height="34" rx="2" />
+        <rect class="band b-e" x="590" y="32" width="270" height="34" rx="2" />
+
+        <!-- Band captions inside -->
+        <text class="blab" x="113" y="53" text-anchor="middle">{zh ? "现代地表" : "Modern surface"}</text>
+        <text class="blab" x="282" y="53" text-anchor="middle">{zh ? "第四纪宽谷 (<2.6 Ma)" : "Quaternary (<2.6 Ma)"}</text>
+        <text class="blab" x="482" y="53" text-anchor="middle">{zh ? "晚中新世 (6—12.4 Ma)" : "Late Miocene (6–12.4 Ma)"}</text>
+        <text class="blab" x="725" y="53" text-anchor="middle">{zh ? "剑川老砂岩与古河 (20—37 Ma)" : "Jianchuan sandstone (20–37 Ma)"}</text>
+
+        <!-- Highlight bracket for each selected era -->
+        {
+          ERAS.map((e, i) => {
+            const anchor = e.lblAnchor ?? "middle";
+            const lx = anchor === "start" ? e.bar[0] : anchor === "end" ? e.bar[1] : (e.bar[0] + e.bar[1]) / 2;
+            return (
+              <g class={`hl hl${i}`}>
+                <rect class="hl-fill" x={e.bar[0]} y="29" width={e.bar[1] - e.bar[0]} height="40" rx="3" />
+                <path class="hl-top" d={`M${e.bar[0]} 26 V20 H${e.bar[1]} V26`} />
+                <text class="hl-lbl" x={lx} y="14" text-anchor={anchor}>{zh ? `当前检视：${e.horizon.zh}` : `Active reach: ${e.horizon.en}`}</text>
+              </g>
+            );
+          })
+        }
+
+        <!-- Bottom tick marks -->
+        <path class="ax" d="M40 80 H860" />
+        {
+          [
+            [40, zh ? "今天" : "Now"],
+            [188, zh ? "全新世" : "Holocene"],
+            [376, "2.6 Ma"],
+            [588, "12.4 Ma"],
+            [860, "37 Ma"],
+          ].map(([x, lbl]) => (
+            <g transform={`translate(${x}, 80)`}>
+              <path class="tick" d="M0 0 V6" />
+              <text class="tlbl" x="0" y="20" text-anchor="middle">{lbl}</text>
+            </g>
+          ))
+        }
+      </svg>
+    </div>
+
+    <!-- Four cross-examination panels -->
+    {
+      ERAS.map((e, i) => (
+        <div class={`epanel ep${i}`}>
+          <div class="ep-head">
+            <span class="ep-tool"><b>{zh ? "核心工具" : "Tools"}</b>{e.tool[lang]}</span>
+            <span class="ep-hor"><b>{zh ? "有效时间窗" : "Time window"}</b>{e.horizon[lang]}</span>
+          </div>
+          <div class="ep-cols">
+            <div class="ep-col pro">
+              <span class="ep-tag">{zh ? "支持“古江曾南流”的硬证据" : "Evidence favouring southward flow"}</span>
+              <p>{e.forSouth[lang]}</p>
+            </div>
+            <div class="ep-col con">
+              <span class="ep-tag">{zh ? "拆台与反驳证据" : "Counter-evidence & challenges"}</span>
+              <p>{e.against[lang]}</p>
+            </div>
+          </div>
+          <div class="ep-blind">
+            <span class="ep-btag">{zh ? "本代工具的盲区" : "What this generation cannot see"}</span>
+            <p>{e.blindspot[lang]}</p>
+          </div>
+          <p class="ep-refs">{e.papers[lang]}</p>
+        </div>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "各代工具覆盖的地质时间窗口互不重合：1963—2016 年的砾石、阶地与钻孔只推翻了“石鼓以南宽谷是近期古河道”，却无法直接否定三千万年前高地上的老砂岩；同样，锆石再循环与溶洞高程也对 2026 年的二次折返假说构成硬约束。"
+      : "The four generations look at non-overlapping slices of geological time: 1963–2016 pebble counts, terraces, and boreholes rule out a young river in the wide valley without disproving a 30-million-year-old highland river, while zircon recycling and cave elevations constrain the 2026 second-turn hypothesis."}
+  </Fragment>
+</Plate>
+
+<style>
+  .trib {
+    font-family: var(--font-sans);
+  }
+  .ttabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .ttab {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px;
+    border: 1px solid var(--hair);
+    border-radius: 3px;
+    background: var(--plaster);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+  .ttab input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tn {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .tname {
+    font-size: 13.5px;
+    font-weight: 620;
+    line-height: 1.3;
+  }
+  .ttab:hover {
+    border-color: var(--ink-2);
+    color: var(--ink);
+  }
+  .ttab:has(input:checked) {
+    border-color: var(--ink);
+    background: var(--ground);
+    color: var(--ink);
+    box-shadow: inset 0 -2.5px 0 var(--jade);
+  }
+  .ttab:has(input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ruler-wrap {
+    padding: 14px 12px 10px;
+    border: 1px solid var(--hair);
+    border-bottom: 0;
+    background: var(--plaster);
+  }
+  .ruler {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .band {
+    fill: color-mix(in srgb, var(--ground) 72%, var(--hair));
+    stroke: var(--hair);
+    stroke-width: 1;
+  }
+  .blab {
+    font-size: 11.5px;
+    fill: var(--ink-2);
+    font-weight: 500;
+  }
+  .ax,
+  .tick {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    fill: none;
+  }
+  .tlbl {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    fill: var(--ink-3);
+  }
+  .hl {
+    opacity: 0;
+    transition: opacity 220ms ease;
+    pointer-events: none;
+  }
+  .hl-fill {
+    fill: color-mix(in srgb, var(--jade) 18%, transparent);
+    stroke: var(--jade);
+    stroke-width: 2;
+  }
+  .hl-top {
+    fill: none;
+    stroke: var(--rust);
+    stroke-width: 1.4;
+  }
+  .hl-lbl {
+    font-size: 11.5px;
+    font-weight: 640;
+    fill: var(--rust);
+  }
+  .trib:has(.tr0:checked) .hl0,
+  .trib:has(.tr1:checked) .hl1,
+  .trib:has(.tr2:checked) .hl2,
+  .trib:has(.tr3:checked) .hl3 {
+    opacity: 1;
+  }
+
+  .epanel {
+    display: none;
+    border: 1px solid var(--hair);
+    background: var(--plaster);
+  }
+  .trib:has(.tr0:checked) .ep0,
+  .trib:has(.tr1:checked) .ep1,
+  .trib:has(.tr2:checked) .ep2,
+  .trib:has(.tr3:checked) .ep3 {
+    display: block;
+  }
+
+  .ep-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 26px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--hair);
+    background: color-mix(in srgb, var(--ground) 55%, var(--plaster));
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+  .ep-head b {
+    margin-right: 8px;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--ink-3);
+  }
+
+  .ep-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ep-col {
+    padding: 15px 16px 16px;
+  }
+  .ep-col + .ep-col {
+    border-left: 1px solid var(--hair);
+  }
+  .ep-tag {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    font-weight: 640;
+    letter-spacing: 0.04em;
+    color: var(--water-ink);
+  }
+  .ep-col.con .ep-tag {
+    color: var(--rust);
+  }
+  .ep-col p {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  .ep-blind {
+    padding: 12px 16px;
+    border-top: 1px dashed var(--hair);
+    background: color-mix(in srgb, var(--rust) 5%, var(--plaster));
+  }
+  .ep-btag {
+    display: inline-block;
+    margin-right: 10px;
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--rust);
+  }
+  .ep-blind p {
+    display: inline;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+
+  .ep-refs {
+    padding: 9px 16px;
+    border-top: 1px solid var(--hair);
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 767px) {
+    .ttabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ep-cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ep-col + .ep-col {
+      border-left: 0;
+      border-top: 1px solid var(--hair);
+    }
+    .blab {
+      font-size: 10px;
+    }
+  }
+</style>

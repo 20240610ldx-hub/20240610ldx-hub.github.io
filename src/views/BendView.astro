@@ -15,6 +15,7 @@ import Pebbles from "../components/bend/Pebbles.astro";
 import Valleys from "../components/bend/Valleys.astro";
 import Dates from "../components/bend/Dates.astro";
 import Caves from "../components/bend/Caves.astro";
+import Tribunal from "../components/bend/Tribunal.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -39,6 +40,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
       <Valleys lang={lang} slot="valleys" />
       <Dates lang={lang} slot="dates" />
       <Caves lang={lang} slot="caves" />
+      <Tribunal lang={lang} slot="tribunal" />
     </StudyReport>
   </article>
 </Base>
