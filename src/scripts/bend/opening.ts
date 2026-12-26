@@ -57,6 +57,11 @@ export function initRelief(root: HTMLElement) {
       if (near === "hand") l.dist *= 1 + 0.24 * Math.sin((l.az * Math.PI) / 180) ** 2;
       l.pitch = clamp(l.pitch + tip, 12, 70);
     }
+    // Leave the text column clear on tall desktop windows, including split screens.
+    if (wide) {
+      l.dist *= Math.max(1, (1.76 * H) / W);
+      if (W < 1200) l.ox += 0.035;
+    }
     return l;
   };
   /** the ground is laid out first, and only then drawn on */
@@ -209,7 +214,7 @@ export function initRelief(root: HTMLElement) {
     const r = stage.getBoundingClientRect();
     W = r.width;
     H = r.height;
-    wide = W >= 1024 || W / H > 1.15;
+    wide = matchMedia("(min-width: 1024px)").matches;
     size();
     moves = moves.filter((m) => m.key !== "view");
     const late = Object.fromEntries(LATE.map((k) => [k, R.look[k]]));
