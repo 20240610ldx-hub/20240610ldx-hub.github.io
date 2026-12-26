@@ -47,10 +47,10 @@ const rest = sub.charAt(0).toUpperCase() + sub.slice(1);
     </div>
     <div class="under container">
       <div class="ctl">
-        <button type="button" data-play aria-pressed="false">
+        <button type="button" data-play aria-pressed="false" data-label-play={zh ? "自动播放" : "Auto-play"} data-label-pause={zh ? "暂停播放" : "Pause"}>
           <span class="i-play" set:html={icon("play-bare", { size: 16 })} />
           <span class="i-pause" set:html={icon("pause-bare", { size: 16 })} />
-          {zh ? "自动播放" : "Auto-play"}
+          <span data-play-label>{zh ? "自动播放" : "Auto-play"}</span>
         </button>
         <a href="#report">{zh ? "跳过开场" : "Skip intro"}</a>
         <span class="hint" aria-hidden="true"><Fragment set:html={icon("arrow-down", { size: 14 })} />{zh ? "向下滚动" : "Scroll to start"}</span>
@@ -75,6 +75,10 @@ const rest = sub.charAt(0).toUpperCase() + sub.slice(1);
     top: 0;
     height: 100svh;
     overflow: hidden;
+    opacity: clamp(0, calc(1 - var(--exit, 0) * 1.15), 1);
+    transform: scale(calc(1 - var(--exit, 0) * 0.022));
+    transform-origin: 50% 42%;
+    will-change: opacity, transform;
   }
   .stage::before {
     content: "";
@@ -157,6 +161,9 @@ const rest = sub.charAt(0).toUpperCase() + sub.slice(1);
     font-family: var(--font-sans);
     font-size: 13px;
     color: var(--fg-1);
+    opacity: clamp(0, calc(1 - var(--exit, 0) * 2.2), 1);
+    transform: translateY(calc(var(--exit, 0) * 14px));
+    transition: opacity 80ms linear;
   }
   .ctl,
   .legend {

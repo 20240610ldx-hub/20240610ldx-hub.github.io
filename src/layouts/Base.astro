@@ -92,7 +92,7 @@ const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003
   </head>
   <body>
     <a class="skip-link" href="#main">{tr("skip")}</a>
-    <SiteHeader theme={headerTheme} pinned={headerPinned} focusable={focusable} back={back} />
+    <SiteHeader theme={headerTheme} pinned={headerPinned} focusable={focusable} back={back} progress={type === "article"} />
     {
       back && (
         <div class="back-dock" data-back-dock>
@@ -110,9 +110,11 @@ const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003
       import { initAnchorScroll } from "../scripts/anchor-scroll";
       import { initTooltip } from "../scripts/tooltip";
       import { initBackNav } from "../scripts/back-nav";
+      import { initReadProgress } from "../scripts/read-progress";
       initAnchorScroll();
       initTooltip();
       initBackNav();
+      initReadProgress();
     </script>
   </body>
 </html>

@@ -51,6 +51,7 @@ const back = backTargetFor(Astro.url.pathname, lang);
       }
     </nav>
   </div>
+  <div class="sb-progress" data-read-progress aria-hidden="true"></div>
 </div>
 
 <script>
@@ -71,6 +72,29 @@ const back = backTargetFor(Astro.url.pathname, lang);
     background: var(--bg-1);
     border-bottom: 1px solid transparent;
     transition: border-color var(--dur-base) var(--ease-out);
+  }
+  .sb-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--fg-1);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+    transition: opacity 180ms var(--ease-out);
+    will-change: transform;
+  }
+  .studybar[data-stuck] .sb-progress[data-active] {
+    opacity: 1;
+  }
+  @media print {
+    .sb-progress {
+      display: none !important;
+    }
   }
   .sb-in {
     position: relative;

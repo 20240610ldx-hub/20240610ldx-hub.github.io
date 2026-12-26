@@ -19,8 +19,10 @@ interface Props {
   focusable?: boolean;
   /** logical parent for the contextual Back button on narrower viewports */
   back?: BackTarget | null;
+  /** show unified 2px black reading progress bar along the bottom edge (article/study pages) */
+  progress?: boolean;
 }
-const { theme = "ivory", pinned = true, focusable = false, back = null } = Astro.props;
+const { theme = "ivory", pinned = true, focusable = false, back = null, progress = false } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -194,6 +196,7 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     </div>
   </div>
 
+  {progress && pinned && <div class="read-progress" data-read-progress aria-hidden="true" />}
   <SiteMenu />
 </header>
 
@@ -227,6 +230,29 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
   }
   .site-header.unpinned {
     position: relative;
+  }
+  .read-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--fg-1);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
+    transition: opacity 180ms var(--ease-out);
+    will-change: transform;
+  }
+  .read-progress[data-active] {
+    opacity: 1;
+  }
+  @media print {
+    .read-progress {
+      display: none !important;
+    }
   }
   /* over the home page's landscape it lies on the picture itself (scripts/land) */
   :global(html[data-over-land]) .site-header.site-header.site-header {

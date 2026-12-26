@@ -144,6 +144,49 @@ const rows = [
 </script>
 
 <style>
+  /* Generous architectural breathing transition when following a full-bleed Opening stage */
+  :global(article:has([data-opening])) .study-report {
+    position: relative;
+    border-top: 1px solid var(--line-soft);
+    background: var(--bg-1);
+  }
+  :global(article:has([data-opening])) .study-report :global(.report-body) {
+    padding-top: clamp(68px, 9svh, 112px);
+  }
+  :global(html[data-focus]) .study-report {
+    border-top: 0 !important;
+  }
+  :global(html[data-focus]) .study-report :global(.report-body) {
+    padding-top: 0 !important;
+  }
+  /* Silky staggered editorial reveal as the report enters after the opening dissolves */
+  .study-report[data-reveal-ready]:not([data-entered]) :global(.rep-dek),
+  .study-report[data-reveal-ready]:not([data-entered]) :global(.rep-ledger),
+  .study-report[data-reveal-ready]:not([data-entered]) :global(.report-toc),
+  .study-report[data-reveal-ready]:not([data-entered]) :global(.report-facts) {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  .study-report[data-reveal-ready] :global(.rep-dek) {
+    transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .study-report[data-reveal-ready] :global(.rep-ledger) {
+    transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1) 90ms, transform 720ms cubic-bezier(0.22, 1, 0.36, 1) 90ms;
+  }
+  .study-report[data-reveal-ready] :global(.report-toc),
+  .study-report[data-reveal-ready] :global(.report-facts) {
+    transition: opacity 760ms cubic-bezier(0.22, 1, 0.36, 1) 140ms, transform 760ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
+  }
+  @media (prefers-reduced-motion: reduce), print {
+    .study-report[data-reveal-ready] :global(.rep-dek),
+    .study-report[data-reveal-ready] :global(.rep-ledger),
+    .study-report[data-reveal-ready] :global(.report-toc),
+    .study-report[data-reveal-ready] :global(.report-facts) {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+  }
   .rep {
     margin-top: 0 !important;
   }

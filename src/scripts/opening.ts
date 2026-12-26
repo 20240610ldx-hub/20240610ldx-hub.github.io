@@ -44,7 +44,7 @@ export function runOpening(root: HTMLElement, o: StageOptions): Stage | null {
     starts.push(total);
     total += l;
   }
-  root.style.setProperty("--screens", String(total + 0.6));
+  root.style.setProperty("--screens", String(total + 0.85));
 
   let raf = 0, last = 0, shown = -1;
   const S: Stage = { root, stage, vw: 0, vh: 0, still, fine: 1, slow: false, kick: () => void (raf ||= requestAnimationFrame(frame)) };
@@ -108,7 +108,10 @@ export function runOpening(root: HTMLElement, o: StageOptions): Stage | null {
     });
     ticks.forEach((t, k) => t.style.setProperty("--p", clamp01(at - k).toFixed(3)));
     root.toggleAttribute("data-begun", at > 0.1);
-    document.documentElement.toggleAttribute("data-past-opening", root.getBoundingClientRect().bottom < 50);
+    const bottom = root.getBoundingClientRect().bottom;
+    const exit = still ? 0 : clamp01((S.vh * 1.28 - bottom) / Math.max(1, S.vh * 0.68));
+    root.style.setProperty("--exit", exit.toFixed(3));
+    document.documentElement.toggleAttribute("data-past-opening", bottom < 50);
     if (o.draw(at, S, dt) || shown !== want) S.kick();
     else {
       last = 0;
@@ -116,20 +119,34 @@ export function runOpening(root: HTMLElement, o: StageOptions): Stage | null {
     }
   };
 
-  // it plays itself: about four seconds a screen, until the reader takes over
+  // it plays itself immediately on arrival (when entered at the top), until the reader takes over
   let auto = 0;
-  const stop = () => {
+  let userStopped = false;
+  const playLabel = play?.querySelector<HTMLElement>("[data-play-label]");
+  const setPlayUI = (on: boolean) => {
+    play?.setAttribute("aria-pressed", String(on));
+    if (playLabel && play) {
+      playLabel.textContent = on ? (play.dataset.labelPause ?? playLabel.textContent) : (play.dataset.labelPlay ?? playLabel.textContent);
+    }
+  };
+  const stop = (byUser = false) => {
+    if (byUser) userStopped = true;
     if (!auto) return;
     cancelAnimationFrame(auto);
     auto = 0;
-    play?.setAttribute("aria-pressed", "false");
+    setPlayUI(false);
   };
   const run = () => {
+    if (still || document.documentElement.hasAttribute("data-focus")) return;
     let t = performance.now(), y = scrollY;
-    play?.setAttribute("aria-pressed", "true");
+    setPlayUI(true);
     const go = (now: number) => {
-      if (root.getBoundingClientRect().bottom <= S.vh + 2) return stop();
-      // kept as a fraction here: the page itself rounds what it is scrolled to
+      if (document.hidden || document.documentElement.hasAttribute("data-focus")) return stop();
+      // if the reader dragged the scrollbar or jumped via an anchor, yield immediately
+      if (Math.abs(scrollY - y) > 48) return stop(true);
+      const bottom = root.getBoundingClientRect().bottom;
+      // gently glide through the exit transition right into the start of the report, then hand off
+      if (bottom <= Math.min(S.vh * 0.18, 120)) return stop();
       y += (Math.min(100, now - t) / 1000) * S.vh * 0.24;
       scrollTo({ top: y, behavior: "instant" });
       t = now;
@@ -137,8 +154,23 @@ export function runOpening(root: HTMLElement, o: StageOptions): Stage | null {
     };
     auto = requestAnimationFrame(go);
   };
-  play?.addEventListener("click", () => (auto ? stop() : run()));
-  for (const e of ["wheel", "touchstart", "keydown"] as const) addEventListener(e, (ev) => !(ev.target as Element | null)?.closest?.("[data-play]") && stop(), { passive: true });
+  play?.addEventListener("click", () => (auto ? stop(true) : run()));
+  root.querySelector('a[href="#report"]')?.addEventListener("click", () => stop(true));
+  for (const e of ["wheel", "touchstart", "keydown"] as const) {
+    addEventListener(e, (ev) => !(ev.target as Element | null)?.closest?.("[data-play]") && stop(true), { passive: true });
+  }
+  // Auto-play on entry if arriving cleanly at the top without a hash target or reduced motion
+  const tryAutoStart = () => {
+    if (userStopped || auto || still || document.hidden || location.hash || scrollY > 40 || document.documentElement.hasAttribute("data-focus")) return;
+    run();
+  };
+  if (!still && !location.hash && scrollY <= 40 && !document.documentElement.hasAttribute("data-focus")) {
+    window.setTimeout(tryAutoStart, 450);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+    else if (!userStopped && scrollY <= 40) window.setTimeout(tryAutoStart, 350);
+  });
 
   size();
   addEventListener("scroll", S.kick, { passive: true });
