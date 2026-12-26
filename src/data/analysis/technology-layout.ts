@@ -7,6 +7,12 @@ import { ABSENT, N } from "../forms/board";
 export const TECH_LAYOUT: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
+    stats: [
+      { num: `${N.all} 项`, lbl: "2004—2026 公开承诺", sub: `跨越 ${N.makers} 个机构与四大技术` },
+      { num: `${N.pct}%`, lbl: "到期项按时兑现率", sub: `${N.due} 项已到期，仅 ${N.kept} 项按时` },
+      { num: `${ABSENT} 项`, lbl: "至今仍未到来", sub: `未到 ${N.missed} 项，撤回改期 ${N.given} 项` },
+      { num: `0 / ${N.vfar.due}`, lbl: "七年以上远期按时数", sub: `隔 7 年以上的 ${N.vfar.due} 项无一兑现` },
+    ],
     patterns: [
       `<b>按时的是少数。</b>到期的 ${N.due} 项里，按时 ${N.kept} 项，占 ${N.pct}%；晚到 ${N.late} 项；${ABSENT} 项到今天没有来。`,
       `<b>晚多少，相差很大。</b>晚到的晚 1 到 ${N.lateMax} 年，中位数 ${N.lateMid} 年；还没到的已经过了 1 到 ${N.missMax} 年，中位数 ${N.missMid} 年。`,
@@ -34,6 +40,12 @@ export const TECH_LAYOUT: Record<Lang, AnalysisLayout> = {
   },
   en: {
     intro: "why",
+    stats: [
+      { num: `${N.all}`, lbl: "Public promises", sub: `Across ${N.makers} parties & 4 technologies` },
+      { num: `${N.pct}%`, lbl: "Met on time", sub: `Only ${N.kept} of ${N.due} due promises kept` },
+      { num: `${ABSENT}`, lbl: "Still not here", sub: `${N.missed} overdue and ${N.given} withdrawn` },
+      { num: `0 of ${N.vfar.due}`, lbl: "Kept at 7+ years out", sub: `None made 7+ years ahead held on time` },
+    ],
     patterns: [
       `<b>Few came on time.</b> Of the ${N.due} that have run their course, ${N.kept} did, or ${N.pct}%; ${N.late} came late, and ${ABSENT} are not here today.`,
       `<b>Delays vary widely.</b> The late ones took 1 to ${N.lateMax} years more, with a median of ${N.lateMid}. Those still awaited are 1 to ${N.missMax} years past their date, with a median of ${N.missMid}.`,

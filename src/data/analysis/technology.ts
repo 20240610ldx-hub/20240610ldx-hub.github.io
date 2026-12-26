@@ -46,7 +46,7 @@ const zh: Analysis = {
   blocks: [
     { h: "问题", id: "why" },
     "新技术的消息里常带着一个年份。政府照着它排预算，投资人照着它估价，买车的人照着它决定等不等。那一年过完以后，话兑现了没有，往往要自己去翻旧闻才知道。",
-    `这项研究做的就是翻旧闻：收集 2004 年以来关于四种技术的 ${N.all} 项公开承诺，记下谁、哪天、说的是哪一年，再看那一年过完时发生了什么。四种技术是重返月球、核聚变、无人驾驶汽车和固态电池汽车。它们都已经说了十年以上，到没到，外人也看得出来。`,
+    `我们做的正是翻旧闻：收集 2004 年以来关于四种技术的 ${N.all} 项公开承诺，记下谁、哪天、说的是哪一年，再看那一年过完时发生了什么。四种技术是重返月球、核聚变、无人驾驶汽车和固态电池汽车。它们都已经说了十年以上，到没到，外人也看得出来。`,
     "想弄清两件事：离真正用上还有多远，说出来的年份能当几分真；日期往后推的时候，代价落在谁头上。",
 
     { h: "按时的有多少", id: "kept" },
@@ -79,7 +79,7 @@ const zh: Analysis = {
     "也有真的在变近的。NASA 的登月日期改过六次，中间还停过九年，可是距离从 2004 年的十六年，缩到 2019 年的五年，再到今天的两年，其间载人绕月已经完成。所以，改过几次期并不说明问题，要看距离是不是在变短。",
 
     { h: "到了的，是不是当初说的那个", id: "words" },
-    "本研究按承诺人自己的说法判断做到没有，对他们已经算宽。有几项到是到了，和一般人听到那句话时想的却不完全一样。",
+    "这里按承诺人自己的口径判断做到没有，标准已经算宽。有几项到是到了，和一般人听到那句话时想的却不完全一样。",
     {
       list: [
         "<b>固态电池。</b>博洛雷 2011 年装车的是固态聚合物电池；蔚来和名爵交付的，电芯里仍有少量液体，通常叫半固态。把电解质全部换成陶瓷或硫化物的全固态电池，到今天没有查到装在哪一款顾客买得到的车里。",
@@ -196,7 +196,7 @@ const en: Analysis = {
   blocks: [
     { h: "The question", id: "why" },
     "News of a technology often carries a year. Governments budget by it, investors price by it, and people who need a car decide by it whether to wait. Whether the year was kept is something you usually have to look up in old news yourself.",
-    `This study looked it up. It gathers ${N.all} public promises made since 2004 about four technologies, notes who said what on which day and for which year, and checks what had happened when that year was over. The four are a return to the Moon, fusion power, driverless cars and solid-state batteries for cars. Each has been promised for more than ten years, and an outsider can tell whether it has arrived.`,
+    `We looked it up—gathering ${N.all} public promises made since 2004 about four technologies, noting who said what on which day and for which year, and checking what had happened when that year ended. The four are a return to the Moon, fusion power, driverless cars and solid-state batteries for cars. Each has been promised for more than ten years, and an outsider can tell whether it has arrived.`,
     "Two things are at issue: how far these technologies are from real use, and so what a named year is worth; and who bears the cost when the year moves.",
 
     { h: "How many came on time", id: "kept" },
