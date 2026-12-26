@@ -1,0 +1,541 @@
+---
+/**
+ * PLATE I for the Liaoning school-age population analysis page:
+ * A sculpted archival monograph plate pairing a bespoke northern-Chinese primary classroom
+ * ink-and-gouache cutaway with four minimal reticle pins, an optical spotlight veil,
+ * a crisp sliding-bar index rail, and a two-column key-metric dossier. Pure CSS :has(), zero JS.
+ */
+import { Image } from "astro:assets";
+import classroom from "../../assets/liaoning-classroom-cutaway.jpg";
+import { localize, type Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const exploreHref = localize("/research/liaoning-school-age/explore", lang);
+
+const SPOTS = [
+  {
+    id: "board",
+    no: "01",
+    x: 45.8,
+    y: 31.5,
+    dir: "right",
+    pin: { zh: "黑板", en: "Board" },
+    tab: { zh: "出生队列", en: "Birth cohort" },
+    label: { zh: "2030 年的入学队列早已落地", en: "Every 2030 pupil is already born" },
+    metric: { zh: "20.0 → 14.1 万", en: "200k → 141k" },
+    metricSub: { zh: "2021—2025 全省年度出生人数", en: "Annual provincial births, 2021–2025" },
+    lead: {
+      zh: "2030 年秋天走进小学一年级的孩子，早在 2024 年底前已全部出生——它不是生育率猜想，而是正沿着年份刻度推进的既成事实。",
+      en: "Every child starting primary school in autumn 2030 was born before the end of 2024—not a fertility assumption, but a living cohort moving up the calendar.",
+    },
+    body: {
+      zh: "同期死亡人数由 37.7 万升至 42.6 万；到 2030 年全省常住人口减少的 169.5 万人中，逾 97% 源自自然减少剪刀差。",
+      en: "Deaths climbed from 377k to 426k over the same years; over 97% of the 1.695 million resident decline by 2030 comes from natural decrease.",
+    },
+    href: "#residents",
+    cta: { zh: "转至总人口账本", en: "Jump to resident ledger" },
+  },
+  {
+    id: "front",
+    no: "02",
+    x: 34.5,
+    y: 66.5,
+    dir: "right",
+    pin: { zh: "前排课桌", en: "Front desks" },
+    tab: { zh: "错峰波次", en: "Lagged peak" },
+    label: { zh: "小学先落，初中 2026 年才冲顶", en: "Primary falls while junior-high crests in 2026" },
+    metric: { zh: "105.5 万", en: "1.055 m" },
+    metricSub: { zh: "2026 年初中适龄（12—14 岁）波峰", en: "Lower-secondary peak in 2026 (ages 12–14)" },
+    lead: {
+      zh: "学龄潮汐并非同步退场：小学一年级率先感受寒意时，前几年较大的队列正涌入初中——沈阳（+8.6%）与盘锦（+6.6%）到 2030 年初中仍高于 2025 年。",
+      en: "The tide does not ebb in lockstep: while primary grades thin immediately, earlier larger cohorts still crest in lower secondary—keeping Shenyang (+8.6%) and Panjin (+6.6%) above 2025 even in 2030.",
+    },
+    body: {
+      zh: "若把小学盈余教室与师资一刀切撤并，而不为 2026—2028 年初中波峰留出转化弹性，核心城区反易出现短期学位紧张。",
+      en: "Cutting primary classrooms without leaving conversion headroom for the 2026–2028 lower-secondary crest risks short-term bottlenecks in urban cores.",
+    },
+    href: "#planning",
+    cta: { zh: "转至布局与规划含义", en: "Jump to planning section" },
+  },
+  {
+    id: "empty",
+    no: "03",
+    x: 78.5,
+    y: 57.5,
+    dir: "left",
+    pin: { zh: "后排空椅", en: "Empty chairs" },
+    tab: { zh: "座位空置", en: "Empty seats" },
+    label: { zh: "100 个县级单元无一例外下滑", en: "All 100 county units decline without exception" },
+    metric: { zh: "−34.8%", en: "−34.8%" },
+    metricSub: { zh: "2025→2030 小学适龄 184.0 → 120.0 万", en: "Primary-age drop: 1.84m → 1.20m" },
+    lead: {
+      zh: "把一间 45 座标准教室推到 2030 年，全省平均会空出 16 张课桌；在铁岭（−41.3%）、抚顺与本溪（−40.7%），将近一半小学座位静了下来。",
+      en: "Carry a standard 45-desk classroom forward to 2030 and 16 desks fall silent province-wide; in Tieling (−41.3%), Fushun and Benxi (−40.7%), nearly half empty out.",
+    },
+    body: {
+      zh: "即便在最乐观的高迁移情景下，全省小学适龄人口也降至 121.9 万（−33.8%），百县变化中位数 −38.6%。",
+      en: "Even under the high-migration scenario, provincial primary-age children drop to 1.219m (−33.8%), with a county median of −38.6%.",
+    },
+    href: exploreHref,
+    cta: { zh: "在探索页查全部 100 县", en: "Explore all 100 counties" },
+  },
+  {
+    id: "window",
+    no: "04",
+    x: 17.5,
+    y: 44.5,
+    dir: "right",
+    pin: { zh: "秋日高窗", en: "Window" },
+    tab: { zh: "迁移聚拢", en: "Migration map" },
+    label: { zh: "迁移改不了总量，只改孩子去哪上学", en: "Migration barely shifts totals—it redraws where" },
+    metric: { zh: "42.6%", en: "42.6%" },
+    metricSub: { zh: "2030 沈大常住占比（2024 年为 40.4%）", en: "Shenyang + Dalian share in 2030 (up from 40.4%)" },
+    lead: {
+      zh: "低、基准、高三套迁移情景只把全省 2030 年小学总量左右挪动约 1 个百分点；真正被迁移重绘的是城乡格局——市辖区微降 1.1%，县与县级市收缩 10.2%。",
+      en: "Low, baseline and high migration move provincial primary totals by barely one percentage point; what migration redraws is geography—urban districts dip 1.1% while counties contract 10.2%.",
+    },
+    body: {
+      zh: "十四市中只有大连常住总人口保持正增长（+0.9%），沈阳基本稳盘（−0.4%），学位过剩高度集中在县域与老工业外围。",
+      en: "Among 14 cities only Dalian still grows in total residents (+0.9%) and Shenyang holds steady (−0.4%); surplus seats concentrate sharply in counties.",
+    },
+    href: "#scenarios",
+    cta: { zh: "转至情景与迁移分解", en: "Jump to migration split" },
+  },
+] as const;
+---
+
+<figure class="ln-cut" id="fig-ln-classroom" data-chart>
+  <header class="lnc-head">
+    <span class="lnc-kicker">{zh ? "PLATE I · 空间剖面与四笔人口账" : "PLATE I · CLASSROOM ANATOMY & FOUR LEDGERS"}</span>
+    <p class="lnc-title">
+      {zh ? "一间标准教室里的五年退潮" : "Five years of demographic ebb inside one classroom"}
+    </p>
+  </header>
+
+  <div class="lnc-shell">
+    <input class="lnc-rad" type="radio" name={`lnc-${lang}`} id={`lnc-1-${lang}`} />
+    <input class="lnc-rad" type="radio" name={`lnc-${lang}`} id={`lnc-2-${lang}`} />
+    <input class="lnc-rad" type="radio" name={`lnc-${lang}`} id={`lnc-3-${lang}`} checked />
+    <input class="lnc-rad" type="radio" name={`lnc-${lang}`} id={`lnc-4-${lang}`} />
+
+    <div class="lnc-media">
+      <Image
+        src={classroom}
+        alt={zh ? "秋日午后辽宁小学教室建筑水粉剖面插画：左侧暖气与高窗投下长斜阳光，前排课桌摆放书包与课本，后排空课桌倒扣着木椅" : "Editorial ink-and-gouache cutaway of a northern Chinese primary classroom in late-afternoon sun"}
+        widths={[720, 1200, 1600]}
+        sizes="(min-width: 1440px) 1060px, 94vw"
+        class="lnc-img"
+      />
+      <div class="lnc-veil" aria-hidden="true"></div>
+
+      {SPOTS.map((sp, i) => (
+        <label
+          class={`lnc-loupe lnc-l-${i + 1} dir-${sp.dir}`}
+          for={`lnc-${i + 1}-${lang}`}
+          style={`left:${sp.x}%;top:${sp.y}%`}
+          title={sp.label[lang]}
+        >
+          <span class="lnc-halo" aria-hidden="true"></span>
+          <span class="lnc-ring" aria-hidden="true"><span class="lnc-core"></span></span>
+          <span class="lnc-callout">
+            <i class="lnc-stem" aria-hidden="true"></i>
+            <span class="lnc-clbl">
+              <em>{sp.no}</em>
+              <b>{sp.pin[lang]}</b>
+            </span>
+          </span>
+        </label>
+      ))}
+    </div>
+
+    <div class="lnc-rail" role="tablist" aria-label={zh ? "教室四笔人口账切换" : "Four classroom ledgers"}>
+      <span class="lnc-slider" aria-hidden="true"></span>
+      {SPOTS.map((sp, i) => (
+        <label class={`lnc-tab lnc-t-${i + 1}`} for={`lnc-${i + 1}-${lang}`}>
+          <span class="lnc-tno">{sp.no}</span>
+          <span class="lnc-tname">{sp.tab[lang]}</span>
+        </label>
+      ))}
+    </div>
+
+    <div class="lnc-dossier">
+      {SPOTS.map((sp, i) => (
+        <article class={`lnc-card lnc-e-${i + 1}`}>
+          <div class="lnc-copy">
+            <p class="lnc-c-head">{sp.label[lang]}</p>
+            <p class="lnc-c-lead">{sp.lead[lang]}</p>
+            <p class="lnc-c-body">{sp.body[lang]}</p>
+          </div>
+          <aside class="lnc-kpi">
+            <span class="lnc-k-val">{sp.metric[lang]}</span>
+            <span class="lnc-k-sub">{sp.metricSub[lang]}</span>
+            <a class="lnc-k-link" href={sp.href}>
+              <span>{sp.cta[lang]}</span>
+              <i aria-hidden="true">→</i>
+            </a>
+          </aside>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：建筑水粉剖面为空间示意，呈现全省小学适龄人口由 2025 年 184.0 万降至 2030 年 120.0 万（约空出三分之一座位）的直观比例；数据源自辽宁省统计公报、第七次人口普查及本研究闭合推算表。"
+      : "Note: The ink-and-gouache cutaway visualizes Liaoning's primary-age decline from 1.84m (2025) to 1.20m (2030, roughly one in three seats empty), based on official bulletins, the 2020 census, and closed projections."}
+  </figcaption>
+</figure>
+
+<style>
+  .ln-cut {
+    max-width: 1060px;
+    margin-block: 44px 56px !important;
+    font-family: var(--font-sans);
+  }
+  .lnc-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--fg-1);
+  }
+  .lnc-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 560;
+    letter-spacing: 0.09em;
+    color: var(--fg-3);
+  }
+  .lnc-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.65vw, 23px);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--fg-1);
+    order: -1;
+    width: 100%;
+  }
+
+  /* Single unified archival monograph shell (no loose stacked hairlines) */
+  .lnc-shell {
+    --sx: 78.5%;
+    --sy: 57.5%;
+    position: relative;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg-2) 38%, var(--bg-1));
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 10px 30px rgb(20 18 14 / 0.04);
+  }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) { --sx: 45.8%; --sy: 31.5%; }
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) { --sx: 34.5%; --sy: 66.5%; }
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) { --sx: 78.5%; --sy: 57.5%; }
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) { --sx: 17.5%; --sy: 44.5%; }
+
+  .lnc-rad { position: absolute; opacity: 0; pointer-events: none; }
+
+  .lnc-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #faf9f5;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .lnc-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  :global(html[data-mode="dark"]) .lnc-img { filter: brightness(0.84) contrast(1.06) saturate(0.92); }
+
+  .lnc-veil {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(
+      circle 260px at var(--sx) var(--sy),
+      rgb(255 248 232 / 0.01) 0%,
+      rgb(24 22 18 / 0.04) 48%,
+      rgb(22 20 18 / 0.22) 100%
+    );
+  }
+
+  .lnc-loupe {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    z-index: 3;
+    user-select: none;
+  }
+  .lnc-ring {
+    width: 21px;
+    height: 21px;
+    border-radius: 99px;
+    border: 1.5px solid rgb(28 24 20 / 0.78);
+    background: rgb(252 248 238 / 0.9);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.2);
+    display: grid;
+    place-items: center;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease;
+  }
+  .lnc-core {
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 99px;
+    background: #231f1a;
+    transition: transform 240ms ease, background-color 200ms ease;
+  }
+  .lnc-halo {
+    position: absolute;
+    inset: -2px;
+    border-radius: 99px;
+    border: 1px dashed rgb(200 90 52 / 0);
+    pointer-events: none;
+  }
+  .lnc-loupe:hover .lnc-ring { transform: scale(1.14); border-color: #c85c38; }
+  .lnc-loupe:hover .lnc-core { background: #c85c38; }
+
+  .lnc-callout {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 2px);
+    transform: translateY(-50%) translateX(-4px);
+    display: inline-flex;
+    align-items: center;
+    pointer-events: none;
+    opacity: 0.76;
+    transition: opacity 220ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lnc-loupe.dir-left .lnc-callout {
+    left: auto;
+    right: calc(100% + 2px);
+    flex-direction: row-reverse;
+    transform: translateY(-50%) translateX(4px);
+  }
+  .lnc-stem {
+    display: block;
+    width: 12px;
+    height: 1px;
+    background: rgb(28 24 20 / 0.68);
+    transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+  }
+  .lnc-clbl {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 3px 8px 3px 6px;
+    background: rgb(252 249 242 / 0.94);
+    border: 1px solid rgb(28 24 20 / 0.22);
+    box-shadow: 0 3px 10px rgb(20 18 14 / 0.14);
+    white-space: nowrap;
+  }
+  .lnc-clbl em { font-style: normal; font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: #9e4b2e; }
+  .lnc-clbl b { font-size: 11.5px; font-weight: 600; color: #1f1c18; }
+
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 { z-index: 5; }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1 .lnc-ring,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2 .lnc-ring,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3 .lnc-ring,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 .lnc-ring {
+    transform: scale(1.18);
+    border-color: #d06540;
+    background: #fff9ef;
+    box-shadow: 0 0 0 4px rgb(217 119 87 / 0.24), 0 4px 14px rgb(0 0 0 / 0.22);
+  }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1 .lnc-core,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2 .lnc-core,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3 .lnc-core,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 .lnc-core { background: #c8522b; transform: scale(1.2); }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1 .lnc-halo,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2 .lnc-halo,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3 .lnc-halo,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 .lnc-halo {
+    border-color: rgb(217 119 87 / 0.72);
+    animation: lnc-spin 14s linear infinite;
+  }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1 .lnc-callout,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2 .lnc-callout,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3 .lnc-callout,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 .lnc-callout { opacity: 1; transform: translateY(-50%) translateX(0); }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1 .lnc-stem,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2 .lnc-stem,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3 .lnc-stem,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 .lnc-stem { width: 20px; background: #c8522b; }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1 .lnc-clbl,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2 .lnc-clbl,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3 .lnc-clbl,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 .lnc-clbl { background: #1f1c18; border-color: #1f1c18; }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1 .lnc-clbl em,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2 .lnc-clbl em,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3 .lnc-clbl em,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 .lnc-clbl em { color: #f0b46a; }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-l-1 .lnc-clbl b,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-l-2 .lnc-clbl b,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-l-3 .lnc-clbl b,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-l-4 .lnc-clbl b { color: #faf6ed; }
+  @keyframes lnc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* Crisp 4-Column Sliding Rail inside the shell */
+  .lnc-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--bg-2) 65%, var(--bg-1));
+  }
+  .lnc-slider {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 25%;
+    height: 2px;
+    background: #c85a34;
+    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-slider { transform: translateX(0%); }
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-slider { transform: translateX(100%); }
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-slider { transform: translateX(200%); }
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-slider { transform: translateX(300%); }
+
+  .lnc-tab {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 7px;
+    padding: 12px 10px;
+    color: var(--fg-3);
+    cursor: pointer;
+    user-select: none;
+    border-right: 1px solid var(--line-soft);
+    transition: color 180ms ease, background-color 180ms ease;
+  }
+  .lnc-tab:last-child { border-right: 0; }
+  .lnc-tab:hover { color: var(--fg-1); background: color-mix(in srgb, var(--bg-1) 50%, transparent); }
+  .lnc-tno { font-family: var(--font-mono); font-size: 11px; opacity: 0.72; }
+  .lnc-tname { font-size: 13px; font-weight: 560; }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-t-1,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-t-2,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-t-3,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-t-4 {
+    color: var(--fg-1);
+    background: var(--bg-1);
+  }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-t-1 .lnc-tno,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-t-2 .lnc-tno,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-t-3 .lnc-tno,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-t-4 .lnc-tno { color: #c85a34; opacity: 1; }
+
+  /* Sculpted Two-Column Dossier (Copy + Engraved KPI Block) */
+  .lnc-dossier {
+    display: grid;
+    background: var(--bg-1);
+  }
+  .lnc-card {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.85fr);
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lnc-shell:has(.lnc-rad:nth-of-type(1):checked) .lnc-e-1,
+  .lnc-shell:has(.lnc-rad:nth-of-type(2):checked) .lnc-e-2,
+  .lnc-shell:has(.lnc-rad:nth-of-type(3):checked) .lnc-e-3,
+  .lnc-shell:has(.lnc-rad:nth-of-type(4):checked) .lnc-e-4 {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .lnc-copy {
+    padding: 22px 26px 24px;
+    border-right: 1px solid var(--line-soft);
+  }
+  .lnc-c-head {
+    margin: 0 0 8px !important;
+    font-size: 13.5px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    color: var(--fg-1);
+  }
+  .lnc-c-lead {
+    margin: 0 0 10px !important;
+    font-family: var(--font-serif);
+    font-size: 16.5px;
+    line-height: 1.65;
+    color: var(--fg-1);
+  }
+  .lnc-c-body {
+    margin: 0 !important;
+    font-size: 13px;
+    line-height: 1.66;
+    color: var(--fg-3);
+  }
+  .lnc-kpi {
+    padding: 22px 24px 24px;
+    background: color-mix(in srgb, var(--bg-2) 52%, var(--bg-1));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .lnc-k-val {
+    font-family: var(--font-serif);
+    font-size: clamp(28px, 2.6vw, 36px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: #b84e2b;
+    font-variant-numeric: tabular-nums;
+  }
+  :global(html[data-mode="dark"]) .lnc-k-val { color: #f09c7a; }
+  .lnc-k-sub {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--fg-2);
+  }
+  .lnc-k-link {
+    margin-top: auto;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--fg-1);
+    text-decoration: none !important;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 2px;
+    transition: color 180ms ease, border-color 180ms ease;
+  }
+  .lnc-k-link i { font-style: normal; transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .lnc-k-link:hover { color: #c85a34; border-bottom-color: #c85a34; }
+  .lnc-k-link:hover i { transform: translateX(3px); }
+
+  .ln-cut figcaption {
+    margin-top: 10px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+
+  @media (max-width: 767px) {
+    .lnc-callout { display: none; }
+    .lnc-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lnc-slider { display: none; }
+    .lnc-card { grid-template-columns: 1fr; }
+    .lnc-copy { border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 18px; }
+    .lnc-kpi { padding: 18px; }
+  }
+</style>
