@@ -1,0 +1,440 @@
+---
+/**
+ * Twelve-station seasonal migration plate for the Solar Terms study: compares 1951–1980 (hollow
+ * bone dot) against 1996–2025 (solid cinnabar dot) across all 11 Yellow River stations plus Wuhan
+ * for all five temperature milestones, overlaid against each term's 15-day astronomical window.
+ * Pure CSS :has() switcher (zero JS), styled in Shipan's moonlit-white, lacquer, and cinnabar
+ * palette.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import SHIPAN from "../../data/forms/shipan.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+type MarkKey = "thaw" | "five" | "warm" | "cool" | "frost";
+type DM = [number, number];
+
+const CUM = [0, 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+const doy = (dm: DM) => CUM[dm[0]] + dm[1];
+const fmtDM = (dm: DM) =>
+  zh
+    ? `${dm[0]}/${dm[1]}`
+    : `${["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][dm[0]]} ${dm[1]}`;
+
+interface MetricDef {
+  key: MarkKey;
+  n: string;
+  tag: { zh: string; en: string };
+  name: { zh: string; en: string };
+  range: [DM, DM];
+  term: { label: { zh: string; en: string }; from: DM; to: DM };
+  extra?: { label: { zh: string; en: string }; from: DM; to: DM };
+  ticks: DM[];
+  summary: { zh: string; en: string };
+}
+
+const METRICS: MetricDef[] = [
+  {
+    key: "thaw",
+    n: "01",
+    tag: { zh: "日均温 > 0℃", en: "Mean > 0 °C" },
+    name: { zh: "立春解冻", en: "Spring thaw" },
+    range: [[1, 15], [3, 5]],
+    term: { label: { zh: "立春窗 (2/4–2/18)", en: "Start of Spring (Feb 4–18)" }, from: [2, 4], to: [2, 18] },
+    ticks: [[1, 20], [2, 4], [2, 18], [3, 1]],
+    summary: {
+      zh: "高寒北站（惠民、介休、延安）提前后反倒滑进立春；偏南的郑州、徐州、西安近三十年平均气温已不再跌破 0℃。",
+      en: "Cooler upland stations (Huimin, Jiexiu, Yan’an) slid into Start of Spring; Zhengzhou, Xuzhou, and Xi’an no longer dip below 0 °C on average.",
+    },
+  },
+  {
+    key: "five",
+    n: "02",
+    tag: { zh: "日均温 > 5℃", en: "Mean > 5 °C" },
+    name: { zh: "惊蛰转暖", en: "Insects wake" },
+    range: [[1, 20], [3, 25]],
+    term: { label: { zh: "惊蛰窗 (3/5–3/19)", en: "Awakening (Mar 5–19)" }, from: [3, 5], to: [3, 19] },
+    ticks: [[1, 25], [2, 10], [2, 25], [3, 5], [3, 19]],
+    summary: {
+      zh: "十一站全线前移 8—15 天：平原七站全部跑出惊蛰退进雨水，唯独延安、介休仍压在惊蛰前段。",
+      en: "Every station shifted 8–15 days earlier: all seven lowland sites moved back into Rain Water, leaving only upland Yan’an and Jiexiu inside the term.",
+    },
+  },
+  {
+    key: "warm",
+    n: "03",
+    tag: { zh: "日均温 > 22℃", en: "Mean > 22 °C" },
+    name: { zh: "立夏入夏", en: "Summer onset" },
+    range: [[5, 1], [7, 2]],
+    term: { label: { zh: "立夏窗 (5/5–5/20)", en: "Start of Summer (May 5–20)" }, from: [5, 5], to: [5, 20] },
+    ticks: [[5, 5], [5, 20], [6, 5], [6, 20], [7, 1]],
+    summary: {
+      zh: "黄河流域近三十年入夏普遍前移 3—14 天，济南、郑州、徐州、西安、安阳、运城陆续贴近立夏尾声；武汉更从 5/20 提前至 5/8 严丝合缝。",
+      en: "Summer moved 3–14 days earlier across the Yellow River, bringing lowland cities right to the tail of Start of Summer—while Wuhan snapped cleanly onto May 8.",
+    },
+  },
+  {
+    key: "cool",
+    n: "04",
+    tag: { zh: "日均温 < 22℃", en: "Mean < 22 °C" },
+    name: { zh: "立秋与入秋", en: "Autumn onset" },
+    range: [[8, 4], [10, 5]],
+    term: { label: { zh: "立秋窗 (8/7–8/22)", en: "Start of Autumn (Aug 7–22)" }, from: [8, 7], to: [8, 22] },
+    extra: { label: { zh: "处暑 (8/23–9/7)", en: "End of Heat" }, from: [8, 23], to: [9, 7] },
+    ticks: [[8, 7], [8, 22], [9, 7], [9, 22], [10, 1]],
+    summary: {
+      zh: "除了高原上的延安与介休，其余九站连 1951—1980 年都在立秋之后很久才入秋；武汉更是拖到 9 月 30 日。",
+      en: "Except upland Yan’an and Jiexiu, every station entered meteorological autumn weeks after Start of Autumn even in 1951–1980; Wuhan waits until Sep 30.",
+    },
+  },
+  {
+    key: "frost",
+    n: "05",
+    tag: { zh: "夜最低 ≤ 2℃", en: "Night ≤ 2 °C" },
+    name: { zh: "霜降初霜", en: "First frost" },
+    range: [[10, 5], [12, 10]],
+    term: { label: { zh: "霜降窗 (10/23–11/6)", en: "Frost’s Descent (Oct 23–Nov 6)" }, from: [10, 23], to: [11, 6] },
+    ticks: [[10, 10], [10, 23], [11, 6], [11, 20], [12, 5]],
+    summary: {
+      zh: "十一站中位数虽仍在霜降窗内（10/27 → 11/2），单站却裂成三段：延安/介休早在霜降前，郑州/徐州/西安已退进立冬，武汉落到大雪前夕。",
+      en: "Though the 11-station median stays inside Frost’s Descent (Oct 27 → Nov 2), individual sites split three ways: upland sites freeze early while plains cities slip into Start of Winter.",
+    },
+  },
+];
+
+// Order: 11 Yellow River stations (index 2..12) + Wuhan (index 1) at bottom as southern control
+const rawPlaces = SHIPAN.places;
+const STATIONS = [
+  ...rawPlaces.slice(2).map((p) => ({ ...p, ref: false })),
+  { ...rawPlaces[1], ref: true },
+];
+
+const X0 = 132;
+const X1 = 716;
+const mapX = (d: number, dMin: number, dMax: number) => X0 + ((d - dMin) / (dMax - dMin)) * (X1 - X0);
+---
+
+<Plate
+  id="fig-stations"
+  title={zh ? "十二站物候年表：同一条黄河，冷暖错开半个月" : "Twelve stations on one year-bar: geography splits every solar term"}
+  sub={zh
+    ? "切换五项冷暖门槛，对比全部十一座黄河站与武汉（对照组）从 1951—1980 年（空心点）到 1996—2025 年（朱红实心点）的实测移位；底色带为该节气的十五天窗口。"
+    : "Switch across five temperature thresholds to compare 1951–1980 (hollow circle) against 1996–2025 (solid cinnabar dot) across all eleven Yellow River stations plus Wuhan; the shaded band marks the astronomical 15-day term."}
+>
+  <div class="st-wrap">
+    <div class="st-tabs" role="radiogroup" aria-label={zh ? "选择节气温度门槛" : "Choose temperature threshold"}>
+      {
+        METRICS.map((m, i) => (
+          <label class={`st-tab stt${i}`}>
+            <input type="radio" name="shipan-st" checked={i === 0} class={`str${i}`} />
+            <span class="st-n">{m.n} · {m.tag[lang]}</span>
+            <span class="st-name">{m.name[lang]}</span>
+          </label>
+        ))
+      }
+    </div>
+
+    <div class="st-leg" aria-hidden="true">
+      <span><i class="lg-old" />{zh ? "1951—1980 年中位数" : "1951–1980 median"}</span>
+      <span><i class="lg-new" />{zh ? "1996—2025 年中位数" : "1996–2025 median"}</span>
+      <span><i class="lg-band" />{zh ? "该节气十五天窗口" : "15-day solar term window"}</span>
+    </div>
+
+    {
+      METRICS.map((m, idx) => {
+        const dMin = doy(m.range[0]);
+        const dMax = doy(m.range[1]);
+        const bx0 = mapX(doy(m.term.from), dMin, dMax);
+        const bx1 = mapX(doy(m.term.to), dMin, dMax);
+        const ex0 = m.extra ? mapX(doy(m.extra.from), dMin, dMax) : 0;
+        const ex1 = m.extra ? mapX(doy(m.extra.to), dMin, dMax) : 0;
+        return (
+          <div class={`st-panel stp${idx}`}>
+            <svg class="st-svg" viewBox="0 0 880 416" role="img" aria-label={`${m.name[lang]} · ${m.summary[lang]}`}>
+              <!-- Term 15-day window band -->
+              <rect class="term-band" x={bx0} y="28" width={bx1 - bx0} height="332" />
+              <line class="term-edge" x1={bx0} y1="28" x2={bx0} y2="360" />
+              <line class="term-edge" x1={bx1} y1="28" x2={bx1} y2="360" />
+              <text class="term-lbl" x={(bx0 + bx1) / 2} y="18" text-anchor="middle">{m.term.label[lang]}</text>
+
+              {m.extra && (
+                <g>
+                  <rect class="extra-band" x={ex0} y="28" width={ex1 - ex0} height="332" />
+                  <text class="extra-lbl" x={(ex0 + ex1) / 2} y="18" text-anchor="middle">{m.extra.label[lang]}</text>
+                </g>
+              )}
+
+              <!-- Vertical ticks -->
+              {m.ticks.map((tk) => {
+                const tx = mapX(doy(tk), dMin, dMax);
+                return (
+                  <g>
+                    <line class="g-line" x1={tx} y1="28" x2={tx} y2="364" />
+                    <text class="ax-lbl" x={tx} y="382" text-anchor="middle">{fmtDM(tk)}</text>
+                  </g>
+                );
+              })}
+              <line class="ax-base" x1={X0} y1="360" x2={X1} y2="360" />
+
+              <!-- 12 station rows (11 Yellow River + Wuhan ref) -->
+              {STATIONS.map((st, rIdx) => {
+                const cy = 44 + rIdx * 26 + (st.ref ? 12 : 0);
+                const mark = (st.marks as Record<MarkKey, { at: (DM[] | null)[] }>)[m.key];
+                const dOld = mark?.at?.[0]?.[0] ?? null;
+                const dNew = mark?.at?.[1]?.[0] ?? null;
+                const xOld = dOld ? mapX(doy(dOld), dMin, dMax) : null;
+                const xNew = dNew ? mapX(doy(dNew), dMin, dMax) : null;
+                const delta = dOld && dNew ? doy(dNew) - doy(dOld) : null;
+                const deltaText =
+                  delta !== null
+                    ? `${fmtDM(dOld!)} → ${fmtDM(dNew!)} (${delta > 0 ? `+${delta}` : delta}${zh ? "天" : "d"})`
+                    : dOld && !dNew
+                      ? zh
+                        ? `${fmtDM(dOld)} → 不再破 0℃`
+                        : `${fmtDM(dOld)} → no freeze`
+                      : zh
+                        ? "两段均不破 0℃"
+                        : "Never < 0 °C";
+                return (
+                  <g class:list={["srow", { ref: st.ref }]}>
+                    {st.ref && <line class="ref-sep" x1="20" y1={cy - 17} x2="866" y2={cy - 17} />}
+                    <line class="row-guide" x1={X0} y1={cy} x2={X1} y2={cy} />
+                    <text class="st-nm" x="118" y={cy + 4} text-anchor="end">
+                      {st.ref ? (zh ? `${st.zh}（对照）` : `${st.en} (ref)`) : zh ? st.zh : st.en}
+                    </text>
+
+                    {xOld !== null && xNew !== null && (
+                      <line class="seg" x1={xOld} y1={cy} x2={xNew} y2={cy} />
+                    )}
+                    {xOld !== null && <circle class="pt-old" cx={xOld} cy={cy} r="4.6" />}
+                    {xNew !== null && <circle class="pt-new" cx={xNew} cy={cy} r="5.2" />}
+
+                    <text class:list={["st-dl", { muted: delta === null }]} x="730" y={cy + 4}>
+                      {deltaText}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+            <p class="st-sum">{m.summary[lang]}</p>
+          </div>
+        );
+      })
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "全部日期直出本站均一化逐日气温汇总（shipan.json）。站点大致按地理与气候偏冷到偏暖排列；郑州、徐州、西安近三十年平均曲线不再跌破 0℃，武汉两段皆未跌破 0℃。"
+      : "All dates come directly from our ERA5-homogenized daily station series (shipan.json). Stations run roughly from cooler upland sites to warmer lowland plains; Zhengzhou, Xuzhou, and Xi’an no longer cross below 0 °C in 1996–2025, and Wuhan stays above 0 °C in both eras."}
+  </Fragment>
+</Plate>
+
+<style>
+  .st-wrap {
+    font-family: var(--font-sans);
+  }
+  .st-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .st-tab {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding: 9px 11px;
+    border: 1px solid var(--hair);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ground) 72%, #fff);
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  }
+  :global(html[data-mode="dark"]) .st-tab {
+    background: color-mix(in srgb, var(--ground) 72%, #1d2633);
+  }
+  .st-tab input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .st-n {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+  .st-name {
+    font-size: 13px;
+    font-weight: 620;
+    line-height: 1.3;
+  }
+  .st-tab:hover {
+    border-color: var(--ink-2);
+    color: var(--ink);
+  }
+  .st-tab:has(input:checked) {
+    border-color: var(--ink);
+    background: var(--ground);
+    color: var(--ink);
+    box-shadow: inset 0 -2.5px 0 var(--cinnabar);
+  }
+  .st-tab:has(input:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .st-leg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    padding: 8px 14px;
+    border: 1px solid var(--hair);
+    border-bottom: 0;
+    background: color-mix(in srgb, var(--ground) 82%, #fff);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  :global(html[data-mode="dark"]) .st-leg {
+    background: color-mix(in srgb, var(--ground) 80%, #1a2330);
+  }
+  .st-leg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .lg-old {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 2px solid var(--ink-2);
+    background: var(--ground);
+  }
+  .lg-new {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cinnabar);
+  }
+  .lg-band {
+    width: 14px;
+    height: 10px;
+    background: color-mix(in srgb, var(--cinnabar) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cinnabar) 55%, transparent);
+  }
+
+  .st-panel {
+    display: none;
+    border: 1px solid var(--hair);
+    background: color-mix(in srgb, var(--ground) 84%, #fff);
+  }
+  :global(html[data-mode="dark"]) .st-panel {
+    background: color-mix(in srgb, var(--ground) 82%, #18202c);
+  }
+  .st-wrap:has(.str0:checked) .stp0,
+  .st-wrap:has(.str1:checked) .stp1,
+  .st-wrap:has(.str2:checked) .stp2,
+  .st-wrap:has(.str3:checked) .stp3,
+  .st-wrap:has(.str4:checked) .stp4 {
+    display: block;
+  }
+
+  .st-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 12px 12px 2px;
+  }
+  .term-band {
+    fill: color-mix(in srgb, var(--cinnabar) 12%, transparent);
+  }
+  .term-edge {
+    stroke: color-mix(in srgb, var(--cinnabar) 45%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+  .term-lbl {
+    font-size: 11px;
+    font-weight: 640;
+    fill: var(--cinnabar);
+  }
+  .extra-band {
+    fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+  .extra-lbl {
+    font-size: 10.5px;
+    fill: var(--ink-3);
+  }
+  .g-line {
+    stroke: var(--hair);
+    stroke-width: 0.7;
+    opacity: 0.7;
+  }
+  .ax-base {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+  }
+  .ax-lbl {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    fill: var(--ink-3);
+  }
+  .row-guide {
+    stroke: var(--hair);
+    stroke-width: 0.6;
+    opacity: 0.55;
+  }
+  .ref-sep {
+    stroke: var(--hair);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+  .st-nm {
+    font-size: 12px;
+    font-weight: 560;
+    fill: var(--ink);
+  }
+  .srow.ref .st-nm {
+    fill: var(--ink-2);
+  }
+  .seg {
+    stroke: var(--ink-2);
+    stroke-width: 2;
+  }
+  .pt-old {
+    fill: var(--ground);
+    stroke: var(--ink-2);
+    stroke-width: 1.8;
+  }
+  .pt-new {
+    fill: var(--cinnabar);
+  }
+  .st-dl {
+    font-family: var(--font-mono), "PingFang SC", sans-serif;
+    font-size: 11px;
+    fill: var(--ink-2);
+  }
+  .st-dl.muted {
+    fill: var(--ink-3);
+  }
+
+  .st-sum {
+    padding: 11px 16px 13px;
+    border-top: 1px solid var(--hair);
+    font-size: 13px;
+    line-height: 1.68;
+    color: var(--ink-2);
+    background: color-mix(in srgb, var(--ground) 92%, transparent);
+  }
+
+  @media (max-width: 767px) {
+    .st-tabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

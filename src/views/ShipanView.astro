@@ -14,6 +14,7 @@ import Thaw from "../components/shipan/Thaw.astro";
 import Shift from "../components/shipan/Shift.astro";
 import Frost from "../components/shipan/Frost.astro";
 import Move from "../components/shipan/Move.astro";
+import Stations from "../components/shipan/Stations.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -36,6 +37,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
       <Shift lang={lang} slot="shift" />
       <Frost lang={lang} slot="frost" />
       <Move lang={lang} slot="move" />
+      <Stations lang={lang} slot="stations" />
     </StudyReport>
   </article>
 </Base>
