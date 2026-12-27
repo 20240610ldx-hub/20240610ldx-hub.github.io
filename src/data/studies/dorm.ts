@@ -177,7 +177,7 @@ export type MagBlock =
   | { kind: "note"; title: string; text: string }
   | { kind: "voice"; voice: VoicePull }
   | { kind: "pair"; pair: ContrastPair }
-  | { kind: "diagram"; id: "reasons" | "model" | "trajectory" | "counts" };
+  | { kind: "diagram"; id: "reasons" | "model" | "trajectory" | "counts" | "anatomy" | "clock" };
 
 export interface Part {
   id: string;
@@ -255,6 +255,10 @@ export const REPORT: Record<"zh" | "en", Report> = {
           {
             kind: "p",
             html: "外人看到的是同一种静止，屋里装着的却是十六种彼此错位的自我理解。",
+          },
+          {
+            kind: "diagram",
+            id: "anatomy",
           },
         ],
       },
@@ -378,6 +382,10 @@ export const REPORT: Record<"zh" | "en", Report> = {
           {
             kind: "p",
             html: "这或许是十六份访谈交出的最深一层启示：<b>真正让人感到安心还是愧疚的，并不是身体待在门里还是门外，而是“有没有得选”，以及关上门的这几个小时，究竟是在替自己蓄力，还是被惯性悄悄掏空。</b>",
+          },
+          {
+            kind: "diagram",
+            id: "clock",
           },
         ],
       },
@@ -522,6 +530,10 @@ export const REPORT: Record<"zh" | "en", Report> = {
             kind: "p",
             html: "From the courtyard at twenty to midnight, all sixteen lit windows look alike; behind the glass sit sixteen distinct ways of naming a life.",
           },
+          {
+            kind: "diagram",
+            id: "anatomy",
+          },
         ],
       },
       {
@@ -644,6 +656,10 @@ export const REPORT: Record<"zh" | "en", Report> = {
           {
             kind: "p",
             html: "That is the core reading these sixteen voices point to: <b>what separates nourishment from regret is rarely whether the door stayed shut, but whether there was a real choice—and whether those hours left something behind.</b>",
+          },
+          {
+            kind: "diagram",
+            id: "clock",
           },
         ],
       },

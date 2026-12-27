@@ -1,0 +1,686 @@
+---
+/**
+ * An architectural cutaway hotspot plate for the dormitory study.
+ * Pairs a bespoke dusk ink-and-gouache cutaway illustration with four fine brass-and-ink reticle
+ * loupes, a dynamic optical spotlight vignette, an architectural hairline index rail with sliding
+ * ink indicator, and vellum cross-fading verbatim cards. Pure CSS :has(), zero client JS.
+ */
+import { Image } from "astro:assets";
+import cutaway from "../../assets/dorm-dusk-cutaway.jpg";
+import { localize, type Lang } from "../../i18n/ui";
+import { DORM } from "../../data/studies/dorm";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const explore = localize(`/research/${DORM}/explore`, lang);
+
+const SPOTS = [
+  {
+    id: "window",
+    no: "01",
+    x: 22.2,
+    y: 38.5,
+    dir: "right",
+    label: { zh: "窗外 · 偏僻校区与出门门槛", en: "The window · Distance & threshold" },
+    short: { zh: "窗外", en: "Window" },
+    stat: { zh: "4/15 没处去 · 4/15 花钱 · 4/15 费力", en: "4/15 nowhere · 4/15 cost · 4/15 effort" },
+    quote: {
+      zh: "“出校门也没有什么去处，要去的话，也要花好多时间坐地铁进城……所以我选择宅了，因为没有什么其他可供选择的。”",
+      en: "“There's nowhere to go outside the gate, and getting into town takes a long metro ride… So I chose to stay in, because there was nothing else to choose.”",
+    },
+    who: { zh: "07 号 李**（16 号亦叹：上学的时候也没什么地方去）", en: "No. 07 Li ** (echoed by No. 16: nowhere to go in term time)" },
+    href: `${explore}#p-07`,
+    body: {
+      zh: "季节冷暖、进城地铁耗时与外出消费构成看得见的物理门槛——外面的选项一旦变得遥远又昂贵，留下来就成了默认解。",
+      en: "Winter cold, long transit into town, and outing expenses raise the threshold at the sill—once going out grows costly and thin, staying in becomes the default.",
+    },
+  },
+  {
+    id: "desk",
+    no: "02",
+    x: 41.8,
+    y: 52.8,
+    dir: "right",
+    label: { zh: "台灯与屏幕 · 停留后的填充物", en: "Desk & screen · What fills the hours" },
+    short: { zh: "桌面与屏幕", en: "Desk & screen" },
+    stat: { zh: "16/16 提及屏幕行为 · 仅 3/16 归为主因", en: "16/16 mention screens · only 3/16 as cause" },
+    quote: {
+      zh: "“以很小的接触面，可以进行广泛的娱乐活动……电脑看累了玩手机，再其次去看会儿纸质书。”",
+      en: "“Through a very small contact surface, a very wide range of fun… When I tire of the computer there's the phone, and after that a paper book.”",
+    },
+    who: { zh: "09 号 李** & 12 号 薛**（台灯旁还留着误了饭点的泡面杯）", en: "No. 09 Li ** & No. 12 Xue ** (beside the mug & missed-meal noodle cup)" },
+    href: `${explore}#p-12`,
+    body: {
+      zh: "所有人的“宅着的一天”都落在电脑与手机上，但真正把人拴在桌前的往往是外部无处去与心理放松需求；屏幕是离床头最近的低成本出口。",
+      en: "Every single typical day lands on a laptop or phone, yet screens rarely initiate the stay—they are simply the lowest-cost window within arm's reach once someone stays.",
+    },
+  },
+  {
+    id: "bunk",
+    no: "03",
+    x: 63.2,
+    y: 44.5,
+    dir: "right",
+    label: { zh: "邻床 · 一墙之内的暖与冷", en: "Adjacent bunk · Company vs. solitude" },
+    short: { zh: "邻床微环境", en: "Empty bunk" },
+    stat: { zh: "3/5 好回忆有室友在场 · 08 号醒来空屋", en: "3/5 bright memories in company · No. 08 alone" },
+    quote: {
+      zh: "“睡到傍晚 7 点多，宿舍里一个人也没有，因为大家都在外面干自己的事儿。”",
+      en: "“Slept until past seven in the evening, and there was nobody in the room, because everyone was out doing something.”",
+    },
+    who: { zh: "08 号 李*（对照 04 号：冬夜关灯后和同学一起玩特别好）", en: "No. 08 Li * (vs. No. 04: winter lights-out talk felt wonderful)" },
+    href: `${explore}#p-08`,
+    body: {
+      zh: "同一间四人间里，室友在场并肩做事或关灯闲聊时，宿舍像“家”与“充电区”；当旁边的床位空着、朋友圈却热闹时，孤单便瞬间放大。",
+      en: "In the exact same four-bunk room, roommates working quietly or talking after lights out make it home; an empty neighbouring bunk at twilight makes isolation sting.",
+    },
+  },
+  {
+    id: "door",
+    no: "04",
+    x: 86.2,
+    y: 54.6,
+    dir: "left",
+    label: { zh: "门框与电表 · 安全边界与脆弱日常", en: "Door & power box · Shelter & fragility" },
+    short: { zh: "门与电表", en: "Door & meter" },
+    stat: { zh: "7/15 不想应酬 · 4/11 喻避难所 · 16 号断电", en: "7/15 avoid social friction · 4/11 shelter" },
+    quote: {
+      zh: "“在这个小环境，你不用主动或者被动去社交，也不会有人去说你……糟糕的一次是突然断电了，我还不会交电费。”",
+      en: "“In that small space you needn't socialise, and nobody says a word about you… A bad time was when the power went off and I didn't know how to pay.”",
+    },
+    who: { zh: "03 号 周** & 16 号 鲍**", en: "No. 03 Zhou ** & No. 16 Bao **" },
+    href: `${explore}#p-03`,
+    body: {
+      zh: "关上门隔开了“真真假假”的校园应酬与加分活动，换来一寸不必设防的边界；可一旦停电或断网，这个封闭小宇宙的脆弱性也立刻暴露无遗。",
+      en: "Shutting the door keeps out obligatory social friction and credit-chasing events—yet a single unpaid power meter exposes how fragile the self-contained cocoon can be.",
+    },
+  },
+] as const;
+---
+
+<figure class="rh-plate out" id="fig-room-anatomy" data-chart>
+  <header class="rh-head">
+    <div class="rh-meta-row">
+      <span class="rh-kicker">{zh ? "PLATE I · 空间解剖图" : "PLATE I · SPATIAL ANATOMY"}</span>
+      <span class="rh-rule-line" aria-hidden="true"></span>
+      <span class="rh-hint">{zh ? "点选图上准星或下方刻度" : "Select a reticle or index"}</span>
+    </div>
+    <p class="rh-title">
+      {zh ? "晚上七点半的四人间：窗、桌、邻床与门框里的四处物证" : "A four-bunk room at 7:30 p.m.: four physical anchors from sixteen transcripts"}
+    </p>
+  </header>
+
+  <div class="rh-deck">
+    <input class="rh-rad" type="radio" name={`rh-${lang}`} id={`rh-1-${lang}`} />
+    <input class="rh-rad" type="radio" name={`rh-${lang}`} id={`rh-2-${lang}`} checked />
+    <input class="rh-rad" type="radio" name={`rh-${lang}`} id={`rh-3-${lang}`} />
+    <input class="rh-rad" type="radio" name={`rh-${lang}`} id={`rh-4-${lang}`} />
+
+    <!-- Archival Cutaway Frame with Dynamic Optical Spotlight -->
+    <div class="rh-frame">
+      <span class="rh-corner c-tl" aria-hidden="true"></span>
+      <span class="rh-corner c-tr" aria-hidden="true"></span>
+      <span class="rh-corner c-bl" aria-hidden="true"></span>
+      <span class="rh-corner c-br" aria-hidden="true"></span>
+
+      <div class="rh-canvas">
+        <Image
+          src={cutaway}
+          alt={zh ? "黄昏时分高校四人间宿舍建筑剖面插画：左侧暮色窗景、中左暖光台灯书桌与上铺、中右冷灰空床位、右侧过道门框与电表箱" : "Editorial architectural cutaway illustration of a Chinese university four-bunk dormitory room at dusk"}
+          widths={[720, 1200, 1600]}
+          sizes="(min-width: 1440px) 956px, 94vw"
+          class="rh-img"
+        />
+        <!-- Optical spotlight veil focusing softly on the active object -->
+        <div class="rh-veil" aria-hidden="true"></div>
+
+        <!-- Four Brass-and-Ink Architectural Reticle Loupes -->
+        {SPOTS.map((sp, i) => (
+          <label
+            class={`rh-loupe rh-l-${i + 1} dir-${sp.dir}`}
+            for={`rh-${i + 1}-${lang}`}
+            style={`left:${sp.x}%;top:${sp.y}%`}
+            title={sp.label[lang]}
+          >
+            <span class="rh-halo" aria-hidden="true"></span>
+            <span class="rh-ring" aria-hidden="true">
+              <span class="rh-core"></span>
+            </span>
+            <span class="rh-callout">
+              <i class="rh-stem" aria-hidden="true"></i>
+              <span class="rh-clbl">
+                <em>{sp.no}</em>
+                <b>{sp.short[lang]}</b>
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <!-- Hairline Architectural Index Rail with Smooth Sliding Ink Indicator -->
+    <div class="rh-rail" role="tablist" aria-label={zh ? "房间四处物证切换" : "Room anchor switcher"}>
+      <span class="rh-slider" aria-hidden="true"></span>
+      {SPOTS.map((sp, i) => (
+        <label class={`rh-tab rh-t-${i + 1}`} for={`rh-${i + 1}-${lang}`}>
+          <span class="rh-tno">{sp.no}</span>
+          <span class="rh-tname">{sp.short[lang]}</span>
+        </label>
+      ))}
+    </div>
+
+    <!-- Cross-Fading Editorial Vellum Quote Sheet -->
+    <div class="rh-sheet">
+      {SPOTS.map((sp, i) => (
+        <article class={`rh-entry rh-e-${i + 1}`}>
+          <div class="rh-e-head">
+            <span class="rh-e-lbl">{sp.label[lang]}</span>
+            <span class="rh-e-stat">{sp.stat[lang]}</span>
+          </div>
+          <blockquote class="rh-e-quote">{sp.quote[lang]}</blockquote>
+          <div class="rh-e-foot">
+            <p class="rh-e-body">{sp.body[lang]}</p>
+            <div class="rh-e-meta">
+              <span>{sp.who[lang]}</span>
+              <a href={sp.href}>
+                <span>{zh ? "定位访谈原话" : "Jump to transcript"}</span>
+                <i aria-hidden="true">→</i>
+              </a>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：建筑水粉剖面依访谈高频提及的四处物理节点（窗、桌、邻床、门与电表）绘制，并非某一具体高校或受访者真实宿舍；每处引文与人数频次均核自十六份脱敏整理稿。"
+      : "Note: The ink-and-gouache cutaway illustrates four recurring physical anchors (window, desk, neighbouring bunk, doorway meter) rather than any specific campus room; all quotes and counts come verbatim from the sixteen edited transcripts."}
+  </figcaption>
+</figure>
+
+<style>
+  .rh-plate {
+    margin-block: var(--space-56, 56px) !important;
+    padding-top: 18px;
+    border-top: 1.5px solid var(--fg-1);
+    font-family: var(--font-sans);
+  }
+  .rh-head {
+    margin-bottom: 18px;
+  }
+  .rh-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .rh-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 560;
+    letter-spacing: 0.1em;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .rh-rule-line {
+    flex: 1;
+    height: 1px;
+    background: var(--line-soft);
+  }
+  .rh-hint {
+    font-size: 11.5px;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .rh-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(20px, 1.8vw, 25px);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--fg-1);
+    text-wrap: balance;
+  }
+
+  .rh-deck {
+    --sx: 41.8%;
+    --sy: 52.8%;
+    position: relative;
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) { --sx: 22.2%; --sy: 38.5%; }
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) { --sx: 41.8%; --sy: 52.8%; }
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) { --sx: 63.2%; --sy: 44.5%; }
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) { --sx: 86.2%; --sy: 54.6%; }
+
+  .rh-rad {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Archival Print Frame with Corner Registration Hairlines */
+  .rh-frame {
+    position: relative;
+    padding: 8px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg-2) 55%, var(--bg-1));
+  }
+  .rh-corner {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .rh-corner::before,
+  .rh-corner::after {
+    content: "";
+    position: absolute;
+    background: var(--fg-1);
+    opacity: 0.45;
+  }
+  .rh-corner::before { width: 10px; height: 1px; }
+  .rh-corner::after { width: 1px; height: 10px; }
+  .c-tl { top: -1px; left: -1px; }
+  .c-tr { top: -1px; right: -1px; transform: scaleX(-1); }
+  .c-bl { bottom: -1px; left: -1px; transform: scaleY(-1); }
+  .c-br { bottom: -1px; right: -1px; transform: scale(-1); }
+
+  .rh-canvas {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #f5efe2;
+    overflow: hidden;
+  }
+  .rh-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), filter 350ms ease;
+  }
+  :global(html[data-mode="dark"]) .rh-img {
+    filter: brightness(0.84) contrast(1.06) saturate(0.92);
+  }
+
+  /* Subtle optical spotlight focusing attention onto the selected anchor */
+  .rh-veil {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(
+      circle 250px at var(--sx) var(--sy),
+      rgb(255 245 224 / 0.02) 0%,
+      rgb(26 24 20 / 0.04) 48%,
+      rgb(22 20 18 / 0.24) 100%
+    );
+    transition: background 500ms ease;
+  }
+
+  /* Brass-and-Ink Architectural Reticle Loupes */
+  .rh-loupe {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    z-index: 3;
+    user-select: none;
+  }
+  .rh-ring {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    border-radius: 99px;
+    border: 1.5px solid rgb(28 24 20 / 0.78);
+    background: rgb(252 248 238 / 0.86);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.22), inset 0 0 0 2px rgb(255 255 255 / 0.5);
+    display: grid;
+    place-items: center;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, background-color 220ms ease;
+  }
+  .rh-core {
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background: #231f1a;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+  }
+  .rh-halo {
+    position: absolute;
+    inset: -2px;
+    border-radius: 99px;
+    border: 1px dashed rgb(217 119 87 / 0);
+    pointer-events: none;
+    transition: border-color 260ms ease;
+  }
+  .rh-loupe:hover .rh-ring {
+    transform: scale(1.14);
+    border-color: #c85c38;
+  }
+  .rh-loupe:hover .rh-core {
+    background: #c85c38;
+  }
+
+  /* Delicate architectural leader stem & ink label */
+  .rh-callout {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 2px);
+    transform: translateY(-50%) translateX(-4px);
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    pointer-events: none;
+    opacity: 0.76;
+    transition: opacity 260ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rh-loupe.dir-left .rh-callout {
+    left: auto;
+    right: calc(100% + 2px);
+    flex-direction: row-reverse;
+    transform: translateY(-50%) translateX(4px);
+  }
+  .rh-stem {
+    display: block;
+    width: 14px;
+    height: 1px;
+    background: rgb(28 24 20 / 0.72);
+    transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease;
+  }
+  .rh-clbl {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 3px 8px 3px 6px;
+    background: rgb(252 249 242 / 0.92);
+    border: 1px solid rgb(28 24 20 / 0.24);
+    box-shadow: 0 3px 12px rgb(20 18 14 / 0.14);
+    backdrop-filter: blur(4px);
+    white-space: nowrap;
+    transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease;
+  }
+  .rh-clbl em {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: #9e4b2e;
+  }
+  .rh-clbl b {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #1f1c18;
+  }
+  .rh-loupe:hover .rh-callout {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+
+  /* Active Loupe State */
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 {
+    z-index: 5;
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1 .rh-ring,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2 .rh-ring,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3 .rh-ring,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 .rh-ring {
+    transform: scale(1.18);
+    border-color: #d06540;
+    background: #fff9ef;
+    box-shadow: 0 0 0 4px rgb(217 119 87 / 0.24), 0 4px 14px rgb(0 0 0 / 0.24);
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1 .rh-core,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2 .rh-core,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3 .rh-core,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 .rh-core {
+    background: #c8522b;
+    transform: scale(1.2);
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1 .rh-halo,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2 .rh-halo,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3 .rh-halo,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 .rh-halo {
+    border-color: rgb(217 119 87 / 0.72);
+    animation: rh-orbit 14s linear infinite;
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1 .rh-callout,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2 .rh-callout,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3 .rh-callout,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 .rh-callout {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1 .rh-stem,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2 .rh-stem,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3 .rh-stem,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 .rh-stem {
+    width: 22px;
+    background: #c8522b;
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1 .rh-clbl,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2 .rh-clbl,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3 .rh-clbl,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 .rh-clbl {
+    background: #1f1c18;
+    border-color: #1f1c18;
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1 .rh-clbl em,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2 .rh-clbl em,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3 .rh-clbl em,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 .rh-clbl em {
+    color: #f0b46a;
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-l-1 .rh-clbl b,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-l-2 .rh-clbl b,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-l-3 .rh-clbl b,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-l-4 .rh-clbl b {
+    color: #faf6ed;
+  }
+
+  @keyframes rh-orbit {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-halo { animation: none !important; }
+  }
+
+  /* Hairline Architectural Index Rail with Smooth Sliding Terracotta Bar */
+  .rh-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+    margin-top: 6px;
+  }
+  .rh-slider {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 25%;
+    height: 2px;
+    background: #c85a34;
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-slider { transform: translateX(0%); }
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-slider { transform: translateX(100%); }
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-slider { transform: translateX(200%); }
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-slider { transform: translateX(300%); }
+
+  .rh-tab {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 7px;
+    padding: 13px 8px 11px;
+    color: var(--fg-3);
+    cursor: pointer;
+    user-select: none;
+    transition: color 200ms ease;
+  }
+  .rh-tab:hover {
+    color: var(--fg-1);
+  }
+  .rh-tno {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    opacity: 0.72;
+  }
+  .rh-tname {
+    font-size: 13px;
+    font-weight: 560;
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-t-1,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-t-2,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-t-3,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-t-4 {
+    color: var(--fg-1);
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-t-1 .rh-tno,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-t-2 .rh-tno,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-t-3 .rh-tno,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-t-4 .rh-tno {
+    color: #c85a34;
+    opacity: 1;
+  }
+
+  /* Layered Vellum Cross-Fade Quote Sheet */
+  .rh-sheet {
+    display: grid;
+    padding: 20px 4px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .rh-entry {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rh-deck:has(.rh-rad:nth-of-type(1):checked) .rh-e-1,
+  .rh-deck:has(.rh-rad:nth-of-type(2):checked) .rh-e-2,
+  .rh-deck:has(.rh-rad:nth-of-type(3):checked) .rh-e-3,
+  .rh-deck:has(.rh-rad:nth-of-type(4):checked) .rh-e-4 {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .rh-e-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 11px;
+  }
+  .rh-e-lbl {
+    font-size: 14px;
+    font-weight: 620;
+    color: var(--fg-1);
+  }
+  .rh-e-stat {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    color: #b54d2a;
+    border-bottom: 1px dotted color-mix(in srgb, #b54d2a 45%, transparent);
+    padding-bottom: 1px;
+  }
+  :global(html[data-mode="dark"]) .rh-e-stat {
+    color: #f0a487;
+  }
+  .rh-e-quote {
+    margin: 0 0 14px !important;
+    padding: 2px 0 2px 16px !important;
+    border-left: 2px solid var(--fg-1) !important;
+    font-family: var(--font-serif);
+    font-size: clamp(16.5px, 1.3vw, 18px);
+    line-height: 1.66;
+    color: var(--fg-1);
+  }
+  .rh-e-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: end;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .rh-e-body {
+    margin: 0 !important;
+    font-size: 13px;
+    line-height: 1.68;
+    color: var(--fg-2);
+  }
+  .rh-e-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--fg-3);
+    text-align: right;
+  }
+  .rh-e-meta a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+    color: var(--fg-1);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 1px;
+    transition: border-color 180ms ease, color 180ms ease;
+  }
+  .rh-e-meta a i {
+    font-style: normal;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rh-e-meta a:hover {
+    color: #c85a34;
+    border-bottom-color: #c85a34;
+  }
+  .rh-e-meta a:hover i {
+    transform: translateX(3px);
+  }
+  .rh-plate figcaption {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+  @media (max-width: 767px) {
+    .rh-callout {
+      display: none;
+    }
+    .rh-rail {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .rh-slider {
+      display: none;
+    }
+    .rh-e-foot {
+      grid-template-columns: 1fr;
+    }
+    .rh-e-meta {
+      align-items: flex-start;
+      text-align: left;
+    }
+  }
+</style>

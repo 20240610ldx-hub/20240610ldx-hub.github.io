@@ -17,6 +17,8 @@ import ReasonsChart from "../components/dorm/ReasonsChart.astro";
 import ModelDiagram from "../components/dorm/ModelDiagram.astro";
 import TrajectoryFlow from "../components/dorm/TrajectoryFlow.astro";
 import CountCompare from "../components/dorm/CountCompare.astro";
+import RoomHotspots from "../components/dorm/RoomHotspots.astro";
+import DormClock from "../components/dorm/DormClock.astro";
 import VoiceByline from "../components/dorm/VoiceByline.astro";
 import "../styles/magazine.css";
 import { arrow } from "../lib/icons";
@@ -236,6 +238,8 @@ const [t1, t2] = zh ? ["论宅", "十六个大学生为什么待在宿舍"] : ["
                 if (b.kind === "diagram" && b.id === "model") return <ModelDiagram lang={lang} />;
                 if (b.kind === "diagram" && b.id === "trajectory") return <TrajectoryFlow lang={lang} />;
                 if (b.kind === "diagram" && b.id === "counts") return <CountCompare lang={lang} />;
+                if (b.kind === "diagram" && b.id === "anatomy") return <RoomHotspots lang={lang} />;
+                if (b.kind === "diagram" && b.id === "clock") return <DormClock lang={lang} />;
                 return null;
               })}
             </section>

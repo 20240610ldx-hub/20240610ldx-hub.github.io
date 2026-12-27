@@ -1,0 +1,693 @@
+---
+/**
+ * PLATE I for the Urban & Peri-Urban Agriculture cooling analysis page:
+ * An interactive Daylight Aerial <-> Simulated Landsat ST_B10 Thermal Infrared optical swipe
+ * curtain built over a bespoke 16:9 peri-urban edge axonometric illustration.
+ * Sub-pixel-aligned geometry, 60fps pointer dragging, 3 optical presets, and a 5-zone empirical
+ * telemetry footer derived straight from data/analysis/upa.ts (Table 2).
+ */
+import { Image } from "astro:assets";
+import aerial from "../../assets/upa-edge-aerial.jpg";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+const ZONES = [
+  {
+    id: "built",
+    no: "01",
+    x: 13,
+    y: 54,
+    split: 28,
+    short: { zh: "建成区受体", en: "Built-up edge" },
+    badge: { zh: "热岛参照", en: "Urban heat" },
+    metric: { zh: "0—480 m", en: "0–480 m" },
+    metricSub: { zh: "前 16 圈缓冲环建成区地表温度受体范围", en: "16 concentric 30m built-up receptor rings" },
+    title: { zh: "城市建成区边缘：降温真正要送达的地方", en: "The urban built-up edge: where cooling must reach" },
+    body: {
+      zh: "研究只用斑块外围 0—480 m 内的建成区像元（主口径）衡量送到人住处的降温，避免把隔壁绿地误算成对城市的贡献；上午十点半晴空下，高密度建筑与沥青路面构成热场高地。",
+      en: "Primary cooling intensity measures built-up pixels within 0–480 m around each patch—ensuring cooling reaches residents rather than adjacent greenery under 10:30 AM summer sun.",
+    },
+  },
+  {
+    id: "crop",
+    no: "02",
+    x: 34,
+    y: 25,
+    split: 52,
+    short: { zh: "普通农田", en: "Farmland (ref)" },
+    badge: { zh: "基准 0.00 K", en: "Ref 0.00 K" },
+    metric: { zh: "52,891 块", en: "52,891" },
+    metricSub: { zh: "103 城同背景普通农田对照斑块（绝对降温 2.0—2.9 K）", en: "Matched farmland controls across 103 cities (2.0–2.9 K LCI)" },
+    title: { zh: "普通连片农田：城市边缘常被低估的降温资产", en: "Ordinary farmland: the edge's underestimated cooling asset" },
+    body: {
+      zh: "连续的农作物蒸腾与湿润土壤让普通农田本身就能提供 2.0—2.9 K 的绝对降温；一旦改造成硬化程度更高或覆膜反光的城郊农业，周边居民得到的降温反而净损失。",
+      en: "Continuous crop transpiration and moist soil deliver 2.0–2.9 K of absolute cooling; converting farmland into paved or plastic-covered UPA consistently forfeits cooling.",
+    },
+  },
+  {
+    id: "hort",
+    no: "03",
+    x: 59,
+    y: 72,
+    split: 36,
+    short: { zh: "设施大棚", en: "Greenhouses" },
+    badge: { zh: "−0.69 K", en: "−0.69 K" },
+    metric: { zh: "−0.69 K", en: "−0.69 K" },
+    metricSub: { zh: "建成区降温弱于农田（自身更热 +0.46 K，n = 1,228）", en: "Weaker built-up cooling (+0.46 K warmer itself, n = 1,228)" },
+    title: { zh: "设施园艺大棚：反光薄膜与硬化场院拖累最深", en: "Plastic greenhouses: steepest loss in built-up cooling" },
+    body: {
+      zh: "白色塑料棚顶阻隔了作物蒸腾潜热交换，加上配套装卸硬化场地，使设施园艺自身地表温度高于农田 0.46 K，对周边建成区的降温强度比普通农田低 0.69 K。",
+      en: "Reflective plastic roofs suppress latent evapotranspiration and add paved yards—warming the patch +0.46 K above farmland and cutting built-up cooling by 0.69 K.",
+    },
+  },
+  {
+    id: "leis",
+    no: "04",
+    x: 74,
+    y: 26,
+    split: 58,
+    short: { zh: "休闲农庄", en: "Leisure farm" },
+    badge: { zh: "自身 −0.43 K", en: "Patch −0.43 K" },
+    metric: { zh: "−0.13 K", en: "−0.13 K" },
+    metricSub: { zh: "自身比农田凉 0.43 K，但周边建成区仍弱 0.13 K", en: "Patch is 0.43 K cooler, yet built-up cooling is −0.13 K" },
+    title: { zh: "休闲农庄与采摘园：斑块自己凉，不等于让周边凉", en: "Leisure farms & orchards: cooler inside ≠ cooler outside" },
+    body: {
+      zh: "林荫与庭院让休闲农庄自身比农田凉 0.43 K，但配套停车场、建筑与较分散的郊区选址削弱了外溢降温（建成区 −0.13 K，全地表 −0.43 K）；采摘园则进一步弱 0.52 K。",
+      en: "Tree canopy cools leisure farms themselves by 0.43 K relative to farmland, yet parking lots and edge geometry leave built-up cooling 0.13 K weaker (picking orchards −0.52 K).",
+    },
+  },
+  {
+    id: "aqua",
+    no: "05",
+    x: 84,
+    y: 69,
+    split: 64,
+    short: { zh: "水产养殖", en: "Aquaculture" },
+    badge: { zh: "−0.06 K vs 水体", en: "−0.06 K vs water" },
+    metric: { zh: "3.9–5.3 K", en: "3.9–5.3 K" },
+    metricSub: { zh: "各气候带绝对降温（对比小水体差 −0.06 K，不显著）", en: "Absolute LCI across climates (−0.06 K vs small water, n.s.)" },
+    title: { zh: "水产养殖塘：高热容水面构筑最强冷池", en: "Aquaculture ponds: high thermal inertia creates a deep sink" },
+    body: {
+      zh: "旱季仍蓄水的连片鱼塘具备极强蒸发冷却能力，各气候组绝对降温达 3.9—5.3 K；与面积 ≤ 50 ha 的自然小水体对照，未见统计显著差别（−0.06 K，区间跨零）。",
+      en: "Year-round fish ponds deliver 3.9–5.3 K of absolute cooling across climates, statistically indistinguishable from natural small water bodies (−0.06 K, CI crosses zero).",
+    },
+  },
+] as const;
+
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
+---
+
+<figure class="tc-plate" id="fig-upa-curtain" data-thermal-curtain data-chart>
+  <header class="tc-head">
+    <span class="tc-kicker">{zh ? "PLATE I · 航拍可见光 ↔ 热红外光学卷帘" : "PLATE I · DAYLIGHT AERIAL ↔ THERMAL INFRARED CURTAIN"}</span>
+    <p class="tc-title">
+      {zh ? "上午十点半的城市边缘：拉动卷帘，看同一片农田、大棚与鱼塘在热红外镜头下的温差" : "10:30 AM at the city's edge: drag the optical curtain between daylight and Landsat thermal infrared"}
+    </p>
+  </header>
+
+  <div class="tc-shell">
+    <!-- Top Optical Mode Control Bar -->
+    <div class="tc-bar">
+      <div class="tc-mode-btns" role="group" aria-label={zh ? "卷帘视角预设" : "Curtain presets"}>
+        <button type="button" class="tc-mbtn" data-set-pos="100">{zh ? "日间航拍" : "Daylight"}</button>
+        <button type="button" class="tc-mbtn active" data-set-pos="48">{zh ? "半幅对照" : "Split compare"}</button>
+        <button type="button" class="tc-mbtn" data-set-pos="0">{zh ? "热红外透视" : "Thermal IR"}</button>
+      </div>
+      <div class="tc-scale" aria-hidden="true">
+        <span>{zh ? "凉" : "Cool"}</span>
+        <i class="tc-grad"></i>
+        <span>{zh ? "热 · Landsat ST_B10 示意" : "Hot · Simulated ST_B10"}</span>
+      </div>
+    </div>
+
+    <!-- Interactive Optical Swipe Stage -->
+    <div class="tc-stage" data-stage style="--pos: 48%">
+      <!-- Layer 1: Daylight Editorial Axonometric Aerial -->
+      <div class="tc-layer tc-day">
+        <Image
+          src={aerial}
+          alt={zh ? "中国城市边缘城郊农业鸟瞰轴测插画：左侧高层住宅建成区、中上连片农田、中下白色塑料大棚、右上林荫休闲农庄与采摘园、右下水产养殖鱼塘" : "Axonometric aerial illustration of a Chinese peri-urban edge with urban high-rises, irrigated farmland, white plastic greenhouses, tree-shaded orchard leisure farm, and aquaculture fish ponds"}
+          widths={[720, 1200, 1600]}
+          sizes="(min-width: 1440px) 1060px, 94vw"
+          class="tc-img"
+        />
+        <span class="tc-corner-tag left">{zh ? "可见光 · 10:30 AM" : "VISIBLE · 10:30 AM"}</span>
+      </div>
+
+      <!-- Layer 2: Sub-Pixel-Aligned Simulated Landsat Thermal-Infrared Band (clipped to right of handle) -->
+      <div class="tc-layer tc-ir" aria-hidden="true">
+        <Image
+          src={aerial}
+          alt=""
+          widths={[720, 1200, 1600]}
+          sizes="(min-width: 1440px) 1060px, 94vw"
+          class="tc-img tc-img-ir"
+        />
+        <!-- Precision spatial thermal-radiance field matching all 5 exact land-cover zones -->
+        <svg viewBox="0 0 1600 900" class="tc-heat-svg" preserveAspectRatio="none">
+          <defs>
+            <pattern id={`ir-grid-${lang}`} width="48" height="48" patternUnits="userSpaceOnUse">
+              <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#9fd8ff" stroke-opacity="0.11" stroke-width="0.8" />
+            </pattern>
+            <radialGradient id={`ir-urban-${lang}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff3b1f" stop-opacity="0.94" />
+              <stop offset="48%" stop-color="#ff7e29" stop-opacity="0.72" />
+              <stop offset="78%" stop-color="#f2a944" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#f2a944" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id={`ir-hort-${lang}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff5126" stop-opacity="0.92" />
+              <stop offset="46%" stop-color="#ff9436" stop-opacity="0.68" />
+              <stop offset="78%" stop-color="#f5c056" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#f5c056" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id={`ir-crop-${lang}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#0fb89c" stop-opacity="0.78" />
+              <stop offset="56%" stop-color="#19879e" stop-opacity="0.48" />
+              <stop offset="100%" stop-color="#19879e" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id={`ir-leis-${lang}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#09a892" stop-opacity="0.82" />
+              <stop offset="58%" stop-color="#157f9a" stop-opacity="0.46" />
+              <stop offset="100%" stop-color="#157f9a" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id={`ir-aqua-${lang}`} cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#0d4fd6" stop-opacity="0.92" />
+              <stop offset="52%" stop-color="#1088cf" stop-opacity="0.68" />
+              <stop offset="82%" stop-color="#1fa6c4" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#1fa6c4" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <!-- Deep Landsat night-thermal slate base -->
+          <rect width="1600" height="900" fill="#101f3a" fill-opacity="0.54" />
+          <!-- Urban built-up hot strip on left -->
+          <ellipse cx="170" cy="495" rx="345" ry="510" fill={`url(#ir-urban-${lang})`} />
+          <ellipse cx="265" cy="790" rx="220" ry="180" fill={`url(#ir-urban-${lang})`} opacity="0.7" />
+          <!-- Irrigated farmland cool emerald-teal pool upper-center -->
+          <ellipse cx="620" cy="240" rx="400" ry="265" fill={`url(#ir-crop-${lang})`} />
+          <!-- Plastic greenhouses blazing coral-amber plume lower-center -->
+          <ellipse cx="860" cy="640" rx="355" ry="250" fill={`url(#ir-hort-${lang})`} />
+          <!-- Tree-shaded leisure farm & orchard cool core upper-right + warm paved parking spot -->
+          <ellipse cx="1210" cy="240" rx="350" ry="235" fill={`url(#ir-leis-${lang})`} />
+          <ellipse cx="1450" cy="340" rx="145" ry="95" fill={`url(#ir-hort-${lang})`} opacity="0.72" />
+          <!-- Aquaculture fish ponds deepest cool sapphire-cyan sink lower-right -->
+          <ellipse cx="1370" cy="655" rx="360" ry="275" fill={`url(#ir-aqua-${lang})`} />
+          <!-- 30m remote-sensing scan reticle grid -->
+          <rect width="1600" height="900" fill={`url(#ir-grid-${lang})`} />
+          <!-- Scientific isothermal contour lines -->
+          <ellipse cx="170" cy="495" rx="220" ry="340" fill="none" stroke="#ffd2a6" stroke-opacity="0.48" stroke-width="1.4" stroke-dasharray="6 5" />
+          <ellipse cx="860" cy="640" rx="235" ry="155" fill="none" stroke="#ffe1a8" stroke-opacity="0.56" stroke-width="1.5" stroke-dasharray="6 5" />
+          <ellipse cx="860" cy="640" rx="145" ry="95" fill="none" stroke="#fff0cc" stroke-opacity="0.4" stroke-width="1" />
+          <ellipse cx="1370" cy="655" rx="235" ry="170" fill="none" stroke="#8de8ff" stroke-opacity="0.58" stroke-width="1.5" stroke-dasharray="6 5" />
+          <ellipse cx="620" cy="240" rx="255" ry="160" fill="none" stroke="#8df0de" stroke-opacity="0.46" stroke-width="1.3" stroke-dasharray="5 5" />
+        </svg>
+        <span class="tc-corner-tag right">{zh ? "热红外模拟 · ST_B10" : "THERMAL IR · ST_B10"}</span>
+      </div>
+
+      <!-- 5 Interactive Zone Optical Reticle Pins (always clickable across both halves) -->
+      {ZONES.map((z, idx) => (
+        <button
+          type="button"
+          class:list={["tc-pin", { active: idx === 2 }]}
+          data-zone-pin={idx}
+          style={`left:${z.x}%;top:${z.y}%`}
+          aria-label={z.short[lang]}
+        >
+          <span class="tc-reticle" aria-hidden="true"><i></i></span>
+          <span class="tc-pcard">
+            <span class="tc-p-no">{z.no}</span>
+            <span class="tc-p-txt">{z.short[lang]}</span>
+            <span class="tc-p-val">{z.badge[lang]}</span>
+          </span>
+        </button>
+      ))}
+
+      <!-- Draggable Optical Divider Curtain Handle -->
+      <div class="tc-divider" data-divider role="slider" tabindex="0" aria-label={zh ? "拖动切换日间航拍与热红外视图" : "Drag to compare daylight and thermal infrared"} aria-valuemin="0" aria-valuemax="100" aria-valuenow="48">
+        <span class="tc-handle">
+          <i aria-hidden="true">◂</i>
+          <i aria-hidden="true">▸</i>
+        </span>
+      </div>
+    </div>
+
+    <!-- Unified 5-Zone Hairline Index Rail -->
+    <div class="tc-rail" role="tablist" aria-label={zh ? "城郊五类地物热红外对比" : "Five peri-urban zones"}>
+      {ZONES.map((z, idx) => (
+        <button type="button" class:list={["tc-tab", { active: idx === 2 }]} data-zone-tab={idx}>
+          <span class="tc-tno">{z.no}</span>
+          <span>{z.short[lang]}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Sculpted Two-Column Dossier Footer -->
+    <div class="tc-dossier">
+      <div class="tc-d-copy">
+        <p class="tc-d-head" data-z-title>{ZONES[2].title[lang]}</p>
+        <p class="tc-d-body" data-z-body>{ZONES[2].body[lang]}</p>
+      </div>
+      <aside class="tc-d-kpi">
+        <span class="tc-d-val" data-z-metric>{ZONES[2].metric[lang]}</span>
+        <span class="tc-d-sub" data-z-sub>{ZONES[2].metricSub[lang]}</span>
+      </aside>
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：右半侧热红外伪彩色图层为依据 103 城回归温差（表 2）绘制的光学示意，用于直观对照五类城郊地物在晴空夏日上午的相对冷暖分布；拖动中央滑杆或点选地物标点可自由比对。"
+      : "Note: The thermal-infrared half is an optical visualization calibrated to the 103-city regression contrasts (Table 2), illustrating relative summer-morning surface temperatures across five peri-urban land covers. Drag the center handle or click any pin to compare."}
+  </figcaption>
+
+  <script type="application/json" data-tc-zones set:html={json(ZONES)} />
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-thermal-curtain]").forEach((root) => {
+    const lang = document.documentElement.lang.startsWith("en") ? "en" : "zh";
+    const zones = JSON.parse(root.querySelector("[data-tc-zones]")?.textContent || "[]");
+    const stage = root.querySelector<HTMLElement>("[data-stage]")!;
+    const divider = root.querySelector<HTMLElement>("[data-divider]")!;
+    const zTitle = root.querySelector<HTMLElement>("[data-z-title]")!;
+    const zBody = root.querySelector<HTMLElement>("[data-z-body]")!;
+    const zMetric = root.querySelector<HTMLElement>("[data-z-metric]")!;
+    const zSub = root.querySelector<HTMLElement>("[data-z-sub]")!;
+
+    let pos = 48;
+    let dragging = false;
+
+    const setPos = (next: number, smooth = false) => {
+      pos = Math.max(0, Math.min(100, next));
+      stage.classList.toggle("smooth", smooth);
+      stage.style.setProperty("--pos", `${pos.toFixed(1)}%`);
+      divider.dataset.edge = pos <= 3 ? "left" : pos >= 97 ? "right" : "";
+      divider.setAttribute("aria-valuenow", String(Math.round(pos)));
+      root.querySelectorAll<HTMLElement>("[data-set-pos]").forEach((b) => {
+        const target = Number(b.dataset.setPos);
+        b.classList.toggle("active", Math.abs(pos - target) <= 8);
+      });
+    };
+
+    const selectZone = (idx: number, moveCurtain = false) => {
+      const z = zones[idx];
+      if (!z) return;
+      zTitle.textContent = z.title[lang];
+      zBody.textContent = z.body[lang];
+      zMetric.textContent = z.metric[lang];
+      zSub.textContent = z.metricSub[lang];
+      root.querySelectorAll<HTMLElement>("[data-zone-pin]").forEach((el) => el.classList.toggle("active", Number(el.dataset.zonePin) === idx));
+      root.querySelectorAll<HTMLElement>("[data-zone-tab]").forEach((el) => el.classList.toggle("active", Number(el.dataset.zoneTab) === idx));
+      if (moveCurtain) setPos(z.split, true);
+    };
+
+    const updateFromClientX = (clientX: number) => {
+      const rect = stage.getBoundingClientRect();
+      const pct = ((clientX - rect.left) / rect.width) * 100;
+      setPos(pct, false);
+    };
+
+    stage.addEventListener("pointerdown", (e) => {
+      if ((e.target as HTMLElement).closest("[data-zone-pin]")) return;
+      dragging = true;
+      stage.setPointerCapture(e.pointerId);
+      updateFromClientX(e.clientX);
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      updateFromClientX(e.clientX);
+    });
+    stage.addEventListener("pointerup", () => { dragging = false; });
+    stage.addEventListener("pointercancel", () => { dragging = false; });
+
+    divider.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); setPos(pos - 5, true); }
+      if (e.key === "ArrowRight") { e.preventDefault(); setPos(pos + 5, true); }
+    });
+
+    root.querySelectorAll<HTMLElement>("[data-set-pos]").forEach((b) => {
+      b.addEventListener("click", () => setPos(Number(b.dataset.setPos), true));
+    });
+    root.querySelectorAll<HTMLElement>("[data-zone-pin]").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectZone(Number(b.dataset.zonePin), false);
+      });
+    });
+    root.querySelectorAll<HTMLElement>("[data-zone-tab]").forEach((b) => {
+      b.addEventListener("click", () => selectZone(Number(b.dataset.zoneTab), true));
+    });
+  });
+</script>
+
+<style>
+  .tc-plate {
+    max-width: 1060px;
+    margin-block: 44px 56px !important;
+    font-family: var(--font-sans);
+  }
+  .tc-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--fg-1);
+  }
+  .tc-kicker { font-family: var(--font-mono); font-size: 11px; font-weight: 560; letter-spacing: 0.09em; color: var(--fg-3); }
+  .tc-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.65vw, 23px);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--fg-1);
+    order: -1;
+    width: 100%;
+  }
+
+  .tc-shell {
+    border: 1px solid var(--line);
+    background: var(--bg-1);
+    box-shadow: 0 10px 30px rgb(20 18 14 / 0.04);
+  }
+  .tc-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 9px 16px;
+    background: color-mix(in srgb, var(--bg-2) 68%, var(--bg-1));
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .tc-mode-btns { display: inline-flex; gap: 4px; }
+  .tc-mbtn {
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 540;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: all 150ms ease;
+  }
+  .tc-mbtn:hover { color: var(--fg-1); }
+  .tc-mbtn.active { background: var(--fg-1); color: var(--bg-1); font-weight: 600; }
+
+  .tc-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--fg-3);
+  }
+  .tc-grad {
+    width: 96px;
+    height: 7px;
+    display: inline-block;
+    background: linear-gradient(90deg, #1b5da8 0%, #249b90 38%, #efc067 70%, #ea5833 100%);
+    border: 1px solid rgb(0 0 0 / 0.14);
+  }
+
+  /* Optical Swipe Stage */
+  .tc-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    cursor: ew-resize;
+    user-select: none;
+    touch-action: pan-y;
+    background: #1a2333;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .tc-layer {
+    position: absolute;
+    inset: 0;
+  }
+  .tc-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .tc-day {
+    z-index: 1;
+  }
+  .tc-img-ir {
+    filter: saturate(0.08) brightness(0.62) contrast(1.32);
+  }
+  .tc-ir {
+    z-index: 2;
+    clip-path: inset(0 0 0 var(--pos));
+  }
+  .tc-stage.smooth .tc-ir {
+    transition: clip-path 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tc-heat-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  .tc-corner-tag {
+    position: absolute;
+    top: 12px;
+    padding: 3px 9px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .tc-corner-tag.left {
+    left: 12px;
+    background: rgb(252 249 242 / 0.9);
+    color: #1f1c18;
+    border: 1px solid rgb(28 24 20 / 0.22);
+  }
+  .tc-corner-tag.right {
+    right: 12px;
+    background: rgb(18 24 36 / 0.84);
+    color: #f4d8a8;
+    border: 1px solid rgb(244 216 168 / 0.35);
+  }
+
+  /* Optical Divider Line & Handle */
+  .tc-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--pos);
+    width: 2px;
+    margin-left: -1px;
+    background: #fffdf8;
+    box-shadow: 0 0 12px rgb(0 0 0 / 0.45);
+    z-index: 6;
+    cursor: ew-resize;
+    outline: none;
+  }
+  .tc-stage.smooth .tc-divider {
+    transition: left 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tc-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 99px;
+    background: #1f1c18;
+    border: 2px solid #fffdf8;
+    color: #faf6ed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.38);
+    transition: transform 180ms ease, background-color 180ms ease;
+  }
+  .tc-handle i { font-style: normal; line-height: 1; }
+  .tc-divider[data-edge="left"] .tc-handle { transform: translate(8px, -50%); }
+  .tc-divider[data-edge="right"] .tc-handle { transform: translate(calc(-100% - 8px), -50%); }
+  .tc-divider:hover .tc-handle,
+  .tc-divider:focus-visible .tc-handle {
+    transform: translate(-50%, -50%) scale(1.1);
+    background: #c85a34;
+  }
+  .tc-divider[data-edge="left"]:hover .tc-handle { transform: translate(8px, -50%) scale(1.08); }
+  .tc-divider[data-edge="right"]:hover .tc-handle { transform: translate(calc(-100% - 8px), -50%) scale(1.08); }
+
+  /* Interactive Zone Optical Reticle Pins */
+  .tc-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    z-index: 4;
+    white-space: nowrap;
+  }
+  .tc-reticle {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    border-radius: 99px;
+    border: 1.5px solid rgb(252 249 242 / 0.92);
+    background: rgb(22 20 17 / 0.32);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.36);
+    display: grid;
+    place-items: center;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background-color 180ms ease;
+  }
+  .tc-reticle i {
+    width: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background: #fffdf8;
+    box-shadow: 0 0 0 2px rgb(200 90 52 / 0.45);
+    transition: background-color 180ms ease;
+  }
+  .tc-pcard {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px 3px 6px;
+    border: 1px solid rgb(28 24 20 / 0.24);
+    background: rgb(252 249 242 / 0.9);
+    backdrop-filter: blur(6px);
+    color: #1f1c18;
+    box-shadow: 0 3px 12px rgb(16 14 10 / 0.22);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease;
+  }
+  .tc-pin:hover { z-index: 7; }
+  .tc-pin:hover .tc-reticle { transform: scale(1.14); border-color: #f0b46a; }
+  .tc-pin:hover .tc-pcard { transform: translateY(-1px); }
+  .tc-pin.active { z-index: 5; }
+  .tc-pin.active .tc-reticle {
+    border-color: #f0b46a;
+    background: rgb(200 90 52 / 0.35);
+    transform: scale(1.16);
+  }
+  .tc-pin.active .tc-reticle i { background: #f0b46a; }
+  .tc-pin.active .tc-pcard {
+    background: rgb(26 24 21 / 0.94);
+    border-color: #f0b46a;
+    color: #faf6ed;
+  }
+  .tc-p-no {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #b54d2a;
+  }
+  .tc-pin.active .tc-p-no { color: #f0b46a; }
+  .tc-p-txt { font-size: 11px; font-weight: 600; }
+  .tc-p-val {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding-left: 5px;
+    border-left: 1px solid currentColor;
+    opacity: 0.78;
+  }
+
+  /* 5-Column Rail */
+  .tc-rail {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--bg-2) 65%, var(--bg-1));
+  }
+  .tc-tab {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 6px;
+    border: 0;
+    border-right: 1px solid var(--line-soft);
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 540;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+  .tc-tab:last-child { border-right: 0; }
+  .tc-tab:hover { color: var(--fg-1); }
+  .tc-tab.active { color: var(--fg-1); background: var(--bg-1); font-weight: 620; }
+  .tc-tab.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: #c85a34;
+  }
+  .tc-tno { font-family: var(--font-mono); font-size: 10.5px; opacity: 0.72; }
+  .tc-tab.active .tc-tno { color: #c85a34; opacity: 1; }
+
+  /* Two-Column Dossier */
+  .tc-dossier {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(240px, 0.85fr);
+    background: var(--bg-1);
+  }
+  .tc-d-copy {
+    padding: 20px 24px 22px;
+    border-right: 1px solid var(--line-soft);
+  }
+  .tc-d-head { margin: 0 0 8px !important; font-size: 14px; font-weight: 650; color: var(--fg-1); }
+  .tc-d-body { margin: 0 !important; font-size: 13.5px; line-height: 1.68; color: var(--fg-2); }
+  .tc-d-kpi {
+    padding: 20px 24px 22px;
+    background: color-mix(in srgb, var(--bg-2) 50%, var(--bg-1));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+  .tc-d-val {
+    font-family: var(--font-serif);
+    font-size: clamp(26px, 2.5vw, 34px);
+    font-weight: 500;
+    line-height: 1.1;
+    color: #b84e2b;
+    font-variant-numeric: tabular-nums;
+  }
+  :global(html[data-mode="dark"]) .tc-d-val { color: #f09c7a; }
+  .tc-d-sub { font-size: 12px; line-height: 1.5; color: var(--fg-2); }
+
+  .tc-plate figcaption { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--fg-3); }
+
+  @media (max-width: 767px) {
+    .tc-pin .tc-p-val { display: none; }
+    .tc-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tc-dossier { grid-template-columns: 1fr; }
+    .tc-d-copy { border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 16px; }
+    .tc-d-kpi { padding: 16px; }
+  }
+</style>

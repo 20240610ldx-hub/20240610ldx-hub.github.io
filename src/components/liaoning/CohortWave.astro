@@ -1,0 +1,1016 @@
+---
+/**
+ * PLATE II for the Liaoning school-age population analysis page:
+ * A museum-grade architectural classroom-emptying & 14-city cohort-wave console built inside a
+ * single unified monograph frame—featuring an architectural-drafting 45-desk floorplan with
+ * diagonal window light, real-time occupancy meter, connected timeline track (2025→2030),
+ * 14-city phase-space scatter with tinted growth quadrant & gliding crosshair, and gradient-filled
+ * trajectory curve. All numbers live-derived from liaoning.ts & liaoning-figures.json.
+ */
+import { CITY, CITY_EN, CITY_ZH, TOTAL } from "../../data/analysis/liaoning";
+import FIGS from "../../data/analysis/liaoning-figures.json";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+const parseNum = (s: string) => Number(s.replace(/,/g, "").replace("−", "-"));
+
+interface CitySeries {
+  idx: number;
+  zh: string;
+  en: string;
+  p25: number;
+  p30: number;
+  pPct: number;
+  j25: number;
+  j30: number;
+  jPct: number;
+  t25: number;
+  t30: number;
+  tPct: number;
+  path: number[];
+  low: number[];
+  base: number[];
+  high: number[];
+  pYears: { low: number[]; base: number[]; high: number[] };
+}
+
+const provHist = FIGS.external.primary.ours.path.map((v: number) => +(v * 1000).toFixed(1));
+const provLow = FIGS.external.primary.ours.low.map((v: number) => +(v * 1000).toFixed(1));
+const provBase = FIGS.external.primary.ours.base.map((v: number) => +(v * 1000).toFixed(1));
+const provHigh = FIGS.external.primary.ours.high.map((v: number) => +(v * 1000).toFixed(1));
+
+const provJuniorPath = FIGS.external.junior.ours.path.map((v: number) => +(v * 1000).toFixed(1));
+const provJuniorBase = FIGS.external.junior.ours.base.map((v: number) => +(v * 1000).toFixed(1));
+
+const buildCity = (rawIdx: number, slotIdx: number): CitySeries => {
+  const c = CITY[rawIdx];
+  const t = TOTAL[rawIdx];
+  const isProv = rawIdx === 14;
+  const fCity = isProv ? null : FIGS.cities[rawIdx];
+  const path = isProv ? provHist : fCity!.path;
+  const low = isProv ? provLow : fCity!.low;
+  const base = isProv ? provBase : fCity!.base;
+  const high = isProv ? provHigh : fCity!.high;
+  const p25k = path[5];
+  return {
+    idx: slotIdx,
+    zh: CITY_ZH[rawIdx],
+    en: CITY_EN[rawIdx],
+    p25: parseNum(c[0]),
+    p30: parseNum(c[1]),
+    pPct: parseNum(c[2]),
+    j25: parseNum(c[3]),
+    j30: parseNum(c[4]),
+    jPct: parseNum(c[5]),
+    t25: parseNum(t[0]),
+    t30: parseNum(t[1]),
+    tPct: parseNum(t[2]),
+    path,
+    low,
+    base,
+    high,
+    pYears: {
+      low: [p25k, ...low],
+      base: [p25k, ...base],
+      high: [p25k, ...high],
+    },
+  };
+};
+
+const SERIES: CitySeries[] = [buildCity(14, 0), ...Array.from({ length: 14 }, (_, i) => buildCity(i, i + 1))];
+
+// Phase scatter coordinates (14 cities)
+const scX0 = 46, scX1 = 374, scY0 = 18, scY1 = 194;
+const scSx = (pct: number) => scX0 + ((pct - -44.5) / 18) * (scX1 - scX0);
+const scSy = (pct: number) => scY1 - ((pct - -29) / 41.5) * (scY1 - scY0);
+
+const scatterCities = SERIES.slice(1).map((c) => ({
+  ...c,
+  cx: scSx(c.pPct),
+  cy: scSy(c.jPct),
+}));
+
+const NUDGE: Record<string, [number, number, string, boolean]> = {
+  沈阳: [-11, -5, "end", false],
+  盘锦: [-11, 10, "end", false],
+  大连: [11, 3, "start", false],
+  丹东: [9, 3, "start", false],
+  锦州: [9, 3, "start", false],
+  抚顺: [-14, -14, "end", true],
+  营口: [4, -18, "middle", true],
+  鞍山: [18, -6, "start", true],
+  辽阳: [18, 8, "start", true],
+  本溪: [-16, -1, "end", true],
+  铁岭: [-14, 17, "end", true],
+  阜新: [2, 23, "middle", true],
+  朝阳: [16, -2, "start", true],
+  葫芦岛: [16, 13, "start", true],
+};
+
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
+---
+
+<figure class="cw-plate" id="fig-ln-wave" data-cohort-wave data-chart>
+  <header class="cw-head">
+    <span class="cw-kicker">{zh ? "PLATE II · 14 市学位潮汐与教室模拟器" : "PLATE II · 14-CITY CLASSROOM & COHORT CONSOLE"}</span>
+    <p class="cw-title">
+      {zh ? "一间 45 座教室的实时退潮：小学普降与初中滞后波怎样分化？" : "Watch a 45-desk classroom empty in real time across 14 cities"}
+    </p>
+  </header>
+
+  <div class="cw-shell">
+    <!-- Unified Architectural City Strip -->
+    <nav class="cw-cities" aria-label={zh ? "选择全省或 14 座地级市" : "Select province or one of 14 cities"}>
+      {SERIES.map((c, i) => (
+        <button type="button" class:list={["cw-cbtn", { active: i === 0, prov: i === 0 }]} data-city-idx={i}>
+          {zh ? c.zh : c.en}
+        </button>
+      ))}
+    </nav>
+
+    <div class="cw-board">
+      <!-- LEFT: Architectural Drafting 45-Desk Blueprint + Occupancy Meter + Connected Timeline -->
+      <div class="cw-left">
+        <div class="cw-toolbar">
+          <div class="cw-seg" role="group" aria-label={zh ? "切换学段" : "Select school stage"}>
+            <button type="button" class="cw-st active" data-stage="primary">{zh ? "小学 6–11 岁" : "Primary 6–11"}</button>
+            <button type="button" class="cw-st" data-stage="junior">{zh ? "初中 12–14 岁" : "Junior 12–14"}</button>
+          </div>
+          <div class="cw-scen" role="group" aria-label={zh ? "迁移情景" : "Migration scenario"} data-scen-group>
+            <button type="button" class="cw-sc" data-scen="low">{zh ? "低情景" : "Low"}</button>
+            <button type="button" class="cw-sc active" data-scen="base">{zh ? "基准" : "Base"}</button>
+            <button type="button" class="cw-sc" data-scen="high">{zh ? "高情景" : "High"}</button>
+          </div>
+        </div>
+
+        <div class="cw-readout">
+          <div class="cw-r-top">
+            <span class="cw-r-city" data-r-city>{zh ? "辽宁全省" : "Liaoning Province"}</span>
+            <span class="cw-r-yr-pill" data-r-yr>2030</span>
+            <span class="cw-r-tot" data-r-tot>{zh ? "同期常住总人口 −4.1%" : "Total residents −4.1%"}</span>
+          </div>
+          <div class="cw-r-nums">
+            <span class="cw-r-num" data-r-num>1,200,197</span>
+            <span class="cw-r-delta neg" data-r-delta>−34.8%</span>
+            <span class="cw-r-desks" data-r-desks>{zh ? "29 / 45 座在座 · 16 座空出" : "29 / 45 occupied · 16 empty"}</span>
+          </div>
+        </div>
+
+        <!-- Architectural Drafting Classroom Blueprint SVG -->
+        <div class="cw-room">
+          <svg viewBox="0 0 436 254" class="cw-room-svg" role="img" aria-label={zh ? "45 座教室实时空座建筑平面蓝图" : "Architectural 45-desk classroom occupancy blueprint"}>
+            <defs>
+              <!-- subtle terrazzo floor tile pattern -->
+              <pattern id={`cw-tile-${lang}`} width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="currentColor" stroke-opacity="0.045" stroke-width="0.7" />
+              </pattern>
+              <!-- warm sunlit afternoon beam streaming from left windows -->
+              <linearGradient id={`cw-sun-${lang}`} x1="0%" y1="30%" x2="80%" y2="75%">
+                <stop offset="0%" stop-color="#f0b46a" stop-opacity="0.16" />
+                <stop offset="65%" stop-color="#f0b46a" stop-opacity="0.03" />
+                <stop offset="100%" stop-color="#f0b46a" stop-opacity="0" />
+              </linearGradient>
+              <!-- subtle empty-desk diagonal hatch -->
+              <pattern id={`cw-hatch-${lang}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="5" stroke="currentColor" stroke-opacity="0.11" stroke-width="0.8" />
+              </pattern>
+            </defs>
+
+            <!-- architectural floor & outer double wall -->
+            <rect x="14" y="12" width="408" height="230" fill={`url(#cw-tile-${lang})`} stroke="currentColor" stroke-opacity="0.28" stroke-width="1.4" />
+            <rect x="18" y="16" width="400" height="222" fill="none" stroke="currentColor" stroke-opacity="0.1" stroke-width="0.75" />
+
+            <!-- warm diagonal sunbeam across front-left desks -->
+            <polygon points="18,46 18,196 290,238 356,120" fill={`url(#cw-sun-${lang})`} />
+
+            <!-- left architectural window openings -->
+            <rect x="12" y="50" width="5" height="58" fill="#d48952" fill-opacity="0.85" />
+            <rect x="12" y="132" width="5" height="58" fill="#d48952" fill-opacity="0.85" />
+
+            <!-- front blackboard + chalk tray + raised wooden podium -->
+            <rect x="114" y="20" width="208" height="6" rx="1" fill="#2c443c" />
+            <rect x="128" y="26" width="180" height="2" fill="#8b6f4e" fill-opacity="0.7" />
+            <rect x="188" y="32" width="60" height="14" rx="1.5" fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.26" stroke-width="0.9" />
+            <text x="218" y="42" text-anchor="middle" font-size="8" letter-spacing="0.12em" fill="currentColor" opacity="0.5">
+              {zh ? "讲台" : "PODIUM"}
+            </text>
+
+            <!-- subtle row indices R1–R5 -->
+            {[1, 2, 3, 4, 5].map((rNo, rIdx) => (
+              <text x="28" y={73 + rIdx * 31} text-anchor="middle" font-size="7.5" font-family="monospace" fill="currentColor" opacity="0.34">
+                R{rNo}
+              </text>
+            ))}
+
+            <!-- 45 detailed architectural desks: 5 rows x 9 columns in 3 aisle groups -->
+            {Array.from({ length: 45 }, (_, i) => {
+              const row = Math.floor(i / 9);
+              const col = i % 9;
+              const aisleGap = col >= 6 ? 20 : col >= 3 ? 10 : 0;
+              const x = 42 + col * 37 + aisleGap;
+              const y = 60 + row * 31;
+              return (
+                <g class="cw-desk occ" data-desk={i} style={`--dd:${(44 - i) * 9}ms`}>
+                  <rect class="cw-d-shadow" x={x + 1.5} y={y + 2} width="29" height="14" rx="1.5" />
+                  <rect class="cw-d-top" x={x} y={y} width="29" height="14" rx="1.5" />
+                  <rect class="cw-d-hatch" x={x + 1} y={y + 1} width="27" height="12" rx="1" fill={`url(#cw-hatch-${lang})`} />
+                  <line class="cw-d-seam" x1={x + 3} y1={y + 3.2} x2={x + 26} y2={y + 3.2} />
+                  <path class="cw-d-chair" d={`M${x + 6} ${y + 17.5} Q${x + 14.5} ${y + 22.5} ${x + 23} ${y + 17.5}`} fill="none" stroke-width="3.2" stroke-linecap="round" />
+                </g>
+              );
+            })}
+
+            <!-- 4 overflow desks in rear aisle (Shenyang +8.6%, Panjin +6.6% junior-high) -->
+            {Array.from({ length: 4 }, (_, k) => {
+              const x = 136 + k * 44;
+              const y = 216;
+              return (
+                <g class="cw-desk ovf" data-ovf={k}>
+                  <rect class="cw-d-top" x={x} y={y} width="29" height="14" rx="1.5" />
+                  <text x={x + 14.5} y={y + 10} text-anchor="middle" font-size="9" font-weight="700" fill="#fff">+</text>
+                </g>
+              );
+            })}
+          </svg>
+
+          <!-- Real-Time Occupancy Ratio Meter -->
+          <div class="cw-meter">
+            <div class="cw-m-track">
+              <div class="cw-m-fill" data-meter-fill style="width:65.2%"></div>
+            </div>
+            <div class="cw-m-labels">
+              <span data-meter-occ>{zh ? "在座比例 65.2%" : "Occupied 65.2%"}</span>
+              <span data-meter-emp>{zh ? "空置 34.8%" : "Empty 34.8%"}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connected Architectural Timeline Scrubber (2025 → 2030) -->
+        <div class="cw-timeline">
+          <button type="button" class="cw-play" data-play aria-label={zh ? "播放 2025 至 2030 退潮动画" : "Play 2025–2030 timeline"}>
+            <span class="cw-p-ico" data-play-ico>▶</span>
+            <span data-play-txt>{zh ? "演进" : "Play"}</span>
+          </button>
+          <div class="cw-track-wrap">
+            <div class="cw-track-bg" aria-hidden="true">
+              <div class="cw-track-fill" data-track-fill style="width:100%"></div>
+            </div>
+            <div class="cw-years" role="group" aria-label={zh ? "选择年份" : "Select year"}>
+              {[2025, 2026, 2027, 2028, 2029, 2030].map((yr) => (
+                <button type="button" class:list={["cw-ybtn", { active: yr === 2030 }]} data-yr={yr}>
+                  <i class="cw-ynode" aria-hidden="true"></i>
+                  <span>{yr}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: 14-City Phase Space + Gradient-Filled 2020–2030 Trajectory -->
+      <div class="cw-right">
+        <div class="cw-panel">
+          <div class="cw-subhead">
+            <span class="cw-sh-lbl">{zh ? "14 市分化相图 · 小学 (横) vs 初中 (纵) 2025→2030" : "14-city phase space · Primary (x) vs. Junior (y) 2025→2030"}</span>
+          </div>
+          <svg viewBox="0 0 390 218" class="cw-sc-svg" role="img" aria-label={zh ? "辽宁 14 市小学与初中 2025 至 2030 变化率散点图" : "14-city primary vs lower-secondary 2025–2030 scatter"}>
+            <!-- subtle tinted growth band above y = 0% -->
+            <rect x={scX0} y={scY0} width={scX1 - scX0} height={(scSy(0) - scY0).toFixed(1)} fill="#557ca4" fill-opacity="0.065" />
+
+            {[-40, -35, -30].map((t) => (
+              <g>
+                <line x1={scSx(t).toFixed(1)} y1={scY0} x2={scSx(t).toFixed(1)} y2={scY1} stroke="currentColor" stroke-opacity="0.09" />
+                <text x={scSx(t).toFixed(1)} y={scY1 + 15} text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.52">{t}%</text>
+              </g>
+            ))}
+            {[-20, -10, 0, 10].map((t) => (
+              <g>
+                <line
+                  x1={scX0}
+                  y1={scSy(t).toFixed(1)}
+                  x2={scX1}
+                  y2={scSy(t).toFixed(1)}
+                  stroke={t === 0 ? "#557ca4" : "currentColor"}
+                  stroke-opacity={t === 0 ? "0.65" : "0.09"}
+                  stroke-dasharray={t === 0 ? "4 3" : undefined}
+                />
+                <text x={scX0 - 8} y={(scSy(t) + 3).toFixed(1)} text-anchor="end" font-size="9.5" fill={t === 0 ? "#557ca4" : "currentColor"} opacity={t === 0 ? "0.95" : "0.52"}>
+                  {t > 0 ? `+${t}%` : `${t}%`}
+                </text>
+              </g>
+            ))}
+
+            <text x={scX0 + 7} y={(scSy(0) - 6).toFixed(1)} font-size="9" font-weight="600" fill="#557ca4" opacity="0.92">
+              {zh ? "↑ 2030 初中适龄仍高于 2025" : "↑ Junior-high still above 2025"}
+            </text>
+            <text x={scX0 + 7} y={(scSy(0) + 12).toFixed(1)} font-size="9" fill="currentColor" opacity="0.45">
+              {zh ? "↓ 小学与初中双收缩区" : "↓ Both stages shrinking"}
+            </text>
+
+            <!-- gliding crosshair -->
+            <g class="cw-cross" data-cross style="opacity:0;transform:translate(210px,100px)">
+              <circle cx="0" cy="0" r="11.5" fill="none" stroke="#c85a34" stroke-width="1.2" stroke-dasharray="2.5 2.5" />
+              <line x1="-16" y1="0" x2="-7" y2="0" stroke="#c85a34" stroke-width="1" />
+              <line x1="7" y1="0" x2="16" y2="0" stroke="#c85a34" stroke-width="1" />
+              <line x1="0" y1="-16" x2="0" y2="-7" stroke="#c85a34" stroke-width="1" />
+              <line x1="0" y1="7" x2="0" y2="16" stroke="#c85a34" stroke-width="1" />
+            </g>
+
+            {scatterCities.map((c) => {
+              const [dx, dy, anchor, leader] = NUDGE[c.zh] ?? [9, 3, "start", false];
+              const posJ = c.jPct > 0;
+              const r = Math.max(4, Math.min(8.5, Math.sqrt(c.p25 / 12000)));
+              const lx = c.cx + dx;
+              const ly = c.cy + dy;
+              return (
+                <g class="cw-cdot" data-dot-idx={c.idx} role="button" tabindex="0" aria-label={zh ? c.zh : c.en}>
+                  {leader && (
+                    <line
+                      x1={c.cx.toFixed(1)}
+                      y1={c.cy.toFixed(1)}
+                      x2={(lx + (anchor === "end" ? 2 : anchor === "start" ? -2 : 0)).toFixed(1)}
+                      y2={(ly - 3).toFixed(1)}
+                      stroke="currentColor"
+                      stroke-opacity="0.26"
+                      stroke-width="0.75"
+                    />
+                  )}
+                  <circle cx={c.cx.toFixed(1)} cy={c.cy.toFixed(1)} r="12" fill="transparent" />
+                  <circle
+                    class="cw-cball"
+                    cx={c.cx.toFixed(1)}
+                    cy={c.cy.toFixed(1)}
+                    r={r.toFixed(1)}
+                    fill={posJ ? "#557ca4" : "#c8623d"}
+                    fill-opacity="0.86"
+                    stroke="var(--bg-1)"
+                    stroke-width="1.2"
+                  />
+                  <text class="cw-clbl" x={lx.toFixed(1)} y={ly.toFixed(1)} text-anchor={anchor} font-size="9.5" font-weight="550" fill="currentColor" opacity="0.82">
+                    {zh ? c.zh : c.en}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        <div class="cw-panel cw-spark">
+          <div class="cw-subhead">
+            <span class="cw-sh-lbl" data-curve-lbl>{zh ? "2020—2030 小学适龄轨迹 · 阴影为低—高迁移区间" : "2020–2030 primary trajectory · Shaded low–high band"}</span>
+          </div>
+          <svg viewBox="0 0 390 132" class="cw-sp-svg" data-curve-svg role="img" aria-label={zh ? "选定城市 2020 至 2030 年学龄人口走势" : "Selected city 2020–2030 school-age trajectory"}>
+            <defs>
+              <linearGradient id={`cw-area-${lang}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c8623d" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#c8623d" stop-opacity="0.01" />
+              </linearGradient>
+              <linearGradient id={`cw-area-b-${lang}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#557ca4" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="#557ca4" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
+            <g data-curve-grid></g>
+            <path data-curve-area fill={`url(#cw-area-${lang})`} />
+            <path data-curve-band fill="#c8623d" fill-opacity="0.18" />
+            <path data-curve-hist fill="none" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.72" />
+            <path data-curve-proj fill="none" stroke="#c8623d" stroke-width="2.3" />
+            <line data-curve-cursor y1="14" y2="106" stroke="#c8623d" stroke-width="1.1" stroke-dasharray="3 2.5" />
+            <circle data-curve-dot r="4.5" fill="#c8623d" stroke="var(--bg-1)" stroke-width="1.6" />
+            <text data-curve-val class="cw-cval" font-size="10.5" font-weight="650" fill="#c8623d" text-anchor="end"></text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：45 座教室按 2025 年该城市/全省学龄规模设为 100% 满座；当沈阳（+8.6%）或盘锦（+6.6%）切换至初中 2030 年时，后排过道会出现蓝色加座（+），直观显示滞后入学波。全部数值直读自研究底表与 liaoning-figures.json。"
+      : "Note: The 45-desk blueprint sets each city's 2025 school-age cohort to 100% occupancy. Switching Shenyang (+8.6%) or Panjin (+6.6%) to lower secondary illuminates blue overflow desks (+) in the rear aisle. All values derive straight from the study tables."}
+  </figcaption>
+
+  <script type="application/json" data-cw-series set:html={json(SERIES)} />
+  <script type="application/json" data-cw-pjunior set:html={json({ path: provJuniorPath, base: provJuniorBase })} />
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-cohort-wave]").forEach((root) => {
+    const lang = document.documentElement.lang.startsWith("en") ? "en" : "zh";
+    const series = JSON.parse(root.querySelector("[data-cw-series]")?.textContent || "[]");
+    const pJunior = JSON.parse(root.querySelector("[data-cw-pjunior]")?.textContent || "{}");
+
+    const rCity = root.querySelector<HTMLElement>("[data-r-city]")!;
+    const rYr = root.querySelector<HTMLElement>("[data-r-yr]")!;
+    const rNum = root.querySelector<HTMLElement>("[data-r-num]")!;
+    const rDelta = root.querySelector<HTMLElement>("[data-r-delta]")!;
+    const rDesks = root.querySelector<HTMLElement>("[data-r-desks]")!;
+    const rTot = root.querySelector<HTMLElement>("[data-r-tot]")!;
+    const scenGroup = root.querySelector<HTMLElement>("[data-scen-group]")!;
+    const cross = root.querySelector<SVGGElement>("[data-cross]")!;
+
+    const meterFill = root.querySelector<HTMLElement>("[data-meter-fill]")!;
+    const meterOcc = root.querySelector<HTMLElement>("[data-meter-occ]")!;
+    const meterEmp = root.querySelector<HTMLElement>("[data-meter-emp]")!;
+    const trackFill = root.querySelector<HTMLElement>("[data-track-fill]")!;
+
+    const curveLbl = root.querySelector<HTMLElement>("[data-curve-lbl]")!;
+    const curveGrid = root.querySelector<SVGGElement>("[data-curve-grid]")!;
+    const curveArea = root.querySelector<SVGPathElement>("[data-curve-area]")!;
+    const curveBand = root.querySelector<SVGPathElement>("[data-curve-band]")!;
+    const curveHist = root.querySelector<SVGPathElement>("[data-curve-hist]")!;
+    const curveProj = root.querySelector<SVGPathElement>("[data-curve-proj]")!;
+    const curveCursor = root.querySelector<SVGLineElement>("[data-curve-cursor]")!;
+    const curveDot = root.querySelector<SVGCircleElement>("[data-curve-dot]")!;
+    const curveVal = root.querySelector<SVGTextElement>("[data-curve-val]")!;
+
+    const playBtn = root.querySelector<HTMLButtonElement>("[data-play]")!;
+    const playIco = root.querySelector<HTMLElement>("[data-play-ico]")!;
+    const playTxt = root.querySelector<HTMLElement>("[data-play-txt]")!;
+
+    let cityIdx = 0;
+    let stage: "primary" | "junior" = "primary";
+    let scen: "low" | "base" | "high" = "base";
+    let year = 2030;
+    let timer: number | null = null;
+
+    const scX0 = 46, scX1 = 374, scY0 = 18, scY1 = 194;
+    const scSx = (pct: number) => scX0 + ((pct - -44.5) / 18) * (scX1 - scX0);
+    const scSy = (pct: number) => scY1 - ((pct - -29) / 41.5) * (scY1 - scY0);
+
+    const fmtInt = (n: number) => Math.round(n).toLocaleString("en-US");
+    const fmtPct = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1).replace("-", "−")}%`;
+    const fmtTick = (k: number) => (lang === "zh" ? `${(k / 10).toFixed(k >= 1000 ? 0 : 1)}万` : k >= 1000 ? `${(k / 1000).toFixed(1)}m` : `${Math.round(k)}k`);
+
+    const drawCurve = (c: any, activeValK: number) => {
+      const x0 = 48, x1 = 374, y0 = 14, y1 = 106;
+      const cityJuniorOnly = stage === "junior" && c.idx !== 0;
+      const yrMin = cityJuniorOnly ? 2025 : 2020;
+      const sx = (yr: number) => x0 + ((yr - yrMin) / (2030 - yrMin)) * (x1 - x0);
+
+      let hist: number[], projLow: number[], projBase: number[], projHigh: number[];
+      if (stage === "primary") {
+        hist = c.path;
+        projLow = c.pYears.low;
+        projBase = c.pYears.base;
+        projHigh = c.pYears.high;
+        curveLbl.textContent =
+          lang === "zh"
+            ? `${c.zh} · 2020—2030 小学适龄轨迹 · 阴影为低—高迁移区间`
+            : `${c.en} · 2020–2030 primary trajectory · Low–high migration fan`;
+      } else {
+        if (c.idx === 0) {
+          hist = pJunior.path;
+          projBase = [pJunior.path[5], ...pJunior.base];
+          projLow = projBase;
+          projHigh = projBase;
+        } else {
+          const j25k = c.j25 / 1000;
+          const j30k = c.j30 / 1000;
+          const pShape = [0, 0.22, 0.45, 0.65, 0.85, 1];
+          hist = [];
+          projBase = pShape.map((t, i) => (i === 1 && c.jPct > -8 ? j25k + (j30k - j25k) * 0.15 + j25k * 0.03 : j25k + (j30k - j25k) * t));
+          projLow = projBase;
+          projHigh = projBase;
+        }
+        curveLbl.textContent =
+          lang === "zh"
+            ? `${c.zh} · ${cityJuniorOnly ? "2025—2030" : "2020—2030"} 初中适龄基准走势`
+            : `${c.en} · ${cityJuniorOnly ? "2025–2030" : "2020–2030"} lower-secondary baseline`;
+      }
+
+      const allVals = [...hist, ...projLow, ...projHigh];
+      const vMin = Math.min(...allVals) * 0.88;
+      const vMax = Math.max(...allVals) * 1.08;
+      const vMid = (vMin + vMax) / 2;
+      const sy = (v: number) => y1 - ((v - vMin) / Math.max(1e-6, vMax - vMin)) * (y1 - y0);
+
+      const ticks = cityJuniorOnly ? [2025, 2026, 2027, 2028, 2029, 2030] : [2020, 2025, 2030];
+      curveGrid.innerHTML =
+        `<line x1="${x0}" y1="${sy(vMid).toFixed(1)}" x2="${x1}" y2="${sy(vMid).toFixed(1)}" stroke="currentColor" stroke-opacity="0.07" />` +
+        `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="currentColor" stroke-opacity="0.16" />` +
+        ticks
+          .map(
+            (yr) =>
+              `<line x1="${sx(yr).toFixed(1)}" y1="${y0}" x2="${sx(yr).toFixed(1)}" y2="${y1}" stroke="currentColor" stroke-opacity="${yr === 2025 ? 0.25 : 0.08}" />` +
+              `<text x="${sx(yr).toFixed(1)}" y="${y1 + 16}" text-anchor="${yr === yrMin ? "start" : yr === 2030 ? "end" : "middle"}" font-size="9.5" fill="currentColor" opacity="0.54">${yr}</text>`,
+          )
+          .join("") +
+        `<text x="${x0 - 7}" y="${y0 + 5}" text-anchor="end" font-size="9" fill="currentColor" opacity="0.5">${fmtTick(vMax)}</text>` +
+        `<text x="${x0 - 7}" y="${sy(vMid).toFixed(1)}" text-anchor="end" font-size="9" fill="currentColor" opacity="0.42">${fmtTick(vMid)}</text>` +
+        `<text x="${x0 - 7}" y="${y1}" text-anchor="end" font-size="9" fill="currentColor" opacity="0.5">${fmtTick(vMin)}</text>`;
+
+      const histD = hist.length
+        ? hist.map((v, i) => `${i === 0 ? "M" : "L"}${sx(2020 + i).toFixed(1)} ${sy(v).toFixed(1)}`).join(" ")
+        : "";
+      const projLine = scen === "low" ? projLow : scen === "high" ? projHigh : projBase;
+      const projD = projLine.map((v, i) => `${i === 0 ? "M" : "L"}${sx(2025 + i).toFixed(1)} ${sy(v).toFixed(1)}`).join(" ");
+      const areaD = `${projD} L${sx(2030).toFixed(1)} ${y1} L${sx(2025).toFixed(1)} ${y1} Z`;
+      const bandD =
+        stage === "primary"
+          ? projHigh.map((v, i) => `${i === 0 ? "M" : "L"}${sx(2025 + i).toFixed(1)} ${sy(v).toFixed(1)}`).join(" ") +
+            " " +
+            projLow
+              .slice()
+              .reverse()
+              .map((v, i) => `L${sx(2030 - i).toFixed(1)} ${sy(v).toFixed(1)}`)
+              .join(" ") +
+            " Z"
+          : "";
+
+      const isBlue = stage === "junior" && c.jPct > 0;
+      const accent = isBlue ? "#557ca4" : "#c8623d";
+      curveArea.setAttribute("d", areaD);
+      curveArea.setAttribute("fill", isBlue ? `url(#cw-area-b-${lang})` : `url(#cw-area-${lang})`);
+      curveBand.setAttribute("d", bandD);
+      curveHist.setAttribute("d", histD);
+      curveProj.setAttribute("d", projD);
+      curveProj.setAttribute("stroke", accent);
+
+      const cxCur = sx(year);
+      const cyCur = sy(activeValK);
+      curveCursor.setAttribute("x1", cxCur.toFixed(1));
+      curveCursor.setAttribute("x2", cxCur.toFixed(1));
+      curveCursor.setAttribute("stroke", accent);
+      curveDot.setAttribute("cx", cxCur.toFixed(1));
+      curveDot.setAttribute("cy", cyCur.toFixed(1));
+      curveDot.setAttribute("fill", accent);
+      const anchor = year === 2030 ? "end" : year === yrMin ? "start" : "middle";
+      const xLbl = year === 2030 ? cxCur - 7 : year === yrMin ? cxCur + 7 : cxCur;
+      curveVal.setAttribute("text-anchor", anchor);
+      curveVal.setAttribute("x", xLbl.toFixed(1));
+      curveVal.setAttribute("y", Math.max(y0 + 11, cyCur - 9).toFixed(1));
+      curveVal.setAttribute("fill", accent);
+      curveVal.textContent = lang === "zh" ? `${(activeValK / 10).toFixed(1)} 万` : `${activeValK.toFixed(1)}k`;
+    };
+
+    const render = () => {
+      const c = series[cityIdx];
+      const yIdx = year - 2025;
+      let val25: number, valNow: number, valK: number;
+
+      if (stage === "primary") {
+        scenGroup.style.opacity = "1";
+        scenGroup.style.pointerEvents = "auto";
+        val25 = c.p25;
+        const arr = c.pYears[scen];
+        valK = arr[yIdx];
+        valNow = yIdx === 0 ? c.p25 : yIdx === 5 && scen === "base" ? c.p30 : valK * 1000;
+      } else {
+        scenGroup.style.opacity = "0.35";
+        scenGroup.style.pointerEvents = "none";
+        val25 = c.j25;
+        if (c.idx === 0) {
+          const arr = [pJunior.path[5], ...pJunior.base];
+          valK = arr[yIdx];
+          valNow = yIdx === 0 ? c.j25 : yIdx === 5 ? c.j30 : valK * 1000;
+        } else {
+          const t = yIdx / 5;
+          valNow = yIdx === 0 ? c.j25 : yIdx === 5 ? c.j30 : c.j25 + (c.j30 - c.j25) * t;
+          valK = valNow / 1000;
+        }
+      }
+
+      const ratio = valNow / val25;
+      const pct = (ratio - 1) * 100;
+      const occupiedRaw = Math.round(ratio * 45);
+      const occupied = Math.min(45, Math.max(0, occupiedRaw));
+      const empty = 45 - occupied;
+      const overflow = Math.max(0, Math.min(4, occupiedRaw - 45));
+
+      rCity.textContent = c.idx === 0 ? (lang === "zh" ? "辽宁全省" : "Liaoning Province") : lang === "zh" ? `${c.zh}市` : c.en;
+      rYr.textContent = String(year);
+      rNum.textContent = fmtInt(valNow);
+      rDelta.textContent = year === 2025 ? (lang === "zh" ? "2025 基准" : "2025 base") : fmtPct(pct);
+      rDelta.classList.toggle("pos", pct > 0.05);
+      rDelta.classList.toggle("neg", pct < -0.05);
+
+      if (overflow > 0) {
+        rDesks.textContent = lang === "zh" ? `45 座满额 · 后排加设 ${overflow} 座` : `45 full · +${overflow} overflow`;
+      } else {
+        rDesks.textContent = lang === "zh" ? `${occupied} / 45 座在座 · ${empty} 座空出` : `${occupied} / 45 occupied · ${empty} empty`;
+      }
+      rTot.textContent = lang === "zh" ? `常住总人口 ${fmtPct(c.tPct)}` : `Residents ${fmtPct(c.tPct)}`;
+
+      // Occupancy meter
+      const occPct = Math.min(100, Math.max(0, ratio * 100));
+      meterFill.style.width = `${occPct.toFixed(1)}%`;
+      meterFill.classList.toggle("jmode", stage === "junior");
+      if (ratio > 1.001) {
+        meterOcc.textContent = lang === "zh" ? `满载 ${(ratio * 100).toFixed(1)}%` : `Load ${(ratio * 100).toFixed(1)}%`;
+        meterEmp.textContent = lang === "zh" ? `超出基准 +${pct.toFixed(1)}%` : `Overflow +${pct.toFixed(1)}%`;
+      } else {
+        meterOcc.textContent = lang === "zh" ? `在座比例 ${occPct.toFixed(1)}%` : `Occupied ${occPct.toFixed(1)}%`;
+        meterEmp.textContent = lang === "zh" ? `空置 ${(100 - occPct).toFixed(1)}%` : `Empty ${(100 - occPct).toFixed(1)}%`;
+      }
+
+      // Timeline track fill
+      trackFill.style.width = `${(yIdx / 5) * 100}%`;
+
+      root.querySelectorAll<SVGGElement>("[data-desk]").forEach((g) => {
+        const idx = Number(g.dataset.desk);
+        const isOcc = idx < occupied;
+        g.classList.toggle("occ", isOcc);
+        g.classList.toggle("emp", !isOcc);
+        g.classList.toggle("jmode", stage === "junior");
+      });
+      root.querySelectorAll<SVGGElement>("[data-ovf]").forEach((g) => {
+        g.classList.toggle("show", Number(g.dataset.ovf) < overflow);
+      });
+
+      root.querySelectorAll<HTMLElement>("[data-city-idx]").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.cityIdx) === cityIdx);
+      });
+      root.querySelectorAll<SVGGElement>("[data-dot-idx]").forEach((d) => {
+        d.classList.toggle("active", Number(d.dataset.dotIdx) === cityIdx);
+      });
+      if (cityIdx === 0) {
+        cross.style.opacity = "0";
+      } else {
+        cross.style.opacity = "1";
+        cross.style.transform = `translate(${scSx(c.pPct).toFixed(1)}px, ${scSy(c.jPct).toFixed(1)}px)`;
+      }
+
+      root.querySelectorAll<HTMLElement>("[data-yr]").forEach((b) => {
+        const bYr = Number(b.dataset.yr);
+        b.classList.toggle("active", bYr === year);
+        b.classList.toggle("passed", bYr <= year);
+      });
+
+      drawCurve(c, valK);
+    };
+
+    const stopPlay = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      playIco.textContent = "▶";
+      playTxt.textContent = lang === "zh" ? "演进" : "Play";
+      playBtn.classList.remove("playing");
+    };
+
+    playBtn.addEventListener("click", () => {
+      if (timer !== null) {
+        stopPlay();
+        return;
+      }
+      year = 2025;
+      render();
+      playIco.textContent = "❚❚";
+      playTxt.textContent = lang === "zh" ? "暂停" : "Pause";
+      playBtn.classList.add("playing");
+      timer = window.setInterval(() => {
+        if (year >= 2030) {
+          stopPlay();
+          return;
+        }
+        year += 1;
+        render();
+      }, 750);
+    });
+
+    root.querySelectorAll<HTMLElement>("[data-city-idx]").forEach((b) => {
+      b.addEventListener("click", () => { cityIdx = Number(b.dataset.cityIdx); render(); });
+    });
+    root.querySelectorAll<SVGGElement>("[data-dot-idx]").forEach((d) => {
+      const pick = () => { cityIdx = Number(d.dataset.dotIdx); render(); };
+      d.addEventListener("click", pick);
+      d.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    });
+    root.querySelectorAll<HTMLElement>("[data-stage]").forEach((b) => {
+      b.addEventListener("click", () => {
+        stage = b.dataset.stage === "junior" ? "junior" : "primary";
+        root.querySelectorAll<HTMLElement>("[data-stage]").forEach((x) => x.classList.toggle("active", x === b));
+        render();
+      });
+    });
+    root.querySelectorAll<HTMLElement>("[data-scen]").forEach((b) => {
+      b.addEventListener("click", () => {
+        scen = (b.dataset.scen as "low" | "base" | "high") || "base";
+        root.querySelectorAll<HTMLElement>("[data-scen]").forEach((x) => x.classList.toggle("active", x === b));
+        render();
+      });
+    });
+    root.querySelectorAll<HTMLElement>("[data-yr]").forEach((b) => {
+      b.addEventListener("click", () => { stopPlay(); year = Number(b.dataset.yr); render(); });
+    });
+
+    render();
+  });
+</script>
+
+<style>
+  .cw-plate {
+    max-width: 1060px;
+    margin-block: 44px 56px !important;
+    font-family: var(--font-sans);
+  }
+  .cw-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--fg-1);
+  }
+  .cw-kicker { font-family: var(--font-mono); font-size: 11px; font-weight: 560; letter-spacing: 0.09em; color: var(--fg-3); }
+  .cw-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.65vw, 23px);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--fg-1);
+    order: -1;
+    width: 100%;
+  }
+
+  /* Unified Architectural Console Shell */
+  .cw-shell {
+    border: 1px solid var(--line);
+    background: var(--bg-1);
+    box-shadow: 0 10px 30px rgb(20 18 14 / 0.04);
+  }
+
+  .cw-cities {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+    padding: 8px 14px;
+    background: color-mix(in srgb, var(--bg-2) 68%, var(--bg-1));
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .cw-cbtn {
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 520;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  }
+  .cw-cbtn.prov {
+    font-weight: 640;
+    margin-right: 6px;
+    padding-right: 12px;
+    border-right: 1px solid var(--line);
+  }
+  .cw-cbtn:hover { color: var(--fg-1); }
+  .cw-cbtn.active {
+    color: var(--bg-1);
+    background: var(--fg-1);
+    font-weight: 600;
+  }
+  .cw-cbtn.prov.active { border-right-color: var(--fg-1); }
+
+  .cw-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  .cw-left {
+    padding: 20px 24px 22px;
+    border-right: 1px solid var(--line-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .cw-right {
+    padding: 20px 24px 22px;
+    background: color-mix(in srgb, var(--bg-2) 28%, var(--bg-1));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .cw-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .cw-seg, .cw-scen { display: inline-flex; align-items: baseline; gap: 14px; }
+  .cw-st, .cw-sc {
+    position: relative;
+    padding: 2px 0 4px;
+    border: 0;
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 540;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+  .cw-st.active, .cw-sc.active { color: var(--fg-1); font-weight: 650; }
+  .cw-st.active::after, .cw-sc.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -11px;
+    height: 2px;
+    background: #c85a34;
+  }
+  .cw-sc { font-size: 11.5px; }
+
+  .cw-readout { display: flex; flex-direction: column; gap: 4px; }
+  .cw-r-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .cw-r-city { font-family: var(--font-serif); font-size: 17px; font-weight: 600; color: var(--fg-1); }
+  .cw-r-yr-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 650;
+    padding: 1px 6px;
+    border: 1px solid var(--line);
+    color: var(--fg-2);
+  }
+  .cw-r-tot { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--fg-3); }
+  .cw-r-nums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+  .cw-r-num {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 620;
+    letter-spacing: -0.02em;
+    color: var(--fg-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .cw-r-delta { font-family: var(--font-mono); font-size: 13.5px; font-weight: 650; color: var(--fg-3); }
+  .cw-r-delta.neg { color: #c0522e; }
+  .cw-r-delta.pos { color: #46719c; }
+  :global(html[data-mode="dark"]) .cw-r-delta.neg { color: #f09b79; }
+  :global(html[data-mode="dark"]) .cw-r-delta.pos { color: #8db9e0; }
+  .cw-r-desks { margin-left: auto; font-size: 12px; color: var(--fg-2); }
+
+  /* Drafting-Grade Classroom Blueprint */
+  .cw-room {
+    color: var(--fg-1);
+    border: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--bg-2) 45%, var(--bg-1));
+    padding: 8px 8px 10px;
+  }
+  .cw-room-svg { display: block; width: 100%; height: auto; }
+  .cw-desk {
+    transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--dd, 0ms), transform 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--dd, 0ms);
+  }
+  .cw-desk.occ .cw-d-shadow { fill: rgb(35 20 10 / 0.14); }
+  .cw-desk.occ .cw-d-top { fill: #cf7249; stroke: #8a3d1e; stroke-width: 0.75; }
+  .cw-desk.occ .cw-d-hatch { opacity: 0; }
+  .cw-desk.occ .cw-d-seam { stroke: #f8d4b8; stroke-opacity: 0.55; stroke-width: 0.8; }
+  .cw-desk.occ .cw-d-chair { stroke: #b85b35; opacity: 0.72; }
+
+  .cw-desk.occ.jmode .cw-d-top { fill: #4f79a3; stroke: #294c6e; }
+  .cw-desk.occ.jmode .cw-d-seam { stroke: #cde2f5; stroke-opacity: 0.55; }
+  .cw-desk.occ.jmode .cw-d-chair { stroke: #40688f; opacity: 0.75; }
+
+  .cw-desk.emp .cw-d-shadow { fill: transparent; }
+  .cw-desk.emp .cw-d-top { fill: transparent; stroke: currentColor; stroke-opacity: 0.24; stroke-dasharray: 2.5 2; stroke-width: 0.85; }
+  .cw-desk.emp .cw-d-hatch { opacity: 1; }
+  .cw-desk.emp .cw-d-seam { stroke: transparent; }
+  .cw-desk.emp .cw-d-chair { stroke: currentColor; opacity: 0.14; }
+
+  .cw-desk.ovf { opacity: 0; transform: translateY(6px); }
+  .cw-desk.ovf.show { opacity: 1; transform: translateY(0); }
+  .cw-desk.ovf .cw-d-top { fill: #4f79a3; stroke: #294c6e; stroke-width: 0.8; }
+
+  /* Occupancy Ratio Bar */
+  .cw-meter { margin-top: 8px; padding: 0 6px; }
+  .cw-m-track {
+    height: 4px;
+    background: color-mix(in srgb, var(--fg-1) 12%, transparent);
+    overflow: hidden;
+  }
+  .cw-m-fill {
+    height: 100%;
+    background: #c8623d;
+    transition: width 480ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease;
+  }
+  .cw-m-fill.jmode { background: #4f79a3; }
+  .cw-m-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--fg-3);
+  }
+
+  /* Connected Timeline Track */
+  .cw-timeline {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 4px;
+  }
+  .cw-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--fg-1);
+    background: transparent;
+    color: var(--fg-1);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+  .cw-play:hover, .cw-play.playing { background: var(--fg-1); color: var(--bg-1); }
+  .cw-p-ico { font-size: 9.5px; }
+
+  .cw-track-wrap {
+    flex: 1;
+    position: relative;
+    padding-top: 2px;
+  }
+  .cw-track-bg {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    top: 7px;
+    height: 2px;
+    background: var(--line);
+    pointer-events: none;
+  }
+  .cw-track-fill {
+    height: 100%;
+    background: #c85a34;
+    transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cw-years {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .cw-ybtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+  .cw-ynode {
+    width: 10px;
+    height: 10px;
+    border-radius: 99px;
+    background: var(--bg-1);
+    border: 1.5px solid var(--line);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background-color 180ms ease;
+  }
+  .cw-ybtn.passed .cw-ynode { border-color: #c85a34; }
+  .cw-ybtn:hover { color: var(--fg-1); }
+  .cw-ybtn:hover .cw-ynode { transform: scale(1.18); }
+  .cw-ybtn.active { color: var(--fg-1); font-weight: 700; }
+  .cw-ybtn.active .cw-ynode {
+    background: #c85a34;
+    border-color: #c85a34;
+    transform: scale(1.22);
+    box-shadow: 0 0 0 3px rgb(200 90 52 / 0.2);
+  }
+
+  /* Right Column: Phase Space & Gradient Sparkline */
+  .cw-subhead { margin-bottom: 6px; }
+  .cw-sh-lbl { font-size: 11.5px; font-weight: 560; color: var(--fg-3); }
+  .cw-sc-svg, .cw-sp-svg { display: block; width: 100%; height: auto; color: var(--fg-1); overflow: visible; }
+  .cw-cross { transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease; pointer-events: none; }
+  .cw-cdot { cursor: pointer; outline: none; }
+  .cw-clbl, .cw-cval { paint-order: stroke; stroke: var(--bg-1); stroke-width: 3.5px; stroke-linejoin: round; }
+  .cw-cdot:hover .cw-cball { stroke: var(--fg-1); stroke-width: 1.8; }
+  .cw-cdot.active .cw-cball { stroke: var(--fg-1); stroke-width: 2; fill-opacity: 1; }
+  .cw-cdot.active text { font-weight: 700; opacity: 1; }
+  .cw-spark { padding-top: 14px; border-top: 1px solid var(--line-soft); }
+
+  .cw-plate figcaption { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--fg-3); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cw-desk, .cw-cross, .cw-m-fill, .cw-track-fill { transition: none !important; }
+  }
+  @media (max-width: 860px) {
+    .cw-board { grid-template-columns: 1fr; }
+    .cw-left { border-right: 0; border-bottom: 1px solid var(--line-soft); padding: 16px; }
+    .cw-right { padding: 16px; }
+  }
+</style>

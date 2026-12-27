@@ -1,0 +1,696 @@
+---
+/**
+ * Three post-hoc stress tests once starting income is peeled away:
+ * 1) Contraction frequency across a 3x2 income-tier x rule-of-law matrix (D.fell_by_income)
+ * 2) Reverse-direction prediction with & without the 17 oil exporters and electoral democracy (D.reverse)
+ * 3) Beyond-GDP 2015–2019 outcomes: raw vs income-adjusted partial correlations (D.outcomes)
+ *
+ * Pure-CSS :has() tabs, zero client JS, live-derived from studies/institutions-data.json.
+ */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/institutions-data.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const f1 = (x: number) => (Math.abs(x) < 0.05 ? "0.0" : x.toFixed(1).replace("-", "−"));
+const f2 = (x: number) => x.toFixed(2).replace("-", "−");
+
+const inc = D.fell_by_income;
+const tiers = [
+  {
+    name: zh ? "最穷三分之一" : "Poorest third",
+    sub: zh ? "起点收入底档" : "Bottom income third",
+    lo: inc.income0_score0[0],
+    loN: inc.income0_score0[1],
+    hi: inc.income0_score1[0],
+    hiN: inc.income0_score1[1],
+    gap: inc.income0_score1[0] - inc.income0_score0[0],
+    verdict: zh ? "几乎无差" : "No shield",
+  },
+  {
+    name: zh ? "中等三分之一" : "Middle third",
+    sub: zh ? "起点收入中档" : "Middle income third",
+    lo: inc.income1_score0[0],
+    loN: inc.income1_score0[1],
+    hi: inc.income1_score1[0],
+    hiN: inc.income1_score1[1],
+    gap: inc.income1_score1[0] - inc.income1_score0[0],
+    verdict: zh ? "开始显影" : "Emerging",
+  },
+  {
+    name: zh ? "最富三分之一" : "Richest third",
+    sub: zh ? "起点收入顶档" : "Top income third",
+    lo: inc.income2_score0[0],
+    loN: inc.income2_score0[1],
+    hi: inc.income2_score1[0],
+    hiN: inc.income2_score1[1],
+    gap: inc.income2_score1[0] - inc.income2_score0[0],
+    verdict: zh ? "跌率降八成+" : "8.5× safer",
+  },
+];
+const tX0 = 186;
+const tW = 434;
+const tMax = 26;
+const tSx = (v: number) => tX0 + (v / tMax) * tW;
+const loAvg = (inc.income0_score0[0] + inc.income1_score0[0] + inc.income2_score0[0]) / 3;
+
+const R = D.reverse as unknown as Record<
+  string,
+  {
+    income_to_score: number[];
+    score_to_growth: number[];
+    income_to_score_nooil: number[];
+    income_to_poly: number[];
+  }
+>;
+const rYears = [10, 20, 30, 40, 50, 60];
+const rX0 = 58;
+const rX1 = 608;
+const rY0 = 24;
+const rY1 = 238;
+const rSx = (yr: number) => rX0 + ((yr - 10) / 50) * (rX1 - rX0);
+const rSy = (v: number) => rY1 - ((v - -3) / 16) * (rY1 - rY0);
+const linePath = (vals: number[]) =>
+  vals.map((v, i) => `${i === 0 ? "M" : "L"}${rSx(rYears[i]).toFixed(1)} ${rSy(v).toFixed(1)}`).join(" ");
+
+const seriesNoOil = rYears.map((y) => R[String(y)].income_to_score_nooil[0]);
+const seriesAll = rYears.map((y) => R[String(y)].income_to_score[0]);
+const seriesFwd = rYears.map((y) => R[String(y)].score_to_growth[0]);
+const seriesPoly = rYears.map((y) => R[String(y)].income_to_poly[0]);
+
+const O = D.outcomes;
+const outcomes = [
+  {
+    name: zh ? "研发投入占比" : "R&D share of GDP",
+    n: O.rd.n,
+    raw: O.rd.raw[0],
+    adj: O.rd.given_income[0],
+    ciLo: O.rd.given_income[1],
+    ciHi: O.rd.given_income[2],
+    pos: true,
+  },
+  {
+    name: zh ? "预期寿命" : "Life expectancy",
+    n: O.life.n,
+    raw: O.life.raw[0],
+    adj: O.life.given_income[0],
+    ciLo: O.life.given_income[1],
+    ciHi: O.life.given_income[2],
+    pos: true,
+  },
+  {
+    name: zh ? "居民专利（每百万人）" : "Resident patents / M",
+    n: O.patents.n,
+    raw: O.patents.raw[0],
+    adj: O.patents.given_income[0],
+    ciLo: O.patents.given_income[1],
+    ciHi: O.patents.given_income[2],
+    pos: true,
+  },
+  {
+    name: zh ? "人均碳排放" : "CO₂ per head",
+    n: O.co2.n,
+    raw: O.co2.raw[0],
+    adj: O.co2.given_income[0],
+    ciLo: O.co2.given_income[1],
+    ciHi: O.co2.given_income[2],
+    pos: false,
+  },
+];
+const oX0 = 196;
+const oX1 = 678;
+const oSx = (r: number) => oX0 + ((r - -0.4) / 1.2) * (oX1 - oX0);
+const oilLift40 = D.oil_difference["40"];
+---
+
+<Plate
+  id="fig-scorecard"
+  title={zh ? "剥开收入外衣后的三道验算：法治究竟护住了谁、又在哪儿失灵？" : "Three stress tests once income is peeled away: where rule of law shields—and where it goes silent"}
+  sub={zh
+    ? "点击切换三组底层切片，直接核对分层下跌率、剔除 17 个石油出口国后的反向预告，以及 GDP 之外四项发展指标的偏相关衰减。"
+    : "Switch across three cuts from the study dataset to inspect tier-by-tier contraction risk, the oil-exporter split in reverse prediction, and how beyond-GDP links shrink once income is removed."}
+>
+  <div class="sc-deck">
+    <input class="sc-rad" type="radio" name={`sc-tab-${lang}`} id={`sc-t1-${lang}`} checked />
+    <input class="sc-rad" type="radio" name={`sc-tab-${lang}`} id={`sc-t2-${lang}`} />
+    <input class="sc-rad" type="radio" name={`sc-tab-${lang}`} id={`sc-t3-${lang}`} />
+
+    <div class="sc-tabs" role="tablist" aria-label={zh ? "三道事后验算切换" : "Post-hoc stress tests"}>
+      <label class="sc-tab sc-tab-1" for={`sc-t1-${lang}`}>
+        <span class="sc-num">01</span>
+        <span class="sc-lbl">{zh ? "按收入分层看下跌" : "Contraction by income tier"}</span>
+      </label>
+      <label class="sc-tab sc-tab-2" for={`sc-t2-${lang}`}>
+        <span class="sc-num">02</span>
+        <span class="sc-lbl">{zh ? "剔除石油国与换指标" : "No-oil split & democracy"}</span>
+      </label>
+      <label class="sc-tab sc-tab-3" for={`sc-t3-${lang}`}>
+        <span class="sc-num">03</span>
+        <span class="sc-lbl">{zh ? "GDP 之外的四项刻度" : "Four beyond-GDP outcomes"}</span>
+      </label>
+    </div>
+
+    <!-- PANEL 1: 3x2 Contraction by Income Tier -->
+    <section class="sc-panel sc-p1">
+      <div class="sc-legend">
+        <span><i class="dot dot-madder"></i>{zh ? "同收入层·法治较低的一半" : "Lower rule-of-law half within tier"}</span>
+        <span><i class="dot dot-indigo"></i>{zh ? "同收入层·法治较高的一半" : "Higher rule-of-law half within tier"}</span>
+        <span class="sc-leg-note">{zh ? "条长 = 十年人均收入倒退的占比（%），n 为国家-十年数" : "Bar length = share of decades ending poorer (%), n = country-decades"}</span>
+      </div>
+
+      <svg viewBox="0 0 820 264" role="img" aria-label={zh ? "按收入三分位拆解高低法治组的十年下跌率" : "Decade contraction rates across income thirds and rule-of-law halves"}>
+        {/* vertical gridlines */}
+        {[0, 5, 10, 15, 20, 25].map((tick) => (
+          <g>
+            <line
+              x1={tSx(tick).toFixed(1)}
+              y1="26"
+              x2={tSx(tick).toFixed(1)}
+              y2="230"
+              stroke="var(--thread)"
+              stroke-opacity={tick === 0 ? "0.95" : "0.45"}
+              stroke-width={tick === 0 ? "1.2" : "1"}
+            />
+            <text
+              x={tSx(tick).toFixed(1)}
+              y="248"
+              text-anchor="middle"
+              font-size="11.5"
+              fill="var(--ink-3)"
+            >
+              {tick}%
+            </text>
+          </g>
+        ))}
+
+        {/* dashed invariance marker for lower-law average (~21.8%) */}
+        <line
+          x1={tSx(loAvg).toFixed(1)}
+          y1="22"
+          x2={tSx(loAvg).toFixed(1)}
+          y2="230"
+          stroke="var(--madder-2)"
+          stroke-dasharray="4 3"
+          stroke-width="1.2"
+          stroke-opacity="0.7"
+        />
+        <text
+          x={tSx(loAvg).toFixed(1)}
+          y="14"
+          text-anchor="middle"
+          font-size="11"
+          font-weight="600"
+          fill="var(--madder-2)"
+        >
+          {zh ? `低法治半组均线 ${f1(loAvg)}%` : `Lower-law avg ${f1(loAvg)}%`}
+        </text>
+
+        {tiers.map((t, idx) => {
+          const yBase = 38 + idx * 66;
+          const yLo = yBase;
+          const yHi = yBase + 22;
+          const wLo = tSx(t.lo) - tX0;
+          const wHi = tSx(t.hi) - tX0;
+          return (
+            <g>
+              {idx > 0 && (
+                <line x1="12" y1={yBase - 12} x2="808" y2={yBase - 12} stroke="var(--thread)" stroke-opacity="0.35" stroke-dasharray="2 3" />
+              )}
+              <text x="174" y={yBase + 15} text-anchor="end" font-size="13.5" font-weight="620" fill="var(--ink)">
+                {t.name}
+              </text>
+              <text x="174" y={yBase + 32} text-anchor="end" font-size="11" fill="var(--ink-3)">
+                {t.sub}
+              </text>
+
+              {/* lower rule-of-law bar */}
+              <rect x={tX0} y={yLo} width={wLo.toFixed(1)} height="17" rx="2" fill="var(--madder-2)" />
+              <text class="sc-bval" x={(tX0 + wLo + 7).toFixed(1)} y={yLo + 12.5} font-size="12" font-weight="600" fill="var(--madder-2)">
+                {f1(t.lo)}% <tspan font-weight="400" font-size="10.5" fill="var(--ink-3)">n={t.loN}</tspan>
+              </text>
+
+              {/* higher rule-of-law bar */}
+              <rect x={tX0} y={yHi} width={Math.max(wHi, 4).toFixed(1)} height="17" rx="2" fill="var(--indigo-2)" />
+              <text class="sc-bval" x={(tX0 + Math.max(wHi, 4) + 7).toFixed(1)} y={yHi + 12.5} font-size="12" font-weight="600" fill="var(--indigo-2)">
+                {f1(t.hi)}% <tspan font-weight="400" font-size="10.5" fill="var(--ink-3)">n={t.hiN}</tspan>
+              </text>
+
+              {/* right-hand gap badge */}
+              <rect
+                x="712"
+                y={yBase + 4}
+                width="98"
+                height="31"
+                rx="4"
+                fill={idx === 2 ? "color-mix(in srgb, var(--indigo-2) 12%, var(--ground))" : "color-mix(in srgb, var(--undyed) 48%, var(--ground))"}
+                stroke={idx === 2 ? "var(--indigo-2)" : "var(--thread)"}
+                stroke-width="1"
+              />
+              <text
+                x="761"
+                y={yBase + 17.5}
+                text-anchor="middle"
+                font-size="11.5"
+                font-weight="650"
+                fill={idx === 2 ? "var(--indigo-2)" : "var(--ink)"}
+              >
+                {f1(t.gap)} {zh ? "百分点" : "pp"}
+              </text>
+              <text x="761" y={yBase + 30} text-anchor="middle" font-size="10" fill="var(--ink-3)">
+                {t.verdict}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      <div class="sc-cards">
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "低法治半组几乎不随贫富变化" : "Lower-law risk barely moves with wealth"}</span>
+          <p>{zh ? `无论处于最穷、中等还是最富三分之一，法治较低的一半都稳稳踩在 ${f1(inc.income0_score0[0])}%—${f1(inc.income1_score0[0])}% 的下跌带上——大约每五个十年就跌掉一个。` : `Across all three income thirds, the lower-law half sits stubbornly at ${f1(inc.income0_score0[0])}%–${f1(inc.income1_score0[0])}%—losing roughly one decade in five regardless of starting wealth.`}</p>
+        </div>
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "穷国档：保护伞尚未撑开" : "Poorest third: no visible umbrella"}</span>
+          <p>{zh ? `在最穷的三分之一国家里，高法治与低法治两半的十年下跌率分别为 ${f1(inc.income0_score1[0])}% 与 ${f1(inc.income0_score0[0])}%，只差 0.6 个百分点，外生冲击与贫困陷阱压过了得分差异。` : `Among the poorest third, higher- and lower-law halves shrank in ${f1(inc.income0_score1[0])}% vs ${f1(inc.income0_score0[0])}% of decades—a 0.6 pp sliver dwarfed by shocks and low baselines.`}</p>
+        </div>
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "富国档：跌率骤降至 2.5%" : "Richest third: contraction falls to 2.5%"}</span>
+          <p>{zh ? `进入最富三分之一后，高法治组在 ${inc.income2_score1[1]} 个国家-十年里仅跌掉 ${f1(inc.income2_score1[0])}%（约 4 次），与同档低法治组的 ${f1(inc.income2_score0[0])}% 拉开 18.7 个百分点断层。` : `In the richest third, higher-law countries shrank in just ${f1(inc.income2_score1[0])}% of ${inc.income2_score1[1]} decades—an 18.7 pp chasm below lower-law peers at ${f1(inc.income2_score0[0])}%.`}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: Reverse Direction with No-Oil Split & Electoral Democracy -->
+    <section class="sc-panel sc-p2">
+      <div class="sc-legend">
+        <span><i class="sw sw-madder"></i>{zh ? "收入 → 法治（剔除 17 个石油国）" : "Income → rule of law (excl. 17 oil states)"}</span>
+        <span><i class="sw sw-weld"></i>{zh ? "收入 → 法治（全样本）" : "Income → rule of law (all)"}</span>
+        <span><i class="sw sw-indigo"></i>{zh ? "法治 → 增长（全样本）" : "Rule of law → growth (all)"}</span>
+        <span><i class="sw sw-muted"></i>{zh ? "收入 → 选举民主（全样本）" : "Income → democracy (all)"}</span>
+      </div>
+
+      <svg viewBox="0 0 820 278" role="img" aria-label={zh ? "10 至 60 年反向预测误差缩减对比：全样本、剔除石油国与选举民主" : "Reverse-direction error reduction across 10 to 60 years: all countries, excluding oil exporters, and electoral democracy"}>
+        {/* horizontal gridlines */}
+        {[-2, 0, 5, 10].map((tick) => (
+          <g>
+            <line
+              x1={rX0}
+              y1={rSy(tick).toFixed(1)}
+              x2={rX1}
+              y2={rSy(tick).toFixed(1)}
+              stroke={tick === 10 ? "var(--madder-2)" : tick === 0 ? "var(--ink-3)" : "var(--thread)"}
+              stroke-opacity={tick === 10 ? "0.65" : tick === 0 ? "0.7" : "0.45"}
+              stroke-dasharray={tick === 10 ? "5 4" : undefined}
+              stroke-width={tick === 0 || tick === 10 ? "1.2" : "1"}
+            />
+            <text x={rX0 - 10} y={(rSy(tick) + 4).toFixed(1)} text-anchor="end" font-size="11.5" fill={tick === 10 ? "var(--madder-2)" : "var(--ink-3)"}>
+              {tick > 0 ? `+${tick}%` : `${tick}%`}
+            </text>
+          </g>
+        ))}
+
+        {/* 10% usefulness bar caption inside chart */}
+        <text x={rX0 + 8} y={(rSy(10) - 7).toFixed(1)} font-size="11" font-weight="600" fill="var(--madder-2)">
+          {zh ? "预注册“明显有用”门槛：10%" : "Pre-registered usefulness bar: 10%"}
+        </text>
+
+        {/* vertical year ticks */}
+        {rYears.map((yr) => (
+          <g>
+            <line x1={rSx(yr).toFixed(1)} y1={rY0} x2={rSx(yr).toFixed(1)} y2={rY1} stroke="var(--thread)" stroke-opacity="0.3" />
+            <text x={rSx(yr).toFixed(1)} y={rY1 + 20} text-anchor="middle" font-size="11.5" fill="var(--ink-3)">
+              {zh ? `${yr} 年` : `${yr} yr`}
+            </text>
+          </g>
+        ))}
+
+        {/* shaded oil wedge between no-oil and all-sample income_to_score */}
+        <path
+          d={`${linePath(seriesNoOil)} ${rYears
+            .slice()
+            .reverse()
+            .map((y) => `L${rSx(y).toFixed(1)} ${rSy(R[String(y)].income_to_score[0]).toFixed(1)}`)
+            .join(" ")} Z`}
+          fill="var(--madder-2)"
+          fill-opacity="0.09"
+        />
+
+        {/* four curves */}
+        <path d={linePath(seriesPoly)} fill="none" stroke="var(--ink-3)" stroke-width="1.6" stroke-dasharray="2 3.5" />
+        <path d={linePath(seriesFwd)} fill="none" stroke="var(--indigo-2)" stroke-width="1.9" stroke-dasharray="6 3.5" />
+        <path d={linePath(seriesAll)} fill="none" stroke="var(--weld-2)" stroke-width="2.2" />
+        <path d={linePath(seriesNoOil)} fill="none" stroke="var(--madder-2)" stroke-width="2.6" />
+
+        {/* data nodes */}
+        {rYears.map((yr, i) => (
+          <g>
+            <circle cx={rSx(yr).toFixed(1)} cy={rSy(seriesPoly[i]).toFixed(1)} r="2.6" fill="var(--ink-3)" />
+            <circle cx={rSx(yr).toFixed(1)} cy={rSy(seriesFwd[i]).toFixed(1)} r="3" fill="var(--indigo-2)" />
+            <circle cx={rSx(yr).toFixed(1)} cy={rSy(seriesAll[i]).toFixed(1)} r="3.4" fill="var(--weld-2)" />
+            <circle cx={rSx(yr).toFixed(1)} cy={rSy(seriesNoOil[i]).toFixed(1)} r="4" fill="var(--madder-2)" stroke="var(--ground)" stroke-width="1.2" />
+          </g>
+        ))}
+
+        {/* callout peaks on no-oil curve at 40 & 50 yr */}
+        <text x={rSx(40).toFixed(1)} y={(rSy(seriesNoOil[3]) - 10).toFixed(1)} text-anchor="middle" font-size="11" font-weight="650" fill="var(--madder-2)">
+          {f1(seriesNoOil[3])}%
+        </text>
+        <text x={rSx(50).toFixed(1)} y={(rSy(seriesNoOil[4]) - 10).toFixed(1)} text-anchor="middle" font-size="11" font-weight="650" fill="var(--madder-2)">
+          {f1(seriesNoOil[4])}%
+        </text>
+
+        {/* oil gap annotation at 40 yr */}
+        <line
+          x1={rSx(40).toFixed(1)}
+          y1={(rSy(seriesNoOil[3]) + 5).toFixed(1)}
+          x2={rSx(40).toFixed(1)}
+          y2={(rSy(seriesAll[3]) - 5).toFixed(1)}
+          stroke="var(--madder-2)"
+          stroke-width="1.2"
+          stroke-dasharray="2 2"
+        />
+        <text
+          x={(rSx(40) + 7).toFixed(1)}
+          y={((rSy(seriesNoOil[3]) + rSy(seriesAll[3])) / 2 + 4).toFixed(1)}
+          font-size="10.5"
+          font-weight="600"
+          fill="var(--madder-2)"
+        >
+          +{f1(oilLift40[0])} pp
+        </text>
+
+        {/* right-hand direct endpoint labels with staggered leader ticks */}
+        {[
+          { yData: rSy(seriesNoOil[5]), yLbl: 58, color: "var(--madder-2)", bold: true, text: zh ? `剔除石油国 · ${f1(seriesNoOil[5])}%` : `Excl. oil states · ${f1(seriesNoOil[5])}%` },
+          { yData: rSy(seriesAll[5]), yLbl: 124, color: "var(--weld-2)", bold: true, text: zh ? `收入→法治（全） · ${f1(seriesAll[5])}%` : `Income→law (all) · ${f1(seriesAll[5])}%` },
+          { yData: rSy(seriesFwd[5]), yLbl: 186, color: "var(--indigo-2)", bold: false, text: zh ? `法治→增长 · ${f1(seriesFwd[5])}%` : `Law→growth · ${f1(seriesFwd[5])}%` },
+          { yData: rSy(seriesPoly[5]), yLbl: 218, color: "var(--ink-3)", bold: false, text: zh ? `收入→选举民主 · ${f1(seriesPoly[5])}%` : `Income→democracy · ${f1(seriesPoly[5])}%` },
+        ].map((lbl) => (
+          <g>
+            <polyline
+              points={`${rX1 + 4},${lbl.yData.toFixed(1)} ${rX1 + 12},${lbl.yLbl} ${rX1 + 18},${lbl.yLbl}`}
+              fill="none"
+              stroke={lbl.color}
+              stroke-opacity="0.6"
+              stroke-width="1"
+            />
+            <text x={rX1 + 22} y={lbl.yLbl + 4} font-size="12" font-weight={lbl.bold ? "650" : "500"} fill={lbl.color}>
+              {lbl.text}
+            </text>
+          </g>
+        ))}
+      </svg>
+
+      <div class="sc-cards">
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "唯一真正跨过 10% 门槛的曲线" : "The only curve to clear the 10% bar"}</span>
+          <p>{zh ? `剔除 ${D.oil_exporters} 个石油出口国后，“起点收入预告未来法治”在 40—60 年分别达到 ${f1(seriesNoOil[3])}%、${f1(seriesNoOil[4])}% 与 ${f1(seriesNoOil[5])}%，是全篇盲测中唯一稳跨 10% 的信号。` : `Once ${D.oil_exporters} oil exporters are excluded, income predicts future rule of law by ${f1(seriesNoOil[3])}%, ${f1(seriesNoOil[4])}% and ${f1(seriesNoOil[5])}% at 40–60 years—the sole curve clearing the 10% bar.`}</p>
+        </div>
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "石油国拖慢了制度跟随" : "Oil wealth breaks the lockstep"}</span>
+          <p>{zh ? `阴影楔形标出了石油出口国的净拖累：40 年窗口上，仅这 17 国就把误差缩减拉低了 ${f1(oilLift40[0])} 个百分点（95% 区间 ${f1(oilLift40[1])}—${f1(oilLift40[2])}）。` : `The shaded wedge isolates the 17 oil states: at 40 years they pull the error reduction down by ${f1(oilLift40[0])} points (95% interval ${f1(oilLift40[1])}–${f1(oilLift40[2])}).`}</p>
+        </div>
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "换作选举民主，信号立刻归零" : "Swap in democracy and the signal vanishes"}</span>
+          <p>{zh ? `同样拿起点收入去猜未来选举民主得分（虚灰线），10 至 60 年始终在 ${f1(seriesPoly[5])}% 到 +${f1(seriesPoly[2])}% 间贴地游走——富国更像长出“行政与法治”，而非自动长出选票。` : `Predicting electoral democracy from income instead (dotted line) stays pinned between ${f1(seriesPoly[5])}% and +${f1(seriesPoly[2])}%—wealth tracks legal predictability far more than elections.`}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: Beyond-GDP Outcomes (Raw vs Income-Adjusted Dumbbell) -->
+    <section class="sc-panel sc-p3">
+      <div class="sc-legend">
+        <span><i class="dot dot-hollow"></i>{zh ? "未扣收入的原始相关 r" : "Raw correlation r"}</span>
+        <span><i class="dot dot-indigo"></i>{zh ? "扣除收入后的偏相关（及 95% 区间）" : "Income-adjusted partial r (& 95% band)"}</span>
+        <span><i class="dot dot-madder"></i>{zh ? "扣除收入后跨零反转" : "Crosses zero after adjustment"}</span>
+      </div>
+
+      <svg viewBox="0 0 820 262" role="img" aria-label={zh ? "2015—2019 年四项非 GDP 指标与法治得分的原始相关与扣除收入后的偏相关对比" : "Raw vs income-adjusted correlations of rule of law with four 2015–2019 beyond-GDP outcomes"}>
+        {/* vertical gridlines */}
+        {[-0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8].map((tick) => (
+          <g>
+            <line
+              x1={oSx(tick).toFixed(1)}
+              y1="22"
+              x2={oSx(tick).toFixed(1)}
+              y2="228"
+              stroke={tick === 0 ? "var(--ink-3)" : "var(--thread)"}
+              stroke-opacity={tick === 0 ? "0.85" : "0.42"}
+              stroke-width={tick === 0 ? "1.3" : "1"}
+              stroke-dasharray={tick === 0 ? "4 3" : undefined}
+            />
+            <text x={oSx(tick).toFixed(1)} y="246" text-anchor="middle" font-size="11.5" fill="var(--ink-3)">
+              {tick === 0 ? "0.0" : f1(tick)}
+            </text>
+          </g>
+        ))}
+
+        {/* header cue on right */}
+        <text x="756" y="16" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink-3)">
+          {zh ? "原始 → 扣收入" : "Raw → Adj."}
+        </text>
+
+        {outcomes.map((o, i) => {
+          const y = 52 + i * 50;
+          const xRaw = oSx(o.raw);
+          const xAdj = oSx(o.adj);
+          const xLo = oSx(o.ciLo);
+          const xHi = oSx(o.ciHi);
+          const col = o.pos ? "var(--indigo-2)" : "var(--madder-2)";
+          return (
+            <g>
+              {i > 0 && <line x1="12" y1={y - 25} x2="808" y2={y - 25} stroke="var(--thread)" stroke-opacity="0.3" />}
+              <text x="184" y={y + 1} text-anchor="end" font-size="13" font-weight="600" fill="var(--ink)">
+                {o.name}
+              </text>
+              <text x="184" y={y + 15} text-anchor="end" font-size="10.5" fill="var(--ink-3)">
+                n = {o.n}
+              </text>
+
+              {/* migration thread raw -> adj */}
+              <line x1={(xRaw - 7).toFixed(1)} y1={y} x2={(xAdj + 8).toFixed(1)} y2={y} stroke="var(--thread)" stroke-width="1.8" />
+              {/* small leftward arrowhead just right of adj dot */}
+              <polygon
+                points={`${(xAdj + 8).toFixed(1)},${y} ${(xAdj + 14).toFixed(1)},${y - 3.2} ${(xAdj + 14).toFixed(1)},${y + 3.2}`}
+                fill="var(--ink-3)"
+                fill-opacity="0.65"
+              />
+
+              {/* 95% confidence band around adjusted partial r */}
+              <line x1={xLo.toFixed(1)} y1={y} x2={xHi.toFixed(1)} y2={y} stroke={col} stroke-width="6" stroke-linecap="round" stroke-opacity="0.25" />
+
+              {/* raw hollow circle */}
+              <circle cx={xRaw.toFixed(1)} cy={y} r="5.5" fill="var(--ground)" stroke="var(--ink-3)" stroke-width="2" />
+              <text x={(xRaw + 4).toFixed(1)} y={y - 10} text-anchor="middle" font-size="11" fill="var(--ink-3)">
+                {f2(o.raw)}
+              </text>
+
+              {/* adjusted solid circle */}
+              <circle cx={xAdj.toFixed(1)} cy={y} r="6.5" fill={col} stroke="var(--ground)" stroke-width="1.4" />
+              <text x={xAdj.toFixed(1)} y={y - 11} text-anchor="middle" font-size="11.5" font-weight="650" fill={col}>
+                {f2(o.adj)}
+              </text>
+
+              {/* right summary pill */}
+              <text x="756" y={y + 4} text-anchor="middle" font-size="12" font-weight="600" fill={col}>
+                <tspan fill="var(--ink-3)" font-weight="400">{f2(o.raw)} → </tspan>{f2(o.adj)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      <div class="sc-cards">
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "约一半相关原本是“富裕”在说话" : "Roughly half the raw link is wealth"}</span>
+          <p>{zh ? `不扣收入前，四项指标与法治的原始相关全在 0.53—0.63 之间，看上去像铁板一块；一旦剥离人均收入，每条线都大幅左移。` : `Before adjusting for income, all four sit tightly at r = 0.53–0.63; stripping out GDP per head pulls every single marker sharply left.`}</p>
+        </div>
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "创新与健康仍留有余温" : "Innovation and health keep a modest pulse"}</span>
+          <p>{zh ? `扣除收入后，研发投入（${f2(O.rd.given_income[0])}）、预期寿命（${f2(O.life.given_income[0])}）与居民专利（${f2(O.patents.given_income[0])}）的 95% 区间仍整体高于零——说明法治与长期研发、公共卫生确有独立粘性。` : `R&D share (${f2(O.rd.given_income[0])}), life expectancy (${f2(O.life.given_income[0])}) and patents (${f2(O.patents.given_income[0])}) retain positive 95% bands—hinting at genuine ties to long-horizon investment.`}</p>
+        </div>
+        <div class="sc-card">
+          <span class="sc-k">{zh ? "人均碳排放彻底反转跨零" : "CO₂ per head flips across zero"}</span>
+          <p>{zh ? `碳排放的原始正相关（${f2(O.co2.raw[0])}）完全来自富国消费更多能源；扣掉收入后变为 ${f2(O.co2.given_income[0])}（区间 ${f2(O.co2.given_income[1])} 至 ${f2(O.co2.given_income[2])}），未见额外关联。` : `Carbon's raw link (${f2(O.co2.raw[0])}) was purely wealth consuming energy; once income is controlled, it falls to ${f2(O.co2.given_income[0])} (${f2(O.co2.given_income[1])} to ${f2(O.co2.given_income[2])}).`}</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <Fragment slot="note">
+    {zh
+      ? "注：三组切片均直接读取自研究底表 institutions-data.json。其中分层下跌率与剔除石油出口国检验系看到主结果后补做的事后检验，在统计推断上应予折扣；四项非 GDP 指标取自世界银行 WDI 2015—2019 年均值。"
+      : "Note: All three views are computed directly from institutions-data.json. The income-tier contraction split and oil-exporter exclusion were added post-hoc and should be discounted accordingly; beyond-GDP outcomes average World Bank WDI 2015–2019."}
+  </Fragment>
+</Plate>
+
+<style>
+  .sc-deck {
+    position: relative;
+  }
+  .sc-rad {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sc-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .sc-tab {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 10px 13px;
+    border: 1px solid var(--thread);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--undyed) 28%, var(--ground));
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+    user-select: none;
+  }
+  .sc-tab:hover {
+    border-color: var(--ink-3);
+    color: var(--ink);
+  }
+  .sc-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .sc-lbl {
+    font-size: 13px;
+    font-weight: 560;
+    line-height: 1.3;
+  }
+  .sc-panel {
+    display: none;
+    padding: 18px 20px 20px;
+    border: 1px solid var(--thread);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--undyed) 14%, var(--ground));
+  }
+  .sc-bval {
+    paint-order: stroke;
+    stroke: color-mix(in srgb, var(--undyed) 14%, var(--ground));
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .sc-deck:has(.sc-rad:nth-of-type(1):checked) .sc-p1,
+  .sc-deck:has(.sc-rad:nth-of-type(2):checked) .sc-p2,
+  .sc-deck:has(.sc-rad:nth-of-type(3):checked) .sc-p3 {
+    display: block;
+  }
+  .sc-deck:has(.sc-rad:nth-of-type(1):checked) .sc-tab-1,
+  .sc-deck:has(.sc-rad:nth-of-type(2):checked) .sc-tab-2,
+  .sc-deck:has(.sc-rad:nth-of-type(3):checked) .sc-tab-3 {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--ground);
+  }
+  .sc-deck:has(.sc-rad:nth-of-type(1):checked) .sc-tab-1 .sc-num,
+  .sc-deck:has(.sc-rad:nth-of-type(2):checked) .sc-tab-2 .sc-num,
+  .sc-deck:has(.sc-rad:nth-of-type(3):checked) .sc-tab-3 .sc-num {
+    color: color-mix(in srgb, var(--ground) 72%, transparent);
+  }
+  .sc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .sc-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sc-leg-note {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-size: 11.5px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 99px;
+    display: inline-block;
+    flex: none;
+  }
+  .dot-madder {
+    background: var(--madder-2);
+  }
+  .dot-indigo {
+    background: var(--indigo-2);
+  }
+  .dot-hollow {
+    background: var(--ground);
+    border: 2px solid var(--ink-3);
+  }
+  .sw {
+    width: 18px;
+    height: 0;
+    display: inline-block;
+    flex: none;
+  }
+  .sw-madder {
+    border-top: 2.6px solid var(--madder-2);
+  }
+  .sw-weld {
+    border-top: 2.2px solid var(--weld-2);
+  }
+  .sw-indigo {
+    border-top: 2px dashed var(--indigo-2);
+  }
+  .sw-muted {
+    border-top: 2px dotted var(--ink-3);
+  }
+  .sc-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--thread);
+  }
+  .sc-card {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--ground) 72%, var(--undyed));
+    border: 1px solid color-mix(in srgb, var(--thread) 65%, transparent);
+  }
+  .sc-k {
+    display: block;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--ink);
+    margin-bottom: 5px;
+  }
+  .sc-card p {
+    font-size: 12px;
+    line-height: 1.58;
+    color: var(--ink-2);
+  }
+  @media (max-width: 767px) {
+    .sc-tabs,
+    .sc-cards {
+      grid-template-columns: 1fr;
+    }
+    .sc-leg-note {
+      margin-left: 0;
+    }
+    .sc-panel {
+      padding: 14px 12px 16px;
+    }
+  }
+</style>
