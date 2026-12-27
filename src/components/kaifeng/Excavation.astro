@@ -1,0 +1,151 @@
+---
+import type { Lang } from '../../i18n/ui';
+interface Props { lang: Lang }
+const zh = Astro.props.lang === 'zh';
+const side = zh ? ['东 · 城内', '西 · 城外'] : ['East · Inside', 'West · Outside'];
+const markers = [
+  { y: 11, name: side[0], label: zh ? '近 11 米' : 'Nearly 11 m', note: zh ? '东侧第九层出过宋钱，也出过明钱。考古人员将这一层归入明代。' : 'Layer nine on the east contained both Song and Ming coins. Archaeologists assigned it to the Ming.' },
+  { y: 8, name: side[1], label: zh ? '约 8 米' : 'About 8 m', note: zh ? '西侧第九层下部有夯土，发掘者推测是明代倚着旧墙修的土堤。' : 'Excavators interpreted rammed earth low in layer nine on the west as a possible Ming embankment against the old wall.' },
+];
+const stops = [0, 8, 11, 13];
+const source = 'https://img.dpm.org.cn/Uploads/File/2019/11/25/u5ddbb7e042505.pdf#page=7';
+---
+<figure class="dig out" data-dig data-lang={zh?'zh':'en'} aria-labelledby="dig-title" data-chart>
+    <div id="dig-title" tabindex="-1">{zh?'从两侧地表往下量':'Measure down on both sides'}</div>
+    <div class="plate">
+      <div class="block">
+        <picture>
+          <source media="(max-width: 760px)" srcset="/kaifeng/trench-sm.webp" />
+          <img src="/kaifeng/trench.webp" width="3024" height="1344" alt={zh ? '向南看，夯土墙的梯形残段埋在断续的淤积中。东侧墙内近十一米、西侧墙外约八米才开始见宋代文化层。' : 'Looking south, the surviving trapezoid of rammed earth lies in uneven deposits. Song material begins nearly 11 metres down inside and about 8 metres down outside.'} fetchpriority="high" />
+        </picture>
+        <div class="face" data-face>
+
+          <div class="course" aria-hidden="true">
+            {Array.from({length:14},(_,i)=><span style={`top:${i/13*100}%`} class:list={{major:i%2===0}}>{i%2===0? i===0?'0 m':i:''}</span>)}
+          </div>
+          <span class="wall">{zh?'夯土墙':'Rammed earth'}</span>
+          <span class="width">{zh?'墙基宽 34.2 米':'Base 34.2 m wide'}</span>
+          {markers.map((m,i)=><div class:list={['observation',i?'west':'east']} data-site={m.y} style={`--depth:${m.y/13*100}%`}>
+            <span class="name">{m.name}</span>
+            <div class="shaft"></div>
+            <button type="button" class="pin" aria-expanded="false" aria-controls={`dig-note-${i}`} aria-describedby={`dig-note-${i}`} aria-label={`${m.name} · ${m.label}`}><span>{m.label}</span></button>
+            <p class="tooltip" id={`dig-note-${i}`} role="tooltip">{m.note}</p>
+          </div>)}
+        </div>
+        <div class="scale" aria-hidden="true"><i></i>5 m</div>
+        <div class="trench-id">T1 <span>{zh?'南壁':'South face'}</span></div>
+      </div>
+    </div>
+    <div class="tools">
+      <div class="control">
+        <label for="dig-range">{zh?'从两侧各自的地表向下量':'Depth below local ground'}<output for="dig-range" data-out>8 m</output></label>
+        <input type="range" min="0" max="13" value="8" step="0.1" id="dig-range" aria-describedby="dig-finding" />
+        <div class="steps">{stops.map((v,i)=><button type="button" data-stop={v} aria-pressed={v===8?'true':'false'}>{i===0?(zh?'地表':'Surface'):i===3?(zh?'看全剖面':'Full cut'):`${v} m`}</button>)}</div>
+      </div>
+      <div class="finding" id="dig-finding" aria-live="polite" aria-atomic="true">
+        <p data-result="0">{zh?'两侧还没到记录中始见宋代文化层的位置。':'Neither side has reached the first reported Song deposits.'}</p>
+        <p data-result="1">{zh?'墙外已经见宋，墙内还没有。':'Song deposits outside, not yet inside.'}</p>
+        <p data-result="2">{zh?'两侧都见到了宋代文化层。':'Both sides have reached Song deposits.'}</p>
+        <small>{zh?'两侧各从当地地表起量。起点未必等高，所以不能据此断定宋代地面相差 3 米。':'Each ruler starts at its own ground level. These depths alone cannot tell us whether the Song surfaces were three metres apart.'}</small>
+      </div>
+    </div>
+    <figcaption>
+      <span>{zh?'图示　向南看，左东右西。探沟长 46 米，墙体残高 8.7 米，顶残宽 4 米。墙形按尺寸示意。两侧标记取约数，地表、墙体埋深和土层界线为示意。':'Looking south, east to the left. The trench was 46 m long. The wall survives to 8.7 m in height and 4 m across the top. The two readings are approximate. Ground levels, wall depth and soil boundaries are illustrative.'}</span>
+      <a href={source}>{zh?'孟凡人，2008，第 348–350 页 ↗':'Meng, 2008, pp. 348–350 ↗'}</a>
+    </figcaption>
+    <details><summary>{zh?'查看测量记录':'Measurement record'}</summary>
+      <table><thead><tr><th>{zh?'位置':'Location'}</th><th>{zh?'始见宋代文化层':'First Song deposits'}</th><th>{zh?'起点':'Datum'}</th></tr></thead>
+        <tbody>{markers.map(m=><tr><th scope="row">{m.name}</th><td>{m.label}</td><td>{zh?'当地地表':'Local surface'}</td></tr>)}</tbody>
+      </table>
+    </details>
+</figure>
+<script>
+  import { initDig } from '../../scripts/kaifeng/excavation';
+  document.querySelectorAll<HTMLElement>('[data-dig]').forEach(initDig);
+</script>
+<style>
+  .dig{--mark:#ad4d2f;--paper:#f7f4eb;--text:#2b271f;--muted:#60584d;--line:#c9c0ac;background:var(--paper);color:var(--text);font:15px/1.5 var(--font-sans);text-align:start;letter-spacing:normal;margin-block:clamp(54px,7vw,96px)!important;}
+  :global(html[data-mode=dark]) .dig{--mark:#d97949;--paper:#201e1a;--text:#f6efdf;--muted:#c0b8a8;--line:#564e42}
+  #dig-title{font-size:clamp(21px,2.3vw,29px);font-weight:640;scroll-margin-top:134px}
+  .tools{display:grid;grid-template-columns:1fr 1fr;column-gap:7%}
+  .trench-id,small,figcaption,summary,table{font-size:14px;line-height:1.6;color:var(--muted)}
+  .dig p{margin:0}
+  .dig img{margin:0;max-width:none}
+  .plate{position:relative;margin:clamp(30px,3vw,52px) -2.75% 0 -1%;user-select:none}
+  .block{position:relative;container-type:inline-size}
+  img{display:block;width:100%;height:auto;pointer-events:none}
+  :global(html[data-mode=dark]) img{filter:brightness(.78) saturate(.83)}
+  .face{position:absolute;left:3.703704%;width:85.185185%;top:37.5%;height:54.16667%;--read:61.5385%;color:#fff9e8}
+  [data-ready] .face{cursor:ns-resize;touch-action:pan-x}
+  [data-ready] .observation::before{content:'';position:absolute;top:0;height:var(--read);width:6px;left:-2px;background:#33200866;border-inline:1px solid #fff6df88}
+  .observation{position:absolute;inset:0 auto 0 6.5%;width:0;--pen:#fff8e3}
+  .west{left:93.5%}
+  .shaft{position:absolute;width:1.5px;height:var(--depth);background:repeating-linear-gradient(to bottom,var(--pen) 0 4px,transparent 4px 8px);filter:drop-shadow(0 1px 1px #372114)}
+  .shaft::before,.shaft::after{content:'';position:absolute;left:-6px;width:14px;height:2px;background:var(--pen)}
+  .shaft::after{top:100%}
+  [data-ready] .shaft::after{top:calc(var(--reading) - 1px);width:24px;left:-11px;background:var(--mark);box-shadow:0 0 0 1.5px #fff6df}
+  .name,.pin span,.wall,.width,.scale,.trench-id{position:absolute;white-space:nowrap}
+  .name{bottom:calc(100% + 15cqw);color:var(--text);font-size:clamp(13px,1.2cqw,20px);font-weight:630;left:0;transform:translateX(-50%)}
+  .name::after{content:'';position:absolute;left:50%;top:100%;height:15cqw;border-left:1px solid currentColor}
+  .pin{position:absolute;top:var(--depth);left:1px;transform:translate(-50%,-50%);width:42px;height:42px;border:0;background:none;color:inherit;cursor:pointer;padding:0;z-index:2}
+  .pin::before{content:'';position:absolute;inset:15px;border-radius:50%;border:2px solid #fff8e3;background:#523d2b;box-shadow:0 0 0 1px #583725}
+  .pin::after{content:'';position:absolute;top:0;left:0;width:calc(40px + 8ch);height:100%}
+  .west .pin::after{left:auto;right:0}
+  [data-hit] .pin::before{background:var(--mark);inset:13px}
+  .pin span,.wall,.width{font-size:clamp(14px,1.45cqw,24px);font-weight:630;text-shadow:0 1px 2px #332008,0 1px 6px #2a1c12,0 0 12px #302111}
+  .pin span{top:50%;transform:translateY(-50%);left:36px}
+  .west .pin span{right:36px;left:auto}
+  .tooltip{display:none;position:absolute;bottom:calc(100% - var(--depth) + 24px);left:-12px;z-index:3;width:min(260px,64vw);padding:12px 16px;background:var(--paper);color:var(--text);font-size:14px;line-height:1.6;border-radius:4px;box-shadow:0 4px 24px #21180936;pointer-events:none}
+  .west .tooltip{left:auto;right:-12px}
+  .pin[aria-expanded=true] + .tooltip{display:block}
+  .wall{left:50%;top:57%;transform:translate(-50%,-50%);letter-spacing:.12em;pointer-events:none}
+  .width{top:calc(100% + 6px);left:12.826%;width:74.348%;font:500 clamp(12px,1.1cqw,16px)/1.7 var(--font-sans);text-align:center;color:var(--text);text-shadow:none;border-top:1px solid var(--muted);pointer-events:none}
+  .width::before,.width::after{content:'';position:absolute;height:7px;top:-4px;left:0;border-left:1px solid var(--muted)}
+  .width::after{left:auto;right:0}
+  .course{position:absolute;inset:0 auto 0 -5px;color:var(--muted);font:11px/1 var(--font-mono);pointer-events:none}
+  .course span{position:absolute;right:0;transform:translateY(-50%);display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .course span::after{content:'';width:4px;border-top:1px solid currentColor}
+  .course .major::after{width:8px}
+  .scale{right:5%;top:calc(91.667% + 9px);font:12px/1 var(--font-mono);display:grid;gap:5px;text-align:right;color:var(--muted)}
+  .scale i{width:9.259cqw;border:solid currentColor;border-width:0 1px 1px;height:5px}
+  .trench-id{top:8%;left:50%;transform:translateX(-50%);font-family:var(--font-mono)}
+  .trench-id span{font-family:var(--font-sans)}
+  .tools{align-items:start;margin:clamp(8px,1.7vw,28px) 0 26px}
+  .control{display:none}
+  [data-ready] .control{display:block}
+  label,.steps,figcaption{display:flex;justify-content:space-between;gap:12px}
+  label{align-items:baseline;font-weight:600;font-size:16px}
+  output{font-variant-numeric:tabular-nums;font-size:24px;line-height:1.2;white-space:nowrap}
+  input{width:100%;margin:5px 0 0;accent-color:var(--mark);height:30px;cursor:pointer}
+  .steps button{font-size:14px;border:0;border-bottom:2px solid transparent;padding:6px 0;color:var(--muted);background:none;cursor:pointer}
+  .steps button:is([aria-pressed=true],:hover){border-color:var(--mark);color:var(--text)}
+  .finding p{display:none;font-size:clamp(20px,1.75vw,28px);line-height:1.35;font-weight:620;text-wrap:balance;margin-bottom:8px}
+  [data-phase='0'] [data-result='0'],[data-phase='1'] [data-result='1'],[data-phase='2'] [data-result='2']{display:block}
+  .dig:not([data-ready]) .finding{grid-column:1/-1}
+  figcaption{padding-top:14px;border-top:1px solid var(--line);align-items:baseline;font-size:13px}
+  figcaption span{max-width:68em}
+  figcaption a{white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+  summary{cursor:pointer;padding:12px 0;width:fit-content}
+  table{width:100%;border-collapse:collapse;text-align:left}
+  th,td{border-top:1px solid var(--line);padding:9px 8px 9px 0}
+  @media(pointer:coarse){[data-ready] .face{touch-action:pan-y;cursor:auto}}
+  @media(max-width:1023px){
+    .tools{grid-template-columns:1fr;gap:18px}
+    .plate{margin:34px -5% 26px}
+    .trench-id,.course,.scale{display:none}
+    .name{font-size:12px;transform:none;left:-3cqw}
+    .west .name{left:auto;right:-3cqw}
+    .name::after{left:3cqw}
+    .west .name::after{left:auto;right:3cqw}
+    .pin span{font-size:13px;left:31px}
+    .west .pin span{right:31px;left:auto}
+    .wall{font-size:12px;letter-spacing:0;top:41%}
+    .width{top:calc(100% + 5px)}
+    .finding{min-height:92px}
+    figcaption{display:grid;gap:6px}
+    label{font-size:15px}
+    .steps button{min-height:44px}
+    .tooltip{font-size:13px;padding:9px 12px}
+    [data-ready] .shaft::after{width:20px;left:-9px}
+  }
+</style>

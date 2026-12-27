@@ -1,0 +1,161 @@
+/** An illustrative alluvial plain. Plan coordinates refer to the miniature,
+ * not to a georeferenced survey. The channel runs west to east across the
+ * enclosures, bending south below the palace. */
+import { attributes, program } from '../gl';
+import { daylight,atmosphere } from './daylight';
+import { grain, weather } from './alluvium';
+const { sin,cos }=Math;
+export function channel(z:number){
+  const bend=Math.max(0,z-40);
+  return -384-.49*z+46*sin(z*.006)+24*cos(z*.013)+Math.min(1,bend/480)*(215*sin(bend*.005)+96*cos(bend*.008));
+}
+export const riverWidth=(z:number)=>16+3*sin(.026*z)+Math.min(1,Math.max(0,z/450))*(20+12*sin(z*.009));
+
+// Each strip is a real cross-section with levees, banks and a low floodplain.
+function plainMesh(){
+  const vertices:number[]=[],indices:number[]=[];
+  const steps=750;
+  let columns=0;
+  for(let j=0;j<=steps;j++){
+    const z=2700-j*12,centre=channel(z),r=riverWidth(z);
+    const row:[number,number,number][]=[];
+    for(const s of [-1,1]){
+      const edge=centre+s*r;
+      const side:[number,number,number][]=[[edge,.16,0],[edge,.16,1],[edge+s*2,.38,1],[edge+s*4,1.45,1],[edge+s*8,1.18,1],[edge+s*11,.52,1]];
+      const limit=6500-s*edge;
+      for(let i=0;i<=45;i++){
+        const d=15+(limit-15)*(i/45)**1.24,x=edge+s*d;
+        const outside=Math.max(Math.abs(x)-1180,z-291,-z-2010,0);
+        const broad=(1.15*sin(.0047*x+.002*z)+.72*cos(.0061*z-.003*x)+.48*sin(.0021*x+.008*z));
+        const undulation=broad*Math.min(1,outside/260)+(3.5*sin(.019*x+.005*z)+2.4*cos(.032*z)+6.3*sin(.007*z+.011*x))*Math.min(1,outside/260);
+        side.push([x,undulation-.31,1]);
+      }
+      row.push(...(s===-1?side.reverse():side));
+    }
+    columns=row.length;
+    for(let i=0;i<columns;i++){
+      const [x,y,land]=row[i];
+      vertices.push(x,y,z,land,Math.abs(x-centre)-r,Math.sign(x-centre));
+      if(i&&j){const k=j*columns+i;indices.push(k-columns-1,k-1,k,k-columns-1,k,k-columns);}
+    }
+  }
+  return {v:new Float32Array(vertices),i:new Uint32Array(indices)};
+}
+const vert=`#version 300 es
+precision highp float;
+in vec3 pos;
+in vec2 type;
+in float bankSide;
+uniform mat4 view,sun;
+uniform float epoch;
+out vec3 p,q;
+out vec2 bank;
+void main(){
+  p=pos;bank=type;
+  float pulse=smoothstep(.03,.32,epoch)*(1.-smoothstep(.38,.82,epoch));
+  float bend=sin(.005*p.z)+.45*cos(.011*p.z);
+  float bankSign=bankSide;
+  float strength=smoothstep(260.,610.,p.z);
+  p.x+=pulse*strength*(95.*bend+bankSign*79.)*exp(-max(type.y,0.)*.0018);
+  p.y+=strength*pulse*6.*exp(-max(type.y,0.)*.007);
+  if(type.x<.5)p.y+=pulse*1.4;
+  q=(sun*vec4(p,1.)).xyz*.5+.5;gl_Position=view*vec4(p,1.);
+}`;
+const frag=`#version 300 es
+precision highp float;
+precision highp sampler2DShadow;
+in vec3 p,q;
+in vec2 bank;
+uniform sampler2DShadow depth;
+uniform float tide,night,wide,extent,reveal,horizon,epoch;
+uniform vec2 viewport;
+out vec4 pixel;
+${grain}
+${weather}
+${daylight}
+${atmosphere}
+float ridge(float t){float w=max(.01,fwidth(t));return (1.-smoothstep(.025,.04+w,abs(fract(t+.5)-.5)))*(1.-smoothstep(.12,.45,w));}
+void main(){
+  float rad=max(abs(p.x)/16.,abs(p.z)/9.5)/extent;
+  if(reveal<.96 && rad>=1.)discard;
+  vec2 v=p.xz;
+
+  float delta=noise(v*.013), grainy=mix(noise(v*.29),.5,smoothstep(.7,3.,length(fwidth(v))));
+  vec3 c;
+  if(bank.x<.5){
+    float ripple=noise(v*vec2(.21,1.5));
+    c=mix(vec3(.06,.285,.302),vec3(.54,.759,.736),.24+.44*delta+.26*ripple);
+    c+=vec3(.53,.465,.33)*smoothstep(.84,1.,ripple);
+    c=mix(c,vec3(.596,.418,.227),cloud(epoch)*.83);
+    float bar=smoothstep(.52,.79,noise(v*.018)+.2*delta)*smoothstep(-22.,-3.,bank.y);
+    c=mix(c,vec3(.66,.598,.396)*(.8+.31*grainy),bar);
+    c*=.54+.46*smoothstep(-.5,6.,-bank.y);
+    c+=vec3(.42,.34,.24)*pow(smoothstep(.46,1.,noise(v*vec2(.043,.32))),6.);
+  }else{
+    // Patchwork field boundaries follow different alignments on either bank.
+    vec2 bend=vec2(noise(v*.0023),noise(v*.0038+21.));
+    vec2 a=v*mat2(.85,-.36,.36,.85)+vec2(113.,97.)*bend+vec2(9.,12.)*delta;
+    float band=floor(a.y/162.);
+    vec2 plot=vec2(a.x/(19.+49.*hash(vec2(band,7.)))+band*5.,a.y/54.);
+    plot.y+=.18*sin(plot.x*.81);
+    float field=.44*hash(floor(plot))+.56*noise(v*.0068);
+    float lane=max(ridge(plot.x*.5),ridge(plot.y*.5));
+    vec3 crop=mix(vec3(.194,.317,.151),vec3(.62,.663,.253),smoothstep(.02,.58,field));
+    crop=mix(crop,vec3(.87,.669,.315),smoothstep(.49,.91,field));
+    crop=mix(crop,vec3(.61,.46,.264),evening(epoch)*.74);
+    float ditch=abs(noise(v*.0034+9.)+.11*delta-.48);
+    float inundated=cloud(epoch)*(1.-smoothstep(.04,.31,ditch));
+    float grove=1.-smoothstep(.052,.167,ditch+.11*grainy);
+    c=mix(crop,vec3(.53,.423,.252),lane*.52);
+    c=mix(c,vec3(.105,.234,.142)*(.67+.84*grainy),grove);
+    c=mix(c,vec3(.18,.422,.38),1.-smoothstep(.0,.011,ditch));
+    c=mix(c,vec3(.375,.41,.378)+delta*.192,inundated);
+    float loop=max(abs(v.x)-1080.,max(v.y,-1920.-v.y));
+    float meadow=smoothstep(10.,152.,loop)*(1.-smoothstep(152.,324.,loop));
+    c=mix(c,vec3(.36,.47,.139)*(.65+.73*grainy),meadow*.21);
+    c*=.78+.37*delta+.16*grainy-.19*ridge(a.x*.21+field);
+    float edge=max(abs(v.x)-1080.,max(v.y,-1920.-v.y));
+    float town=1.-smoothstep(0.,15.,edge);
+    float imperial=1.-smoothstep(10.,13.,abs(v.y+1041.));
+    imperial*=smoothstep(-129.,-104.,v.x);
+    float crossroad=1.-smoothstep(5.,7.,abs(v.x-493.));
+    c=mix(c,mix(vec3(.54,.433,.298),vec3(.922,.79,.586),max(imperial,crossroad))*(.86+.25*grainy),town);
+    float trail=abs(v.x-(v.y-188.)*.18*sin(.004*v.y));
+    if(v.y>225.)c=mix(c,vec3(.79,.652,.428),1.-smoothstep(4.6,7.,trail));
+    c=mix(c,vec3(.34,.383,.185)*(.69+.7*delta),1.-smoothstep(4.,16.,bank.y));
+    c=mix(c,vec3(.795,.658,.446),1.-smoothstep(0.,2.1,abs(bank.y-6.)));
+    vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+    c*=.81+.32*max(0.,dot(n,normalize(vec3(-.58,.92,.51))));
+    c*=.77+.31*noise(v*.0023)+.11*grainy;
+  }
+  if(all(greaterThan(q,vec3(.001)))&&all(lessThan(q,vec3(.999))))c*=.64+.36*texture(depth,q-vec3(0.,0.,.00035));
+  float fade=smoothstep(.55,.91,reveal)*mix(1.-smoothstep(.59,1.,rad),1.,smoothstep(.88,.96,reveal));
+  c=airlight(sunlightPatch(c,v,tide),p,wide);
+  vec2 screen=gl_FragCoord.xy/viewport;
+  float end=smoothstep(mix(1190.,2670.,wide),mix(2150.,4910.,wide),max(abs(v.x),-v.y));
+  c=grade(c,tide);
+  if(end>0.){
+    float h=clamp((screen.y-1.+horizon)/max(.1,horizon),0.,1.);
+    vec3 sky=grade(heavens(screen,horizon,tide),tide)+vec3(.14,.077,.019)*evening(tide)*exp(-3.*h);
+    c=mix(c,sky,end);
+  }
+  pixel=vec4(c*mix(vec3(1.),vec3(.79,.815,.86),night)*fade,fade);
+}`;
+export function createPlain(gl:WebGL2RenderingContext){
+  const surface=program(gl,vert,frag),vao=gl.createVertexArray();
+  const {v,i}=plainMesh();gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
+  attributes(gl,surface,[['pos',3],['type',2],['bankSide',1]]);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,i,gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return (view:Float32Array,sun:Float32Array,tide:number,night:boolean,wide:number,extent:number,reveal:number,horizon:number,epoch:number)=>{
+    if(reveal<.55)return;
+    const u=surface.u;
+    gl.useProgram(surface.p);gl.bindVertexArray(vao);
+    gl.uniformMatrix4fv(u.view,false,view);gl.uniformMatrix4fv(u.sun,false,sun);
+    gl.uniform1f(u.epoch,epoch);gl.uniform1f(u.horizon,horizon);gl.uniform2f(u.viewport,gl.drawingBufferWidth,gl.drawingBufferHeight);
+    gl.uniform1i(u.depth,2);gl.uniform1f(u.tide,tide);gl.uniform1f(u.wide,wide);gl.uniform1f(u.extent,extent);
+    gl.uniform1f(u.reveal,reveal);gl.uniform1f(u.night,night?1:0);
+    gl.drawElements(gl.TRIANGLES,i.length,gl.UNSIGNED_INT,0);gl.bindVertexArray(null);
+  };
+}

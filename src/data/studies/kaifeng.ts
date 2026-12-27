@@ -12,7 +12,7 @@ export const kaifeng: Study = {
   title: { zh: "开封城下的六座城", en: "The six cities beneath Kaifeng" },
   dek: {
     zh: "在开封，找一处地方往下挖，能把六座城一座座挖出来吗？查到的发掘记录里，没有这样的地方。就连宋代的文化层，隔一堵墙，埋深也不一样。",
-    en: "Could you dig straight down in Kaifeng and find all six cities, one after another? None of the excavations examined here shows that sequence. Even the depth of Song deposits changes from one side of a wall to the other.",
+    en: "Can one trench reveal six cities? None we examined did. Even the first Song deposits lie at different depths on opposite sides of a wall.",
   },
   period: { zh: "战国至清代", en: "Warring States to Qing" },
   hero: [
@@ -241,8 +241,8 @@ export const kaifeng: Study = {
       {
         title: { zh: "区分所见、推断和全城概括", en: "Separate observations, interpretations and city-wide accounts" },
         body: [{
-          zh: "水门缺口的宽度有勘探记录，缺口是不是水门要另作判断。大梁城的估计埋深只列在六城表的说明里。下载表逐条给出出处，凡经综述或新闻转述的，不当成亲读了原发掘简报。证据卡都是转述。",
-          en: "A survey can measure a gap. Identifying it as a water gate is a further step. The estimated depth of Daliang appears only in a note on the list of cities. Each entry gives its source. A review or news report is not counted as access to the original excavation report. All evidence cards are paraphrases.",
+          zh: "水门缺口的宽度有勘探记录，缺口是不是水门要另作判断。六城表在说明里保留了大梁城的估计埋深，实测栏留空。下载表逐条给出出处，凡经综述或新闻转述的，不当成亲读了原发掘简报。记录均为转述。",
+          en: "A survey can measure a gap. Identifying it as a water gate is a further step. The cities table notes the estimate for Daliang. Its measured depth remains blank. Each entry gives its source. A review or news report is not counted as access to the original excavation report. The entries paraphrase their sources.",
         }],
       },
     ],

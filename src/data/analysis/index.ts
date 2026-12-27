@@ -11,6 +11,7 @@ import { institutions } from "./institutions";
 import { solarTermsReport } from "./solar-terms";
 import { yangtzeBan } from "./yangtze-ban";
 import { firstBend } from "./first-bend";
+import { kaifeng } from "./kaifeng";
 
 export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "urban-agriculture-cooling": upa,
@@ -24,4 +25,5 @@ export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "solar-terms": solarTermsReport,
   "yangtze-ban": yangtzeBan,
   "first-bend": firstBend,
+  kaifeng,
 };

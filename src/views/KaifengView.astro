@@ -2,6 +2,9 @@
 import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
 import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/kaifeng/Opening.astro";
+import Excavation from "../components/kaifeng/Excavation.astro";
+import Sections from "../components/kaifeng/Sections.astro";
 import Cities from "../components/kaifeng/Cities.astro";
 import Platform from "../components/kaifeng/Platform.astro";
 import Bridge from "../components/kaifeng/Bridge.astro";
@@ -15,16 +18,13 @@ const zh = lang === "zh";
 ---
 <Base title={`${s.title[lang]} · ${zh ? '研究' : 'Research'} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
   <article class="kaifeng-study" data-kaifeng-study>
-    <StudyBar name={zh ? '开封城下' : 'Beneath Kaifeng'} slug={slug} lang={lang} current="overview" />
-    <slot name="opening">
-      <header class="fallback" data-opening>
-        <h1>{s.title[lang]}</h1>
-        <p>{s.dek[lang]}</p>
-      </header>
-    </slot>
+    <StudyBar name={zh ? '开封城下' : 'Kaifeng'} slug={slug} lang={lang} current="overview" />
+    <Opening lang={lang} />
     <StudyReport lang={lang} study={s} facts={[{ label: zh ? '材料' : 'Sources', value: zh ? '9 份材料，39 条记录' : '9 sources, 39 records' }]}>
+      <Excavation lang={lang} slot="after-trench" />
       <Cities lang={lang} slot="cities" />
       <Platform lang={lang} slot="platform" />
+      <Sections lang={lang} slot="after-gates" />
       <Bridge lang={lang} slot="crossing" />
       <Floods lang={lang} slot="sites" />
     </StudyReport>
@@ -54,10 +54,6 @@ const zh = lang === "zh";
   html:has(.kaifeng-study) :is(.study-report, .studybar[data-stuck]) { border-color: var(--hair); }
 </style>
 <style>
-  .fallback { max-width: 46rem; padding: 12vh var(--grid-margin); margin: auto; font-family: var(--font-serif); }
-  .fallback h1 { font-size: clamp(38px,5vw,72px); line-height: 1.1; text-wrap: balance; }
-  .fallback p { margin-top: 30px; color: var(--ink-2); font-size: 19px; line-height: 1.8; }
-  :global(html[data-focus]) .fallback { display: none; }
   @media (768px <= width < 1440px) {
     .kaifeng-study :global(.report-col .out) {
       --column: calc((100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / 12);

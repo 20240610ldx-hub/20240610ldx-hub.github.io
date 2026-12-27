@@ -1,10 +1,10 @@
 ---
 import AnalysisView from "../../../views/AnalysisView.astro";
-import { STUDIES } from "../../../data/research";
+import { hasPage, STUDIES } from "../../../data/research";
 import { ANALYSES } from "../../../data/analysis";
 
 export function getStaticPaths() {
-  return STUDIES.filter((s) => s.slug in ANALYSES).map((s) => ({ params: { slug: s.slug } }));
+  return STUDIES.filter((s) => s.slug in ANALYSES && hasPage(s, "analysis")).map((s) => ({ params: { slug: s.slug } }));
 }
 const { slug } = Astro.params as { slug: string };
 ---

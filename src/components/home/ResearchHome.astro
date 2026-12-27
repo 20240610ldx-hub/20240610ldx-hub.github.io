@@ -22,6 +22,7 @@ import ClothPlate from "./ClothPlate.astro";
 import NetPlate from "./NetPlate.astro";
 import ShipanPlate from "./ShipanPlate.astro";
 import BendPlate from "./BendPlate.astro";
+import TrenchPlate from "./TrenchPlate.astro";
 import { posts } from "../../lib/posts";
 import { phrases, words } from "../../lib/text";
 import { localize, t, type Lang } from "../../i18n/ui";
@@ -33,7 +34,7 @@ const { lang } = Astro.props;
 const zh = lang === "zh";
 const all = (await posts(lang)).filter((p) => p.kind === "study");
 const by = (slug: string) => all.find((p) => p.slug === slug)!;
-const [lead, gorge, tree, desk, rooms, copy, board, ledger, cloth, net, terms, bend] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response", "dormitory-life", "spinach-decimal-point", "promised-years", "us-china-export-controls", "necessity-and-chance", "yangtze-ban", "solar-terms", "first-bend"].map(by);
+const [lead, gorge, tree, desk, rooms, copy, board, ledger, cloth, net, terms, bend, trench] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response", "dormitory-life", "spinach-decimal-point", "promised-years", "us-china-export-controls", "necessity-and-chance", "yangtze-ban", "solar-terms", "first-bend", "kaifeng"].map(by);
 const meta = (p: typeof lead) => ({ rel: p.key, title: p.title, category: p.category, date: p.date, lang });
 const read = zh ? "阅读研究" : "Read the study";
 ---
@@ -121,6 +122,15 @@ const read = zh ? "阅读研究" : "Read the study";
       </div>
     </div>
     <a class="art" href={bend.href} tabindex="-1" aria-hidden="true"><BendPlate lang={lang} /></a>
+  </article>
+
+  <article class="excavation">
+    <div class="lead-title">
+      <TopicMeta {...meta(trench)} />
+      <h3 class="ti big"><a href={trench.href}>{trench.title}</a></h3>
+      <p class="dk">{trench.dek}</p>
+    </div>
+    <a class="art" href={trench.href} tabindex="-1" aria-hidden="true"><TrenchPlate lang={lang} /></a>
   </article>
 
   <article class="rooms">
@@ -280,6 +290,16 @@ const read = zh ? "阅读研究" : "Read the study";
     line-height: 1.7;
   }
 
+  .excavation {
+    display: grid;
+    align-items: center;
+    margin-top: var(--section-lg);
+    gap: var(--space-32);
+  }
+  @media (min-width: 900px) {
+    .excavation { grid-template-columns: 1fr 2fr; }
+    .excavation .lead-title { grid-column: 1; }
+  }
   .bend-a .art {
     margin-top: 0;
   }

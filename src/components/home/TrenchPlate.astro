@@ -1,0 +1,34 @@
+---
+import type { Lang } from '../../i18n/ui';
+interface Props { lang: Lang }
+const zh = Astro.props.lang === 'zh';
+---
+<div class="trench" data-plate="kaifeng">
+  <div class="caption">
+    <span>{zh ? '东 · 城内' : 'East · Inside'}</span>
+    <span>{zh ? 'T1 · 南壁示意' : 'T1 · South face, schematic'}</span>
+    <span>{zh ? '西 · 城外' : 'West · Outside'}</span>
+  </div>
+  <div class="cut">
+    <img src="/kaifeng/section-sm.webp" srcset="/kaifeng/section-sm.webp 1288w, /kaifeng/section.webp 2576w" sizes="(min-width:900px) 60vw, 90vw" width="1288" height="364" loading="lazy" decoding="async" alt="" />
+    <span class="east">{zh ? '近 11 米' : 'Nearly 11 m'}</span>
+    <span class="west">{zh ? '约 8 米' : 'About 8 m'}</span>
+  </div>
+  <div class="caption">{zh ? '从各自地表量到宋代文化层' : 'Depth to Song deposits from each local surface'}</div>
+</div>
+<style>
+  .trench { display:grid; gap:10px; }
+  .caption { display:flex; justify-content:space-between; color:var(--fg-3); font-size:clamp(12px,1vw,15px); }
+  .cut { position:relative; color:#fff8e3; font:600 clamp(12px,1.2vw,20px)/1.2 var(--font-sans); text-shadow:0 1px 4px #241307,0 0 8px #241307; }
+  img { width:100%; display:block; height:auto; }
+  :global(html[data-mode=dark]) img { filter:brightness(.74) saturate(.85); }
+  .cut span { position:absolute; top:0; display:flex; align-items:end; padding-inline:10px; }
+  .east { height:84.615%; left:6%; border-left:2px dashed; }
+  .west { height:61.538%; right:6%; border-right:2px dashed; }
+  .cut span::after { content:''; position:absolute; left:-6px; bottom:-5px; width:10px; height:10px; border-radius:50%; background:#ad4d2f; border:2px solid; }
+  .cut .west::after { left:auto; right:-6px; }
+  @media (prefers-reduced-motion:no-preference) {
+    .cut span { transition:clip-path 1.2s cubic-bezier(.24,.76,.3,1); clip-path:inset(-10px); }
+    [data-wait] .cut span { clip-path:inset(0 -10px 100%); transition:none; }
+  }
+</style>

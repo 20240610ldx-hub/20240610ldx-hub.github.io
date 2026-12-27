@@ -14,6 +14,7 @@ import { institutionsLayout } from "./institutions";
 import { solarTermsLayout } from "./solar-terms";
 import { yangtzeBanLayout } from "./yangtze-ban";
 import { firstBendLayout } from "./first-bend";
+import { kaifengLayout } from "./kaifeng";
 
 export interface AnalysisLayout {
   /** the section that opens the page */
@@ -348,4 +349,5 @@ export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "solar-terms": solarTermsLayout,
   "yangtze-ban": yangtzeBanLayout,
   "first-bend": firstBendLayout,
+  kaifeng: kaifengLayout,
 };

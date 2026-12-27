@@ -17,6 +17,7 @@ import { institutions } from "./studies/institutions";
 import { solarTerms } from "./studies/solar-terms";
 import { yangtzeBan } from "./studies/yangtze-ban";
 import { firstBend } from "./studies/first-bend";
+import { kaifeng } from "./studies/kaifeng";
 
 export type L = Record<Lang, string>;
 
@@ -76,7 +77,7 @@ export const FIELDS: ResearchField[] = [
     id: "geography",
     branch: "natural",
     name: { zh: "地理与山川", en: "Geography" },
-    desc: { zh: "江为什么拐弯，山怎样挪动过水路：把地形、地层和历来的说法放在一起对。", en: "Why a river turns, and what the mountains did to its course: terrain, strata and ninety years of argument, set side by side." },
+    desc: { zh: "江为什么拐弯，城为什么埋在地下？从山口到探沟，沿着地形和地层找答案。", en: "Why does a river turn? How does a city get buried? Read the evidence from mountain passes to excavation trenches." },
   },
   {
     id: "population",
@@ -129,8 +130,8 @@ export const FIELD_NOTES: Record<FieldId, { question: L; approach: L }> = {
     approach: { zh: "卫星地表温度、气象站逐日气温与渔获调查；先查清数据是怎么量出来的，再把结论连同它的区间或口径一起给出。", en: "Satellite surface temperature, daily station records and catch surveys; how each was measured is checked first, and every result comes with its interval or its basis." },
   },
   geography: {
-    question: { zh: "眼前的山川是怎么变成今天这样的？哪些有证据，哪些还是猜想？", en: "How did this ground come to look as it does, and which parts of the story have evidence behind them?" },
-    approach: { zh: "把历来的论文按时间排开，看答案怎样改；再用公开的地形数据自己量一遍，量不出的照实写。", en: "The papers are laid out in order to see how the answer changed; then the ground is measured again from open terrain data, and what cannot be measured is said to be so." },
+    question: { zh: "眼前的山川与城池是怎样变成今天这样的？哪些有证据，哪些还是猜想？", en: "How did this ground come to look as it does, and which parts of the story have evidence behind them?" },
+    approach: { zh: "把历来的说法与地形数据、考古记录逐一对照。量一处山口，读一段城墙，都要先弄清尺子的起点。", en: "We check competing accounts against terrain data and excavation records. For a mountain pass or a buried wall, the first question is where the measurement begins." },
   },
   population: {
     question: { zh: "人口往哪里去？学校、医院与岗位要跟着怎样变？", en: "Where are people going, and how must schools, hospitals and jobs follow?" },
@@ -1107,7 +1108,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>

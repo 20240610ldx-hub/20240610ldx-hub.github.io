@@ -1,0 +1,415 @@
+---
+import { formatDate } from '../../lib/text';
+import type { Lang } from '../../i18n/ui';
+import { kaifeng } from '../../data/studies/kaifeng';
+interface Props { lang: Lang }
+const {lang}=Astro.props;
+const zh=lang==='zh';
+const t=(a:string,b:string)=>zh?a:b;
+const scenes=[
+  {
+    title:kaifeng.title[lang], name:t('顺天门','Shuntian Gate'),
+    body:t('沿着这条路进城。往下挖，能数出六座城吗？','Follow the road into Kaifeng. Could one excavation reveal all six cities?'),
+    note:t('北宋东京 · 城郭、冲淤和重建均为示意。','Dongjing. City, flooding and rebuilding are illustrative.'), link:'report',
+  },
+  {
+    title:t('水漫过了街。','Water overtakes the street.'),name:t('漫水','Inundation'),
+    body:t('洪水冲倒房屋，也带来了泥沙。','Floodwater brings down houses and carries sediment into the street.'),
+  },
+  {
+    title:t('水退了，泥沙留下。','The water recedes. Silt stays.'),name:t('落淤','Deposition'),
+    body:t('有的地方淤得厚，有的地方，旧路还露在外面。','In places the road lies buried. Elsewhere the old surface still shows through.'),
+  },
+  {
+    title:t('沿着旧路，房子又立起来。','Houses rise along the old road.'),name:t('重建','Rebuilding'),
+    body:t('人们回来，在抬高的地面上重新安家。','People return and build on higher ground.'),
+  },
+  {
+    title:t('先把屋顶拿走','Take away the roof'),name:t('门楼拆解','Gatehouse'),
+    body:t('屋脊、梁架、门楼，哪一样能帮我们认出地下的顺天门？把目光移到底下，看看人和车从哪里通过。','What would let us recognise this gate underground? Look past the ridge, rafters and galleries to the places where people and carts passed through.'),
+    note:t('上部木构是为了说明位置而画的想象模型。接下来，只看发掘记录中能确认的门道。','The timber structure is conjectural. The next view follows the passages described in the excavation account.'),link:'gates',
+  },
+  {
+    title:t('一条路，变成了三条','One passage became three'), name:t('三条门道','Three passages'),
+    body:t('后周的迎秋门只有一条门道。北宋人在旧门的基础上夯土，改筑顺天门，开了三条门道。','The Later Zhou predecessor had just one passage. Northern Song builders rammed earth over the old foundations and opened three ways through.'),
+    note:t('据葛奇峰的顺天门发掘介绍。图示门道数，不推定旧门道的确切位置。','After Ge Qifeng. The model shows the number of passages, not the precise position of the earlier one.'),link:'gates',
+  },
+  {
+    title:t('门废了，路还在长高','The gate was gone. The road kept rising.'),name:t('旧路','Later roads'),
+    body:t('城门不再用了，人还是从这里过。元、明、清，新的路面一次次铺在旧路上，路土叠起来有五米多。','People kept passing this way. Through the Yuan, Ming and Qing, new roads were laid over old ones. Together the deposits grew more than five metres thick.'),
+    note:t('五米多量的是路土总厚度。图中纹理不对应某一朝代，残墙高度为示意。','This is total thickness, not depth below ground. The bands do not mark dynasties. Wall remnants are schematic.'),link:'gates',
+  },
+  {
+    title:t('换一处，横着切开城墙','A trench across the wall'),name:t('外城西墙','West wall'),
+    body:t('离开顺天门，往南换一段西墙。考古队开了一条东西长 46 米的探沟，编号 T1。现在，朝南看。','Leave the gate and move south along the outer wall. Here the team cut trench T1, running 46 metres east to west. Turn to face south.'),
+    note:t('这是另一处发掘。移去前侧土体以看清南壁，地表和施工过程均为示意。','A separate excavation. The ground in front is cut away to reveal the south face. The surface and excavation sequence are illustrative.'),link:'trench',
+  },
+  {
+    title:t('城墙露出了斜坡','The slopes of a buried wall'),name:t('夯土墙','Rammed earth'),
+    body:t('墙顶只剩 4 米宽，墙脚却有 34.2 米。夯土一层层筑上去，残存的墙身还有 8.7 米高。两侧各堆了十二三层土。','Only four metres of the top survive. The base spreads to 34.2 metres. The rammed earth still stands 8.7 metres high, with twelve or thirteen deposits on each side.'),
+    note:t('据孟凡人综述，图四。墙形按尺寸绘制，埋藏位置和土层界线为示意。','After Meng, figure 4. The wall follows recorded dimensions. Its vertical placement and the soil boundaries are illustrative.'),link:'trench',
+  },
+  {
+    title:t('一枚宋钱，能给土层断代吗？','Can a Song coin date a layer?'),name:t('东侧第九层','Layer nine'),
+    body:t('墙内第九层，挖出了宋钱和宋砖。同层还有明钱和明代瓷片。发掘者把这层土归在了明代。','In the ninth layer inside the wall, the team found Song coins and bricks. Ming coins and pottery lay alongside them. The excavators dated the deposit to the Ming.'),
+    note:t('钱币、瓷片仅示意器类。铜锈、釉色与花纹为绘制，不是出土原物的摹本。','These objects illustrate types, not specific finds. The patina, glaze and painted design are imaginary.'),link:'trench',
+  },
+  {
+    title:t('隔一堵墙，宋代有多深？','How deep is the Song city?'),name:t('两把尺','Two rulers'),
+    body:t('从墙外往下，约 8 米就见到了宋代文化层。站到墙内，还得量到近 11 米。两把尺子，各有自己的零点。','Outside the wall, Song deposits begin about eight metres down. Inside, it takes nearly eleven. Each ruler has its own zero.'),
+    note:t('地表未必等高。不能用这两个埋深，推算宋代两侧的地面高差。','Ground levels may differ. These depths alone cannot tell us the difference in elevation in Song times.'),link:'dig-title',
+  },
+];
+---
+<section data-opening="kaifeng" data-kf data-city data-read-hide class="opening" aria-label={t('从城门到探沟','From the gate to the trench')}>
+  <div class="stage" data-stage>
+    <div class="text">
+      {scenes.map((s,i)=><div class="voice" data-say={i} data-current={i===0 || undefined} aria-hidden={i!==0}>
+        <div class="locator">{i===0 ? formatDate(new Date(kaifeng.date),lang) : <><span>{String(i-3).padStart(2,'0')}</span>{s.name}</>}</div>
+        {i===0 ? <h1 aria-label={s.title}>
+          <span>{t('开封城下的','The six cities')}</span><span>{t('六座城','beneath Kaifeng')}</span>
+        </h1> : <h2>{s.title}</h2>}
+        <p class="story">{s.body}</p>
+        <p class="note">{s.note ?? t('冲淤与重建过程示意，未指定年代或遗址。','Illustrative sequence. No specific date or site.')}</p>
+        {s.link && <a href={`#${s.link}`}>{i===0?t('直接看报告','Go straight to the report'):i===10?t('自己量一量','Try the rulers'):t('读这一节','Read this section')}</a>}
+      </div>)}
+    </div>
+    <div class="space" data-space>
+      <div class="static-gate"><img src="/kaifeng/gate.webp" width="1440" height="1080" alt={t('顺天门三条门道，门楼为构想。','Three passages beneath an imagined gatehouse.')} /></div>
+      <div class="model">
+        <div class="shade" aria-hidden="true"><div class="cast"></div><div class="extra"></div></div>
+        <video class="flight" data-flight aria-hidden="true" muted playsinline preload="auto" poster="/kaifeng/flight.webp" data-src="/kaifeng/flight.mp4" disablepictureinpicture></video>
+        <canvas data-scrub class="flight" aria-hidden="true"></canvas>
+        <canvas data-world role="img" aria-label={t('从北宋东京城西郊望向顺天门，过桥入瓮城。城中街坊与郊野为示意。','Looking east through the barbican of Shuntian Gate. Streets, gardens and fields are illustrative.')}></canvas>
+        <canvas class="three-close" data-three-close aria-hidden="true"></canvas>
+        <svg class="lines" aria-hidden="true">
+          <g class="ways" data-for="1">{[0,1,2].map(()=><path pathLength="1" />)}</g>
+          <g data-for="2" class="dimension"><path pathLength="1" /></g>
+          <g data-for="3" class="dimension"><path pathLength="1" /></g>
+          <g data-for="4" class="dimension"><path pathLength="1" /></g>
+          <g data-for="6" class="rods">{[0,1].map(()=><path pathLength="1" />)}</g>
+          <g data-for="0" class="frame-pins"><path pathLength="1"/><path pathLength="1"/></g>
+        </svg>
+        <div class="labels" aria-hidden="true">
+          <span data-for="0" data-label="rafters">{t('梁架','Timber frame')}</span>
+          <span data-for="0" data-label="gates">{t('门道','Passages')}</span>
+          <span data-for="1" data-label="ways">{t('北宋 · 三条门道','Northern Song · Three passages')}</span>
+          <span data-for="2" data-label="road">{t('路土厚五米多','Over 5 m of road deposits')}</span>
+          <span data-for="3" data-label="length">{t('探沟长 46 米','Trench length 46 m')}</span>
+          <span data-for="4" data-label="base">{t('墙基宽 34.2 米','Base 34.2 m wide')}</span>
+          <span data-for="4" data-label="wall" class="over">{t('夯土墙','Rammed earth')}</span>
+          <span data-for="5" data-label="coin">{t('方孔钱','Cash coin')}</span>
+          <span data-for="5" data-label="sherd">{t('瓷片','Potsherd')}</span>
+          <span data-for="6" data-label="east" class="over">{t('近 11 米','Nearly 11 m')}</span>
+          <span data-for="6" data-label="west" class="over">{t('约 8 米','About 8 m')}</span>
+          <span data-for="6" data-label="in">{t('东 · 城内','East · Inside')}</span>
+          <span data-for="6" data-label="out">{t('西 · 城外','West · Outside')}</span>
+        </div>
+      </div>
+      <div class="hint" aria-hidden="true">
+        <svg viewBox="0 0 40 16" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M7 3C-8 9 10 12 20 12S48 9 33 3M14 8l6 4-7 3" /></svg>
+        {t('左右拖动，转动模型','Drag to turn the model')}
+      </div>
+    </div>
+    <nav class="transport" aria-label={t('开场镜头','Opening views')}>
+      <button class="play" type="button" aria-label={t('自动播放','Play')} data-play={t('自动播放','Play')} data-pause={t('暂停','Pause')}>
+        <svg viewBox="0 0 20 20" fill="currentColor"><path class="start" d="M5 3L17 10 5 17Z"/><path class="pause" d="M4 3H8V17H4Z M12 3H16V17H12Z"/></svg>
+      </button>
+      <div class="strip">{scenes.map((s,i)=><button type="button" data-index={i} aria-current={i===0?'step':undefined} aria-label={s.name}><i></i></button>)}</div>
+      <button type="button" class="next">
+        <span>{t('向下滚动','Scroll down')}</span>
+        <svg viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 1v16M2 10l7 7 7-7"/></svg>
+      </button>
+    </nav>
+  </div>
+</section>
+<script>
+  import { initOpening } from '../../scripts/kaifeng/opening';
+  document.querySelectorAll<HTMLElement>('[data-kf]').forEach(initOpening);
+</script>
+<style>
+  .opening { position:relative; color:var(--ink); --frame:calc(100svh - 60px); --turn:cubic-bezier(.22,.7,.16,1); }
+  .stage { position:relative; isolation:isolate; height:var(--frame); min-height:0; overflow:clip; background:var(--ground); }
+  [data-live]:not([data-flat]) { height:calc(var(--frame) + 1380svh); }
+  [data-live]:not([data-flat]) .stage { position:sticky; top:60px; }
+  .text {position:absolute; top:clamp(32px,9svh,110px);left:var(--grid-margin);width:min(29vw,480px);z-index:2;}
+  .voice { position:absolute; width:100%; top:0; opacity:0; visibility:hidden; transform:translateY(14px); transition:opacity .25s,visibility 0s .25s,transform .33s; }
+  .voice[data-current] { visibility:visible; opacity:1; transform:none; transition:opacity .52s .21s,visibility 0s,transform .72s var(--turn) .18s; }
+  .locator,.note,.hint,.transport,.voice a { font:450 clamp(13px,.97vw,16px)/1.55 var(--font-sans); }
+  .locator { display:flex; gap:12px; align-items:baseline; color:var(--ink-2); margin-bottom:15px; }
+  .locator span { font-variant-numeric:tabular-nums; font-weight:650; color:var(--rust); }
+  h1,h2 { font:680 clamp(34px,3.48vw,72px)/1.1 var(--font-sans); letter-spacing:-.043em; text-wrap:balance; }
+  h1:lang(zh) { font-size:clamp(34px,3.44vw,60px); }
+  h2 { font-size:clamp(29px,2.68vw,52px); line-height:1.18; }
+  .story { font:430 clamp(18px,1.35vw,24px)/1.55 var(--font-serif); margin-top:23px; text-wrap:pretty; }
+  .story:lang(zh) { line-height:1.84; }
+  .note { color:var(--ink-2); margin-top:19px; line-height:1.7; text-wrap:pretty; }
+  .voice a { display:inline-block; margin-top:17px; text-decoration:underline; text-decoration-color:var(--ink-3); text-underline-offset:4px; }
+  .voice a:hover { color:var(--rust); }
+  .space { position:absolute; inset:0; user-select:none; }
+  .model,canvas,.lines,.labels { position:absolute; inset:0; width:100%; height:100%; }
+  .flight {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;pointer-events:none;visibility:hidden;}
+  [data-film] .flight {visibility:visible;opacity:var(--film,1);}
+  .opening .model [data-scrub] {visibility:hidden;pointer-events:none;}
+  .opening[data-film] .model [data-scrub][data-frame] {visibility:visible;}
+  .opening[data-film] .model:has([data-scrub][data-frame]) video {visibility:hidden;}
+  [data-film] .model>[data-world] {opacity:calc(1 - var(--film,1));}
+  .model .three-close {opacity:0;pointer-events:none;}
+  [data-film] .model .three-close {opacity:0;}
+  .opening[data-film][data-three-active] .three-close {opacity:calc(1 - var(--film,1));}
+  .opening[data-film][data-three-active] .model>[data-world] {opacity:0;}
+  .opening[data-film] .model .shade {opacity:calc(1 - var(--film,1));}
+  @media(min-aspect-ratio:19/10){.flight {object-position:50% 15%;}}
+  @media(max-aspect-ratio:10/11) and (min-height:540px){
+    .flight {height:78%;top:22%;object-position:var(--pan,50%) 50%;}
+    .opening[data-film] .model {background:linear-gradient(175deg,#c8dddf,#eaece4 29%,transparent 51%);}
+    .opening[data-film] .flight {mask-image:linear-gradient(transparent,#000 14%);}
+  }
+  [data-three-active] .model .three-close {opacity:1;}
+  [data-three-active] .model > [data-world] {opacity:0;}
+  .space::before {content:'';position:absolute;inset:0;pointer-events:none;opacity:calc(1 - var(--city));
+    background:radial-gradient(ellipse 54% 65% at 60% 29%,#fffdf5db,transparent 82%),
+    radial-gradient(ellipse 76% 84% at 75% 95%,#ae886941,transparent 69%),linear-gradient(121deg,transparent 23%,#c2b3962e 79%,#ab987638);}
+  :global(html[data-mode=dark]) .space::before {background:radial-gradient(ellipse at 65% 37%,#584735 0%,#30281e 43%,transparent 74%);}
+  .opening[data-turn] .three-close {pointer-events:none;}
+  .static-gate {position:absolute;inset:0 0 0 38%;display:grid;align-items:center;}
+  .static-gate img {display:block;width:100%;height:auto;}
+  [data-live] .static-gate,.opening:not([data-ready]) .model {display:none;}
+  @media(max-width:959px){.static-gate {inset:37% 0 8%;}.static-gate img{max-height:100%;object-fit:contain;}}
+  .opening:not([data-turn]) canvas {pointer-events:none;}
+  [data-turn] canvas { cursor:grab; touch-action:pan-y pinch-zoom; }
+  [data-turn] canvas:active { cursor:grabbing; }
+  .shade { position:absolute; inset:0; filter:blur(clamp(8px,1.07vw,20px)); opacity:calc(1 - var(--city)); }
+  .cast,.extra { position:absolute; inset:0; pointer-events:none; background:rgba(51,34,17,.40); display:none; }
+  [data-ready] .cast,[data-ready][data-view="9"] .extra { display:block; }
+  :global(html[data-mode=dark]) .cast { background:rgba(0,0,0,.67); }
+  .lines,.labels { pointer-events:none; }
+  [data-for] { opacity:0; transition:opacity .18s; }
+  [data-for][data-on] { opacity:1; transition:opacity .45s; }
+  .lines { fill:none; stroke:var(--ink-2); stroke-width:1.1; }
+  .ways,.rods { stroke:#fff9de; stroke-width:2.3; filter:drop-shadow(0 1px 1px #402216); }
+  .rods { stroke-width:1.8; }
+  .frame-pins { stroke:var(--ink-3); }
+  .lines [data-for="2"] {stroke:#fff6d9;stroke-width:2;filter:drop-shadow(0 1px 1px #29150e);}
+  .lines path { stroke-dasharray:1; stroke-dashoffset:1; }
+  [data-on] path { stroke-dashoffset:0; transition:stroke-dashoffset .75s var(--turn); }
+  .lines [data-on] path:nth-child(2){ transition-delay:.18s; }
+  .lines [data-on] path:nth-child(3){ transition-delay:.36s; }
+  .labels span { position:absolute; top:0; left:0; font:560 clamp(13px,1.04vw,18px)/1.3 var(--font-sans); white-space:nowrap; color:var(--ink); text-shadow:0 0 4px var(--ground),0 0 8px var(--ground); }
+  .labels .over { color:#fffbea; font-weight:640; text-shadow:0 1px 2px #443217,0 0 7px #361c11,0 0 10px #361c11; }
+  .hint,.transport { position:absolute; display:none; bottom:clamp(30px,7svh,76px); align-items:center; min-height:44px; }
+  .hint { color:var(--ink-3); gap:8px; right:var(--grid-margin); pointer-events:none; }
+  .hint svg { width:32px; height:16px; }
+  [data-turn] .hint,[data-live] .transport { display:flex; }
+  .transport { left:var(--grid-margin); gap:13px; }
+  button { background:none; color:inherit; border:0; padding:0; font:inherit; min-height:44px; display:grid; place-items:center; cursor:pointer; }
+  .play { width:32px; margin-left:-6px; }
+  .play svg { width:18px; height:18px; }
+  .pause,[data-playing] .start { display:none; }
+  [data-playing] .pause { display:block; }
+  .strip,.next { display:flex; align-items:center; }
+  .strip button { width:clamp(21px,1.88vw,31px); padding-inline:2px; }
+  .strip i { width:100%; height:2px; background:var(--hair); transition:background .35s,transform .35s; }
+  .strip button[aria-current] i { background:var(--rust); transform:scaleY(2); }
+  button:hover,.next:hover { color:var(--rust); }
+  .strip button:hover i { background:var(--ink-3); }
+  .next { gap:8px; color:var(--ink-2); }
+  .next svg { width:14px; height:18px; }
+  [data-live]:not([data-ready]) .stage {background:var(--ground);}
+  .opening[data-live]:not([data-ready]) .text {top:clamp(16px,3.4svh,60px);}
+  .opening:not([data-live]) .voice:first-child {width:auto;}
+  .opening:not([data-live]) .space {pointer-events:none;}
+  .opening .voice:is([data-say="1"],[data-say="2"],[data-say="3"]) {width:min(77vw,940px);}
+  .opening .voice:is([data-say="1"],[data-say="2"],[data-say="3"]) .locator {display:none;}
+  .opening .voice:is([data-say="1"],[data-say="2"],[data-say="3"]) h2 {font:600 clamp(22px,min(3.2vw,5svh),55px)/1.2 var(--font-serif);letter-spacing:-.023em;}
+  .opening .voice:is([data-say="1"],[data-say="2"],[data-say="3"]) p {margin-top:6px;line-height:1.4;}
+  .opening .voice:is([data-say="1"],[data-say="2"],[data-say="3"])[data-current] {opacity:var(--caption,1);transition:none;}
+  .opening[data-exchange] .voice[data-current] {opacity:0;visibility:hidden;transition:opacity .15s;}
+  @media(max-width:959px){.opening .voice:is([data-say="1"],[data-say="2"],[data-say="3"]){width:100%;}}
+  [data-static] .transport {display:none;}
+  @media (min-width:960px) and (max-height:785px) {
+    .text { top:5svh; width:min(30vw,460px); }
+    .story { font-size:17px; margin-top:16px; }
+    .note { margin-top:12px; font-size:13px; }
+    .voice a { margin-top:12px; }
+    h1,h1:lang(zh) { font-size:min(3.6vw,45px); }
+    h2 { font-size:min(3vw,34px); }
+    .transport,.hint { bottom:4svh; }
+  }
+  @media (max-width:959px) {
+    .text { top:clamp(14px,4svh,42px); height:auto; width:auto; right:var(--grid-margin); padding:0; background:transparent; }
+    .locator { margin-bottom:9px; font-size:13px; }
+    h1,h1:lang(zh) { font-size:clamp(30px,6.8vw,48px); }
+    h2 { font-size:clamp(25px,5.5vw,40px); }
+    .story { font-size:clamp(16px,2.65vw,20px); margin-top:13px; line-height:1.4; }
+    .story:lang(zh) { line-height:1.65; }
+    .note { font-size:13px; margin-top:9px; line-height:1.45; }
+    .voice a { margin-top:9px; font-size:13px; }
+    .space { inset:0; }
+    .hint { bottom:48px; right:auto; left:50%; transform:translateX(-50%); font-size:12px; white-space:nowrap; }
+    .transport { bottom:14px; right:var(--grid-margin); justify-content:space-between; gap:6px; }
+    .strip button { width:clamp(24px,6.6vw,38px); }
+    .strip { flex:1; justify-content:space-evenly; max-width:308px; }
+    .strip button {flex:1;}
+    .next { font-size:12px; gap:4px; }
+    .labels span { font-size:12px; }
+  }
+  @media (max-width:959px) and (max-height:740px) {
+    .hint,[data-turn] .hint { display:none; }
+    .text { top:13px; }
+
+    .transport { bottom:4px; }
+    .story,.story:lang(zh) {font-size:15px;line-height:1.42;margin-top:8px;}
+    .note,.voice a,.locator {font-size:12px;}
+    .locator {margin-bottom:5px;}
+    h1,h1:lang(zh) {font-size:28px;}
+    h2 {font-size:23px;}
+    .next span {display:none;}
+    .next {width:36px;}
+  }
+  .opening { --city:1; --chrome:84px; }
+  .voice:first-child {width:min(36vw,610px);}
+  .voice:first-child:lang(en) {width:min(39vw,675px);}
+  .opening:not([data-ready]) .lines,.opening:not([data-ready]) .labels {display:none;}
+
+  @media (min-width:960px) and (max-height:660px) {
+    .opening .stage .text {top:20px;width:32vw;}
+    .opening .stage h1,.opening .stage h1:lang(zh) {font-size:clamp(32px,6.3svh,43px);}
+    .opening .stage .voice .story {font-size:16px;line-height:1.48;margin-top:12px;}
+    .opening .stage .voice .note {font-size:12px;line-height:1.5;margin-top:10px;}
+    .opening .stage .voice .locator {margin-bottom:8px;}
+    .opening .stage .voice a {margin-top:8px;}
+    .opening .stage :is(.transport,.hint) { bottom:calc(6px + var(--chrome)); }
+  }
+  .voice a {position:relative;z-index:2;}
+  .opening[data-view="9"] .shade {filter:blur(clamp(14px,2vw,30px));}
+  .opening[data-view="9"] .cast,.opening[data-view="9"] .extra {background:#39251d54;}
+  .opening[data-three-active] .shade {opacity:calc(.57 + .35 * var(--exhibit,0));}
+  .model::before {content:'';position:absolute;inset:0;opacity:var(--exhibit,0);pointer-events:none;
+    background:radial-gradient(ellipse 53% 95% at 65% 28%,#53564b,#303833 55%,#1c2524 100%);}
+  .opening[data-specimen] {--ink:#fff9ed;--ink-2:#e4dfcf;--ink-3:#bcbba9;--rust:#e6aa74;--hair:#7f8476;}
+  .opening[data-specimen] .labels span {text-shadow:0 2px 5px #101714;color:#f3e6cb;}
+  .opening[data-specimen] .model .cast,.opening[data-specimen] .model .extra {background:#050b0be6;}
+  .opening[data-specimen] .shade {filter:blur(clamp(7px,1.05vw,18px));}
+  @media(max-height:539px){.opening[data-specimen] .stage {background:#1c2524;}}
+  .opening[data-view="9"] .voice {transition-delay:.29s;}
+  .opening[data-view="9"] .voice[data-current] {transition-delay:.45s;}
+
+  .voice:first-child .story,.voice:first-child .note {max-width:min(28.5vw,425px);}
+  h1 span {display:block;}
+  h1:lang(zh) {font:650 clamp(42px,4.63vw,80px)/1.2 var(--font-serif);letter-spacing:.035em;}
+  h1:lang(zh) span+span {font-size:1.35em;letter-spacing:.09em;margin-top:.08em;}
+  h1:lang(en){font:540 clamp(38px,4.36vw,86px)/1.01 var(--font-serif);letter-spacing:-.047em;}
+  .hint,.transport {bottom:calc(clamp(15px,4.5svh,65px) + var(--chrome));z-index:3;}
+  .voice:first-child .locator {margin-bottom:21px;}
+  .voice:first-child .story {font-size:clamp(18px,1.45vw,25px);}
+  .voice:first-child .note {font-size:clamp(13px,1vw,16px);}
+  @media(min-width:960px) and (max-height:800px){
+    h1:lang(zh){font-size:min(4.7vw,7.7svh);}
+    h1:lang(en){font-size:min(4.3vw,7.5svh);}
+    .voice:first-child .story {font-size:min(2.6svh,19px);}
+    .voice:first-child .locator {margin-bottom:12px;}
+    .voice:first-child .note {font-size:13px;}
+  }
+  @media(max-width:959px){
+    .opening {--chrome:68px;}
+    .text,.voice:first-child,.voice:first-child:lang(en) {width:auto;}
+    .voice {left:0;right:0;}
+    .voice:first-child .story,.voice:first-child .note {max-width:38em;}
+    h1 span {display:inline;}
+    h1:lang(zh),h1:lang(en) {font-size:clamp(30px,7vw,52px);letter-spacing:-.034em;}
+    h1:lang(zh) span+span {font-size:inherit;letter-spacing:inherit;}
+    h1:lang(en) span+span::before {content:' ';}
+    .voice:first-child .story {font-size:clamp(16px,2.48vw,21px);}
+    .voice:first-child .locator {margin-bottom:9px;}
+    .hint {bottom:calc(47px + var(--chrome));}
+    .transport {bottom:calc(6px + var(--chrome));}
+  }
+  @media(max-width:959px) and (max-height:740px){
+    .voice:first-child .story {font-size:15px;}
+    .voice:first-child .note {font-size:12px;}
+    .voice:first-child .locator {display:none;}
+    h1:lang(zh),h1:lang(en){font-size:clamp(27px,7vw,36px);}
+  }
+  @media(max-height:539px){
+    .voice:first-child {width:100%;}
+    .opening {--chrome:0px;}
+    .transport {bottom:0;}
+  }
+  @media (max-width:420px){
+    .next span{display:none;}
+    .next {width:26px;}
+    .play {width:27px;}
+    .strip button {min-width:0;}
+    .strip {max-width:unset;min-width:0;}
+    .transport {gap:4px;}
+  }
+  @media (max-height:539px) {
+    .stage {height:auto;min-height:0;padding:24px var(--grid-margin);}
+    .opening .stage .voice:first-child {width:100%;}
+    .opening .voice:first-child :is(.story,.note){max-width:none;}
+    .text,.space,.voice[data-current] {position:relative;inset:auto;width:100%;}
+    .space {height:68svh;}
+    [data-live] .transport {position:relative;inset:auto;}
+    [data-turn] .hint {display:none;}
+  }
+  @media (prefers-reduced-motion:reduce),print {
+    .voice,.strip i,[data-for],.lines path {transition:none!important;}
+    .play {display:none;}
+  }
+  /* The sky is the typesetting surface. No panel, blur or white veil. */
+  .opening[data-ready][data-city] {--ink:#252923;--ink-2:#393e35;--ink-3:#4b4c3e;}
+  .opening[data-ready][data-city] .text { top:clamp(16px,3.4svh,60px); }
+  .opening .voice:first-child {width:min(54vw,930px);}
+  .opening .voice:first-child[data-current]{opacity:var(--copy,1);transform:translateY(var(--rise,0px));transition:none;}
+  .opening[data-cruise] .voice:first-child {visibility:hidden;pointer-events:none;}
+  .opening .text {pointer-events:none;}
+  .opening .voice[data-current] a {pointer-events:auto;}
+  .opening[data-cruise] .voice:first-child a {pointer-events:none;}
+  .opening .voice[data-current] {transition-delay:.11s;}
+  .opening .voice:first-child .locator {display:none;}
+  .opening .voice:first-child h1 {font:640 clamp(38px,min(5.1vw,8svh),96px)/1.14 var(--font-serif);letter-spacing:-.035em;}
+  .opening .voice:first-child h1 span {display:inline;font-size:inherit;letter-spacing:inherit;}
+  h1:lang(en) span+span::before {content:' ';}
+  .opening .voice:first-child h1:lang(en){font-size:clamp(32px,min(4.25vw,7.3svh),84px);}
+  .opening .voice:first-child .story {font-size:clamp(16px,min(1.5vw,2.4svh),23px);line-height:1.5;margin-top:13px;max-width:31em;}
+  .opening .voice:first-child .note {display:inline-block;font-size:13px;line-height:1.45;margin:9px 14px 0 0;max-width:38em;}
+  .opening .voice:first-child a {margin-top:9px;font-size:14px;}
+  .opening[data-ready][data-approach] .transport {color:white; text-shadow:0 1px 5px #302411;}
+  .opening[data-approach] .next {color:inherit;text-shadow:inherit;}
+  .opening[data-ready][data-approach] .strip i {background:#fff9;}
+  .opening[data-ready][data-approach] .strip [aria-current] i {background:#ffdc94;}
+  .opening[data-approach] .transport::before {position:absolute;content:'';inset:-21px -52px;z-index:-1;background:radial-gradient(ellipse,#281e10aa,transparent 71%);pointer-events:none;}
+  @media(max-width:959px){
+    .opening {--axis:50%;}
+    .opening .voice:first-child,.opening .voice:first-child:lang(en){width:auto;}
+    .opening[data-city] .text { top:clamp(18px,3.5svh,38px); }
+    .opening .voice:first-child h1 {font-size:clamp(25px,8.3vw,52px);}
+    .opening .voice:first-child h1:lang(en){font-size:clamp(26px,7.45vw,46px);}
+    .opening .voice:first-child .story {font-size:clamp(15px,2.4vw,18px);margin-top:10px;}
+    .opening .voice:first-child .note {font-size:12px;margin-top:7px;}
+    .opening .voice:first-child a {font-size:13px;}
+  }
+  @media(max-height:760px){
+    .opening .voice:first-child .locator{display:none;}
+    .opening[data-city] .text {top:18px;}
+    .opening .voice:first-child :is(.story,.note,a) {margin-top:6px;}
+  }
+  @media(max-height:539px){.opening[data-city] .text {top:auto;} .opening[data-approach] .transport,.opening[data-approach] .next {color:var(--ink);text-shadow:none;} .opening[data-approach] .transport::before{display:none;}.opening[data-approach] .strip i{background:var(--hair);} }
+  @media(max-width:959px){
+    .opening .voice:first-child .note{font-size:12px;max-width:30em;}
+    .opening .voice:first-child .story{margin-top:7px;line-height:1.45;}
+    .opening .voice:first-child a {margin-top:6px;}
+    .opening[data-city] .text{top:clamp(12px,2.9svh,34px);}
+    .opening .voice:first-child h1:lang(en){font-size:clamp(26px,7.35vw,42px);}
+  }
+  @media(max-height:539px){
+    .opening .stage .voice:not([data-current]){display:none;}
+    .opening[data-ready][data-city] .text{top:auto;}
+    .opening[data-ready][data-approach] .transport,.opening[data-ready][data-approach] .next{color:var(--ink-2);}
+    .opening[data-ready][data-approach] .strip i{background:var(--hair);}
+    .opening[data-ready][data-approach] .strip [aria-current] i{background:var(--rust);}
+  }
+  @media print { .opening[data-live] {height:auto;} .stage {height:auto;min-height:0;padding:0;} .voice,.space,.transport,.text {display:none!important;} }
+</style>
+
