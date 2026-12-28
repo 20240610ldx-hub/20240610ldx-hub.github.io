@@ -101,14 +101,7 @@ export function initOpening(root:HTMLElement) {
   let auto=0,travel:{start:number;from:number;to:number;duration:number}|undefined;
   let hold:{id:number;x:number;y:number;spin:number;pitch:number}|undefined;
   function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(render);}
-  const live=new URLSearchParams(location.search).has('model');
-  const flight=bindFlight(
-    get<HTMLVideoElement>('[data-flight]'),
-    get<HTMLCanvasElement>('[data-scrub]'),
-    wake,
-    live,
-    (ratio,done)=>{root.style.setProperty('--load',String(ratio));root.toggleAttribute('data-loaded',done);},
-  );
+  const flight=bindFlight();
   function pause(){
     if(flight.playing)goal=place;
     flight.stop();clearTimeout(auto);auto=0;root.removeAttribute('data-playing');
@@ -428,7 +421,7 @@ export function initOpening(root:HTMLElement) {
       for(const key of ['data-turn','data-specimen','data-three-active','data-exchange'])root.removeAttribute(key);
       root.style.setProperty('--city','1');root.style.setProperty('--exhibit','0');
       clearTimeout(idle);previous=active?now:0;
-      scene.resize(W,H,active?min(ratio,1.15):ratio);
+      scene.resize(W,H,active?min(ratio,1.5):min(ratio,2));
       s.city=1;s.yaw=-22;s.pitch=14;s.target=[-220,0,-390];s.span=3260;
       s.x=.5;s.y=.57;scene.portal(s);
       scene.coin(f);
@@ -510,7 +503,7 @@ export function initOpening(root:HTMLElement) {
     s.moving=animated;
     previous=animated?now:0;
     clearTimeout(idle);
-    if(!film&&scene&&!flight.playing&&max(goal,place)>3.6)void loadCloseup();
+    if(!film&&scene&&!flight.playing&&max(goal,place)>.5)void loadCloseup();
     if(scene||closeup){
       if(scene&&closeFailed&&!loadedFinds && max(goal,place)>stops[8]){loadedFinds=true;void scene.materials().then(wake);}
       if(animated)late=dt>35?min(12,late+1):max(0,late-.25);
@@ -521,7 +514,7 @@ export function initOpening(root:HTMLElement) {
         s.pitch=mix(s.pitch,8,lock);s.yaw*=1-lock;
         s.target[1]=mix(s.target[1],6.4,lock);
       }
-      const density=s.city>0&&animated&&!film?min(ratio,960/W,560/H):animated||hold?min(ratio,late>5?1:1.25):ratio;
+      const density=animated||hold?min(ratio,late>5?1:1.5):min(ratio,2);
       const night=document.documentElement.dataset.mode==='dark';
       let project:ReturnType<Scene['draw']>|undefined;
       const slicing=!film&&closeup&&place>=4.42&&place<4.78;

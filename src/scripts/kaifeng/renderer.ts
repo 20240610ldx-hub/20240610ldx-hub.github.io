@@ -104,7 +104,7 @@ export function assemble(s:Shot) {
 }
 
 export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnType<typeof castingData>>) {
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance'});
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:'high-performance'});
   if(!gl) throw Error('WebGL2 unavailable');
   const main=program(gl,vertex,fragment,['pos','normal','colour','material']);
   const light=program(gl,vertex,depth,['pos','normal','colour','material']);
@@ -122,13 +122,20 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl!.activeTexture(gl!.TEXTURE0+unit);
     gl!.bindTexture(gl!.TEXTURE_2D,gl!.createTexture());
   }
+  const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+  const maxAniso=aniso?Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1;
+  function tuneTexture(){
+    gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_MIN_FILTER,gl!.LINEAR_MIPMAP_LINEAR);
+    gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_MAG_FILTER,gl!.LINEAR);
+    if(aniso&&maxAniso>1)gl!.texParameterf(gl!.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,maxAniso);
+  }
   texture(0);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,noise());
-  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
   texture(1);
   const face=gl.getParameter(gl.TEXTURE_BINDING_2D);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([141,107,74,255]));
-  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
   // The optional close-up materials load after the first paint. A quiet
   // fallback colour remains available even if either image is unavailable.
   const maps=['oxide','glaze'].map((name,i)=>{
@@ -137,23 +144,23 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl.bindTexture(gl.TEXTURE_2D,map);
     const base=new Uint8Array(i?[183,191,180,255]:[107,95,59,255]);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,base);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
     return async()=>{
       const pic=new Image();pic.src=`/kaifeng/${name}.webp`;
       await pic.decode();
       if(gl.isContextLost()||!gl.isTexture(map))return;
       gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,map);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic);
-      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
     };
   });
   maps.push(async()=>{
     const img=new Image();img.src='/kaifeng/section-sm.webp';await img.decode();
     if(gl.isContextLost())return;
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,face);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
   });
-  const dim=innerWidth<660?768:1024;
+  const dim=innerWidth<660?1024:2048;
   const buffer=gl.createFramebuffer();
   gl.activeTexture(gl.TEXTURE2);
   const shadow=gl.createTexture();

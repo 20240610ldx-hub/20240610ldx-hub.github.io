@@ -44,7 +44,8 @@ uniform float night, spread, wallLight;
 out vec4 pixel;
 
 float shade(vec3 q, float cosine){
-  float theta=hash(floor(world.xz*3.1+local.xy*1.7))*6.283185;
+  // Smooth screen-space Interleaved Gradient Noise eliminates per-voxel shadow jitter.
+  float theta=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))*6.283185;
   mat2 turn=mat2(cos(theta),sin(theta),-sin(theta),cos(theta));
   q.z -= .00010+.00038*(1.-cosine);
   float amount=0.;
@@ -67,16 +68,17 @@ void main(){
   vec4 pat=texture(grain,uv/17.);
   vec3 c=pigment;
 
-  float chalk=(fleck.x-.5)*.32+(pat.z-.5)*.11+(fleck.y-.5)*.19;
+  float sharp=1.-smoothstep(.04,.22,length(fwidth(uv)));
+  float chalk=((fleck.x-.5)*.32+(pat.z-.5)*.11+(fleck.y-.5)*.19)*(.35+.65*sharp);
   float gloss=.025;
   if(kind==3){
-    vec2 st=uv*vec2(1.72,4.05)+.014*(fleck.rg-.5);
+    vec2 st=uv*vec2(1.72,4.05)+.014*(fleck.rg-.5)*sharp;
     st.x+=mod(floor(st.y),2.)*.5;
     float mortar=max(band(st.x,.018),band(st.y,.036));
-    c*=1.01+.17*(hash(floor(st))-.5)-.26*mortar;
-    float pores=noise(uv*38.);
+    c*=1.01+.17*(hash(floor(st))-.5)*sharp-.26*mortar*sharp;
+    float pores=mix(.5,noise(uv*38.),sharp);
     c*=.916+.156*pores;
-    n=normalize(n+vec3(fleck.g-.5,pores-.5,pat.r-.5)*.19);
+    n=normalize(n+vec3(fleck.g-.5,pores-.5,pat.r-.5)*.19*sharp);
   }else if(kind==1 || kind==11){
     float y=p.y+.085*(fleck.z-.5)+.2*(pat.z-.5);
     c*=.96+.22*(texture(grain,uv*vec2(.04,.63)).x-.5)-.088*band(y*6.,.023);

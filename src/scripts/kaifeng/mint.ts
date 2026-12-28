@@ -36,55 +36,155 @@ uniform sampler2DShadow depth;
 uniform vec3 eye,sun;
 uniform float frame;
 out vec4 pixel;
+
+const float PI=3.14159265;
+
+// Interleaved Gradient Noise avoids blocky per-voxel hash jitter in PCF shadows.
+float ign(vec2 p){
+  return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));
+}
+
+// Smooth analytical studio environment (warm key softbox, cool zenith fill,
+// dark teal floor, golden rim strip) so bronze reads like Cycles IBL without noise.
+vec3 studioEnv(vec3 r,float rough){
+  float sharpness=mix(26.,2.2,rough*rough);
+  vec3 base=mix(vec3(.028,.048,.046),vec3(.085,.135,.142),smoothstep(-.35,.55,r.y));
+  // Soft zenith sky dome fill
+  base+=vec3(.18,.28,.31)*pow(max(r.y,0.),mix(2.6,1.1,rough));
+  // Warm overhead key softbox
+  vec3 keyDir=normalize(vec3(-.38,.58,-.72));
+  base+=vec3(1.55,1.22,.82)*pow(max(dot(r,keyDir),0.),sharpness)*.88;
+  // Secondary cool specular fill card
+  vec3 fillDir=normalize(vec3(.74,.44,-.50));
+  base+=vec3(.58,.78,.86)*pow(max(dot(r,fillDir),0.),sharpness*.72)*.55;
+  // Low golden rim strip that catches the coin bevel
+  vec3 rimDir=normalize(vec3(.18,.24,.95));
+  base+=vec3(1.15,.78,.36)*pow(max(dot(r,rimDir),0.),sharpness*.65)*.46;
+  return base;
+}
+
+float distributionGGX(float nh,float rough){
+  float a=rough*rough;
+  float a2=a*a;
+  float d=nh*nh*(a2-1.)+1.;
+  return a2/max(PI*d*d,1e-4);
+}
+float geometrySchlick(float nv,float rough){
+  float r=rough+1.;
+  float k=(r*r)/8.;
+  return nv/max(nv*(1.-k)+k,1e-4);
+}
+vec3 fresnelRough(float cosTheta,vec3 F0,float rough){
+  return F0+(max(vec3(1.-rough),F0)-F0)*pow(clamp(1.-cosTheta,0.,1.),5.);
+}
+vec3 aces(vec3 x){
+  return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.);
+}
+
 void main(){
   vec3 v=normalize(eye-world),n=normalize(N);
   if(dot(n,v)<0.)n=-n;
   vec2 uv=world.xz*.00435+.5;
-  vec3 pigment=texture(oxide,uv).rgb;
-  float pits=texture(oxide,world.xz*.018).g;
-  vec3 gold=vec3(.63,.39,.17);
-  vec3 c=kind==1?vec3(.12,.415,.385):kind==2?vec3(.075,.24,.225):kind==3?vec3(.48,.29,.15):kind==4?vec3(.98,.75,.26):gold;
-  float rough=.32;
+  vec3 pigmentLin=pow(texture(oxide,uv).rgb,vec3(2.2));
+  float pits=texture(oxide,world.xz*.014).g;
+  vec3 bronzeSrgb=vec3(.76,.53,.27);
+  vec3 bronzeLin=pow(bronzeSrgb,vec3(2.2));
+
+  vec3 albedo;
+  float rough=.42;
+  float metallic=.0;
+
   if(kind<0){
     float radius=length(world.xz);
-    float lip=smoothstep(86.8,89.,radius)+1.-smoothstep(25.,28.,max(abs(world.x),abs(world.z)));
-    float ring=1.-smoothstep(.12,.48+fwidth(radius),abs(radius-86.4));
     float edge=max(abs(world.x),abs(world.z));
-    float chased=1.-smoothstep(.04,.17+fwidth(radius),abs(radius-94.));
-    float burnish=smoothstep(.1,.67,pigment.r-pigment.b+.14);
-    c=mix(pow(pigment,vec3(1.45))*.74,vec3(.64,.39,.16)*(.54+.73*pits),clamp(.76*lip+ring+chased,0.,1.));
-    c*=mix(.34,1.,smoothstep(-4.,7.,world.y));
-    c*=.65+.35*smoothstep(0.,2.,min(abs(radius-87.),abs(edge-26.6)));
-    float roll=sin(3.14159*clamp((radius-88.)/11.,0.,1.)-1.57);
-    n=normalize(n+vec3(normalize(world.xz).x,0.,normalize(world.xz).y)*(.28*roll*step(88.,radius)+.13*chased));
-    rough=.51-.20*lip-.095*burnish;
-    vec3 a=cross(dFdy(world),n),b=cross(n,dFdx(world));
-    float grain=pigment.g+.23*pits;
-    n=normalize(n-.079*(a*dFdx(grain)+b*dFdy(grain))/max(.0004,abs(dot(a,dFdx(world)))));
-  }else c*=.84+.32*pits;
-  vec3 at=q-vec3(0,0,.0013);
-  float shade=texture(depth,at)*.52;
-  for(int i=0;i<4;i++){
-    vec2 delta=vec2(cos(float(i)*1.57),sin(float(i)*1.57))*.0012;
-    shade+=.12*texture(depth,at+vec3(delta,0.));
+    float lip=smoothstep(86.8,89.,radius)+1.-smoothstep(25.,28.,edge);
+    float ring=1.-smoothstep(.12,.52+fwidth(radius),abs(radius-86.4));
+    float chased=1.-smoothstep(.04,.20+fwidth(radius),abs(radius-94.));
+    vec3 oxSample=texture(oxide,uv).rgb;
+    float burnish=smoothstep(.08,.62,oxSample.r-oxSample.b+.14);
+    float rimMask=clamp(.78*lip+ring+chased,0.,1.);
+    vec3 patina=pigmentLin*vec3(.72,.92,.88);
+    vec3 goldMetal=bronzeLin*(.72+.44*pits);
+    albedo=mix(patina,goldMetal,rimMask);
+    // Subtle cavity darkening near inner square hole and outer rim step
+    albedo*=mix(.36,1.,smoothstep(-4.,7.,world.y));
+    albedo*=.66+.34*smoothstep(0.,2.2,min(abs(radius-87.),abs(edge-26.6)));
+    // Physically grounded metallic / roughness split between bare bronze and verdigris
+    metallic=clamp(mix(.14,.88,rimMask)+.18*burnish*(1.-rimMask),0.,1.);
+    rough=clamp(mix(.62,.26,rimMask)-.10*burnish+.08*(1.-pits),.22,.72);
+    // Smooth mipmapped central-difference relief (eliminates dFdx/dFdy pixel shimmer)
+    float e=.0022;
+    float hL=texture(oxide,uv-vec2(e,0.)).g;
+    float hR=texture(oxide,uv+vec2(e,0.)).g;
+    float hD=texture(oxide,uv-vec2(0.,e)).g;
+    float hU=texture(oxide,uv+vec2(0.,e)).g;
+    vec3 bump=vec3((hL-hR)*1.35,0.,(hD-hU)*1.35);
+    float roll=sin(PI*clamp((radius-88.)/11.,0.,1.)-PI*.5);
+    vec2 rDir=radius>.01?world.xz/radius:vec2(1.,0.);
+    n=normalize(n+vec3(rDir.x,0.,rDir.y)*(.28*roll*step(88.,radius)+.12*chased)+bump);
+  }else if(kind==1){
+    albedo=pow(vec3(.13,.43,.40),vec3(2.2))*(.86+.26*pits);
+    metallic=.08;rough=.30;
+  }else if(kind==2){
+    albedo=pow(vec3(.09,.28,.25),vec3(2.2))*(.86+.26*pits);
+    metallic=.06;rough=.36;
+  }else if(kind==3){
+    albedo=pow(vec3(.48,.30,.16),vec3(2.2))*(.86+.26*pits);
+    metallic=.0;rough=.58;
+  }else if(kind==4){
+    albedo=pow(vec3(.93,.70,.29),vec3(2.2))*(.88+.24*pits);
+    metallic=.82;rough=.26;
+  }else{
+    albedo=bronzeLin*(.82+.30*pits);
+    metallic=.84;rough=.30;
   }
+
+  // 9-tap Vogel-disk PCF shadow with smooth screen-space rotation
+  float nl=max(dot(n,sun),0.);
+  float nv=max(dot(n,v),.001);
+  float bias=.00055+.0014*(1.-nl);
+  vec3 at=q-vec3(0.,0.,bias);
+  float texel=1.6/float(textureSize(depth,0).x);
+  float phi=ign(gl_FragCoord.xy)*6.283185;
+  float shade=0.;
+  for(int i=0;i<9;i++){
+    float r=sqrt((float(i)+.5)/9.)*texel;
+    float a=float(i)*2.399963+phi;
+    shade+=texture(depth,at+vec3(cos(a)*r,sin(a)*r,0.));
+  }
+  shade/=9.;
+
+  // Cook-Torrance GGX direct lighting
   vec3 h=normalize(sun+v);
-  float d=clamp(dot(n,sun),0.,1.);
+  float nh=max(dot(n,h),0.);
+  float hv=max(dot(h,v),0.);
+  vec3 F0=mix(vec3(.04),albedo,metallic);
+  vec3 F=fresnelRough(hv,F0,rough);
+  float D=distributionGGX(nh,rough);
+  float G=geometrySchlick(nl,rough)*geometrySchlick(nv,rough);
+  vec3 specDirect=(D*G*F)/max(4.*nl*nv,1e-4);
+  vec3 kD=(vec3(1.)-F)*(1.-metallic);
+  vec3 keyColor=vec3(2.35,1.88,1.28);
+  vec3 direct=(kD*albedo/PI+specDirect)*keyColor*nl*(.10+.90*shade);
+
+  // Subtle cool fill light from opposite sky quadrant
+  vec3 fillDir=normalize(vec3(.65,.48,.58));
+  float nFill=max(dot(n,fillDir),0.);
+  vec3 fill=(kD*albedo/PI)*vec3(.24,.34,.38)*nFill;
+
+  // Analytical studio IBL reflection
   vec3 r=reflect(-v,n);
-  float fres=pow(1.-clamp(dot(n,v),0.,1.),3.);
-  float key=pow(max(0.,dot(n,h)),6./(rough*rough));
-  float glint=pow(max(0.,dot(r,normalize(vec3(.32,.52,-.86)))),12.);
-  vec3 sky=vec3(.52,.74,.78)*(.17+.33*max(n.y,0.));
-  vec3 lit=c*(sky+vec3(1.18,.95,.68)*d*(.21+.86*shade));
-  lit+=vec3(1.,.74,.45)*shade*key*.69+vec3(.66,.82,.89)*glint*.62;
-  // Broad reflected key on the far rim and a narrow strip along the bevel.
-  vec3 strip=normalize(vec3(-.38,.51,-.83));
-  float spec=pow(max(0.,dot(r,strip)),10./rough);
-  lit+=vec3(1.,.82,.6)*shade*(spec*.68+.52*pow(max(0.,dot(r,normalize(vec3(.75,.39,-.55)))),43.));
-  lit+=(c+.27)*fres*.15+vec3(.12,.055,.012)*smoothstep(130.,213.,frame)*float(kind<0);
-  lit*=mix(.7,1.,smoothstep(-5.,7.,world.y));
-  lit=pow(lit,vec3(1.04));
-  pixel=vec4(lit/(1.+.2*max(lit-.72,vec3(0.))),1.);
+  vec3 Fenv=fresnelRough(nv,F0,rough);
+  vec3 envSpec=studioEnv(r,rough)*Fenv*(1.-rough*.35);
+  vec3 envDiff=(vec3(1.)-Fenv)*(1.-metallic)*albedo*mix(vec3(.06,.09,.09),vec3(.19,.24,.26),.5+.5*n.y);
+
+  // Warm bounce inside the bore as the camera dives through
+  vec3 boreBounce=vec3(.09,.042,.012)*smoothstep(130.,213.,frame)*float(kind<0)*(1.-smoothstep(-4.,6.,world.y));
+  vec3 lit=(direct+fill+envSpec+envDiff+boreBounce)*mix(.72,1.,smoothstep(-5.,7.,world.y));
+
+  // ACES Filmic tone mapping + gamma encode
+  vec3 mapped=pow(aces(lit*1.12),vec3(1./2.2));
+  pixel=vec4(mapped,1.);
 }`;
 const empty=`#version 300 es
 precision highp float;
@@ -102,10 +202,25 @@ void main(){
   if(max(abs(p.x),abs(p.z))<22.&&ray.y<0.){
     discard;
   }
-  vec3 sky=vec3(.045,.069,.068)+vec3(.12,.14,.122)*exp(-5.*dot(uv-.58,uv-.58));
-  vec2 g=uv*vec2(61.,35.)+frame*vec2(.006,-.003);
-  float particle=fract(sin(dot(floor(g),vec2(3.123,17.726)))*3453.1);
-  sky+=vec3(.55,.39,.17)*smoothstep(.918,1.,particle)*(1.-smoothstep(.0,.091,length(fract(g)-.5)));
+  float d=length((uv-vec2(.58,.46))*vec2(1.,1.18));
+  vec3 sky=mix(vec3(.085,.122,.118),vec3(.032,.048,.049),smoothstep(0.,.78,d));
+  // Soft warm atmospheric glow behind the coin silhouette
+  sky+=vec3(.10,.085,.058)*exp(-4.2*dot(uv-vec2(.62,.36),uv-vec2(.62,.36)));
+  // Smooth out-of-focus studio dust bokeh (low frequency, no jagged sparkles)
+  float t=frame*.0012;
+  vec2 g1=uv*vec2(14.,8.5)+vec2(t*1.1,-t*.55);
+  vec2 c1=floor(g1);
+  vec2 f1=fract(g1)-.5;
+  float h1=fract(sin(dot(c1,vec2(12.9898,78.233)))*43758.5453);
+  vec2 off1=vec2(fract(h1*17.1)-.5,fract(h1*31.7)-.5)*.45;
+  float b1=smoothstep(.26,.02,length(f1-off1))*smoothstep(.84,.98,h1);
+  vec2 g2=uv*vec2(26.,15.)+vec2(-t*.7,-t*.9);
+  vec2 c2=floor(g2);
+  vec2 f2=fract(g2)-.5;
+  float h2=fract(sin(dot(c2,vec2(41.231,19.873)))*29384.21);
+  vec2 off2=vec2(fract(h2*23.3)-.5,fract(h2*11.9)-.5)*.45;
+  float b2=smoothstep(.20,.02,length(f2-off2))*smoothstep(.90,.99,h2);
+  sky+=vec3(.48,.43,.32)*(b1*.24+b2*.16);
   pixel=vec4(sky,1.);
 }`;
 const keys=[
@@ -148,14 +263,23 @@ export function mint(gl:WebGL2RenderingContext,models:Model[],data:Awaited<Retur
   (['house','hall','roof','block','cone'] as const).forEach((name,i)=>add(mesh(name,i===2?2:1),lists[i]));
   for(const id of [Part.Tower,Part.Roof,Part.Balcony,Part.Piers,Part.Doors])add(models[id].vertices,lists[5]);
   gl.bindVertexArray(null);
-  const dim=innerWidth<760?768:1024;
+  const dim=innerWidth<760?1024:2048;
   const depth=gl.createTexture(),fb=gl.createFramebuffer(),oxide=gl.createTexture();
+  const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+  const maxAniso=aniso?Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1;
   gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,oxide);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data.img);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  if(aniso&&maxAniso>1)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,maxAniso);
   gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,depth);
   gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,dim,dim);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   function paint(){for(const b of batches){gl.bindVertexArray(b.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,b.n,b.instances);}}
