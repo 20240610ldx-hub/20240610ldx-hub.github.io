@@ -1,5 +1,5 @@
 """Transcode aperture.mp4 (1080p60) into a single crisp 720p30 closed-GOP tier:
-- public/kaifeng/aperture.mp4 (1280x720, 30fps, H.264, CRF 25, GOP 24)
+- public/kaifeng/aperture.mp4 (1280x720, 30fps, H.264, CRF 25, GOP 12)
 And write matching JSON frame index for WebCodecs scrubbing.
 """
 from pathlib import Path
@@ -15,7 +15,7 @@ PUBLIC = ROOT / "public" / "kaifeng"
 CACHE = ROOT / ".astro" / "kaifeng"
 MASTER = CACHE / "aperture-master-1080p60.mp4"
 SRC = PUBLIC / "aperture.mp4"
-GOP = 24
+GOP = 12
 FPS = 30
 
 

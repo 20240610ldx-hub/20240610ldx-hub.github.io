@@ -44,7 +44,7 @@ export async function scrubber(
   onBlob?: (rank: 1 | 2, blob: Blob) => void,
 ) {
   if (!('VideoDecoder' in window)) throw Error('VideoDecoder unavailable');
-  const ctx = canvas.getContext('2d', { alpha: false });
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
   if (!ctx) throw Error('No display surface');
 
   const isMobile = matchMedia('(max-width:767px)').matches;
@@ -110,18 +110,30 @@ export async function scrubber(
     const existing = t.cache.get(i);
     if (existing) return existing;
     if (t.cache.size >= t.capacity) {
+      const targetPage = target >= 0 ? pageOf(t, target) : -1;
+      const gopStart = targetPage >= 0 ? t.starts[targetPage] : -1;
+      const gopEnd = targetPage >= 0 ? t.starts[targetPage + 1] : -1;
       let far = -1;
-      let farScore = -1;
+      let farScore = -Infinity;
+      let fallbackFar = -1;
+      let fallbackScore = -Infinity;
       for (const k of t.cache.keys()) {
         const score = Math.abs(k - target) + (direction * (k - target) < 0 ? t.capacity : 0);
+        if (score > fallbackScore) {
+          fallbackScore = score;
+          fallbackFar = k;
+        }
+        // Protect frames belonging to target's current GOP from eviction.
+        if (gopStart >= 0 && k >= gopStart && k < gopEnd) continue;
         if (score > farScore) {
           farScore = score;
           far = k;
         }
       }
-      if (far >= 0) {
-        const slot = t.cache.get(far)!;
-        t.cache.delete(far);
+      const victim = far >= 0 ? far : fallbackFar;
+      if (victim >= 0) {
+        const slot = t.cache.get(victim)!;
+        t.cache.delete(victim);
         return slot;
       }
     }
@@ -344,7 +356,7 @@ export async function scrubber(
     const [lastOffset, lastSize] = packets[packets.length - 1];
     const totalBytes = lastOffset + lastSize;
 
-    const capacity = rank === 2 ? (isMobile ? 12 : 24) : 24;
+    const capacity = rank === 2 ? (isMobile ? 28 : 48) : 24;
     let tier!: Tier;
 
     const decoder = new VideoDecoder({

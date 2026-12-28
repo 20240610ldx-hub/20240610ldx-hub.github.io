@@ -2,7 +2,7 @@
  * fetcher for the Kaifeng opening film.
  * Bypasses GitHub Pages' 10-minute Cache-Control max-age so returning visitors
  * and visitors arriving on other pages play locally with zero stalling. */
-export const CACHE_NAME = 'kaifeng-film-v2';
+export const CACHE_NAME = 'kaifeng-film-v3';
 
 export const KAIFENG_MEDIA = [
   '/kaifeng/aperture.json',
