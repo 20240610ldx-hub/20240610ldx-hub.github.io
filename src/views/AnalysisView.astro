@@ -19,6 +19,14 @@ import StudyBar from "../components/StudyBar.astro";
 import AnBlocks from "../components/AnBlocks.astro";
 import ClassroomCutaway from "../components/liaoning/ClassroomCutaway.astro";
 import CohortWave from "../components/liaoning/CohortWave.astro";
+import StrataAtlas from "../components/kaifeng/StrataAtlas.astro";
+import EvidenceConsole from "../components/kaifeng/EvidenceConsole.astro";
+import Excavation from "../components/kaifeng/Excavation.astro";
+import Cities from "../components/kaifeng/Cities.astro";
+import Platform from "../components/kaifeng/Platform.astro";
+import Sections from "../components/kaifeng/Sections.astro";
+import Bridge from "../components/kaifeng/Bridge.astro";
+import Floods from "../components/kaifeng/Floods.astro";
 import ThermalCurtain from "../components/heat/ThermalCurtain.astro";
 import ThermalLab from "../components/heat/ThermalLab.astro";
 import { localize, type Lang } from "../i18n/ui";
@@ -67,6 +75,14 @@ const plain = (h: string) => h.replace(/<[^>]+>/g, "");
 const n2 = (i: number) => String(i + 1).padStart(2, "0");
 /** the cooling study's findings have models of its heated ground beside them (scripts/heat-models/), not stippled scenes */
 const models = slug === "urban-agriculture-cooling";
+const isKaifeng = slug === "kaifeng";
+type Run = { slot?: string; blocks: Block[] };
+const splitRuns = (blocks: Block[]) =>
+  blocks.reduce<Run[]>((out, b) => {
+    if (typeof b === "object" && "slot" in b) out.push({ slot: b.slot, blocks: [] });
+    else out[out.length - 1].blocks.push(b);
+    return out;
+  }, [{ blocks: [] }]);
 const still = (id: string, mode: string) => `${import.meta.env.BASE_URL.replace(/\/$/, "")}/heat/models/${id}-${mode}.webp`;
 const files = DOWNLOADS[slug]?.files ?? [];
 const toc = [
@@ -80,7 +96,7 @@ const toc = [
 
 <Base title={`${a.title} · ${s.title[lang]} · Dongxu Lee`} description={a.dek} type="article" headerPinned={false} focusable>
   <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="analysis" />
-  <article class="an" lang={zh ? "zh-CN" : "en"}>
+  <article class="an" data-study={slug} lang={zh ? "zh-CN" : "en"}>
     <!-- intro, with the contents beside it -->
     <section class="intro">
       <div class="col">
@@ -172,9 +188,25 @@ const toc = [
                 <CohortWave lang={lang} />
               </>
             )}
+            {isKaifeng && f.id === "trench" && <StrataAtlas lang={lang} />}
             {slug === "urban-agriculture-cooling" && f.id === "rq1" && <ThermalCurtain lang={lang} />}
             {slug === "urban-agriculture-cooling" && f.id === "rq2" && <ThermalLab lang={lang} />}
-            <AnBlocks blocks={sec(f.id).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
+            {isKaifeng ? (
+              splitRuns(sec(f.id).blocks).map((r) => (
+                <>
+                  {r.slot === "cities" && <Cities lang={lang} />}
+                  {r.slot === "platform" && <Platform lang={lang} />}
+                  {r.slot === "crossing" && <Bridge lang={lang} />}
+                  {r.slot === "sites" && <Floods lang={lang} />}
+                  {r.blocks.length > 0 && <AnBlocks blocks={r.blocks} study={s} lang={lang} figNo={figNo} charts={charts} />}
+                </>
+              ))
+            ) : (
+              <AnBlocks blocks={sec(f.id).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
+            )}
+            {isKaifeng && f.id === "trench" && <Excavation lang={lang} />}
+            {isKaifeng && f.id === "gates" && <Sections lang={lang} />}
+            {isKaifeng && f.id === "floods" && <EvidenceConsole lang={lang} />}
           </div>
         </section>
       ))
@@ -690,5 +722,29 @@ const toc = [
   }
   .fns li + li {
     margin-top: var(--space-8);
+  }
+  :global(html:has([data-study="kaifeng"])) {
+    --ground: #f7f4eb;
+    --ink: #2b271f;
+    --ink-2: #534d42;
+    --ink-3: #706757;
+    --rust: #ad4d2f;
+    --hair: #d0c6b5;
+  }
+  :global(html[data-mode="dark"]:has([data-study="kaifeng"])) {
+    --ground: #201e1a;
+    --ink: #f6efdf;
+    --ink-2: #d6cab6;
+    --ink-3: #afa48e;
+    --rust: #d97949;
+    --hair: #524a40;
+  }
+  :global(html:has([data-study="kaifeng"])) :is(.an, .site-header, .studybar) {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .an[data-study="kaifeng"] .an-prose.wide :global(.k-plate),
+  .an[data-study="kaifeng"] .an-prose.wide :global(.dig) {
+    max-width: 1060px;
   }
 </style>

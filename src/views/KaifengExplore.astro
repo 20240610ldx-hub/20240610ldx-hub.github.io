@@ -1,0 +1,1079 @@
+---
+/**
+ * The Kaifeng study's 3-tab interactive Explore workspace, modeled on Liaoning's PeopleExplore.astro
+ * (Groups · Spatial Map · Compare) and themed in Kaifeng's warm parchment & terracotta palette.
+ * Every record, datum, qualifier, city linkage, and source link comes straight from
+ * public/data/research/kaifeng/{cities,evidence,sources}.csv via data/explore/kaifeng.ts.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import { kaifengExploreModel } from "../data/explore/kaifeng";
+import { icon } from "../lib/icons";
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const m = kaifengExploreModel(lang);
+const downloadHref = zh ? "/research/kaifeng/download/" : "/en/research/kaifeng/download/";
+const analysisHref = zh ? "/research/kaifeng/analysis/" : "/en/research/kaifeng/analysis/";
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
+
+const ways = [
+  { id: "groups", label: zh ? "证据分组" : "Groups" },
+  { id: "map", label: zh ? "空间图谱" : "Spatial Map" },
+  { id: "compare", label: zh ? "遗址对比" : "Compare" },
+] as const;
+
+const leads = {
+  groups: zh
+    ? "9 份材料，39 条记录。选一个问题重新归类，或点开任一条核对它的起算面与出处。"
+    : "9 sources, 39 records. Regroup them by question, or open any entry to check its datum and source.",
+  map: zh
+    ? "在相对方位示意图中查看开封城墙叠套与 9 处证据点位"
+    : "Locate the nine evidence loci across Kaifeng’s nested city walls",
+  compare: zh
+    ? "并排对照两处遗址：各自立一把 0 米尺，避免把不同地表误作同一高程"
+    : "Compare two loci side by side—each keeps its own local 0 m ruler",
+};
+
+const mapFilters = zh
+  ? [
+      { id: "all", label: "全部点位" },
+      { id: "depth", label: "实测埋深" },
+      { id: "reuse", label: "叠压与沿用" },
+      { id: "flood", label: "洪水痕迹" },
+    ]
+  : [
+      { id: "all", label: "All loci" },
+      { id: "depth", label: "Measured depths" },
+      { id: "reuse", label: "Contacts & reuse" },
+      { id: "flood", label: "Flood traces" },
+    ];
+
+const sourceById = new Map(m.sources.map((s) => [s.id, s]));
+const firstQ = m.questions[0];
+
+// Precompute datum-stratified bands for the Compare page (pure SSR fallback + interactive highlight)
+const compareBands = [
+  {
+    id: "ground",
+    title: zh ? "当地地表下埋深（m，各点起算面未联测）" : "Depth below local ground (m, unaligned)",
+    min: 0,
+    max: 15,
+    tone: "depth",
+    records: m.records.filter((r) => r.measure === "depth" && r.reference === "ground"),
+  },
+  {
+    id: "street",
+    title: zh ? "当时路面下埋深（m）" : "Depth below street at excavation (m)",
+    min: 0,
+    max: 15,
+    tone: "depth",
+    records: m.records.filter((r) => r.measure === "depth" && r.reference === "street"),
+  },
+  {
+    id: "dim",
+    title: zh ? "构筑物 / 缺口 / 堆积自身尺寸（m）" : "Structure, gap & deposit dimensions (m)",
+    min: 0,
+    max: 50,
+    tone: "dim",
+    records: m.records.filter((r) => ["length", "width", "height", "thickness"].includes(r.measure)),
+  },
+  {
+    id: "amsl",
+    title: zh ? "平均海平面高程（m AMSL，木炭取样点）" : "Elevation AMSL (m, charcoal samples)",
+    min: 60,
+    max: 72,
+    tone: "elev",
+    records: m.records.filter((r) => r.measure === "elevation" && r.reference === "amsl"),
+  },
+];
+---
+
+<Base
+  title={`${zh ? "探索" : "Explore"} · ${zh ? "开封城下的六座城" : "The six cities beneath Kaifeng"} · Dongxu Lee`}
+  description={leads.groups}
+  headerPinned={false}
+>
+  <StudyBar name={zh ? "开封城下" : "Kaifeng"} slug={slug} lang={lang} current="explore" />
+  <div class="kx" data-kf-explore lang={zh ? "zh-CN" : "en"}>
+    <header class="kx-head">
+      <div class="kx-lead-wrap">
+        <h1
+          data-kx-lead
+          data-lead-groups={leads.groups}
+          data-lead-map={leads.map}
+          data-lead-compare={leads.compare}
+        >
+          {leads.groups}
+        </h1>
+        <p class="kx-sub">
+          <a href={analysisHref}>{zh ? "读完整分析" : "Read full analysis"}</a>
+          <span aria-hidden="true"> · </span>
+          <a href={downloadHref}>{zh ? "下载三张双语 CSV 表" : "Download bilingual CSVs"}</a>
+        </p>
+      </div>
+      <div class="kx-ways" role="tablist" aria-label={zh ? "探索视角" : "Views"}>
+        <i class="kx-knob" data-kx-knob aria-hidden="true"></i>
+        {ways.map((w, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`kx-way-${w.id}`}
+            aria-controls={`kx-pane-${w.id}`}
+            aria-selected={i === 0 ? "true" : "false"}
+            data-kx-way={w.id}
+          >
+            {w.label}
+          </button>
+        ))}
+      </div>
+    </header>
+
+    <!-- ============ TAB 1: GROUPS ============ -->
+    <div id="kx-pane-groups" role="tabpanel" aria-labelledby="kx-way-groups" data-kx-pane="groups">
+      <section class="kx-stage" aria-label={zh ? "按问题分组" : "Grouped by question"}>
+        <div class="kx-side">
+          <nav class="kx-qnav" aria-label={zh ? "分组问题" : "Grouping questions"}>
+            <ol class="kx-qlist" role="list">
+              {m.questions.map((q, i) => (
+                <li>
+                  <button
+                    type="button"
+                    class="kx-qbtn"
+                    data-kx-q={q.id}
+                    aria-pressed={i === 0 ? "true" : "false"}
+                  >
+                    <span class="kx-qn">{q.no}</span>
+                    <span class="kx-qt">{q.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+
+          <div class="kx-qnote" data-kx-qnote>
+            <p class="kx-qa" data-kx-qa>{firstQ.ask}</p>
+            <p class="kx-qn-txt" data-kx-qtxt>{firstQ.note}</p>
+          </div>
+
+          <div class="kx-inside" data-kx-inside hidden>
+            <button type="button" class="kx-back-g" data-kx-clear-group>
+              ← {zh ? "返回全部分组" : "Back to all groups"}
+            </button>
+            <p class="kx-in-title" data-kx-in-title></p>
+            <p class="kx-in-sub" data-kx-in-sub></p>
+          </div>
+        </div>
+
+        <div class="kx-field-wrap">
+          <div class="kx-field-bar">
+            <span class="kx-tally" data-kx-tally>
+              {zh ? `共 ${m.records.length} 条记录` : `${m.records.length} records total`}
+            </span>
+            <div class="kx-legend" aria-hidden="true">
+              <span><i class="dot depth"></i>{zh ? "埋深" : "Depth"}</span>
+              <span><i class="dot dim"></i>{zh ? "尺寸" : "Size"}</span>
+              <span><i class="dot elev"></i>{zh ? "海拔" : "AMSL"}</span>
+              <span><i class="dot rel"></i>{zh ? "关系/推断" : "Relation"}</span>
+            </div>
+          </div>
+
+          <div class="kx-buckets" data-kx-buckets>
+            {firstQ.groups.map((g) => (
+              <button type="button" class="kx-bucket" data-kx-g={g.id}>
+                <span class="kx-bh">
+                  <b>{g.label}</b>
+                  <em>{g.recordIds.length}</em>
+                </span>
+                <span class="kx-bsub">{g.sub}</span>
+                <span class="kx-dots" aria-hidden="true">
+                  {g.recordIds.map((rid) => {
+                    const rec = m.records.find((x) => x.id === rid)!;
+                    return <i class={`kdot ${rec.tone}`} title={rid}></i>;
+                  })}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- Searchable Evidence Pile -->
+      <section class="kx-pile" id="kx-cards" aria-labelledby="kx-pile-h">
+        <div class="kx-pbar">
+          <h2 id="kx-pile-h" class="kx-ph">
+            <span class="kx-qn solid" data-kx-crumb-no>1</span>
+            <span data-kx-crumb>{zh ? "全部 39 条记录" : "All 39 records"}</span>
+          </h2>
+          <div class="kx-tools">
+            <div class="kx-as" role="group" aria-label={zh ? "排法" : "Card layout"}>
+              <button
+                type="button"
+                data-kx-as="grid"
+                aria-pressed="true"
+                aria-label={zh ? "卡片视图" : "Grid view"}
+                set:html={icon("grid", { size: 15 })}
+              />
+              <button
+                type="button"
+                data-kx-as="list"
+                aria-pressed="false"
+                aria-label={zh ? "列表视图" : "List view"}
+                set:html={icon("list", { size: 15 })}
+              />
+            </div>
+            <label class="kx-find">
+              <span class="visually-hidden">{zh ? "搜索记录" : "Search records"}</span>
+              <input
+                type="search"
+                data-kx-find
+                placeholder={zh ? "搜索 ID、地点、朝代、出处" : "Search ID, site, period, source"}
+                autocomplete="off"
+              />
+              <Fragment set:html={icon("search", { size: 15 })} />
+            </label>
+          </div>
+        </div>
+
+        <ul class="kx-cards" role="list" data-kx-cards data-layout="grid">
+          {m.records.map((r) => {
+            const src = sourceById.get(r.source);
+            const search = `${r.id} ${r.site} ${r.period} ${r.claim} ${r.source} ${r.locator} ${r.referenceLabel} ${r.levelLabel}`.toLowerCase();
+            return (
+              <li
+                class="kx-card"
+                data-kx-card={r.id}
+                data-search={search}
+              >
+                <button type="button" class="kx-chit" data-kx-open={r.id}>
+                  <span class="kx-c-top">
+                    <span class={`kx-cid ${r.tone}`}>{r.id}</span>
+                    <span class="kx-cval">{r.reading}</span>
+                  </span>
+                  <span class="kx-csite">{r.site}</span>
+                  <span class="kx-cclaim">{r.claim}</span>
+                  <span class="kx-cmeta">
+                    <span>{r.period}</span>
+                    <span>{r.levelLabel}</span>
+                    <span>{r.referenceLabel}</span>
+                    <span>{r.source} · {r.locator}{src ? ` (${src.year})` : ""}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p class="kx-empty" data-kx-empty hidden>
+          {zh ? "没有符合条件的记录。" : "No records match your filter."}
+        </p>
+      </section>
+    </div>
+
+    <!-- ============ TAB 2: SPATIAL MAP ============ -->
+    <section
+      id="kx-pane-map"
+      role="tabpanel"
+      aria-labelledby="kx-way-map"
+      data-kx-pane="map"
+      class="kx-map-pane"
+      hidden
+    >
+      <div class="kx-mbar">
+        <span class="kx-mcrumb" data-kx-mcrumb>{zh ? "当前显示：全部 9 处点位" : "Showing: all 9 loci"}</span>
+        <div class="kx-mfilters" role="group" aria-label={zh ? "地图筛选" : "Map filter"}>
+          {mapFilters.map((mf, i) => (
+            <button
+              type="button"
+              class="kx-mf"
+              data-kx-mf={mf.id}
+              aria-pressed={i === 0 ? "true" : "false"}
+            >
+              {mf.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="kx-mstage">
+        <div class="kx-mcanvas">
+          <svg
+            viewBox="0 0 760 520"
+            class="kx-msvg"
+            role="img"
+            aria-label={zh ? "开封历代城郭相对方位图与 9 处考古证据点位" : "Schematic nested city walls of Kaifeng with 9 archaeological evidence loci"}
+          >
+            <defs>
+              <pattern id={`kxm-grid-${lang}`} width="28" height="28" patternUnits="userSpaceOnUse">
+                <path d="M 28 0 L 0 0 0 28" fill="none" stroke="currentColor" stroke-opacity="0.045" stroke-width="0.7" />
+              </pattern>
+              <pattern id={`kxm-hatch-${lang}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />
+              </pattern>
+            </defs>
+
+            <rect x="0" y="0" width="760" height="520" fill={`url(#kxm-grid-${lang})`} />
+
+            <!-- compass -->
+            <g transform="translate(716, 44)" opacity="0.55">
+              <path d="M0 -18 L5 -4 L0 -7 L-5 -4 Z" fill="currentColor" />
+              <line x1="0" y1="-7" x2="0" y2="16" stroke="currentColor" stroke-width="1.2" />
+              <text x="0" y="-23" text-anchor="middle" font-size="10" font-family="monospace" fill="currentColor">N</text>
+            </g>
+
+            <!-- Daliang proposed NW zone -->
+            <ellipse
+              cx="224"
+              cy="122"
+              rx="92"
+              ry="48"
+              fill={`url(#kxm-hatch-${lang})`}
+              stroke="currentColor"
+              stroke-opacity="0.34"
+              stroke-width="1.2"
+              stroke-dasharray="5 4"
+            />
+            <text x="224" y="96" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.68">
+              {zh ? "大梁推测范围（未实测）" : "Proposed Daliang area (unverified)"}
+            </text>
+
+            <!-- walls -->
+            <rect x="152" y="96" width="458" height="330" rx="6" fill="currentColor" fill-opacity="0.02" stroke="currentColor" stroke-opacity="0.42" stroke-width="1.8" stroke-dasharray="9 4" />
+            <text x="602" y="88" text-anchor="end" font-size="10.5" fill="currentColor" opacity="0.58">
+              {zh ? "北宋外城示意线" : "Song outer wall"}
+            </text>
+
+            <rect x="248" y="154" width="270" height="236" rx="4" fill="currentColor" fill-opacity="0.025" stroke="currentColor" stroke-opacity="0.54" stroke-width="1.4" />
+            <text x="510" y="146" text-anchor="end" font-size="10" fill="currentColor" opacity="0.56">
+              {zh ? "明清城郭示意线" : "Ming–Qing wall"}
+            </text>
+
+            <rect x="272" y="178" width="222" height="190" rx="3" fill="currentColor" fill-opacity="0.04" stroke="var(--rust)" stroke-opacity="0.62" stroke-width="1.8" />
+            <text x="282" y="196" font-size="10" font-weight="600" fill="var(--rust)">
+              {zh ? "唐汴州 / 宋内城线" : "Tang / Song inner wall"}
+            </text>
+
+            <!-- Bian River -->
+            <path d="M 46 298 C 120 298, 220 302, 382 298 C 530 294, 610 298, 714 298" fill="none" stroke="#4d788b" stroke-opacity="0.68" stroke-width="9" stroke-linecap="round" />
+            <text x="706" y="284" text-anchor="end" font-size="10" font-weight="600" fill="#4d788b">
+              {zh ? "古汴河示意流向 →" : "Bian River →"}
+            </text>
+
+            <!-- Imperial Avenue -->
+            <line x1="382" y1="96" x2="382" y2="426" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" stroke-dasharray="4 3" />
+            <text x="390" y="416" font-size="10" fill="currentColor" opacity="0.56">
+              {zh ? "御街轴线" : "Imperial Avenue"}
+            </text>
+
+            <!-- interactive site nodes -->
+            <g data-kx-nodes>
+              {m.sites.map((s) => {
+                const r = Math.max(8, Math.min(16, 6 + s.recordIds.length * 1.1));
+                const anchor = s.x < 200 ? "end" : s.x > 550 ? "start" : "start";
+                const dx = s.x < 200 ? -(r + 6) : r + 6;
+                const dy = s.id === "flood-net" ? -r - 2 : 4;
+                const lAnchor = s.id === "flood-net" ? "middle" : anchor;
+                const lx = s.id === "flood-net" ? s.x : s.x + dx;
+                return (
+                  <g
+                    class:list={["kx-node", { unmapped: !s.mapped, active: s.id === "t1" }]}
+                    data-kx-node={s.id}
+                    role="button"
+                    tabindex="0"
+                    aria-label={`${s.name} (${s.recordIds.length})`}
+                    transform={`translate(${s.x}, ${s.y})`}
+                  >
+                    <circle class="n-halo" r={r + 5} />
+                    <circle class="n-body" r={r} />
+                    <text class="n-cnt" y="3.5" text-anchor="middle">{s.recordIds.length}</text>
+                    <text class="n-lbl" x={lx - s.x} y={dy} text-anchor={lAnchor}>{s.short}</text>
+                  </g>
+                );
+              })}
+            </g>
+
+            <text x="20" y="498" font-size="10" font-family="monospace" fill="currentColor" opacity="0.5">
+              {zh ? "SCHEMATIC · 相对方位示意，非测绘坐标或 GIS 比例地图" : "SCHEMATIC · Relative topology only, not surveyed GIS coordinates"}
+            </text>
+          </svg>
+        </div>
+
+        <aside class="kx-inspector" aria-live="polite" data-kx-inspector></aside>
+      </div>
+    </section>
+
+    <!-- ============ TAB 3: COMPARE ============ -->
+    <section
+      id="kx-pane-compare"
+      role="tabpanel"
+      aria-labelledby="kx-way-compare"
+      data-kx-pane="compare"
+      class="kx-cmp-pane"
+      hidden
+    >
+      <div class="kx-cmp-top">
+        <div class="kx-presets" role="group" aria-label={zh ? "快速对比组合" : "Preset pairs"}>
+          {m.presets.map((p, i) => (
+            <button
+              type="button"
+              class:list={["kx-preset", { active: i === 0 }]}
+              data-kx-preset={p.id}
+              data-left={p.left}
+              data-right={p.right}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div class="kx-selects">
+          <label>
+            <span>{zh ? "左侧遗址" : "Left locus"}</span>
+            <select data-kx-sel="left">
+              {m.sites.map((s) => (
+                <option value={s.id} selected={s.id === "t1"}>
+                  {s.name} ({s.recordIds.length})
+                </option>
+              ))}
+            </select>
+          </label>
+          <span class="kx-vs" aria-hidden="true">×</span>
+          <label>
+            <span>{zh ? "右侧遗址" : "Right locus"}</span>
+            <select data-kx-sel="right">
+              {m.sites.map((s) => (
+                <option value={s.id} selected={s.id === "ramp"}>
+                  {s.name} ({s.recordIds.length})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <p class="kx-cmp-warn">
+        {zh
+          ? "两侧各立一把独立的“0 m”起算尺：不同遗址发掘时的地表高程未经联测，左右刻度平行展示仅供对比各自序列，不可横拉一条等深线。"
+          : "Each side stands on its own local 0 m ruler: surface elevations between excavations are unaligned, so never read a horizontal line across the pair."}
+      </p>
+
+      <div class="kx-cmp-grid" data-kx-cmp-grid>
+        <div class="kx-cmp-col" data-kx-cmp-col="left"></div>
+        <div class="kx-cmp-col" data-kx-cmp-col="right"></div>
+      </div>
+
+      <!-- Datum-stratified full quantitative index -->
+      <div class="kx-index">
+        <h2 class="kx-idx-h">
+          {zh ? "全表数值记录分栏索引（按起算面严格隔离）" : "Quantitative record index (strictly separated by datum)"}
+        </h2>
+        <p class="kx-idx-sub">
+          {zh ? "点击任一条目可打开完整记录卡与出处链接。" : "Click any bar to open the full record reader and source link."}
+        </p>
+        <div class="kx-idx-grid">
+          {compareBands.map((b) => {
+            const span = b.max - b.min;
+            return (
+              <div class="kx-idx-card">
+                <h3>{b.title}</h3>
+                <ul role="list">
+                  {b.records.map((r) => {
+                    const lo = r.lowM ?? b.min;
+                    const hi = r.highM ?? lo;
+                    const isInt = r.highM !== null && r.highM !== r.lowM;
+                    const leftPct = Math.max(0, Math.min(100, ((lo - b.min) / span) * 100));
+                    const endPct = Math.max(0, Math.min(100, ((hi - b.min) / span) * 100));
+                    const widthPct = isInt ? Math.max(3, endPct - leftPct) : Math.max(3, endPct);
+                    const barLeft = isInt ? leftPct : 0;
+                    return (
+                      <li>
+                        <button type="button" class="kx-idx-btn" data-kx-open={r.id}>
+                          <span class="id">{r.id}</span>
+                          <span class="bar">
+                            <i class={b.tone} style={`left:${barLeft.toFixed(1)}%;width:${widthPct.toFixed(1)}%`} />
+                          </span>
+                          <span class="val">{r.reading}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+
+    <!-- Record Reader Modal / Drawer -->
+    <dialog class="kx-dialog" data-kx-dialog aria-labelledby="kx-dlg-title">
+      <div class="kx-dlg-in">
+        <header class="kx-dlg-head">
+          <div class="kx-dlg-badges">
+            <span class="kx-dlg-id" data-kx-dlg-id></span>
+            <span class="kx-dlg-lvl" data-kx-dlg-lvl></span>
+          </div>
+          <button type="button" class="kx-dlg-close" data-kx-dlg-close aria-label={zh ? "关闭" : "Close"}>
+            ×
+          </button>
+        </header>
+        <h2 id="kx-dlg-title" class="kx-dlg-title" data-kx-dlg-title></h2>
+        <p class="kx-dlg-claim" data-kx-dlg-claim></p>
+        <dl class="kx-dlg-dl" data-kx-dlg-dl></dl>
+        <div class="kx-dlg-src" data-kx-dlg-src></div>
+        <footer class="kx-dlg-foot">
+          <button type="button" data-kx-dlg-prev>← {zh ? "上一条" : "Prev"}</button>
+          <span class="kx-dlg-pos" data-kx-dlg-pos></span>
+          <button type="button" data-kx-dlg-next>{zh ? "下一条" : "Next"} →</button>
+        </footer>
+      </div>
+    </dialog>
+  </div>
+
+  <script type="application/json" id="kaifeng-explore-data" set:html={json(m)} />
+</Base>
+
+<script>
+  import { initKaifengExplore } from "../scripts/kaifeng-explore";
+  initKaifengExplore();
+</script>
+
+<style is:global>
+  html:has([data-kf-explore]) {
+    --ground: #f7f4eb;
+    --ink: #2b271f;
+    --ink-2: #534d42;
+    --ink-3: #706757;
+    --rust: #ad4d2f;
+    --hair: #d0c6b5;
+  }
+  html[data-mode="dark"]:has([data-kf-explore]) {
+    --ground: #201e1a;
+    --ink: #f6efdf;
+    --ink-2: #d6cab6;
+    --ink-3: #afa48e;
+    --rust: #d97949;
+    --hair: #524a40;
+  }
+  html:has([data-kf-explore]) :is(body, .site-header, .studybar) {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  html:has([data-kf-explore]) .studybar {
+    border-bottom-color: var(--hair);
+  }
+</style>
+
+<style>
+  .kx {
+    max-width: var(--grid-max);
+    margin: 0 auto;
+    padding: clamp(24px, 3vw, 40px) var(--grid-margin) 96px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+  .kx-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .kx-lead-wrap { max-width: 720px; }
+  .kx-head h1 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(22px, 2.2vw, 29px);
+    font-weight: 480;
+    line-height: 1.38;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+  .kx-sub { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-3); }
+  .kx-sub a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+  .kx-sub a:hover { color: var(--rust); }
+
+  /* Pill tablist matching PeopleExplore.astro */
+  .kx-ways {
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding: 4px;
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ground) 86%, var(--hair));
+    flex: none;
+  }
+  .kx-knob {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
+    border-radius: 999px;
+    background: var(--ink);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kx-ways button {
+    position: relative;
+    z-index: 1;
+    padding: 8px 18px;
+    border: 0;
+    background: transparent;
+    font-size: 13.5px;
+    font-weight: 560;
+    color: var(--ink-2);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 200ms ease;
+  }
+  .kx-ways button[aria-selected="true"] { color: var(--ground); }
+
+  /* ---- TAB 1: GROUPS ---- */
+  .kx-stage {
+    display: grid;
+    grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 44px);
+    padding: 28px 0 36px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .kx-qlist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .kx-qbtn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    text-align: left;
+    font-size: 14px;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .kx-qbtn:hover { background: color-mix(in srgb, var(--hair) 30%, transparent); color: var(--ink); }
+  .kx-qbtn[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--ground);
+    font-weight: 560;
+  }
+  .kx-qn {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    flex: none;
+    opacity: 0.78;
+  }
+  .kx-qn.solid { background: var(--rust); border-color: var(--rust); color: #fffaf0; opacity: 1; }
+  .kx-qnote {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hair);
+  }
+  .kx-qa { margin: 0 0 6px; font-size: 14px; font-weight: 620; color: var(--ink); line-height: 1.45; }
+  .kx-qn-txt { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+  .kx-inside {
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--rust);
+    background: color-mix(in srgb, var(--rust) 7%, transparent);
+  }
+  .kx-back-g {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rust);
+    cursor: pointer;
+    margin-bottom: 6px;
+  }
+  .kx-in-title { margin: 0; font-size: 14.5px; font-weight: 640; color: var(--ink); }
+  .kx-in-sub { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); line-height: 1.5; }
+
+  .kx-field-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kx-tally { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+  .kx-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-3); }
+  .kx-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .kx-legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.depth, .kdot.depth { background: var(--rust); }
+  .dot.dim, .kdot.dim { background: #b3833f; }
+  .dot.elev, .kdot.elev { background: #4d788b; }
+  .dot.rel, .kdot.rel { background: #6b7d5b; }
+
+  .kx-buckets {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 10px;
+  }
+  .kx-buckets :global(.kx-bucket) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid var(--hair);
+    background: color-mix(in srgb, var(--ground) 92%, #fff);
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink);
+    transition: border-color 140ms ease, transform 140ms ease;
+  }
+  :global(html[data-mode="dark"]) .kx-buckets :global(.kx-bucket) {
+    background: color-mix(in srgb, var(--ground) 90%, #2d2922);
+  }
+  .kx-buckets :global(.kx-bucket:hover) { border-color: var(--ink-2); transform: translateY(-1px); }
+  .kx-buckets :global(.kx-bucket.active) { border-color: var(--rust); box-shadow: 0 0 0 1px var(--rust); }
+  .kx-buckets :global(.kx-bh) { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .kx-buckets :global(.kx-bh b) { font-size: 14.5px; font-weight: 630; }
+  .kx-buckets :global(.kx-bh em) { font-style: normal; font-family: var(--font-mono); font-size: 12px; color: var(--rust); font-weight: 650; }
+  .kx-buckets :global(.kx-bsub) { font-size: 11.5px; color: var(--ink-3); line-height: 1.45; }
+  .kx-buckets :global(.kx-dots) { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 8px; }
+  .kx-buckets :global(.kdot) { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--ink-3); }
+  .kx-buckets :global(.kdot.depth) { background: var(--rust); }
+  .kx-buckets :global(.kdot.dim) { background: #b3833f; }
+  .kx-buckets :global(.kdot.elev) { background: #4d788b; }
+  .kx-buckets :global(.kdot.rel) { background: #6b7d5b; }
+
+  /* Pile */
+  .kx-pile { padding-top: 28px; }
+  .kx-pbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kx-ph { margin: 0; display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; }
+  .kx-tools { display: flex; align-items: center; gap: 10px; }
+  .kx-as { display: inline-flex; border: 1px solid var(--hair); }
+  .kx-as button {
+    padding: 7px 9px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-3);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .kx-as button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+  .kx-find {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .kx-find input {
+    width: clamp(190px, 24vw, 280px);
+    padding: 7px 32px 7px 11px;
+    border: 1px solid var(--hair);
+    background: var(--ground);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .kx-find :global(svg) { position: absolute; right: 9px; color: var(--ink-3); pointer-events: none; }
+
+  .kx-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 12px;
+  }
+  .kx-cards[data-layout="list"] { grid-template-columns: 1fr; gap: 6px; }
+  .kx-card[hidden] { display: none; }
+  .kx-chit {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    padding: 14px;
+    border: 1px solid var(--hair);
+    background: var(--ground);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 140ms ease;
+  }
+  .kx-chit:hover { border-color: var(--rust); }
+  .kx-c-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .kx-cid {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    color: #fffaf0;
+    background: var(--rust);
+  }
+  .kx-cid.dim { background: #b3833f; }
+  .kx-cid.elev { background: #4d788b; }
+  .kx-cid.rel { background: #6b7d5b; }
+  .kx-cval { font-family: var(--font-mono); font-size: 13px; font-weight: 640; color: var(--ink); }
+  .kx-csite { font-size: 12px; color: var(--ink-3); }
+  .kx-cclaim { font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+  .kx-cmeta {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--hair) 65%, transparent);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .kx-cards[data-layout="list"] .kx-chit {
+    display: grid;
+    grid-template-columns: 165px minmax(0, 1fr) 230px;
+    align-items: baseline;
+    gap: 12px;
+    padding: 11px 14px;
+  }
+  .kx-cards[data-layout="list"] .kx-csite { display: none; }
+  .kx-cards[data-layout="list"] .kx-cmeta { margin-top: 0; padding-top: 0; border-top: 0; justify-content: flex-end; }
+  .kx-empty { padding: 28px 0; font-size: 14px; color: var(--ink-3); }
+
+  /* ---- TAB 2: SPATIAL MAP ---- */
+  .kx-mbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 0 16px;
+  }
+  .kx-mcrumb { font-size: 13.5px; font-weight: 560; color: var(--ink-2); }
+  .kx-mfilters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kx-mf {
+    padding: 6px 12px;
+    border: 1px solid var(--hair);
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .kx-mf[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); font-weight: 600; }
+
+  .kx-mstage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .kx-mcanvas {
+    border: 1px solid var(--hair);
+    background: color-mix(in srgb, var(--ground) 90%, #e6dcc8);
+    overflow: hidden;
+  }
+  :global(html[data-mode="dark"]) .kx-mcanvas {
+    background: color-mix(in srgb, var(--ground) 90%, #14120f);
+  }
+  .kx-msvg { display: block; width: 100%; height: auto; color: var(--ink); }
+  .kx-msvg > :not([data-kx-nodes]) { pointer-events: none; }
+  .kx-node { cursor: pointer; }
+  .kx-node .n-halo { fill: transparent; stroke: transparent; stroke-width: 1.5; transition: stroke 160ms ease, fill 160ms ease; }
+  .kx-node .n-body { fill: var(--ink); stroke: var(--ground); stroke-width: 2; pointer-events: all; transition: fill 160ms ease, transform 160ms ease; }
+  .kx-node.unmapped .n-body { fill: var(--ground); stroke: var(--ink-3); stroke-dasharray: 3 2; }
+  .kx-node .n-cnt { fill: var(--ground); font-family: var(--font-mono); font-size: 10px; font-weight: 700; pointer-events: none; }
+  .kx-node.unmapped .n-cnt { fill: var(--ink); }
+  .kx-node .n-lbl { fill: var(--ink); font-size: 11px; font-weight: 600; pointer-events: none; }
+  .kx-node.dimmed { opacity: 0.22; }
+  .kx-node:hover .n-halo { stroke: var(--rust); }
+  .kx-node.active .n-body { fill: var(--rust); }
+  .kx-node.active.unmapped .n-body { fill: var(--rust); stroke: var(--ground); stroke-dasharray: none; }
+  .kx-node.active.unmapped .n-cnt { fill: #fffaf0; }
+  .kx-node.active .n-halo { stroke: var(--rust); fill: color-mix(in srgb, var(--rust) 16%, transparent); }
+
+  .kx-inspector {
+    border: 1px solid var(--hair);
+    background: var(--ground);
+    padding: 18px;
+    max-height: 540px;
+    overflow-y: auto;
+  }
+  .kx-inspector :global(.ins-kicker) { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin: 0; }
+  .kx-inspector :global(.ins-name) { margin: 4px 0 8px; font-family: var(--font-serif); font-size: 21px; font-weight: 500; }
+  .kx-inspector :global(.ins-sum) { margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+  .kx-inspector :global(.ins-list) { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .kx-inspector :global(.ins-btn) {
+    display: block;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--hair);
+    background: color-mix(in srgb, var(--ground) 95%, var(--hair));
+    text-align: left;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .kx-inspector :global(.ins-btn:hover) { border-color: var(--rust); }
+  .kx-inspector :global(.ins-rtop) { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; margin-bottom: 4px; }
+  .kx-inspector :global(.ins-claim) { font-size: 12.5px; line-height: 1.5; margin: 0; }
+
+  /* ---- TAB 3: COMPARE ---- */
+  .kx-cmp-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 0 14px;
+  }
+  .kx-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kx-preset {
+    padding: 6px 11px;
+    border: 1px solid var(--hair);
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .kx-preset.active { background: var(--ink); border-color: var(--ink); color: var(--ground); font-weight: 600; }
+  .kx-selects { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .kx-selects label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+  .kx-selects select {
+    padding: 6px 9px;
+    border: 1px solid var(--hair);
+    background: var(--ground);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .kx-vs { font-family: var(--font-serif); font-size: 18px; color: var(--ink-3); padding: 0 2px; }
+
+  .kx-cmp-warn {
+    margin: 0 0 18px;
+    padding: 9px 12px;
+    border-left: 2px solid var(--rust);
+    background: color-mix(in srgb, var(--rust) 8%, transparent);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .kx-cmp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .kx-cmp-col {
+    border: 1px solid var(--hair);
+    background: var(--ground);
+    padding: 18px;
+    min-width: 0;
+  }
+  .kx-cmp-col :global(.cc-zone) { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin: 0; }
+  .kx-cmp-col :global(.cc-name) { margin: 4px 0 10px; font-family: var(--font-serif); font-size: 21px; font-weight: 500; }
+  .kx-cmp-col :global(.cc-kpis) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 0; border-block: 1px solid var(--hair); margin-bottom: 14px; }
+  .kx-cmp-col :global(.cc-kpis b) { display: block; font-family: var(--font-mono); font-size: 18px; color: var(--rust); }
+  .kx-cmp-col :global(.cc-kpis span) { font-size: 11px; color: var(--ink-3); }
+  .kx-cmp-col :global(.cc-ruler) { margin: 0 0 14px; padding: 12px; background: color-mix(in srgb, var(--ground) 90%, #e6dcc8); border: 1px solid color-mix(in srgb, var(--hair) 70%, transparent); }
+  :global(html[data-mode="dark"]) .kx-cmp-col :global(.cc-ruler) { background: color-mix(in srgb, var(--ground) 90%, #14120f); }
+  .kx-cmp-col :global(.cc-ruler-h) { font-size: 11px; font-family: var(--font-mono); color: var(--ink-3); margin: 0 0 6px; }
+  .kx-cmp-col :global(.cc-list) { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .kx-cmp-col :global(.cc-btn) {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--hair) 80%, transparent);
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  .kx-cmp-col :global(.cc-btn:hover) { border-color: var(--rust); }
+
+  /* Full quantitative index */
+  .kx-index { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--hair); }
+  .kx-idx-h { margin: 0; font-family: var(--font-serif); font-size: 21px; font-weight: 500; }
+  .kx-idx-sub { margin: 6px 0 18px; font-size: 13px; color: var(--ink-3); }
+  .kx-idx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .kx-idx-card { border: 1px solid var(--hair); padding: 14px 16px; background: var(--ground); }
+  .kx-idx-card h3 { margin: 0 0 10px; font-size: 13px; font-weight: 620; color: var(--ink-2); }
+  .kx-idx-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .kx-idx-btn {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 82px;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+  }
+  .kx-idx-btn:hover { background: color-mix(in srgb, var(--hair) 28%, transparent); }
+  .kx-idx-btn .id { font-family: var(--font-mono); font-size: 11px; font-weight: 650; }
+  .kx-idx-btn .bar { position: relative; height: 9px; background: color-mix(in srgb, var(--hair) 45%, transparent); }
+  .kx-idx-btn .bar i { position: absolute; top: 0; bottom: 0; background: var(--rust); }
+  .kx-idx-btn .bar i.dim { background: #b3833f; }
+  .kx-idx-btn .bar i.elev { background: #4d788b; }
+  .kx-idx-btn .val { font-family: var(--font-mono); font-size: 11px; text-align: right; color: var(--ink-2); white-space: nowrap; }
+
+  /* Record Reader Dialog */
+  .kx-dialog {
+    margin: auto;
+    width: min(560px, 92vw);
+    padding: 0;
+    border: 1px solid var(--hair);
+    background: var(--ground);
+    color: var(--ink);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+  }
+  .kx-dialog::backdrop { background: rgb(20 17 12 / 0.56); backdrop-filter: blur(2px); }
+  .kx-dlg-in { padding: 22px 24px; }
+  .kx-dlg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .kx-dlg-badges { display: flex; gap: 8px; align-items: center; }
+  .kx-dlg-id { font-family: var(--font-mono); font-size: 12px; font-weight: 700; padding: 3px 8px; background: var(--rust); color: #fffaf0; }
+  .kx-dlg-lvl { font-size: 12px; color: var(--ink-2); border: 1px solid var(--hair); padding: 2px 7px; }
+  .kx-dlg-close { width: 32px; height: 32px; border: 1px solid var(--hair); background: transparent; color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
+  .kx-dlg-title { margin: 0 0 8px; font-family: var(--font-serif); font-size: 21px; font-weight: 500; }
+  .kx-dlg-claim { margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: var(--ink); }
+  .kx-dlg-dl { margin: 0 0 16px; border-top: 1px solid var(--hair); }
+  .kx-dlg-dl :global(div) { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--hair) 65%, transparent); font-size: 13px; }
+  .kx-dlg-dl :global(dt) { color: var(--ink-3); font-weight: 550; }
+  .kx-dlg-dl :global(dd) { margin: 0; color: var(--ink); }
+  .kx-dlg-src { padding: 11px 12px; background: color-mix(in srgb, var(--ground) 90%, var(--hair)); font-size: 12.5px; line-height: 1.55; }
+  .kx-dlg-src :global(a) { color: var(--rust); text-decoration: underline; text-underline-offset: 2px; }
+  .kx-dlg-foot { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .kx-dlg-foot button { padding: 6px 12px; border: 1px solid var(--hair); background: transparent; color: var(--ink); font-size: 12.5px; cursor: pointer; }
+  .kx-dlg-foot button:hover { border-color: var(--rust); color: var(--rust); }
+  .kx-dlg-pos { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+
+  @media (max-width: 960px) {
+    .kx-stage { grid-template-columns: 1fr; }
+    .kx-mstage { grid-template-columns: 1fr; }
+    .kx-cmp-grid { grid-template-columns: 1fr; }
+    .kx-idx-grid { grid-template-columns: 1fr; }
+    .kx-cards[data-layout="list"] .kx-chit { grid-template-columns: 1fr; gap: 6px; }
+    .kx-cards[data-layout="list"] .kx-cmeta { justify-content: flex-start; }
+  }
+</style>

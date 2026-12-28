@@ -45,8 +45,6 @@ export default defineConfig({
     "/en/research/yangtze-ban/analysis": "/en/research/yangtze-ban",
     "/research/first-bend/analysis": "/research/first-bend",
     "/en/research/first-bend/analysis": "/en/research/first-bend",
-    "/research/kaifeng/analysis": "/research/kaifeng",
-    "/en/research/kaifeng/analysis": "/en/research/kaifeng",
   },
   build: { format: "directory" },
   devToolbar: { enabled: false },

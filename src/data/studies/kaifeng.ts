@@ -8,7 +8,7 @@ export const kaifeng: Study = {
   topic: "geography",
   date: "2026-12-26",
   cover: { scene: "gv-rules", tone: "cactus" },
-  pages: ["overview", "download"],
+  pages: ["overview", "analysis", "explore", "download"],
   title: { zh: "开封城下的六座城", en: "The six cities beneath Kaifeng" },
   dek: {
     zh: "在开封，找一处地方往下挖，能把六座城一座座挖出来吗？查到的发掘记录里，没有这样的地方。就连宋代的文化层，隔一堵墙，埋深也不一样。",
@@ -59,6 +59,7 @@ export const kaifeng: Study = {
   findings: [
     {
       id: "trench",
+      more: "trench",
       title: { zh: "隔一堵墙，宋代在多深的地方？", en: "How far down is the Song dynasty? It depends which side of the wall you’re on" },
       deck: [
         {
@@ -91,6 +92,7 @@ export const kaifeng: Study = {
     },
     {
       id: "daliang",
+      more: "daliang",
       title: { zh: "六座城的名单，从大梁数起", en: "The list of six begins with Daliang" },
       deck: [
         {
@@ -123,6 +125,7 @@ export const kaifeng: Study = {
     },
     {
       id: "gates",
+      more: "gates",
       title: { zh: "城换了名字，墙还在用", en: "A new name for the city, the same wall still in use" },
       deck: [
         {
@@ -155,6 +158,7 @@ export const kaifeng: Study = {
     },
     {
       id: "bridge",
+      more: "bridge",
       title: { zh: "找宋代的州桥，先挖出一座明桥", en: "Looking for a Song bridge, the team found a Ming one" },
       deck: [
         {
@@ -187,6 +191,7 @@ export const kaifeng: Study = {
     },
     {
       id: "floods",
+      more: "floods",
       title: { zh: "同一场洪水，在城里城外留下了什么？", en: "What did the same flood leave on either side of the city wall?" },
       deck: [
         {

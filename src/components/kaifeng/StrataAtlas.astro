@@ -1,0 +1,560 @@
+---
+/**
+ * PLATE I for the Kaifeng study:
+ * A sculpted archival monograph plate mirroring Liaoning's ClassroomCutaway.astro —
+ * pairing a clean schematic SVG topology of Kaifeng's nested city walls (Song outer, Song inner,
+ * Ming/Qing perimeter, Imperial Avenue, Bian River) with four pure-CSS reticle pins, a sliding-bar
+ * index rail, and a two-column key-metric dossier. Pure CSS :has(), zero JS required.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const exploreHref = zh ? "/research/kaifeng/explore/" : "/en/research/kaifeng/explore/";
+
+const SPOTS = [
+  {
+    id: "t1",
+    no: "01",
+    x: 20.0,
+    y: 67.3,
+    dir: "right",
+    pin: { zh: "外城西墙 T1", en: "Wall T1" },
+    tab: { zh: "隔墙异深", en: "Across T1" },
+    label: { zh: "同一堵宋墙两侧，起算地表不同，钱龄不等于土龄", en: "Different depths across one wall; coins predate layers" },
+    metric: { zh: "8 m vs 11 m", en: "8 m vs 11 m" },
+    metricSub: { zh: "T1 墙外约 8 m、墙内近 11 m 始见宋层（各自地表起量）", en: "First Song layer outside vs inside T1 (local datums)" },
+    lead: {
+      zh: "外城西墙南段探沟 T1 横穿 34.2 m 宽的夯土墙基：墙外约 8 m 开始见到宋代文化层，墙内却要量到近 11 m。",
+      en: "Trench T1 crosses a 34.2 m rammed-earth wall base: Song deposits appear ~8 m down outside, but nearly 11 m down inside.",
+    },
+    body: {
+      zh: "东侧第九层同时出宋砖、宋钱与明代瓷片、明钱，发掘者将其归入明代。两把尺子分别立在墙内外各自地表上，单凭读数不能推算宋代地面高低差。",
+      en: "Layer 9 inside held Song coins and bricks alongside Ming sherds and coins, so it dates to the Ming. Both measurements start from their own ground surfaces.",
+    },
+    href: "#trench",
+    cta: { zh: "跳至外城西墙", en: "Jump to trench T1" },
+  },
+  {
+    id: "ramp",
+    no: "02",
+    x: 32.6,
+    y: 49.2,
+    dir: "right",
+    pin: { zh: "古马道", en: "West ramp" },
+    tab: { zh: "钻至生土", en: "Natural soil" },
+    label: { zh: "今大梁门北追到生土，唐墙基下没有魏都大梁", en: "Probing reaches natural soil beneath Tang—no Daliang here" },
+    metric: { zh: "11–11.4 m", en: "11–11.4 m" },
+    metricSub: { zh: "唐汴州西墙基础区间，其下已见生土（M，第 355 页）", en: "Tang Bianzhou wall footings above natural soil (M, p. 355)" },
+    lead: {
+      zh: "西门北古马道是难得一直追到生土的记录：3 m 记明清西墙，3–11 m 为北宋内城西墙，11–11.4 m 辨认出唐汴州西墙基础。",
+      en: "North of today's west gate, the sequence reaches natural soil: Ming–Qing wall at 3 m, Song inner wall 3–11 m, and Tang footings at 11–11.4 m.",
+    },
+    body: {
+      zh: "地方史常提到的“魏大梁在地下约 12–14 m”在《开封地方文化全书》中明写为推测，尚未落实到可核对的钻孔编号。",
+      en: "The often-quoted 12–14 m depth for Warring States Daliang is expressly labelled an estimate in local history, with no named borehole.",
+    },
+    href: "#daliang",
+    cta: { zh: "跳至大梁寻址", en: "Jump to Daliang" },
+  },
+  {
+    id: "jinglong",
+    no: "03",
+    x: 50.3,
+    y: 34.2,
+    dir: "right",
+    pin: { zh: "景龙门", en: "Jinglong Gate" },
+    tab: { zh: "旧墙错位", en: "Offset wall" },
+    label: { zh: "同一段晚唐墙沿用到北宋，金墙与宋台基错位叠压", en: "One late Tang wall reused; Jin contact is horizontally offset" },
+    metric: { zh: "晚唐 → 金", en: "Tang → Jin" },
+    metricSub: { zh: "残高约 3.3 m · T 形台基南压旧墙、北被金墙压（J）", en: "~3.3 m surviving height · T-platform links two contacts (J)" },
+    lead: {
+      zh: "景龙门旁的内城北墙并非推倒重筑：晚唐始筑的汴州夯土墙不断修补沿用，直到金代废弃。",
+      en: "Bianzhou's northern wall was not replaced from scratch: late Tang rammed earth was repaired and reused until the Jin period.",
+    },
+    body: {
+      zh: "北部 T 形楼台台基南端压着旧墙、北端又被金南京皇城北墙所压——画不出一条铅直线同时穿过两处接缝。",
+      en: "The south end of the T-shaped platform overlies the old wall while its north end sits under the Jin imperial wall—two offset contacts.",
+    },
+    href: "#gates",
+    cta: { zh: "跳至城墙与城门", en: "Jump to walls & gates" },
+  },
+  {
+    id: "zhouqiao",
+    no: "04",
+    x: 50.3,
+    y: 57.3,
+    dir: "right",
+    pin: { zh: "州桥汴河", en: "Zhou Bridge" },
+    tab: { zh: "桥明岸宋", en: "Ming / Song" },
+    label: { zh: "桥面是明代重建拱桥，宋代海马在北岸明砖之下", en: "Ming brick arch on the avenue; Song sea horse on the bank" },
+    metric: { zh: "4.3 m / 6.8 m", en: "4.3 m / 6.8 m" },
+    metricSub: { zh: "西侧桥面（路面下）· 北岸宋石壁顶（地表下，各独立起量）", en: "West deck (below street) · North facing top (below ground)" },
+    lead: {
+      zh: "2021 年清理出的砖砌拱桥与白石灰勾缝指向明代重建；真正的北宋海马、飞鹤石雕藏在东北角接岸处的明代补砖背后。",
+      en: "The exposed brick arch dates to Ming rebuilding; the Northern Song sea horse and cranes lay beneath Ming brickwork at the north-east bank.",
+    },
+    body: {
+      zh: "东侧探方唐宋汴河堤深 9.5–10 m、河底最深 14.5 m——那是地表到河底，不是水深，也不能直画到西侧明桥底下。",
+      en: "East of the bridge, Tang–Song banks lie 9.5–10 m down and the deepest bed 14.5 m below ground—not water depth or transferable to Z1.",
+    },
+    href: "#bridge",
+    cta: { zh: "跳至州桥与汴河", en: "Jump to Zhou Bridge" },
+  },
+] as const;
+---
+
+<figure class="kf-atlas" id="fig-kf-atlas" data-chart>
+  <header class="kfa-head">
+    <span class="kfa-kicker">{zh ? "PLATE I · 城郭叠套拓扑与四处关键切面" : "PLATE I · NESTED PERIMETERS & FOUR KEY LOCI"}</span>
+    <p class="kfa-title">
+      {zh ? "六座城不是一根垂直土柱，而是散布在城内的几处接缝" : "Six cities are not one vertical column—they are scattered contacts"}
+    </p>
+  </header>
+
+  <div class="kfa-shell">
+    <input class="kfa-rad" type="radio" name={`kfa-${lang}`} id={`kfa-1-${lang}`} checked />
+    <input class="kfa-rad" type="radio" name={`kfa-${lang}`} id={`kfa-2-${lang}`} />
+    <input class="kfa-rad" type="radio" name={`kfa-${lang}`} id={`kfa-3-${lang}`} />
+    <input class="kfa-rad" type="radio" name={`kfa-${lang}`} id={`kfa-4-${lang}`} />
+
+    <div class="kfa-media">
+      <svg viewBox="0 0 760 520" class="kfa-svg" role="img" aria-label={zh ? "开封历代城郭相对方位示意图：北宋外城、内城、明清城郭、御街与汴河示意线，标出四个主要发掘切面" : "Schematic relative topology of Kaifeng's nested walls, Imperial Avenue, Bian River, and four key excavation loci"}>
+        <defs>
+          <pattern id={`kfa-grid-${lang}`} width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M 28 0 L 0 0 0 28" fill="none" stroke="currentColor" stroke-opacity="0.045" stroke-width="0.7" />
+          </pattern>
+          <pattern id={`kfa-hatch-${lang}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />
+          </pattern>
+        </defs>
+
+        <!-- paper base grid -->
+        <rect x="0" y="0" width="760" height="520" fill={`url(#kfa-grid-${lang})`} />
+
+        <!-- compass N -->
+        <g transform="translate(716, 44)" opacity="0.55">
+          <path d="M0 -18 L5 -4 L0 -7 L-5 -4 Z" fill="currentColor" />
+          <line x1="0" y1="-7" x2="0" y2="16" stroke="currentColor" stroke-width="1.2" />
+          <text x="0" y="-23" text-anchor="middle" font-size="10" font-family="monospace" fill="currentColor">N</text>
+        </g>
+
+        <!-- proposed Daliang NW unresolved zone -->
+        <g opacity="0.72">
+          <ellipse cx="224" cy="122" rx="92" ry="52" fill={`url(#kfa-hatch-${lang})`} stroke="currentColor" stroke-opacity="0.32" stroke-width="1.2" stroke-dasharray="5 4" />
+          <text x="224" y="114" text-anchor="middle" font-size="11.5" font-weight="600" fill="currentColor" opacity="0.8">
+            {zh ? "魏大梁（推测偏西北）" : "Daliang (proposed NW)"}
+          </text>
+          <text x="224" y="131" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.58">
+            {zh ? "城址未定 · 12–14 m 为估计" : "Unverified · 12–14 m est."}
+          </text>
+        </g>
+
+        <!-- Song outer city perimeter (schematic) -->
+        <rect x="152" y="96" width="458" height="330" rx="6" fill="currentColor" fill-opacity="0.025" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="9 4" />
+        <text x="602" y="88" text-anchor="end" font-size="10.5" fill="currentColor" opacity="0.6">
+          {zh ? "北宋外城示意线" : "Song outer wall (schematic)"}
+        </text>
+
+        <!-- Ming / Qing city perimeter (schematic) -->
+        <rect x="248" y="154" width="270" height="236" rx="4" fill="currentColor" fill-opacity="0.03" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.4" />
+        <text x="510" y="146" text-anchor="end" font-size="10" fill="currentColor" opacity="0.58">
+          {zh ? "明清城郭示意线" : "Ming–Qing wall"}
+        </text>
+
+        <!-- Song inner city perimeter (schematic) -->
+        <rect x="272" y="178" width="222" height="190" rx="3" fill="currentColor" fill-opacity="0.045" stroke="var(--rust, #ad4d2f)" stroke-opacity="0.65" stroke-width="1.8" />
+        <text x="282" y="196" font-size="10" font-weight="600" fill="var(--rust, #ad4d2f)">
+          {zh ? "唐汴州 / 宋内城线" : "Tang / Song inner wall"}
+        </text>
+
+        <!-- Bian River (east-west schematic channel) -->
+        <path d="M 46 298 C 120 298, 220 302, 382 298 C 530 294, 610 298, 714 298" fill="none" stroke="#4d788b" stroke-opacity="0.68" stroke-width="10" stroke-linecap="round" />
+        <path d="M 46 298 C 120 298, 220 302, 382 298 C 530 294, 610 298, 714 298" fill="none" stroke="#9ec3d4" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="6 5" />
+        <text x="706" y="284" text-anchor="end" font-size="10.5" font-weight="600" fill="#4d788b">
+          {zh ? "古汴河示意流向 →" : "Bian River (schematic) →"}
+        </text>
+
+        <!-- Imperial Avenue (north-south schematic axis) -->
+        <line x1="382" y1="96" x2="382" y2="426" stroke="currentColor" stroke-opacity="0.28" stroke-width="3" stroke-dasharray="4 3" />
+        <text x="391" y="416" font-size="10" fill="currentColor" opacity="0.58">
+          {zh ? "御街轴线（今中山路方向）" : "Imperial Avenue axis"}
+        </text>
+
+        <!-- secondary context markers (Shuntian, water gates) -->
+        <g opacity="0.62">
+          <circle cx="152" cy="256" r="4" fill="var(--ground, #f7f4eb)" stroke="currentColor" stroke-width="1.5" />
+          <text x="142" y="259" text-anchor="end" font-size="9.5" fill="currentColor">{zh ? "顺天/新郑门" : "Shuntian Gate"}</text>
+          <circle cx="152" cy="298" r="3.5" fill="#4d788b" />
+          <text x="142" y="312" text-anchor="end" font-size="9" fill="#4d788b">{zh ? "西水门候选" : "West gap"}</text>
+          <circle cx="610" cy="298" r="3.5" fill="#4d788b" />
+          <text x="620" y="312" text-anchor="start" font-size="9" fill="#4d788b">{zh ? "东水门候选" : "East gap"}</text>
+        </g>
+
+        <!-- inline schematic disclaimer -->
+        <text x="20" y="498" font-size="10" font-family="monospace" fill="currentColor" opacity="0.52">
+          {zh ? "SCHEMATIC · 相对方位示意，非测绘比例或 GIS 坐标" : "SCHEMATIC · Relative topology only, not surveyed GIS coordinates"}
+        </text>
+      </svg>
+
+      {SPOTS.map((sp, i) => (
+        <label
+          class={`kfa-loupe kfa-l-${i + 1} dir-${sp.dir}`}
+          for={`kfa-${i + 1}-${lang}`}
+          style={`left:${sp.x}%;top:${sp.y}%`}
+          title={sp.label[lang]}
+        >
+          <span class="kfa-halo" aria-hidden="true"></span>
+          <span class="kfa-ring" aria-hidden="true"><span class="kfa-core"></span></span>
+          <span class="kfa-callout">
+            <i class="kfa-stem" aria-hidden="true"></i>
+            <span class="kfa-clbl">
+              <em>{sp.no}</em>
+              <b>{sp.pin[lang]}</b>
+            </span>
+          </span>
+        </label>
+      ))}
+    </div>
+
+    <div class="kfa-rail" role="tablist" aria-label={zh ? "四处关键切面切换" : "Four key loci"}>
+      <span class="kfa-slider" aria-hidden="true"></span>
+      {SPOTS.map((sp, i) => (
+        <label class={`kfa-tab kfa-t-${i + 1}`} for={`kfa-${i + 1}-${lang}`}>
+          <span class="kfa-tno">{sp.no}</span>
+          <span class="kfa-tname">{sp.tab[lang]}</span>
+        </label>
+      ))}
+    </div>
+
+    <div class="kfa-dossier">
+      {SPOTS.map((sp, i) => (
+        <article class={`kfa-card kfa-e-${i + 1}`}>
+          <div class="kfa-copy">
+            <p class="kfa-c-head">{sp.label[lang]}</p>
+            <p class="kfa-c-lead">{sp.lead[lang]}</p>
+            <p class="kfa-c-body">{sp.body[lang]}</p>
+          </div>
+          <aside class="kfa-kpi">
+            <span class="kfa-k-val">{sp.metric[lang]}</span>
+            <span class="kfa-k-sub">{sp.metricSub[lang]}</span>
+            <div class="kfa-k-links">
+              <a class="kfa-k-link" href={sp.href}>
+                <span>{sp.cta[lang]}</span>
+                <i aria-hidden="true">↓</i>
+              </a>
+              <a class="kfa-k-link muted" href={exploreHref}>
+                <span>{zh ? "探索全部 39 条" : "Explore all 39"}</span>
+                <i aria-hidden="true">→</i>
+              </a>
+            </div>
+          </aside>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：上图仅表达外城、内城、明清城郭、御街与古汴河的相对拓扑关系，以及各考古切面之间的方位，不构成精确比例地图或地下等深面。实测与推断口径详见下表与探索页。"
+      : "Note: This schematic conveys relative spatial topology among walls, axis, river and loci only—never a surveyed GIS plan or shared depth plane."}
+  </figcaption>
+</figure>
+
+<style>
+  .kf-atlas {
+    max-width: 1060px;
+    margin-block: 44px 56px !important;
+    font-family: var(--font-sans);
+    color: var(--ink, var(--fg-1));
+  }
+  .kfa-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--ink, var(--fg-1));
+  }
+  .kfa-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 560;
+    letter-spacing: 0.09em;
+    color: var(--ink-3, var(--fg-3));
+  }
+  .kfa-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.65vw, 23px);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ink, var(--fg-1));
+    order: -1;
+    width: 100%;
+  }
+
+  .kfa-shell {
+    position: relative;
+    border: 1px solid var(--hair, var(--line));
+    background: var(--ground, var(--bg-1));
+    box-shadow: 0 10px 30px rgb(20 18 14 / 0.04);
+  }
+  .kfa-rad { position: absolute; opacity: 0; pointer-events: none; }
+
+  .kfa-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 760 / 520;
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 90%, #e6dcc8);
+    overflow: hidden;
+    border-bottom: 1px solid var(--hair, var(--line-soft));
+  }
+  :global(html[data-mode="dark"]) .kfa-media {
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 90%, #14120f);
+  }
+  .kfa-svg { display: block; width: 100%; height: 100%; color: var(--ink, var(--fg-1)); }
+
+  .kfa-loupe {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    z-index: 3;
+    user-select: none;
+  }
+  .kfa-ring {
+    width: 21px;
+    height: 21px;
+    border-radius: 99px;
+    border: 1.5px solid var(--ink, #2b271f);
+    background: var(--ground, #f7f4eb);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.16);
+    display: grid;
+    place-items: center;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease;
+  }
+  .kfa-core {
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 99px;
+    background: var(--ink, #2b271f);
+    transition: transform 240ms ease, background-color 200ms ease;
+  }
+  .kfa-halo {
+    position: absolute;
+    inset: -2px;
+    border-radius: 99px;
+    border: 1px dashed transparent;
+    pointer-events: none;
+  }
+  .kfa-loupe:hover .kfa-ring { transform: scale(1.14); border-color: var(--rust, #ad4d2f); }
+  .kfa-loupe:hover .kfa-core { background: var(--rust, #ad4d2f); }
+
+  .kfa-callout {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 2px);
+    transform: translateY(-50%) translateX(-4px);
+    display: inline-flex;
+    align-items: center;
+    pointer-events: none;
+    opacity: 0.85;
+    transition: opacity 220ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kfa-loupe.dir-right .kfa-callout { transform: translateY(-50%) translateX(-4px); }
+  .kfa-l-4 .kfa-callout { top: calc(100% + 12px); left: 50%; transform: translate(-50%, 0); }
+  .kfa-l-4 .kfa-stem { display: none; }
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-callout { transform: translate(-50%, 2px); }
+  .kfa-stem {
+    display: block;
+    width: 12px;
+    height: 1px;
+    background: var(--ink-3, #706757);
+    transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+  }
+  .kfa-clbl {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 3px 8px 3px 6px;
+    background: var(--ground, #f7f4eb);
+    border: 1px solid var(--hair, #d0c6b5);
+    box-shadow: 0 3px 10px rgb(20 18 14 / 0.1);
+    white-space: nowrap;
+  }
+  .kfa-clbl em { font-style: normal; font-family: var(--font-mono); font-size: 10px; font-weight: 600; color: var(--rust, #ad4d2f); }
+  .kfa-clbl b { font-size: 11.5px; font-weight: 600; color: var(--ink, #2b271f); }
+
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 { z-index: 5; }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1 .kfa-ring,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2 .kfa-ring,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3 .kfa-ring,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-ring {
+    transform: scale(1.18);
+    border-color: var(--rust, #ad4d2f);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--rust, #ad4d2f) 24%, transparent), 0 4px 14px rgb(0 0 0 / 0.2);
+  }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1 .kfa-core,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2 .kfa-core,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3 .kfa-core,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-core { background: var(--rust, #ad4d2f); transform: scale(1.2); }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1 .kfa-halo,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2 .kfa-halo,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3 .kfa-halo,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-halo {
+    border-color: color-mix(in srgb, var(--rust, #ad4d2f) 72%, transparent);
+    animation: kfa-spin 16s linear infinite;
+  }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1 .kfa-callout,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2 .kfa-callout,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3 .kfa-callout,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-callout { opacity: 1; transform: translateY(-50%) translateX(0); }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1 .kfa-stem,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2 .kfa-stem,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3 .kfa-stem,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-stem { width: 20px; background: var(--rust, #ad4d2f); }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1 .kfa-clbl,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2 .kfa-clbl,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3 .kfa-clbl,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-clbl { background: var(--ink, #2b271f); border-color: var(--ink, #2b271f); }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1 .kfa-clbl em,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2 .kfa-clbl em,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3 .kfa-clbl em,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-clbl em { color: #f0b46a; }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-l-1 .kfa-clbl b,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-l-2 .kfa-clbl b,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-l-3 .kfa-clbl b,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-l-4 .kfa-clbl b { color: var(--ground, #f7f4eb); }
+  @keyframes kfa-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .kfa-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--hair, var(--line-soft));
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 88%, var(--hair, #d0c6b5));
+  }
+  .kfa-slider {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 25%;
+    height: 2px;
+    background: var(--rust, #ad4d2f);
+    transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-slider { transform: translateX(0%); }
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-slider { transform: translateX(100%); }
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-slider { transform: translateX(200%); }
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-slider { transform: translateX(300%); }
+
+  .kfa-tab {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 7px;
+    padding: 12px 10px;
+    color: var(--ink-3, var(--fg-3));
+    cursor: pointer;
+    user-select: none;
+    border-right: 1px solid var(--hair, var(--line-soft));
+    transition: color 180ms ease, background-color 180ms ease;
+  }
+  .kfa-tab:last-child { border-right: 0; }
+  .kfa-tab:hover { color: var(--ink, var(--fg-1)); }
+  .kfa-tno { font-family: var(--font-mono); font-size: 11px; opacity: 0.72; }
+  .kfa-tname { font-size: 13px; font-weight: 560; }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-t-1,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-t-2,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-t-3,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-t-4 {
+    color: var(--ink, var(--fg-1));
+    background: var(--ground, var(--bg-1));
+  }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-t-1 .kfa-tno,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-t-2 .kfa-tno,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-t-3 .kfa-tno,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-t-4 .kfa-tno { color: var(--rust, #ad4d2f); opacity: 1; }
+
+  .kfa-dossier { display: grid; background: var(--ground, var(--bg-1)); }
+  .kfa-card {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.85fr);
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kfa-shell:has(.kfa-rad:nth-of-type(1):checked) .kfa-e-1,
+  .kfa-shell:has(.kfa-rad:nth-of-type(2):checked) .kfa-e-2,
+  .kfa-shell:has(.kfa-rad:nth-of-type(3):checked) .kfa-e-3,
+  .kfa-shell:has(.kfa-rad:nth-of-type(4):checked) .kfa-e-4 {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .kfa-copy {
+    padding: 22px 26px 24px;
+    border-right: 1px solid var(--hair, var(--line-soft));
+  }
+  .kfa-c-head { margin: 0 0 8px !important; font-size: 13.5px; font-weight: 650; color: var(--ink, var(--fg-1)); }
+  .kfa-c-lead { margin: 0 0 10px !important; font-family: var(--font-serif); font-size: 16.5px; line-height: 1.65; color: var(--ink, var(--fg-1)); }
+  .kfa-c-body { margin: 0 !important; font-size: 13px; line-height: 1.66; color: var(--ink-2, var(--fg-2)); }
+  .kfa-kpi {
+    padding: 22px 24px 24px;
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 90%, var(--hair, #d0c6b5));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kfa-k-val {
+    font-family: var(--font-serif);
+    font-size: clamp(26px, 2.5vw, 34px);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--rust, #ad4d2f);
+    font-variant-numeric: tabular-nums;
+  }
+  .kfa-k-sub { font-size: 12.5px; line-height: 1.5; color: var(--ink-2, var(--fg-2)); }
+  .kfa-k-links { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px 16px; }
+  .kfa-k-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink, var(--fg-1));
+    text-decoration: none !important;
+    border-bottom: 1px solid var(--hair, var(--line));
+    padding-bottom: 2px;
+    transition: color 180ms ease, border-color 180ms ease;
+  }
+  .kfa-k-link.muted { color: var(--ink-2, var(--fg-2)); font-weight: 540; }
+  .kfa-k-link i { font-style: normal; }
+  .kfa-k-link:hover { color: var(--rust, #ad4d2f); border-bottom-color: var(--rust, #ad4d2f); }
+
+  .kf-atlas figcaption { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--ink-3, var(--fg-3)); }
+
+  @media (max-width: 767px) {
+    .kfa-callout { display: none; }
+    .kfa-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kfa-slider { display: none; }
+    .kfa-card { grid-template-columns: 1fr; }
+    .kfa-copy { border-right: 0; border-bottom: 1px solid var(--hair, var(--line-soft)); padding: 18px; }
+    .kfa-kpi { padding: 18px; }
+  }
+</style>

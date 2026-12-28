@@ -2,6 +2,7 @@
 import PeopleExplore from "../../../../views/PeopleExplore.astro";
 import HeatExplore from "../../../../views/HeatExplore.astro";
 import DormExplore from "../../../../views/DormExplore.astro";
+import KaifengExplore from "../../../../views/KaifengExplore.astro";
 import { STUDIES, hasPage } from "../../../../data/research";
 
 export function getStaticPaths() {
@@ -13,3 +14,4 @@ const { slug } = Astro.params as { slug: string };
 {slug === "urban-agriculture-cooling" && <HeatExplore lang="en" />}
 {slug === "dormitory-life" && <DormExplore lang="en" />}
 {slug === "liaoning-school-age" && <PeopleExplore lang="en" slug={slug} />}
+{slug === "kaifeng" && <KaifengExplore lang="en" slug={slug} />}

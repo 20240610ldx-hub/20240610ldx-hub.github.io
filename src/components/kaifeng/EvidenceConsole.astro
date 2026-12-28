@@ -1,0 +1,558 @@
+---
+/**
+ * PLATE II for the Kaifeng study:
+ * A unified monograph interactive evidence console mirroring Liaoning's CohortWave.astro.
+ * Hydrated directly from kaifengExploreModel(lang) — zero invented figures, strict datum separation.
+ */
+import { kaifengExploreModel } from "../../data/explore/kaifeng";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const model = kaifengExploreModel(lang);
+const exploreHref = zh ? "/research/kaifeng/explore/" : "/en/research/kaifeng/explore/";
+const downloadHref = zh ? "/research/kaifeng/download/" : "/en/research/kaifeng/download/";
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
+---
+
+<figure class="kfc-plate" id="fig-kf-console" data-kf-console data-chart>
+  <header class="kfc-head">
+    <span class="kfc-kicker">{zh ? "PLATE II · 39 条核验记录交互工作台" : "PLATE II · 39-RECORD EVIDENCE CONSOLE"}</span>
+    <p class="kfc-title">
+      {zh ? "按地点与主张等级筛查全部 39 条记录，标尺分栏永不混读" : "Filter all 39 records by locus and claim grade—separate datums never mix"}
+    </p>
+  </header>
+
+  <div class="kfc-shell">
+    <!-- Site Strip -->
+    <nav class="kfc-sites" aria-label={zh ? "按发掘地点筛选" : "Filter by excavation locus"}>
+      <button type="button" class="kfc-sbtn all active" data-site="all">
+        {zh ? "全部 39 条" : "All 39"}
+      </button>
+      {model.sites.map((s) => (
+        <button type="button" class="kfc-sbtn" data-site={s.id}>
+          {s.short} <em>{s.recordIds.length}</em>
+        </button>
+      ))}
+    </nav>
+
+    <div class="kfc-board">
+      <!-- LEFT: Datum-Separated Scale Visualizer -->
+      <div class="kfc-left">
+        <div class="kfc-toolbar">
+          <div class="kfc-seg" role="group" aria-label={zh ? "主张等级筛选" : "Filter by claim grade"}>
+            <button type="button" class="kfc-lvl active" data-lvl="all">{zh ? "全部" : "All"}</button>
+            <button type="button" class="kfc-lvl" data-lvl="observed">{zh ? "实测所见" : "Observed"}</button>
+            <button type="button" class="kfc-lvl" data-lvl="infer">{zh ? "推断/概括" : "Inferred"}</button>
+          </div>
+          <span class="kfc-count" data-kfc-count>39 / 39</span>
+        </div>
+
+        <p class="kfc-banner" data-kfc-banner></p>
+        <div class="kfc-scales" data-kfc-scales></div>
+
+        <div class="kfc-legend" aria-hidden="true">
+          <span><i class="dot depth"></i>{zh ? "埋深（depth）" : "Depth"}</span>
+          <span><i class="dot dim"></i>{zh ? "自身尺寸（L/W/H/T）" : "Dimensions"}</span>
+          <span><i class="dot elev"></i>{zh ? "海拔（AMSL）" : "Elevation"}</span>
+          <span><i class="dot rel"></i>{zh ? "无米数关系" : "No metres"}</span>
+        </div>
+      </div>
+
+      <!-- RIGHT: Live Site Summary & Filterable Record List -->
+      <div class="kfc-right">
+        <div class="kfc-r-head">
+          <p class="kfc-r-title" data-kfc-title>{zh ? "九处点位 · 全部记录" : "All 9 loci · 39 records"}</p>
+          <p class="kfc-r-sub" data-kfc-sub></p>
+        </div>
+
+        <ul class="kfc-list" role="list" data-kfc-list></ul>
+
+        <div class="kfc-r-foot">
+          <a class="kfc-cta" href={exploreHref}>
+            <span>{zh ? "打开三栏探索页（分组 · 地图 · 对比）" : "Open 3-tab Explore workspace"}</span>
+            <i aria-hidden="true">→</i>
+          </a>
+          <a class="kfc-cta ghost" href={downloadHref}>
+            <span>{zh ? "下载 CSV" : "Download CSV"}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：左侧图形将埋深（地表/路面）、构筑与堆积尺寸、海拔高程严格分栏绘制，避免把不同起算面误读为同一套地层。全部内容直读自 evidence.csv 与 sources.csv。"
+      : "Note: The left visualizer isolates depths (ground vs street), object dimensions, and AMSL elevations into separate bands so incompatible datums never merge. Powered straight from evidence.csv and sources.csv."}
+  </figcaption>
+
+  <script type="application/json" data-kfc-payload set:html={json(model)} />
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-kf-console]").forEach((root) => {
+    const raw = root.querySelector("[data-kfc-payload]")?.textContent || "{}";
+    const data = JSON.parse(raw);
+    const zh = data.lang === "zh";
+
+    let activeSite = "all";
+    let activeLvl = "all";
+    let activeRecId: string | null = null;
+
+    const countEl = root.querySelector<HTMLElement>("[data-kfc-count]")!;
+    const bannerEl = root.querySelector<HTMLElement>("[data-kfc-banner]")!;
+    const scalesEl = root.querySelector<HTMLElement>("[data-kfc-scales]")!;
+    const titleEl = root.querySelector<HTMLElement>("[data-kfc-title]")!;
+    const subEl = root.querySelector<HTMLElement>("[data-kfc-sub]")!;
+    const listEl = root.querySelector<HTMLElement>("[data-kfc-list]")!;
+
+    const esc = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    const siteMap = new Map<string, any>(data.sites.map((s: any) => [s.id, s]));
+
+    const BANDS = [
+      {
+        id: "ground",
+        title: zh ? "当地地表下埋深（各点起算面未联测）" : "Depth below local ground (unaligned)",
+        max: 15,
+        unit: "m",
+        tone: "depth",
+        match: (r: any) => r.measure === "depth" && r.reference === "ground",
+      },
+      {
+        id: "street",
+        title: zh ? "当时路面下埋深" : "Depth below street at excavation",
+        max: 15,
+        unit: "m",
+        tone: "depth",
+        match: (r: any) => r.measure === "depth" && r.reference === "street",
+      },
+      {
+        id: "dim",
+        title: zh ? "构筑物 / 缺口 / 堆积自身尺寸" : "Structure, gap & deposit dimensions",
+        max: 50,
+        unit: "m",
+        tone: "dim",
+        match: (r: any) => ["length", "width", "height", "thickness"].includes(r.measure),
+      },
+      {
+        id: "amsl",
+        title: zh ? "平均海平面高程（木炭取样点）" : "Elevation AMSL (charcoal samples)",
+        min: 60,
+        max: 72,
+        unit: "m",
+        tone: "elev",
+        match: (r: any) => r.measure === "elevation" && r.reference === "amsl",
+      },
+    ];
+
+    const filtered = () =>
+      data.records.filter((r: any) => {
+        if (activeSite !== "all" && r.siteId !== activeSite) return false;
+        if (activeLvl === "observed" && r.level !== "observed") return false;
+        if (activeLvl === "infer" && r.level === "observed") return false;
+        return true;
+      });
+
+    const render = () => {
+      const recs = filtered();
+      countEl.textContent = `${recs.length} / ${data.records.length}`;
+
+      root.querySelectorAll<HTMLElement>("[data-site]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.site === activeSite);
+      });
+      root.querySelectorAll<HTMLElement>("[data-lvl]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.lvl === activeLvl);
+      });
+
+      if (activeSite === "all") {
+        titleEl.textContent = zh ? "九处点位 · 汇总记录" : "All 9 loci · Combined records";
+        subEl.textContent = zh
+          ? "点击上方任一点位查看该处独立标尺，或点击右侧卡片定位对应条带。"
+          : "Pick a locus above to inspect its separate datum bands, or select a row to highlight its bar.";
+      } else {
+        const s = siteMap.get(activeSite);
+        titleEl.textContent = s.name;
+        subEl.textContent = s.summary;
+      }
+
+      const distinctDatums = new Set(recs.map((r: any) => r.reference));
+      const hasNoMetric = recs.some((r: any) => r.measure === "none");
+      if (distinctDatums.size > 1) {
+        bannerEl.textContent = zh
+          ? `当前视图包含 ${distinctDatums.size} 种起算/量测口径${hasNoMetric ? "及无米数关系记录" : ""}，已分栏显示，避免混读。`
+          : `This selection mixes ${distinctDatums.size} reference scales${hasNoMetric ? " plus non-metric relations" : ""}—separated into distinct bands below.`;
+        bannerEl.hidden = false;
+      } else {
+        bannerEl.hidden = true;
+      }
+
+      // Render datum-separated horizontal bar bands
+      const bandHtml: string[] = [];
+      for (const b of BANDS) {
+        const rows = recs.filter(b.match);
+        if (!rows.length) continue;
+        const loBase = b.min ?? 0;
+        const span = b.max - loBase;
+        const bars = rows
+          .map((r: any) => {
+            const lo = r.lowM ?? loBase;
+            const hi = r.highM ?? lo;
+            const isInterval = r.highM !== null && r.highM !== r.lowM;
+            const leftPct = Math.max(0, Math.min(100, ((lo - loBase) / span) * 100));
+            const endPct = Math.max(0, Math.min(100, ((hi - loBase) / span) * 100));
+            const widthPct = isInterval ? Math.max(2.5, endPct - leftPct) : Math.max(2.5, endPct);
+            const barLeft = isInterval ? leftPct : 0;
+            const active = activeRecId === r.id ? " is-active" : "";
+            return `<button type="button" class="kfc-bar-row${active}" data-rec-pick="${esc(r.id)}">
+              <span class="kfc-bid">${esc(r.id)}</span>
+              <span class="kfc-btrack">
+                <i class="kfc-bfill ${b.tone}" style="left:${barLeft.toFixed(1)}%;width:${widthPct.toFixed(1)}%"></i>
+              </span>
+              <span class="kfc-bval">${esc(r.reading)}</span>
+            </button>`;
+          })
+          .join("");
+
+        bandHtml.push(`<div class="kfc-band">
+          <div class="kfc-band-h">
+            <span>${esc(b.title)}</span>
+            <em>${loBase}–${b.max} ${b.unit}</em>
+          </div>
+          ${bars}
+        </div>`);
+      }
+
+      const relRows = recs.filter((r: any) => r.measure === "none");
+      if (relRows.length) {
+        const chips = relRows
+          .map((r: any) => {
+            const active = activeRecId === r.id ? " is-active" : "";
+            return `<button type="button" class="kfc-rchip${active}" data-rec-pick="${esc(r.id)}">${esc(r.id)}</button>`;
+          })
+          .join("");
+        bandHtml.push(`<div class="kfc-band">
+          <div class="kfc-band-h">
+            <span>${zh ? "无米数关系 / 现象 / 推断" : "Non-metric relations & interpretations"}</span>
+            <em>${relRows.length}</em>
+          </div>
+          <div class="kfc-rchips">${chips}</div>
+        </div>`);
+      }
+
+      scalesEl.innerHTML =
+        bandHtml.join("") ||
+        `<p class="kfc-empty">${zh ? "当前筛选条件下没有记录。" : "No records match this filter."}</p>`;
+
+      // Render record list
+      listEl.innerHTML = recs
+        .map((r: any) => {
+          const active = activeRecId === r.id ? " is-active" : "";
+          return `<li class="kfc-item${active}" data-rec-item="${esc(r.id)}">
+            <button type="button" class="kfc-item-btn" data-rec-pick="${esc(r.id)}">
+              <div class="kfc-i-top">
+                <span class="kfc-i-id ${r.tone}">${esc(r.id)}</span>
+                <span class="kfc-i-per">${esc(r.period)}</span>
+                <span class="kfc-i-val">${esc(r.reading)}</span>
+              </div>
+              <p class="kfc-i-claim">${esc(r.claim)}</p>
+              <div class="kfc-i-meta">
+                <span>${esc(r.levelLabel)}</span>
+                <span>${esc(r.referenceLabel)}</span>
+                <span>${esc(r.source)} · ${esc(r.locator)}</span>
+              </div>
+            </button>
+          </li>`;
+        })
+        .join("");
+
+      root.querySelectorAll<HTMLElement>("[data-rec-pick]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const id = el.dataset.recPick!;
+          activeRecId = activeRecId === id ? null : id;
+          render();
+          if (activeRecId) {
+            const target = listEl.querySelector(`[data-rec-item="${CSS.escape(activeRecId)}"]`);
+            target?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+        });
+      });
+    };
+
+    root.querySelectorAll<HTMLElement>("[data-site]").forEach((b) => {
+      b.addEventListener("click", () => {
+        activeSite = b.dataset.site!;
+        activeRecId = null;
+        render();
+      });
+    });
+    root.querySelectorAll<HTMLElement>("[data-lvl]").forEach((b) => {
+      b.addEventListener("click", () => {
+        activeLvl = b.dataset.lvl!;
+        activeRecId = null;
+        render();
+      });
+    });
+
+    render();
+  });
+</script>
+
+<style>
+  .kfc-plate {
+    max-width: 1060px;
+    margin-block: 44px 56px !important;
+    font-family: var(--font-sans);
+    color: var(--ink, var(--fg-1));
+  }
+  .kfc-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--ink, var(--fg-1));
+  }
+  .kfc-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 560;
+    letter-spacing: 0.09em;
+    color: var(--ink-3, var(--fg-3));
+  }
+  .kfc-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.65vw, 23px);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ink, var(--fg-1));
+    order: -1;
+    width: 100%;
+  }
+
+  .kfc-shell {
+    border: 1px solid var(--hair, var(--line));
+    background: var(--ground, var(--bg-1));
+    box-shadow: 0 10px 30px rgb(20 18 14 / 0.04);
+  }
+  .kfc-sites {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 12px;
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 88%, var(--hair, #d0c6b5));
+    border-bottom: 1px solid var(--hair, var(--line-soft));
+  }
+  .kfc-sbtn {
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 520;
+    color: var(--ink-2, var(--fg-2));
+    cursor: pointer;
+    transition: color 140ms ease, background-color 140ms ease;
+  }
+  .kfc-sbtn em { font-style: normal; font-family: var(--font-mono); font-size: 10.5px; opacity: 0.65; margin-left: 3px; }
+  .kfc-sbtn.all { font-weight: 640; margin-right: 4px; padding-right: 11px; border-right: 1px solid var(--hair, var(--line)); }
+  .kfc-sbtn:hover { color: var(--ink, var(--fg-1)); }
+  .kfc-sbtn.active { background: var(--ink, var(--fg-1)); color: var(--ground, var(--bg-1)); font-weight: 600; }
+
+  .kfc-board {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+  .kfc-left {
+    padding: 18px 22px 20px;
+    border-right: 1px solid var(--hair, var(--line-soft));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .kfc-right {
+    padding: 18px 22px 20px;
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 94%, var(--hair, #d0c6b5));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .kfc-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .kfc-seg { display: inline-flex; border: 1px solid var(--hair, var(--line)); }
+  .kfc-lvl {
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    color: var(--ink-2, var(--fg-2));
+    cursor: pointer;
+  }
+  .kfc-lvl + .kfc-lvl { border-left: 1px solid var(--hair, var(--line)); }
+  .kfc-lvl.active { background: var(--rust, #ad4d2f); color: #fffaf0; font-weight: 600; }
+  .kfc-count { font-family: var(--font-mono); font-size: 12px; color: var(--ink-3, var(--fg-3)); }
+
+  .kfc-banner {
+    margin: 0 !important;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-2, var(--fg-2));
+    border-left: 2px solid var(--rust, #ad4d2f);
+    background: color-mix(in srgb, var(--rust, #ad4d2f) 8%, transparent);
+  }
+  .kfc-scales { display: flex; flex-direction: column; gap: 12px; max-height: 490px; overflow-y: auto; padding-right: 4px; }
+  .kfc-scales :global(.kfc-band) { display: flex; flex-direction: column; gap: 5px; }
+  .kfc-scales :global(.kfc-band-h) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--hair, var(--line-soft));
+    font-size: 11.5px;
+    font-weight: 620;
+    color: var(--ink-2, var(--fg-2));
+  }
+  .kfc-scales :global(.kfc-band-h em) { font-style: normal; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3, var(--fg-3)); }
+  .kfc-scales :global(.kfc-bar-row) {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 82px;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font-size: 12px;
+  }
+  .kfc-scales :global(.kfc-bar-row:hover) { background: color-mix(in srgb, var(--hair, #d0c6b5) 28%, transparent); }
+  .kfc-scales :global(.kfc-bar-row.is-active) { border-color: var(--rust, #ad4d2f); background: color-mix(in srgb, var(--rust, #ad4d2f) 9%, transparent); }
+  .kfc-scales :global(.kfc-bid) { font-family: var(--font-mono); font-size: 11px; font-weight: 650; }
+  .kfc-scales :global(.kfc-btrack) { position: relative; height: 9px; background: color-mix(in srgb, var(--hair, #d0c6b5) 45%, transparent); }
+  .kfc-scales :global(.kfc-bfill) { position: absolute; top: 0; bottom: 0; background: var(--rust, #ad4d2f); }
+  .kfc-scales :global(.kfc-bfill.dim) { background: #b3833f; }
+  .kfc-scales :global(.kfc-bfill.elev) { background: #4d788b; }
+  .kfc-scales :global(.kfc-bval) { font-family: var(--font-mono); font-size: 11px; text-align: right; color: var(--ink-2, var(--fg-2)); white-space: nowrap; }
+  .kfc-scales :global(.kfc-rchips) { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 3px; }
+  .kfc-scales :global(.kfc-rchip) {
+    padding: 3px 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--hair, var(--line));
+    background: var(--ground, var(--bg-1));
+    color: var(--ink-2, var(--fg-2));
+    cursor: pointer;
+  }
+  .kfc-scales :global(.kfc-rchip.is-active) { background: #6b7d5b; border-color: #6b7d5b; color: #fffaf0; }
+  .kfc-scales :global(.kfc-empty) { font-size: 13px; color: var(--ink-3, var(--fg-3)); padding: 14px 0; }
+
+  .kfc-legend {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--hair, var(--line-soft));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 11.5px;
+    color: var(--ink-3, var(--fg-3));
+  }
+  .kfc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .kfc-legend .dot { width: 8px; height: 8px; display: inline-block; }
+  .kfc-legend .dot.depth { background: var(--rust, #ad4d2f); }
+  .kfc-legend .dot.dim { background: #b3833f; }
+  .kfc-legend .dot.elev { background: #4d788b; }
+  .kfc-legend .dot.rel { background: #6b7d5b; }
+
+  .kfc-r-head { padding-bottom: 8px; border-bottom: 1px solid var(--hair, var(--line-soft)); }
+  .kfc-r-title { margin: 0 !important; font-size: 15px; font-weight: 640; color: var(--ink, var(--fg-1)); }
+  .kfc-r-sub { margin: 4px 0 0 !important; font-size: 12.5px; line-height: 1.55; color: var(--ink-2, var(--fg-2)); }
+
+  .kfc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 365px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .kfc-list :global(.kfc-item) {
+    border: 1px solid var(--hair, var(--line-soft));
+    background: var(--ground, var(--bg-1));
+  }
+  .kfc-list :global(.kfc-item.is-active) { border-color: var(--rust, #ad4d2f); box-shadow: 0 0 0 1px var(--rust, #ad4d2f); }
+  .kfc-list :global(.kfc-item-btn) {
+    display: block;
+    width: 100%;
+    padding: 9px 11px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .kfc-list :global(.kfc-i-top) { display: flex; align-items: baseline; gap: 8px; }
+  .kfc-list :global(.kfc-i-id) {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    color: #fffaf0;
+    background: var(--rust, #ad4d2f);
+  }
+  .kfc-list :global(.kfc-i-id.dim) { background: #b3833f; }
+  .kfc-list :global(.kfc-i-id.elev) { background: #4d788b; }
+  .kfc-list :global(.kfc-i-id.rel) { background: #6b7d5b; }
+  .kfc-list :global(.kfc-i-per) { font-size: 11.5px; color: var(--ink-3, var(--fg-3)); }
+  .kfc-list :global(.kfc-i-val) { margin-left: auto; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--ink, var(--fg-1)); white-space: nowrap; }
+  .kfc-list :global(.kfc-i-claim) { margin: 5px 0 6px !important; font-size: 13px; line-height: 1.5; color: var(--ink, var(--fg-1)); }
+  .kfc-list :global(.kfc-i-meta) { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--ink-3, var(--fg-3)); }
+
+  .kfc-r-foot {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--hair, var(--line-soft));
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .kfc-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none !important;
+    background: var(--ink, var(--fg-1));
+    color: var(--ground, var(--bg-1)) !important;
+  }
+  .kfc-cta.ghost {
+    background: transparent;
+    color: var(--ink, var(--fg-1)) !important;
+    border: 1px solid var(--hair, var(--line));
+  }
+  .kfc-cta:hover { background: var(--rust, #ad4d2f); border-color: var(--rust, #ad4d2f); color: #fffaf0 !important; }
+  .kfc-cta i { font-style: normal; }
+
+  .kfc-plate figcaption { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--ink-3, var(--fg-3)); }
+
+  @media (max-width: 860px) {
+    .kfc-board { grid-template-columns: 1fr; }
+    .kfc-left { border-right: 0; border-bottom: 1px solid var(--hair, var(--line-soft)); }
+  }
+</style>
