@@ -102,7 +102,13 @@ export function initOpening(root:HTMLElement) {
   let hold:{id:number;x:number;y:number;spin:number;pitch:number}|undefined;
   function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(render);}
   const live=new URLSearchParams(location.search).has('model');
-  const flight=bindFlight(get<HTMLVideoElement>('[data-flight]'),get<HTMLCanvasElement>('[data-scrub]'),wake,live);
+  const flight=bindFlight(
+    get<HTMLVideoElement>('[data-flight]'),
+    get<HTMLCanvasElement>('[data-scrub]'),
+    wake,
+    live,
+    (ratio,done)=>{root.style.setProperty('--load',String(ratio));root.toggleAttribute('data-loaded',done);},
+  );
   function pause(){
     if(flight.playing)goal=place;
     flight.stop();clearTimeout(auto);auto=0;root.removeAttribute('data-playing');

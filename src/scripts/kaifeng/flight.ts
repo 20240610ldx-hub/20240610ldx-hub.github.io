@@ -1,13 +1,13 @@
-/** The master is 60 fps. Camera keys are in seconds, independent of decoding.
- * Native playback owns the clock during auto. While scrubbing we keep at most
- * one seek in flight, dropping stale destinations on rapid direction changes. */
-const fps = 60;
+/** The master is 30 fps (transcoded from the 60 fps Cycles render). Camera keys are in seconds, independent of decoding.
+ * Native playback owns the clock during auto when buffered; on slow links both
+ * desktop and mobile fall back to the two-tier WebCodecs scrubber. */
+const fps = 30;
 // Negative rail coordinates belong to the prologue. Zero still marks the
 // first frame over the floodplain, so later cameras retain their old cues.
 export const first=-.88;
-// In the last 40 exposures the plain is already moving through the hole.
-const offset=(264-40)/fps;
-const keys = [[first,0],[0,264/fps],...[
+// In the last 40 exposures (at 60 fps) the plain is already moving through the hole.
+const offset=(264-40)/60;
+const keys = [[first,0],[0,264/60],...[
   [.19,1],[.36,44/24],[.58,76/24],[.76,102/24],[1.12,130/24],
   [1.70,165/24],[1.96,189/24],[2.26,209/24],[2.51,225/24],[2.91,249/24],
   [3.55,276/24],[4.03,299/24],[4.42,13.5],
@@ -38,20 +38,27 @@ function modelClock(){
   };
 }
 
-export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:()=>void,live:boolean){
+export function bindFlight(
+  video:HTMLVideoElement,
+  canvas:HTMLCanvasElement,
+  wake:()=>void,
+  live:boolean,
+  onProgress?:(ratio:number,done:boolean)=>void,
+){
   if(live)return modelClock();
   let wanted=0, issued=-1, broken=false, playing=false;
   let scrub:Awaited<ReturnType<typeof import('./scrub').scrubber>>|undefined;
   const src=video.dataset.src!;
-  const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
+  const previewSrc=video.dataset.preview;
   const finish=keys[keys.length-1][1];
-  const endFrame=Math.round(interpolate(finish,0)*fps);
+  const endFrame=Math.round(finish*fps);
   let started=false,destroyed=false,native=false,useFrames=false,clock=0,raf=0,fallbackTimer=0;
   function stream(){if(!video.hasAttribute('src'))video.src=src;}
   function nativeOnly(){native=true;useFrames=false;scrub=undefined;issued=-1;clearTimeout(fallbackTimer);stream();if(playing)startNative();else flush();}
   function switchToFrames(){
-    if(!coarse||useFrames||!playing||video.readyState>=2)return;
-    useFrames=true;clock=performance.now()-interpolate(wanted/fps,1)*1000;
+    if(useFrames||!playing||video.readyState>=2)return;
+    useFrames=true;clock=performance.now()-(wanted/fps)*1000;
+    video.pause();
     void load();frameTick();
   }
   function frameTick(){
@@ -59,7 +66,7 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
     if(!playing||!useFrames)return;
     const elapsed=Math.min(finish,(performance.now()-clock)/1000);
     const drawn=scrub?.frame??-1;
-    const desired=Math.round(interpolate(elapsed,1)*fps);
+    const desired=Math.min(endFrame,Math.round(elapsed*fps));
     // The decoded canvas is the clock. Cap the requested lead so a slow
     // decoder slows the sequence instead of letting copy advance into the
     // next exhibit before its frame has been painted.
@@ -74,7 +81,7 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
     if(!('VideoDecoder' in window)){nativeOnly();return;}
     try{
       const module=await import('./scrub');
-      scrub=await module.scrubber(canvas,src,nativeOnly);
+      scrub=await module.scrubber(canvas,src,previewSrc,nativeOnly,onProgress);
       if(destroyed)scrub.dispose();else if(useFrames)frameTick();else if(!playing)flush();
     }catch{if(!destroyed)nativeOnly();}
   }
@@ -113,7 +120,11 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
   video.addEventListener('seeked',flush);
   video.addEventListener('ended',wake);
   video.muted=true;
-  if(video.error||!video.canPlayType('video/mp4; codecs="avc1.64002a"'))broken=true;
+  const supported =
+    video.canPlayType('video/mp4; codecs="avc1.4d401f"') ||
+    video.canPlayType('video/mp4; codecs="avc1.64001f"') ||
+    video.canPlayType('video/mp4; codecs="avc1.64002a"');
+  if(video.error||!supported)broken=true;
   return {
     get available(){return !broken;},
     get playing(){return playing;},
@@ -129,10 +140,8 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
       if(broken||position>=4.42)return false;
       wanted=Math.round(interpolate(position,0)*fps);playing=true;useFrames=false;
       stream();startNative();
-      if(coarse){
-        clearTimeout(fallbackTimer);
-        fallbackTimer=window.setTimeout(()=>{if(playing&&video.readyState<2)switchToFrames();},1400);
-      }
+      clearTimeout(fallbackTimer);
+      fallbackTimer=window.setTimeout(()=>{if(playing&&video.readyState<2)switchToFrames();},1000);
       return true;
     },
     stop,
@@ -141,7 +150,7 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
       if(playing)return;
       wanted=Math.round(interpolate(position,0)*fps);
       if(!scrub&&video.readyState>=2&&!video.seeking&&Math.abs(video.currentTime*fps-wanted)<=1.01)return;
-      if(!started&&(wanted>0||video.hasAttribute('src')))void load();
+      if(!started)void load();
       if(started)flush();
     },
   };

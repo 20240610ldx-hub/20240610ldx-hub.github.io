@@ -4,7 +4,7 @@ import re
 
 def serve_media(route):
     name=route.request.url.split('/')[-1]
-    if name!='aperture.mp4':
+    if name not in ('aperture.mp4','aperture-preview.mp4'):
         return serve(route)
     path=DIST/'kaifeng'/name
     size=path.stat().st_size
