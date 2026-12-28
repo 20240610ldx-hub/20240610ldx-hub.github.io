@@ -43,9 +43,31 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
   let wanted=0, issued=-1, broken=false, playing=false;
   let scrub:Awaited<ReturnType<typeof import('./scrub').scrubber>>|undefined;
   const src=video.dataset.src!;
-  let started=false,destroyed=false,native=false;
+  const coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
+  const finish=keys[keys.length-1][1];
+  const endFrame=Math.round(interpolate(finish,0)*fps);
+  let started=false,destroyed=false,native=false,useFrames=false,clock=0,raf=0,fallbackTimer=0;
   function stream(){if(!video.hasAttribute('src'))video.src=src;}
-  function nativeOnly(){native=true;scrub=undefined;issued=-1;stream();flush();}
+  function nativeOnly(){native=true;useFrames=false;scrub=undefined;issued=-1;clearTimeout(fallbackTimer);stream();if(playing)startNative();else flush();}
+  function switchToFrames(){
+    if(!coarse||useFrames||!playing||video.readyState>=2)return;
+    useFrames=true;clock=performance.now()-interpolate(wanted/fps,1)*1000;
+    void load();frameTick();
+  }
+  function frameTick(){
+    cancelAnimationFrame(raf);
+    if(!playing||!useFrames)return;
+    const elapsed=Math.min(finish,(performance.now()-clock)/1000);
+    const drawn=scrub?.frame??-1;
+    const desired=Math.round(interpolate(elapsed,1)*fps);
+    // The decoded canvas is the clock. Cap the requested lead so a slow
+    // decoder slows the sequence instead of letting copy advance into the
+    // next exhibit before its frame has been painted.
+    wanted=Math.min(desired,Math.max(0,drawn)+4);
+    scrub?.seek(wanted);
+    wake();
+    if(drawn<endFrame)raf=requestAnimationFrame(frameTick);
+  }
   async function load(){
     if(started||broken)return;
     started=true;
@@ -53,7 +75,7 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
     try{
       const module=await import('./scrub');
       scrub=await module.scrubber(canvas,src,nativeOnly);
-      if(destroyed)scrub.dispose();else if(!playing)flush();
+      if(destroyed)scrub.dispose();else if(useFrames)frameTick();else if(!playing)flush();
     }catch{if(!destroyed)nativeOnly();}
   }
   addEventListener('pagehide',e=>{
@@ -73,6 +95,9 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
   function stop(){
     if(!playing)return;
     playing=false;
+    useFrames=false;
+    clearTimeout(fallbackTimer);
+    cancelAnimationFrame(raf);
     video.pause();
     issued=-1;
   }
@@ -92,12 +117,22 @@ export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:
   return {
     get available(){return !broken;},
     get playing(){return playing;},
-    get position(){return interpolate(video.readyState?video.currentTime:wanted/fps,1);},
-    get ended(){return video.ended;},
+    get position(){
+      if(useFrames&&playing){
+        const drawn=scrub?.frame??-1;
+        return interpolate((drawn>=0?drawn:wanted)/fps,1);
+      }
+      return interpolate(video.readyState?video.currentTime:wanted/fps,1);
+    },
+    get ended(){return useFrames&&playing?(scrub?.frame??-1)>=endFrame:video.ended;},
     play(position:number){
       if(broken||position>=4.42)return false;
-      wanted=Math.round(interpolate(position,0)*fps);playing=true;
+      wanted=Math.round(interpolate(position,0)*fps);playing=true;useFrames=false;
       stream();startNative();
+      if(coarse){
+        clearTimeout(fallbackTimer);
+        fallbackTimer=window.setTimeout(()=>{if(playing&&video.readyState<2)switchToFrames();},1400);
+      }
       return true;
     },
     stop,

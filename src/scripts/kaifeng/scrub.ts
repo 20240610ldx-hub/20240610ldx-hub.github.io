@@ -139,7 +139,7 @@ export async function scrubber(canvas: HTMLCanvasElement, src:string, onError:()
   function dispose(){
     closed=true;hide();pages.clear();if(decoder.state!=='closed')decoder.close();
   }
-  return {hide,dispose,seek(i:number){
+  return {hide,dispose,get frame(){return displayed;},seek(i:number){
     if(i===target||closed)return;
     direction=i>=target?1:-1;target=i;paint(i);decode();
   }};
