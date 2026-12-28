@@ -1,13 +1,14 @@
 /** A real square bore in a cast bronze coin. Only the instance transforms are
  * exported from Blender; the meshes are shared with the city below.
  * Shaded with full-resolution Cycles PBR maps (oxide.webp + oxide-surface.webp),
- * dual-scale cast micro-grain, matte verdigris vs satin antique bronze vs
- * lathe-brushed bevel rings, dramatic raking chiaroscuro lighting, 5 studio
- * softboxes IBL, 2048x2048 9-tap Vogel-disk PCF shadows, ACES Filmic tone
- * mapping, and a live rack-focus portal inside the square bore. */
+ * dual-scale cast micro-grain, vivid mineral verdigris vs satin antique bronze
+ * vs anisotropic lathe-brushed rim rings, glazed miniature roof-tile ribs,
+ * 2048x2048 16-tap Vogel-disk PCF soft shadows, Blender 5 AgX tone mapping,
+ * dramatic chiaroscuro volumetric shaft, and a live rack-focus bore portal. */
 import {attributes,camera,program,sunView,unit,cross,type V3} from '../gl';
 import type {createLens} from './lens';
 import {mesh} from './dongjing';
+import {agxCode} from './daylight';
 import {Part,type Model} from './maquette';
 
 const layout=['pos','normal','colour','material','base','size','params'];
@@ -44,32 +45,32 @@ uniform float frame;
 out vec4 pixel;
 
 const float PI=3.14159265;
+${agxCode}
 
 float ign(vec2 p){
   return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));
 }
 
-// Replicate the 5 Cycles area softboxes from aperture.py with strong warm/cool
-// chiaroscuro separation so bronze never reads like uniform yellow plastic.
+// Replicate the 5 Cycles area softboxes from aperture.py with rich warm/cool separation.
 vec3 studioEnv(vec3 r,float rough){
-  float sp=mix(48.,3.2,rough*rough);
-  // Rich celadon-slate studio envelope (not dead black)
-  vec3 base=mix(vec3(.048,.076,.074),vec3(.135,.198,.208),smoothstep(-.4,.7,r.y));
-  // 'Sky': broad cool slate-cyan zenith dome
+  float sp=mix(56.,3.4,rough*rough);
+  // Deep celadon-slate studio envelope (not dead black)
+  vec3 base=mix(vec3(.052,.084,.082),vec3(.145,.215,.225),smoothstep(-.4,.7,r.y));
+  // 'Sky': cool slate-cyan zenith dome
   vec3 skyDir=normalize(vec3(.50,.60,.62));
-  base+=vec3(.42,.68,.76)*pow(max(dot(r,skyDir),0.),mix(5.,1.7,rough))*.64;
+  base+=vec3(.48,.78,.88)*pow(max(dot(r,skyDir),0.),mix(5.,1.7,rough))*.70;
   // 'Late sun': crisp champagne-ivory key softbox
   vec3 keyDir=normalize(vec3(-.74,.44,-.50));
-  base+=vec3(1.95,1.56,1.05)*pow(max(dot(r,keyDir),0.),sp)*.95;
-  // 'Thin rim': narrow intense golden strip catching the bevel rings
+  base+=vec3(2.25,1.76,1.14)*pow(max(dot(r,keyDir),0.),sp)*1.05;
+  // 'Thin rim': narrow intense amber strip catching the lathe-brushed bevel rings
   vec3 rimDir=normalize(vec3(-.34,.22,.91));
-  base+=vec3(2.10,1.38,.66)*pow(max(dot(r,rimDir),0.),sp*1.35)*.86;
-  // 'Bounce': restrained warm ivory counter-fill
+  base+=vec3(2.45,1.52,.72)*pow(max(dot(r,rimDir),0.),sp*1.40)*.94;
+  // 'Bounce': warm ivory counter-fill
   vec3 bncDir=normalize(vec3(.18,.68,-.71));
-  base+=vec3(.82,.74,.62)*pow(max(dot(r,bncDir),0.),mix(4.2,1.4,rough))*.30;
-  // 'From beneath': warm amber bounce rising out of the bore
+  base+=vec3(.88,.80,.66)*pow(max(dot(r,bncDir),0.),mix(4.2,1.4,rough))*.32;
+  // 'From beneath': warm amber bounce rising out of the square bore
   vec3 subDir=normalize(vec3(.0,-.92,.38));
-  base+=vec3(.76,.48,.24)*pow(max(dot(r,subDir),0.),2.8)*.30;
+  base+=vec3(.86,.54,.26)*pow(max(dot(r,subDir),0.),2.8)*.34;
   return base;
 }
 
@@ -79,6 +80,14 @@ float distributionGGX(float nh,float rough){
   float d=nh*nh*(a2-1.)+1.;
   return a2/max(PI*d*d,1e-4);
 }
+// Anisotropic GGX lobe for lathe-brushed circumferential metal sheen along the coin rim.
+float distributionGGXAniso(vec3 n,vec3 h,vec3 t,vec3 b,float ax,float ay){
+  float th=dot(t,h)/ax;
+  float bh=dot(b,h)/ay;
+  float nh=max(dot(n,h),0.);
+  float d=th*th+bh*bh+nh*nh;
+  return 1./max(PI*ax*ay*d*d,1e-4);
+}
 float geometrySchlick(float nv,float rough){
   float r=rough+1.;
   float k=(r*r)/8.;
@@ -86,9 +95,6 @@ float geometrySchlick(float nv,float rough){
 }
 vec3 fresnelRough(float cosTheta,vec3 F0,float rough){
   return F0+(max(vec3(1.-rough),F0)-F0)*pow(clamp(1.-cosTheta,0.,1.),5.);
-}
-vec3 filmic(vec3 x){
-  return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.);
 }
 
 void main(){
@@ -102,22 +108,23 @@ void main(){
 
   vec3 oxColor=texture(oxide,uv).rgb;
   vec3 oxPbr=texture(oxideSurface,uv).rgb; // R=height, G=roughness, B=metallic
-  // Dual-scale micro-grain attenuated by footprint so close-ups feel cast while far views never shimmer
   float fineFade=1.-smoothstep(.003,.022,length(fwidth(uv)));
   float microP=texture(oxideSurface,uv*3.7).r;
-  float pbrH=mix(oxPbr.r,oxPbr.r*.72+microP*.28,fineFade);
-  float pbrR=clamp(oxPbr.g+(microP-.5)*.14*fineFade,.08,.96);
-  float pbrM=oxPbr.b;
+  float pbrH=mix(oxPbr.r,oxPbr.r*.70+microP*.30,fineFade);
+  float pbrR=clamp(oxPbr.g+(microP-.5)*.16*fineFade,.08,.96);
 
-  // Restrained museum-grade antique bronze / champagne-gold / mineral verdigris palette
-  vec3 umberBronze=pow(vec3(.64,.43,.22),vec3(2.2));
-  vec3 satinBronze=pow(vec3(.78,.56,.30),vec3(2.2));
-  vec3 champagneGold=pow(vec3(.92,.72,.38),vec3(2.2));
-  vec3 verdigris=pow(vec3(.19,.45,.40),vec3(2.2));
+  vec3 umberBronze=pow(vec3(.62,.40,.20),vec3(2.2));
+  vec3 satinBronze=pow(vec3(.80,.56,.28),vec3(2.2));
+  vec3 champagneGold=pow(vec3(.96,.74,.40),vec3(2.2));
+  // Silvery-turquoise malachite verdigris matching Cycles ref_00_coin.jpg
+  vec3 verdigris=pow(vec3(.24,.64,.55),vec3(2.2));
+  vec3 paleVerdigris=pow(vec3(.44,.76,.68),vec3(2.2));
 
   vec3 albedo;
   float rough=.42;
   float metallic=.0;
+  float anisoWeight=0.;
+  vec3 tangentDir=vec3(1.,0.,0.);
 
   if(kind<0){
     float radius=length(world.xz);
@@ -127,8 +134,7 @@ void main(){
     float topMask=smoothstep(0.45,0.75,n.y);
     float lip=clamp(outerLip+innerLip,0.,1.);
 
-    // Sculpt the 4 concentric burnished torus moulding rings from aperture.py:
-    // r = 85.3, 86.7, 89.85, 96.0
+    // Sculpt the 4 concentric burnished torus moulding rings from aperture.py
     float ringA=exp(-pow((radius-85.3)/.34,2.))*topMask;
     float ringB=exp(-pow((radius-86.7)/.46,2.))*topMask;
     float ringC=exp(-pow((radius-89.85)/.38,2.))*topMask;
@@ -138,134 +144,154 @@ void main(){
     float boreRing=exp(-pow((edge-26.2)/.48,2.))*topMask;
     float rimMask=clamp(lip*.88+rings+boreRing,0.,1.);
 
-    // Strong contrast: chalky matte verdigris vs satin antique bronze field vs burnished bevel
+    // Vivid organic silvery-turquoise patina blooms vs rich coppery-bronze field
     vec3 fieldBase=pow(oxColor,vec3(2.15));
-    float patinaMask=smoothstep(.42,.74,oxColor.g-oxColor.r*.76+.20*pbrH);
-    vec3 bronzeField=mix(umberBronze*(.62+.46*pbrH),satinBronze*(.66+.42*pbrH),smoothstep(.25,.78,oxColor.r-oxColor.b+.12));
-    vec3 chalkyPatina=mix(fieldBase*.76,verdigris*(.74+.36*pbrH),.68);
-    vec3 fieldCol=mix(bronzeField,chalkyPatina,patinaMask*.86);
+    float greenLead=oxColor.g-oxColor.r*.56;
+    float patinaMask=smoothstep(.04,.32,greenLead+.16*(pbrH-.42));
+    // Boost patina clusters slightly using oxide green channel + low-freq variation
+    float patinaVein=smoothstep(.46,.76,oxColor.g*.72+oxColor.b*.45-oxColor.r*.32);
+    patinaMask=clamp(max(patinaMask,patinaVein*.88),0.,1.);
 
-    // Subtle lathe-brushed circumferential sheen along the raised outer rim
-    float brush=sin(radius*3.8)*.5+.5;
-    vec3 rimCol=mix(satinBronze*(.76+.22*pbrH+.06*brush),champagneGold,clamp(rings*.88+boreRing*.78,0.,1.));
+    float copper=smoothstep(.20,.72,oxColor.r-oxColor.b+.14);
+    vec3 bronzeField=mix(umberBronze*(.58+.48*pbrH),satinBronze*(.68+.44*pbrH),copper);
+    vec3 mineralPatina=mix(verdigris*(.70+.36*pbrH),paleVerdigris,smoothstep(.55,.88,pbrH+oxColor.b*.25));
+    vec3 chalkyPatina=mix(fieldBase*.72,mineralPatina,.82);
+    vec3 fieldCol=mix(bronzeField,chalkyPatina,patinaMask*.90);
+
+    // Lathe-brushed circumferential sheen along the raised rim
+    float brush=sin(radius*4.2)*.5+.5;
+    vec3 rimCol=mix(satinBronze*(.76+.22*pbrH+.08*brush),champagneGold,clamp(rings*.90+boreRing*.80,0.,1.));
     albedo=mix(fieldCol,rimCol,rimMask);
+
+    vec2 rDir=radius>.01?world.xz/radius:vec2(1.,0.);
+    tangentDir=normalize(vec3(-rDir.y,0.,rDir.x));
 
     if(isSideWall){
       bool innerWall=edge<40.;
       float wallAO=innerWall?mix(.28,1.,smoothstep(-3.6,5.2,world.y)):mix(.58,1.,smoothstep(-4.,6.5,world.y));
       albedo=mix(umberBronze*.86,pow(oxColor,vec3(2.2))*.68,innerWall?.24:.52)*wallAO;
-      metallic=innerWall?.84:.76;
-      rough=innerWall?.28:.38;
+      metallic=innerWall?.86:.78;
+      rough=innerWall?.26:.36;
       float stria=texture(oxideSurface,vec2(sideUV.x*1.8,sideUV.y*.4)).r;
       albedo*=.86+.26*stria;
-      // Gentle lower bounce on outer vertical wall so it never drops to a dead dark band
-      if(!innerWall)albedo+=satinBronze*.08*(1.-smoothstep(-6.,2.,world.y));
+      if(!innerWall)albedo+=satinBronze*.10*(1.-smoothstep(-6.,2.,world.y));
     }else{
-      // Crisp physical separation: matte mineral patina (m=0.08, r=0.72)
-      // vs satin cast bronze (m=0.85, r=0.30..0.40)
-      // vs lathe-brushed rim ridges (m=0.94, r=0.16..0.24)
-      float fieldMetallic=mix(mix(.85,.66,pbrR),.08,patinaMask*.92);
-      float fieldRough=mix(mix(.30,.42,pbrR),.72,patinaMask*.92);
-      metallic=mix(fieldMetallic,mix(.88,.94,clamp(rings+boreRing*.6,0.,1.)),rimMask);
-      rough=clamp(mix(fieldRough,mix(.24,.16,clamp(rings+boreRing*.6,0.,1.))+(brush-.5)*.025,rimMask),.15,.78);
+      float fieldMetallic=mix(mix(.86,.66,pbrR),.06,patinaMask*.94);
+      float fieldRough=mix(mix(.28,.40,pbrR),.76,patinaMask*.94);
+      metallic=mix(fieldMetallic,mix(.89,.95,clamp(rings+boreRing*.6,0.,1.)),rimMask);
+      rough=clamp(mix(fieldRough,mix(.22,.15,clamp(rings+boreRing*.6,0.,1.))+(brush-.5)*.025,rimMask),.14,.80);
+      anisoWeight=outerLip*topMask*.85;
 
-      // Strong dark cavity AO where steps and bore lips meet the recessed field
-      float stepAO=.60+.40*smoothstep(0.,2.6,min(abs(radius-86.5),abs(edge-26.6)));
-      albedo*=stepAO*mix(.48,1.,smoothstep(-3.5,4.8,world.y));
+      float stepAO=.58+.42*smoothstep(0.,2.6,min(abs(radius-86.5),abs(edge-26.6)));
+      albedo*=stepAO*mix(.46,1.,smoothstep(-3.5,4.8,world.y));
 
-      // Mipmapped central-difference bump with 88% attenuation on raised rim
       float e=.0015;
       float hL=texture(oxideSurface,uv-vec2(e,0.)).r;
       float hR=texture(oxideSurface,uv+vec2(e,0.)).r;
       float hD=texture(oxideSurface,uv-vec2(0.,e)).r;
       float hU=texture(oxideSurface,uv+vec2(0.,e)).r;
-      float bumpAmp=(1.10+.35*patinaMask)*(1.-.88*rimMask);
+      float bumpAmp=(1.15+.42*patinaMask)*(1.-.88*rimMask);
       vec3 bump=vec3((hL-hR)*bumpAmp,0.,(hD-hU)*bumpAmp);
 
-      vec2 rDir=radius>.01?world.xz/radius:vec2(1.,0.);
       float ringSlope=
-        ((radius-85.3)/.12)*ringA*.38+
-        ((radius-86.7)/.21)*ringB*.52+
-        ((radius-89.85)/.15)*ringC*.46+
-        ((radius-96.0)/.19)*ringD*.54;
-      float roll=sin(PI*clamp((radius-88.)/11.,0.,1.)-PI*.5)*.22*step(88.,radius);
-      n=normalize(n+vec3(rDir.x,0.,rDir.y)*(clamp(ringSlope,-.45,.45)+roll)+bump);
+        ((radius-85.3)/.12)*ringA*.40+
+        ((radius-86.7)/.21)*ringB*.54+
+        ((radius-89.85)/.15)*ringC*.48+
+        ((radius-96.0)/.19)*ringD*.56;
+      float roll=sin(PI*clamp((radius-88.)/11.,0.,1.)-PI*.5)*.24*step(88.,radius);
+      n=normalize(n+vec3(rDir.x,0.,rDir.y)*(clamp(ringSlope,-.48,.48)+roll)+bump);
     }
   }else if(kind==1){
-    // Mineral oxidized celadon glazed roofs (matte-satin, not toy plastic)
-    albedo=pow(vec3(.14,.36,.32),vec3(2.2))*(.84+.26*pbrH);
-    metallic=.14;rough=.38;
+    // Glazed malachite celadon roofs with fine tile-rib micro-normal shading
+    float tileFreq=abs(n.x)>abs(n.z)?world.z*3.6:world.x*3.6;
+    float ribFade=1.-smoothstep(.35,1.25,fwidth(tileFreq));
+    float rib=sin(tileFreq*PI)*ribFade;
+    albedo=pow(vec3(.13,.40,.35),vec3(2.2))*(.84+.24*pbrH+.08*rib);
+    metallic=.18;rough=.34;
+    vec3 ribAxis=abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);
+    n=normalize(n+ribAxis*rib*.16);
   }else if(kind==2){
-    // Deep slate-verdigris roofs
-    albedo=pow(vec3(.09,.20,.20),vec3(2.2))*(.84+.26*pbrH);
-    metallic=.20;rough=.44;
+    float tileFreq=abs(n.x)>abs(n.z)?world.z*3.6:world.x*3.6;
+    float ribFade=1.-smoothstep(.35,1.25,fwidth(tileFreq));
+    float rib=sin(tileFreq*PI)*ribFade;
+    albedo=pow(vec3(.085,.22,.21),vec3(2.2))*(.84+.24*pbrH+.07*rib);
+    metallic=.24;rough=.40;
+    vec3 ribAxis=abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);
+    n=normalize(n+ribAxis*rib*.14);
   }else if(kind==3){
-    // Dark roasted bronze walls & timber
-    albedo=pow(vec3(.41,.26,.15),vec3(2.2))*(.82+.28*pbrH);
-    metallic=.18;rough=.60;
+    albedo=pow(vec3(.42,.26,.15),vec3(2.2))*(.82+.28*pbrH);
+    metallic=.20;rough=.58;
   }else if(kind==4){
-    // Restrained champagne-gilt palace eaves
-    albedo=pow(vec3(.78,.60,.30),vec3(2.2))*(.88+.22*pbrH);
-    metallic=.86;rough=.24;
+    albedo=pow(vec3(.86,.64,.30),vec3(2.2))*(.88+.22*pbrH);
+    metallic=.90;rough=.20;
   }else{
     albedo=satinBronze*(.80+.28*pbrH);
-    metallic=.82;rough=.32;
+    metallic=.84;rough=.30;
   }
 
-  // Strong grounded contact AO where miniature buildings seat onto the coin face
+  // Deep grounded contact AO where miniature halls meet the coin surface
   if(kind>=0){
-    float seat=pow(smoothstep(4.18,6.9,world.y),1.35);
-    albedo*=mix(.42,1.,seat);
+    float seat=pow(smoothstep(4.18,7.1,world.y),1.45);
+    albedo*=mix(.38,1.,seat);
   }
 
-  // 2048x2048 9-tap Vogel-disk PCF shadow with IGN rotation
+  // 2048x2048 16-tap Vogel-disk PCF shadow with IGN rotation for ultra-creamy penumbras
   float nl=max(dot(n,sun),0.);
   float nv=max(dot(n,v),.001);
-  float bias=.00050+.0013*(1.-nl);
+  float bias=.00048+.0013*(1.-nl);
   vec3 at=q-vec3(0.,0.,bias);
-  float texel=1.5/float(textureSize(depth,0).x);
+  float texel=1.75/float(textureSize(depth,0).x);
   float phi=ign(gl_FragCoord.xy)*6.283185;
   float shade=0.;
-  for(int i=0;i<9;i++){
-    float r=sqrt((float(i)+.5)/9.)*texel;
+  for(int i=0;i<16;i++){
+    float r=sqrt((float(i)+.5)/16.)*texel;
     float a=float(i)*2.399963+phi;
     shade+=texture(depth,at+vec3(cos(a)*r,sin(a)*r,0.));
   }
-  shade/=9.;
+  shade*=.0625;
 
-  // Dramatic raking Cook-Torrance GGX key light with deep shadow contrast
+  // Cook-Torrance GGX direct light with optional anisotropic brushed sheen on the rim
   vec3 h=normalize(sun+v);
   float nh=max(dot(n,h),0.);
   float hv=max(dot(h,v),0.);
   vec3 F0=mix(vec3(.04),albedo,metallic);
   vec3 F=fresnelRough(hv,F0,rough);
   float D=distributionGGX(nh,rough);
+  if(anisoWeight>0.01){
+    vec3 tVec=normalize(tangentDir-n*dot(tangentDir,n));
+    vec3 bVec=cross(n,tVec);
+    float aBase=rough*rough;
+    float Daniso=distributionGGXAniso(n,h,tVec,bVec,max(.04,aBase*2.4),max(.03,aBase*.55));
+    D=mix(D,Daniso,anisoWeight);
+  }
   float G=geometrySchlick(nl,rough)*geometrySchlick(nv,rough);
   vec3 specDirect=(D*G*F)/max(4.*nl*nv,1e-4);
   vec3 kD=(vec3(1.)-F)*(1.-metallic);
-  vec3 direct=(kD*albedo/PI+specDirect)*vec3(2.75,2.02,1.24)*nl*(.04+.96*shade);
+  vec3 direct=(kD*albedo/PI+specDirect)*vec3(3.05,2.24,1.38)*nl*(.04+.96*shade);
 
-  // Cool celadon-slate shadow fill from opposite quadrant
+  // Cool celadon-slate shadow fill
   vec3 fillDir=normalize(vec3(.56,.58,.59));
   float nFill=max(dot(n,fillDir),0.);
-  vec3 fill=(kD*albedo/PI)*vec3(.22,.36,.42)*nFill;
+  vec3 fill=(kD*albedo/PI)*vec3(.24,.40,.46)*nFill;
 
-  // Crisp grazing rim backlight to separate silhouettes cleanly
+  // Crisp grazing rim backlight
   float rimFactor=pow(1.-nv,4.)*smoothstep(-.15,.65,n.y);
-  vec3 edgeRim=mix(vec3(.26,.38,.40),champagneGold*.85,metallic)*rimFactor*.28;
+  vec3 edgeRim=mix(vec3(.28,.44,.46),champagneGold*.88,metallic)*rimFactor*.30;
 
-  // Analytical 5-softbox studio IBL reflection
+  // Analytical 5-softbox studio IBL
   vec3 r=reflect(-v,n);
   vec3 Fenv=fresnelRough(nv,F0,rough);
-  vec3 envSpec=studioEnv(r,rough)*Fenv*(1.-rough*.28);
-  vec3 envDiff=(vec3(1.)-Fenv)*(1.-metallic)*albedo*mix(vec3(.065,.10,.098),vec3(.21,.27,.28),.5+.5*n.y);
+  vec3 envSpec=studioEnv(r,rough)*Fenv*(1.-rough*.25);
+  vec3 envDiff=(vec3(1.)-Fenv)*(1.-metallic)*albedo*mix(vec3(.068,.105,.102),vec3(.22,.29,.30),.5+.5*n.y);
 
-  // Warm amber bounce rising inside the square bore ('From beneath')
+  // Warm amber bounce rising inside the square bore
   float inBore=(1.-smoothstep(-4.,6.2,world.y))*float(kind<0)*(1.-smoothstep(24.,32.,max(abs(world.x),abs(world.z))));
-  vec3 boreBounce=vec3(.24,.12,.04)*inBore*(.65+.35*smoothstep(100.,210.,frame));
+  vec3 boreBounce=vec3(.26,.13,.042)*inBore*(.65+.35*smoothstep(100.,210.,frame));
 
   vec3 lit=(direct+fill+edgeRim+envSpec+envDiff+boreBounce)*mix(.76,1.,smoothstep(-4.8,6.5,world.y));
-  vec3 mapped=pow(filmic(lit*1.06),vec3(1./2.2));
+  // Calibrated Blender 5 AgX exposure for rich dark bronze shadows & creamy champagne bevels
+  vec3 mapped=pow(agx(lit*.58),vec3(1./2.2));
+  mapped=pow(clamp(mapped,0.,1.),vec3(1.08));
   pixel=vec4(mapped,1.);
 }`;
 
@@ -305,24 +331,26 @@ void main(){
     return;
   }
 
-  // Atmospheric celadon-slate chiaroscuro backdrop (never pitch-black)
+  // Deep celadon-slate chiaroscuro studio backdrop with sculpted volumetric beam
   float d=length((uv-vec2(.54,.46))*vec2(.92,1.15));
-  vec3 sky=mix(vec3(.114,.180,.176),vec3(.055,.098,.098),smoothstep(0.,.86,d));
+  vec3 sky=mix(vec3(.118,.186,.182),vec3(.048,.088,.088),smoothstep(0.,.86,d));
 
-  // Dramatic warm golden volumetric light shaft angling from upper-right
-  float shaftCoord=(uv.x*.78+uv.y*.42-.68)+frame*.00035;
-  float shaft=exp(-11.*shaftCoord*shaftCoord)*smoothstep(0.,0.95,uv.x+.15)*smoothstep(0.,0.85,uv.y+.1);
-  sky+=vec3(.12,.105,.072)*shaft;
+  // Sculpted warm golden diagonal spotlight shaft from upper-right
+  float shaftCoord=(uv.x*.76+uv.y*.44-.67)+frame*.00035;
+  float shaft=exp(-9.5*shaftCoord*shaftCoord)*smoothstep(0.,0.92,uv.x+.18)*smoothstep(0.,0.85,uv.y+.12);
+  sky+=vec3(.155,.130,.086)*shaft;
 
   // Soft warm ambient halo behind the coin silhouette
   vec2 coinCenter=vec2(.69,.48);
-  sky+=vec3(.11,.092,.062)*exp(-4.2*dot(uv-coinCenter,uv-coinCenter));
+  sky+=vec3(.125,.102,.068)*exp(-4.0*dot(uv-coinCenter,uv-coinCenter));
 
-  // Subtle soft grounding shadow halo beneath the coin's lower rim
+  // Subtle grounding shadow beneath the lower rim + gentle cinema edge vignette
   vec2 under=(uv-vec2(.69,.18))*vec2(1.4,3.8);
-  sky*=1.-.26*exp(-dot(under,under));
+  sky*=1.-.28*exp(-dot(under,under));
+  vec2 vig=uv-.5;
+  sky*=1.-.18*dot(vig,vig);
 
-  // Fine drifting dust motes illuminated predominantly inside the volumetric shaft
+  // Fine drifting dust motes catching light inside the volumetric shaft
   float t=frame*.0014;
   vec2 g1=uv*vec2(26.,15.)+vec2(t*1.1,-t*.55);
   vec2 c1=floor(g1),f1=fract(g1)-.5;
@@ -336,15 +364,19 @@ void main(){
   vec2 o2=vec2(fract(h2*23.3)-.5,fract(h2*11.9)-.5)*.62;
   float mote2=smoothstep(.065,.010,length(f2-o2))*smoothstep(.82,.98,h2);
 
-  float shaftLit=.38+.92*shaft;
-  sky+=vec3(.74,.65,.48)*(mote1*.28+mote2*.18)*shaftLit;
+  float shaftLit=.34+1.05*shaft;
+  sky+=vec3(.78,.68,.50)*(mote1*.30+mote2*.20)*shaftLit;
   pixel=vec4(sky,1.);
 }`;
 
 const keys=[
-  [0,320,-31,35,5,8,.685,.48],[69,192,-11,24,25,10,.545,.49],
-  [117,102,7,19,36,10,.49,.53],[168,113,17,40,19,6,.49,.615],
-  [222,91,7,75,1,1,.5,.51],[259,57,0,88,0,0,.5,.5],[302,8,0,89.98,0,0,.5,.5],
+  [0,320,-36,36,4,8,.685,.48],
+  [64,198,-14,22,26,10,.55,.49],
+  [118,98,12,15,38,9,.49,.54],
+  [172,110,26,38,20,6,.49,.61],
+  [222,88,8,74,1,1,.5,.51],
+  [259,56,0,88,0,0,.5,.5],
+  [302,8,0,89.98,0,0,.5,.5],
 ];
 function pose(t:number){
   const j=keys.findIndex(k=>k[0]>t),i=j-1,a=keys[Math.max(0,i-1)],b=keys[Math.min(j+1,keys.length-1)];
@@ -432,8 +464,7 @@ export function mint(
     const x=aspect<1.2?.5:fx,yScreen=aspect<1.2?fy+.105*k:fy;
     const lens=.6*(1+Math.max(0,aspect/1.85-1)*k-(aspect<1.2?.32*k:0));
     const m=camera(eye,target,2*Math.atan(lens*.5/aspect),aspect,2*x-1,1-2*yScreen,1,980);
-    // Dramatic lower-angle raking key sun for long sculptural shadows across bronze
-    const sun=unit([-1.0,.56,.28-frame*.003]),light=sunView(sun,[-102,-10,-102],[102,34,102]);
+    const sun=unit([-1.0,.54,.28-frame*.003]),light=sunView(sun,[-102,-10,-102],[102,34,102]);
     gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,dim,dim);
     gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunPass.p);
     gl.uniformMatrix4fv(sunPass.u.view,false,light);gl.uniform1f(sunPass.u.frame,t);paint();
@@ -449,7 +480,7 @@ export function mint(
     gl.uniform3fv(metal.u.eye,eye);gl.uniform3fv(metal.u.sun,sun);gl.uniform1f(metal.u.frame,t);
     gl.uniform1i(metal.u.depth,8);gl.uniform1i(metal.u.oxide,7);gl.uniform1i(metal.u.oxideSurface,9);
     paint();gl.bindVertexArray(null);
-    const halation=0.30*(1-Math.min(1,Math.max(0,(frame-184)/66)));
-    lensPass.resolve(.86,null,span/.6,halation);
+    const halation=0.34*(1-Math.min(1,Math.max(0,(frame-184)/66)));
+    lensPass.resolve(.86,null,span/.6,halation,0,0,frame/60);
   };
 }

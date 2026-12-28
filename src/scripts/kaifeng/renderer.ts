@@ -253,8 +253,11 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     }
     const size=49+shot.field*9+42*sin(Math.PI*shot.field)+24*sin(Math.PI*shot.lens)+perspective*max(12,shot.span*1.28-49);
     const weather=shot.epoch<1?shot.epoch:shot.tide;
-    const dusk=smooth(.42,.63,weather)*(1-smooth(.69,.98,weather));
-    const sunlight=unit([-.58+1.45*dusk,.92-.61*dusk,.51]);
+    const storm=perspective>0&&shot.epoch>=1?smooth(.015,.30,weather)*(1-smooth(.39,.72,weather)):0;
+    const dusk=perspective>0&&shot.epoch>=1?smooth(.40,.61,weather)*(1-smooth(.68,.97,weather)):0;
+    const sunlight=unit([-.58+1.58*dusk,.90-.68*dusk,.51]);
+    const nowSec=performance.now()*.001;
+    const halation=.12+.14*dusk;
     const shadowZ=perspective*Math.round(shot.target[2]*dim/size)*size/dim;
     const sun=orthographic(sunlight,[0,4-9*shot.field+5*shot.lens,shadowZ],size,size,size+40);
     const parts=perspective>0&&shot.span>240?[]:assemble(shot);
@@ -280,7 +283,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);previous=signature;
     }
-    const base=perspective>0&&!inMotion?streets():null;
+    const base=perspective>0&&!inMotion&&storm<.02?streets():null;
     if(perspective>0)lens.capture(canvas.width,canvas.height);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -296,7 +299,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl.uniformMatrix4fv(main.u.sun,false,sun);
     paint(main,matrix);
     if(base){
-      lens.resolve(wide*.64,base,0,.14);
+      lens.resolve(wide*.64,base,0,halation,0,dusk,nowSec);
       const moving=traffic();
       const blit=(a:WebGLFramebuffer|null,b:WebGLFramebuffer|null,mask:number)=>{
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);
@@ -308,11 +311,20 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
         blit(moving,null,gl.COLOR_BUFFER_BIT);
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       };
-      life(performance.now()*.001);
+      life(nowSec);
     }else if(perspective>0){
-      wards.draw(matrix,sun,eye,extent,night,performance.now()*.001,'life');
-      lens.resolve(wide*.64,null,0,.14);
-      life=()=>{};
+      wards.draw(matrix,sun,eye,extent,night,nowSec,'life');
+      lens.resolve(wide*.64,null,0,halation,storm,dusk,nowSec);
+      life=time=>{
+        lens.capture(canvas.width,canvas.height);
+        gl.viewport(0,0,canvas.width,canvas.height);
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        wards.skyDome(shot.y-.92*Math.tan(pitch)*width/height,night);
+        wards.draw(matrix,sun,eye,extent,night,0,'city');
+        paint(main,matrix);
+        wards.draw(matrix,sun,eye,extent,night,time,'life');
+        lens.resolve(wide*.64,null,0,halation,storm,dusk,time);
+      };
     }else{
       life=()=>{};
     }

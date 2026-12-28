@@ -1,16 +1,25 @@
 /** Pure real-time GPU clock for the Kaifeng opening.
- * Camera keys are in seconds, driving the WebGL2 / Three.js scene at native refresh rate
- * forward and backward with zero video download or frame buffering. */
-// Negative rail coordinates belong to the prologue. Zero still marks the
-// first frame over the floodplain, so later cameras retain their old cues.
+ * 43.5s cinematic 6-movement arc across coin prologue, banking city orbit,
+ * low-altitude storm flood plunge, golden-dusk crane pull-back, reborn-street
+ * dolly, and heroic Shuntian Gate push. */
 export const first=-.88;
-// In the last 40 exposures (at 60 fps) the plain is already moving through the hole.
-const offset=(264-40)/60;
-const keys = [[first,0],[0,264/60],...[
-  [.19,1],[.36,44/24],[.58,76/24],[.76,102/24],[1.12,130/24],
-  [1.70,165/24],[1.96,189/24],[2.26,209/24],[2.51,225/24],[2.91,249/24],
-  [3.55,276/24],[4.03,299/24],[4.42,13.5],
-].map(([p,t])=>[p,t+offset])];
+const keys = [
+  [first, 0.0],
+  [0.0,   7.5],
+  [0.24,  9.6],
+  [0.52, 12.2],
+  [0.82, 15.0],
+  [1.12, 17.6],
+  [1.55, 21.6],
+  [1.96, 25.4],
+  [2.32, 29.2],
+  [2.68, 32.8],
+  [3.12, 36.4],
+  [3.65, 39.8],
+  [4.05, 41.8],
+  [4.42, 43.5],
+] as const;
+
 function interpolate(x:number, from:0|1){
   const to=1-from;
   for(let i=1;i<keys.length;i++){

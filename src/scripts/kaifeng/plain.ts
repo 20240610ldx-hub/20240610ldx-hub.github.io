@@ -2,7 +2,7 @@
  * not to a georeferenced survey. The channel runs west to east across the
  * enclosures, bending south below the palace. */
 import { attributes, program } from '../gl';
-import { daylight,atmosphere } from './daylight';
+import { daylight,atmosphere,agxCode } from './daylight';
 import { grain, weather } from './alluvium';
 const { sin,cos }=Math;
 export function channel(z:number){
@@ -74,6 +74,7 @@ ${grain}
 ${weather}
 ${daylight}
 ${atmosphere}
+${agxCode}
 float ridge(float t){float w=max(.01,fwidth(t));return (1.-smoothstep(.025,.04+w,abs(fract(t+.5)-.5)))*(1.-smoothstep(.12,.45,w));}
 void main(){
   float rad=max(abs(p.x)/16.,abs(p.z)/9.5)/extent;
@@ -83,14 +84,17 @@ void main(){
   float delta=noise(v*.013), grainy=mix(noise(v*.29),.5,smoothstep(.7,3.,length(fwidth(v))));
   vec3 c;
   if(bank.x<.5){
+    float s=cloud(tide),e=evening(tide);
     float ripple=noise(v*vec2(.19,1.25));
-    c=mix(vec3(.18,.40,.44),vec3(.49,.70,.71),.25+.42*delta+.22*ripple);
-    c+=vec3(.18,.20,.19)*smoothstep(.86,1.,ripple);
-    c=mix(c,vec3(.56,.42,.26),cloud(epoch)*.80);
+    vec3 riverDeep=mix(vec3(.16,.36,.42),vec3(.12,.22,.28),s);
+    vec3 riverSky=mix(mix(vec3(.49,.70,.71),vec3(.32,.40,.48),s),vec3(.96,.68,.40),e*.82);
+    c=mix(riverDeep,riverSky,.30+.38*delta+.22*ripple);
+    c+=mix(vec3(.18,.20,.19),vec3(.48,.32,.16),e)*smoothstep(.84,1.,ripple);
+    c=mix(c,vec3(.56,.42,.26),s*.72);
     float bar=smoothstep(.54,.82,noise(v*.018)+.18*delta)*smoothstep(-22.,-3.,bank.y);
     c=mix(c,vec3(.66,.60,.44)*(.82+.24*grainy),bar);
     c*=.64+.36*smoothstep(-.5,6.,-bank.y);
-    c+=vec3(.16,.17,.15)*pow(smoothstep(.52,1.,noise(v*vec2(.043,.30))),6.);
+    c+=vec3(.18,.18,.14)*pow(smoothstep(.52,1.,noise(v*vec2(.043,.30))),6.);
   }else{
     // Patchwork field boundaries follow different alignments on either bank.
     vec2 bend=vec2(noise(v*.0023),noise(v*.0038+21.));
@@ -134,17 +138,16 @@ void main(){
     c*=.64+.36*sh;
   }
   float fade=smoothstep(.55,.91,reveal)*mix(1.-smoothstep(.59,1.,rad),1.,smoothstep(.88,.96,reveal));
-  c=airlight(sunlightPatch(c,v,tide),p,wide);
+  c=airlightWeather(sunlightPatch(c,v,tide),p,wide,tide);
   vec2 screen=gl_FragCoord.xy/viewport;
   float end=smoothstep(mix(1190.,2670.,wide),mix(2150.,4910.,wide),max(abs(v.x),-v.y));
   c=grade(c,tide);
-  // Soft filmic shoulder keeps bright dirt roads and sky creamy like Cycles
-  c=c/(1.+.16*max(c-.68,vec3(0.)));
   if(end>0.){
     float h=clamp((screen.y-1.+horizon)/max(.1,horizon),0.,1.);
-    vec3 sky=grade(heavens(screen,horizon,tide),tide)+vec3(.14,.077,.019)*evening(tide)*exp(-3.*h);
+    vec3 sky=grade(heavens(screen,horizon,tide),tide)+vec3(.26,.12,.03)*evening(tide)*exp(-2.8*h);
     c=mix(c,sky,end);
   }
+  c=agxFromSrgb(c,1.16);
   pixel=vec4(c*mix(vec3(1.),vec3(.79,.815,.86),night)*fade,fade);
 }`;
 export function createPlain(gl:WebGL2RenderingContext){

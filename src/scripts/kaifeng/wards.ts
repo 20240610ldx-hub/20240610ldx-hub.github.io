@@ -3,7 +3,7 @@
 import { attributes, program, type V3 } from '../gl';
 import { district, mesh, moving, shapes } from './dongjing';
 
-import {daylight,atmosphere} from './daylight';
+import {daylight,atmosphere,agxCode} from './daylight';
 import {createPlain} from './plain';
 import { floodplain,floodVertex,floodFragment,groundMotion,grain,weather } from './alluvium';
 
@@ -87,6 +87,7 @@ out vec4 pixel;
 ${grain}
 ${weather}
 ${daylight}
+${agxCode}
 float seam(float u,float width){float e=fwidth(u);return (1.-smoothstep(width,width+max(.001,e),abs(fract(u+.5)-.5)))*(1.-smoothstep(.23,.54,e));}
 void main(){
   float radius=max(abs(world.x)/16.,abs(world.z)/9.5);
@@ -156,43 +157,55 @@ void main(){
     c*=.975+.08*noise(p*vec2(.52,.094));
     if(surface==13)c*=1.-.07*seam(.5*p.x+noise(p*.061)*.24,.045);
   }
-  vec3 q=shadowCoord; q.z-=.00062;
+  vec3 q=shadowCoord; q.z-=.00060;
   float sunlight=1.;
   if(all(greaterThan(q,vec3(.002)))&&all(lessThan(q,vec3(.998)))){
-    float ts=1.2/float(textureSize(depth,0).x);
+    float ts=1.55/float(textureSize(depth,0).x);
     float theta=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))*6.283185;
-    mat2 rot=mat2(cos(theta),sin(theta),-sin(theta),cos(theta));
     float pen=0.;
-    for(int i=0;i<4;i++){
-      float a=float(i)*1.570796;
-      vec2 off=rot*vec2(cos(a),sin(a))*ts;
-      pen+=texture(depth,q+vec3(off,0.));
+    for(int i=0;i<8;i++){
+      float r=sqrt((float(i)+.5)/8.)*ts;
+      float a=float(i)*2.399963+theta;
+      pen+=texture(depth,q+vec3(cos(a)*r,sin(a)*r,0.));
     }
-    pen*=.25;
+    pen*=.125;
     sunlight=mix(1.,pen,smoothstep(.0,.12,.5-max(abs(q.x-.5),abs(q.y-.5))));
   }
   float season=epoch<1.?epoch:tide;
-  vec3 sun=normalize(vec3(-.58+1.45*evening(season),.92-.61*evening(season),.51));
+  float sStorm=cloud(season);
+  float sDusk=evening(season);
+  vec3 sun=normalize(vec3(-.58+1.58*sDusk,.90-.68*sDusk,.51));
   float direct=max(0.,dot(n,sun));
-  vec3 fill=mix(vec3(.50,.45,.40),vec3(.68,.73,.79),.6+.4*n.y);
+  vec3 fill=mix(vec3(.48,.43,.39),vec3(.66,.72,.79),.6+.4*n.y);
+  // Warm ground-bounce fill under roof eaves
+  fill+=vec3(.12,.09,.055)*max(0.,-n.y)*(1.-.55*sStorm);
+  fill=mix(fill,vec3(.30,.36,.44),sStorm*.55);
   float materialSun=sunlight;
-  vec3 light=vec3(.66,.59,.47)*direct*materialSun;
-  vec3 lit=c*(fill+light)*(.74+.26*materialSun);
+  vec3 sunCol=mix(mix(vec3(.68,.60,.48),vec3(.36,.44,.56),sStorm*.65),vec3(1.18,.72,.38),sDusk*.88);
+  vec3 light=sunCol*direct*materialSun;
+  vec3 lit=c*(fill+light)*(.72+.28*materialSun);
   if(surface==1||surface==12||surface==14){
-    float gloss=specularBRDF(n,eye,sun,surface==12?.27:surface==1?.52:.86);
-    lit+=gloss*materialSun*vec3(1.,.94,.84);
+    float rough=surface==12?.22:surface==1?.46:.84;
+    float gloss=specularBRDF(n,eye,sun,rough);
+    lit+=gloss*materialSun*mix(vec3(1.,.94,.84),vec3(1.35,.86,.48),sDusk);
   }
   if(surface==3)lit+=vec3(.106,.132,.027)*max(0.,dot(-n,sun))*materialSun;
-  // Subtle grounding near street contact line
-  if(surface!=12&&surface!=15&&surface!=11&&surface!=13)lit*=mix(.84,1.,smoothstep(0.,1.6,world.y));
+  // Warm amber lantern / window glow in the dark storm & golden dusk
+  float lantern=max(sStorm,sDusk)*smoothstep(.05,.35,epoch);
+  if(lantern>.02&&(surface==2||surface==5)){
+    float win=step(.18,uv.y)*step(uv.y,.52)*step(.32,fract(abs(n.x>n.z?uv.z:uv.x)*3.5));
+    float flick=.82+.18*sin(seed*43.1+season*18.);
+    lit+=vec3(.92,.48,.16)*win*lantern*flick*.65*step(.52,seed);
+  }
+  if(surface!=12&&surface!=15&&surface!=11&&surface!=13)lit*=mix(.82,1.,smoothstep(0.,1.7,world.y));
   lit*=.91+.14*noise(p*.037);
   lit=mix(vec3(dot(lit,vec3(.24,.67,.09))),lit,1.06);
   lit=mix(lit,sunlightPatch(lit,p,season),.56+.44*wide);
-  lit=airlight(lit,world,wide)+vec3(.014,.014,.011);
-  // Soft filmic shoulder prevents blown-out roads and roofs
-  lit=lit/(1.+.16*max(lit-.68,vec3(0.)));
+  lit=airlightWeather(lit,world,wide,season)+vec3(.012,.012,.010);
+  lit=grade(lit,season);
+  lit=agxFromSrgb(lit,1.16);
   lit*=mix(vec3(1.),vec3(.79,.815,.86),night);
-  pixel=vec4(grade(lit,season)*alpha,alpha);
+  pixel=vec4(lit*alpha,alpha);
 }`;
 const sky=`#version 300 es
 precision highp float;
@@ -202,6 +215,7 @@ uniform vec2 viewport;
 ${grain}
 ${weather}
 ${daylight}
+${agxCode}
 ${atmosphere}
 void main(){
   vec2 st=gl_FragCoord.xy/viewport;

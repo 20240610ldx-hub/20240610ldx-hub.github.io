@@ -1,7 +1,6 @@
 /** 4x MSAA offscreen renderbuffer + single-sample resolve + quarter-res golden
- * bloom/halation + subtle DOF + local contact SSAO.
- * Using an explicit MSAA FBO keeps the default canvas single-sampled so every
- * glBlitFramebuffer in WebGL2 is legal with zero GL errors. */
+ * bloom/halation + subtle DOF + local contact SSAO + GPU storm rain streaks +
+ * cinematic vignette. */
 import { program } from '../gl';
 
 const quadVert = `#version 300 es
@@ -15,15 +14,17 @@ const thresholdFrag = `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform sampler2D src;
+uniform float dusk;
 out vec4 pixel;
 void main(){
   vec4 c = texture(src, uv);
   vec3 col = c.rgb * c.a;
   float l = max(col.r, max(col.g, col.b));
-  float soft = smoothstep(0.56, 0.92, l);
-  vec3 over = max(col - vec3(0.54), vec3(0.0)) * (0.45 + 0.55 * soft);
-  // Warm golden tint matching the bronze halation in the Cycles composite.
-  pixel = vec4(over * vec3(1.12, 0.97, 0.78), 1.0);
+  float thresh = mix(0.54, 0.44, dusk);
+  float soft = smoothstep(thresh, thresh + 0.36, l);
+  vec3 over = max(col - vec3(thresh), vec3(0.0)) * (0.45 + 0.55 * soft);
+  vec3 tint = mix(vec3(1.12, 0.97, 0.78), vec3(1.30, 0.88, 0.56), dusk);
+  pixel = vec4(over * tint, 1.0);
 }`;
 
 const blurFrag = `#version 300 es
@@ -46,8 +47,28 @@ precision highp float;
 precision highp sampler2D;
 in vec2 uv;
 uniform sampler2D scene, zBuffer, bloomTex;
-uniform float amount, focus, halation;
+uniform float amount, focus, halation, storm, dusk, clock;
 out vec4 pixel;
+
+float hash21(vec2 p){
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float rainLayer(vec2 st, float scale, float speed, float slant, float t){
+  vec2 p = vec2(st.x + st.y * slant, st.y) * vec2(scale, scale * 0.16);
+  p.y += t * speed;
+  vec2 id = floor(p);
+  vec2 gv = fract(p);
+  float rnd = hash21(id);
+  float xOff = 0.18 + 0.64 * fract(rnd * 17.3);
+  float width = 0.035 + 0.02 * fract(rnd * 31.7);
+  float line = smoothstep(width, 0.0, abs(gv.x - xOff));
+  float tail = smoothstep(0.0, 0.25, gv.y) * (1.0 - smoothstep(0.55, 0.96, gv.y));
+  return line * tail * step(0.52, rnd);
+}
+
 void main(){
   vec2 px = 1. / vec2(textureSize(scene, 0));
   vec4 base = texture(scene, uv);
@@ -58,7 +79,6 @@ void main(){
     float lens = abs(range - 1.06 + 0.10 * (uv.x - 0.5));
     float radius = smoothstep(0.30, 0.72, lens) * amount * min(2.0, 0.00145 / px.x);
     if (focus > 0.) {
-      // Reconstruct camera distance for the casting's 1..980 projection.
       range = 980. / (980. - 979. * depth) / focus;
       radius = smoothstep(0.055, 0.32, abs(range - 0.965)) * min(4.2, 0.0036 / px.x);
     }
@@ -76,7 +96,6 @@ void main(){
       }
       base.rgb = sum / weight;
     }
-    // Local contact AO in the same depth field. Keep subtle on wide views.
     float occlusion = 0.;
     if (amount > 0.02) {
       for (int i = 0; i < 6; i++) {
@@ -86,20 +105,34 @@ void main(){
         occlusion += smoothstep(0.000028, 0.00022, dz) * (1. - smoothstep(0.00030, 0.0011, dz));
       }
     }
-    float aoStrength = focus > 0. ? 0.055 : 0.042;
+    float aoStrength = focus > 0. ? 0.055 : 0.046;
     base.rgb *= 1. - amount * aoStrength * occlusion * (1. - smoothstep(1.28, 1.88, range));
   }
 
   if (halation > 0.005) {
     vec3 bloom = texture(bloomTex, uv).rgb * halation;
-    if (focus > 0.) {
-      // Allow subtle warm bleed around the glowing bronze rim over transparent bore.
-      float glowA = min(1., max(bloom.r, max(bloom.g, bloom.b)) * 0.55);
-      base.rgb += bloom * (0.45 + 0.55 * base.a);
-      base.a = min(1., base.a + glowA * (1. - base.a));
-    } else {
-      base.rgb += bloom * base.a;
-    }
+    base.rgb += bloom * base.a;
+  }
+
+  // Two parallax layers of diagonal wind-driven GPU rain streaks during peak flood storm
+  if (storm > 0.02 && focus == 0.) {
+    float r1 = rainLayer(uv, 68., 9.5, 0.24, clock);
+    float r2 = rainLayer(uv + vec2(0.37, 0.19), 112., 13.5, 0.22, clock);
+    vec3 rainCol = vec3(0.76, 0.84, 0.90);
+    base.rgb = mix(base.rgb, rainCol, clamp((r1 * 0.26 + r2 * 0.18) * storm, 0., 0.42));
+  }
+
+  // Subtle golden atmospheric sun-bloom in upper horizon during sunset
+  if (dusk > 0.02 && focus == 0.) {
+    vec2 sunPos = vec2(0.72, 0.80);
+    float glow = exp(-5.2 * dot(uv - sunPos, uv - sunPos));
+    base.rgb += vec3(0.16, 0.09, 0.03) * glow * dusk;
+  }
+
+  // Subtle cinema lens vignette on full-bleed city views
+  if (focus == 0.) {
+    vec2 v = uv - 0.5;
+    base.rgb *= 1. - (0.12 + 0.16 * storm) * dot(v, v) * 2.2;
   }
 
   pixel = base;
@@ -154,7 +187,6 @@ export function createLens(gl: WebGL2RenderingContext) {
     bw = Math.max(1, width >> 2);
     bh = Math.max(1, height >> 2);
 
-    // 1. Multisampled renderbuffer FBO
     gl.bindFramebuffer(gl.FRAMEBUFFER, msaaFrame);
     gl.bindRenderbuffer(gl.RENDERBUFFER, msaaColor);
     if (maxSamples > 1) {
@@ -175,7 +207,6 @@ export function createLens(gl: WebGL2RenderingContext) {
       throw Error('MSAA lens attachments unavailable');
     }
 
-    // 2. Single-sample resolve FBO (color on TEXTURE5, depth on TEXTURE6)
     gl.bindFramebuffer(gl.FRAMEBUFFER, resolveFrame);
     allocateTexture(5, resolveColor, w, h, false);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, resolveColor, 0);
@@ -185,7 +216,6 @@ export function createLens(gl: WebGL2RenderingContext) {
       throw Error('Resolve lens attachments unavailable');
     }
 
-    // 3. Quarter-res ping-pong bloom FBOs (TEXTURE10 / TEXTURE11)
     for (let i = 0; i < 2; i++) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFrames[i]);
       allocateTexture(10 + i, bloomTex[i], bw, bh, false);
@@ -202,13 +232,19 @@ export function createLens(gl: WebGL2RenderingContext) {
     return msaaFrame;
   }
 
-  function resolve(amount: number, target: WebGLFramebuffer | null, focus = 0, halation = 0.28) {
-    // 1. Resolve MSAA -> single-sample texture FBO (legal WebGL2 NEAREST blit).
+  function resolve(
+    amount: number,
+    target: WebGLFramebuffer | null,
+    focus = 0,
+    halation = 0.28,
+    storm = 0,
+    dusk = 0,
+    clock = 0,
+  ) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msaaFrame);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveFrame);
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
 
-    // 2. If targeting an offscreen single-sample FBO (`base`), copy depth for traffic pass.
     if (target) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, resolveFrame);
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, target);
@@ -219,7 +255,6 @@ export function createLens(gl: WebGL2RenderingContext) {
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
 
-    // 3. Quarter-res separable bloom/halation pass.
     if (halation > 0.005) {
       gl.viewport(0, 0, bw, bh);
       gl.activeTexture(gl.TEXTURE5);
@@ -228,6 +263,7 @@ export function createLens(gl: WebGL2RenderingContext) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFrames[0]);
       gl.useProgram(thresholdPass.p);
       gl.uniform1i(thresholdPass.u.src, 5);
+      gl.uniform1f(thresholdPass.u.dusk, dusk);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       gl.useProgram(blurPass.p);
@@ -246,7 +282,6 @@ export function createLens(gl: WebGL2RenderingContext) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    // 4. Final resolve composite.
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE5);
@@ -263,6 +298,9 @@ export function createLens(gl: WebGL2RenderingContext) {
     gl.uniform1f(resolvePass.u.amount, amount);
     gl.uniform1f(resolvePass.u.focus, focus);
     gl.uniform1f(resolvePass.u.halation, halation);
+    gl.uniform1f(resolvePass.u.storm, storm);
+    gl.uniform1f(resolvePass.u.dusk, dusk);
+    gl.uniform1f(resolvePass.u.clock, clock);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
   }

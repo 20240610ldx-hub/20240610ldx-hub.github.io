@@ -14,15 +14,20 @@ const ease=(a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a));return t*t*
 const approach=2.7;
 const stops=[first,1.70,2.26,2.91,...[2.89,3.95,5.03,6.05,7.08,8.15,9.14,10.1,11.06,12.46].map(x=>x+approach)];
 const cuts=[first,1.12,1.96,2.51,...[2.31,3.49,4.54,5.62,6.66,7.68,8.64,9.61,10.61,11.94].map(x=>x+approach)];
-const last=stops.length-1,lead=2.2,run=17.2+lead;
-// The first 2.55 viewport heights are dedicated to the aerial descent. Keep
-// the original excavation timings independent of the length of that flight.
-const rail=(p:number)=>p<0?lead*(1-p/first):lead+p+1.8*ease(0,.75,p);
+const last=stops.length-1,lead=3.8,extraA=3.8,extraB=6.4,extraC=1.4;
+const extraTotal=extraA+extraB+extraC;
+const run=17.2+lead+(extraTotal-1.8);
+// 6-movement paced scroll rail: coin prologue, aerial city emergence,
+// flood/silt/rebuilding upheaval, and ceremonial Shuntian Gate push.
+const rail=(p:number)=>p<0
+  ? lead*(1-p/first)
+  : lead+p+extraA*ease(0,.95,p)+extraB*ease(.95,3.65,p)+extraC*ease(3.65,4.42,p);
+const railEnd=rail(4.42);
 function progress(distance:number){
   if(distance<lead)return first*(1-distance/lead);
-  if(distance>=lead+2.55)return distance-lead-1.8;
-  let lo=0,hi=.75;
-  for(let i=0;i<18;i++){const mid=(lo+hi)*.5;if(rail(mid)<distance)lo=mid;else hi=mid;}
+  if(distance>=railEnd)return distance-lead-extraTotal;
+  let lo=0,hi=4.42;
+  for(let i=0;i<24;i++){const mid=(lo+hi)*.5;if(rail(mid)<distance)lo=mid;else hi=mid;}
   return (lo+hi)*.5;
 }
 const gate:Shot={yaw:0,pitch:15,target:[0,5,0],span:42,x:.675,y:.47,field:0,site:0,city:0,tide:0,epoch:0,lift:0,roads:0,dig:0,lens:0,highlight:0,turn:0};
@@ -445,48 +450,79 @@ export function initOpening(root:HTMLElement) {
     const titleBottom=get<HTMLElement>('[data-say="0"]').offsetHeight+get('.text').offsetTop;
     const horizon=max(stack?.30:.24,(titleBottom+10)/H);
     const centre=max(stack?.60:.55,horizon+.21);
-    const initial=14;
-    const bank=ease(0,1.56,place),crossing=ease(2.94,4.32,place);
-    const terrace=max(42,58*W/H);
-    const sweep=ease(1.18,2.35,place)*(1-ease(2.37,3.34,place));
-    const plunge=ease(1.38,1.89,place)*(1-ease(1.89,2.29,place));
-    const street=terrace*(1-.36*ease(1.22,2.87,place)-.33*plunge);
-    const push=ease(3.89,4.43,place);
-    const span=mix(mix(Math.exp(mix(Math.log(far),Math.log(street),bank)),max(25,23*W/H),push),fit*W/width,close);
-    const panorama=1-ease(0,.78,place);
-    const aerial=mix(span,3260,panorama);
     s.city=city;
-    // Weather and terrain begin changing while the reader is still high above
-    // the city. The full flood only arrives after the western approach is clear.
-    s.epoch=ease(0,.74,place);
-    s.tide=ease(1.01,3.02,place);
+    // Extended emergence & upheaval timing so every phase breathes with gravitas.
+    s.epoch=ease(0,.92,place);
+    s.tide=ease(.98,3.35,place);
     s.x=tableX;s.y=tableY;
+
+    // 6-movement camera choreography (all smoothly blended & 100% reversible):
+    // II  [0.00 -> 0.95] Aerial banking orbit over the shifting river & rising city
+    // III [0.95 -> 1.98] Low-altitude street-skimming storm flood plunge
+    // IV  [1.98 -> 2.70] Solemn rising crane pull-back into molten golden sunset
+    // V   [2.70 -> 3.65] Ascending dolly along the elevated reborn street
+    // VI  [3.65 -> 4.42] Heroic low-angle push locking onto Shuntian Gate
+    const m2=ease(0,.95,place);
+    const m3=ease(.95,1.98,place);
+    const m4=ease(1.98,2.70,place);
+    const m5=ease(2.70,3.65,place);
+    const m6=ease(3.65,4.42,place);
+
+    const orbYaw=mix(-22,32,ease(0,.52,place));
+    const yaw2=mix(orbYaw,-10,ease(.48,.95,place));
+    const yaw3=mix(yaw2,76,m3);
+    const yaw4=mix(yaw3,-48,m4);
+    const yaw5=mix(yaw4,12,ease(2.70,3.35,place));
+    const yaw6=mix(yaw5,0,ease(3.35,4.18,place));
+
+    const pitch2=mix(14,32,ease(0,.46,place));
+    const pitch2b=mix(pitch2,24,ease(.50,.95,place));
+    const pitch3=mix(pitch2b,10.5,m3);
+    const pitch4=mix(pitch3,36,m4);
+    const pitch5=mix(pitch4,11.5,m5);
+    const pitchDip=sin(PI*ease(3.65,4.12,place));
+    const pitch6=mix(pitch5,8,m6)-2.5*pitchDip;
+
+    const span2=mix(3260,max(far*.62,210),m2);
+    const span3=mix(span2,24,m3);
+    const span4=mix(span3,70,m4);
+    const span5=mix(span4,26,m5);
+    const span6=mix(span5,39,m6)-5*sin(PI*ease(3.65,4.12,place));
+
+    const tX2=mix(-220,0,m2);
+    const tX3=mix(tX2,-6,m3);
+    const tX4=mix(tX3,4,m4);
+    const tX5=mix(tX4,0,m5);
+
+    const tY2=mix(0,2.2,m2);
+    const tY3=mix(tY2,1.6,m3);
+    const tY4=mix(tY3,5.2,m4);
+    const tY5=mix(tY4,3.4,m5);
+    const tY6=mix(tY5,6.4,m6)-1.6*pitchDip;
+
+    const tZ2=mix(-390,92,m2);
+    const tZ3=mix(tZ2,116,m3);
+    const tZ4=mix(tZ3,84,m4);
+    const tZ5=mix(tZ4,28,m5);
+    const tZ6=mix(tZ5,0,m6);
+
+    const aerial=mix(span6,fit*W/width,close);
     if(city>0){
-      // First arc over the pool. Keep a common row of roofs in the foreground
-      // during the flood, then clear the barbican on a rising, axial approach.
-      const attention=bank*(1-crossing);
-      s.x=mix(mix(phone?.5:.61,.49,bank),tableX,close)-.087*panorama*(phone?0:1);
-      s.y=mix(mix(centre,.618,bank)-.105*crossing,tableY,close);
-      const pitchAtStreet=Math.atan(.385*H/(W*.92))*180/PI;
-      s.pitch=mix(mix(mix(initial,min(30,pitchAtStreet),bank),8,crossing)+11*sin(PI*crossing),s.pitch,close);
-      s.yaw+=-17*sin(PI*ease(.05,3.67,place))+7*sin(PI*close)-22*panorama;
-      // Swing across the current at roof height, then return on the road axis.
-      s.yaw+=55*sweep;
-      s.y+=.036*sweep;
-      s.pitch+=-min(7,pitchAtStreet*.44)*plunge+1.5*sweep;
-      s.y-=panorama*(stack?.025:.025);
-      s.pitch=mix(s.pitch,Math.atan((centre-horizon+.06)*H/(W*.92))*180/PI,panorama);
-      s.target=[-3*attention-3*sweep-179*sin(PI*panorama),mix(1.1*bank,6.4,crossing)+(s.target[1]-6.4)*close+1.84*plunge,mix(mix(14,103,bank),0,crossing)-448*panorama+6*sweep];
-    }
-    if(!film&&city>0){
-      const t=ease(0,.74,place);
-      s.x=mix(.5,s.x,t);s.y=mix(.57,s.y,t);
-      s.target[0]=mix(-220,s.target[0],t);s.target[2]=mix(-390,s.target[2],t);
-      s.yaw=mix(-22,s.yaw,t);s.pitch=mix(14,s.pitch,t);
+      const baseX=mix(mix(.5,phone?.5:.54,m2),.5,m3);
+      const baseY=mix(mix(.57,centre,m2*.6),mix(.58,.513,m6),m3);
+      s.x=mix(baseX,tableX,close);
+      s.y=mix(baseY,tableY,close);
+      s.yaw=mix(yaw6,s.yaw,close);
+      s.pitch=mix(pitch6,s.pitch,close);
+      s.target=[
+        mix(tX5,s.target[0],close),
+        mix(tY6,s.target[1],close),
+        mix(tZ6,s.target[2],close),
+      ];
     }
     root.style.setProperty('--city',String(city));root.toggleAttribute('data-city',city>.02);
     const leave=1;
-    root.style.setProperty('--caption',String(ease(1.12,1.37,place)*(1-ease(3.04,3.48,place))));
+    root.style.setProperty('--caption',String(ease(1.08,1.32,place)*(1-ease(3.18,3.62,place))));
     root.toggleAttribute('data-exchange',(place>3.48&&place<cuts[4])||
       exchange>.36||
       (stack&&place>stops[4]+.17&&place<stops[5]-.16)||
