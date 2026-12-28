@@ -1,6 +1,7 @@
 /** The master is 30 fps (transcoded from the 60 fps Cycles render). Camera keys are in seconds, independent of decoding.
- * Native playback owns the clock during auto when buffered; on slow links both
- * desktop and mobile fall back to the two-tier WebCodecs scrubber. */
+ * Native playback owns the clock once a cached Blob URL is ready; while streaming,
+ * Play uses the already-streaming two-tier WebCodecs scrubber instead of opening a
+ * duplicate HTTP download for the <video> element. */
 const fps = 30;
 // Negative rail coordinates belong to the prologue. Zero still marks the
 // first frame over the floodplain, so later cameras retain their old cues.
@@ -53,6 +54,11 @@ export function bindFlight(
   const finish=keys[keys.length-1][1];
   const endFrame=Math.round(finish*fps);
   let started=false,destroyed=false,native=false,useFrames=false,clock=0,raf=0,fallbackTimer=0;
+  let previewBlobUrl:string|null=null,hdBlobUrl:string|null=null;
+  function revokeBlobs(){
+    if(previewBlobUrl){URL.revokeObjectURL(previewBlobUrl);previewBlobUrl=null;}
+    if(hdBlobUrl){URL.revokeObjectURL(hdBlobUrl);hdBlobUrl=null;}
+  }
   function stream(){if(!video.hasAttribute('src'))video.src=src;}
   function nativeOnly(){native=true;useFrames=false;scrub=undefined;issued=-1;clearTimeout(fallbackTimer);stream();if(playing)startNative();else flush();}
   function switchToFrames(){
@@ -75,19 +81,38 @@ export function bindFlight(
     wake();
     if(drawn<endFrame)raf=requestAnimationFrame(frameTick);
   }
+  function onBlob(rank:1|2,blob:Blob){
+    if(destroyed)return;
+    const url=URL.createObjectURL(blob);
+    if(rank===1){
+      const prev=previewBlobUrl;
+      previewBlobUrl=url;
+      if(!playing&&!hdBlobUrl&&video.src!==url){
+        video.src=url;issued=-1;
+      }
+      if(prev&&video.src!==prev)URL.revokeObjectURL(prev);
+    }else{
+      const prev=hdBlobUrl;
+      hdBlobUrl=url;
+      if(!playing&&video.src!==url){
+        video.src=url;issued=-1;
+      }
+      if(prev&&video.src!==prev)URL.revokeObjectURL(prev);
+    }
+  }
   async function load(){
     if(started||broken)return;
     started=true;
     if(!('VideoDecoder' in window)){nativeOnly();return;}
     try{
       const module=await import('./scrub');
-      scrub=await module.scrubber(canvas,src,previewSrc,nativeOnly,onProgress);
+      scrub=await module.scrubber(canvas,src,previewSrc,nativeOnly,onProgress,onBlob);
       if(destroyed)scrub.dispose();else if(useFrames)frameTick();else if(!playing)flush();
     }catch{if(!destroyed)nativeOnly();}
   }
   addEventListener('pagehide',e=>{
     if(e.persisted)return;
-    destroyed=true;scrub?.dispose();
+    destroyed=true;scrub?.dispose();revokeBlobs();
   });
   function flush(){
     if(broken||playing||wanted<0)return;
@@ -107,15 +132,17 @@ export function bindFlight(
     cancelAnimationFrame(raf);
     video.pause();
     issued=-1;
+    // Upgrade idle <video> source if HD blob arrived during playback.
+    if(hdBlobUrl&&video.src!==hdBlobUrl)video.src=hdBlobUrl;
   }
-  function fail(){stop();broken=true;scrub?.dispose();wake();}
+  function fail(){stop();broken=true;scrub?.dispose();revokeBlobs();wake();}
   video.addEventListener('error',fail);
   function startNative(){
     if(!playing)return;
     if(video.readyState>=1)video.currentTime=wanted/fps;
     video.play().catch(error=>{if(playing&&error.name!=='AbortError')fail();});
   }
-  video.addEventListener('loadedmetadata',()=>{if(playing)startNative();else flush();});
+  video.addEventListener('loadedmetadata',()=>{if(playing&&!useFrames)startNative();else flush();});
   video.addEventListener('playing',()=>{if(playing)scrub?.hide();});
   video.addEventListener('seeked',flush);
   video.addEventListener('ended',wake);
@@ -139,9 +166,20 @@ export function bindFlight(
     play(position:number){
       if(broken||position>=4.42)return false;
       wanted=Math.round(interpolate(position,0)*fps);playing=true;useFrames=false;
-      stream();startNative();
-      clearTimeout(fallbackTimer);
-      fallbackTimer=window.setTimeout(()=>{if(playing&&video.readyState<2)switchToFrames();},1000);
+      const readyBlob=hdBlobUrl??previewBlobUrl;
+      if(readyBlob){
+        if(video.src!==readyBlob)video.src=readyBlob;
+        startNative();
+        clearTimeout(fallbackTimer);
+        fallbackTimer=window.setTimeout(()=>{if(playing&&video.readyState<2)switchToFrames();},1000);
+      }else if(native){
+        stream();startNative();
+        clearTimeout(fallbackTimer);
+        fallbackTimer=window.setTimeout(()=>{if(playing&&video.readyState<2)switchToFrames();},1000);
+      }else{
+        // Still streaming via scrubber: avoid a competing duplicate HTTP download.
+        switchToFrames();
+      }
       return true;
     },
     stop,

@@ -1,7 +1,6 @@
-"""Transcode aperture.mp4 (1080p60) into two 30fps closed-GOP tiers:
-- public/kaifeng/aperture.mp4 (1280x720, 30fps, H.264)
-- public/kaifeng/aperture-preview.mp4 (640x360, 30fps, H.264)
-And write matching JSON frame indices for WebCodecs scrubbing.
+"""Transcode aperture.mp4 (1080p60) into a single crisp 720p30 closed-GOP tier:
+- public/kaifeng/aperture.mp4 (1280x720, 30fps, H.264, CRF 25, GOP 24)
+And write matching JSON frame index for WebCodecs scrubbing.
 """
 from pathlib import Path
 import json
@@ -114,20 +113,15 @@ def index_and_validate(mp4_path: Path, expected_w: int, expected_h: int) -> int:
 
 
 def main() -> None:
-    hd_crf = int(sys.argv[1]) if len(sys.argv) > 1 else 30
-    pv_crf = int(sys.argv[2]) if len(sys.argv) > 2 else 34
+    hd_crf = int(sys.argv[1]) if len(sys.argv) > 1 else 25
     master = ensure_master()
 
     hd_path = PUBLIC / "aperture.mp4"
-    pv_path = PUBLIC / "aperture-preview.mp4"
 
     encode_tier(master, hd_path, 1280, 720, hd_crf)
-    encode_tier(master, pv_path, 640, 360, pv_crf)
 
     hd_frames = index_and_validate(hd_path, 1280, 720)
-    pv_frames = index_and_validate(pv_path, 640, 360)
-    assert hd_frames == pv_frames, f"Frame count mismatch: HD={hd_frames} vs Preview={pv_frames}"
-    print(f"OK: both tiers have {hd_frames} frames at {FPS} fps.")
+    print(f"OK: HD tier has {hd_frames} frames at {FPS} fps.")
 
 
 if __name__ == "__main__":

@@ -111,10 +111,12 @@ const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003
       import { initTooltip } from "../scripts/tooltip";
       import { initBackNav } from "../scripts/back-nav";
       import { initReadProgress } from "../scripts/read-progress";
+      import { prefetchKaifengFilm } from "../scripts/kaifeng/cache";
       initAnchorScroll();
       initTooltip();
       initBackNav();
       initReadProgress();
+      prefetchKaifengFilm();
     </script>
   </body>
 </html>

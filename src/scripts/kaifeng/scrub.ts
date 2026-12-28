@@ -1,8 +1,10 @@
-/** Two-tier progressive H.264 scrubber using WebCodecs.
- * Each GOP is independently decodable (1 GOP per Range page).
- * Loads the compact preview tier first, then upgrades silently to HD.
- * Never aborts in-flight Range requests on scroll; keeps a demand slot
- * plus one sequential background prefetch slot per tier. */
+/** Two-tier progressive H.264 scrubber using WebCodecs + single-stream
+ * Cache Storage fetching.
+ * Loads the compact 360p preview tier first in one stream (avoiding dozens of
+ * Range round-trips on high-latency links), decodes GOPs progressively as bytes
+ * arrive, persists completed MP4s in Cache Storage, then upgrades silently to HD. */
+import { fetchCachedJson, streamCachedVideo } from './cache';
+
 interface Index {
   width: number;
   height: number;
@@ -20,14 +22,9 @@ interface Tier {
   packets: Index['packets'];
   starts: number[];
   totalBytes: number;
-  pages: Map<number, ArrayBuffer>;
-  pageSizes: number[];
+  buffer: Uint8Array | null;
   loadedBytes: number;
-  demandCtrl: AbortController | null;
-  demandPage: number;
-  prefetchCtrl: AbortController | null;
-  prefetchPage: number;
-  prefetchCursor: number;
+  streamCtrl: AbortController | null;
   cache: Map<number, HTMLCanvasElement>;
   capacity: number;
   decoder: VideoDecoder;
@@ -44,13 +41,13 @@ export async function scrubber(
   previewSrc?: string,
   onError?: () => void,
   onProgress?: (ratio: number, done: boolean) => void,
+  onBlob?: (rank: 1 | 2, blob: Blob) => void,
 ) {
   if (!('VideoDecoder' in window)) throw Error('VideoDecoder unavailable');
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw Error('No display surface');
 
   const isMobile = matchMedia('(max-width:767px)').matches;
-  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 
   let target = -1;
   let displayed = -1;
@@ -100,6 +97,13 @@ export async function scrubber(
     if (frameIndex >= t.packets.length) return t.starts.length - 2;
     const idx = t.starts.findIndex((start) => start > frameIndex) - 1;
     return Math.max(0, Math.min(t.starts.length - 2, idx));
+  }
+
+  function isGopReady(t: Tier, page: number): boolean {
+    if (!t.buffer || page < 0 || page >= t.starts.length - 1) return false;
+    const endIdx = t.starts[page + 1];
+    const [lastOffset, lastSize] = t.packets[endIdx - 1];
+    return t.loadedBytes >= lastOffset + lastSize;
   }
 
   function cacheSlot(t: Tier, i: number): HTMLCanvasElement {
@@ -182,120 +186,17 @@ export async function scrubber(
     }
   }
 
-  function advancePrefetch(t: Tier) {
-    if (closed || t.closed || t.hasFailed || t.allDownloaded || t.prefetchCtrl) return;
-    if (saveData && t.pages.size > 0) return;
-    const totalPages = t.starts.length - 1;
-    while (t.prefetchCursor < totalPages) {
-      const p = t.prefetchCursor++;
-      if (!t.pages.has(p) && t.demandPage !== p) {
-        void fetchPage(t, p, 'prefetch');
-        return;
-      }
-    }
-    if (t.pages.size >= totalPages) {
-      t.allDownloaded = true;
-      reportProgress();
-      if (t.rank === 1) void startHD();
-    }
-  }
-
-  function scheduleFetches(t: Tier) {
-    if (closed || t.closed || t.hasFailed) return;
-    const totalPages = t.starts.length - 1;
-    if (t.pages.size >= totalPages) {
-      if (!t.allDownloaded) {
-        t.allDownloaded = true;
-        reportProgress();
-        if (t.rank === 1) void startHD();
-      }
-      return;
-    }
-
-    // Demand slot: always prioritize the page containing target (or page 0).
-    const wantedPage = target >= 0 ? pageOf(t, target) : 0;
-    if (!t.demandCtrl && !t.pages.has(wantedPage) && t.prefetchPage !== wantedPage) {
-      void fetchPage(t, wantedPage, 'demand');
-    }
-
-    // Sequential background prefetch slot (never aborted on scroll).
-    advancePrefetch(t);
-  }
-
-  async function fetchPage(t: Tier, page: number, slot: 'demand' | 'prefetch') {
-    const totalPages = t.starts.length - 1;
-    if (closed || t.closed || t.hasFailed || page < 0 || page >= totalPages) return;
-    if (t.pages.has(page)) return;
-    if (t.demandPage === page || t.prefetchPage === page) return;
-
-    const ctrl = new AbortController();
-    if (slot === 'demand') {
-      t.demandCtrl = ctrl;
-      t.demandPage = page;
-    } else {
-      t.prefetchCtrl = ctrl;
-      t.prefetchPage = page;
-    }
-
-    const start = t.packets[t.starts[page]][0];
-    const [lastOffset, lastSize] = t.packets[t.starts[page + 1] - 1];
-    const end = lastOffset + lastSize - 1;
-    const expectedLen = end - start + 1;
-
-    try {
-      const r = await fetch(t.src, {
-        headers: { Range: `bytes=${start}-${end}` },
-        signal: ctrl.signal,
-      });
-      if (r.status !== 206 || !r.headers.get('Content-Range')?.startsWith(`bytes ${start}-${end}/`)) {
-        void r.body?.cancel();
-        throw Error('Range unsupported');
-      }
-      const bytes = await r.arrayBuffer();
-      if (closed || t.closed || ctrl.signal.aborted) return;
-      if (bytes.byteLength !== expectedLen) throw Error('Incomplete range');
-      if (!t.pages.has(page)) {
-        t.pages.set(page, bytes);
-        t.loadedBytes += expectedLen;
-      }
-      if (t.pages.size >= totalPages) {
-        t.allDownloaded = true;
-      }
-      reportProgress();
-      if (t.rank === 1 && t.allDownloaded) void startHD();
-      decodeTier(t);
-    } catch {
-      if (ctrl.signal.aborted || closed || t.closed) return;
-      handleTierFailure(t);
-    } finally {
-      if (slot === 'demand' && t.demandCtrl === ctrl) {
-        t.demandCtrl = null;
-        t.demandPage = -1;
-      } else if (slot === 'prefetch' && t.prefetchCtrl === ctrl) {
-        t.prefetchCtrl = null;
-        t.prefetchPage = -1;
-      }
-      if (!closed && !t.closed && !t.hasFailed) {
-        scheduleFetches(t);
-      }
-    }
-  }
-
   function closeTier(t: Tier | null) {
     if (!t || t.closed) return;
     t.closed = true;
-    t.demandCtrl?.abort();
-    t.prefetchCtrl?.abort();
-    t.demandCtrl = null;
-    t.prefetchCtrl = null;
-    t.demandPage = -1;
-    t.prefetchPage = -1;
+    t.streamCtrl?.abort();
+    t.streamCtrl = null;
+    t.buffer = null;
     for (const slot of t.cache.values()) {
       slot.width = 0;
       slot.height = 0;
     }
     t.cache.clear();
-    t.pages.clear();
     if (t.decoder.state !== 'closed') {
       try {
         t.decoder.close();
@@ -321,8 +222,7 @@ export async function scrubber(
 
   function decodeTier(t: Tier | null) {
     if (!t || closed || t.closed || t.hasFailed || target < 0 || target >= t.packets.length) return;
-    scheduleFetches(t);
-    if (t.busy) return;
+    if (t.busy || !t.buffer) return;
 
     // If exact target is already cached for this tier, check a small lookahead GOP.
     let at = target;
@@ -335,13 +235,11 @@ export async function scrubber(
     }
 
     const p = pageOf(t, at);
-    const bytes = t.pages.get(p);
-    if (!bytes) return;
+    if (!isGopReady(t, p)) return;
+    const buf = t.buffer;
 
-    // Decode the entire GOP containing `at`.
     let startIdx = t.starts[p];
     const endIdx = t.starts[p + 1];
-    const base = t.packets[startIdx][0];
     t.busy = true;
     t.decodingPage = p;
     try {
@@ -351,7 +249,7 @@ export async function scrubber(
           new EncodedVideoChunk({
             type: key ? 'key' : 'delta',
             timestamp: Math.round((display * 1e6) / t.fps),
-            data: new Uint8Array(bytes, offset - base, size),
+            data: buf.subarray(offset, offset + size),
           }),
         );
         startIdx++;
@@ -363,9 +261,9 @@ export async function scrubber(
           t.decodingPage = -1;
           if (closed || t.closed || t.hasFailed || target < 0) return;
           paint(target);
-          // Continue decoding if target moved to another GOP during flush.
+          // Continue decoding if target moved to another ready GOP during flush.
           const wantedPage = pageOf(t, target);
-          if (!t.cache.has(target) && wantedPage !== p) {
+          if (!t.cache.has(target) && wantedPage !== p && isGopReady(t, wantedPage)) {
             decodeTier(t);
           }
         })
@@ -377,10 +275,53 @@ export async function scrubber(
     }
   }
 
+  function startTierStream(t: Tier) {
+    const ctrl = new AbortController();
+    t.streamCtrl = ctrl;
+    void streamCachedVideo(
+      t.src,
+      t.totalBytes,
+      {
+        onBytes(buf, loaded, total) {
+          if (closed || t.closed || ctrl.signal.aborted) return;
+          t.buffer = buf;
+          t.loadedBytes = loaded;
+          if (total > t.totalBytes) t.totalBytes = total;
+          reportProgress();
+          if (target >= 0 && !t.busy) {
+            const p = pageOf(t, target);
+            if (!t.cache.has(target) && isGopReady(t, p)) {
+              decodeTier(t);
+            } else if (t.cache.has(target)) {
+              const next = target + direction * 4;
+              if (next >= 0 && next < t.packets.length && !t.cache.has(next) && isGopReady(t, pageOf(t, next))) {
+                decodeTier(t);
+              }
+            }
+          }
+        },
+        onComplete(buf, blob) {
+          if (closed || t.closed || ctrl.signal.aborted) return;
+          t.buffer = buf;
+          t.loadedBytes = buf.byteLength;
+          t.totalBytes = Math.max(t.totalBytes, buf.byteLength);
+          t.allDownloaded = true;
+          t.streamCtrl = null;
+          reportProgress();
+          onBlob?.(t.rank, blob);
+          if (t.rank === 1) void startHD();
+          if (target >= 0) decodeTier(t);
+        },
+      },
+      ctrl.signal,
+    ).catch(() => {
+      if (ctrl.signal.aborted || closed || t.closed) return;
+      handleTierFailure(t);
+    });
+  }
+
   async function createTier(tierSrc: string, rank: 1 | 2): Promise<Tier> {
-    const response = await fetch(tierSrc.replace(/\.mp4$/, '.json'));
-    if (!response.ok) throw Error(`No frame index for ${tierSrc}`);
-    const index: Index = await response.json();
+    const index = await fetchCachedJson<Index>(tierSrc.replace(/\.mp4$/, '.json'));
     const { width, height, description, packets } = index;
     const fps = index.fps ?? 30;
     const codec = 'avc1.' + description.slice(1, 4).map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -400,15 +341,8 @@ export async function scrubber(
     starts.push(packets.length);
     if (starts[0] !== 0) throw Error('Missing first keyframe');
 
-    const pageSizes: number[] = [];
-    let totalBytes = 0;
-    for (let p = 0; p < starts.length - 1; p++) {
-      const start = packets[starts[p]][0];
-      const [lastOffset, lastSize] = packets[starts[p + 1] - 1];
-      const size = lastOffset + lastSize - start;
-      pageSizes.push(size);
-      totalBytes += size;
-    }
+    const [lastOffset, lastSize] = packets[packets.length - 1];
+    const totalBytes = lastOffset + lastSize;
 
     const capacity = rank === 2 ? (isMobile ? 12 : 24) : 24;
     let tier!: Tier;
@@ -445,14 +379,9 @@ export async function scrubber(
       packets,
       starts,
       totalBytes,
-      pages: new Map(),
-      pageSizes,
+      buffer: null,
       loadedBytes: 0,
-      demandCtrl: null,
-      demandPage: -1,
-      prefetchCtrl: null,
-      prefetchPage: -1,
-      prefetchCursor: 0,
+      streamCtrl: null,
       cache: new Map(),
       capacity,
       decoder,
@@ -476,11 +405,7 @@ export async function scrubber(
       }
       hd = t;
       reportProgress();
-      if (target >= 0) {
-        decodeTier(hd);
-      } else {
-        scheduleFetches(hd);
-      }
+      startTierStream(hd);
     } catch {
       failAll();
     }
@@ -495,7 +420,7 @@ export async function scrubber(
       } else {
         preview = t;
         reportProgress();
-        scheduleFetches(preview);
+        startTierStream(preview);
       }
     } catch {
       preview = null;
@@ -523,8 +448,7 @@ export async function scrubber(
     displayed = -1;
     displayedTier = 0;
     delete canvas.dataset.frame;
-    // Free decoded RGBA surfaces, but preserve downloaded byte pages and
-    // let sequential background prefetch finish for instant return.
+    // Free decoded RGBA surfaces, but keep streamed bytes and let stream finish.
     clearCache(preview);
     clearCache(hd);
   }
@@ -556,10 +480,8 @@ export async function scrubber(
       target = clamped;
       paint(clamped);
       if (hd && !hd.closed) decodeTier(hd);
-      if (preview && !preview.closed) {
-        // Skip decoding preview GOPs once HD already has the exact target frame.
-        if (!hd?.cache.has(clamped)) decodeTier(preview);
-        else scheduleFetches(preview);
+      if (preview && !preview.closed && !hd?.cache.has(clamped)) {
+        decodeTier(preview);
       }
     },
   };

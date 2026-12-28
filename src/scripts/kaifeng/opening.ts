@@ -363,8 +363,8 @@ export function initOpening(root:HTMLElement) {
     root.style.setProperty('--bank',`${50*ease(first,-.56,place)}%`);
     root.style.setProperty('--fields',String(ease(.01,.14,place)*(1-ease(.43,.62,place))));
     if(!failed){
-      if(!film || (closeFailed&&max(place,goal)>4.4))void load();
-      if(film&&!flight.playing&&max(place,goal)>3.88)void loadCloseup();
+      if(!film || (!closeup&&max(place,goal)>3.2) || (closeup&&!closeup.ready&&max(place,goal)>stops[7]))void load();
+      if(film&&!flight.playing&&max(place,goal)>.2)void loadCloseup();
     }
     if(closeup&&!carving&&max(place,goal)>=stops[7]){
       carving=true;
@@ -374,7 +374,8 @@ export function initOpening(root:HTMLElement) {
       preparing=true;
       void closeup.prepare().then(wake).catch(error=>{console.warn('Kaifeng finds unavailable',error);dropCloseup();});
     }
-    if(closeup&&!closeup.ready&&place>stops[8]+.17){
+    const waitCloseup=!!(closeup&&!closeup.ready&&place>stops[8]+.17);
+    if(waitCloseup&&!scene){
       if(place!==goal||travel)wake();
       return;
     }
@@ -382,13 +383,13 @@ export function initOpening(root:HTMLElement) {
       if(travel)travel.start+=dt;
       return;
     }
-    if(film){
-      root.toggleAttribute('data-ready',true);
-      if(place<4.78)flight.seek(place);else flight.release();
-    }
     // The film is an opaque foreground plate. A moving survey edge cuts
     // it away, with the same gate in perspective directly underneath.
-    const cut=film?(closeup||closeFailed&&scene?ease(4.42,4.78,place):0):1;
+    const cut=film?(closeup||scene?ease(4.42,4.78,place):0):1;
+    if(film){
+      root.toggleAttribute('data-ready',true);
+      if(cut<1)flight.seek(min(place,4.78));else flight.release();
+    }
     root.style.setProperty('--edge',`${cut*100}%`);
     root.toggleAttribute('data-cut',cut>0&&cut<1);
     root.style.setProperty('--pan',`${50+5*sin(ease(.82,2.45,place)*PI)+29*(1-ease(first,-.5,place))}%`);
@@ -557,7 +558,7 @@ export function initOpening(root:HTMLElement) {
       if(current===10)s.proof*=.56;
       const emphasis=focus*(.24+.76*strength);
       root.style.setProperty('--proof',String(emphasis));
-      if(closeup&&s.city===0){
+      if(closeup&&!waitCloseup&&s.city===0){
         try{project=closeup.render(s,W,H,density,night);}
         catch(error){console.warn('Close-up render failed',error);dropCloseup();}
       }
