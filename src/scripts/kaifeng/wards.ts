@@ -14,7 +14,7 @@ ${groundMotion}
 in vec3 pos,normal,colour,centre,size,tint,params;
 in float material;
 uniform mat4 view,sun;
-uniform float clock,extent,epoch;
+uniform float clock,extent,epoch,dynasty,stormAmt,duskAmt;
 out vec3 world,N,ink,uv,shadowCoord;
 flat out int surface;
 flat out float seed;
@@ -45,7 +45,26 @@ void main(){
   }
   world=rot*(p*size);
   N=rot*(normal/size);
-  if(m==3)N=rot*normalize(vec3(p.x,(p.y-.64)*1.5,p.z)+.12*normal);
+  float wWei=clamp(1.-abs(dynasty-0.),0.,1.);
+  float wTang=clamp(1.-abs(dynasty-1.),0.,1.);
+  float wJin=clamp(1.-abs(dynasty-3.),0.,1.);
+  float wMing=clamp(1.-abs(dynasty-4.),0.,1.);
+  if(m==3){
+    N=rot*normalize(normal/size);
+    float sway=sin(clock*2.8+seed*19.+centre.x*.15)*max(0.,p.y-.25)*size.y*(.018+.075*stormAmt);
+    world.x+=sway;
+    world.z+=sway*.38*cos(clock*1.9+seed*11.);
+  }
+  // Dynasty-specific architectural proportions:
+  // Wei Daliang: wider, lower rammed-earth gaotai platforms
+  if((m==2||m==5)&&wWei>.01){
+    world.xz*=1.+.14*wWei;
+    world.y*=1.-.18*wWei;
+  }
+  // Jin Bianjing & Ming Kaifeng: taller, heavier fortified ramparts
+  if(surface==14&&(wJin>.01||wMing>.01)){
+    world.y*=1.+.16*wJin+.14*wMing;
+  }
   if(params.y>=20.)settle(world,N,centre,size,params.y,seed);
   if(epoch<1.&&params.y==30.){
     float front=abs(centre.x+380.+centre.z*.49);
@@ -56,11 +75,21 @@ void main(){
     world.y*=1.-.94*phase;
     world.y-=phase*.61;
   }
-  // City blocks share a wavefront. Keep the plain and river visible before
-  // the first roads appear; the delay is not an archaeological chronology.
+  // City blocks share a wavefront modulated by the historical dynasty footprint.
   float phase=.04+.25*clamp(length((centre.xz-vec2(-140.,-940.))/vec2(1620.,1320.)),0.,1.)+.055*seed;
   float built=smoothstep(phase,phase+.17,epoch);
-  if(m!=3&&m!=9&&surface!=15){
+  bool isTower=(m==1&&abs(size.x-size.z)<.005&&centre.y>2.5)||(m==4&&params.y==0.&&centre.y>2.0&&abs(size.x-size.z)<.005);
+  float weiCore=(1.-smoothstep(180.,310.,abs(centre.x)))*smoothstep(-580.,-420.,centre.z)*(1.-smoothstep(-10.,45.,centre.z));
+  float tangCore=(1.-smoothstep(420.,560.,abs(centre.x)))*smoothstep(-1020.,-860.,centre.z)*(1.-smoothstep(12.,76.,centre.z));
+  float dynScale=1.;
+  if(wWei>.001)dynScale=mix(dynScale,isTower?0.:weiCore,wWei);
+  if(wWei>.001&&params.y==1.)dynScale*=1.-wWei;
+  if(wTang>.001)dynScale=mix(dynScale,tangCore,wTang);
+  if(params.y>=20.&&params.y<30.&&dynasty<1.85){
+    dynScale*=smoothstep(1.35,1.85,dynasty);
+  }
+  if(m!=3&&m!=9&&surface!=15&&surface!=12){
+    built*=dynScale;
     world.y=world.y*built-(1.-built)*4.;
     anchor.y*=built;
   }
@@ -81,24 +110,50 @@ in vec3 world,N,ink,uv,shadowCoord;
 flat in int surface;
 flat in float seed;
 uniform sampler2DShadow depth;
-uniform float extent,night,tide,reveal,wide,epoch;
-uniform vec3 eye;
+uniform float extent,night,tide,reveal,wide,epoch,clock,dynasty,stormAmt,duskAmt;
+uniform vec3 eye,camPos;
 out vec4 pixel;
 ${grain}
 ${weather}
 ${daylight}
 ${agxCode}
 float seam(float u,float width){float e=fwidth(u);return (1.-smoothstep(width,width+max(.001,e),abs(fract(u+.5)-.5)))*(1.-smoothstep(.23,.54,e));}
+float leafCluster(vec3 w){
+  vec3 q=w*3.8;
+  float a=noise(q.xz+vec2(q.y*1.7,-q.y*.9));
+  float b=noise(w.xz*9.5+vec2(w.y*6.3,w.y*2.7));
+  float c=noise(w.xy*14.2+vec2(w.z*7.1,-w.z*3.4));
+  return a*.52+b*.31+c*.17;
+}
 void main(){
   float radius=max(abs(world.x)/16.,abs(world.z)/9.5);
   if(radius>extent)discard;
-  float alpha=smoothstep(.05,.44,reveal)*(1.-smoothstep(.44,.99,radius/extent));
-  if(world.z>10.)alpha*=smoothstep(.70,.91,reveal);
+  float alpha=reveal>.96?1.:smoothstep(.05,.44,reveal)*(1.-smoothstep(.44,.99,radius/extent));
+  if(world.z>10.&&reveal<=.96)alpha*=smoothstep(.70,.91,reveal);
   if(alpha<.001)discard;
   vec3 n=normalize(N);if(dot(n,eye)<0.)n=-n;
   vec3 c=ink;
   vec2 p=world.xz;
   float footprint=length(fwidth(world));
+  float sStorm=stormAmt;
+  float sDusk=duskAmt;
+  float puddle=0.;
+  float wWei=clamp(1.-abs(dynasty-0.),0.,1.);
+  float wTang=clamp(1.-abs(dynasty-1.),0.,1.);
+  float wJin=clamp(1.-abs(dynasty-3.),0.,1.);
+  float wMing=clamp(1.-abs(dynasty-4.),0.,1.);
+  float wQing=clamp(1.-abs(dynasty-5.),0.,1.);
+  if(surface==0&&abs(n.y)<.38&&ink.r>.20&&ink.r<.46&&ink.g<.36){
+    // Longitudinal rough bark fissures on trunks & heavy timbers
+    float bFade=1.-smoothstep(.04,.22,footprint);
+    float theta=abs(n.x)>abs(n.z)?p.y:p.x;
+    float bark0=fbm(vec2(theta*14.,world.y*2.6));
+    float barkX=fbm(vec2((theta+.04)*14.,world.y*2.6));
+    float barkY=fbm(vec2(theta*14.,(world.y+.06)*2.6));
+    vec3 bTang=abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);
+    n=normalize(n+(bTang*(bark0-barkX)*1.6+vec3(0.,1.,0.)*(bark0-barkY)*.4)*bFade);
+    c*=.68+.46*bark0;
+  }
   if(surface==1){
     float x=abs(n.x)>abs(n.z)?p.y:p.x;
     c*=1.+.15*seam(5.15*x,.045)-.17*seam(6.*world.y,.06);
@@ -125,37 +180,149 @@ void main(){
     c*=.62+.38*smoothstep(.0,.17,.66-uv.y);
     c+=vec3(.035,.022,.014)*seam(t*18.,.03);
   }else if(surface==3){
-    float leaves=mix(noise(world.xz*3.3+world.y*1.5),.5,smoothstep(.08,.39,footprint));
-    float lace=mix(noise(world.xz*8.3+world.y*9.7),.5,smoothstep(.03,.18,footprint));
-    float edge=abs(dot(normalize(N),eye));
-    c*=.94+.06*edge;
-    c*=.66+.46*smoothstep(.25,.93,uv.y)+.24*leaves;
-    c=mix(c,vec3(.63,.448,.20),evening(tide)*.65);
-    n=normalize(n+(leaves-.5)*vec3(.63,.8,.4));
-    c*=.74+.38*lace+.21*leaves;
-    c+=vec3(.10,.077,.002)*smoothstep(.7,.99,uv.y)*leaves;
+    // Layered 3D leaf-cluster micro-relief, deep cavity AO, and natural canopy colour gradient
+    float leafFade=1.-smoothstep(.08,.75,footprint);
+    float epsL=.11;
+    float lf0=leafCluster(world);
+    float lfx=leafCluster(world+vec3(epsL,0.,0.));
+    float lfy=leafCluster(world+vec3(0.,epsL,0.));
+    float lfz=leafCluster(world+vec3(0.,0.,epsL));
+    vec3 lGrad=vec3(lf0-lfx,lf0-lfy,lf0-lfz);
+    n=normalize(n+lGrad*(2.35*leafFade+.45));
+    // Deep interstitial leaf-gap self-occlusion
+    float cavity=smoothstep(.22,.78,lf0);
+    float fineBlade=mix(noise(world.xz*18.+world.y*11.),.5,smoothstep(.03,.20,footprint));
+    // Cool dark pine core -> rich olive-jade mid-canopy -> warm sunlit tip green
+    vec3 deepPine=c*vec3(.36,.48,.38);
+    vec3 lushMid=c*vec3(.92,1.08,.76);
+    vec3 tipGold=c*vec3(1.18,1.26,.68);
+    float crownH=smoothstep(.24,.94,uv.y);
+    c=mix(deepPine,lushMid,smoothstep(.15,.72,crownH*.68+cavity*.42));
+    c=mix(c,tipGold,smoothstep(.64,.98,crownH)*cavity*.58);
+    c=mix(c,vec3(.63,.448,.20),sDusk*.16);
+    c*=.64+.48*cavity+.18*fineBlade;
+    c+=vec3(.07,.06,.008)*crownH*cavity;
   }else if(surface==12){
-    float ripple=mix(noise(p*vec2(.45,3.2)),.5,smoothstep(.12,1.05,footprint));
-    c=mix(vec3(.20,.38,.40),vec3(.49,.65,.62),.34+.20*ripple+.22*noise(p*.094));
-    c+=vec3(.12,.14,.13)*smoothstep(.88,.99,ripple);
-    c*=.87+.13*smoothstep(0.,4.,min(abs(p.y-47.),abs(p.y-70.)));
+    // Animated moat & pond water with dual-layer FBM ripple normals, storm raindrop rings,
+    // wall/lantern reflections, and sky Fresnel reflection
+    float detailFade=1.-smoothstep(.08,1.0,footprint);
+    vec2 w1=p*vec2(.32,1.35)-vec2(clock*.55,0.);
+    vec2 w2=p*vec2(.84,2.55)+vec2(clock*.32,clock*.14);
+    float h0=fbm(w1)*.62+fbm(w2)*.38;
+    float hx=fbm(w1+vec2(.14,0.))*.62+fbm(w2+vec2(.14,0.))*.38;
+    float hz=fbm(w1+vec2(0.,.14))*.62+fbm(w2+vec2(0.,.14))*.38;
+    vec2 rip=sStorm>.04?rainRipples(p*1.4,clock)*sStorm*.18*detailFade:vec2(0.);
+    n=normalize(vec3((h0-hx)*.48*detailFade+rip.x,1.,(h0-hz)*.48*detailFade+rip.y));
+    vec3 V=normalize(camPos-world);
+    float ndotv=max(dot(n,V),0.);
+    float fres=0.03+0.97*pow(1.-ndotv,4.5);
+    vec3 clearDeep=mix(vec3(.15,.34,.34),vec3(.24,.45,.43),clamp(.28+.48*noise(p*.094)+.24*h0,0.,1.));
+    vec3 stormDeep=vec3(.11,.18,.22);
+    vec3 deepWater=mix(clearDeep,stormDeep,sStorm*.80);
+    vec3 refl=waterSkyReflect(reflect(-V,n),sStorm,sDusk,clock);
+    // Soft warm wall & swaying lantern reflection along the moat edge facing Shuntian Gate
+    if(p.y<64.){
+      float nearWall=(1.-smoothstep(46.,64.,p.y))*(.22+.18*sin(p.x*.12+h0*3.));
+      vec3 wallRefl=mix(vec3(.56,.44,.28),vec3(.78,.48,.22),max(sDusk,sStorm*.55)*.6);
+      refl=mix(refl,wallRefl,clamp(nearWall,0.,.38));
+    }
+    c=mix(deepWater,refl,clamp(.14+fres*.78,0.,0.86));
+    // Natural bank and bridge-pier darkening for depth grounding
+    float bankDist=smoothstep(0.,4.2,min(abs(p.y-47.),abs(p.y-70.)));
+    float underBridge=smoothstep(4.2,9.5,abs(p.x))*step(45.,p.y)*step(p.y,72.)+(1.-step(45.,p.y)*step(p.y,72.));
+    c*=(.78+.22*bankDist)*(.72+.28*clamp(underBridge,0.,1.));
   }else if(surface==14){
     vec2 earth=vec2(abs(n.x)>abs(n.z)?p.y:p.x,world.y);
     float strata=world.y+.052*noise(earth*.45)+.014*noise(earth*5.);
     c*=.86+.17*noise(earth*.63)+.13*noise(earth*vec2(.76,6.))-.08*seam(strata*4.,.03);
     c*=.78+.22*smoothstep(.0,1.2,world.y);
+    // Ming & Qing blue-grey brick cladding transforming the older rammed-earth rampart
+    float brickEra=clamp(wMing+wQing,0.,1.);
+    if(brickEra>.01&&abs(n.y)<.72){
+      vec2 bUv=earth*vec2(.85,2.2);
+      bUv.x+=mod(floor(bUv.y),2.)*.5;
+      float mortar=max(seam(bUv.x,.045),seam(bUv.y,.07));
+      float brickTone=.84+.24*hash(floor(bUv));
+      vec3 mingBrick=vec3(.38,.40,.41)*brickTone*(1.-.34*mortar);
+      c=mix(c,mingBrick,brickEra*.88);
+    }
   }else if(surface==15){
+    // Tactile farmland: raised field bunds, sculpted ploughing furrows, and wind-rippled wheat/grass tufts
+    float fFade=1.-smoothstep(.10,.95,footprint);
     float f=seed>.5?p.x:p.y;
-    float ridge=.52+.14*sin(f*.63+seed*4.)+.08*cos(f*.17-seed*3.);
-    c*=.96+.06*noise(p*.17)-.045*seam(f*1.32+ridge,.1);
-    c=mix(c,vec3(.53,.59,.21),.34);
-    c=mix(c,vec3(.78,.68,.28),smoothstep(.58,.88,noise(p*.031+seed))*.14);
-    c+=vec3(.035,.026,.01)*noise(p*.74);
+    float along=seed>.5?p.y:p.x;
+    float windWave=sin(along*.26+clock*1.85+seed*7.)*.14;
+    float ridge=.5+.5*sin(f*3.8+noise(p*.12)*2.1+seed*4.);
+    float tuft=fbm(p*vec2(2.6,6.4)+vec2(windWave,0.));
+    float tuftX=fbm((p+vec2(.14,0.))*vec2(2.6,6.4)+vec2(windWave,0.));
+    float tuftZ=fbm((p+vec2(0.,.14))*vec2(2.6,6.4)+vec2(windWave,0.));
+    float furrowSlope=cos(f*3.8+noise(p*.12)*2.1+seed*4.)*(seed>.5?1.:0.);
+    float furrowSlopeZ=cos(f*3.8+noise(p*.12)*2.1+seed*4.)*(seed>.5?0.:1.);
+    vec3 fNorm=vec3(furrowSlope*.42+(tuft-tuftX)*1.85,1.,furrowSlopeZ*.42+(tuft-tuftZ)*1.85);
+    n=normalize(mix(n,normalize(fNorm),fFade*.88));
+    // Furrow bottom soil shadow vs sunlit golden-green cereal tips
+    vec3 soilDark=vec3(.30,.24,.13);
+    vec3 cropGreen=mix(vec3(.24,.36,.13),vec3(.52,.57,.22),tuft);
+    vec3 ripeGold=vec3(.78,.67,.28);
+    float ripePatch=smoothstep(.48,.86,noise(p*.034+seed));
+    c=mix(cropGreen,ripeGold,ripePatch*.52);
+    c=mix(soilDark,c,.38+.62*smoothstep(.10,.88,ridge*.65+tuft*.45));
+    c*=.84+.24*tuft-.12*seam(f*1.2+.5,.08);
+    // Slight ground-level grass/crop edge pooling during storms
+    puddle=sStorm*smoothstep(.66,.88,noise(p*.11+seed*9.))*(1.-ridge)*.35;
   }else if(surface==11||surface==13){
-    float stone=mix(noise(p*4.6),.5,smoothstep(.12,.42,footprint));
-    c*=.85+.14*noise(p*.31)+.12*stone;
-    c*=.975+.08*noise(p*vec2(.52,.094));
-    if(surface==13)c*=1.-.07*seam(.5*p.x+noise(p*.061)*.24,.045);
+    float gFade=1.-smoothstep(.08,.82,footprint);
+    float macro=fbm(p*.28);
+    float grit=fbm(p*2.6);
+    float gritX=fbm((p+vec2(.12,0.))*2.6);
+    float gritZ=fbm((p+vec2(0.,.12))*2.6);
+    float microPeb=mix(noise(p*11.5),.5,smoothstep(.03,.24,footprint));
+    if(surface==13){
+      if(p.y>=74.){
+        // West-suburb compacted earth road with carved twin wheel ruts, gravel & grassy verges
+        float center=p.x+.18*sin(p.y*.22);
+        float dRut=abs(center)-1.25;
+        float rutDepth=exp(-dRut*dRut/.09);
+        float rutSlope=(-2.*dRut/.09)*rutDepth*sign(center);
+        float crown=-.08*clamp(center,-3.6,3.6);
+        float gravelX=(grit-gritX)*1.65;
+        float gravelZ=(grit-gritZ)*1.65;
+        n=normalize(mix(n,normalize(vec3(rutSlope*.68+crown+gravelX,1.,gravelZ)),gFade));
+        float grassEdge=smoothstep(3.1,4.8,abs(center)+(macro-.5)*1.4);
+        vec3 dirtCol=mix(vec3(.48,.38,.25),vec3(.70,.58,.41),clamp(.35+.50*grit+.15*microPeb,0.,1.));
+        dirtCol*=1.-.30*rutDepth;
+        vec3 vergeGrass=mix(vec3(.24,.34,.15),vec3(.48,.50,.22),grit)*(.78+.32*microPeb);
+        c=mix(c*.62+dirtCol*.46,vergeGrass,grassEdge*.78);
+        // Storm rainwater collects inside wheel ruts and low gravel depressions
+        puddle=sStorm*clamp(rutDepth*.88+smoothstep(.58,.82,1.-macro)*.55,0.,1.);
+      }else{
+        // Weathered staggered bluestone flagstones across bridge & gate approach
+        vec2 sUv=p*vec2(.55,.42);
+        sUv.x+=mod(floor(sUv.y),2.)*.5;
+        float sEdgeX=abs(fract(sUv.x+.5)-.5);
+        float sEdgeY=abs(fract(sUv.y+.5)-.5);
+        float mortar=max(seam(sUv.x,.045),seam(sUv.y,.055));
+        float bevX=sign(fract(sUv.x+.5)-.5)*smoothstep(.38,.48,sEdgeX)*.38;
+        float bevY=sign(fract(sUv.y+.5)-.5)*smoothstep(.36,.47,sEdgeY)*.38;
+        n=normalize(mix(n,normalize(vec3(bevX+(grit-gritX)*1.2,1.,bevY+(grit-gritZ)*1.2)),gFade));
+        float slabTone=.84+.26*hash(floor(sUv));
+        c=mix(c,vec3(.50,.52,.50)*slabTone,.38)*(.86+.20*microPeb)*(1.-.36*mortar);
+        puddle=sStorm*smoothstep(.52,.78,1.-macro)*.72*(1.-mortar*.6);
+      }
+    }else{
+      // Worn courtyard & street rammed-earth/flagstone paving with moss crevices & storm puddles
+      vec2 cUv=p*vec2(.32,.32);
+      cUv.x+=mod(floor(cUv.y),2.)*.5;
+      float cMortar=max(seam(cUv.x,.03),seam(cUv.y,.03));
+      float h0=fbm(p*1.15)*.6+grit*.4;
+      n=normalize(mix(n,normalize(vec3((grit-gritX)*1.55,1.,(grit-gritZ)*1.55)),gFade));
+      float slabVar=.86+.22*hash(floor(cUv));
+      c=c*slabVar*(.82+.22*h0+.10*microPeb)*(1.-.22*cMortar);
+      // Subtle damp green-brown moss near shadowed seams
+      float moss=smoothstep(.60,.86,macro)*cMortar;
+      c=mix(c,vec3(.24,.31,.18),moss*.45);
+      puddle=sStorm*smoothstep(.56,.82,1.-macro)*.68;
+    }
   }
   vec3 q=shadowCoord; q.z-=.00060;
   float sunlight=1.;
@@ -170,47 +337,86 @@ void main(){
     }
     pen*=.125;
     sunlight=mix(1.,pen,smoothstep(.0,.12,.5-max(abs(q.x-.5),abs(q.y-.5))));
+    c=mix(c,vec3(.52,.43,.31),0.);
   }
-  float season=epoch<1.?epoch:tide;
-  float sStorm=cloud(season);
-  float sDusk=evening(season);
+  // Six-dynasty authentic architectural colour & material transformation:
+  // Wei Daliang (rammed earth ochre & charcoal clay roof),
+  // Tang Bianzhou (whitewashed lime walls, vermilion cinnabar columns, deep slate roof),
+  // Jin Bianjing (austere dark iron-grey roof & dark lacquer halls),
+  // Ming & Qing Kaifeng (blue-grey brick walls & deep slate gable roofs).
+  if(surface==1){
+    c=mix(c,c*vec3(.58,.55,.52)+vec3(.07,.06,.05),wWei*.82);
+    c=mix(c,vec3(.19,.24,.28)*(.76+.36*seed),wTang*.55);
+    c=mix(c,vec3(.20,.21,.22)*(.78+.34*seed),wJin*.52);
+    c=mix(c,vec3(.24,.27,.29)*(.80+.32*seed),clamp(wMing+wQing,0.,1.)*.45);
+  }else if(surface==2){
+    c=mix(c,vec3(.62,.48,.30)*(.84+.24*seed),wWei*.78);
+    c=mix(c,vec3(.88,.84,.76)*(.90+.14*seed),wTang*.72);
+    c=mix(c,vec3(.44,.45,.46)*(.86+.20*seed),clamp(wMing+wQing,0.,1.)*.52);
+  }else if(surface==5){
+    c=mix(c,vec3(.60,.42,.26)*(.86+.20*seed),wWei*.80);
+    c=mix(c,vec3(.76,.22,.14)*(.86+.22*seed),wTang*.78);
+    c=mix(c,vec3(.48,.18,.14)*(.84+.22*seed),wJin*.55);
+  }
+  vec3 V=normalize(camPos-world);
   vec3 sun=normalize(vec3(-.58+1.58*sDusk,.90-.68*sDusk,.51));
-  float direct=max(0.,dot(n,sun));
-  vec3 fill=mix(vec3(.48,.43,.39),vec3(.66,.72,.79),.6+.4*n.y);
-  // Warm ground-bounce fill under roof eaves
-  fill+=vec3(.12,.09,.055)*max(0.,-n.y)*(1.-.55*sStorm);
-  fill=mix(fill,vec3(.30,.36,.44),sStorm*.55);
+  float matRough=surface==12?.14:surface==1?.46:surface==3?.90:surface==14?.84:.78;
+  float direct=burleyDiffuse(n,V,sun,matRough);
+  // Three-tone hemisphere indirect illumination: cool zenith sky, warm horizon, warm ground bounce
+  vec3 zenithFill=mix(vec3(.38,.49,.62),vec3(.24,.31,.40),sStorm*.75);
+  vec3 horizonFill=mix(vec3(.56,.50,.42),vec3(.34,.39,.44),sStorm*.65);
+  vec3 groundBounce=mix(vec3(.34,.25,.16),vec3(.18,.16,.14),sStorm*.60);
+  vec3 fill=mix(horizonFill,zenithFill,clamp(n.y,0.,1.));
+  fill+=groundBounce*max(0.,-n.y)*.58;
+  // Subtle storm darkening of wet roofs, walls, stone streets, leaves, and puddles
+  float wetness=sStorm*(surface==1||surface==3||surface==11||surface==13||surface==14||surface==15?1.:0.);
+  if(wetness>.01)c*=1.-mix(.16,.34,puddle)*wetness;
   float materialSun=sunlight;
-  vec3 sunCol=mix(mix(vec3(.68,.60,.48),vec3(.36,.44,.56),sStorm*.65),vec3(1.18,.72,.38),sDusk*.88);
+  vec3 sunCol=mix(mix(vec3(.72,.64,.52),vec3(.38,.46,.58),sStorm*.65),vec3(1.16,.78,.46),sDusk*.84);
   vec3 light=sunCol*direct*materialSun;
-  vec3 lit=c*(fill+light)*(.72+.28*materialSun);
-  if(surface==1||surface==12||surface==14){
-    float rough=surface==12?.22:surface==1?.46:.84;
-    float gloss=specularBRDF(n,eye,sun,rough);
-    lit+=gloss*materialSun*mix(vec3(1.,.94,.84),vec3(1.35,.86,.48),sDusk);
+  vec3 lit=surface==12?c*(.84+.16*materialSun):c*(fill+light)*(.74+.26*materialSun);
+  if(surface==1||surface==3||surface==12||surface==14||surface==11||surface==13||surface==15){
+    float wetRough=surface==12?.14:surface==1?mix(.46,.18,wetness):surface==3?mix(.72,.26,wetness):mix(.82,.26,wetness);
+    wetRough=mix(wetRough,.07,puddle);
+    float gloss=specularBRDF(n,V,sun,wetRough);
+    lit+=gloss*materialSun*mix(vec3(1.,.94,.84),vec3(1.24,.88,.54),sDusk)*(surface==12?1.30:surface==3?.55:1.);
+    // Wet rainwater sheen & mirror-sharp puddle sky reflections during storm
+    if(wetness>.02||puddle>.02){
+      vec3 pn=normalize(mix(n,vec3(0.,1.,0.),puddle*.85));
+      float wf=0.04+0.96*pow(1.-max(dot(pn,V),0.),4.0);
+      vec3 sRefl=waterSkyReflect(reflect(-V,pn),sStorm,sDusk,clock);
+      float reflAmt=max(wetness*(surface==1?.36:surface==3?.18:.24),puddle*.82);
+      lit=mix(lit,lit+sRefl*wf*reflAmt,1.-puddle*.45);
+      if(puddle>.02)lit=mix(lit,sRefl*(.78+.22*wf),puddle*clamp(.28+wf*.68,0.,.82));
+    }
   }
-  if(surface==3)lit+=vec3(.106,.132,.027)*max(0.,dot(-n,sun))*materialSun;
+  // Enhanced backlit leaf subsurface scattering (warm emerald-gold rim in dusk)
+  if(surface==3){
+    float sss=pow(max(0.,dot(-n,sun)),1.4)*(.4+.6*smoothstep(.35,.95,uv.y));
+    vec3 sssCol=mix(vec3(.14,.21,.04),vec3(.38,.30,.08),sDusk*.85);
+    lit+=sssCol*sss*(.45+.55*materialSun);
+  }
   // Warm amber lantern / window glow in the dark storm & golden dusk
   float lantern=max(sStorm,sDusk)*smoothstep(.05,.35,epoch);
   if(lantern>.02&&(surface==2||surface==5)){
     float win=step(.18,uv.y)*step(uv.y,.52)*step(.32,fract(abs(n.x>n.z?uv.z:uv.x)*3.5));
-    float flick=.82+.18*sin(seed*43.1+season*18.);
+    float flick=.82+.18*sin(seed*43.1+clock*3.2);
     lit+=vec3(.92,.48,.16)*win*lantern*flick*.65*step(.52,seed);
   }
   if(surface!=12&&surface!=15&&surface!=11&&surface!=13)lit*=mix(.82,1.,smoothstep(0.,1.7,world.y));
   lit*=.91+.14*noise(p*.037);
   lit=mix(vec3(dot(lit,vec3(.24,.67,.09))),lit,1.06);
-  lit=mix(lit,sunlightPatch(lit,p,season),.56+.44*wide);
-  lit=airlightWeather(lit,world,wide,season)+vec3(.012,.012,.010);
-  lit=grade(lit,season);
-  lit=agxFromSrgb(lit,1.16);
+  lit=mix(lit,sunlightPatch(lit,p,sStorm*.5),.56+.44*wide);
+  lit=airlightState(lit,world,wide,sStorm,sDusk)+vec3(.010,.010,.008);
+  lit=gradeState(lit,sStorm,sDusk);
+  lit=agxFromSrgb(lit,.96);
   lit*=mix(vec3(1.),vec3(.79,.815,.86),night);
   pixel=vec4(lit*alpha,alpha);
 }`;
 const sky=`#version 300 es
 precision highp float;
 out vec4 pixel;
-uniform float horizon,night,tide,reveal;
+uniform float horizon,night,stormAmt,duskAmt,clock,reveal;
 uniform vec2 viewport;
 ${grain}
 ${weather}
@@ -220,10 +426,11 @@ ${atmosphere}
 void main(){
   vec2 st=gl_FragCoord.xy/viewport;
   float h=clamp((st.y-1.+horizon)/max(.1,horizon),0.,1.);
-  vec3 c=heavens(st,horizon,tide);
+  vec3 c=heavensState(st,horizon,stormAmt,duskAmt,clock);
   float alpha=smoothstep(.47,.98,reveal);
 
-  c=grade(c,tide)+vec3(.14,.077,.019)*evening(tide)*exp(-3.*h);
+  c=gradeState(c,stormAmt,duskAmt)+vec3(.12,.068,.018)*duskAmt*exp(-3.*h);
+  c=agxFromSrgb(c,.96);
   pixel=vec4(c*mix(vec3(1.),vec3(.79,.815,.86),night)*alpha,alpha);
 }`;
 
@@ -307,13 +514,14 @@ export function createWards(gl:WebGL2RenderingContext){
       gl.bindBuffer(gl.ARRAY_BUFFER,b.instances);gl.bufferData(gl.ARRAY_BUFFER,b.data,gl.DYNAMIC_DRAW,0,b.count*12);
     }
   }
-  function draw(view:Float32Array,sun:Float32Array,eye:V3,extent:number,night:boolean,time:number,pass:'shadow'|'city'|'life'){
-    if(pass==='city')plain(view,sun,epoch<1?epoch:tide,night,wide,extent,reveal,skyline,epoch);
+  function draw(view:Float32Array,sun:Float32Array,eye:V3,camPos:V3,extent:number,night:boolean,time:number,dynasty:number,stormAmt:number,duskAmt:number,pass:'shadow'|'city'|'life'){
+    if(pass==='city')plain(view,sun,camPos,epoch<1?epoch:tide,night,wide,extent,reveal,skyline,epoch,time,stormAmt,duskAmt,dynasty);
     const p=pass==='shadow'?shadow:day;
     gl.useProgram(p.p);gl.uniformMatrix4fv(p.u.view,false,view);gl.uniform1f(p.u.extent,extent);
     gl.uniform1f(p.u.epoch,epoch);gl.uniform1f(p.u.clock,time);gl.uniform1f(p.u.tide,tide);
+    gl.uniform1f(p.u.dynasty,dynasty);gl.uniform1f(p.u.stormAmt,stormAmt);gl.uniform1f(p.u.duskAmt,duskAmt);
     if(pass!=='shadow'){
-      gl.uniformMatrix4fv(p.u.sun,false,sun);gl.uniform3fv(p.u.eye,eye);gl.uniform1i(p.u.depth,2);
+      gl.uniformMatrix4fv(p.u.sun,false,sun);gl.uniform3fv(p.u.eye,eye);gl.uniform3fv(p.u.camPos,camPos);gl.uniform1i(p.u.depth,2);
       gl.uniform1f(p.u.night,night?1:0);gl.uniform1f(p.u.reveal,reveal);gl.uniform1f(p.u.wide,wide);
     }
     for(const b of buffers){
@@ -324,15 +532,18 @@ export function createWards(gl:WebGL2RenderingContext){
     if(pass==='city'&&tide>0&&reveal>.92){
       gl.useProgram(water.p);gl.bindVertexArray(floodVAO);
       gl.uniform1f(water.u.tide,tide);gl.uniform1f(water.u.night,night?1:0);
+      gl.uniform1f(water.u.clock,time);gl.uniform3fv(water.u.camPos,camPos);
+      gl.uniform1f(water.u.stormAmt,stormAmt);gl.uniform1f(water.u.duskAmt,duskAmt);
       gl.uniformMatrix4fv(water.u.view,false,view);gl.uniformMatrix4fv(water.u.sun,false,sun);gl.uniform1i(water.u.depth,2);
       gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     }
     gl.bindVertexArray(null);
   }
-  function skyDome(horizon:number,night:boolean){
+  function skyDome(horizon:number,night:boolean,stormAmt:number,duskAmt:number,time:number){
     skyline=horizon;
     gl.useProgram(air.p);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
-    gl.uniform1f(air.u.tide,epoch<1?epoch:tide);gl.uniform1f(air.u.reveal,reveal);
+    gl.uniform1f(air.u.stormAmt,stormAmt);gl.uniform1f(air.u.duskAmt,duskAmt);gl.uniform1f(air.u.clock,time);
+    gl.uniform1f(air.u.reveal,reveal);
     gl.uniform1f(air.u.horizon,horizon);gl.uniform1f(air.u.night,night?1:0);
     gl.uniform2f(air.u.viewport,gl.drawingBufferWidth,gl.drawingBufferHeight);
     gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);

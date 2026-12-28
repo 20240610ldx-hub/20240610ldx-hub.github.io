@@ -47,6 +47,7 @@ export interface Shot {
   proof?:number; moving?:boolean; perspective?:number; yaw:number; pitch:number; span:number; target:V3; x:number; y:number;
   lift:number; roads:number; dig:number; highlight:number; turn:number;
   field:number; site:number; lens:number; city:number; tide:number; epoch:number;
+  dynasty?:number; storm?:number; dusk?:number;
 }
 export function assemble(s:Shot) {
   const pieces:Piece[]=[];
@@ -239,6 +240,11 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     const matrix=orthographic(eye,shot.target,shot.span,shot.span*height/width,110,shot.x*2-1,1-shot.y*2);
     const perspective=shot.city,wide=smooth(230,1810,shot.span)*perspective,extent=1+(264+620*wide)*perspective**6;
     const distance=shot.span*.92;
+    const camPos:V3=[
+      shot.target[0]+eye[0]*distance,
+      shot.target[1]+eye[1]*distance,
+      shot.target[2]+eye[2]*distance,
+    ];
     if(perspective>0){
       // Preserve framing at the gate while bringing the vanishing point down
       // to street level. At the measuring table the projection is orthographic.
@@ -253,11 +259,18 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     }
     const size=49+shot.field*9+42*sin(Math.PI*shot.field)+24*sin(Math.PI*shot.lens)+perspective*max(12,shot.span*1.28-49);
     const weather=shot.epoch<1?shot.epoch:shot.tide;
-    const storm=perspective>0&&shot.epoch>=1?smooth(.015,.30,weather)*(1-smooth(.39,.72,weather)):0;
-    const dusk=perspective>0&&shot.epoch>=1?smooth(.40,.61,weather)*(1-smooth(.68,.97,weather)):0;
+    const stormWave=smooth(.015,.30,weather)*(1-smooth(.39,.72,weather));
+    const duskWave=smooth(.40,.61,weather)*(1-smooth(.68,.97,weather));
+    const dynasty=shot.dynasty??2;
+    const stormAmt=shot.storm??(shot.epoch>=1?stormWave:0);
+    const duskAmt=shot.dusk??duskWave;
+    const wet=perspective>0?(shot.storm!==undefined?stormAmt:(shot.epoch<1?.55*stormWave:stormWave)):0;
+    const storm=perspective>0&&shot.epoch>=1?stormAmt:0;
+    const dusk=perspective>0?duskAmt:0;
+    const horizon=shot.y-.92*Math.tan(pitch)*width/height;
     const sunlight=unit([-.58+1.58*dusk,.90-.68*dusk,.51]);
     const nowSec=performance.now()*.001;
-    const halation=.12+.14*dusk;
+    const halation=.06+.09*dusk;
     const shadowZ=perspective*Math.round(shot.target[2]*dim/size)*size/dim;
     const sun=orthographic(sunlight,[0,4-9*shot.field+5*shot.lens,shadowZ],size,size,size+40);
     const parts=perspective>0&&shot.span>240?[]:assemble(shot);
@@ -273,33 +286,36 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
         gl.drawArrays(gl.TRIANGLES,0,mesh.count);
       }
     };
-    const signature=[shot.epoch,shot.tide,shot.target[2]*perspective,shot.lift,shot.roads,shot.site,shot.dig,shot.turn,shot.field,shot.lens,extent,size,shot.city?shot.pitch:0].join('/');
+    const signature=[shot.dynasty??2,shot.storm??-1,shot.dusk??-1,shot.epoch,shot.tide,shot.target[2]*perspective,shot.lift,shot.roads,shot.site,shot.dig,shot.turn,shot.field,shot.lens,extent,size,shot.city?shot.pitch:0].join('/');
     if(signature!==previous) {
       gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
       gl.viewport(0,0,dim,dim);gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.3,1.6);
       if(shot.span<130||!inMotion)paint(light,sun);
-      if(perspective>0)wards.draw(sun,sun,eye,extent,night,0,'shadow');
+      if(perspective>0)wards.draw(sun,sun,eye,camPos,extent,night,0,dynasty,stormAmt,duskAmt,'shadow');
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);previous=signature;
     }
-    const base=perspective>0&&!inMotion&&storm<.02?streets():null;
+    const base=perspective>0&&!inMotion&&wet<.02&&dusk<.02?streets():null;
     if(perspective>0)lens.capture(canvas.width,canvas.height);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     if(perspective>0){
-      wards.skyDome(shot.y-.92*Math.tan(pitch)*width/height,night);
-      wards.draw(matrix,sun,eye,extent,night,0,'city');
+      wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec);
+      wards.draw(matrix,sun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'city');
     }
     gl.useProgram(main.p);
     gl.uniform1f(main.u.tide,weather);gl.uniform3fv(main.u.sunlight,sunlight);
     gl.uniform1f(main.u.night,night?1:0);
     gl.uniform1f(main.u.wallLight,shot.highlight);
+    gl.uniform1f(main.u.stormAmt,stormAmt);
+    gl.uniform1f(main.u.duskAmt,duskAmt);
+    gl.uniform1f(main.u.cityMix,perspective);
     gl.uniform3fv(main.u.eye,eye);
     gl.uniformMatrix4fv(main.u.sun,false,sun);
     paint(main,matrix);
     if(base){
-      lens.resolve(wide*.64,base,0,halation,0,dusk,nowSec);
+      lens.resolve(wide*.64,base,0,halation,0,dusk,nowSec,horizon,0);
       const moving=traffic();
       const blit=(a:WebGLFramebuffer|null,b:WebGLFramebuffer|null,mask:number)=>{
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);
@@ -307,23 +323,23 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
       };
       life=time=>{
         blit(base,moving,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        wards.draw(matrix,sun,eye,extent,night,time,'life');
+        wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'life');
         blit(moving,null,gl.COLOR_BUFFER_BIT);
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       };
       life(nowSec);
     }else if(perspective>0){
-      wards.draw(matrix,sun,eye,extent,night,nowSec,'life');
-      lens.resolve(wide*.64,null,0,halation,storm,dusk,nowSec);
+      wards.draw(matrix,sun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'life');
+      lens.resolve(wide*.64,null,0,halation,storm,dusk,nowSec,horizon,wet);
       life=time=>{
         lens.capture(canvas.width,canvas.height);
         gl.viewport(0,0,canvas.width,canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        wards.skyDome(shot.y-.92*Math.tan(pitch)*width/height,night);
-        wards.draw(matrix,sun,eye,extent,night,0,'city');
+        wards.skyDome(horizon,night,stormAmt,duskAmt,time);
+        wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'city');
         paint(main,matrix);
-        wards.draw(matrix,sun,eye,extent,night,time,'life');
-        lens.resolve(wide*.64,null,0,halation,storm,dusk,time);
+        wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'life');
+        lens.resolve(wide*.64,null,0,halation,storm,dusk,time,horizon,wet);
       };
     }else{
       life=()=>{};
@@ -341,6 +357,11 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     const matrix=orthographic(eye,shot.target,shot.span,shot.span*height/width,110,shot.x*2-1,1-shot.y*2);
     const perspective=shot.city,wide=smooth(230,1810,shot.span)*perspective,extent=1+(264+620*wide)*perspective**6;
     const distance=shot.span*.92;
+    const camPos:V3=[
+      shot.target[0]+eye[0]*distance,
+      shot.target[1]+eye[1]*distance,
+      shot.target[2]+eye[2]*distance,
+    ];
     for(let j=0;j<4;j++){
       const d=(j===3?dot(eye,shot.target):-eye[j])/distance;
       matrix[j*4+3]+=perspective*d;
@@ -351,22 +372,23 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     wards.prepare(matrix,shot.span,width,extent,shot.tide,perspective,wide,shot.epoch);
     const weather=shot.epoch<1?shot.epoch:shot.tide;
     const dusk=smooth(.42,.63,weather)*(1-smooth(.69,.98,weather));
-    const sunlight=unit([-.58+1.45*dusk,.92-.61*dusk,.51]);
+    const sunlight=unit([-.58+1.58*dusk,.90-.68*dusk,.51]);
     const size=49+perspective*max(12,shot.span*1.28-49);
     const shadowZ=perspective*Math.round(shot.target[2]*dim/size)*size/dim;
     const sun=orthographic(sunlight,[0,4,shadowZ],size,size,size+40);
     gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
     gl.viewport(0,0,dim,dim);gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.3,1.6);
-    wards.draw(sun,sun,eye,extent,false,0,'shadow');
+    const horizon=shot.y-.92*Math.tan(pitch)*width/height;
+    wards.draw(sun,sun,eye,camPos,extent,false,0,2,0,0,'shadow');
     gl.disable(gl.POLYGON_OFFSET_FILL);
     lens.capture(canvas.width,canvas.height);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    wards.skyDome(shot.y-.92*Math.tan(pitch)*width/height,false);
-    wards.draw(matrix,sun,eye,extent,false,0,'city');
-    wards.draw(matrix,sun,eye,extent,false,0,'life');
-    lens.resolve(wide*.64,portalFBO,0,.12);
+    wards.skyDome(horizon,false,0,0,0);
+    wards.draw(matrix,sun,eye,camPos,extent,false,0,2,0,0,'city');
+    wards.draw(matrix,sun,eye,camPos,extent,false,0,2,0,0,'life');
+    lens.resolve(wide*.64,portalFBO,0,.06,0,0,0,horizon,0);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     portalSize=key;previous='';
   }

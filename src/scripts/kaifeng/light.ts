@@ -40,7 +40,7 @@ uniform float tide;
 ${weather}
 ${noiseCode}
 ${daylight}
-uniform float night, spread, wallLight;
+uniform float night, spread, wallLight, stormAmt, duskAmt, cityMix;
 out vec4 pixel;
 
 float shade(vec3 q, float cosine){
@@ -90,8 +90,15 @@ void main(){
       if(n.y>.8)c=vec3(.68,.54,.36)*(1.-.25*band((p.x+.06*fleck.r)*.62,.045));
     }
   }else if(kind==13){
-    c*=mix(vec3(.62,.79,.45),vec3(1.2,1.07,.95),smoothstep(.1,1.15,p.y+fleck.z-.65));
-    c*=1.+(fleck.r-.5)*.25;
+    // Layered pine-needle clusters with crisp normal relief, cavity self-shadow & sunlit tips
+    float n0=noise(p.xz*16.+p.y*9.)*.6+noise(p.xy*28.+p.z*14.)*.4;
+    float nx=noise((p.xz+vec2(.06,0.))*16.+p.y*9.)*.6+noise((p.xy+vec2(.06,0.))*28.+p.z*14.)*.4;
+    float nz=noise((p.xz+vec2(0.,.06))*16.+p.y*9.)*.6+noise((p.xy+vec2(0.,.06))*28.+p.z*14.)*.4;
+    n=normalize(n+vec3((n0-nx)*2.2,(n0-.5)*.9,(n0-nz)*2.2)*(.35+.65*sharp));
+    float tip=smoothstep(.12,1.15,p.y+fleck.z-.62);
+    c*=mix(vec3(.42,.56,.30),vec3(1.24,1.14,.86),tip);
+    c*=.68+.52*smoothstep(.20,.82,n0);
+    gloss=.09+.10*tip;
   }else if(kind==12){
     c*=1.07+.42*(fleck.g-.4);
   }else if(kind==2){
@@ -111,8 +118,12 @@ void main(){
     }
     if(abs(n.y)>.65){
       float grass=smoothstep(.15,1.,.28+.31*pat.z+.23*fleck.z+.28*(1.-smoothstep(.6,3.,abs(p.x))));
-      c=mix(vec3(.49,.5,.21),vec3(.78,.625,.39),grass);
-      c*=.97+.24*(fleck.g-.5);
+      float gBlade=mix(noise(p.xz*vec2(14.,26.)),.5,1.-sharp);
+      float gGradX=(noise(p.xz*vec2(14.,26.))-noise((p.xz+vec2(.08,0.))*vec2(14.,26.)))*sharp;
+      float gGradZ=(noise(p.xz*vec2(14.,26.))-noise((p.xz+vec2(0.,.08))*vec2(14.,26.)))*sharp;
+      n=normalize(n+vec3(gGradX*1.8,0.,gGradZ*1.8));
+      c=mix(vec3(.36,.42,.16),vec3(.76,.61,.37),grass);
+      c*=.80+.32*gBlade+.18*(fleck.g-.5);
     }else if(kind==9&&n.z>.8){
       // The trapezoid is outlined only in the south section. No contact is inferred on the sides.
       float x=p.x+23., h=12.25+p.y;
@@ -123,12 +134,23 @@ void main(){
       chalk*=.4;
     }
   }else if(kind==8){
+    // Hero gate forecourt: sculpted wheel ruts, coarse gravel & textured grassy verges
     float a=abs(p.x+.12*sin(p.z*.7)+.14*(fleck.r-.5));
     float verge=smoothstep(7.45,10.8,a+2.4*(pat.z-.5)+fleck.g);
-    c=mix(vec3(.82,.677,.46),vec3(.55,.56,.28),verge);
-    c*=1.02-.13*band((a-.77)/1.56,.022)*(1.-verge)+.13*(fleck.g-.5);
+    float gravel0=noise(p.xz*9.2)*.6+noise(p.xz*24.)*.4;
+    float gravelX=noise((p.xz+vec2(.06,0.))*9.2)*.6+noise((p.xz+vec2(.06,0.))*24.)*.4;
+    float gravelZ=noise((p.xz+vec2(0.,.06))*9.2)*.6+noise((p.xz+vec2(0.,.06))*24.)*.4;
+    float rutA=(a-1.15);
+    float rutSlope=(-2.*rutA/.12)*exp(-rutA*rutA/.12)*sign(p.x)*(1.-verge);
+    n=normalize(n+vec3((gravel0-gravelX)*1.75+rutSlope*.55,0.,(gravel0-gravelZ)*1.75)*(.3+.7*sharp));
+    vec3 roadCol=vec3(.82,.67,.44)*(.86+.26*gravel0);
+    vec3 tuftCol=mix(vec3(.30,.38,.14),vec3(.60,.58,.24),gravel0);
+    c=mix(roadCol,tuftCol,verge);
+    c*=1.02-.19*band((a-.77)/1.56,.026)*(1.-verge)+.12*(fleck.g-.5);
+    c*=1.-.18*exp(-rutA*rutA/.14)*(1.-verge);
     c*=1.-.12*smoothstep(2.,4.,abs(p.z))*(1.-smoothstep(4.,5.2,abs(p.z)));
     if(a>8. && a<9.6)c*=.65+.39*fleck.z;
+    gloss=mix(.06,.02,verge);
   }else if(kind==5 || kind==6){
     vec4 f=texture(grain,p.xz*2.41);
     if(kind==5){
@@ -150,15 +172,35 @@ void main(){
   }
   c*=1.+chalk;
   float roughness=kind==6?.24:kind==5?.46:kind==2?.53:kind==3?.78:.88;
-  float spec=specularBRDF(n,eye,sun,roughness)*(.31+gloss*3.1);
-  vec3 ambient=mix(vec3(.75,.73,.69),vec3(.52,.56,.62),night);
-  vec3 direct=vec3(.49,.46,.4)+night*vec3(.14,.095,.04);
-  float sky=.87+.13*n.y;
-  vec3 colour=c*(sky*ambient+direct*cosSun*lit)+spec*lit;
+  float sWet=cityMix*stormAmt;
+  float sDusk=cityMix*duskAmt;
+  float matRough=kind==2||kind==3?mix(roughness,kind==2?.20:.30,sWet):roughness;
+  float cosBurley=burleyDiffuse(n,eye,sun,matRough);
+  float spec=specularBRDF(n,eye,sun,matRough)*(.31+gloss*3.1);
+  vec3 zenithAmb=mix(vec3(.66,.72,.78),vec3(.44,.50,.58),night);
+  vec3 horizonAmb=mix(vec3(.78,.72,.64),vec3(.50,.52,.56),night);
+  vec3 groundBounce=mix(vec3(.42,.32,.21),vec3(.18,.15,.12),night);
+  vec3 ambient=mix(horizonAmb,zenithAmb,clamp(n.y,0.,1.))+groundBounce*max(0.,-n.y)*.42;
+  ambient=mix(ambient,mix(vec3(.30,.36,.44),vec3(.20,.26,.34),clamp(n.y,0.,1.)),sWet*.78);
+  vec3 direct=vec3(.52,.48,.42)+night*vec3(.14,.095,.04);
+  direct=mix(direct,vec3(.28,.34,.42),sWet*.62);
+  direct=mix(direct,vec3(.78,.54,.30),sDusk*.60);
+  if(sWet>.02&&(kind==2||kind==3||kind==10||kind==8))c*=1.-.18*sWet;
+  vec3 colour=c*(ambient+direct*cosBurley*lit)+spec*lit*(1.-.45*sWet);
+  if(sWet>.02&&(kind==2||kind==3||kind==8)){
+    float wf=0.04+0.96*pow(1.-max(dot(n,eye),0.),4.0);
+    colour+=waterSkyReflect(reflect(-eye,n),sWet,sDusk,tide)*wf*sWet*(kind==2?.34:.22);
+  }
   colour*=.83+.17*lit;
   // Keep paper whites, stone, timber and vegetation in the same daylight.
   float grey=dot(colour,vec3(.24,.65,.11));
   colour=mix(vec3(grey),colour,kind==5||kind==6?1.:.97);
   colour=colour*.96+vec3(.021,.026,.029);
-  pixel=vec4(grade(colour,tide),1.);
+  if(cityMix>.01){
+    vec3 air=airlightState(colour,world,0.,sWet,sDusk);
+    colour=mix(colour,gradeState(air,sWet,sDusk),cityMix);
+  }else{
+    colour=grade(colour,tide);
+  }
+  pixel=vec4(colour,1.);
 }`;

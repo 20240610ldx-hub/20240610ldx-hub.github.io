@@ -29,14 +29,17 @@ const scenes=[
   {
     title:t('水漫过了街。','Water overtakes the street.'),name:t('漫水','Inundation'),
     body:t('洪水冲倒房屋，也带来了泥沙。','Floodwater brings down houses and carries sediment into the street.'),
+    note:t('明末 1642 年大水冲淤示意，五处探沟剖面均有迹可循。','Illustrative 1642 flood; traces identified across five trench sections.'),
   },
   {
     title:t('水退了，泥沙留下。','The water recedes. Silt stays.'),name:t('落淤','Deposition'),
     body:t('有的地方淤得厚，有的地方，旧路还露在外面。','In places the road lies buried. Elsewhere the old surface still shows through.'),
+    note:t('偏红粉砂覆于旧路之上。','Reddish silt covers the older road surfaces.'),
   },
   {
     title:t('沿着旧路，房子又立起来。','Houses rise along the old road.'),name:t('重建','Rebuilding'),
     body:t('人们回来，在抬高的地面上重新安家。','People return and build on higher ground.'),
+    note:t('清 · 开封（1662—1911）重建院落示意；1841 年大水再次掩埋城外新郑门一带。','Illustrative Qing Kaifeng rebuilding; the 1841 flood later buried courtyards outside Xinzheng Gate.'),
   },
   {
     title:t('先把屋顶拿走','Take away the roof'),name:t('门楼拆解','Gatehouse'),
@@ -84,6 +87,42 @@ const scenes=[
     note:t('地表未必等高。不能用这两个埋深，推算宋代两侧的地面高差。','Ground levels may differ. These depths alone cannot tell us the difference in elevation in Song times.'),link:'dig-title',
   },
 ];
+const eras=[
+  {
+    tag:t('战国魏 · 大梁','Wei · Daliang'), years:'前 364—前 225',
+    body:t('高台夯土临鸿沟。前 225 年，秦引河水灌大梁，初城沉入淤泥。','Rammed-earth terraces beside the Honggou canal. In 225 BCE Qin diverted the river to drown the city.'),
+    note:t('城址待考；约 12–14 米埋深为地方史推测。','Site unconfirmed; the 12–14 m depth is a local-history estimate.'),
+    jump:0.22, label:t('大梁','Daliang'),
+  },
+  {
+    tag:t('唐 · 汴州','Tang · Bianzhou'), years:'781—907',
+    body:t('汴河通漕，里坊方正。这座城的北墙，后来成了北宋东京的内城北墙。','Walled wards beside the Bian Canal. Its north wall later became Dongjing’s inner north wall.'),
+    note:t('古马道下钻探至 11 米见唐代西墙基础，其下即生土。','Probing at the old ramp met Tang wall foundations at 11 m over natural soil.'),
+    jump:0.62, label:t('汴州','Bianzhou'),
+  },
+  {
+    tag:t('五代及北宋 · 东京','Five Dynasties & Song · Dongjing'), years:'907—1127',
+    body:t('三重城郭向外铺展，坊市合一，州桥跨汴，顺天门在旧基上开出三道门道。','Three nested enclosures, open streets, Zhou Bridge across the Bian, and three passages at Shuntian Gate.'),
+    note:t('街坊与河道为历史气象示意，门道数依发掘记录。','Wards and canals illustrate scale; passage counts follow excavation records.'),
+    jump:1.02, label:t('东京','Dongjing'),
+  },
+  {
+    tag:t('金 · 汴京','Jin · Bianjing'), years:'1153—1233',
+    body:t('城垣加厚增高，称金南京。皇城北墙向北拓筑，压在北宋楼台的台基之上。','Thickened walls for the Jin southern capital. Its imperial north wall overlies a Song platform.'),
+    note:t('景龙门发掘区见金代皇城北墙压于北宋晚期台基北半部。','Excavations beside Jinglong Gate expose this local overlap.'),
+    jump:1.42, label:t('汴京','Bianjing'),
+  },
+  {
+    tag:t('明 · 开封','Ming · Kaifeng'), years:'1368—1644',
+    body:t('外墙包砌青砖，城郭收束，旧顺天门已落城外——直至 1642 年大水破城。','Blue-grey brick clad a tighter wall, leaving old Shuntian Gate outside—until the 1642 flood.'),
+    note:t('1642 年洪水冲破旧路并覆以偏红粉砂，五处探沟剖面均有迹可循。','Reddish 1642 flood silt appears across five excavated sections.'),
+    jump:1.78, label:t('明开封','Ming'),
+  },
+  {
+    tag:t('清 · 开封','Qing · Kaifeng'), years:'1662—1911',
+    body:'',note:'',jump:3.58, label:t('清开封','Qing'),
+  },
+];
 ---
 <section data-opening="kaifeng" data-kf data-city data-read-hide class="opening" aria-label={t('从城门到探沟','From the gate to the trench')}>
   <div class="stage" data-stage>
@@ -104,7 +143,15 @@ const scenes=[
         {s.link && <a href={`#${s.link}`}>{i===0?t('直接看报告','Go straight to the report'):i===scenes.length-1?t('自己量一量','Try the rulers'):t('读这一节','Read this section')}</a>}
       </div>)}
     </div>
-    <p class="fields" aria-hidden="true">{t('河道在变，街巷也在生长。','The river shifts. Streets take shape.')}</p>
+    <div class="chronicle" data-chronicle aria-hidden="true">
+      {eras.slice(0,5).map((era,i)=>(
+        <div class="era-card" data-era={i}>
+          <div class="era-head"><strong>{era.tag}</strong><span>{era.years}</span></div>
+          <p class="era-body">{era.body}</p>
+          <p class="era-note">{era.note}</p>
+        </div>
+      ))}
+    </div>
     <div class="space" data-space>
       <div class="static-gate"><img loading="lazy" src="/kaifeng/gate.webp" width="1440" height="1080" alt={t('顺天门三条门道，门楼为构想。','Three passages beneath an imagined gatehouse.')} /></div>
       <div class="model">
@@ -150,6 +197,11 @@ const scenes=[
     <svg class="unwind" data-unwind aria-hidden="true" fill="none">
       {Array.from({length:6},()=> <path />)}
     </svg>
+    <div class="era-strip" data-era-strip role="navigation" aria-label={t('六朝切换','Six dynasties')}>
+      {eras.map((era,i)=>(
+        <button type="button" data-era-jump={era.jump} data-era-btn={i}><i></i><span>{era.label}</span></button>
+      ))}
+    </div>
     <nav class="transport" aria-label={t('开场镜头','Opening views')}>
       <button class="play" type="button" aria-label={t('自动播放','Play')} data-play={t('自动播放','Play')} data-pause={t('暂停','Pause')}>
         <svg viewBox="0 0 20 20" fill="currentColor"><path class="start" d="M5 3L17 10 5 17Z"/><path class="pause" d="M4 3H8V17H4Z M12 3H16V17H12Z"/></svg>
@@ -169,7 +221,7 @@ const scenes=[
 <style>
   .opening { position:relative; color:var(--ink); --frame:calc(100svh - 40px); --turn:cubic-bezier(.22,.7,.16,1); }
   .stage { position:relative; isolation:isolate; height:var(--frame); min-height:0; overflow:clip; background:var(--ground); }
-  [data-live]:not([data-flat]) { height:calc(var(--frame) + 3080svh); }
+  [data-live]:not([data-flat]) { height:calc(var(--frame) + 5000svh); }
   [data-live]:not([data-flat]) .stage { position:sticky; top:40px; }
   .text {position:absolute; top:clamp(32px,9svh,110px);left:var(--grid-margin);width:min(29vw,480px);z-index:2;}
   .voice { position:absolute; width:100%; top:0; opacity:0; visibility:hidden; transform:translateY(14px); transition:opacity .25s,visibility 0s .25s,transform .33s; }
@@ -458,8 +510,37 @@ const scenes=[
   }
   /* The title is set against the unlit side of the casting; the first
      words over the plain come only after the square has left the frame. */
-  .fields {position:absolute;z-index:2;pointer-events:none;left:var(--grid-margin);top:6svh;
-    opacity:var(--fields,0);color:#1c2827;font:580 clamp(20px,2.38vw,44px)/1.21 var(--font-serif);}
+  .chronicle {position:absolute;z-index:2;pointer-events:none;left:var(--grid-margin);top:clamp(22px,5svh,64px);
+    width:min(46vw,540px);opacity:var(--chronicle,0);transition:opacity .25s;}
+  .era-card {position:absolute;top:0;left:0;width:100%;opacity:0;transform:translateY(8px);
+    transition:opacity .38s var(--turn),transform .48s var(--turn);
+    color:#fff6e4;text-shadow:0 2px 12px rgba(8,14,18,.82),0 0 26px rgba(8,14,18,.50);}
+  .era-card[data-active] {opacity:1;transform:none;}
+  .era-head {display:flex;align-items:baseline;gap:12px;margin-bottom:8px;}
+  .era-head strong {font:640 clamp(26px,min(3.1vw,4.8svh),52px)/1.12 var(--font-serif);letter-spacing:.01em;}
+  .era-head span {font:500 clamp(12px,.95vw,15px)/1.2 var(--font-mono,var(--font-sans));color:#ffdc94;letter-spacing:.04em;white-space:nowrap;}
+  .era-body {font:450 clamp(15px,1.22vw,20px)/1.56 var(--font-serif);text-wrap:pretty;}
+  .era-note {font:430 clamp(12px,.88vw,14px)/1.45 var(--font-sans);color:#e6dcc6;margin-top:6px;opacity:.92;}
+  .era-strip {position:absolute;z-index:3;left:var(--grid-margin);bottom:calc(clamp(15px,4.5svh,65px) + var(--chrome) + 46px);
+    display:none;align-items:center;gap:clamp(10px,1.6vw,22px);opacity:var(--era-strip,0);transition:opacity .28s;pointer-events:none;}
+  [data-live] .era-strip {display:flex;}
+  .era-strip[data-on] {pointer-events:auto;}
+  .era-strip button {min-height:26px;display:inline-flex;align-items:center;gap:6px;
+    font:500 clamp(12px,.88vw,14px)/1 var(--font-sans);color:rgba(255,246,228,.72);
+    text-shadow:0 1px 6px rgba(8,14,18,.88);transition:color .25s;}
+  .era-strip button i {width:5px;height:5px;border-radius:99px;background:rgba(255,246,228,.45);transition:background .25s,transform .25s;}
+  .era-strip button[aria-current="step"] {color:#ffdc94;font-weight:620;}
+  .era-strip button[aria-current="step"] i {background:#ffdc94;transform:scale(1.45);}
+  .era-strip button:hover {color:#fff6e4;}
+  @media(max-width:959px){
+    .chronicle {width:auto;right:var(--grid-margin);top:clamp(14px,3.5svh,38px);}
+    .era-head strong {font-size:clamp(22px,5.8vw,34px);}
+    .era-body {font-size:clamp(14px,2.4vw,17px);}
+    .era-note {display:none;}
+    .era-strip {bottom:calc(46px + var(--chrome));gap:10px;right:var(--grid-margin);overflow-x:auto;}
+    .era-strip button span {font-size:11px;white-space:nowrap;}
+  }
+  @media(max-height:539px){.chronicle,.era-strip{display:none!important;}}
   .opening[data-coin] .stage {background:#0c1110;}
   @media(min-height:540px){
     .opening[data-coin][data-city] {--ink:#fff4dc;--ink-2:#e6d4b7;--ink-3:#c9b69f;}

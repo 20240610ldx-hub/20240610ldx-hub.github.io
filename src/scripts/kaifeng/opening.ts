@@ -12,16 +12,17 @@ const ease=(a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a));return t*t*
 // Arrival and hold at each chapter, in viewport heights. The camera is a
 // function of progress, not a chain of callbacks that can overtake each other.
 const approach=2.7;
-const stops=[first,1.70,2.26,2.91,...[2.89,3.95,5.03,6.05,7.08,8.15,9.14,10.1,11.06,12.46].map(x=>x+approach)];
-const cuts=[first,1.12,1.96,2.51,...[2.31,3.49,4.54,5.62,6.66,7.68,8.64,9.61,10.61,11.94].map(x=>x+approach)];
-const last=stops.length-1,lead=3.8,extraA=3.8,extraB=6.4,extraC=1.4;
+const stops=[first,2.35,2.94,3.58,...[2.89,3.95,5.03,6.05,7.08,8.15,9.14,10.1,11.06,12.46].map(x=>x+approach)];
+const cuts=[first,1.94,2.66,3.22,...[2.31,3.49,4.54,5.62,6.66,7.68,8.64,9.61,10.61,11.94].map(x=>x+approach)];
+const last=stops.length-1,lead=4.0,extraA=14.0,extraB=12.6,extraC=2.2;
 const extraTotal=extraA+extraB+extraC;
 const run=17.2+lead+(extraTotal-1.8);
-// 6-movement paced scroll rail: coin prologue, aerial city emergence,
-// flood/silt/rebuilding upheaval, and ceremonial Shuntian Gate push.
+// 9-segment paced scroll rail: coin prologue, five historical dynasties
+// (Wei Daliang -> Tang Bianzhou -> Song Dongjing -> Jin Bianjing -> Ming Kaifeng),
+// 1642 flood, golden dusk silt, Qing rebuilding, and Shuntian Gate push.
 const rail=(p:number)=>p<0
   ? lead*(1-p/first)
-  : lead+p+extraA*ease(0,.95,p)+extraB*ease(.95,3.65,p)+extraC*ease(3.65,4.42,p);
+  : lead+p+extraA*ease(0,1.94,p)+extraB*ease(1.94,3.92,p)+extraC*ease(3.92,4.42,p);
 const railEnd=rail(4.42);
 function progress(distance:number){
   if(distance<lead)return first*(1-distance/lead);
@@ -94,6 +95,9 @@ export function initOpening(root:HTMLElement) {
   const ink=get<SVGPathElement>('[data-proof]'),ticks=get<SVGPathElement>('[data-ticks]');
   const next=get<HTMLButtonElement>('.next'),play=get<HTMLButtonElement>('.play');
   const marks=[...root.querySelectorAll<HTMLElement>('[data-for]')];
+  const eraCards=[...root.querySelectorAll<HTMLElement>('[data-era]')];
+  const eraStrip=get('[data-era-strip]');
+  const eraBtns=[...root.querySelectorAll<HTMLButtonElement>('[data-era-btn]')];
   const labels=new Map(Array.from(root.querySelectorAll<HTMLElement>('[data-label]'),el=>[el.dataset.label!,el]));
   const paths=[...root.querySelectorAll<SVGPathElement>('.lines path')];
   const zh=document.documentElement.lang.startsWith('zh');
@@ -178,6 +182,13 @@ export function initOpening(root:HTMLElement) {
     if(flight.play(place)){travel=undefined;wake();}else advance();
   });
   buttons.forEach((button,i)=>button.addEventListener('click',()=>{pause();go(i);}));
+  eraBtns.forEach(button=>button.addEventListener('click',()=>{
+    const targetP=Number(button.dataset.eraJump);
+    pause();align(targetP);
+    travel=reduce.matches?undefined:{start:performance.now(),from:place,to:targetP,duration:min(2800,900+abs(place-targetP)*750)};
+    if(reduce.matches)place=targetP;
+    wake();
+  }));
   next.addEventListener('click',()=>{
     pause();
     if(place<-.08&&!flat()){
@@ -359,7 +370,14 @@ export function initOpening(root:HTMLElement) {
     const passage=ease(-.23,0,place);
     root.style.setProperty('--day',String(passage));
     root.style.setProperty('--bank',`${50*ease(first,-.56,place)}%`);
-    root.style.setProperty('--fields',String(ease(.01,.14,place)*(1-ease(.43,.62,place))));
+    const showChronicle=ease(.02,.10,place)*(1-ease(1.88,1.94,place));
+    const showEraStrip=ease(.02,.10,place)*(1-ease(4.02,4.20,place));
+    root.style.setProperty('--chronicle',String(showChronicle));
+    root.style.setProperty('--era-strip',String(showEraStrip));
+    eraStrip.toggleAttribute('data-on',showEraStrip>.5);
+    const activeEra=place<.40?0:place<.80?1:place<1.22?2:place<1.60?3:place<2.98?4:5;
+    eraCards.forEach((el,idx)=>el.toggleAttribute('data-active',showChronicle>.05&&idx===activeEra));
+    eraBtns.forEach((el,idx)=>{if(idx===activeEra&&showEraStrip>.1)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
     if(!failed){
       if(!film || (!closeup&&max(place,goal)>3.2) || (closeup&&!closeup.ready&&max(place,goal)>stops[7]))void load();
       if(film&&!flight.playing&&max(place,goal)>.2)void loadCloseup();
@@ -451,79 +469,126 @@ export function initOpening(root:HTMLElement) {
     const horizon=max(stack?.30:.24,(titleBottom+10)/H);
     const centre=max(stack?.60:.55,horizon+.21);
     s.city=city;
-    // Extended emergence & upheaval timing so every phase breathes with gravitas.
-    s.epoch=ease(0,.92,place);
-    s.tide=ease(.98,3.35,place);
+    // Six-dynasty state: 0=Wei Daliang, 1=Tang Bianzhou, 2=Song Dongjing,
+    // 3=Jin Bianjing, 4=Ming Kaifeng, 5=Qing Kaifeng (returns to Song at gate close-up).
+    const d1=ease(.30,.48,place);
+    const d2=ease(.70,.88,place);
+    const d3=ease(1.12,1.30,place);
+    const d4=ease(1.50,1.68,place);
+    const d5=ease(2.85,3.26,place);
+    const dReturn=ease(3.96,4.42,place);
+    s.dynasty=mix(d1+d2+d3+d4+d5,2.0,dReturn);
+    s.epoch=ease(0,.34,place)*.52+ease(.34,.82,place)*.48;
+    s.tide=ease(1.94,3.72,place);
+    // Decoupled art-directed weather per dynasty (crisp emerald rivers for Tang & Song).
+    const weiFlood=ease(.18,.28,place)*(1-ease(.34,.44,place))*.38;
+    const jinClouds=ease(1.18,1.36,place)*(1-ease(1.48,1.62,place))*.15;
+    const mingOminous=ease(1.66,1.94,place)*.28;
+    const flood1642Storm=ease(1.94,2.24,place)*(1-ease(2.58,2.88,place));
+    s.storm=min(1,max(weiFlood,jinClouds,mingOminous,flood1642Storm));
+    const weiDawn=ease(.02,.18,place)*(1-ease(.32,.46,place))*.18;
+    const jinAutumn=ease(1.20,1.38,place)*(1-ease(1.54,1.68,place))*.48;
+    const duskRecede=ease(2.60,2.84,place)*(1-ease(3.12,3.46,place));
+    s.dusk=min(1,max(weiDawn,jinAutumn,duskRecede));
     s.x=tableX;s.y=tableY;
 
-    // 6-movement camera choreography (all smoothly blended & 100% reversible):
-    // II  [0.00 -> 0.95] Aerial banking orbit over the shifting river & rising city
-    // III [0.95 -> 1.98] Low-altitude street-skimming storm flood plunge
-    // IV  [1.98 -> 2.70] Solemn rising crane pull-back into molten golden sunset
-    // V   [2.70 -> 3.65] Ascending dolly along the elevated reborn street
-    // VI  [3.65 -> 4.42] Heroic low-angle push locking onto Shuntian Gate
-    const m2=ease(0,.95,place);
-    const m3=ease(.95,1.98,place);
-    const m4=ease(1.98,2.70,place);
-    const m5=ease(2.70,3.65,place);
-    const m6=ease(3.65,4.42,place);
+    // 9-segment cinema choreography (100% smoothly blended & reversible):
+    // 0.00 -> 0.40  Wei Daliang: high misty dawn terrace over the Honggou
+    // 0.40 -> 0.80  Tang Bianzhou: clear side-glide along the bright Bian Canal
+    // 0.80 -> 1.22  Northern Song Dongjing: grand sunny sweeping aerial orbit
+    // 1.22 -> 1.60  Jin Bianjing: diagonal amber-lit plunge toward thickened rampart
+    // 1.60 -> 1.94  Ming Kaifeng: low skim along blue-grey brick wall into west suburb
+    // 1.94 -> 2.66  1642 Flood: low 3/4 street push beneath brooding storm clouds
+    // 2.66 -> 3.22  Dusk Silt: golden 15.5 deg low crane pullback (god-rays + red silt)
+    // 3.22 -> 3.92  Qing Rebuilding: axial west-road dolly framing raised new houses
+    // 3.92 -> 4.42  Shuntian Gate: ceremonial low-angle push into Three.js AgX exhibit
+    const mTang=ease(.30,.72,place);
+    const mSong=ease(.72,1.16,place);
+    const mJin=ease(1.16,1.56,place);
+    const mMing=ease(1.56,1.94,place);
+    const mFlood=ease(1.94,2.66,place);
+    const mDusk=ease(2.66,3.22,place);
+    const mQing=ease(3.22,3.92,place);
+    const mGate=ease(3.92,4.42,place);
 
-    const orbYaw=mix(-22,32,ease(0,.52,place));
-    const yaw2=mix(orbYaw,-10,ease(.48,.95,place));
-    const yaw3=mix(yaw2,76,m3);
-    const yaw4=mix(yaw3,-48,m4);
-    const yaw5=mix(yaw4,12,ease(2.70,3.35,place));
-    const yaw6=mix(yaw5,0,ease(3.35,4.18,place));
+    let cYaw=mix(-24,-10,ease(0,.40,place));
+    cYaw=mix(cYaw,28,mTang);
+    cYaw=mix(cYaw,-22,mSong);
+    cYaw=mix(cYaw,18,mJin);
+    cYaw=mix(cYaw,-10,mMing);
+    cYaw=mix(cYaw,26,mFlood);
+    cYaw=mix(cYaw,-14,mDusk);
+    cYaw=mix(cYaw,0,mQing);
+    cYaw=mix(cYaw,0,ease(3.92,4.24,place));
 
-    const pitch2=mix(14,32,ease(0,.46,place));
-    const pitch2b=mix(pitch2,24,ease(.50,.95,place));
-    const pitch3=mix(pitch2b,10.5,m3);
-    const pitch4=mix(pitch3,36,m4);
-    const pitch5=mix(pitch4,11.5,m5);
-    const pitchDip=sin(PI*ease(3.65,4.12,place));
-    const pitch6=mix(pitch5,8,m6)-2.5*pitchDip;
+    let cPitch=mix(14,19,ease(0,.40,place));
+    cPitch=mix(cPitch,22,mTang);
+    cPitch=mix(cPitch,25,mSong);
+    cPitch=mix(cPitch,17,mJin);
+    cPitch=mix(cPitch,14,mMing);
+    cPitch=mix(cPitch,11.5,mFlood);
+    cPitch=mix(cPitch,15.5,mDusk);
+    cPitch=mix(cPitch,13.5,mQing);
+    const pitchDip=sin(PI*ease(3.92,4.26,place));
+    cPitch=mix(cPitch,8,mGate)-2.0*pitchDip;
 
-    const span2=mix(3260,max(far*.62,210),m2);
-    const span3=mix(span2,24,m3);
-    const span4=mix(span3,70,m4);
-    const span5=mix(span4,26,m5);
-    const span6=mix(span5,39,m6)-5*sin(PI*ease(3.65,4.12,place));
+    let cSpan=mix(3260,1180,ease(0,.40,place));
+    cSpan=mix(cSpan,760,mTang);
+    cSpan=mix(cSpan,1020,mSong);
+    cSpan=mix(cSpan,240,mJin);
+    cSpan=mix(cSpan,112,mMing);
+    cSpan=mix(cSpan,52,mFlood);
+    cSpan=mix(cSpan,66,mDusk);
+    cSpan=mix(cSpan,56,mQing);
+    cSpan=mix(cSpan,39,mGate)-4*sin(PI*ease(3.92,4.26,place));
 
-    const tX2=mix(-220,0,m2);
-    const tX3=mix(tX2,-6,m3);
-    const tX4=mix(tX3,4,m4);
-    const tX5=mix(tX4,0,m5);
+    let cTX=mix(-220,-60,ease(0,.40,place));
+    cTX=mix(cTX,-90,mTang);
+    cTX=mix(cTX,0,mSong);
+    cTX=mix(cTX,-18,mJin);
+    cTX=mix(cTX,0,mMing);
+    cTX=mix(cTX,-4,mFlood);
+    cTX=mix(cTX,-3,mDusk);
+    cTX=mix(cTX,0,mQing);
 
-    const tY2=mix(0,2.2,m2);
-    const tY3=mix(tY2,1.6,m3);
-    const tY4=mix(tY3,5.2,m4);
-    const tY5=mix(tY4,3.4,m5);
-    const tY6=mix(tY5,6.4,m6)-1.6*pitchDip;
+    let cTY=mix(0,2.0,ease(0,.40,place));
+    cTY=mix(cTY,2.6,mTang);
+    cTY=mix(cTY,3.2,mSong);
+    cTY=mix(cTY,3.0,mJin);
+    cTY=mix(cTY,2.4,mMing);
+    cTY=mix(cTY,2.0,mFlood);
+    cTY=mix(cTY,2.4,mDusk);
+    cTY=mix(cTY,2.2,mQing);
+    cTY=mix(cTY,6.4,mGate)-1.2*pitchDip;
 
-    const tZ2=mix(-390,92,m2);
-    const tZ3=mix(tZ2,116,m3);
-    const tZ4=mix(tZ3,84,m4);
-    const tZ5=mix(tZ4,28,m5);
-    const tZ6=mix(tZ5,0,m6);
+    let cTZ=mix(-390,-260,ease(0,.40,place));
+    cTZ=mix(cTZ,-320,mTang);
+    cTZ=mix(cTZ,-180,mSong);
+    cTZ=mix(cTZ,16,mJin);
+    cTZ=mix(cTZ,86,mMing);
+    cTZ=mix(cTZ,114,mFlood);
+    cTZ=mix(cTZ,106,mDusk);
+    cTZ=mix(cTZ,74,mQing);
+    cTZ=mix(cTZ,0,mGate);
 
-    const aerial=mix(span6,fit*W/width,close);
+    const aerial=mix(cSpan,fit*W/width,close);
     if(city>0){
-      const baseX=mix(mix(.5,phone?.5:.54,m2),.5,m3);
-      const baseY=mix(mix(.57,centre,m2*.6),mix(.58,.513,m6),m3);
+      const baseX=mix(mix(.5,phone?.5:.54,mTang),.5,mMing);
+      const baseY=mix(mix(.57,centre,mTang*.55),mix(.58,.513,mGate),mFlood);
       s.x=mix(baseX,tableX,close);
       s.y=mix(baseY,tableY,close);
-      s.yaw=mix(yaw6,s.yaw,close);
-      s.pitch=mix(pitch6,s.pitch,close);
+      s.yaw=mix(cYaw,s.yaw,close);
+      s.pitch=mix(cPitch,s.pitch,close);
       s.target=[
-        mix(tX5,s.target[0],close),
-        mix(tY6,s.target[1],close),
-        mix(tZ6,s.target[2],close),
+        mix(cTX,s.target[0],close),
+        mix(cTY,s.target[1],close),
+        mix(cTZ,s.target[2],close),
       ];
     }
     root.style.setProperty('--city',String(city));root.toggleAttribute('data-city',city>.02);
     const leave=1;
-    root.style.setProperty('--caption',String(ease(1.08,1.32,place)*(1-ease(3.18,3.62,place))));
-    root.toggleAttribute('data-exchange',(place>3.48&&place<cuts[4])||
+    root.style.setProperty('--caption',String(ease(1.94,2.14,place)*(1-ease(3.74,4.08,place))));
+    root.toggleAttribute('data-exchange',(place>3.96&&place<cuts[4])||
       exchange>.36||
       (stack&&place>stops[4]+.17&&place<stops[5]-.16)||
       (s.lens>.08&&s.lens<.84));

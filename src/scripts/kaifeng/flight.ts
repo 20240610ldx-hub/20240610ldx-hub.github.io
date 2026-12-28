@@ -1,23 +1,29 @@
-/** Pure real-time GPU clock for the Kaifeng opening.
- * 43.5s cinematic 6-movement arc across coin prologue, banking city orbit,
- * low-altitude storm flood plunge, golden-dusk crane pull-back, reborn-street
- * dolly, and heroic Shuntian Gate push. */
+/** Pure real-time GPU clock for the Kaifeng six-dynasty epic opening.
+ * 90.5s reversible 9-segment arc across coin prologue, Wei Daliang,
+ * Tang Bianzhou, Northern Song Dongjing, Jin Bianjing, Ming Kaifeng,
+ * the 1642 flood, golden dusk silt deposition, Qing rebuilding,
+ * and ceremonial Shuntian Gate push. */
 export const first=-.88;
 const keys = [
   [first, 0.0],
-  [0.0,   7.5],
-  [0.24,  9.6],
-  [0.52, 12.2],
-  [0.82, 15.0],
-  [1.12, 17.6],
-  [1.55, 21.6],
-  [1.96, 25.4],
-  [2.32, 29.2],
-  [2.68, 32.8],
-  [3.12, 36.4],
-  [3.65, 39.8],
-  [4.05, 41.8],
-  [4.42, 43.5],
+  [0.00,  8.0],
+  [0.22,  13.2],
+  [0.40,  17.5],
+  [0.62,  22.4],
+  [0.80,  26.5],
+  [1.02,  32.6],
+  [1.22,  38.0],
+  [1.42,  43.0],
+  [1.60,  47.5],
+  [1.78,  52.2],
+  [1.94,  56.5],
+  [2.35,  62.2],
+  [2.66,  67.5],
+  [2.94,  72.0],
+  [3.22,  76.0],
+  [3.58,  80.8],
+  [3.92,  84.5],
+  [4.42,  90.5],
 ] as const;
 
 function interpolate(x:number, from:0|1){

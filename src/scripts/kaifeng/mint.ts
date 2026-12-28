@@ -93,6 +93,10 @@ float geometrySchlick(float nv,float rough){
   float k=(r*r)/8.;
   return nv/max(nv*(1.-k)+k,1e-4);
 }
+float burleyDiffuse(float nl,float nv,float lh,float rough){
+  float fd90=0.5+2.0*lh*lh*rough;
+  return nl*(1.0+(fd90-1.0)*pow(1.0-nl,5.0))*(1.0+(fd90-1.0)*pow(1.0-nv,5.0));
+}
 vec3 fresnelRough(float cosTheta,vec3 F0,float rough){
   return F0+(max(vec3(1.-rough),F0)-F0)*pow(clamp(1.-cosTheta,0.,1.),5.);
 }
@@ -267,31 +271,31 @@ void main(){
   float G=geometrySchlick(nl,rough)*geometrySchlick(nv,rough);
   vec3 specDirect=(D*G*F)/max(4.*nl*nv,1e-4);
   vec3 kD=(vec3(1.)-F)*(1.-metallic);
-  vec3 direct=(kD*albedo/PI+specDirect)*vec3(3.05,2.24,1.38)*nl*(.04+.96*shade);
+  float nlBurley=burleyDiffuse(nl,nv,hv,rough);
+  vec3 direct=(kD*albedo/PI*nlBurley+specDirect*nl)*vec3(3.25,2.38,1.46)*(.03+.97*shade);
 
   // Cool celadon-slate shadow fill
   vec3 fillDir=normalize(vec3(.56,.58,.59));
   float nFill=max(dot(n,fillDir),0.);
-  vec3 fill=(kD*albedo/PI)*vec3(.24,.40,.46)*nFill;
+  vec3 fill=(kD*albedo/PI)*vec3(.22,.36,.42)*nFill;
 
-  // Crisp grazing rim backlight
-  float rimFactor=pow(1.-nv,4.)*smoothstep(-.15,.65,n.y);
-  vec3 edgeRim=mix(vec3(.28,.44,.46),champagneGold*.88,metallic)*rimFactor*.30;
+  // Crisp grazing rim backlight catching lathe-brushed rim & square bore bevels
+  float rimFactor=pow(1.-nv,3.6)*smoothstep(-.15,.65,n.y);
+  vec3 edgeRim=mix(vec3(.28,.44,.46),champagneGold*.98,metallic)*rimFactor*.38;
 
   // Analytical 5-softbox studio IBL
   vec3 r=reflect(-v,n);
   vec3 Fenv=fresnelRough(nv,F0,rough);
-  vec3 envSpec=studioEnv(r,rough)*Fenv*(1.-rough*.25);
-  vec3 envDiff=(vec3(1.)-Fenv)*(1.-metallic)*albedo*mix(vec3(.068,.105,.102),vec3(.22,.29,.30),.5+.5*n.y);
+  vec3 envSpec=studioEnv(r,rough)*Fenv*(1.-rough*.22);
+  vec3 envDiff=(vec3(1.)-Fenv)*(1.-metallic)*albedo*mix(vec3(.048,.075,.072),vec3(.16,.22,.23),.5+.5*n.y);
 
   // Warm amber bounce rising inside the square bore
   float inBore=(1.-smoothstep(-4.,6.2,world.y))*float(kind<0)*(1.-smoothstep(24.,32.,max(abs(world.x),abs(world.z))));
-  vec3 boreBounce=vec3(.26,.13,.042)*inBore*(.65+.35*smoothstep(100.,210.,frame));
+  vec3 boreBounce=vec3(.34,.18,.062)*inBore*(.72+.28*smoothstep(100.,210.,frame));
 
-  vec3 lit=(direct+fill+edgeRim+envSpec+envDiff+boreBounce)*mix(.76,1.,smoothstep(-4.8,6.5,world.y));
-  // Calibrated Blender 5 AgX exposure for rich dark bronze shadows & creamy champagne bevels
-  vec3 mapped=pow(agx(lit*.58),vec3(1./2.2));
-  mapped=pow(clamp(mapped,0.,1.),vec3(1.08));
+  vec3 lit=(direct+fill+edgeRim+envSpec+envDiff+boreBounce)*mix(.74,1.,smoothstep(-4.8,6.5,world.y));
+  // Single Blender 5 AgX pass calibrated for luminous gilded bevels & deep antique bronze shadows
+  vec3 mapped=agx(lit*1.36);
   pixel=vec4(mapped,1.);
 }`;
 
@@ -333,12 +337,12 @@ void main(){
 
   // Deep celadon-slate chiaroscuro studio backdrop with sculpted volumetric beam
   float d=length((uv-vec2(.54,.46))*vec2(.92,1.15));
-  vec3 sky=mix(vec3(.118,.186,.182),vec3(.048,.088,.088),smoothstep(0.,.86,d));
+  vec3 sky=mix(vec3(.078,.122,.118),vec3(.028,.052,.054),smoothstep(0.,.86,d));
 
   // Sculpted warm golden diagonal spotlight shaft from upper-right
   float shaftCoord=(uv.x*.76+uv.y*.44-.67)+frame*.00035;
   float shaft=exp(-9.5*shaftCoord*shaftCoord)*smoothstep(0.,0.92,uv.x+.18)*smoothstep(0.,0.85,uv.y+.12);
-  sky+=vec3(.155,.130,.086)*shaft;
+  sky+=vec3(.135,.110,.068)*shaft;
 
   // Soft warm ambient halo behind the coin silhouette
   vec2 coinCenter=vec2(.69,.48);
@@ -480,7 +484,7 @@ export function mint(
     gl.uniform3fv(metal.u.eye,eye);gl.uniform3fv(metal.u.sun,sun);gl.uniform1f(metal.u.frame,t);
     gl.uniform1i(metal.u.depth,8);gl.uniform1i(metal.u.oxide,7);gl.uniform1i(metal.u.oxideSurface,9);
     paint();gl.bindVertexArray(null);
-    const halation=0.34*(1-Math.min(1,Math.max(0,(frame-184)/66)));
+    const halation=0.22*(1-Math.min(1,Math.max(0,(frame-184)/66)));
     lensPass.resolve(.86,null,span/.6,halation,0,0,frame/60);
   };
 }

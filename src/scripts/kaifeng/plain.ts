@@ -67,8 +67,9 @@ precision highp sampler2DShadow;
 in vec3 p,q;
 in vec2 bank;
 uniform sampler2DShadow depth;
-uniform float tide,night,wide,extent,reveal,horizon,epoch;
+uniform float tide,night,wide,extent,reveal,horizon,epoch,clock,stormAmt,duskAmt,dynasty;
 uniform vec2 viewport;
+uniform vec3 camPos;
 out vec4 pixel;
 ${grain}
 ${weather}
@@ -84,17 +85,30 @@ void main(){
   float delta=noise(v*.013), grainy=mix(noise(v*.29),.5,smoothstep(.7,3.,length(fwidth(v))));
   vec3 c;
   if(bank.x<.5){
-    float s=cloud(tide),e=evening(tide);
-    float ripple=noise(v*vec2(.19,1.25));
-    vec3 riverDeep=mix(vec3(.16,.36,.42),vec3(.12,.22,.28),s);
-    vec3 riverSky=mix(mix(vec3(.49,.70,.71),vec3(.32,.40,.48),s),vec3(.96,.68,.40),e*.82);
-    c=mix(riverDeep,riverSky,.30+.38*delta+.22*ripple);
-    c+=mix(vec3(.18,.20,.19),vec3(.48,.32,.16),e)*smoothstep(.84,1.,ripple);
-    c=mix(c,vec3(.56,.42,.26),s*.72);
-    float bar=smoothstep(.54,.82,noise(v*.018)+.18*delta)*smoothstep(-22.,-3.,bank.y);
-    c=mix(c,vec3(.66,.60,.44)*(.82+.24*grainy),bar);
-    c*=.64+.36*smoothstep(-.5,6.,-bank.y);
-    c+=vec3(.18,.18,.14)*pow(smoothstep(.52,1.,noise(v*vec2(.043,.30))),6.);
+    // Animated Yellow River / Bian River PBR water with Fresnel sky reflection
+    float s=stormAmt,e=duskAmt;
+    float footprint=length(fwidth(v));
+    float detailFade=1.-smoothstep(.25,2.2,footprint);
+    vec2 w1=v*vec2(.08,.36)+vec2(0.,clock*.45);
+    vec2 w2=v*vec2(.22,.82)+vec2(clock*.18,clock*.72);
+    float h0=fbm(w1)*.60+fbm(w2)*.40;
+    float hx=fbm(w1+vec2(.22,0.))*.60+fbm(w2+vec2(.22,0.))*.40;
+    float hz=fbm(w1+vec2(0.,.22))*.60+fbm(w2+vec2(0.,.22))*.40;
+    vec3 nWater=normalize(vec3((h0-hx)*.55*detailFade,1.,(h0-hz)*.55*detailFade));
+    vec3 V=normalize(camPos-p);
+    float ndotv=max(dot(nWater,V),0.);
+    float fres=0.03+0.97*pow(1.-ndotv,4.5);
+    vec3 clearDeep=mix(vec3(.18,.38,.41),vec3(.28,.49,.50),clamp(.25+.50*delta+.25*h0,0.,1.));
+    vec3 floodMud=mix(vec3(.34,.26,.16),vec3(.50,.38,.24),clamp(.30+.50*delta,0.,1.));
+    vec3 deepWater=mix(clearDeep,floodMud,s*.78);
+    vec3 refl=waterSkyReflect(reflect(-V,nWater),s,e,clock);
+    c=mix(deepWater,refl,clamp(.20+fres*.72,0.,0.88));
+    float bar=smoothstep(.58,.84,noise(v*.018)+.16*delta)*smoothstep(-22.,-3.,bank.y);
+    c=mix(c,vec3(.58,.50,.36)*(.84+.22*grainy),bar*(1.-.65*s));
+    c*=.76+.24*smoothstep(-.5,6.,-bank.y);
+    vec3 sunDir=normalize(vec3(-.58+1.58*e,.90-.68*e,.51));
+    vec3 sunCol=mix(mix(vec3(.96,.90,.78),vec3(.48,.56,.66),s*.65),vec3(1.16,.82,.48),e*.85);
+    c+=sunCol*specularBRDF(nWater,V,sunDir,.14)*(.68+.38*(1.-s));
   }else{
     // Patchwork field boundaries follow different alignments on either bank.
     vec2 bend=vec2(noise(v*.0023),noise(v*.0038+21.));
@@ -106,9 +120,9 @@ void main(){
     float lane=max(ridge(plot.x*.5),ridge(plot.y*.5));
     vec3 crop=mix(vec3(.23,.32,.16),vec3(.49,.52,.26),smoothstep(.04,.58,field));
     crop=mix(crop,vec3(.74,.63,.41),smoothstep(.50,.92,field));
-    crop=mix(crop,vec3(.58,.46,.28),evening(epoch)*.68);
+    crop=mix(crop,vec3(.58,.46,.28),duskAmt*.45);
     float ditch=abs(noise(v*.0034+9.)+.11*delta-.48);
-    float inundated=cloud(epoch)*(1.-smoothstep(.04,.31,ditch));
+    float inundated=stormAmt*(1.-smoothstep(.04,.31,ditch));
     float grove=1.-smoothstep(.052,.167,ditch+.11*grainy);
     c=mix(crop,vec3(.52,.43,.28),lane*.48);
     c=mix(c,vec3(.14,.25,.15)*(.72+.62*grainy),grove);
@@ -118,8 +132,11 @@ void main(){
     float meadow=smoothstep(10.,152.,loop)*(1.-smoothstep(152.,324.,loop));
     c=mix(c,vec3(.34,.42,.18)*(.70+.56*grainy),meadow*.20);
     c*=.80+.30*delta+.12*grainy-.16*ridge(a.x*.21+field);
-    float edge=max(abs(v.x)-1080.,max(v.y,-1920.-v.y));
-    float town=(1.-smoothstep(0.,15.,edge))*smoothstep(.02,.41,epoch);
+    float halfX=mix(mix(320.,560.,clamp(dynasty,0.,1.)),1080.,clamp(dynasty-1.,0.,1.));
+    float minZ=mix(mix(-560.,-1020.,clamp(dynasty,0.,1.)),-1920.,clamp(dynasty-1.,0.,1.));
+    float maxZ=mix(mix(20.,40.,clamp(dynasty,0.,1.)),0.,clamp(dynasty-1.,0.,1.));
+    float edge=max(abs(v.x)-halfX,max(v.y-maxZ,minZ-v.y));
+    float town=(1.-smoothstep(0.,38.,edge))*smoothstep(.02,.41,epoch);
     float imperial=1.-smoothstep(10.,13.,abs(v.y+1041.));
     imperial*=smoothstep(-129.,-104.,v.x);
     float crossroad=1.-smoothstep(5.,7.,abs(v.x-493.));
@@ -129,25 +146,38 @@ void main(){
     c=mix(c,vec3(.36,.40,.21)*(.74+.52*delta),1.-smoothstep(4.,16.,bank.y));
     c=mix(c,vec3(.72,.61,.44),1.-smoothstep(0.,2.1,abs(bank.y-6.)));
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
-    c*=.82+.30*max(0.,dot(n,normalize(vec3(-.58,.92,.51))));
-    c*=.79+.26*noise(v*.0023)+.09*grainy;
+    if(n.y<0.)n=-n;
+    // Tactile farmland terrain relief: field bunds, ploughing ridges, canal banks & micro soil
+    float tFade=1.-smoothstep(.6,4.5,length(fwidth(v)));
+    float tf0=fbm(v*.045);
+    float tfx=fbm((v+vec2(1.4,0.))*.045);
+    float tfz=fbm((v+vec2(0.,1.4))*.045);
+    float furrowG=cos(a.x*1.3)*.22*tFade;
+    float bundG=lane*.35*tFade;
+    n=normalize(n+vec3((tf0-tfx)*1.9+furrowG,0.,(tf0-tfz)*1.9+bundG)*tFade);
+    vec3 V=normalize(camPos-p);
+    vec3 sunDir=normalize(vec3(-.58+1.58*duskAmt,.90-.68*duskAmt,.51));
+    float lDiff=burleyDiffuse(n,V,sunDir,.88);
+    vec3 lFill=mix(vec3(.54,.52,.46),vec3(.34,.40,.46),stormAmt*.65);
+    vec3 lSun=mix(mix(vec3(.68,.62,.52),vec3(.32,.40,.52),stormAmt*.7),vec3(1.06,.76,.46),duskAmt*.8);
+    c*=(lFill+lSun*lDiff)*(.82+.22*noise(v*.0023)+.09*grainy);
   }
   if(all(greaterThan(q,vec3(.001)))&&all(lessThan(q,vec3(.999)))){
     float ts=1.3/float(textureSize(depth,0).x);
     float sh=(texture(depth,q+vec3(-ts,-ts,-.0004))+texture(depth,q+vec3(ts,-ts,-.0004))+texture(depth,q+vec3(-ts,ts,-.0004))+texture(depth,q+vec3(ts,ts,-.0004)))*.25;
     c*=.64+.36*sh;
   }
-  float fade=smoothstep(.55,.91,reveal)*mix(1.-smoothstep(.59,1.,rad),1.,smoothstep(.88,.96,reveal));
-  c=airlightWeather(sunlightPatch(c,v,tide),p,wide,tide);
+  float fade=reveal>.96?1.:smoothstep(.55,.91,reveal)*mix(1.-smoothstep(.59,1.,rad),1.,smoothstep(.88,.96,reveal));
+  c=airlightState(sunlightPatch(c,v,stormAmt*.5),p,wide,stormAmt,duskAmt);
   vec2 screen=gl_FragCoord.xy/viewport;
   float end=smoothstep(mix(1190.,2670.,wide),mix(2150.,4910.,wide),max(abs(v.x),-v.y));
-  c=grade(c,tide);
+  c=gradeState(c,stormAmt,duskAmt);
   if(end>0.){
     float h=clamp((screen.y-1.+horizon)/max(.1,horizon),0.,1.);
-    vec3 sky=grade(heavens(screen,horizon,tide),tide)+vec3(.26,.12,.03)*evening(tide)*exp(-2.8*h);
+    vec3 sky=gradeState(heavensState(screen,horizon,stormAmt,duskAmt,clock),stormAmt,duskAmt)+vec3(.12,.068,.018)*duskAmt*exp(-3.*h);
     c=mix(c,sky,end);
   }
-  c=agxFromSrgb(c,1.16);
+  c=agxFromSrgb(c,.96);
   pixel=vec4(c*mix(vec3(1.),vec3(.79,.815,.86),night)*fade,fade);
 }`;
 export function createPlain(gl:WebGL2RenderingContext){
@@ -157,11 +187,13 @@ export function createPlain(gl:WebGL2RenderingContext){
   attributes(gl,surface,[['pos',3],['type',2],['bankSide',1]]);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,i,gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return (view:Float32Array,sun:Float32Array,tide:number,night:boolean,wide:number,extent:number,reveal:number,horizon:number,epoch:number)=>{
+  return (view:Float32Array,sun:Float32Array,camPos:Float32Array|number[],tide:number,night:boolean,wide:number,extent:number,reveal:number,horizon:number,epoch:number,clock:number,stormAmt:number,duskAmt:number,dynasty:number)=>{
     if(reveal<.55)return;
     const u=surface.u;
     gl.useProgram(surface.p);gl.bindVertexArray(vao);
     gl.uniformMatrix4fv(u.view,false,view);gl.uniformMatrix4fv(u.sun,false,sun);
+    gl.uniform3fv(u.camPos,camPos);gl.uniform1f(u.clock,clock);
+    gl.uniform1f(u.stormAmt,stormAmt);gl.uniform1f(u.duskAmt,duskAmt);gl.uniform1f(u.dynasty,dynasty);
     gl.uniform1f(u.epoch,epoch);gl.uniform1f(u.horizon,horizon);gl.uniform2f(u.viewport,gl.drawingBufferWidth,gl.drawingBufferHeight);
     gl.uniform1i(u.depth,2);gl.uniform1f(u.tide,tide);gl.uniform1f(u.wide,wide);gl.uniform1f(u.extent,extent);
     gl.uniform1f(u.reveal,reveal);gl.uniform1f(u.night,night?1:0);

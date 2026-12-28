@@ -88,9 +88,9 @@ export function mesh(shape:Shape,level:number,compact=false) {
   }else if(shape==='tree'){
     // A forked trunk carries staggered sprays. Smaller clusters break up the
     // silhouette while the far canopy keeps roughly the same overall volume.
-    const n=(compact?[5,6,7]:[6,8,10])[level],tiers=(compact?[2,2,3]:[2,3,4])[level];
+    const n=(compact?[5,7,9]:[6,8,10])[level],tiers=(compact?[2,3,4]:[2,3,4])[level];
     if(level)box(0,0,0,.038,.65,.038,0,'#52432d');
-    for(let k=0;k<(compact?[1,6,14]:[1,8,31])[level];k++){
+    for(let k=0;k<(compact?[1,9,24]:[1,8,31])[level];k++){
       const a=k*2.4,r=k===0?0:.19+.137*sin(k*7.1);
       const dx=r*cos(a),dz=r*sin(a),dy=k?.65+.18*cos(k*8.6):.69;
       if(k>0&&k<9&&level===2){
@@ -103,9 +103,19 @@ export function mesh(shape:Shape,level:number,compact=false) {
         const rad=radius*sin(lat)*(1+.28*sin(3*a+4*k+j)+.09*cos(7*a+k));
         return [dx+rad*cos(a),dy-radius*.78*cos(lat)+.12*rad*cos(a*2),dz+rad*sin(a)];
       };
+      const softFace=(a:V3,b:V3,c:V3,d:V3|null)=>{
+        const fn=unit(cross(sub(b,a),sub(c,a)));
+        const tint=paint('#ffffff');
+        const cen:V3=[dx,dy-.10,dz];
+        for(const p of d?[a,b,c,a,c,d]:[a,b,c]){
+          const sn=unit(sub(p,cen));
+          const bl=unit([fn[0]*.32+sn[0]*.68,fn[1]*.32+sn[1]*.68,fn[2]*.32+sn[2]*.68]);
+          out.push(...p,...bl,...tint,3);
+        }
+      };
       for(let i=0;i<n;i++)for(let j=0;j<tiers;j++){
         const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
-        if(j===0)face(a,c,d,null,3);else face(a,b,c,j===tiers-1?null:d,3);
+        if(j===0)softFace(a,c,d,null);else softFace(a,b,c,j===tiers-1?null:d);
       }
     }
   }else if(shape==='person'){
@@ -327,8 +337,11 @@ export function district(){
     const z=86+17*j;
     for(let x=5;x<355;){
       const w=range(11,36),u=x+w*.5;x+=w;
+      // Keep agricultural field meshes clear of the Jinming Pool basin to avoid z-fighting.
+      const px=s*u;
+      if(((px+77)/49)**2+((z-119)/37)**2<1.08)continue;
       const c=pick(['#92914b','#968944','#a6a263','#81834c','#b6985d','#acac6d','#c1aa70']);
-      place('field',s*u,-.012,z,w-.58,.18,range(14.6,16.2),c,range(-.035,.035),5);
+      place('field',px,-.012,z,w-.58,.18,range(14.6,16.2),c,range(-.035,.035),5);
       if(random()<.35 && (u>125||z>162))for(let q=0;q<4;q++)tree(s*(x+range(-.9,.9)),z+range(-8,7),range(1.8,4.9));
     }
   }
@@ -336,7 +349,7 @@ export function district(){
   for(let j=0;j<84;j++){
     const v=(j-41.5)/42,r=Math.sqrt(1-v*v),x=-77+3*sin(v*6);
     const w=88*r*(1+.065*sin(v*9)+.034*cos(v*17)),z=119+v*33;
-    slab(x,z,w,.80,'#729794',.05,.032,0,2);
+    slab(x,z,w,.84,'#729794',.06,.045,0,2);
     for(const sign of [-1,1])if(random()<.72)tree(x+sign*(w*.5+range(0,3.7)),z,range(3,8));
   }
   for(let j=0;j<38;j++){

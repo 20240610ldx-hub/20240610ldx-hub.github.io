@@ -3,7 +3,7 @@
  * Upgraded with steeper churning surge waves, thicker alluvial silt bars,
  * Schlick Fresnel sky reflections, glistening wet-mud GGX specular, and
  * 4-tap PCF soft shadows. */
-import { agxCode } from './daylight';
+import { agxCode, daylight } from './daylight';
 
 export const groundMotion = `
 uniform float tide;
@@ -20,10 +20,10 @@ float deposited(vec2 p){
 float silt(vec2 p){return deposited(p)*smoothstep(.34,.64,tide);}
 float current(vec2 p){
   float t=tide-arrival(p);
-  float surge=smoothstep(-.13,.11,t)*(1.-smoothstep(.44,.74,tide+.068*sin(.13*p.x-.1*p.y)));
-  float crest=sin(p.x*.94+p.y*.41-108.*tide)*.28+sin(p.y*1.75-68.*tide+.25*p.x)*.19+sin(p.x*2.4-p.y*1.3-85.*tide)*.09;
-  float head=exp(-abs(t-.016)*10.)*1.15;
-  return -.45+(5.35+crest+head+.44*sin(.2*p.x-36.*tide))*surge*smoothstep(60.,79.,p.y);
+  float surge=smoothstep(-.13,.11,t)*(1.-smoothstep(.34,.56,tide+.065*sin(.13*p.x-.1*p.y)));
+  float crest=sin(p.x*.62+p.y*.31-76.*tide)*.16+sin(p.y*1.12-52.*tide+.22*p.x)*.11+sin(p.x*1.6-p.y*.9-64.*tide)*.05;
+  float head=exp(-abs(t-.016)*11.)*.65;
+  return -.45+(4.45+crest+head+.28*sin(.18*p.x-28.*tide))*surge*smoothstep(60.,79.,p.y);
 }
 void settle(inout vec3 v,inout vec3 normal,vec3 centre,vec3 size,float role,float seed){
   float impact=tide-arrival(centre.xz)-seed*.082;
@@ -74,7 +74,7 @@ export const floodVertex=`#version 300 es
 precision highp float;
 in vec2 point;
 uniform mat4 view,sun;
-out vec3 world,shadowCoord;
+out vec3 world,shadowCoord,vNormalMud,vNormalWater;
 out float wet;
 ${groundMotion}
 void main(){
@@ -82,6 +82,14 @@ void main(){
   wet=water-d-.12;
   float bed=d+.122*smoothstep(.02,.32,tide)*smoothstep(71.,87.,point.y);
   world=vec3(point.x,max(water,bed)-.012,point.y);
+  // Analytic central-difference vertex normals interpolated across every pixel (zero triangle facets)
+  float eps=0.35;
+  float dL=silt(point-vec2(eps,0.)), dR=silt(point+vec2(eps,0.));
+  float dD=silt(point-vec2(0.,eps)), dU=silt(point+vec2(0.,eps));
+  vNormalMud=normalize(vec3((dL-dR)/(2.*eps),1.0,(dD-dU)/(2.*eps)));
+  float wL=current(point-vec2(eps,0.)), wR=current(point+vec2(eps,0.));
+  float wD=current(point-vec2(0.,eps)), wU=current(point+vec2(0.,eps));
+  vNormalWater=normalize(vec3((wL-wR)/(2.*eps),1.0,(wD-wU)/(2.*eps)));
   shadowCoord=(sun*vec4(world,1.)).xyz*.5+.5;
   gl_Position=view*vec4(world,1.);
 }`;
@@ -91,10 +99,10 @@ float cloud(float t){return smoothstep(.015,.30,t)*(1.-smoothstep(.39,.72,t));}
 float evening(float t){return smoothstep(.40,.61,t)*(1.-smoothstep(.68,.97,t));}
 vec3 grade(vec3 c,float t){
   float s=cloud(t),e=evening(t);
-  // Dramatic stormy indigo-slate overcast
-  c=mix(c,c*vec3(.48,.58,.72)+vec3(.010,.020,.034),s);
-  // Restrained molten amber-copper sunset with rich shadow depth
-  c=mix(c,c*vec3(1.04,.82,.62)+vec3(.026,.010,.005),e);
+  // Restrained stormy slate-blue grade matching Cycles weather.py
+  c=mix(c,c*vec3(.66,.74,.84)+vec3(.006,.012,.020),s);
+  // Restrained warm golden dusk grade preserving green foliage and natural brick
+  c=mix(c,c*vec3(1.03,.92,.76)+vec3(.014,.008,.003),e);
   return c;
 }`;
 
@@ -106,13 +114,20 @@ export const floodFragment=`#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow depth;
-uniform float tide,night;
-in vec3 world,shadowCoord;
+uniform float tide,night,clock,stormAmt,duskAmt;
+uniform vec3 camPos;
+in vec3 world,shadowCoord,vNormalMud,vNormalWater;
 in float wet;
 out vec4 pixel;
 ${grain}
 ${weather}
+${daylight}
 ${agxCode}
+float waveHeight(vec2 p, float t){
+  vec2 d1=p*vec2(.32,.52)+vec2(-t*.72,t*.18);
+  vec2 d2=p*vec2(.78,1.26)+vec2(-t*1.15,-t*.26);
+  return fbm(d1)*.62+fbm(d2)*.38;
+}
 float wetGGX(vec3 n, vec3 v, vec3 l, float rough){
   vec3 h=normalize(v+l);
   float nl=max(dot(n,l),0.),nv=max(dot(n,v),.02),nh=max(dot(n,h),0.);
@@ -120,54 +135,98 @@ float wetGGX(vec3 n, vec3 v, vec3 l, float rough){
   float d=nh*nh*(a2-1.)+1.;
   float D=a2/max(3.14159*d*d,1e-4);
   float f=.04+.96*pow(1.-clamp(dot(h,v),0.,1.),5.);
-  return min(1.4,D*f*nl*.38);
+  return min(1.2,D*f*nl*.32);
 }
 void main(){
   if(world.y<.001)discard;
   vec2 p=world.xz;
-  float s=cloud(tide),e=evening(tide);
-  float r=noise(p*.42);
-  vec2 st=vec2(p.x*.67-64.*tide,p.y*3.4+p.x*.85+3.1*r);
-  float eddy=noise(st)+.42*noise(st*2.7);
-  float sand=noise(p*vec2(.41,1.15)+r)+.20*noise(p*3.7);
-  float pore=mix(noise(p*32.),.5,smoothstep(.08,.36,length(fwidth(p))));
-  vec2 g=vec2(p.x+.45*sin(.67*p.y)+.47*r,p.y);
-  float runoff=abs(noise(g*vec2(.48,.083))+.057*sand-.52);
-  float paths=1.-smoothstep(.006,.058,runoff);
-  float veins=1.-smoothstep(.003,.042,abs(noise(g*vec2(1.11,.174))+.074*sand-.45));
-  float edge=wet+.28*(eddy-.63);
-  float shore=smoothstep(-.045,.067,edge);
-  float damp=smoothstep(-.75,.06,edge)*(1.-smoothstep(.68,.96,tide));
-  float settled=smoothstep(.71,.965,tide);
+  float footprint=length(fwidth(p));
+  float s=stormAmt,e=duskAmt;
+  float r=noise(p*.36);
+  vec2 st=vec2(p.x*.42-clock*.65,p.y*1.45+p.x*.35+2.1*r);
+  float eddy=fbm(st)+.28*noise(st*2.4);
+  float sand=noise(p*vec2(.34,.92)+r)+.22*noise(p*2.9);
+  float pore=mix(noise(p*24.),.5,smoothstep(.08,.36,footprint));
+  vec2 g=vec2(p.x+.42*sin(.52*p.y)+.42*r,p.y);
+  float runoff=abs(noise(g*vec2(.44,.08))+.05*sand-.52);
+  float paths=1.-smoothstep(.008,.062,runoff);
+  float veins=1.-smoothstep(.004,.045,abs(noise(g*vec2(1.02,.16))+.07*sand-.45));
+  float edge=wet+.20*(eddy-.65);
+  float shore=smoothstep(-.05,.075,edge);
+  float damp=smoothstep(-.82,.08,edge)*(1.-smoothstep(.68,.96,tide));
+  float settled=smoothstep(.72,.965,tide);
   float verge=smoothstep(4.3,12.,abs(p.x)+r*1.4);
 
-  // Richer sculpted silt & wet mud albedo
-  vec3 bed=mix(vec3(.38,.26,.17),vec3(.74,.61,.44),sand*.76);
-  bed*=1.-.36*damp-(.32*paths+.26*veins*paths)*(1.-.92*settled)+.14*(pore-.5);
-  bed=mix(bed,vec3(.75,.60,.39)*(.82+.24*sand+.10*pore),settled*(1.-verge));
-  bed=mix(bed,mix(vec3(.20,.34,.14),vec3(.68,.63,.29),.65*sand+.18*pore),verge*settled*smoothstep(.31,.76,r+.24*noise(p*.07)));
+  // Warm reddish-ochre deposited alluvial silt lifted to match Cycles ref_dusk_740.jpg
+  vec3 bed=mix(vec3(.40,.27,.16),vec3(.68,.51,.33),clamp(sand*.82,0.,1.));
+  bed*=1.-.34*damp-(.24*paths+.18*veins*paths)*(1.-.92*settled)+.12*(pore-.5);
+  bed=mix(bed,vec3(.70,.56,.38)*(.84+.22*sand+.08*pore),settled*(1.-verge));
+  bed=mix(bed,mix(vec3(.22,.34,.15),vec3(.60,.55,.26),.60*sand+.16*pore),verge*settled*smoothstep(.31,.76,r+.24*noise(p*.07)));
   float tracks=abs(p.x+.225*sin(p.y*.27));
-  bed*=1.-.22*(1.-smoothstep(.02,.13,abs(tracks-1.18)))*smoothstep(.72,.97,tide);
+  bed*=1.-.20*(1.-smoothstep(.02,.13,abs(tracks-1.18)))*smoothstep(.72,.97,tide);
 
-  vec3 n=normalize(cross(dFdx(world),dFdy(world)));
-  vec3 viewDir=normalize(vec3(.18,.58,.80));
-  vec3 sunDir=normalize(vec3(-.58+1.55*e,.86-.64*e,.51));
-  vec3 skyCol=mix(mix(vec3(.76,.85,.88),vec3(.26,.32,.40),s),vec3(1.12,.68,.32),e);
+  // Smooth interpolated analytic vertex normals eliminate 100% of low-poly triangle facets
+  vec3 nBaseWater=normalize(mix(normalize(vNormalWater),vec3(0.,1.,0.),.42));
+  vec3 nBaseMud=normalize(vNormalMud);
 
-  // Glistening wet-mud GGX specular on freshly uncovered silt shoals
-  float mudRough=mix(.78,.26,damp);
-  vec3 mudLit=bed*(.58+.44*max(0.,dot(n,sunDir)))+vec3(.96,.80,.56)*wetGGX(n,viewDir,sunDir,mudRough)*damp*(.45+.50*e);
+  // Dual-layer animated FBM ripple normal + storm raindrop concentric rings (antialiased)
+  float detailFade=1.-smoothstep(.16,.95,footprint);
+  float eps=.24;
+  float h0=waveHeight(p,clock);
+  float hx=waveHeight(p+vec2(eps,0.),clock);
+  float hz=waveHeight(p+vec2(0.,eps),clock);
+  vec2 rip=s>.05?rainRipples(p*1.15,clock)*s*.22*detailFade:vec2(0.);
+  float bumpAmp=.58*detailFade;
+  vec3 nWater=normalize(nBaseWater+vec3((h0-hx)*bumpAmp+rip.x,0.,(h0-hz)*bumpAmp+rip.y));
 
-  // Churning muddy-amber floodwater with Schlick Fresnel sky reflection & lacy foam
-  float fres=0.04+0.96*pow(1.-clamp(dot(n,viewDir),0.,1.),4.);
-  vec3 deepMud=mix(vec3(.22,.14,.07),vec3(.56,.40,.20),.25+.55*r);
-  vec3 sss=vec3(.44,.30,.14)*smoothstep(.65,1.25,eddy)*.38;
-  vec3 stream=mix(deepMud+sss,skyCol,clamp(fres*.60+.12*eddy,0.,0.78));
-  float foam=smoothstep(.82,1.18,eddy)*.58+(1.-smoothstep(.0,.30,abs(edge)))*.70;
-  vec3 foamCol=mix(vec3(.94,.92,.86),vec3(.74,.78,.82),s*.65);
-  foamCol=mix(foamCol,vec3(.96,.78,.58),e*.50);
-  stream=mix(stream,foamCol,clamp(foam,0.,1.));
-  stream+=mix(vec3(.88,.82,.68),vec3(1.02,.68,.38),e)*wetGGX(n,viewDir,sunDir,.22)*(.50+.40*r);
+  // Multi-scale geological silt relief: carved runoff gullies, sand ripples, grit,
+  // rebuilt road wheel ruts, and anisotropic grass tufts along verges.
+  float microG=mix(noise(p*16.),.5,smoothstep(.04,.28,footprint));
+  float gX=noise(g*vec2(.44,.08)+vec2(.04,0.))+.05*sand-.52;
+  float gZ=noise(g*vec2(.44,.08)+vec2(0.,.04))+.05*sand-.52;
+  float gullyDX=(paths*(gX-runoff)*8.5)*(1.-.9*settled);
+  float gullyDZ=(paths*(gZ-runoff)*8.5)*(1.-.9*settled);
+  float sandRip=sin(p.y*2.4+sand*4.8)*.16;
+  float siltGrit=(noise(p*3.2)-noise(p*3.2+vec2(.14,0.)))*1.45;
+  float siltGritZ=(noise(p*3.2)-noise(p*3.2+vec2(0.,.14)))*1.45;
+  float trackD=abs(tracks)-1.18;
+  float rutN=(-2.*trackD/.05)*exp(-trackD*trackD/.05)*sign(p.x+.225*sin(p.y*.27))*settled*.48;
+  float vergeGrass=verge*settled*smoothstep(.28,.76,r+.24*noise(p*.07));
+  float grassX=(fbm(p*vec2(3.8,9.2))-fbm((p+vec2(.12,0.))*vec2(3.8,9.2)))*vergeGrass*2.4;
+  float grassZ=(fbm(p*vec2(3.8,9.2))-fbm((p+vec2(0.,.12))*vec2(3.8,9.2)))*vergeGrass*2.4;
+  vec3 nMud=normalize(nBaseMud+vec3(gullyDX+siltGrit+rutN+grassX+(h0-hx)*.18,0.,gullyDZ+siltGritZ+sandRip+grassZ+(h0-hz)*.18)*detailFade);
+  bed*=.92+.16*microG;
+
+  vec3 viewDir=normalize(camPos-world);
+  vec3 sunDir=normalize(vec3(-.58+1.58*e,.90-.68*e,.51));
+  vec3 sunCol=mix(mix(vec3(.82,.75,.64),vec3(.46,.54,.64),s*.65),vec3(1.10,.80,.50),e*.85);
+
+  // Moist silt shading with Burley Rough Diffuse & glistening water in runoff gullies
+  float gullyWet=clamp(damp+paths*.65*(1.-settled),0.,1.);
+  float mudRough=mix(.86,.26,gullyWet);
+  float mudDiff=burleyDiffuse(nMud,viewDir,sunDir,mudRough);
+  vec3 mudFill=mix(vec3(.44,.40,.34),vec3(.56,.46,.32),e*.55);
+  vec3 mudLit=bed*(mudFill+sunCol*mudDiff*.56)+sunCol*wetGGX(nMud,viewDir,sunDir,mudRough)*gullyWet*(.42+.38*e);
+
+  // Turbid heavy Yellow River floodwater matching Cycles ref_storm_650.jpg:
+  // lifted warm-brown volume + strong cool slate-blue storm-sky reflection + wall/lantern glow + lightning glint.
+  float ndotv=max(dot(nWater,viewDir),0.);
+  float fres=0.03+0.97*pow(1.-ndotv,4.2);
+  vec3 deepMud=mix(vec3(.22,.16,.10),vec3(.38,.28,.17),clamp(.25+.55*r+.18*(eddy-.5),0.,1.));
+  vec3 refl=waterSkyReflect(reflect(-viewDir,nWater),s,e,clock)*(1.08+.24*s);
+  float wallGlow=(1.-smoothstep(65.,108.,p.y))*.26;
+  refl=mix(refl,mix(vec3(.48,.40,.30),vec3(.68,.46,.26),e),wallGlow);
+  vec3 stream=mix(deepMud,refl,clamp(.22+fres*.84,0.,0.92));
+  // Synchronized distant lightning sheen on floodwater crests
+  float flash=sheetLightning(clock,s);
+  if(flash>.005)stream+=vec3(.24,.30,.38)*flash*(.35+.65*fres);
+  // Subtle subdued turbid silt foam only on rare churning crests (max 0.22 opacity)
+  float crestFoam=smoothstep(.88,1.22,eddy)*(1.-smoothstep(.34,.52,tide))*.16;
+  float shoreFoam=(1.-smoothstep(0.,.18,abs(edge)))*smoothstep(.04,.22,h0)*.12;
+  vec3 foamCol=mix(vec3(.48,.44,.38),vec3(.54,.46,.36),e*.5);
+  stream=mix(stream,foamCol,clamp(crestFoam+shoreFoam,0.,0.22));
+  // Crisp soft GGX sun/sky glint on wave crests
+  stream+=sunCol*wetGGX(nWater,viewDir,sunDir,.14)*(.58+.36*(1.-s));
 
   // 4-tap PCF soft shadow
   vec3 q=shadowCoord;q.z-=.00085;
@@ -178,7 +237,8 @@ void main(){
   }
 
   vec3 c=mix(mudLit,stream,shore);
-  c*=.60+.40*lit;
-  c=grade(c,tide)*(1.-.14*night);
-  pixel=vec4(agxFromSrgb(c,mix(1.06,.82,e)),1.);
+  c*=.68+.32*lit;
+  c=airlightState(c,world,0.,s,e);
+  c=gradeState(c,s,e)*(1.-.14*night);
+  pixel=vec4(agxFromSrgb(c,mix(1.06,1.04,e)),1.);
 }`;

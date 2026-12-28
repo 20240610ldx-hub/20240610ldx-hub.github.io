@@ -279,7 +279,7 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[]) 
   // Coin and sherd rise together from one horizon, then fan out. The
   // silhouette that opened the story now fits beside a second find.
   const renderer = new T.WebGLRenderer({canvas,alpha:true,antialias:true});
-  renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.toneMapping=T.AgXToneMapping;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -361,7 +361,7 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[]) 
     floor.position.y=-3.84-9.2*s.field+9.4*zoom+river*(3.37+.46*smooth(1,2,s.site));
     floor.material.opacity=(1-.85*proof.value)*(night?.23:.125)*(1-smooth(0,.35,s.lens))*(1-Math.abs(Math.sin(Math.PI*s.site)));
     floor.visible=floor.material.opacity>.005;
-    renderer.toneMappingExposure=(night?.78:.87)-.18*zoom;
+    renderer.toneMappingExposure=(night?.92:1.04)-.16*zoom;
     // Orbit affects the camera, not the light or the mesh in light space.
     const key=[s.site,s.lift,s.roads,s.dig,s.field,s.turn,s.lens,...s.target].join('/');
     renderer.shadowMap.needsUpdate=previousShadow!==key;
