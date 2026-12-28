@@ -134,10 +134,10 @@ void main(){
     c*=.74+.38*lace+.21*leaves;
     c+=vec3(.10,.077,.002)*smoothstep(.7,.99,uv.y)*leaves;
   }else if(surface==12){
-    float ripple=mix(noise(p*vec2(.53,4.1)),.5,smoothstep(.12,1.05,footprint));
-    c=mix(vec3(.235,.424,.415),vec3(.57,.691,.62),.32+.23*ripple+.26*noise(p*.094));
-    c+=vec3(.31,.25,.16)*smoothstep(.87,.99,ripple);
-    c*=.85+.15*smoothstep(0.,4.,min(abs(p.y-47.),abs(p.y-70.)));
+    float ripple=mix(noise(p*vec2(.45,3.2)),.5,smoothstep(.12,1.05,footprint));
+    c=mix(vec3(.20,.38,.40),vec3(.49,.65,.62),.34+.20*ripple+.22*noise(p*.094));
+    c+=vec3(.12,.14,.13)*smoothstep(.88,.99,ripple);
+    c*=.87+.13*smoothstep(0.,4.,min(abs(p.y-47.),abs(p.y-70.)));
   }else if(surface==14){
     vec2 earth=vec2(abs(n.x)>abs(n.z)?p.y:p.x,world.y);
     float strata=world.y+.052*noise(earth*.45)+.014*noise(earth*5.);
@@ -156,28 +156,41 @@ void main(){
     c*=.975+.08*noise(p*vec2(.52,.094));
     if(surface==13)c*=1.-.07*seam(.5*p.x+noise(p*.061)*.24,.045);
   }
-  vec3 q=shadowCoord; q.z-=.00068;
+  vec3 q=shadowCoord; q.z-=.00062;
   float sunlight=1.;
   if(all(greaterThan(q,vec3(.002)))&&all(lessThan(q,vec3(.998)))){
-    float pen=texture(depth,q);
+    float ts=1.2/float(textureSize(depth,0).x);
+    float theta=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))*6.283185;
+    mat2 rot=mat2(cos(theta),sin(theta),-sin(theta),cos(theta));
+    float pen=0.;
+    for(int i=0;i<4;i++){
+      float a=float(i)*1.570796;
+      vec2 off=rot*vec2(cos(a),sin(a))*ts;
+      pen+=texture(depth,q+vec3(off,0.));
+    }
+    pen*=.25;
     sunlight=mix(1.,pen,smoothstep(.0,.12,.5-max(abs(q.x-.5),abs(q.y-.5))));
   }
   float season=epoch<1.?epoch:tide;
   vec3 sun=normalize(vec3(-.58+1.45*evening(season),.92-.61*evening(season),.51));
   float direct=max(0.,dot(n,sun));
-  vec3 fill=mix(vec3(.547,.478,.413),vec3(.689,.742,.813),.6+.4*n.y);
+  vec3 fill=mix(vec3(.50,.45,.40),vec3(.68,.73,.79),.6+.4*n.y);
   float materialSun=sunlight;
-  vec3 light=vec3(.685,.614,.481)*direct*materialSun;
-  vec3 lit=c*(fill+light)*(.75+.25*materialSun);
+  vec3 light=vec3(.66,.59,.47)*direct*materialSun;
+  vec3 lit=c*(fill+light)*(.74+.26*materialSun);
   if(surface==1||surface==12||surface==14){
     float gloss=specularBRDF(n,eye,sun,surface==12?.27:surface==1?.52:.86);
     lit+=gloss*materialSun*vec3(1.,.94,.84);
   }
   if(surface==3)lit+=vec3(.106,.132,.027)*max(0.,dot(-n,sun))*materialSun;
-  lit*=.90+.16*noise(p*.037);
-  lit=mix(vec3(dot(lit,vec3(.24,.67,.09))),lit,1.115);
+  // Subtle grounding near street contact line
+  if(surface!=12&&surface!=15&&surface!=11&&surface!=13)lit*=mix(.84,1.,smoothstep(0.,1.6,world.y));
+  lit*=.91+.14*noise(p*.037);
+  lit=mix(vec3(dot(lit,vec3(.24,.67,.09))),lit,1.06);
   lit=mix(lit,sunlightPatch(lit,p,season),.56+.44*wide);
-  lit=airlight(lit,world,wide)+vec3(.016,.016,.012);
+  lit=airlight(lit,world,wide)+vec3(.014,.014,.011);
+  // Soft filmic shoulder prevents blown-out roads and roofs
+  lit=lit/(1.+.16*max(lit-.68,vec3(0.)));
   lit*=mix(vec3(1.),vec3(.79,.815,.86),night);
   pixel=vec4(grade(lit,season)*alpha,alpha);
 }`;

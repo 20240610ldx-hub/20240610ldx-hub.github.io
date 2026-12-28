@@ -141,16 +141,16 @@ export function initOpening(root:HTMLElement) {
   }
   function scroll(){
     const rect=root.getBoundingClientRect();
-    const gap=max(0,rect.top-60);
+    const gap=max(0,rect.top-40);
     if(gap!==chrome){chrome=gap;stage.style.setProperty('--chrome',`${gap}px`);}
     document.documentElement.toggleAttribute('data-past-opening',rect.bottom<80);
-    if(!flight.playing&&!flat()&&root.offsetHeight&&!failed)goal=progress(clamp((60-rect.top)/max(1,rect.height-stage.offsetHeight))*run);
+    if(!flight.playing&&!flat()&&root.offsetHeight&&!failed)goal=progress(clamp((40-rect.top)/max(1,rect.height-stage.offsetHeight))*run);
     wake();
   }
   function align(value:number){
     goal=value;
     if(!flat()){
-      const y=root.getBoundingClientRect().top+scrollY-60+(root.offsetHeight-stage.offsetHeight)*rail(goal)/run;
+      const y=root.getBoundingClientRect().top+scrollY-40+(root.offsetHeight-stage.offsetHeight)*rail(goal)/run;
       window.scrollTo({top:y,behavior:'instant'});
     }
   }
@@ -339,7 +339,7 @@ export function initOpening(root:HTMLElement) {
     }
     weave.render(failed?0:end,woven);
     if(woven){
-      if(short.matches&&current!==last)window.scrollBy({top:root.getBoundingClientRect().top-60,behavior:'instant'});
+      if(short.matches&&current!==last)window.scrollBy({top:root.getBoundingClientRect().top-40,behavior:'instant'});
       take(last);flight.release();clearTimeout(idle);previous=0;
       for(const key of ['data-turn','data-three-active','data-city','data-film','data-cut','data-coin','data-approach','data-sectioning','data-specimen'])root.removeAttribute(key);
       if(travel||goal!==place)wake();return;

@@ -167,10 +167,10 @@ const scenes=[
   document.querySelectorAll<HTMLElement>('[data-kf]').forEach(initOpening);
 </script>
 <style>
-  .opening { position:relative; color:var(--ink); --frame:calc(100svh - 60px); --turn:cubic-bezier(.22,.7,.16,1); }
+  .opening { position:relative; color:var(--ink); --frame:calc(100svh - 40px); --turn:cubic-bezier(.22,.7,.16,1); }
   .stage { position:relative; isolation:isolate; height:var(--frame); min-height:0; overflow:clip; background:var(--ground); }
   [data-live]:not([data-flat]) { height:calc(var(--frame) + 1940svh); }
-  [data-live]:not([data-flat]) .stage { position:sticky; top:60px; }
+  [data-live]:not([data-flat]) .stage { position:sticky; top:40px; }
   .text {position:absolute; top:clamp(32px,9svh,110px);left:var(--grid-margin);width:min(29vw,480px);z-index:2;}
   .voice { position:absolute; width:100%; top:0; opacity:0; visibility:hidden; transform:translateY(14px); transition:opacity .25s,visibility 0s .25s,transform .33s; }
   .voice[data-current] { visibility:visible; opacity:1; transform:none; transition:opacity .52s .21s,visibility 0s,transform .72s var(--turn) .18s; }

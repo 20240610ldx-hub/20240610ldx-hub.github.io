@@ -51,6 +51,52 @@ const zh = lang === "zh";
     --bg-1: var(--ground);
     background: var(--ground);
   }
+  /* Compact 40px study bar that blends into the dark coin hero for immersion */
+  html:has(.kaifeng-study) .studybar {
+    height: 40px;
+    transition: background .28s ease, border-color .28s ease, color .28s ease;
+  }
+  html:has(.kaifeng-study) .studybar .sb-in {
+    gap: 16px;
+  }
+  html:has(.kaifeng-study) .studybar .sb-home,
+  html:has(.kaifeng-study) .studybar .sb-nav a {
+    font-size: 13.5px;
+    line-height: 16px;
+  }
+  html:has(.kaifeng-study) .studybar .sb-nav {
+    gap: 22px;
+  }
+  html:has(.kaifeng-study) .studybar .sb-seal {
+    font-size: 14px;
+    padding: 3px 5px;
+  }
+  html:has(.kaifeng-study) .studybar .sb-mark {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+  }
+  html:has(.kaifeng-study) .studybar .sb-back {
+    width: 26px;
+    height: 26px;
+  }
+  html:has(.kaifeng-study [data-opening][data-coin]) .studybar {
+    background: rgba(18, 29, 28, 0.80);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom-color: rgba(255, 244, 218, 0.08);
+    --fg-1: #efe7d6;
+    --fg-3: #b8b0a0;
+  }
+  html:has(.kaifeng-study [data-opening][data-coin]) .studybar .sb-back {
+    color: #efe7d6;
+    border-color: rgba(255, 244, 218, 0.16);
+    background: rgba(255, 244, 218, 0.06);
+  }
+  html:has(.kaifeng-study [data-opening][data-coin]) .studybar .sb-nav a:hover,
+  html:has(.kaifeng-study [data-opening][data-coin]) .studybar .sb-nav a[aria-current] {
+    color: #fff6e5;
+  }
   html:has(.kaifeng-study) :is(.study-report, .studybar[data-stuck]) { border-color: var(--hair); }
 </style>
 <style>

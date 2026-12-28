@@ -30,9 +30,10 @@ float specularBRDF(vec3 n, vec3 v, vec3 l, float roughness){
 }
 vec3 airlight(vec3 c,vec3 world,float wide){
   float far=max(0.,-world.z)+.23*abs(world.x);
-  float distance=far*mix(.00148,.000151,wide)+max(0.,far-1950.)*.00067;
-  vec3 transmission=exp(-distance*vec3(1.21,1.03,.85));
-  vec3 air=mix(vec3(.57,.708,.836),vec3(.857,.90,.924),smoothstep(660.,3570.,far));
+  float distance=far*mix(.00138,.000175,wide)+max(0.,far-1850.)*.00062;
+  vec3 transmission=exp(-distance*vec3(1.16,1.02,.88));
+  // Warm golden-ivory atmospheric horizon haze matching Cycles ref_02 / ref_03
+  vec3 air=mix(vec3(.73,.78,.76),vec3(.93,.90,.82),smoothstep(550.,3300.,far));
   return mix(air,c,transmission);
 }`;
 

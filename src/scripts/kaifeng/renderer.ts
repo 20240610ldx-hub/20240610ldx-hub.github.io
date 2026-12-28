@@ -104,7 +104,7 @@ export function assemble(s:Shot) {
 }
 
 export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnType<typeof castingData>>) {
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:'high-performance'});
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance'});
   if(!gl) throw Error('WebGL2 unavailable');
   const main=program(gl,vertex,fragment,['pos','normal','colour','material']);
   const light=program(gl,vertex,depth,['pos','normal','colour','material']);
@@ -189,7 +189,28 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   };
   const wards=createWards(gl),lens=createLens(gl);
-  const coin=casting?mint(gl,models,casting,lens):undefined;
+  const portalFBO=gl.createFramebuffer()!;
+  const portalTex=gl.createTexture()!;
+  const portalDepth=gl.createRenderbuffer()!;
+  let portalW=0,portalH=0;
+  function ensurePortal(){
+    if(portalW===canvas.width&&portalH===canvas.height)return;
+    portalW=canvas.width;portalH=canvas.height;
+    gl.activeTexture(gl.TEXTURE12);
+    gl.bindTexture(gl.TEXTURE_2D,portalTex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,portalW,portalH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,portalFBO);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,portalTex,0);
+    gl.bindRenderbuffer(gl.RENDERBUFFER,portalDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,portalW,portalH);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,portalDepth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
+  const coin=casting?mint(gl,models,casting,lens,portalTex):undefined;
   // Reuse the last colour AND depth buffers at rest. Only moving geometry
   // is redrawn; the view and shadows are invalidated by any camera change.
   function frameBuffer(){
@@ -260,7 +281,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);previous=signature;
     }
     const base=perspective>0&&!inMotion?streets():null;
-    if(base)lens.capture(canvas.width,canvas.height);
+    if(perspective>0)lens.capture(canvas.width,canvas.height);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     if(perspective>0){
@@ -275,7 +296,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl.uniformMatrix4fv(main.u.sun,false,sun);
     paint(main,matrix);
     if(base){
-      lens.resolve(wide*.64,base);
+      lens.resolve(wide*.64,base,0,.14);
       const moving=traffic();
       const blit=(a:WebGLFramebuffer|null,b:WebGLFramebuffer|null,mask:number)=>{
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);
@@ -288,18 +309,54 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       };
       life(performance.now()*.001);
+    }else if(perspective>0){
+      wards.draw(matrix,sun,eye,extent,night,performance.now()*.001,'life');
+      lens.resolve(wide*.64,null,0,.14);
+      life=()=>{};
     }else{
-      if(inMotion)wards.draw(matrix,sun,eye,extent,night,performance.now()*.001,'life');
       life=()=>{};
     }
     return (point:V3)=>onScreen(matrix,point,width,height)!;
   };
-  // The view through the bore is stationary until the lens passes through.
-  // Reuse the scene's own framebuffer for that view, invalidated by any draw.
+  // Render the live Song floodplain behind the square bore into a dedicated
+  // RGBA8 texture so mint.ts can sample it directly with rack-focus blur.
   function portal(shot:Shot){
     const key=`${canvas.width}/${canvas.height}`;
-    if(portalSize!==key){draw(shot,false);portalSize=key;}
-    else life(0);
+    if(portalSize===key)return;
+    ensurePortal();
+    const yaw=shot.yaw*rad,pitch=shot.pitch*rad;
+    const eye:V3=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
+    const matrix=orthographic(eye,shot.target,shot.span,shot.span*height/width,110,shot.x*2-1,1-shot.y*2);
+    const perspective=shot.city,wide=smooth(230,1810,shot.span)*perspective,extent=1+(264+620*wide)*perspective**6;
+    const distance=shot.span*.92;
+    for(let j=0;j<4;j++){
+      const d=(j===3?dot(eye,shot.target):-eye[j])/distance;
+      matrix[j*4+3]+=perspective*d;
+      matrix[j*4]+=(shot.x*2-1)*perspective*d;
+      matrix[j*4+1]+=(1-shot.y*2)*perspective*d;
+      matrix[j*4+2]=mix(matrix[j*4+2],d+(j===3?.96:0),perspective);
+    }
+    wards.prepare(matrix,shot.span,width,extent,shot.tide,perspective,wide,shot.epoch);
+    const weather=shot.epoch<1?shot.epoch:shot.tide;
+    const dusk=smooth(.42,.63,weather)*(1-smooth(.69,.98,weather));
+    const sunlight=unit([-.58+1.45*dusk,.92-.61*dusk,.51]);
+    const size=49+perspective*max(12,shot.span*1.28-49);
+    const shadowZ=perspective*Math.round(shot.target[2]*dim/size)*size/dim;
+    const sun=orthographic(sunlight,[0,4,shadowZ],size,size,size+40);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
+    gl.viewport(0,0,dim,dim);gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.3,1.6);
+    wards.draw(sun,sun,eye,extent,false,0,'shadow');
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    lens.capture(canvas.width,canvas.height);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    wards.skyDome(shot.y-.92*Math.tan(pitch)*width/height,false);
+    wards.draw(matrix,sun,eye,extent,false,0,'city');
+    wards.draw(matrix,sun,eye,extent,false,0,'life');
+    lens.resolve(wide*.64,portalFBO,0,.12);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    portalSize=key;previous='';
   }
   return {draw,resize,models,coin,portal,animate:(time:number)=>life(time),materials:()=>Promise.allSettled(maps.map(load=>load()))};
 }

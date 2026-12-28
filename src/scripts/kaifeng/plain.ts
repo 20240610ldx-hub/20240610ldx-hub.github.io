@@ -83,14 +83,14 @@ void main(){
   float delta=noise(v*.013), grainy=mix(noise(v*.29),.5,smoothstep(.7,3.,length(fwidth(v))));
   vec3 c;
   if(bank.x<.5){
-    float ripple=noise(v*vec2(.21,1.5));
-    c=mix(vec3(.06,.285,.302),vec3(.54,.759,.736),.24+.44*delta+.26*ripple);
-    c+=vec3(.53,.465,.33)*smoothstep(.84,1.,ripple);
-    c=mix(c,vec3(.596,.418,.227),cloud(epoch)*.83);
-    float bar=smoothstep(.52,.79,noise(v*.018)+.2*delta)*smoothstep(-22.,-3.,bank.y);
-    c=mix(c,vec3(.66,.598,.396)*(.8+.31*grainy),bar);
-    c*=.54+.46*smoothstep(-.5,6.,-bank.y);
-    c+=vec3(.42,.34,.24)*pow(smoothstep(.46,1.,noise(v*vec2(.043,.32))),6.);
+    float ripple=noise(v*vec2(.19,1.25));
+    c=mix(vec3(.18,.40,.44),vec3(.49,.70,.71),.25+.42*delta+.22*ripple);
+    c+=vec3(.18,.20,.19)*smoothstep(.86,1.,ripple);
+    c=mix(c,vec3(.56,.42,.26),cloud(epoch)*.80);
+    float bar=smoothstep(.54,.82,noise(v*.018)+.18*delta)*smoothstep(-22.,-3.,bank.y);
+    c=mix(c,vec3(.66,.60,.44)*(.82+.24*grainy),bar);
+    c*=.64+.36*smoothstep(-.5,6.,-bank.y);
+    c+=vec3(.16,.17,.15)*pow(smoothstep(.52,1.,noise(v*vec2(.043,.30))),6.);
   }else{
     // Patchwork field boundaries follow different alignments on either bank.
     vec2 bend=vec2(noise(v*.0023),noise(v*.0038+21.));
@@ -100,40 +100,46 @@ void main(){
     plot.y+=.18*sin(plot.x*.81);
     float field=.44*hash(floor(plot))+.56*noise(v*.0068);
     float lane=max(ridge(plot.x*.5),ridge(plot.y*.5));
-    vec3 crop=mix(vec3(.194,.317,.151),vec3(.62,.663,.253),smoothstep(.02,.58,field));
-    crop=mix(crop,vec3(.87,.669,.315),smoothstep(.49,.91,field));
-    crop=mix(crop,vec3(.61,.46,.264),evening(epoch)*.74);
+    vec3 crop=mix(vec3(.23,.32,.16),vec3(.49,.52,.26),smoothstep(.04,.58,field));
+    crop=mix(crop,vec3(.74,.63,.41),smoothstep(.50,.92,field));
+    crop=mix(crop,vec3(.58,.46,.28),evening(epoch)*.68);
     float ditch=abs(noise(v*.0034+9.)+.11*delta-.48);
     float inundated=cloud(epoch)*(1.-smoothstep(.04,.31,ditch));
     float grove=1.-smoothstep(.052,.167,ditch+.11*grainy);
-    c=mix(crop,vec3(.53,.423,.252),lane*.52);
-    c=mix(c,vec3(.105,.234,.142)*(.67+.84*grainy),grove);
-    c=mix(c,vec3(.18,.422,.38),1.-smoothstep(.0,.011,ditch));
-    c=mix(c,vec3(.375,.41,.378)+delta*.192,inundated);
+    c=mix(crop,vec3(.52,.43,.28),lane*.48);
+    c=mix(c,vec3(.14,.25,.15)*(.72+.62*grainy),grove);
+    c=mix(c,vec3(.24,.44,.42),1.-smoothstep(.0,.011,ditch));
+    c=mix(c,vec3(.38,.42,.39)+delta*.16,inundated);
     float loop=max(abs(v.x)-1080.,max(v.y,-1920.-v.y));
     float meadow=smoothstep(10.,152.,loop)*(1.-smoothstep(152.,324.,loop));
-    c=mix(c,vec3(.36,.47,.139)*(.65+.73*grainy),meadow*.21);
-    c*=.78+.37*delta+.16*grainy-.19*ridge(a.x*.21+field);
+    c=mix(c,vec3(.34,.42,.18)*(.70+.56*grainy),meadow*.20);
+    c*=.80+.30*delta+.12*grainy-.16*ridge(a.x*.21+field);
     float edge=max(abs(v.x)-1080.,max(v.y,-1920.-v.y));
     float town=(1.-smoothstep(0.,15.,edge))*smoothstep(.02,.41,epoch);
     float imperial=1.-smoothstep(10.,13.,abs(v.y+1041.));
     imperial*=smoothstep(-129.,-104.,v.x);
     float crossroad=1.-smoothstep(5.,7.,abs(v.x-493.));
-    c=mix(c,mix(vec3(.54,.433,.298),vec3(.922,.79,.586),max(imperial,crossroad))*(.86+.25*grainy),town);
+    c=mix(c,mix(vec3(.52,.43,.31),vec3(.82,.72,.56),max(imperial,crossroad))*(.88+.20*grainy),town);
     float trail=abs(v.x-(v.y-188.)*.18*sin(.004*v.y));
-    if(v.y>225.)c=mix(c,vec3(.79,.652,.428),1.-smoothstep(4.6,7.,trail));
-    c=mix(c,vec3(.34,.383,.185)*(.69+.7*delta),1.-smoothstep(4.,16.,bank.y));
-    c=mix(c,vec3(.795,.658,.446),1.-smoothstep(0.,2.1,abs(bank.y-6.)));
+    if(v.y>225.)c=mix(c,vec3(.74,.62,.44),1.-smoothstep(4.6,7.,trail));
+    c=mix(c,vec3(.36,.40,.21)*(.74+.52*delta),1.-smoothstep(4.,16.,bank.y));
+    c=mix(c,vec3(.72,.61,.44),1.-smoothstep(0.,2.1,abs(bank.y-6.)));
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
-    c*=.81+.32*max(0.,dot(n,normalize(vec3(-.58,.92,.51))));
-    c*=.77+.31*noise(v*.0023)+.11*grainy;
+    c*=.82+.30*max(0.,dot(n,normalize(vec3(-.58,.92,.51))));
+    c*=.79+.26*noise(v*.0023)+.09*grainy;
   }
-  if(all(greaterThan(q,vec3(.001)))&&all(lessThan(q,vec3(.999))))c*=.64+.36*texture(depth,q-vec3(0.,0.,.00035));
+  if(all(greaterThan(q,vec3(.001)))&&all(lessThan(q,vec3(.999)))){
+    float ts=1.3/float(textureSize(depth,0).x);
+    float sh=(texture(depth,q+vec3(-ts,-ts,-.0004))+texture(depth,q+vec3(ts,-ts,-.0004))+texture(depth,q+vec3(-ts,ts,-.0004))+texture(depth,q+vec3(ts,ts,-.0004)))*.25;
+    c*=.64+.36*sh;
+  }
   float fade=smoothstep(.55,.91,reveal)*mix(1.-smoothstep(.59,1.,rad),1.,smoothstep(.88,.96,reveal));
   c=airlight(sunlightPatch(c,v,tide),p,wide);
   vec2 screen=gl_FragCoord.xy/viewport;
   float end=smoothstep(mix(1190.,2670.,wide),mix(2150.,4910.,wide),max(abs(v.x),-v.y));
   c=grade(c,tide);
+  // Soft filmic shoulder keeps bright dirt roads and sky creamy like Cycles
+  c=c/(1.+.16*max(c-.68,vec3(0.)));
   if(end>0.){
     float h=clamp((screen.y-1.+horizon)/max(.1,horizon),0.,1.);
     vec3 sky=grade(heavens(screen,horizon,tide),tide)+vec3(.14,.077,.019)*evening(tide)*exp(-3.*h);
