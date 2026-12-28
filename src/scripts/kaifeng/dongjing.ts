@@ -21,7 +21,7 @@ function paint(c:string){if(!pigments.has(c))pigments.set(c,rgb(c));return pigme
 // Every model has the same footprint and anchor at all three levels of detail.
 // The farthest tile has a real ridge and sloping planes, never a facing quad.
 
-export function mesh(shape:Shape,level:number) {
+export function mesh(shape:Shape,level:number,compact=false) {
   const out:number[]=[];
   function face(a:V3,b:V3,c:V3,d:V3|null,mat:number,ink='#ffffff') {
     const n=unit(cross(sub(b,a),sub(c,a)));
@@ -88,9 +88,9 @@ export function mesh(shape:Shape,level:number) {
   }else if(shape==='tree'){
     // A forked trunk carries staggered sprays. Smaller clusters break up the
     // silhouette while the far canopy keeps roughly the same overall volume.
-    const n=[6,8,10][level],tiers=[2,3,4][level];
+    const n=(compact?[5,6,7]:[6,8,10])[level],tiers=(compact?[2,2,3]:[2,3,4])[level];
     if(level)box(0,0,0,.038,.65,.038,0,'#52432d');
-    for(let k=0;k<[1,8,31][level];k++){
+    for(let k=0;k<(compact?[1,6,14]:[1,8,31])[level];k++){
       const a=k*2.4,r=k===0?0:.19+.137*sin(k*7.1);
       const dx=r*cos(a),dz=r*sin(a),dy=k?.65+.18*cos(k*8.6):.69;
       if(k>0&&k<9&&level===2){

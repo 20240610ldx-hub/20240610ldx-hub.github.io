@@ -2,11 +2,16 @@
  * Native playback owns the clock during auto. While scrubbing we keep at most
  * one seek in flight, dropping stale destinations on rapid direction changes. */
 const fps = 60;
-const keys = [
-  [0,0],[.19,1],[.36,44/24],[.58,76/24],[.76,102/24],[1.12,130/24],
+// Negative rail coordinates belong to the prologue. Zero still marks the
+// first frame over the floodplain, so later cameras retain their old cues.
+export const first=-.88;
+// In the last 40 exposures the plain is already moving through the hole.
+const offset=(264-40)/fps;
+const keys = [[first,0],[0,264/fps],...[
+  [.19,1],[.36,44/24],[.58,76/24],[.76,102/24],[1.12,130/24],
   [1.70,165/24],[1.96,189/24],[2.26,209/24],[2.51,225/24],[2.91,249/24],
   [3.55,276/24],[4.03,299/24],[4.42,13.5],
-];
+].map(([p,t])=>[p,t+offset])];
 function interpolate(x:number, from:0|1){
   const to=1-from;
   for(let i=1;i<keys.length;i++){
@@ -16,39 +21,49 @@ function interpolate(x:number, from:0|1){
   return keys[keys.length-1][to];
 }
 
-export function bindFlight(video:HTMLVideoElement, canvas:HTMLCanvasElement,wake:()=>void){
+// The same reversible clock drives the real-time and comparison scenes.
+function modelClock(){
+  let start=0,playing=false,elapsed=0;
+  return {
+    get available(){return false;},
+    get playing(){return playing;},
+    get position(){elapsed=(performance.now()-start)/1000;return interpolate(elapsed,1);},
+    get ended(){return elapsed>=keys[keys.length-1][1];},
+    play(p:number){
+      if(p>=4.42)return false;
+      elapsed=interpolate(p,0);start=performance.now()-elapsed*1000;
+      playing=true;return true;
+    },
+    stop(){playing=false;},seek(_position:number){},release(){},
+  };
+}
+
+export function bindFlight(video:HTMLVideoElement,canvas:HTMLCanvasElement,wake:()=>void,live:boolean){
+  if(live)return modelClock();
   let wanted=0, issued=-1, broken=false, playing=false;
   let scrub:Awaited<ReturnType<typeof import('./scrub').scrubber>>|undefined;
-  let started=false,destroyed=false,url='';
-  function nativeOnly(){scrub=undefined;issued=-1;flush();}
+  const src=video.dataset.src!;
+  let started=false,destroyed=false,native=false;
+  function stream(){if(!video.hasAttribute('src'))video.src=src;}
+  function nativeOnly(){native=true;scrub=undefined;issued=-1;stream();flush();}
   async function load(){
     if(started||broken)return;
     started=true;
-    const src=video.dataset.src!;
-    if(!('VideoDecoder' in window)){
-      video.src=src;return;
-    }
+    if(!('VideoDecoder' in window)){nativeOnly();return;}
     try{
-      const response=await fetch(src);
-      if(!response.ok)throw Error('Flight unavailable');
-      const blob=await response.blob();
-      if(destroyed)return;
-      url=URL.createObjectURL(blob);video.src=url;
-      try{
-        const module=await import('./scrub');
-        scrub=await module.scrubber(canvas,await blob.arrayBuffer(),nativeOnly);
-        if(destroyed)scrub.dispose();else if(!playing&&wanted>0)scrub.seek(wanted);
-      }catch{nativeOnly();}
-    }catch{fail();}
+      const module=await import('./scrub');
+      scrub=await module.scrubber(canvas,src,nativeOnly);
+      if(destroyed)scrub.dispose();else if(!playing)flush();
+    }catch{if(!destroyed)nativeOnly();}
   }
   addEventListener('pagehide',e=>{
     if(e.persisted)return;
-    destroyed=true;scrub?.dispose();if(url)URL.revokeObjectURL(url);
+    destroyed=true;scrub?.dispose();
   });
   function flush(){
     if(broken||playing||wanted<0)return;
     if(scrub){scrub.seek(wanted);return;}
-    if(video.readyState<1||video.seeking||issued===wanted)return;
+    if(!native||video.readyState<1||video.seeking||issued===wanted)return;
     try{
       const time = wanted===0 ? 0 : (wanted+.2)/fps;
       if(Math.abs(video.currentTime-time)>.002)video.currentTime=time;
@@ -64,8 +79,8 @@ export function bindFlight(video:HTMLVideoElement, canvas:HTMLCanvasElement,wake
   function fail(){stop();broken=true;scrub?.dispose();wake();}
   video.addEventListener('error',fail);
   function startNative(){
-    if(!playing||!video.readyState)return;
-    video.currentTime=wanted/fps;
+    if(!playing)return;
+    if(video.readyState>=1)video.currentTime=wanted/fps;
     video.play().catch(error=>{if(playing&&error.name!=='AbortError')fail();});
   }
   video.addEventListener('loadedmetadata',()=>{if(playing)startNative();else flush();});
@@ -82,7 +97,7 @@ export function bindFlight(video:HTMLVideoElement, canvas:HTMLCanvasElement,wake
     play(position:number){
       if(broken||position>=4.42)return false;
       wanted=Math.round(interpolate(position,0)*fps);playing=true;
-      void load();startNative();
+      stream();startNative();
       return true;
     },
     stop,
@@ -90,7 +105,8 @@ export function bindFlight(video:HTMLVideoElement, canvas:HTMLCanvasElement,wake
     seek(position:number){
       if(playing)return;
       wanted=Math.round(interpolate(position,0)*fps);
-      if(!started&&(position>0||!matchMedia('(prefers-reduced-motion: reduce)').matches))void load();
+      if(!scrub&&video.readyState>=2&&!video.seeking&&Math.abs(video.currentTime*fps-wanted)<=1.01)return;
+      if(!started&&(wanted>0||video.hasAttribute('src')))void load();
       if(started)flush();
     },
   };

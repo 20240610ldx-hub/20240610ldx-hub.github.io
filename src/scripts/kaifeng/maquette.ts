@@ -1,9 +1,9 @@
 /** Workshop for the opening. The gate is a conjectural miniature, NOT a measured
- * plan. Only the T1 face uses metre coordinates, and only in its own scene. */
+ * plan. Measured spans and heights are local to their individual exhibits. */
 import { cross, sub, unit, rgb, type V3 } from '../gl';
 
-export enum Part { Plot, Piers, Doors, Tower, Roof, Road, Field, Spoil, Coin, Sherd, Travellers, Lintels, Crowd, Balcony, Truss }
-export enum Surface { Matt, Earth, Tile, Brick, Soil, Bronze, Glaze, Flag, Path, Bed, Wood, Track, Leaves, Gravel, Lamp }
+export enum Part { Plot, Piers, Doors, Tower, Roof, Road, Field, Spoil, Coin, Sherd, Travellers, Lintels, Crowd, Balcony, Truss, Bridge, Bank }
+export enum Surface { Matt, Earth, Tile, Brick, Soil, Bronze, Glaze, Flag, Path, Bed, Wood, Track, Leaves, Gravel, Lamp, Stone, Water, Relief }
 const { sin, cos, PI, abs } = Math;
 const tau = 2*PI;
 const clay='#ba8251', loess='#c69a64', brick='#8b8170', stone='#b5a68b', ink='#353532';
@@ -189,9 +189,24 @@ export function workshop() {
     }
     person(x,z+2.49);
   }
-  // Three timber-lined openings, not Ming brick arches.
+  // The three routes cross a continuous ground plane. Wear is illustrative.
   box(0,-3.8,0,32,3.79,19,loess,Surface.Earth);
   box(0,-.055,0,32,.05,19,loess,Surface.Path);
+  for(const x of [-5.6,0,5.6]){
+    const tread=(i:number,j:number):V3=>{
+      const z=j*.5,u=i/12,drift=.09*sin(z*.5+x)+.035*cos(z*1.3);
+      const groove=Math.exp(-(((abs(u-drift)-.68)/.119)**2));
+      return [x+u,.068-.047*groove-.023*abs(u)+.006*sin(3*u+z),z];
+    };
+    for(let i=-18;i<18;i++)for(let j=-19;j<19;j++){
+      const a=tread(i,j),b=tread(i+1,j);
+      const wear=1-Math.min(1,Math.max(0,(Math.min(a[1],b[1])-.007)/.036));
+      face(a,tread(i,j+1),tread(i+1,j+1),b,'#d6b67e',Surface.Path,
+        (.95+.048*sin(i*.47+j*.32)-.24*wear)*(1-.17*(abs(j)<8?1:0)));
+    }
+    for(const z of [-4.27,4.27])for(let i=-2;i<=2;i++)
+      box(x+i*.55,0,z,.535,.083+.012*cos(i),.24,'#91806a',Surface.Brick);
+  }
   for(const s of [-1,1]) {
     tree(s*13.8,s*6,4.8);tree(s*11.4,s*7.4,3.35);tree(s*14.7,-s*6.8,4.2);
     for(let j=0;j<33;j++)blob(s*(10+rand()*5.5),.06,(rand()>.5?-1:1)*(4.4+rand()*4.5),rand()*.62,.12+rand()*.34,.46,pick([pine,'#9f904f','#858349']));
@@ -218,7 +233,13 @@ export function workshop() {
     for(const s of [-1,1]) {
       for(let j=0;j<=5;j++) {
         const z=j*1.62-4.05;
-        rod([x+s*(w-.11),0,z],[x+s*(w-.11),4.42,z],.14,teak,8);
+        rod([x+s*(w-.11),0,z],[x+s*(w-.11),4.42,z],.14,teak,8,.14,Surface.Wood);
+        if(j<5){
+          box(x+s*(w-.04),.14,z+.81,.11,.38,1.62,stone,Surface.Brick);
+          box(x+s*(w-.10),3.92,z+.81,.22,.2,1.62,dark,Surface.Wood);
+          for(let k=0;k<6;k++)box(x+s*(w-.035),.52,z+.135+k*.27,.069,3.4,.257,
+            k%3===1?'#815039':'#975b3c',Surface.Wood);
+        }
         box(x+s*(w-.11),0,z,.38,.33,.39,brick,Surface.Brick);
         box(x+s*(w-.22),3.97,z,.64,.22,.32,teak);
         box(x+s*(w-.22),4.18,z,.89,.18,.38,dark);
@@ -248,28 +269,58 @@ export function workshop() {
   pack(Part.Tower);
   roof(12.1,8.67,4.48,3.12,5.1);
   pack(Part.Roof);
-  // Only the overall lower bound is known for later road deposits.
-  // The last road is shown in cutaway. Its shoulders run down to either side.
+  // Cross-sections of resurfacing, with no calendar assigned to an interface.
+  // The displayed lower bound refers only to the centre of the road.
+  const rut=(x:number,z:number)=>{
+    const centre=x<0?-1.99+.12*sin(.36*z):2.52+.17*sin(.29*z+1.2);
+    return Math.exp(-(((abs(x-centre)-.62)/.18)**2));
+  };
   const ground=(x:number,z:number)=>{
-    const g=abs(x+.39*sin(.27*z)+.25*sin(.63*z));
-    const ruts=[-2.6,-1.3,1.9,3.2].reduce((v,c)=>v+.095*Math.exp(-((x-c-.1*sin(.34*z))**2)/.019),0);
-    return 5.2*Math.max(.002,Math.min(1,(12.65-g)/6.2))-.006*x*x*Math.max(0,1-g/12.4)
-      +.045*sin(x*2.14+z)+.08*sin(z*.68+x*.54)-ruts;
+    const g=abs(x+.41*sin(.27*z)+.21*sin(.63*z));
+    const crown=5.28*Math.max(0,Math.min(1,(12.35-g+.55*sin(x*.9+z*.27))/6.54));
+    const wash=.075*sin(z*.68+x*.54)+.044*sin(x*2.14+z)+.025*sin(z*1.73+x*.29);
+    return Math.max(.002,crown-.004*x*x+wash-.136*rut(x,z));
   };
-  const edge=(i:number,j:number):V3=>{
-    const x=i/6,z=j/2;
-    return [x,Math.max(.001,ground(x,z)),z];
-  };
-  for(let i=-78;i<78;i++) {
-    for(let j=-19;j<19;j++) face(edge(i,j),edge(i,j+1),edge(i+1,j+1),edge(i+1,j),loess,Surface.Gravel);
-    for(const j of [-19,19]) {
+  const edge=(i:number,j:number):V3=>[i/6,ground(i/6,j/2),j/2];
+  const strata=['#a7784d','#90603f','#bc9059','#cda069','#966b49','#aa7953','#bc905c','#845f42','#c09b66','#98714d','#d7b482'];
+  const levels=[0,.154,.193,.25,.37,.395,.57,.67,.705,.82,.94,1];
+  function contact([x,y,z]:V3,k:number):V3{
+    const t=levels[k],u=x+.28*z;
+    const drift=.23*sin(.49*u+5*t)+.105*cos(1.24*u-3*t)+.058*sin(u*2.7+8*t);
+    const pinch=.21*Math.exp(-(((u-3+9*t)/2.6)**2));
+    const worn=Math.max(0,Math.min(1,(abs(x)-4)/6));
+    const layer=t+t*(1-t)*(drift-pinch);
+    return [x,y*Math.max(0,layer-worn*.55*(1-layer)),z];
+  }
+  for(let i=-78;i<78;i++){
+    for(let j=-19;j<19;j++){
+      const a=edge(i,j),b=edge(i,j+1),c=edge(i+1,j+1),d=edge(i+1,j);
+      const x=(a[0]+d[0])*.5,z=(a[2]+b[2])*.5;
+      const shoulder=abs(x+.4*sin(z))>5.15;
+      const tone=(.98+.055*cos(.86*x+z*.37)+.025*sin(i*17+j*29))*(1-.32*rut(x,z));
+      face(a,b,c,d,shoulder?'#b08754':'#dab37a',Surface.Gravel,tone);
+    }
+    for(const j of [-19,19]){
       const a=edge(i,j),b=edge(i+1,j);
-      face(a,b,[b[0],0,b[2]],[a[0],0,a[2]],loess,Surface.Track);
+      for(let k=0;k<strata.length;k++){
+        const v=[contact(a,k),contact(b,k),contact(b,k+1),contact(a,k+1)] as const;
+        if(v[0][1]===v[3][1]&&v[1][1]===v[2][1])continue;
+        if(v[0][1]===v[3][1])face(v[0],v[1],v[2],null,strata[k],Surface.Track);
+        else if(v[1][1]===v[2][1])face(v[0],v[1],v[3],null,strata[k],Surface.Track);
+        else if(j>0)face(...v,strata[k],Surface.Track);
+        else face(v[1],v[0],v[3],v[2],strata[k],Surface.Track);
+      }
     }
   }
-  for(let j=0;j<124;j++) {
-    const z=rand()*18-9,x=(rand()>.5?1:-1)*(6.3+rand()*5.91),y=ground(x,z);
-    blob(x,y,z,.24+rand()*.46,.18+rand()*.26,.36,pick([pine,'#858641','#988346']),Surface.Leaves);
+  // Eroded margins and occasional brick fragments exposed in the cut.
+  for(let i=0;i<72;i++){
+    const x=rand()*18-9,z=9.48,y=ground(x,z)*(.08+rand()*.83);
+    box(x,y,z,.065+rand()*.29,.03+rand()*.055,.09,pick(['#513f31','#9f5a39','#d9b784']),Surface.Brick);
+  }
+  for(let j=0;j<115;j++){
+    const z=rand()*18-9,x=(rand()>.5?1:-1)*(5.2+rand()*6.8),y=ground(x,z);
+    if(j%3)blob(x,y,z,.17+rand()*.33,.12+rand()*.28,.28,pick([pine,'#858641','#988346']),Surface.Leaves);
+    else box(x,y-.04,z,.12+rand()*.23,.095,.26,pick([brick,'#a76442','#7d6851']),Surface.Brick,.02);
   }
   pack(Part.Road);
   // T1. The front face covers exactly 46 x 13 in model coordinates.
@@ -339,6 +390,108 @@ export function workshop() {
   }
   box(0,14.78,0,10.16,.21,.25,teak,Surface.Wood);
   pack(Part.Truss);
+
+  // The trial section gives a 5.8 m clear span, a 3.7 m rise and 2.88 m
+  // exposed below springing. The curvature, course lengths and water are illustrative.
+  const spring=2.88,span=2.9,rise=3.7,deck=7.62,half=6.25,depth=2.1;
+  const slate=['#827d71','#928977','#716f66','#a4947d','#888271','#958f80'];
+  const ashlar=()=>pick(slate);
+  const arc=(a:number,r:number,z:number):V3=>[(span+r)*cos(a),spring+(rise+r)*sin(a),z];
+  const rings=[0,.32,.56,.81];
+  for(let layer=0;layer<3;layer++){
+    const n=34+layer*4,lo=rings[layer],hi=rings[layer+1];
+    for(let i=0;i<n;i++){
+      const a=PI*i/n,b=PI*(i+1)/n;
+      for(const side of [-1,1]){
+        const z=side*(depth+.046+(.022*rand())+(layer===0?.064:0));
+        const c=ashlar();
+        const wedge=(a1:number,b1:number,inset:number,at:number,colour:string)=>
+          face(arc(a1,lo+inset,at),arc(a1,hi-inset,at),arc(b1,hi-inset,at),arc(b1,lo+inset,at),colour,Surface.Stone);
+        wedge(a,b,0,z-side*.012,'#453e34');
+        wedge(a+.0026,b-.0026,.009,z,c);
+      }
+      if(layer===0)for(let j=0;j<10;j++){
+        const z=-2.23+j*.446;
+        face(arc(a,0,z),arc(b,0,z),arc(b,0,z+.446),arc(a,0,z+.446),ashlar(),Surface.Stone,.54+.26*abs(j-4.5)/4.5);
+      }
+    }
+  }
+  // Clip each row of masonry to the OUTSIDE of the vault. Leave the
+  // entire intrados open, including the view along the river.
+  const abut=(y:number)=>3.68*Math.sqrt(Math.max(0,1-((y-spring)/4.48)**2));
+  for(const side of [-1,1]){
+    for(let j=0;j<9;j++){
+      const y=j*.32;
+      box(side*(half+span)/2,y,0,half-span,.32,depth*2,ashlar(),Surface.Brick);
+      for(let k=0;k<6;k++)box(side*(span+.019),y,-1.75+.7*k,.039,.308,.691,ashlar(),Surface.Stone);
+    }
+    for(let row=0;row<19;row++){
+      const y0=row<9?row*.32:spring+(row-9)*(deck-spring)/10;
+      const y1=row<9?y0+.32:spring+(row-8)*(deck-spring)/10;
+      for(const front of [-1,1]){
+        const z=front*(depth+.008);
+        // Split the row at the curve, keeping the partial brick at each jamb.
+        const start=(y:number)=>row<9?span:abut(y);
+        const course=(left:number,right:number,low:number,high:number,d:number,c:string)=>{
+          const n=row<9?1:12;
+          for(let h=0;h<n;h++){
+            let y=low+(high-low)*h/n;
+            const t=low+(high-low)*(h+1)/n;
+            if(right<=start(t))continue;
+            if(right<=start(y))y=spring+4.48*Math.sqrt(1-(right/3.68)**2);
+            const a:V3=[side*Math.max(left,start(y)),y,d],b:V3=[side*right,y,d];
+            const u:V3=[side*Math.max(left,start(t)),t,d],v:V3=[side*right,t,d];
+            if(abs(a[0]-b[0])<.00001)face(u,b,v,null,c,Surface.Stone);
+            else face(a,b,v,u,c,Surface.Stone);
+          }
+        };
+        course(0,half,y0,y1,z,'#50483f');
+        for(let x=start(y1);x<half-.03;){
+          const end=Math.min(half,x+.45+rand()*.57);
+          course(x+.008,end-.008,y0+.008,y1-.008,z+front*(.015+.009*rand()),ashlar());
+          x=end;
+        }
+      }
+    }
+    box(side*(half-.12),spring,0,.24,deck-spring,depth*2,'#786956',Surface.Brick);
+    box(side*4.57,spring-.09,0,3.36,.14,4.42,'#b2a688',Surface.Stone);
+    box(side*4.59,0,0,3.32,.37,4.37,'#555644',Surface.Stone);
+  }
+  box(0,deck-.18,0,half*2,.22,4.4,'#574f43',Surface.Stone);
+  for(let j=0;j<6;j++)for(let i=0;i<10;i++){
+    const x=-half+(i+.5)*1.25,z=(j-2.5)*.75;
+    box(x,deck,z,1.237,.19+rand()*.022,.737,pick(['#817f73','#77796f','#969486','#a09986']),Surface.Stone,.016);
+  }
+  // A thin slice of water through the arch. No hydrometric scale is implied.
+  box(0,-.46,0,half*2,.46,8.1,'#69523e',Surface.Earth);
+  const wave=(x:number,z:number):V3=>{
+    const ripple=.009*sin(8*z+1.9*x+sin(2*x))+.005*cos(21*z-3*x+sin(3*z))+.003*sin(33*z+11*x);
+    return [x,.18+ripple*Math.min(1,(half-abs(x))*5,(4.05-abs(z))*5),z];
+  };
+  for(let i=-40;i<40;i++)for(let j=-27;j<27;j++){
+    const x=i*half/40,z=j*.15;
+    face(wave(x,z),wave(x,z+.15),wave(x+half/40,z+.15),wave(x+half/40,z),'#477d77',Surface.Water,
+      (.91+.06*sin(7*z+x*.6+sin(3*x))+.085*rand())*(.51+.49*Math.min(1,abs(z)/2.85)));
+  }
+  for(const side of [-1,1]){
+    box(0,0,side*4.04,half*2,.179,.02,'#284f49',Surface.Water);
+    box(side*(half-.01),0,0,.02,.179,8.1,'#284f49',Surface.Water);
+  }
+  pack(Part.Bridge);
+
+  // North bank, on its own base. The lower two metres are uncarved.
+  // Sixteen courses share the remaining 3.3 metres of the 5.3 m facing.
+  box(0,0,-.78,9.1,5.29,1.45,'#5d5446',Surface.Stone);
+  for(let j=0;j<22;j++){
+    const carved=j>=6,h=carved?3.3/16:2/6,y=carved?2+(j-6)*h:j*h;
+    let x=-4.55;
+    while(x<4.549){
+      const width=4.55-x<1.78?4.55-x:.79+.86*rand(),d=.54+.026*rand();
+      box(x+width/2,y+.005,-d/2,width-.011,h-.01,d,ashlar(),carved?Surface.Relief:Surface.Stone);
+      x+=width;
+    }
+  }
+  pack(Part.Bank);
   return models;
 
   function specimens() {

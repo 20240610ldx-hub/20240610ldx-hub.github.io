@@ -14,17 +14,17 @@ export const riverWidth=(z:number)=>16+3*sin(.026*z)+Math.min(1,Math.max(0,z/450
 // Each strip is a real cross-section with levees, banks and a low floodplain.
 function plainMesh(){
   const vertices:number[]=[],indices:number[]=[];
-  const steps=750;
+  const steps=375;
   let columns=0;
   for(let j=0;j<=steps;j++){
-    const z=2700-j*12,centre=channel(z),r=riverWidth(z);
+    const z=2700-j*24,centre=channel(z),r=riverWidth(z);
     const row:[number,number,number][]=[];
     for(const s of [-1,1]){
       const edge=centre+s*r;
       const side:[number,number,number][]=[[edge,.16,0],[edge,.16,1],[edge+s*2,.38,1],[edge+s*4,1.45,1],[edge+s*8,1.18,1],[edge+s*11,.52,1]];
       const limit=6500-s*edge;
-      for(let i=0;i<=45;i++){
-        const d=15+(limit-15)*(i/45)**1.24,x=edge+s*d;
+      for(let i=0;i<=24;i++){
+        const d=15+(limit-15)*(i/24)**1.24,x=edge+s*d;
         const outside=Math.max(Math.abs(x)-1180,z-291,-z-2010,0);
         const broad=(1.15*sin(.0047*x+.002*z)+.72*cos(.0061*z-.003*x)+.48*sin(.0021*x+.008*z));
         const undulation=broad*Math.min(1,outside/260)+(3.5*sin(.019*x+.005*z)+2.4*cos(.032*z)+6.3*sin(.007*z+.011*x))*Math.min(1,outside/260);
@@ -115,7 +115,7 @@ void main(){
     c=mix(c,vec3(.36,.47,.139)*(.65+.73*grainy),meadow*.21);
     c*=.78+.37*delta+.16*grainy-.19*ridge(a.x*.21+field);
     float edge=max(abs(v.x)-1080.,max(v.y,-1920.-v.y));
-    float town=1.-smoothstep(0.,15.,edge);
+    float town=(1.-smoothstep(0.,15.,edge))*smoothstep(.02,.41,epoch);
     float imperial=1.-smoothstep(10.,13.,abs(v.y+1041.));
     imperial*=smoothstep(-129.,-104.,v.x);
     float crossroad=1.-smoothstep(5.,7.,abs(v.x-493.));

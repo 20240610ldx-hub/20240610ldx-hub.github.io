@@ -1,6 +1,7 @@
 /** One depth pass in sunlight, one colour pass from the reader's point of view.
  * All labels use the same orthographic matrix as the model. */
 import { attributes, cross, dot, onScreen, program, unit, type V3 } from '../gl';
+import { mint, type castingData } from './mint';
 import { createLens } from './lens';
 import { createWards } from './wards';
 import { Part, workshop } from './maquette';
@@ -43,20 +44,25 @@ function noise() {
 
 type Piece={part:Part;offset:V3;scale:V3;angle:number;tilt:number};
 export interface Shot {
-  yaw:number; pitch:number; span:number; target:V3; x:number; y:number;
+  proof?:number; moving?:boolean; perspective?:number; yaw:number; pitch:number; span:number; target:V3; x:number; y:number;
   lift:number; roads:number; dig:number; highlight:number; turn:number;
-  field:number; lens:number; city:number; tide:number; epoch:number;
+  field:number; site:number; lens:number; city:number; tide:number; epoch:number;
 }
 export function assemble(s:Shot) {
   const pieces:Piece[]=[];
   let dx=0,dy=0,k=1;
   function add(part:Part,offset=origin,scale=one,angle=0,tilt=0){
+    if(k<.001)return;
     pieces.push({part,offset:[dx+offset[0]*k,dy+offset[1]*k,offset[2]*k],scale:[scale[0]*k,scale[1]*k,scale[2]*k],angle,tilt});
   }
   // Follow the wall sideways to the second site. Both pieces briefly share
   // the table, never the same x extent or a synthetic contact between strata.
-  if(s.field<1){
-    dx=-57*s.field;dy=-7*sin(s.field*Math.PI);
+  const site=s.site??0;
+  // Accelerate horizontally once a section reaches the edge of the table.
+  // Each piece keeps its proportions through the entire lateral movement.
+  const slide=(t:number,spacing:number)=>t*(spacing+88*smooth(.48,1,Math.abs(t)));
+  if(site<1){
+    dx=slide(-site,32);dy=-4*sin(site*Math.PI);
     add(Part.Plot);
     const ruin=1-smooth(0,.8,s.roads);
     add(Part.Piers,origin,[1,.235+.765*ruin,1]);
@@ -68,12 +74,23 @@ export function assemble(s:Shot) {
     }
     lift(Part.Lintels,.26,1.62);lift(Part.Tower,.19,4.25);lift(Part.Balcony,.12,7.4);
     lift(Part.Truss,.06,9.4);lift(Part.Roof,0,12.1);
-    if(s.roads>0)add(Part.Road,origin,[1,s.roads,1]);
-    if(s.roads>.6)add(Part.Travellers,[0,5.18*s.roads-1.9*(1-smooth(.6,.96,s.roads)),0]);
+    // Three successive resurfacing strokes, deliberately unequal. The steps
+    // are illustrative and do not assign measured thicknesses to dynasties.
+    const level=.21*smooth(0,.37,s.roads)+.46*smooth(.3,.69,s.roads)+.33*smooth(.61,1,s.roads);
+    if(level>0)add(Part.Road,origin,[1,level,1]);
+    if(s.roads>.6)add(Part.Travellers,[0,5.18*level-1.9*(1-smooth(.6,.96,s.roads)),0]);
   }
-  // Bring the two specimen illustrations forward while the trench recedes.
+  // Each section moves clear of the next one before the camera settles.
+  if(site>0&&site<2){
+    dx=slide(1-site,site<1?32:15);dy=-2*sin(PI*Math.abs(site-1));
+    add(Part.Bridge);
+  }
+  if(site>1&&site<3){
+    dx=slide(2-site,site<2?15:36);dy=-2*sin(PI*Math.abs(site-2));
+    add(Part.Bank);
+  }
   if(s.field>0&&s.lens<1){
-    dx=57*(1-s.field)+s.lens*8;dy=-38*s.lens;
+    dx=slide(1-s.field,36)+s.lens*8;dy=-38*s.lens;
     add(Part.Field,[0,0,68*smooth(.32,.96,s.lens)]);
     if(s.dig<.9999)add(Part.Spoil,[0,-13*s.dig,0],[1,1-s.dig,1]);
   }
@@ -86,8 +103,8 @@ export function assemble(s:Shot) {
   return pieces;
 }
 
-export function createScene(canvas:HTMLCanvasElement, section:HTMLImageElement) {
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true});
+export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnType<typeof castingData>>) {
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance'});
   if(!gl) throw Error('WebGL2 unavailable');
   const main=program(gl,vertex,fragment,['pos','normal','colour','material']);
   const light=program(gl,vertex,depth,['pos','normal','colour','material']);
@@ -109,7 +126,8 @@ export function createScene(canvas:HTMLCanvasElement, section:HTMLImageElement) 
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,noise());
   gl.generateMipmap(gl.TEXTURE_2D);
   texture(1);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,section);
+  const face=gl.getParameter(gl.TEXTURE_BINDING_2D);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([141,107,74,255]));
   gl.generateMipmap(gl.TEXTURE_2D);
   // The optional close-up materials load after the first paint. A quiet
   // fallback colour remains available even if either image is unavailable.
@@ -129,7 +147,13 @@ export function createScene(canvas:HTMLCanvasElement, section:HTMLImageElement) 
       gl.generateMipmap(gl.TEXTURE_2D);
     };
   });
-  const dim=innerWidth<660?1024:1536;
+  maps.push(async()=>{
+    const img=new Image();img.src='/kaifeng/section-sm.webp';await img.decode();
+    if(gl.isContextLost())return;
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,face);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+  });
+  const dim=innerWidth<660?768:1024;
   const buffer=gl.createFramebuffer();
   gl.activeTexture(gl.TEXTURE2);
   const shadow=gl.createTexture();
@@ -158,6 +182,7 @@ export function createScene(canvas:HTMLCanvasElement, section:HTMLImageElement) 
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   };
   const wards=createWards(gl),lens=createLens(gl);
+  const coin=casting?mint(gl,models,casting,lens):undefined;
   // Reuse the last colour AND depth buffers at rest. Only moving geometry
   // is redrawn; the view and shadows are invalidated by any camera change.
   function frameBuffer(){
@@ -177,8 +202,10 @@ export function createScene(canvas:HTMLCanvasElement, section:HTMLImageElement) 
     };
   }
   const streets=frameBuffer(),traffic=frameBuffer();
+  let portalSize='';
   let previous='',life:(time:number)=>void=()=>{};
   const draw=(shot:Shot,night:boolean)=>{
+    portalSize='';
     const yaw=shot.yaw*rad,pitch=shot.pitch*rad;
     const eye:V3=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
     const matrix=orthographic(eye,shot.target,shot.span,shot.span*height/width,110,shot.x*2-1,1-shot.y*2);
@@ -202,7 +229,8 @@ export function createScene(canvas:HTMLCanvasElement, section:HTMLImageElement) 
     const sunlight=unit([-.58+1.45*dusk,.92-.61*dusk,.51]);
     const shadowZ=perspective*Math.round(shot.target[2]*dim/size)*size/dim;
     const sun=orthographic(sunlight,[0,4-9*shot.field+5*shot.lens,shadowZ],size,size,size+40);
-    const parts=assemble(shot);
+    const parts=perspective>0&&shot.span>240?[]:assemble(shot);
+    const inMotion=shot.moving&&perspective>0;
     const paint=(pass:typeof main,view:Float32Array)=>{
       gl.useProgram(pass.p);
       gl.uniformMatrix4fv(pass.u.view,false,view);
@@ -214,17 +242,17 @@ export function createScene(canvas:HTMLCanvasElement, section:HTMLImageElement) 
         gl.drawArrays(gl.TRIANGLES,0,mesh.count);
       }
     };
-    const signature=[shot.epoch,shot.tide,shot.target[2]*perspective,shot.lift,shot.roads,shot.dig,shot.turn,shot.field,shot.lens,extent,size,shot.city?shot.pitch:0].join('/');
+    const signature=[shot.epoch,shot.tide,shot.target[2]*perspective,shot.lift,shot.roads,shot.site,shot.dig,shot.turn,shot.field,shot.lens,extent,size,shot.city?shot.pitch:0].join('/');
     if(signature!==previous) {
       gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
       gl.viewport(0,0,dim,dim);gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.3,1.6);
-      paint(light,sun);
+      if(shot.span<130||!inMotion)paint(light,sun);
       if(perspective>0)wards.draw(sun,sun,eye,extent,night,0,'shadow');
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);previous=signature;
     }
-    const base=perspective>0?streets():null;
+    const base=perspective>0&&!inMotion?streets():null;
     if(base)lens.capture(canvas.width,canvas.height);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -253,9 +281,19 @@ export function createScene(canvas:HTMLCanvasElement, section:HTMLImageElement) 
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       };
       life(performance.now()*.001);
-    }else life=()=>{};
+    }else{
+      if(inMotion)wards.draw(matrix,sun,eye,extent,night,performance.now()*.001,'life');
+      life=()=>{};
+    }
     return (point:V3)=>onScreen(matrix,point,width,height)!;
   };
-  return {draw,resize,models,animate:(time:number)=>life(time),materials:()=>Promise.allSettled(maps.map(load=>load()))};
+  // The view through the bore is stationary until the lens passes through.
+  // Reuse the scene's own framebuffer for that view, invalidated by any draw.
+  function portal(shot:Shot){
+    const key=`${canvas.width}/${canvas.height}`;
+    if(portalSize!==key){draw(shot,false);portalSize=key;}
+    else life(0);
+  }
+  return {draw,resize,models,coin,portal,animate:(time:number)=>life(time),materials:()=>Promise.allSettled(maps.map(load=>load()))};
 }
 export type Scene=ReturnType<typeof createScene>;

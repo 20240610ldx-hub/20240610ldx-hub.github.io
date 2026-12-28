@@ -56,6 +56,14 @@ void main(){
     world.y*=1.-.94*phase;
     world.y-=phase*.61;
   }
+  // City blocks share a wavefront. Keep the plain and river visible before
+  // the first roads appear; the delay is not an archaeological chronology.
+  float phase=.04+.25*clamp(length((centre.xz-vec2(-140.,-940.))/vec2(1620.,1320.)),0.,1.)+.055*seed;
+  float built=smoothstep(phase,phase+.17,epoch);
+  if(m!=3&&m!=9&&surface!=15){
+    world.y=world.y*built-(1.-built)*4.;
+    anchor.y*=built;
+  }
   world+=anchor;
   if(abs(params.y)==1. && m!=9 && centre.y>.099){
     world.y+=silt(world.xz)-3.*smoothstep(.02,.14,tide)*(1.-smoothstep(.85,.98,tide));
@@ -211,7 +219,7 @@ export function createWards(gl:WebGL2RenderingContext){
   const lots=district();
   const buffers=shapes.flatMap(shape=>[0,1,2].map(level=>{
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-    const vertices=mesh(shape,level);
+    const vertices=mesh(shape,level,true);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
     attributes(gl,day,[['pos',3],['normal',3],['colour',3],['material',1]]);
     const instances=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,instances);
@@ -255,7 +263,11 @@ export function createWards(gl:WebGL2RenderingContext){
         if(abs(x)>extent*16+radius||abs(z)>extent*9.5+radius)continue;
         if(across<.48 || (role===0&&shape==='block'&&across<1.08))continue;
       }
-      const level=across>52?2:across>10?1:0;
+      // Radius in CSS pixels, not world distance. Reserve the timber and
+      // canopy clusters for objects whose details can actually resolve.
+      if(across<1.55 && shape==='tree')continue;
+      if(epoch<.03&&shape!=='tree'&&shape!=='field')continue;
+      const level=across>114?2:across>(shape==='tree'?21:31)?1:0;
       const b=buffers[slot[i]+level];
       if(b.count*12===b.data.length){
         const next=new Float32Array(2*b.data.length);next.set(b.data);b.data=next;
@@ -279,6 +291,7 @@ export function createWards(gl:WebGL2RenderingContext){
     }
     for(const b of buffers){
       if(!b.count||b.active!==(pass==='life'))continue;
+      if(pass==='shadow'&&b.vertices<60&&b.count>350)continue;
       gl.bindVertexArray(b.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,b.vertices,b.count);
     }
     if(pass==='city'&&tide>0&&reveal>.92){

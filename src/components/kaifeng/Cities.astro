@@ -1,5 +1,6 @@
 ---
 import type { Lang } from '../../i18n/ui';
+import { drawings } from '../../data/studies/kaifeng-emblems';
 import Plate from './Plate.astro';
 interface Props { lang: Lang }
 const zh = Astro.props.lang === 'zh';
@@ -17,15 +18,6 @@ const entries = zh ? [
   ['Jin','Bianjing','By Jinglong Gate','The Jin imperial wall covered one end of a Song platform.'],
   ['Ming','Kaifeng','Zhou Bridge','A brick arch carrying a road paved with stone slabs.'],
   ['Qing','Kaifeng','Xinzheng Gate','Households settled on the site of a Song gate.'],
-];
-// All six vignettes are emblems, not six reconstructed skylines.
-const drawings = [
-  'M15 52Q24 42 31 47T47 43L55 47L61 41L68 46Q74 40 87 47L105 44M20 58L47 55M67 55L101 57',
-  'M9 55L33 40L40 21L64 17L81 37L109 43L107 54L95 58L15 60ZM13 53L80 50L109 43M23 47L76 45L98 41M33 40L81 37M37 33L77 32M39 26L72 25M40 21L66 20M53 24L49 48M58 26L55 37M62 42L62 50M21 55L21 60M41 54L41 59M64 52L64 58M82 51L82 58M96 48L96 56',
-  'M5 53L11 29L38 29L36 54H7ZM17 28L26 17H52L38 29M38 29L52 17V39L36 54M47 54L49 29H59V53ZM49 29L63 17H72L59 29M59 53L72 39V17M71 54V29H81L83 54ZM71 29L84 17H93L81 29M83 54L94 39V17M94 54V29H109L115 54ZM94 29L106 17H114L109 29M6 58L116 58M12 34H35M11 41H36M9 48H36M96 36H110M95 43H111M95 49H113',
-  'M13 31L28 14H100L113 27L98 33L15 34ZM13 31V46L96 48L113 40V27M96 48V33M13 38L96 40L111 33M20 24L101 22M33 51V43L44 34L64 33L58 42L81 42V54L67 60H34ZM34 47L68 49L81 42M67 60V49M35 54L66 55',
-  'M8 56L13 24Q58 12 108 24L114 56H83C83 11 37 11 37 56H8ZM30 56C30 5 90 5 90 56M14 30L35 27M85 26L110 29M10 39L33 38M87 38L111 39M9 48H30M90 48H112M40 37L32 32M47 30L42 24M61 27V20M73 31L78 24M80 39L86 35M38 55H83',
-  'M12 52H108L91 37H78V18H23V36L12 52ZM23 19L34 9H90L78 19M78 37L90 28V9M21 35H46V51M46 35L58 24H75M34 36L34 51M24 46L44 46M70 52V36L81 30H90M70 37H90V52M25 24H60M25 29H53M15 56L101 56',
 ];
 ---
 <Plate id="kf-cities" title={zh ? '六座城，分别在哪里找？' : 'Six entries in the list, and where to look for them'} note={zh ? '按河南博物院讲座纪要 H 排列，图形仅作索引，不是复原图。顺天门又叫新郑门。大梁门是今天的西门，不是魏都大梁的定位证据。参见 D、M、G、J、W、F。' : 'Order after Henan Museum’s lecture account H. The sketches are symbols, not reconstructions. Shuntian and Xinzheng name the same gate. Today’s Daliang Gate does not locate ancient Daliang. See D, M, G, J, W and F.'}>

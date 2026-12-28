@@ -22,8 +22,8 @@ for n,weight in [(5,.59),(11,.27),(23,.16),(45,.096),(93,.054),(189,.026),(387,.
 def ease(a,b,t):
     f=np.clip((t-a)/(b-a),0,1);return f*f*(3-2*f)
 
-def grade(number):
-    src=d/f'plate-{number:04}.png'
+def grade(number, *, folder=d, prefix='plate'):
+    src=folder/f'{prefix}-{number:04}.png'
     if os.getenv('STREAM'):
         deadline=time.monotonic()+210
         while not src.is_file() and time.monotonic()<deadline:
@@ -66,7 +66,9 @@ def grade(number):
     frame*=cv.resize(1-.166*((x-.52)**2+(y-.45)**2),(w,h))[:,:,None]
     return np.uint8(np.clip(frame,0,255))
 
-if os.getenv('GRADE'):
+if __name__ != '__main__':
+    pass
+elif os.getenv('GRADE'):
     for i in range(int(os.environ.get('FIRST',0)),int(os.environ.get('END',811))):
         img=grade(i)
         if not cv.imwrite(str(d/f'colour-{i:04}.png'),img,[cv.IMWRITE_PNG_COMPRESSION,1]):raise IOError(i)

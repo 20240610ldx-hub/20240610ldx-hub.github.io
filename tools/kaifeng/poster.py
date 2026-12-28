@@ -14,9 +14,8 @@ with sync_playwright() as p:
     page.goto(f'http://127.0.0.1:{int(sys.argv[1])}/research/kaifeng/')
     data=page.evaluate('''async () => {
       const {createScene}=await import('/src/scripts/kaifeng/renderer.ts');
-      const canvas=document.createElement('canvas'),img=new Image();
-      img.src='/kaifeng/section-sm.webp'; await img.decode();
-      const scene=createScene(canvas,img);
+      const canvas=document.createElement('canvas');
+      const scene=createScene(canvas);
       scene.resize(1440,1080,1);
       scene.draw({yaw:0,pitch:15,span:36,target:[0,5,0],x:.5,y:.5,
         lift:0,roads:0,dig:0,highlight:0,turn:0,field:0,lens:0,city:0,tide:0,epoch:0},false);

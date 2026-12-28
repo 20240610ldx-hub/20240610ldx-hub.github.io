@@ -1,0 +1,94 @@
+---
+import { drawings } from '../../data/studies/kaifeng-emblems';
+const zh=Astro.props.zh as boolean;
+// The order follows the museum list. Each end leads to one local observation.
+const threads=[
+  ['战国魏','大梁','Wei','Daliang','DL','daliang','城址待考。地方史推测大梁在今城偏西北，尚无可核对的墙址测深。','The site remains uncertain. A location northwest of today’s city has been proposed, but no wall depth is confirmed.'],
+  ['唐','汴州','Tang','Bianzhou','R3','kf-sections','今西门北的古马道下，钻探穿过唐代西墙基础，再往下就是生土。','North of the west gate, a probe passed through Tang wall foundations into natural soil.'],
+  ['五代及北宋','东京','Five Dynasties & Song','Dongjing','G1','gates','后周的迎秋门开一道。北宋在它的基础上改筑顺天门，开了三道。','At Shuntian Gate, three Northern Song passages overlie the foundations of a single Later Zhou passage.'],
+  ['金','汴京','Jin','Bianjing','J3','kf-platform','景龙门旁，金代皇城北墙压在北宋台基的北半部。这个先后关系只在这一处成立。','At Jinglong Gate the Jin imperial wall covers the north end of a Song platform. This contact is local.'],
+  ['明','开封','Ming','Kaifeng','Z1 · Z2','kf-bridge','州桥的青石板下是明代砖券。桥东北角，明代补砌的砖壁下又露出了北宋雕石。','Zhou Bridge has a Ming arch. At the northeast bank, Song carving survives beneath Ming repairs.'],
+  ['清','开封','Qing','Kaifeng','F2','kf-floods','新郑门外，清代院落被一层洪水沉积覆盖。研究者把这次洪水定在 1841 年。','At Xinzheng Gate, sediment attributed to the flood of 1841 covers Qing courtyards.'],
+];
+---
+<div class="weave" data-weave inert aria-hidden="true">
+  <div class="caption">
+    <h2>{zh?'六座城，分头去找。':'Six cities, many sites.'}</h2>
+    <p>{zh?'选一条线，看这座城留下了什么。线的交错不表示地层叠压。':'Choose a strand to follow a find. Crossings do not show stratigraphy.'}</p>
+  </div>
+  <div class="loom">
+    <canvas data-cloth aria-hidden="true"></canvas>
+    <div class="ends" role="group" aria-label={zh?'六城线索':'Six city records'}>
+      {threads.map(([period,name,era,city],i)=>(
+        <button type="button" data-thread={i} aria-pressed={i===2?'true':'false'}>
+          <svg viewBox="0 0 120 70" aria-hidden="true"><path d={drawings[i]} stroke="currentColor" stroke-linejoin="round" stroke-width="2" stroke-dasharray={i?undefined:'4 5'} fill="none"/>
+          {!i&&<text x="54" y="35" text-anchor="middle" fill="currentColor" font-size="34">?</text>}</svg>
+          <span><small>{zh?period:era}</small><strong>{zh?name:city}</strong></span>
+        </button>
+      ))}
+    </div>
+  </div>
+  <div class="finding" aria-live="polite" aria-atomic="true">
+    {threads.map(([,name,,city,id,link,cn,en],i)=>(
+      <div data-finding={i} hidden={i!==2}>
+        <p>{zh?cn:en}</p>
+        <a href={`#${link}`} aria-label={zh?`查看${name}的记录 ${id}`:`Read the ${city} record ${id}`}>{zh?'查看记录':'Read record'} <b>{id}</b> <span aria-hidden="true">↘</span></a>
+      </div>
+    ))}
+  </div>
+</div>
+<style>
+  .weave {position:absolute;inset:0;z-index:2;color:#f7eedb;background:#142523;display:none;grid-template-columns:32% minmax(0,1fr);grid-template-rows:auto 1fr;gap:5svh 1vw;padding:clamp(44px,10svh,128px) var(--grid-margin) calc(116px + var(--chrome));}
+  :global([data-weaving]) .weave {display:grid;clip-path:inset(0 0 0 var(--selvage));}
+  .weave[inert]{pointer-events:none;}
+  .caption,.finding {opacity:var(--unfold,1);transform:translateX(calc(20px * (1 - var(--unfold,1))));}
+  .ends {opacity:var(--legend,1);}
+  .weave::before {content:'';position:absolute;left:var(--selvage);top:0;height:100%;width:2px;opacity:var(--seam,0);background:repeating-linear-gradient(#ffdc96 0 8px,transparent 8px 13px);}
+  .weave:not([inert])::before {display:none;}
+  .caption h2 {font:540 clamp(36px,min(4vw,7svh),78px)/1.17 var(--font-serif);letter-spacing:-.025em;text-wrap:balance;}
+  .caption p,.finding a {font:450 clamp(13px,1vw,16px)/1.55 var(--font-sans);color:#c1ccc0;}
+  .caption p {margin-top:1.2em;max-width:26em;}
+  .finding {grid-row:2;max-width:24em;font:440 clamp(17px,1.46vw,24px)/1.65 var(--font-serif);}
+  .finding a {display:inline-block;min-height:36px;margin-top:1em;color:#efc18c;text-decoration:underline;text-underline-offset:5px;}
+  .finding b {font-weight:500;margin-inline:.4em;}
+  .loom {position:relative;grid-column:2;grid-row:1/3;min-height:0;--ends:clamp(162px,15vw,248px);}
+  .loom canvas {position:absolute;inset:0;width:calc(100% - var(--ends));height:100%;cursor:pointer;touch-action:pan-y;}
+  .ends {position:absolute;inset:0 0 0 auto;width:var(--ends);display:grid;grid-template-rows:repeat(6,1fr);}
+  .ends button {position:relative;display:flex;align-items:center;text-align:left;gap:1vw;padding:0 .35em;background:none;border:0;color:#c7cec3;cursor:pointer;line-height:1.1;}
+  .ends svg {width:35%;max-height:85%;color:#a7afa3;}
+  .ends small {display:block;font:450 clamp(12px,.92vw,15px)/1.25 var(--font-sans);}
+  .ends strong {font:520 clamp(20px,1.8vw,34px)/1.2 var(--font-serif);}
+  .ends button:is(:hover,[aria-pressed=true]),.ends button:is(:hover,[aria-pressed=true]) svg {color:#ffca87;}
+  .ends button[aria-pressed=true]::before {content:'';width:6px;height:6px;background:currentColor;position:absolute;left:-3px;transform:rotate(45deg);}
+  .weave :focus-visible {outline:2px solid #ffca87;outline-offset:1px;}
+  @media(max-width:959px) and (min-height:540px){
+    .weave {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:1.6svh;padding-block:3svh calc(62px + var(--chrome));}
+    .loom {grid-area:2/1;--ends:clamp(96px,29vw,176px);}
+    .finding {grid-row:3;font-size:clamp(15px,2.55vw,19px);line-height:1.42;max-width:36em;min-height:6.8em;}
+    .finding a {margin-top:5px;min-height:24px;}
+    .caption h2 {font-size:clamp(24px,6.2vw,40px);}
+    .caption p {margin-top:6px;font-size:13px;max-width:none;}
+    .ends svg {width:31%;}
+    .ends small {font-size:11px;}
+    .ends strong {font-size:clamp(16px,4vw,24px);}
+  }
+  @media(max-width:540px){.ends svg {display:none;}.ends button{padding-left:11px;}.loom:lang(en){--ends:105px;}}
+  @media(max-height:680px) and (min-height:540px) and (max-width:959px){
+    .weave {padding:12px 5vw calc(52px + var(--chrome));gap:6px;}
+    .caption p,.finding a {font-size:12px;}
+    .finding {font-size:14px;min-height:6.2em;}
+    .ends small {font-size:10px;}.ends strong {font-size:15px;}
+  }
+  @media(min-width:960px) and (max-height:710px){
+    .weave {padding-block:4svh calc(78px + var(--chrome));gap:3svh 1vw;}
+    .caption h2{font-size:clamp(32px,5.9svh,43px);}
+    .caption p,.finding a{margin-top:8px;font-size:13px;}
+    .finding {font-size:16px;line-height:1.42;}
+    .ends small{font-size:11px;}.ends strong{font-size:17px;}
+  }
+  @media(max-height:539px){
+    .weave {position:relative;padding:12px 4vw;gap:12px;grid-template-columns:37% 1fr;min-height:280px;}
+    .loom {--ends:105px;}.ends svg{display:none;}.ends strong{font-size:17px;}.ends small{font-size:11px;}
+    .caption h2 {font-size:25px;}.caption p,.finding,.finding a{font-size:13px;}
+  }
+</style>

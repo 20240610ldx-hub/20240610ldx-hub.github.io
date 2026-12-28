@@ -246,7 +246,7 @@ def bridge():
     wash('zhou')
 
 
-def carving():
+def carving(relief_only=False):
     """A free drawing from W's description (one horn, cloven feet, cranes, clouds).
     Not a facsimile, tracing, or proposal for the missing part of the carving.
     """
@@ -286,6 +286,10 @@ def carving():
         </g>
       </g></svg>'''.replace('href=', 'xlink:href=').replace('<svg ', '<svg xmlns:xlink="http://www.w3.org/1999/xlink" ')
     imprint = Image.open(BytesIO(cairosvg.svg2png(bytestring=drawing.encode()))).convert('L')
+    # Use the same drawing as a displacement field on the sixteen courses.
+    imprint.crop((57,48,2043,768)).filter(ImageFilter.GaussianBlur(3)).resize(
+        (992,360),Image.Resampling.LANCZOS).save('public/kaifeng/carving.webp',quality=93,method=6)
+    if relief_only:return
     relief = np.asarray(imprint.filter(ImageFilter.GaussianBlur(4)), dtype='float32')
     dy,dx=np.gradient(relief)
     tones=np.array(picture)

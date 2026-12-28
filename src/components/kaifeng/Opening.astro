@@ -1,4 +1,5 @@
 ---
+import Weave from './Weave.astro';
 import { formatDate } from '../../lib/text';
 import type { Lang } from '../../i18n/ui';
 import { kaifeng } from '../../data/studies/kaifeng';
@@ -6,11 +7,24 @@ interface Props { lang: Lang }
 const {lang}=Astro.props;
 const zh=lang==='zh';
 const t=(a:string,b:string)=>zh?a:b;
+// Identifiers match the downloadable evidence table, with the arch's
+// early measurement cited directly from the review rather than record Z1.
+const records=[
+  ['G1',t('发掘记录可确认门道数。上部木构为构想。','The record gives passage counts. Timberwork is imagined.')],
+  ['G1',t('后周一道，北宋三道。旧门道位置未定。','One Later Zhou passage, three Song passages. The earlier location is unknown.')],
+  ['G2',t('路土合计超过五米。各层年代未在图中划分。','Over five metres in total. Individual layers are undated here.')],
+  ['M · 370',t('早期试掘所报净跨 5.8 米。券形为示意。','Trial excavation recorded a 5.8 m span. Curve illustrated.')],
+  ['Z4 · Z5',t('全高 5.3 米，含十六层雕石 3.3 米。纹样另绘。','The 5.3 m includes 3.3 m of carved courses. Motif interpreted.')],
+  ['T1L',t('46 米量的是探沟东西长，开挖过程为示意。','The trench extends 46 m east to west. Dig sequence illustrated.')],
+  ['T1B · T1T · T1H',t('墙基宽 34.2 米，残顶宽 4 米，残高 8.7 米。埋藏位置为示意。','Base 34.2 m, top 4 m, height 8.7 m. Placement illustrated.')],
+  ['T1M',t('东侧第九层同时出土宋、明遗物。图中器形为示意。','Song and Ming finds share layer nine. Shapes are illustrative.')],
+  ['T1E · T1W',t('墙内近 11 米，墙外约 8 米，各从当地地表量起。','Nearly 11 m inside and about 8 m outside, each from local ground.')],
+];
 const scenes=[
   {
-    title:kaifeng.title[lang], name:t('顺天门','Shuntian Gate'),
-    body:t('沿着这条路进城。往下挖，能数出六座城吗？','Follow the road into Kaifeng. Could one excavation reveal all six cities?'),
-    note:t('北宋东京 · 城郭、冲淤和重建均为示意。','Dongjing. City, flooding and rebuilding are illustrative.'), link:'report',
+    title:kaifeng.title[lang], name:t('钱上的城','A city on a coin'),
+    body:t('一枚宋钱，怎么会埋在明代的土里？','How did a Song coin end up in a Ming deposit?'),
+    note:t('钱上城郭是想象，冲淤与重建为示意。','The coin city, flooding and rebuilding are imagined.'), link:'report',
   },
   {
     title:t('水漫过了街。','Water overtakes the street.'),name:t('漫水','Inundation'),
@@ -26,23 +40,33 @@ const scenes=[
   },
   {
     title:t('先把屋顶拿走','Take away the roof'),name:t('门楼拆解','Gatehouse'),
-    body:t('屋脊、梁架、门楼，哪一样能帮我们认出地下的顺天门？把目光移到底下，看看人和车从哪里通过。','What would let us recognise this gate underground? Look past the ridge, rafters and galleries to the places where people and carts passed through.'),
-    note:t('上部木构是为了说明位置而画的想象模型。接下来，只看发掘记录中能确认的门道。','The timber structure is conjectural. The next view follows the passages described in the excavation account.'),link:'gates',
+    body:t('屋脊、梁架、门楼，哪一样能帮我们认出地下的顺天门？把目光移到底下，看看人和车从哪里通过。','Look beneath the rafters and galleries. Where did people and carts pass through?'),
+    note:t('上部木构是为了说明位置而画的想象模型。接下来，只看发掘记录中能确认的门道。','The timberwork is conjectural. Excavators recorded the passages.'),link:'gates',
   },
   {
     title:t('一条路，变成了三条','One passage became three'), name:t('三条门道','Three passages'),
-    body:t('后周的迎秋门只有一条门道。北宋人在旧门的基础上夯土，改筑顺天门，开了三条门道。','The Later Zhou predecessor had just one passage. Northern Song builders rammed earth over the old foundations and opened three ways through.'),
-    note:t('据葛奇峰的顺天门发掘介绍。图示门道数，不推定旧门道的确切位置。','After Ge Qifeng. The model shows the number of passages, not the precise position of the earlier one.'),link:'gates',
+    body:t('后周迎秋门只有一条门道。北宋人在旧基上夯土，改筑顺天门，开了三条。','Northern Song builders opened three passages on the foundations of a Later Zhou gate that had one.'),
+    note:t('据葛奇峰。旧门道位置未定，磨损为示意。','After Ge Qifeng. Wear is illustrative. The earlier passage is unplaced.'),link:'gates',
   },
   {
-    title:t('门废了，路还在长高','The gate was gone. The road kept rising.'),name:t('旧路','Later roads'),
-    body:t('城门不再用了，人还是从这里过。元、明、清，新的路面一次次铺在旧路上，路土叠起来有五米多。','People kept passing this way. Through the Yuan, Ming and Qing, new roads were laid over old ones. Together the deposits grew more than five metres thick.'),
-    note:t('五米多量的是路土总厚度。图中纹理不对应某一朝代，残墙高度为示意。','This is total thickness, not depth below ground. The bands do not mark dynasties. Wall remnants are schematic.'),link:'gates',
+    title:t('门废了，路还在长高','A rising road'),name:t('旧路','Later roads'),
+    body:t('城门不再用了，人还是从这里过。元、明、清，新的路面一次次铺在旧路上，路土叠起来有五米多。','After the gate fell out of use, Yuan, Ming and Qing road deposits built up to over five metres thick.'),
+    note:t('五米多量的是路土总厚度。路辙、分层和残墙为示意，纹理不对应某一朝代。','Total thickness. Ruts and ruins are illustrative. Bands do not mark dynasties.'),link:'gates',
   },
   {
-    title:t('换一处，横着切开城墙','A trench across the wall'),name:t('外城西墙','West wall'),
-    body:t('离开顺天门，往南换一段西墙。考古队开了一条东西长 46 米的探沟，编号 T1。现在，朝南看。','Leave the gate and move south along the outer wall. Here the team cut trench T1, running 46 metres east to west. Turn to face south.'),
-    note:t('这是另一处发掘。移去前侧土体以看清南壁，地表和施工过程均为示意。','A separate excavation. The ground in front is cut away to reveal the south face. The surface and excavation sequence are illustrative.'),link:'trench',
+    title:t('御街从汴河上跨过','Where the street crossed the river'),name:t('州桥与汴河','Zhou Bridge'),
+    body:t('从当时的路面往下约 4.3 米，考古队找到了青石板。石板下是青砖砌的拱券，眼前这座桥重修于明代。','About 4.3 m below the old street, excavators found stone paving over a Ming brick arch.'),
+    note:t('净跨据早期试掘记录。拱形、铺砌和水面为示意。','Span from the early trial. Curve and water level are illustrative.'),link:'kf-bridge',
+  },
+  {
+    title:t('宋代的海马，在桥东','The sea horse east of the bridge'),name:t('汴河北岸','North bank'),
+    body:t('沿汴河北岸往东，地表下约 6.8 米才露出北宋石壁的顶。海马、双鹤和云纹刻在十六层石块上。','About 6.8 m below the north bank, a Song stone wall bears sixteen courses of carvings.'),
+    note:t('从石壁处地表起量，和桥面各有零点。纹样依文字另绘。','Measured from the bank. Relief drawn from a written account.'),link:'kf-bridge',
+  },
+  {
+    title:t('换一处，横着切开城墙','Across the west wall'),name:t('外城西墙','West wall'),
+    body:t('回到顺天门以南的外城西墙。考古队开了一条东西长 46 米的探沟，编号 T1。现在，朝南看。','South of Shuntian Gate, trench T1 runs 46 metres across the outer west wall. Look south.'),
+    note:t('这是另一处发掘。移去前侧土体以看清南壁，地表和施工过程均为示意。','A separate dig. The cut reveals the south face. Excavation sequence illustrated.'),link:'trench',
   },
   {
     title:t('城墙露出了斜坡','The slopes of a buried wall'),name:t('夯土墙','Rammed earth'),
@@ -50,8 +74,8 @@ const scenes=[
     note:t('据孟凡人综述，图四。墙形按尺寸绘制，埋藏位置和土层界线为示意。','After Meng, figure 4. The wall follows recorded dimensions. Its vertical placement and the soil boundaries are illustrative.'),link:'trench',
   },
   {
-    title:t('一枚宋钱，能给土层断代吗？','Can a Song coin date a layer?'),name:t('东侧第九层','Layer nine'),
-    body:t('墙内第九层，挖出了宋钱和宋砖。同层还有明钱和明代瓷片。发掘者把这层土归在了明代。','In the ninth layer inside the wall, the team found Song coins and bricks. Ming coins and pottery lay alongside them. The excavators dated the deposit to the Ming.'),
+    title:t('再看那枚宋钱。','Look again at the coin.'),name:t('东侧第九层','Layer nine'),
+    body:t('墙内第九层有宋钱、宋砖，也有明钱和明代瓷片。钱可以比埋住它的土更老。发掘者把这一层归在了明代。','In the ninth layer inside the wall, the team found Song coins and bricks. Ming coins and pottery lay alongside them. A coin can be older than the layer that holds it. The excavators dated this one to the Ming.'),
     note:t('钱币、瓷片仅示意器类。铜锈、釉色与花纹为绘制，不是出土原物的摹本。','These objects illustrate types, not specific finds. The patina, glaze and painted design are imaginary.'),link:'trench',
   },
   {
@@ -65,45 +89,58 @@ const scenes=[
   <div class="stage" data-stage>
     <div class="text">
       {scenes.map((s,i)=><div class="voice" data-say={i} data-current={i===0 || undefined} aria-hidden={i!==0}>
-        <div class="locator">{i===0 ? formatDate(new Date(kaifeng.date),lang) : <><span>{String(i-3).padStart(2,'0')}</span>{s.name}</>}</div>
+        <div class="locator">{i===0 ? formatDate(new Date(kaifeng.date),lang) : <><span>{String(i-3).padStart(2,'0')}</span>{s.name}</>}
+          {records[i-4] && <button data-lock type="button" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13"/><circle cx="10" cy="10" r="3"/></svg>
+            {t('锁定证据','Evidence')}
+          </button>}
+        </div>
         {i===0 ? <h1 aria-label={s.title}>
           <span>{t('开封城下的','The six cities')}</span><span>{t('六座城','beneath Kaifeng')}</span>
         </h1> : <h2>{s.title}</h2>}
         <p class="story">{s.body}</p>
         <p class="note">{s.note ?? t('冲淤与重建过程示意，未指定年代或遗址。','Illustrative sequence. No specific date or site.')}</p>
-        {s.link && <a href={`#${s.link}`}>{i===0?t('直接看报告','Go straight to the report'):i===10?t('自己量一量','Try the rulers'):t('读这一节','Read this section')}</a>}
+        {records[i-4] && <p class="note record"><b>{records[i-4][0]}</b> {records[i-4][1]}</p>}
+        {s.link && <a href={`#${s.link}`}>{i===0?t('直接看报告','Go straight to the report'):i===scenes.length-1?t('自己量一量','Try the rulers'):t('读这一节','Read this section')}</a>}
       </div>)}
     </div>
+    <p class="fields" aria-hidden="true">{t('河道在变，街巷也在生长。','The river shifts. Streets take shape.')}</p>
     <div class="space" data-space>
-      <div class="static-gate"><img src="/kaifeng/gate.webp" width="1440" height="1080" alt={t('顺天门三条门道，门楼为构想。','Three passages beneath an imagined gatehouse.')} /></div>
+      <div class="static-gate"><img loading="lazy" src="/kaifeng/gate.webp" width="1440" height="1080" alt={t('顺天门三条门道，门楼为构想。','Three passages beneath an imagined gatehouse.')} /></div>
       <div class="model">
         <div class="shade" aria-hidden="true"><div class="cast"></div><div class="extra"></div></div>
-        <video class="flight" data-flight aria-hidden="true" muted playsinline preload="auto" poster="/kaifeng/flight.webp" data-src="/kaifeng/flight.mp4" disablepictureinpicture></video>
+        <video class="flight" data-flight aria-hidden="true" muted playsinline preload="metadata" poster="/kaifeng/aperture.webp" data-src="/kaifeng/aperture.mp4" disablepictureinpicture></video>
         <canvas data-scrub class="flight" aria-hidden="true"></canvas>
-        <canvas data-world role="img" aria-label={t('从北宋东京城西郊望向顺天门，过桥入瓮城。城中街坊与郊野为示意。','Looking east through the barbican of Shuntian Gate. Streets, gardens and fields are illustrative.')}></canvas>
+        <canvas data-world role="img" aria-label={t('想象一座城从钱面升起。穿过方孔，从北宋东京城西郊望向顺天门。城中街坊与郊野为示意。','An imagined city rises on a coin. Through the square hole we approach Shuntian Gate from the west. Streets, gardens and fields are illustrative.')}></canvas>
         <canvas class="three-close" data-three-close aria-hidden="true"></canvas>
         <svg class="lines" aria-hidden="true">
           <g class="ways" data-for="1">{[0,1,2].map(()=><path pathLength="1" />)}</g>
           <g data-for="2" class="dimension"><path pathLength="1" /></g>
-          <g data-for="3" class="dimension"><path pathLength="1" /></g>
-          <g data-for="4" class="dimension"><path pathLength="1" /></g>
-          <g data-for="6" class="rods">{[0,1].map(()=><path pathLength="1" />)}</g>
+          <g data-for="5" class="dimension"><path pathLength="1" /></g>
+          <g data-for="6" class="dimension"><path pathLength="1" /></g>
+          <g data-for="8" class="rods">{[0,1].map(()=><path pathLength="1" />)}</g>
           <g data-for="0" class="frame-pins"><path pathLength="1"/><path pathLength="1"/></g>
+          <g data-for="3" class="rods"><path pathLength="1"/></g>
+          <g data-for="4" class="dimension"><path pathLength="1"/><path pathLength="1"/></g>
         </svg>
+        <svg class="survey" aria-hidden="true"><path data-proof/><path data-ticks/></svg>
         <div class="labels" aria-hidden="true">
           <span data-for="0" data-label="rafters">{t('梁架','Timber frame')}</span>
           <span data-for="0" data-label="gates">{t('门道','Passages')}</span>
           <span data-for="1" data-label="ways">{t('北宋 · 三条门道','Northern Song · Three passages')}</span>
           <span data-for="2" data-label="road">{t('路土厚五米多','Over 5 m of road deposits')}</span>
-          <span data-for="3" data-label="length">{t('探沟长 46 米','Trench length 46 m')}</span>
-          <span data-for="4" data-label="base">{t('墙基宽 34.2 米','Base 34.2 m wide')}</span>
-          <span data-for="4" data-label="wall" class="over">{t('夯土墙','Rammed earth')}</span>
-          <span data-for="5" data-label="coin">{t('方孔钱','Cash coin')}</span>
-          <span data-for="5" data-label="sherd">{t('瓷片','Potsherd')}</span>
-          <span data-for="6" data-label="east" class="over">{t('近 11 米','Nearly 11 m')}</span>
-          <span data-for="6" data-label="west" class="over">{t('约 8 米','About 8 m')}</span>
-          <span data-for="6" data-label="in">{t('东 · 城内','East · Inside')}</span>
-          <span data-for="6" data-label="out">{t('西 · 城外','West · Outside')}</span>
+          <span data-for="3" data-label="span" class="over">{t('净跨 5.8 米','Span 5.8 m')}</span>
+          <span data-for="4" data-label="height">{t('全高 5.3 米','Height 5.3 m')}</span>
+          <span data-for="4" data-label="carved">{t('雕刻 3.3 米','Relief 3.3 m')}</span>
+          <span data-for="5" data-label="length">{t('探沟长 46 米','Trench length 46 m')}</span>
+          <span data-for="6" data-label="base">{t('墙基宽 34.2 米','Base 34.2 m wide')}</span>
+          <span data-for="6" data-label="wall" class="over">{t('夯土墙','Rammed earth')}</span>
+          <span data-for="7" data-label="coin">{t('方孔钱','Cash coin')}</span>
+          <span data-for="7" data-label="sherd">{t('瓷片','Potsherd')}</span>
+          <span data-for="8" data-label="east" class="over">{t('近 11 米','Nearly 11 m')}</span>
+          <span data-for="8" data-label="west" class="over">{t('约 8 米','About 8 m')}</span>
+          <span data-for="8" data-label="in">{t('东 · 城内','East · Inside')}</span>
+          <span data-for="8" data-label="out">{t('西 · 城外','West · Outside')}</span>
         </div>
       </div>
       <div class="hint" aria-hidden="true">
@@ -111,11 +148,15 @@ const scenes=[
         {t('左右拖动，转动模型','Drag to turn the model')}
       </div>
     </div>
+    <Weave zh={zh}/>
+    <svg class="unwind" data-unwind aria-hidden="true" fill="none">
+      {Array.from({length:6},()=> <path />)}
+    </svg>
     <nav class="transport" aria-label={t('开场镜头','Opening views')}>
       <button class="play" type="button" aria-label={t('自动播放','Play')} data-play={t('自动播放','Play')} data-pause={t('暂停','Pause')}>
         <svg viewBox="0 0 20 20" fill="currentColor"><path class="start" d="M5 3L17 10 5 17Z"/><path class="pause" d="M4 3H8V17H4Z M12 3H16V17H12Z"/></svg>
       </button>
-      <div class="strip">{scenes.map((s,i)=><button type="button" data-index={i} aria-current={i===0?'step':undefined} aria-label={s.name}><i></i></button>)}</div>
+      <div class="strip">{scenes.map((s,i)=><button type="button" data-index={i} aria-current={i===0?'step':undefined} aria-label={s.name}><i></i></button>)}<button type="button" data-index={scenes.length} aria-label={t('六城时间织物','Six city threads')}><i></i></button></div>
       <button type="button" class="next">
         <span>{t('向下滚动','Scroll down')}</span>
         <svg viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 1v16M2 10l7 7 7-7"/></svg>
@@ -130,7 +171,7 @@ const scenes=[
 <style>
   .opening { position:relative; color:var(--ink); --frame:calc(100svh - 60px); --turn:cubic-bezier(.22,.7,.16,1); }
   .stage { position:relative; isolation:isolate; height:var(--frame); min-height:0; overflow:clip; background:var(--ground); }
-  [data-live]:not([data-flat]) { height:calc(var(--frame) + 1380svh); }
+  [data-live]:not([data-flat]) { height:calc(var(--frame) + 1940svh); }
   [data-live]:not([data-flat]) .stage { position:sticky; top:60px; }
   .text {position:absolute; top:clamp(32px,9svh,110px);left:var(--grid-margin);width:min(29vw,480px);z-index:2;}
   .voice { position:absolute; width:100%; top:0; opacity:0; visibility:hidden; transform:translateY(14px); transition:opacity .25s,visibility 0s .25s,transform .33s; }
@@ -149,16 +190,21 @@ const scenes=[
   .space { position:absolute; inset:0; user-select:none; }
   .model,canvas,.lines,.labels { position:absolute; inset:0; width:100%; height:100%; }
   .flight {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;pointer-events:none;visibility:hidden;}
-  [data-film] .flight {visibility:visible;opacity:var(--film,1);}
+  [data-film] .flight {visibility:visible;z-index:1;}
+  [data-cut] .flight {clip-path:inset(0 0 0 var(--edge));}
+  .opening[data-sectioning][data-three-active] .model>[data-world]{opacity:1;z-index:1;clip-path:inset(0 0 0 var(--edge));}
+  .opening[data-realtime][data-coin] .stage {background:#101c1b;}
+  .opening[data-realtime][data-coin] .shade {visibility:hidden;}
+
+  [data-sectioning] .model::after,[data-cut] .model::after {content:'';position:absolute;top:0;bottom:0;left:var(--edge);width:2px;
+    pointer-events:none;z-index:2;background:repeating-linear-gradient(#fff4cd 0 14px,#bd4725 14px 28px);}
+  .opening[data-view="1"] .voice[data-current],.opening[data-view="1"] .voice .note {color:#fff8eb;text-shadow:0 1px 5px #0a1623,0 0 12px #081b27;}
+  @media(max-aspect-ratio:10/11){.opening[data-film][data-view="1"] .model {background:linear-gradient(#263544,#495e6b 34%,transparent 50%);}}
   .opening .model [data-scrub] {visibility:hidden;pointer-events:none;}
   .opening[data-film] .model [data-scrub][data-frame] {visibility:visible;}
   .opening[data-film] .model:has([data-scrub][data-frame]) video {visibility:hidden;}
-  [data-film] .model>[data-world] {opacity:calc(1 - var(--film,1));}
   .model .three-close {opacity:0;pointer-events:none;}
-  [data-film] .model .three-close {opacity:0;}
-  .opening[data-film][data-three-active] .three-close {opacity:calc(1 - var(--film,1));}
-  .opening[data-film][data-three-active] .model>[data-world] {opacity:0;}
-  .opening[data-film] .model .shade {opacity:calc(1 - var(--film,1));}
+  .opening[data-film]:not([data-cut]) .model>:is([data-world],.three-close,.shade,.lines,.labels) {visibility:hidden;}
   @media(min-aspect-ratio:19/10){.flight {object-position:50% 15%;}}
   @media(max-aspect-ratio:10/11) and (min-height:540px){
     .flight {height:78%;top:22%;object-position:var(--pan,50%) 50%;}
@@ -181,7 +227,7 @@ const scenes=[
   [data-turn] canvas:active { cursor:grabbing; }
   .shade { position:absolute; inset:0; filter:blur(clamp(8px,1.07vw,20px)); opacity:calc(1 - var(--city)); }
   .cast,.extra { position:absolute; inset:0; pointer-events:none; background:rgba(51,34,17,.40); display:none; }
-  [data-ready] .cast,[data-ready][data-view="9"] .extra { display:block; }
+  [data-ready] .cast,[data-ready][data-view="11"] .extra { display:block; }
   :global(html[data-mode=dark]) .cast { background:rgba(0,0,0,.67); }
   .lines,.labels { pointer-events:none; }
   [data-for] { opacity:0; transition:opacity .18s; }
@@ -282,8 +328,8 @@ const scenes=[
     .opening .stage :is(.transport,.hint) { bottom:calc(6px + var(--chrome)); }
   }
   .voice a {position:relative;z-index:2;}
-  .opening[data-view="9"] .shade {filter:blur(clamp(14px,2vw,30px));}
-  .opening[data-view="9"] .cast,.opening[data-view="9"] .extra {background:#39251d54;}
+  .opening[data-view="11"] .shade {filter:blur(clamp(14px,2vw,30px));}
+  .opening[data-view="11"] .cast,.opening[data-view="11"] .extra {background:#39251d54;}
   .opening[data-three-active] .shade {opacity:calc(.57 + .35 * var(--exhibit,0));}
   .model::before {content:'';position:absolute;inset:0;opacity:var(--exhibit,0);pointer-events:none;
     background:radial-gradient(ellipse 53% 95% at 65% 28%,#53564b,#303833 55%,#1c2524 100%);}
@@ -292,8 +338,8 @@ const scenes=[
   .opening[data-specimen] .model .cast,.opening[data-specimen] .model .extra {background:#050b0be6;}
   .opening[data-specimen] .shade {filter:blur(clamp(7px,1.05vw,18px));}
   @media(max-height:539px){.opening[data-specimen] .stage {background:#1c2524;}}
-  .opening[data-view="9"] .voice {transition-delay:.29s;}
-  .opening[data-view="9"] .voice[data-current] {transition-delay:.45s;}
+  .opening[data-view="11"] .voice {transition-delay:.29s;}
+  .opening[data-view="11"] .voice[data-current] {transition-delay:.45s;}
 
   .voice:first-child .story,.voice:first-child .note {max-width:min(28.5vw,425px);}
   h1 span {display:block;}
@@ -410,6 +456,85 @@ const scenes=[
     .opening[data-ready][data-approach] .strip i{background:var(--hair);}
     .opening[data-ready][data-approach] .strip [aria-current] i{background:var(--rust);}
   }
+  /* The title is set against the unlit side of the casting; the first
+     words over the plain come only after the square has left the frame. */
+  .fields {position:absolute;z-index:2;pointer-events:none;left:var(--grid-margin);top:6svh;
+    opacity:var(--fields,0);color:#1c2827;font:580 clamp(20px,2.38vw,44px)/1.21 var(--font-serif);}
+  .opening[data-coin] .stage {background:#0c1110;}
+  @media(min-height:540px){
+    .opening[data-coin][data-city] {--ink:#fff4dc;--ink-2:#e6d4b7;--ink-3:#c9b69f;}
+    .opening[data-coin] .transport::before {display:none;}
+    .opening[data-coin] .voice:first-child a {text-underline-offset:5px;}
+    .opening[data-coin] .voice:first-child .note {color:#d2c7b7;}
+  }
+  @media(min-width:960px) and (min-height:540px){
+    .opening[data-coin][data-city] .text {top:19%;width:31vw;}
+    .opening[data-coin] .voice:first-child {width:100%;}
+    .opening[data-coin] .voice:first-child h1 span {display:block;}
+    .opening[data-coin] .voice:first-child h1:lang(zh) {font-size:clamp(42px,min(5.1vw,9svh),114px);letter-spacing:.015em;line-height:1.22;}
+    .opening[data-coin] .voice:first-child h1:lang(en) {font-size:min(4.1vw,8svh);line-height:1.08;}
+    .opening[data-coin] .voice:first-child h1:lang(en) span {max-width:7em;}
+    .opening[data-coin] .voice:first-child h1:lang(en) span+span::before {content:none;}
+    .opening[data-coin] .voice:first-child .story {margin-top:clamp(14px,3.8svh,48px);width:fit-content;max-width:22em;}
+    .opening[data-coin] .voice:first-child .note {display:block;margin-top:13px;}
+    .opening[data-coin] .voice:first-child a {margin-top:14px;}
+    .opening[data-coin] .flight {object-position:var(--bank) 50%;}
+    .opening[data-coin] .voice:first-child :is(.story,.note) {max-width:28vw;}
+    .opening[data-coin] .voice:first-child .story {text-wrap:balance;}
+  }
+  @media(max-aspect-ratio:10/11) and (min-height:540px), (max-width:959px) and (min-height:540px){
+    .opening[data-film][data-coin] .model {background:color-mix(in srgb,#c8dddf calc(100% * var(--day)),#111a19);}
+    .opening[data-film][data-coin] .flight {top:calc(26% - 4% * var(--day));height:calc(66% + 12% * var(--day));object-position:var(--pan) 50%;mask-image:linear-gradient(transparent,#000 12%,#000 92%,rgba(0,0,0,var(--day)));}
+    .opening[data-coin][data-city] .text {top:4svh;}
+    .opening[data-coin] .voice:first-child .note {display:block;}
+    .fields {top:9svh;}
+  }
+  @media(max-width:959px) and (min-height:540px) and (max-height:680px){
+    .opening[data-film][data-coin] .flight {top:calc(35% - 13% * var(--day));height:calc(53% + 25% * var(--day));}
+    .opening[data-coin] .voice:first-child .note{display:none;}
+  }
+  @media(max-width:959px) and (min-height:540px) and (max-height:680px){
+    .opening[data-turn] .text {top:10px;}
+    .opening[data-turn] .voice .locator {margin-bottom:3px;}
+    .opening[data-turn] .voice :is(.note,a) {margin-top:5px;line-height:1.32;}
+    .opening[data-turn] .voice .story {margin-top:6px;line-height:1.35;}
+    .opening[data-turn] .labels span {font-size:11px;}
+  }
+  @media(max-height:539px){.fields{display:none;}.opening[data-coin] .stage{background:var(--ground);}}
+  .locator [data-lock] {display:inline-flex;align-items:center;gap:6px;min-height:32px;margin-block:-7px;margin-left:auto;padding:0 2px;color:var(--rust);font-weight:570;white-space:nowrap;}
+  .voice[data-current] [data-lock] {pointer-events:auto;}
+  [data-lock] svg {width:16px;height:16px;}
+  [data-lock][aria-pressed=true] circle {fill:currentColor;}
+  [data-lock]:is(:hover,:focus-visible),[data-lock][aria-pressed=true] {text-decoration:underline;text-underline-offset:4px;}
+  .survey {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#ffcc78;stroke-width:1.9;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #4c2618);opacity:var(--proof,0);}
+  .survey [data-ticks] {stroke:#fff6e1;stroke-width:1.25;stroke-dasharray:3 4;}
+  .record,.opening[data-locked][data-turn] .voice[data-current] .note:not(.record) {display:none;}
+  .opening[data-locked][data-turn] .voice[data-current] .record {display:block;}
+  .record b {color:var(--rust);font-weight:640;margin-right:5px;white-space:nowrap;}
+  .opening[data-locked][data-turn][data-view="4"] [data-label="rafters"],.opening[data-locked][data-turn] .frame-pins path:first-child {visibility:hidden;}
+  .unwind {position:absolute;inset:0;z-index:2;pointer-events:none;width:100%;height:100%;display:none;}
+  .opening[data-weaving]:not([data-woven]) .unwind {display:block;}
+  .opening[data-weaving] .text {opacity:var(--remaining);}
+  .opening[data-weaving] .space,.opening[data-weaving] .voice[data-current] :is(a,[data-lock]) {pointer-events:none;}
+  .opening[data-weaving] [data-world] {pointer-events:none;}
+  .opening[data-weaving] .model .labels [data-for="8"] {transition:none;}
+  .opening[data-weaving] .model .lines [data-for="8"] {transition:none;}
+  .opening[data-weaving] .model :is(.lines,.labels) {opacity:var(--remaining);}
+  .opening[data-weaving] .model .survey {opacity:calc(var(--proof) * var(--remaining));}
+  .opening[data-deep] .transport {color:#f5ecda;--ink-2:#f5ecda;--hair:#9aa9a1;--rust:#ffcb87;}
+  .opening[data-deep] .transport button {color:inherit;}
+  .opening[data-woven] .transport button:hover {color:#ffcb87;}
+  .opening[data-woven] .transport button:focus-visible {outline:2px solid #ffcb87;}
+  .opening[data-weaving] .hint {visibility:hidden;}
+  .opening[data-weaving]:not([data-woven]) .model {clip-path:inset(0 var(--unravel) 0 0);}
+  .opening[data-locked] .voice[data-current] .locator button {color:var(--ink);}
+  .opening[data-locked] .voice[data-current] .locator svg {color:var(--rust);}
+  .opening[data-woven] :is(.space,.text) {visibility:hidden;pointer-events:none;}
+  .opening[data-woven] .stage {background:#142523;}
+  .opening[data-woven] .transport .strip button[aria-current] i {background:#ffcb87;}
+  .opening[data-weaving] .transport {transition:color .18s;}
+  .opening[data-deep] .transport .next {color:#f5ecda;}
+  @media(max-height:539px){.opening[data-woven] :is(.space,.text){display:none;}.opening[data-woven] .stage{padding:0;}.opening[data-woven] .transport{padding-inline:4vw;}}
   @media print { .opening[data-live] {height:auto;} .stage {height:auto;min-height:0;padding:0;} .voice,.space,.transport,.text {display:none!important;} }
 </style>
 
