@@ -1,0 +1,59 @@
+what,period,unit_zh,unit_en,side,share_start_pct,share_end_pct,degrees
+grain,1979-81 to 2023-25,黑龙江,Heilongjiang,north,4.27,11.33,0.816
+grain,1979-81 to 2023-25,广东和海南,Guangdong and Hainan,south,5.32,2.05,0.37
+grain,1979-81 to 2023-25,吉林,Jilin,north,2.75,6.05,0.32
+grain,1979-81 to 2023-25,内蒙古,Inner Mongolia,north,1.45,5.79,0.287
+grain,1979-81 to 2023-25,新疆,Xinjiang,north,1.2,3.25,0.197
+grain,1979-81 to 2023-25,广西,Guangxi,south,3.59,1.99,0.183
+grain,1979-81 to 2023-25,浙江,Zhejiang,south,4.57,0.92,0.143
+grain,1979-81 to 2023-25,四川和重庆,Sichuan and Chongqing,south,10.33,6.71,0.139
+grain,1979-81 to 2023-25,福建,Fujian,south,2.43,0.73,0.138
+grain,1979-81 to 2023-25,湖南,Hunan,south,6.66,4.37,0.138
+grain,1979-81 to 2023-25,江苏,Jiangsu,south,7.61,5.4,0.048
+grain,1979-81 to 2023-25,湖北,Hubei,south,5.21,3.95,0.046
+grain,1979-81 to 2023-25,江西,Jiangxi,south,3.89,3.13,0.042
+grain,1979-81 to 2023-25,贵州,Guizhou,south,1.88,1.62,0.02
+grain,1979-81 to 2023-25,河北,Hebei,north,4.99,5.5,0.02
+grain,1979-81 to 2023-25,山东,Shandong,north,7.33,8.07,0.018
+grain,1979-81 to 2023-25,河南,Henan,north,6.75,9.49,0.015
+grain,1979-81 to 2023-25,上海,Shanghai,south,0.65,0.14,0.015
+grain,1979-81 to 2023-25,宁夏,Ningxia,north,0.36,0.54,0.008
+grain,1979-81 to 2023-25,甘肃,Gansu,north,1.42,1.83,0.008
+grain,1979-81 to 2023-25,陕西,Shaanxi,north,2.47,1.9,-0.0
+grain,1979-81 to 2023-25,天津,Tianjin,north,0.39,0.38,-0.001
+grain,1979-81 to 2023-25,西藏,Tibet,south,0.14,0.16,-0.001
+grain,1979-81 to 2023-25,青海,Qinghai,north,0.26,0.17,-0.002
+grain,1979-81 to 2023-25,辽宁,Liaoning,north,3.66,3.61,-0.004
+grain,1979-81 to 2023-25,山西,Shanxi,north,2.26,2.09,-0.006
+grain,1979-81 to 2023-25,云南,Yunnan,south,2.63,2.82,-0.017
+grain,1979-81 to 2023-25,安徽,Anhui,south,4.96,5.92,-0.022
+grain,1979-81 to 2023-25,北京,Beijing,north,0.55,0.08,-0.027
+population,census 1990 to 2020,新疆,Xinjiang,north,1.34,1.83,0.056
+population,census 1990 to 2020,北京,Beijing,north,0.96,1.55,0.044
+population,census 1990 to 2020,湖南,Hunan,south,5.37,4.71,0.028
+population,census 1990 to 2020,四川和重庆,Sichuan and Chongqing,south,9.48,8.21,0.026
+population,census 1990 to 2020,广西,Guangxi,south,3.74,3.56,0.017
+population,census 1990 to 2020,天津,Tianjin,north,0.78,0.98,0.014
+population,census 1990 to 2020,湖北,Hubei,south,4.77,4.1,0.013
+population,census 1990 to 2020,贵州,Guizhou,south,2.87,2.74,0.008
+population,census 1990 to 2020,宁夏,Ningxia,north,0.41,0.51,0.006
+population,census 1990 to 2020,江西,Jiangxi,south,3.34,3.21,0.005
+population,census 1990 to 2020,安徽,Anhui,south,4.97,4.33,0.004
+population,census 1990 to 2020,青海,Qinghai,north,0.39,0.42,0.001
+population,census 1990 to 2020,江苏,Jiangsu,south,5.93,6.01,-0.0
+population,census 1990 to 2020,西藏,Tibet,south,0.19,0.26,-0.002
+population,census 1990 to 2020,陕西,Shaanxi,north,2.91,2.8,-0.002
+population,census 1990 to 2020,山西,Shanxi,north,2.54,2.48,-0.004
+population,census 1990 to 2020,云南,Yunnan,south,3.27,3.35,-0.006
+population,census 1990 to 2020,河北,Hebei,north,5.4,5.29,-0.006
+population,census 1990 to 2020,上海,Shanghai,south,1.18,1.76,-0.007
+population,census 1990 to 2020,甘肃,Gansu,north,1.98,1.77,-0.007
+population,census 1990 to 2020,山东,Shandong,north,7.46,7.2,-0.011
+population,census 1990 to 2020,河南,Henan,north,7.56,7.05,-0.012
+population,census 1990 to 2020,内蒙古,Inner Mongolia,north,1.9,1.71,-0.016
+population,census 1990 to 2020,福建,Fujian,south,2.66,2.95,-0.018
+population,census 1990 to 2020,浙江,Zhejiang,south,3.67,4.58,-0.02
+population,census 1990 to 2020,辽宁,Liaoning,north,3.49,3.02,-0.044
+population,census 1990 to 2020,吉林,Jilin,north,2.18,1.71,-0.054
+population,census 1990 to 2020,黑龙江,Heilongjiang,north,3.11,2.26,-0.114
+population,census 1990 to 2020,广东和海南,Guangdong and Hainan,south,6.14,9.65,-0.336

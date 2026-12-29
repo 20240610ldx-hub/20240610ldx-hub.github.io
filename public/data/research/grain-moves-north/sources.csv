@@ -1,0 +1,27 @@
+id,kind,title_zh,title_en,url,how_read,read_on
+nbs-data,official,国家统计局国家数据网：分省年度数据（粮食和主要作物的产量、播种面积，有效灌溉面积，年末人口）,"National Data, National Bureau of Statistics: annual data by province",https://data.stats.gov.cn,tables exported,2026-12-29
+nbs-bulletins,official,国家统计局关于 2018—2026 年粮食产量数据的公告（链接为 2026 年）,"NBS announcements of grain output, 2018–2026 (link: 2026)",https://www.stats.gov.cn/xxgk/sjfb/zxfb2020/202612/t20261211_1966059.html,"full text and provincial tables, nine announcements",2026-12-29
+census7,official,第七次全国人口普查主要数据，表 8,"Major figures of the 2020 census, Table 8",https://www.stats.gov.cn/sj/pcsj/rkpc/d7c/202111/P020211126523667366751.pdf,"table used, transcribed",2026-12-29
+yearbook2026,official,中国统计年鉴 2026，表 2-5（人口；另用表 12-10 核对全国产量）,"China Statistical Yearbook 2026, Table 2-5 (population; Table 12-10 used to check national output)",https://www.stats.gov.cn/sj/ndsj/2026/html/C02-05.jpg,"table used, transcribed",2026-12-29
+iss16,data,《中国粮食数据集》（张馨元编，东京大学社会科学研究所，2016）,"China Grain Data Assembly (ed. Xin Yuan Zhang, ISS, University of Tokyo, 2016)",https://warp.ndl.go.jp/web/20161105001912/web.iss.u-tokyo.ac.jp/kyoten/research/ISS_China_Series_No.16.pdf,tables used and source notes,2026-12-29
+usda844,data,美国农业部经济研究局统计公报 844 号（1992）,"USDA Economic Research Service, Statistical Bulletin 844 (1992)",https://ageconsearch.umn.edu/record/154783,"Tables 26, 27 and 40",2026-12-29
+jjdl2025,paper,关付新、吴云天，中国粮食生产空间变迁及其动力机制，《经济地理》2025，45(11),"Guan and Wu, on the changing geography of China's grain, Economic Geography (China) 45(11), 2025",https://doi.org/10.15957/j.cnki.jjdl.2025.11.018,relevant passages,2026-12-29
+plos2024,paper,Ma 等，PLOS ONE，2024，e0303258,"Ma et al., PLOS ONE, 2024, e0303258",https://doi.org/10.1371/journal.pone.0303258,relevant passages,2026-12-29
+naturefood2026,paper,Wang 等，Nature Food，2026，7(6)：565—576,"Wang et al., Nature Food 7(6), 565–576, 2026",https://doi.org/10.1038/s43016-026-01373-6,"abstract only, with the university's news item",2026-12-29
+zhong2024,press,钟钰，经济日报，2024 年 11 月 16 日,"Zhong Yu, Economic Daily, 16 November 2024",http://theory.people.com.cn/n1/2024/1116/c40531-40362550.html,full text,2026-12-29
+hu2024,press,胡培松谈主产区净调出率，中国农业科学院网站,"Hu Peisong on net outflow rates, Chinese Academy of Agricultural Sciences",https://caas.cn/xwzx/mtxw/53d2f12d53d94c2d90af3d105adbf85f.htm,full text,2026-12-29
+cheng2026,paper,程爱馨、王帅、钟钰，《农业现代化研究》2026 年第 47 卷第 5 期,"Cheng, Wang and Zhong, Research of Agricultural Modernization 47(5), 2026",https://doi.org/10.13872/j.1000-0275.2026.0275,relevant passages,2026-12-29
+law2023,official,《中华人民共和国粮食安全保障法》，2024 年 6 月 1 日起施行,"Food Security Law, in force from 1 June 2024",https://www.gov.cn/yaowen/liebiao/202312/content_6923387.htm,article 26,2026-12-29
+wei2024,paper,魏后凯、贾小玲，中国粮食主产区萎缩态势及其福利损失，2024,"Wei Houkai and Jia Xiaoling, on the shrinking of the main producing areas and its cost in welfare, 2024",http://rdi.cssn.cn/gzsn/202409/t20240920_5784862.shtml,relevant passages,2026-12-29
+returns,data,三大粮食作物成本收益 2011—2024（村落调查研究数据库，转引《全国农产品成本收益资料汇编》）,"Costs and returns of three grains, 2011–2024, a secondary chart of the national cost survey",https://www.ruralchina.cn/xcyj/BCMultimediaChart?ID=5596098&SiteID=18&type=ImageTable,chart data; the original compilation was not read,2026-12-29
+sanjiang2023,paper,崔虎群等，《水文地质工程地质》2023，50(6)：51—58,"Cui Huqun et al., Hydrogeology & Engineering Geology 50(6), 51–58, 2023",https://doi.org/10.16030/j.cnki.issn.1000-3665.202306022,full text,2026-12-29
+jiansanjiang2023,paper,张梦南等，《地质通报》2023，42(7),"Zhang Mengnan et al., Geological Bulletin of China 42(7), 2023",https://doi.org/10.12097/j.issn.1671-2552.2023.07.012,relevant passages,2026-12-29
+haihe2025,press,华北地下水超采治理，光明日报，2025，水利部网站转载,"Groundwater in North China, Guangming Daily, 2025, on the ministry's site",http://www.mwr.gov.cn//xw/mtzs/gmrb/202510/t20251001_2055158.html,full text,2026-12-29
+nsbd2026,press,南水北调东中线通水十二年，新华社，2026 年 12 月 14 日,"Twelve years of the South–North Water Transfer, Xinhua, 14 December 2026",http://www.news.cn/government/20261214/70126166cee8451badf1c19acd9f97d5/c.html,full text,2026-12-29
+nevw2026,paper,李博等，东北地区粮食虚拟水流动及其对水资源压力的影响，《水资源保护》2026，42(2),"Li Bo et al., on virtual water in the northeast's grain, Water Resources Protection 42(2), 2026",https://jour.hhu.edu.cn/szybhen/article/abstract/20260220,relevant passages,2026-12-29
+ucl2018,paper,Wang 等，全国粮食贸易虚拟水流动的优化（引述 Jiang 等 2017、Ma 等 2006）,"Wang et al., Optimization of virtual water flow via grain trade within China (cites Jiang et al. 2017 and Ma et al. 2006)",https://discovery.ucl.ac.uk/id/eprint/10059075/,relevant passages,2026-12-29
+dalin2014,paper,Dalin 等，2014，中国的水资源保护与粮食安全,"Dalin et al. (2014), Balancing water resources conservation and food security in China",https://eprints.lse.ac.uk/62725/,relevant passages,2026-12-29
+black2017,official,《东北黑土地保护规划纲要（2017—2030 年）》,"Outline plan for protecting the northeast's black soil, 2017–2030",https://www.cas.cn/zt/kjzt/htlc/htzc/202105/t20210512_4787740.shtml,full text,2026-12-29
+ming79,archive,《明史》卷七十九,"History of the Ming, chapter 79",https://zh.wikisource.org/wiki/明史/卷79,relevant passages,2026-12-29
+qing122,archive,《清史稿》卷一百二十二,"Draft History of the Qing, chapter 122",https://zh.wikisource.org/wiki/清史稿/卷122,relevant passages,2026-12-29
+hutieqiu,paper,胡铁球，清代各地“仓斗”形成的机制，《史学月刊》网站,"Hu Tieqiu, on granary measures in the Qing, Journal of Historical Science site",http://sxyk.henu.edu.cn/info/1014/2757.htm,relevant passages,2026-12-29

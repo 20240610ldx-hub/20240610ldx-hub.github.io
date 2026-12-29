@@ -1,0 +1,184 @@
+year,province_zh,province_en,side,over_or_under_10kt,national_kg_per_head,population_basis
+1980,北京,Beijing,north,-103,326,"year-end total, as compiled"
+1980,天津,Tianjin,north,-106,326,"year-end total, as compiled"
+1980,河北,Hebei,north,-164,326,"year-end total, as compiled"
+1980,山西,Shanxi,north,-122,326,"year-end total, as compiled"
+1980,内蒙古,Inner Mongolia,north,-216,326,"year-end total, as compiled"
+1980,辽宁,Liaoning,north,84,326,"year-end total, as compiled"
+1980,吉林,Jilin,north,138,326,"year-end total, as compiled"
+1980,黑龙江,Heilongjiang,north,417,326,"year-end total, as compiled"
+1980,上海,Shanghai,south,-187,326,"year-end total, as compiled"
+1980,江苏,Jiangsu,south,481,326,"year-end total, as compiled"
+1980,浙江,Zhejiang,south,187,326,"year-end total, as compiled"
+1980,安徽,Anhui,south,-142,326,"year-end total, as compiled"
+1980,福建,Fujian,south,-19,326,"year-end total, as compiled"
+1980,江西,Jiangxi,south,173,326,"year-end total, as compiled"
+1980,山东,Shandong,north,4,326,"year-end total, as compiled"
+1980,河南,Henan,north,-228,326,"year-end total, as compiled"
+1980,湖北,Hubei,south,8,326,"year-end total, as compiled"
+1980,湖南,Hunan,south,402,326,"year-end total, as compiled"
+1980,广东（含海南）,Guangdong,south,-77,326,"year-end total, as compiled"
+1980,广西,Guangxi,south,36,326,"year-end total, as compiled"
+1980,四川（含重庆）,Sichuan,south,233,326,"year-end total, as compiled"
+1980,贵州,Guizhou,south,-258,326,"year-end total, as compiled"
+1980,云南,Yunnan,south,-170,326,"year-end total, as compiled"
+1980,西藏,Tibet,south,-10,326,"year-end total, as compiled"
+1980,陕西,Shaanxi,north,-167,326,"year-end total, as compiled"
+1980,甘肃,Gansu,north,-133,326,"year-end total, as compiled"
+1980,青海,Qinghai,north,-27,326,"year-end total, as compiled"
+1980,宁夏,Ningxia,north,-2,326,"year-end total, as compiled"
+1980,新疆,Xinjiang,north,-31,326,"year-end total, as compiled"
+1990,北京,Beijing,north,-162,395,census
+1990,天津,Tianjin,north,-158,395,census
+1990,河北,Hebei,north,-134,395,census
+1990,山西,Shanxi,north,-166,395,census
+1990,内蒙古,Inner Mongolia,north,126,395,census
+1990,辽宁,Liaoning,north,-63,395,census
+1990,吉林,Jilin,north,1073,395,census
+1990,黑龙江,Heilongjiang,north,923,395,census
+1990,上海,Shanghai,south,-287,395,census
+1990,江苏,Jiangsu,south,584,395,census
+1990,浙江,Zhejiang,south,-50,395,census
+1990,安徽,Anhui,south,240,395,census
+1990,福建,Fujian,south,-307,395,census
+1990,江西,Jiangxi,south,170,395,census
+1990,山东,Shandong,north,24,395,census
+1990,河南,Henan,north,-72,395,census
+1990,湖北,Hubei,south,345,395,census
+1990,湖南,Hunan,south,257,395,census
+1990,广东,Guangdong,south,-583,395,census
+1990,广西,Guangxi,south,-305,395,census
+1990,海南,Hainan,south,-89,395,census
+1990,四川（含重庆）,Sichuan,south,35,395,census
+1990,贵州,Guizhou,south,-558,395,census
+1990,云南,Yunnan,south,-402,395,census
+1990,西藏,Tibet,south,-31,395,census
+1990,陕西,Shaanxi,north,-227,395,census
+1990,甘肃,Gansu,north,-192,395,census
+1990,青海,Qinghai,north,-62,395,census
+1990,宁夏,Ningxia,north,6,395,census
+1990,新疆,Xinjiang,north,68,395,census
+2000,北京,Beijing,north,-362,366,census
+2000,天津,Tianjin,north,-242,366,census
+2000,河北,Hebei,north,82,366,census
+2000,山西,Shanxi,north,-354,366,census
+2000,内蒙古,Inner Mongolia,north,372,366,census
+2000,辽宁,Liaoning,north,-412,366,census
+2000,吉林,Jilin,north,639,366,census
+2000,黑龙江,Heilongjiang,north,1195,366,census
+2000,上海,Shanghai,south,-439,366,census
+2000,江苏,Jiangsu,south,383,366,census
+2000,浙江,Zhejiang,south,-495,366,census
+2000,安徽,Anhui,south,280,366,census
+2000,福建,Fujian,south,-416,366,census
+2000,江西,Jiangxi,south,99,366,census
+2000,山东,Shandong,north,514,366,census
+2000,河南,Henan,north,712,366,census
+2000,湖北,Hubei,south,11,366,census
+2000,湖南,Hunan,south,410,366,census
+2000,广东,Guangdong,south,-1404,366,census
+2000,广西,Guangxi,south,-115,366,census
+2000,海南,Hainan,south,-89,366,census
+2000,重庆,Chongqing,south,-24,366,census
+2000,四川,Sichuan,south,322,366,census
+2000,贵州,Guizhou,south,-129,366,census
+2000,云南,Yunnan,south,-102,366,census
+2000,西藏,Tibet,south,0,366,census
+2000,陕西,Shaanxi,north,-231,366,census
+2000,甘肃,Gansu,north,-225,366,census
+2000,青海,Qinghai,north,-107,366,census
+2000,宁夏,Ningxia,north,47,366,census
+2000,新疆,Xinjiang,north,79,366,census
+2010,北京,Beijing,north,-707,420,census
+2010,天津,Tianjin,north,-382,420,census
+2010,河北,Hebei,north,107,420,census
+2010,山西,Shanxi,north,-391,420,census
+2010,内蒙古,Inner Mongolia,north,1308,420,census
+2010,辽宁,Liaoning,north,-31,420,census
+2010,吉林,Jilin,north,1639,420,census
+2010,黑龙江,Heilongjiang,north,4026,420,census
+2010,上海,Shanghai,south,-834,420,census
+2010,江苏,Jiangsu,south,-15,420,census
+2010,浙江,Zhejiang,south,-1597,420,census
+2010,安徽,Anhui,south,712,420,census
+2010,福建,Fujian,south,-963,420,census
+2010,江西,Jiangxi,south,120,420,census
+2010,山东,Shandong,north,484,420,census
+2010,河南,Henan,north,1638,420,census
+2010,湖北,Hubei,south,-97,420,census
+2010,湖南,Hunan,south,126,420,census
+2010,广东,Guangdong,south,-3126,420,census
+2010,广西,Guangxi,south,-559,420,census
+2010,海南,Hainan,south,-197,420,census
+2010,重庆,Chongqing,south,-130,420,census
+2010,四川,Sichuan,south,-191,420,census
+2010,贵州,Guizhou,south,-378,420,census
+2010,云南,Yunnan,south,-427,420,census
+2010,西藏,Tibet,south,-35,420,census
+2010,陕西,Shaanxi,north,-380,420,census
+2010,甘肃,Gansu,north,-124,420,census
+2010,青海,Qinghai,north,-134,420,census
+2010,宁夏,Ningxia,north,92,420,census
+2010,新疆,Xinjiang,north,447,420,census
+2020,北京,Beijing,north,-1009,475,census
+2020,天津,Tianjin,north,-430,475,census
+2020,河北,Hebei,north,253,475,census
+2020,山西,Shanxi,north,-234,475,census
+2020,内蒙古,Inner Mongolia,north,2522,475,census
+2020,辽宁,Liaoning,north,316,475,census
+2020,吉林,Jilin,north,2660,475,census
+2020,黑龙江,Heilongjiang,north,6028,475,census
+2020,上海,Shanghai,south,-1090,475,census
+2020,江苏,Jiangsu,south,-296,475,census
+2020,浙江,Zhejiang,south,-2461,475,census
+2020,安徽,Anhui,south,1121,475,census
+2020,福建,Fujian,south,-1470,475,census
+2020,江西,Jiangxi,south,18,475,census
+2020,山东,Shandong,north,625,475,census
+2020,河南,Henan,north,2107,475,census
+2020,湖北,Hubei,south,-15,475,census
+2020,湖南,Hunan,south,-140,475,census
+2020,广东,Guangdong,south,-4717,475,census
+2020,广西,Guangxi,south,-1011,475,census
+2020,海南,Hainan,south,-333,475,census
+2020,重庆,Chongqing,south,-441,475,census
+2020,四川,Sichuan,south,-446,475,census
+2020,贵州,Guizhou,south,-774,475,census
+2020,云南,Yunnan,south,-346,475,census
+2020,西藏,Tibet,south,-70,475,census
+2020,陕西,Shaanxi,north,-602,475,census
+2020,甘肃,Gansu,north,14,475,census
+2020,青海,Qinghai,north,-174,475,census
+2020,宁夏,Ningxia,north,39,475,census
+2020,新疆,Xinjiang,north,356,475,census
+2025,北京,Beijing,north,-1051,510,"resident population, year-end"
+2025,天津,Tianjin,north,-415,510,"resident population, year-end"
+2025,河北,Hebei,north,172,510,"resident population, year-end"
+2025,山西,Shanxi,north,-258,510,"resident population, year-end"
+2025,内蒙古,Inner Mongolia,north,2994,510,"resident population, year-end"
+2025,辽宁,Liaoning,north,473,510,"resident population, year-end"
+2025,吉林,Jilin,north,3188,510,"resident population, year-end"
+2025,黑龙江,Heilongjiang,north,6671,510,"resident population, year-end"
+2025,上海,Shanghai,south,-1161,510,"resident population, year-end"
+2025,江苏,Jiangsu,south,-525,510,"resident population, year-end"
+2025,浙江,Zhejiang,south,-2753,510,"resident population, year-end"
+2025,安徽,Anhui,south,1094,510,"resident population, year-end"
+2025,福建,Fujian,south,-1614,510,"resident population, year-end"
+2025,江西,Jiangxi,south,-49,510,"resident population, year-end"
+2025,山东,Shandong,north,593,510,"resident population, year-end"
+2025,河南,Henan,north,1790,510,"resident population, year-end"
+2025,湖北,Hubei,south,-170,510,"resident population, year-end"
+2025,湖南,Hunan,south,-204,510,"resident population, year-end"
+2025,广东,Guangdong,south,-5234,510,"resident population, year-end"
+2025,广西,Guangxi,south,-1138,510,"resident population, year-end"
+2025,海南,Hainan,south,-395,510,"resident population, year-end"
+2025,重庆,Chongqing,south,-512,510,"resident population, year-end"
+2025,四川,Sichuan,south,-576,510,"resident population, year-end"
+2025,贵州,Guizhou,south,-797,510,"resident population, year-end"
+2025,云南,Yunnan,south,-365,510,"resident population, year-end"
+2025,西藏,Tibet,south,-76,510,"resident population, year-end"
+2025,陕西,Shaanxi,north,-659,510,"resident population, year-end"
+2025,甘肃,Gansu,north,64,510,"resident population, year-end"
+2025,青海,Qinghai,north,-182,510,"resident population, year-end"
+2025,宁夏,Ningxia,north,8,510,"resident population, year-end"
+2025,新疆,Xinjiang,north,1087,510,"resident population, year-end"
