@@ -77,6 +77,9 @@ export const PLUG = lathe(SHAPE, 26);
 /** seen from across the room */
 export const PLUG_FAR = lathe([[3.2, 0], [3.3, 5], [5.9, 6.4], [5.6, 30], [4.6, 34.1], [4.6, 36.4], [2.72, 36.6], [2.65, 57.5], [1.75, 59.6], [2.35, 62], [0, 66]], 9);
 
+/** a peg that stops a jack: turned fibre, a waist to take it by */
+export const PEG = lathe([[3, -6], [3, 0.6], [4.5, 0.9], [4.9, 1.6], [4.9, 2.8], [4.1, 3.9], [4.0, 5.2], [4.6, 6.4], [4.7, 7.6], [4.1, 8.7], [2.4, 9.3], [0, 9.4]], 18);
+
 /** the raised parts of a place: base, jack, lamp. The picture is laid on from the front. */
 export function place(n: number) {
   const v: number[] = [], i: number[] = [], ring = (cy: number, prof: [number, number][]) => {
@@ -100,7 +103,7 @@ export function place(n: number) {
 }
 
 export interface Plan {
-  tall: boolean;
+  tall?: boolean;
   /** a place for each of the 534, panel by panel, and the empty ones; n is who sits there, -1 nobody */
   seats: { x: number; y: number; n: number; left: number; right: number; above: number }[];
   /** the places in the narrow strip where the calls come in */
@@ -109,12 +112,14 @@ export interface Plan {
   /** the jack field, the shelf's height, the whole cabinet */
   field: [number, number, number, number];
   shelf: number;
-  deep: number;
+  deep?: number;
+  /** what the pictures of shade and lamplight cover: left, bottom, width, height */
+  cover?: [number, number, number, number];
   /** where the cords come up through the shelf */
   holes: [number, number][];
   /** the telephone in front: the middle of its dial, right, up, out */
   dial: { c: V3; r: V3; u: V3; n: V3 };
-  desk: Mesh;
+  desk?: Mesh;
   box: [number, number, number, number];
   mesh: Mesh;
 }
@@ -156,7 +161,7 @@ export function plan(tall: boolean, counts: number[]): Plan {
   }
   // the strip the calls come in on, under the first panel
   const low = -Y - 5 - 13, callY = low - PY / 2, cols = Math.round((2 * X) / PX), calls: Plan["calls"] = [], stripX = (-cols * PX) / 2;
-  const spots = tall ? [9, 13, 17] : [6, 12, 18];
+  const spots = tall ? [10, 13, 16] : [6, 12, 18];
   for (let c = 0; c < cols; c++) {
     const x = stripX + (c + 0.5) * PX, k = spots.indexOf(c);
     if (k >= 0) calls.push({ x, y: callY });

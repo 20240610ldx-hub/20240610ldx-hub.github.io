@@ -1,6 +1,6 @@
 /** Draws the switchboard. It is told where the eye is, how light it is, who sits where and how brightly each lamp burns. */
 import { attributes, camera, onScreen, program, type Prog, type V3 } from "../gl";
-import { place, plan, PLUG as PLUG_SHAPE, PLUG_FAR, type Plan } from "./build";
+import { place, plan, PLUG as PLUG_SHAPE, PLUG_FAR, PEG, type Plan } from "./build";
 import { TURN, body } from "./phone";
 import { CASE, CASE_V, CELL, CELL_V, CORD, CORD_V, DIAL, DIAL_V, PLUG, PLUG_V } from "./glsl";
 
@@ -14,7 +14,7 @@ export const smooth = (a: number, b: number, x: number) => {
 export interface Eye { at: V3; far: number; yaw: number; pitch: number; ox: number; oy: number }
 export interface Light { top: V3; side: V3; sun: V3; pane: [number, number, number]; tree: number; wall: V3; exposure: number; lamps: number }
 /** a cord from its seat on the shelf to its plug: where the plug's end is, which way the plug points */
-export interface Cord { seat: V3; end: V3; dir: V3; slack: number; pull: V3; colour: V3; mark: number; shell: V3; r?: number; /** the plug only, standing in the shelf */ idle?: boolean; /** the cord only */ bare?: boolean }
+export interface Cord { seat: V3; end: V3; dir: V3; slack: number; pull: V3; colour: V3; mark: number; shell: V3; r?: number; /** the plug only, standing in the shelf */ idle?: boolean; /** the cord only */ bare?: boolean; /** a course given outright: four points, its length, where the braid begins */ raw?: [V3, V3, V3, V3, number, number] }
 const PATH = "/switchboard/", FOV = 0.42;
 
 type Buf = { vao: WebGLVertexArrayObject; n: number; insts: WebGLBuffer[] };
@@ -22,7 +22,8 @@ type Buf = { vao: WebGLVertexArrayObject; n: number; insts: WebGLBuffer[] };
 export class View {
   gl: WebGL2RenderingContext;
   private cell: Prog; private case_: Prog; private plug: Prog; private cord: Prog; private dial: Prog;
-  private near!: Buf; private wood!: Buf; private plugs!: Buf; private plugsFar!: Buf; private tube!: Buf; private tubeFar!: Buf; private ribbon!: Buf; private desk!: Buf; private set_: Buf | null = null; private disc!: Buf; private face: WebGLTexture;
+  private near!: Buf; private wood!: Buf; private plugs!: Buf; private plugsFar!: Buf; private tube!: Buf; private tubeFar!: Buf; private ribbon!: Buf; private desk: Buf | null = null; private set_: Buf | null = null; private pegs_!: Buf;
+  private laid = new Map<Plan, { wood: Buf; desk: Buf | null }>(); private disc!: Buf; private face: WebGLTexture;
   private tex: Record<string, { t: WebGLTexture; w: number }> = {};
   private shade: { f: WebGLFramebuffer; t: WebGLTexture }; private glowT: WebGLTexture; private noise: WebGLTexture;
   private glow = new Uint8Array(96 * 48 * 4); private acc = new Float32Array(96 * 48 * 3); private tmp = new Float32Array(96 * 48 * 3);
@@ -36,6 +37,8 @@ export class View {
   light: Light = { top: [1, 0.8, 0.56], side: [0, 0, 0], sun: [0, 0, 0], pane: [0, 0, 8], tree: 0, wall: [0.5, 0.5, 0.45], exposure: 1, lamps: 1 };
   /** for every seat, by who sits there: picture before, picture after, how far changed, how bright */
   a = new Float32Array(534); b = new Float32Array(534); t = new Float32Array(534); on = new Float32Array(534);
+  /** how far a peg is in the jack: 0 none, 1 home */
+  peg = new Float32Array(534);
   /** the three calls: picture is always opal */
   pilots = [0, 0, 0];
   cords: Cord[] = [];
@@ -43,11 +46,12 @@ export class View {
   phone: { at: V3; turn: number } | null = null;
   onload = () => {};
 
-  static make(canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
-    return gl ? new View(gl, canvas) : null;
+  /** `clear`: nothing behind the boards but the page */
+  static make(canvas: HTMLCanvasElement, clear = false) {
+    const gl = canvas.getContext("webgl2", { antialias: true, alpha: clear, powerPreference: "high-performance" });
+    return gl ? new View(gl, canvas, clear) : null;
   }
-  private constructor(gl: WebGL2RenderingContext, private canvas: HTMLCanvasElement) {
+  private constructor(gl: WebGL2RenderingContext, private canvas: HTMLCanvasElement, private clear: boolean) {
     this.gl = gl;
     this.cell = program(gl, CELL_V, CELL, ["p", "i0", "i1", "i2"]);
     this.case_ = program(gl, CASE_V, CASE, ["p", "n", "uv", "m"]);
@@ -60,6 +64,7 @@ export class View {
     this.near = this.shape(this.cell, place(26), [["p", 3]], [[["i0", 4]], [["i1", 4]], [["i2", 4]]]);
     this.plugs = this.shape(this.plug, PLUG_SHAPE, [["p", 3], ["n", 3]], [[["i0", 4], ["i1", 4], ["i2", 4]]]);
     this.plugsFar = this.shape(this.plug, PLUG_FAR, [["p", 3], ["n", 3]], [[["i0", 4], ["i1", 4], ["i2", 4]]], this.plugs.insts);
+    this.pegs_ = this.shape(this.plug, PEG, [["p", 3], ["n", 3]], [[["i0", 4], ["i1", 4], ["i2", 4]]]);
     const strip = (N: number, C: number, share?: WebGLBuffer[]) => {
       const t: number[] = [], i: number[] = [];
       for (let s = 0; s <= N; s++) for (let a = 0; a <= C; a++) {
@@ -176,16 +181,22 @@ export class View {
     return ["top", "side", "sun", "own", "near", "wood", "braid"].every((k) => this.tex[k]);
   }
   lay(tall: boolean, counts: number[]) {
-    const gl = this.gl, P = (this.P = plan(tall, counts));
-    this.wood = this.shape(this.case_, { v: new Float32Array(P.mesh.v), i: new Uint32Array(P.mesh.i) }, [["p", 3], ["n", 3], ["uv", 2], ["m", 2]], []);
-    this.desk = this.shape(this.case_, { v: new Float32Array(P.desk.v), i: new Uint32Array(P.desk.i) }, [["p", 3], ["n", 3], ["uv", 2], ["m", 2]], []);
+    this.use(plan(tall, counts));
+  }
+  use(P: Plan) {
+    const gl = this.gl, solid = (m: { v: number[]; i: number[] }) => this.shape(this.case_, { v: new Float32Array(m.v), i: new Uint32Array(m.i) }, [["p", 3], ["n", 3], ["uv", 2], ["m", 2]], []);
+    this.P = P;
+    if (!this.laid.has(P)) this.laid.set(P, { wood: solid(P.mesh), desk: P.desk ? solid(P.desk) : null });
+    const had = this.laid.get(P)!, people = P.seats.reduce((a, s) => Math.max(a, s.n + 1), 0);
+    this.wood = had.wood; this.desk = had.desk;
+    if (this.on.length !== people) [this.a, this.b, this.t, this.on, this.peg] = [0, 0, 0, 0, 0].map(() => new Float32Array(people));
     const n = P.seats.length + P.calls.length;
     this.fixed = new Float32Array(n * 4); this.live = new Float32Array(n * 4); this.side = new Float32Array(n * 4);
     [...P.seats, ...P.calls].forEach((s, i) => { this.fixed[i * 4] = s.x; this.fixed[i * 4 + 1] = s.y; });
     for (const [k, d] of [[1, this.live], [2, this.side]] as const) { gl.bindBuffer(gl.ARRAY_BUFFER, this.near.insts[k]); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW); }
     this.told = NaN;
     const [x0, , x1, y1] = P.field, m = 50;
-    this.cover = [x0 - m, P.shelf - 20, x1 - x0 + 2 * m, y1 + m - P.shelf + 20];
+    this.cover = P.cover ?? [x0 - m, P.shelf - 20, x1 - x0 + 2 * m, y1 + m - P.shelf + 20];
   }
   size(W: number, H: number, dpr: number) {
     this.W = W; this.H = H; this.px = dpr;
@@ -248,11 +259,13 @@ export class View {
     });
     gl.activeTexture(gl.TEXTURE0 + 15);
   }
+  /** how wide the lens is, in radians */
+  lens = FOV;
   pos: V3 = [0, 0, 1];
   aim() {
     const e = this.eye, c = Math.cos(e.pitch);
     this.pos = [e.at[0] + e.far * Math.sin(e.yaw) * c, e.at[1] + e.far * Math.sin(e.pitch), e.at[2] + e.far * Math.cos(e.yaw) * c];
-    this.M = camera(this.pos, e.at, FOV, this.W / this.H, e.ox, e.oy, Math.max(4, e.far * 0.05), e.far * 6 + 1500);
+    this.M = camera(this.pos, e.at, this.lens, this.W / this.H, e.ox, e.oy, Math.max(4, e.far * 0.05), e.far * 6 + 1500);
   }
   render() {
     const gl = this.gl, P = this.P;
@@ -262,14 +275,14 @@ export class View {
     P.seats.forEach((s, i) => {
       const o = i * 4, f = this.fixed;
       if (s.n < 0) { f[o + 2] = f[o + 3] = 5; return; }
-      f[o + 2] = this.a[s.n]; f[o + 3] = this.b[s.n]; live[o] = this.t[s.n]; live[o + 1] = on[s.n];
+      f[o + 2] = this.a[s.n]; f[o + 3] = this.b[s.n]; live[o] = this.t[s.n]; live[o + 1] = on[s.n]; live[o + 2] = smooth(0.4, 1, this.peg[s.n]);
       side[o] = s.left < 0 ? 0 : on[P.seats[s.left].n] || 0; side[o + 1] = s.right < 0 ? 0 : on[P.seats[s.right].n] || 0; side[o + 2] = s.above < 0 ? 0 : on[P.seats[s.above].n] || 0;
     });
     P.calls.forEach((_, i) => { live[(P.seats.length + i) * 4 + 1] = this.pilots[i]; this.fixed[(P.seats.length + i) * 4 + 2] = this.fixed[(P.seats.length + i) * 4 + 3] = i; });
     let sum = this.light.lamps;
-    for (let i = 0; i < live.length; i += 4) sum += (live[i] * 1.7 + live[i + 1] + this.fixed[i + 2] * 0.013 + this.fixed[i + 3] * 0.017) * (1 + (i % 509) * 0.013);
+    for (let i = 0; i < live.length; i += 4) sum += (live[i] * 1.7 + live[i + 1] + live[i + 2] * 0.7 + this.fixed[i + 2] * 0.013 + this.fixed[i + 3] * 0.017) * (1 + (i % 509) * 0.013);
     // close to, a place is a shape with a thousand faces: only those in view are drawn
-    const close = View.scale(this.eye.far, this.H) * this.px > 3.2;
+    const close = (this.H / (2 * Math.tan(this.lens / 2) * this.eye.far)) * this.px > 3.2;
     let many = live.length / 4, put = [this.fixed, live, side];
     if (sum !== this.told) this.shine();
     if (close) {
@@ -287,12 +300,22 @@ export class View {
     const cs = this.cords.filter((c) => !c.idle), ps = this.cords.filter((c) => !c.bare), cd = new Float32Array(cs.length * 20), pd = new Float32Array(ps.length * 12);
     ps.forEach((c, i) => pd.set([...c.end, 0, ...c.dir, 0, ...c.shell, 0], i * 12));
     cs.forEach((c, i) => {
+      if (c.raw) {
+        const [a, b, d, e, len, from] = c.raw;
+        return cd.set([...a, c.r ?? 2.9, ...b, len, ...d, from, ...e, 1, ...c.colour, c.mark], i * 20);
+      }
       const E = c.end, D = c.dir, S = c.seat, len = Math.hypot(E[0] - S[0], E[1] - S[1], E[2] - S[2]), k = c.slack;
       const p1: V3 = [S[0] + c.pull[0], S[1] + Math.max(6, len * 0.34) + c.pull[1], S[2] + 0.12 * len + c.pull[2]], p2: V3 = [E[0] - D[0] * len * 0.42, E[1] - D[1] * len * 0.42 - k * 0.55, E[2] - D[2] * len * 0.42 + k * 0.18];
       cd.set([...S, c.r ?? 2.9, ...p1, len * 1.18, ...p2, i * 0.37, ...E, 1, ...c.colour, c.mark], i * 20);
     });
     gl.bindBuffer(gl.ARRAY_BUFFER, this.tube.insts[0]); gl.bufferData(gl.ARRAY_BUFFER, cd, gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.plugs.insts[0]); gl.bufferData(gl.ARRAY_BUFFER, pd, gl.DYNAMIC_DRAW);
+    const stops: number[] = [];
+    P.seats.forEach((s) => {
+      const p = s.n < 0 ? 0 : this.peg[s.n];
+      if (p > 0.001) stops.push(s.x, s.y + 5.05, 0.4 + 46 * (1 - p) ** 2, smooth(0, 0.3, p) + 1e-3, 0.02, 0.05, 1, 0, 0.19, 0.03, 0.018, 1);
+    });
+    if (stops.length) gl.bindBuffer(gl.ARRAY_BUFFER, this.pegs_.insts[0]), gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(stops), gl.DYNAMIC_DRAW);
     // their shade on the board, for the room's lamps and for the window
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shade.f);
     gl.viewport(0, 0, 768, 768);
@@ -313,13 +336,18 @@ export class View {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.enable(gl.DEPTH_TEST);
-    gl.clearColor(0.02, 0.016, 0.012, 1);
+    this.clear ? gl.clearColor(0, 0, 0, 0) : gl.clearColor(0.02, 0.016, 0.012, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const plugs = close ? this.plugs : this.plugsFar, tube = close ? this.tube : this.tubeFar;
     this.set(this.cell);
     gl.bindVertexArray(this.near.vao);
     // from across the room a place is a flat picture: the first two triangles
     gl.drawElementsInstanced(gl.TRIANGLES, close ? this.near.n : 6, gl.UNSIGNED_SHORT, 0, many);
+    if (stops.length) {
+      this.set(this.plug);
+      gl.bindVertexArray(this.pegs_.vao);
+      gl.drawElementsInstanced(gl.TRIANGLES, this.pegs_.n, gl.UNSIGNED_SHORT, 0, stops.length / 12);
+    }
     if (ps.length) {
       this.set(this.plug);
       gl.bindVertexArray(plugs.vao);
@@ -336,7 +364,7 @@ export class View {
       gl.uniform3fv(this.case_.u.uMove, at);
       gl.uniform3f(this.case_.u.uFoot, at[0] - 26 * Math.sin(TURN), at[2] - 26, 1);
       this.set_ ??= this.shape(this.case_, body(2), [["p", 3], ["n", 3], ["uv", 2], ["m", 2]], []);
-      for (const b of [this.set_, this.desk]) gl.bindVertexArray(b.vao), gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_INT, 0);
+      for (const b of [this.set_, this.desk!]) gl.bindVertexArray(b.vao), gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_INT, 0);
       this.set(this.dial);
       const u = this.dial.u;
       gl.uniform3f(u.uC, at[0] + D.c[0], at[1] + D.c[1], at[2] + D.c[2]); gl.uniform3fv(u.uR, D.r); gl.uniform3fv(u.uU, D.u); gl.uniform3fv(u.uN, D.n); gl.uniform1f(u.uTurn, turn);
@@ -346,7 +374,9 @@ export class View {
     // the wall last: most of it is hidden
     this.set(this.case_);
     gl.bindVertexArray(this.wood.vao);
+    if (this.clear) gl.enable(gl.BLEND), gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawElements(gl.TRIANGLES, this.wood.n, gl.UNSIGNED_INT, 0);
+    gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
   }
 }

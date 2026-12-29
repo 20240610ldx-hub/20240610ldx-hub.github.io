@@ -2,11 +2,12 @@
  *  it is and whose lamps are lit. Two things are done by hand: putting in a cord, and dialling. */
 import type { V3 } from "../gl";
 import { FOOT } from "./phone";
-import { View, clamp, mixed, smooth, type Cord, type Eye, type Light } from "./view";
+import { reach } from "./cords";
+import { View, clamp, mixed, smooth, type Eye, type Light } from "./view";
 
 interface Data { after: [number, number][]; before: number[]; order: number[]; panels: number[]; years: { d: number; y: number; n: number; t: string; by: string }[] }
 const FIRST = 1.0472, STEP = 0.46542, STOP = -0.42;
-const reach = (k: number) => FIRST + k * STEP - STOP - 0.24;
+const whole = (k: number) => FIRST + k * STEP - STOP - 0.24;
 const lerp3 = (a: V3, b: V3, t: number): V3 => [mixed(a[0], b[0], t), mixed(a[1], b[1], t), mixed(a[2], b[2], t)];
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -15,8 +16,6 @@ const DARK: Light = { top: [0.02, 0.017, 0.014], side: [0.075, 0.095, 0.14], sun
 const MORNING: Light = { top: [0.1, 0.09, 0.075], side: [0.58, 0.66, 0.76], sun: [3.1, 2.62, 1.88], pane: [150, 170, 6], tree: 0.8, wall: [0.55, 0.57, 0.48], exposure: 1.0, lamps: 1.9 };
 const EVENING: Light = { top: [0.05, 0.045, 0.04], side: [0.3, 0.33, 0.42], sun: [2.9, 1.5, 0.64], pane: [420, 60, 9], tree: 0.8, wall: [0.55, 0.55, 0.46], exposure: 1.05, lamps: 1.7 };
 const blend = (a: Light, b: Light, t: number): Light => ({ top: lerp3(a.top, b.top, t), side: lerp3(a.side, b.side, t), sun: lerp3(a.sun, b.sun, t), pane: lerp3(a.pane, b.pane, t), tree: mixed(a.tree, b.tree, t), wall: lerp3(a.wall, b.wall, t), exposure: mixed(a.exposure, b.exposure, t), lamps: mixed(a.lamps, b.lamps, t) });
-
-const COLOURS: [V3, number, V3][] = [[[0.78, 0.7, 0.52], 0, [0.115, 0.022, 0.014]], [[0.46, 0.075, 0.05], 1, [0.018, 0.015, 0.012]], [[0.13, 0.18, 0.105], 2, [0.024, 0.036, 0.024]]];
 
 export function initSwitchboard(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
@@ -31,7 +30,7 @@ export function initSwitchboard(root: HTMLElement) {
   if (!made) {
     root.removeAttribute("data-live");
     html.removeAttribute("data-wait");
-    all("[data-still]").forEach((s) => s.prepend(Object.assign(new Image(), { loading: "lazy", alt: "", src: `/switchboard/still-${s.dataset.still}.avif`, className: "alone" })));
+    all("[data-say]").forEach((s) => s.prepend(Object.assign(new Image(), { loading: "lazy", alt: "", src: `/switchboard/still-${s.dataset.pose}.avif`, className: "alone" })));
     return;
   }
   const V = made, zh = root.dataset.lang === "zh", D: Data = JSON.parse($("[data-sb-json]").textContent!), N = D.after.length;
@@ -44,7 +43,7 @@ export function initSwitchboard(root: HTMLElement) {
   // pictures: three white caps that differ a little, amber, amber with a bar, nothing
   const cap = (kind: number, i: number) => (kind ? 2 + kind : (i * 7) % 3);
   const before = D.before.map(cap), after = D.after.map(([, k], i) => cap(k, i)), white = D.after.map((_, i) => (i * 7) % 3);
-  const stays = D.after.map(([p]) => (p < 2 ? 1 : 0)), regular = D.after.map(([, k]) => k === 0), rank = new Array<number>(N);
+  const stays = D.after.map(([p]) => (p < 2 ? 1 : 0)), regular = D.after.map(([, k]) => k === 0), sacked = D.after.map(([p]) => p === 3), rank = new Array<number>(N);
   D.order.forEach((seat, i) => (rank[seat] = i));
   let when: number[] = []; // when midnight reaches each seat, 0..1
 
@@ -84,6 +83,8 @@ export function initSwitchboard(root: HTMLElement) {
     tall = W < 760;
     if (tall !== was) (was = tall), lay();
     const P = V.P, [bx0, , bx1, by1] = P.box, [fx0, fy0, fx1] = P.field, foot = (k: string) => says[K[k]].offsetTop + says[K[k]].offsetHeight;
+    // the words over the list come in two lengths
+    const few = !retold.hidden, tell2 = (f: boolean) => ((retold.hidden = !f), (bodyL.hidden = f), foot("list")), under = Math.max(tell2(!few), tell2(few));
     /** the cabinet from its cornice to the front of its shelf, below the words */
     const stand = (words: number, share: number, low: number, pitch: number): Eye => {
       const high = by1 - low, s = Math.min(((tall ? W * 1.0 : W * share)) / (tall ? fx1 - fx0 + 12 : bx1 - bx0 + 20), (H - words) / high), far = View.away(s, H), mid = low + (H - Math.max(words, H - s * high)) / s / 2;
@@ -92,13 +93,17 @@ export function initSwitchboard(root: HTMLElement) {
     const low = P.shelf - (tall ? 6 : 58), sc = tall ? W / 118 : clamp((W * 0.6) / 208, 2.6, 5.6), c0 = P.calls[0], edge = W * 0.43;
     eyes = {
       call: tall
-        ? { at: [P.calls[1].x, c0.y - 4, 0], far: View.away(sc, H), yaw: 0, pitch: 0.2, ox: 0, oy: 0.42 }
+        ? { at: [P.calls[1].x, c0.y - 4, 0], far: View.away(sc, H), yaw: 0.24, pitch: 0.17, ox: 0, oy: 0.42 }
         : { at: [bx0, P.shelf + 0.33 * (H / sc), 0], far: View.away(sc, H), yaw: 0.16, pitch: 0.11, ox: (edge / W) * 2 - 1, oy: 0 },
-      all: stand(foot("all") + 14, 0.86, low, 0.08),
-      list: stand(foot("list") + 14, 0.86, low, 0.05),
-      dial: stand(tall ? foot("dial") + 12 : H * 0.05, tall ? 1 : 0.6, tall ? fy0 - 60 : P.shelf - 120, 0.06),
+      all: stand(foot("all") + 34, 0.86, low, 0.08),
+      list: stand(under + 28, 0.86, low, 0.05),
+      dial: stand(H * 0.05, 0.6, P.shelf - 120, 0.06),
     };
-    if (!tall) eyes.dial = { ...eyes.dial, ox: 0.31, oy: 0.0, at: [0, -8, 0], yaw: -0.1 };
+    if (tall) {
+      // the whole board small above, the telephone in front of its shelf
+      const top = foot("dial") + 24, end = H * 0.715, high = by1 - (P.shelf - 30), s = Math.min((W * 0.94) / (bx1 - bx0), (end - top) / high);
+      eyes.dial = { at: [0, by1 - high / 2, 0], far: View.away(s, H), yaw: 0, pitch: 0.05, ox: 0, oy: 1 - (2 * (top + (s * high) / 2)) / H };
+    } else eyes.dial = { ...eyes.dial, ox: 0.31, oy: 0.0, at: [0, -8, 0], yaw: -0.1 };
     V.size(W, H, Math.min(W < 768 ? 2 : 1.75, devicePixelRatio || 1) * sharp);
     jump = true;
     wake();
@@ -108,20 +113,10 @@ export function initSwitchboard(root: HTMLElement) {
     return { at: lerp3(a.at, b.at, k), far, yaw: mixed(a.yaw, b.yaw, t), pitch: mixed(a.pitch, b.pitch, t), ox: mixed(a.ox, b.ox, k), oy: mixed(a.oy, b.oy, k) };
   };
 
-  /** the plug on its way from the shelf to a jack */
-  function plug(l: Line): Cord {
-    const P = V.P, [hx, hz] = P.holes[l.hole], A: V3 = [hx, P.shelf + 1.2, hz], [c, mark, shell] = COLOURS[l.hole % 3], seat: V3 = [hx, P.shelf, hz];
-    const base = { seat, colour: c, mark, shell };
-    if (!l.to || l.p <= 0.001) return { ...base, end: A, dir: [0, 1, 0], slack: 0, pull: [0, 0, 0], idle: true };
-    const B = l.to, F: V3 = [B[0], B[1], B[2] + 46], a = clamp(l.p / 0.2), b = ease(clamp((l.p - 0.14) / 0.64)), d = clamp((l.p - 0.76) / 0.24);
-    const up: V3 = [A[0], A[1] + 44 * ease(a), A[2] + 10 * a], arc = Math.sin(b * Math.PI) * 34;
-    let end = lerp3(up, F, b);
-    end = [end[0], end[1] - arc * 0.4, end[2] + arc];
-    end = lerp3(end, B, d * d);
-    const t = ease(clamp((l.p - 0.2) / 0.5)) * (Math.PI / 2);
-    const breath = still.matches ? 0 : Math.sin(V.time * 0.7 + l.hole) * 1.2;
-    return { ...base, end, dir: [0, Math.cos(t), -Math.sin(t)], slack: 46 * smooth(0.3, 1, l.p) + breath, pull: [(B[0] - hx) * 0.1, 0, 26 * smooth(0.1, 0.6, l.p)] };
-  }
+  const plug = (l: Line) => {
+    const [x, z] = V.P.holes[l.hole];
+    return reach([x, V.P.shelf, z], l.to, l.p, l.hole % 3, still.matches ? 0 : Math.sin(V.time * 0.7 + l.hole) * 1.2);
+  };
 
   const tell = (i: number) => {
     const y = D.years[i];
@@ -138,7 +133,7 @@ export function initSwitchboard(root: HTMLElement) {
   }
   function wheel(dt: number) {
     if (!spin) return;
-    const top = reach(spin.k);
+    const top = whole(spin.k);
     if (spin.hold) return;
     if (spin.up) {
       turn += (dt / 1000) * 9 * (0.35 + 0.65 * Math.sin(Math.PI * clamp(turn / top, 0.08, 0.92)));
@@ -173,7 +168,8 @@ export function initSwitchboard(root: HTMLElement) {
     if (mid > 0.5) L = blend(DARK, MORNING, smooth(0.52, 1, mid));
     if (dial > 0) sunAt += ((D.years[year].y - 1910) / 115 - sunAt) * (jump ? 1 : 1 - Math.exp(-dt / 700));
     if (dial > 0) L = blend(MORNING, EVENING, dial * ease(clamp(sunAt)));
-    if (night) L = { ...L, top: lerp3([0, 0, 0], L.top, 0.72), side: [L.side[0] * 0.2, L.side[1] * 0.25, L.side[2] * 0.34], sun: [L.sun[0] * 0.13, L.sun[1] * 0.19, L.sun[2] * 0.36], wall: [L.wall[0] * 0.42, L.wall[1] * 0.42, L.wall[2] * 0.44], exposure: L.exposure * 1.05, lamps: L.lamps * 0.92 };
+    const wall = mixed(0.17, 0.42, smooth(0.08, 0.5, mid));
+    if (night) L = { ...L, top: lerp3([0, 0, 0], L.top, 0.72), side: [L.side[0] * 0.2, L.side[1] * 0.25, L.side[2] * 0.34], sun: [L.sun[0] * 0.13, L.sun[1] * 0.19, L.sun[2] * 0.36], wall: [L.wall[0] * wall, L.wall[1] * wall, L.wall[2] * wall * 1.05], exposure: L.exposure * 1.05, lamps: L.lamps * 0.92 };
     V.light = L;
 
     // who sits where, and whose lamp is lit
@@ -195,6 +191,14 @@ export function initSwitchboard(root: HTMLElement) {
         const to = mid < g + 0.06 ? 1 : mid > g + 0.36 ? stays[i] : 0;
         V.on[i] += (to - V.on[i]) * k;
       }
+    }
+
+    // whoever was laid off: a peg in the jack, driven in one after another once it is light; out again for the years
+    for (let i = 0; i < N; i++) if (sacked[i]) {
+      const g = 0.60 + 0.26 * (when[i] - 0.75) * 3 + ((i * 41) % 89) / 89 * 0.05;
+      const to = third ? 1 - smooth(0, 0.22, dial) : smooth(g, g + 0.09, mid) * (regular[i] ? 1 : 1 - only);
+      V.peg[i] = jump ? to : V.peg[i] + (to - V.peg[i]) * (1 - Math.exp(-dt / 90));
+      if (V.peg[i] < 0.004) V.peg[i] = 0;
     }
 
     // cords
@@ -226,7 +230,7 @@ export function initSwitchboard(root: HTMLElement) {
     wheel(dt);
     V.phone = null;
     if (dial > 0) {
-      const size = tall ? Math.min(W * 0.62, 250) : clamp(H * 0.33, 200, 330), z = e.far * (1 - 92 / size * View.scale(e.far, H) * 1), at = zAt(z, tall ? 0.5 : 0.215, tall ? 0.79 : 0.72);
+      const size = tall ? clamp(H * 0.27, 170, 230) : clamp(H * 0.33, 200, 330), z = e.far * (1 - 92 / size * View.scale(e.far, H) * 1), at = zAt(z, tall ? 0.5 : 0.215, tall ? 0.835 : 0.72);
       const p: V3 = [at[0], at[1] - (1 - smooth(0.25, 1, dial)) * 260, at[2]];
       V.phone = { at: p, turn };
       // the receiver is off, in the reader's hand
@@ -323,8 +327,8 @@ export function initSwitchboard(root: HTMLElement) {
       if (e.pointerId !== id || !spin) return;
       let d = from - angle(e); from = angle(e);
       if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI;
-      base += d; moved += Math.abs(d); turn = clamp(base, 0, reach(k));
-      if (turn >= reach(k) - 0.02 && stopAt !== k) reached(k);
+      base += d; moved += Math.abs(d); turn = clamp(base, 0, whole(k));
+      if (turn >= whole(k) - 0.02 && stopAt !== k) reached(k);
       wake();
     });
     const up = (e: PointerEvent) => {
@@ -389,7 +393,7 @@ export function initSwitchboard(root: HTMLElement) {
   // for the pictures and timings taken of this page
   (root as HTMLElement & { sb?: unknown }).sb = {
     V,
-    finish: () => ((now = want), (jump = true), show(now, 16)),
+    finish: () => ((now = want), (spin = null), (turn = 0), (jump = true), show(now, 16)),
     time: () => {
       const gl = V.gl, px = new Uint8Array(4), a = performance.now();
       for (let i = 0; i < 20; i++) V.render(), gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);

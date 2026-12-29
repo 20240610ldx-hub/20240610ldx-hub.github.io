@@ -19,21 +19,21 @@ interface Props {
 const { lang, study: s } = Astro.props;
 const zh = lang === "zh";
 const B = D.board, O = B.by_outcome, others = B.temporary + B.occasional, gone = O.laid_off.temporary + O.laid_off.occasional;
-type Say = { pose: string; run: number; h: string; body: string; aside?: string; more?: string; still?: string };
+type Say = { pose: string; run: number; h: string; body: string; aside?: string; more?: string };
 const says: Say[] = zh
   ? [
-      { pose: "call", run: 1.15, h: s.title.zh, body: "1930 年 7 月，美国一座近二十万人口的工业城市。谁要打电话，都得有人把绳子插进插孔，才接得通。下面有盏灯在闪，有人在等。", still: "call" },
-      { pose: "all", run: 1, h: "一盏灯，一个人", body: `7 月 14 日，午夜以前。全城册上有 ${TOTAL} 名接线员，这里就有 ${TOTAL} 盏灯。白的是正式工，${B.regular} 人。琥珀色的是临时工，${B.temporary} 人；当中有一道黑线的是回来替班的老接线员，${B.occasional} 人。`, aside: "灯数是真的。交换台是照当时的样式画的，不是那一台。", still: "all" },
+      { pose: "call", run: 1.15, h: s.title.zh, body: "1930 年 7 月，美国一座近二十万人口的工业城市。谁要打电话，都得有人把绳子插进插孔，才接得通。下面有盏灯在闪，有人在等。" },
+      { pose: "all", run: 1, h: "一盏灯，一个人", body: `7 月 14 日，午夜以前。全城册上有 ${TOTAL} 名接线员，这里就有 ${TOTAL} 盏灯。白的是正式工，${B.regular} 人。琥珀色的是临时工，${B.temporary} 人；当中有一道黑线的是回来替班的老接线员，${B.occasional} 人。`, aside: "灯数是真的。交换台是照当时的样式画的，不是那一台。" },
       { pose: "midnight", run: 1.15, h: "午夜，全城改成拨号", body: "本地电话从此由机器接通，绳子用不上了。" },
-      { pose: "list", run: 1.5, h: `裁了 ${O.laid_off.all} 人，正式工只有 ${O.laid_off.regular} 个`, body: `留下的 ${O.retained.all} 人和调走的 ${O.transferred.all} 人，灯还亮着；调走的几乎都去了外地。辞职的 ${O.resigned.all} 人和被裁的 ${O.laid_off.all} 人，灯灭了。灭掉的多半是琥珀色。`, more: "list", still: "list" },
-      { pose: "dial", run: 2.1, h: "拨一个数，看那年还有多少接线员", body: "1 是 1910 年，2 是 1920 年，往下数，0 是 2025 年。从这里起，一盏灯代表一千人。", more: "occupation", still: "dial" },
+      { pose: "list", run: 1.5, h: `裁了 ${O.laid_off.all} 人，正式工只有 ${O.laid_off.regular} 个`, body: `留下的 ${O.retained.all} 人和调走的 ${O.transferred.all} 人，灯还亮着；调走的几乎都去了外地。辞职的 ${O.resigned.all} 人，灯灭了。被裁的 ${O.laid_off.all} 人，插孔用木塞堵上，下面多半是琥珀色的灯。`, more: "list" },
+      { pose: "dial", run: 2.1, h: "拨一个数，看那年还有多少接线员", body: "1 是 1910 年，2 是 1920 年，往下数，0 是 2025 年。从这里起，一盏灯代表一千人。", more: "occupation" },
     ]
   : [
-      { pose: "call", run: 1.15, h: s.title.en, body: "July 1930, a manufacturing city of nearly 200,000 in New England. No call goes through until someone puts a cord into a jack. A lamp is flashing. Somebody is waiting.", still: "call" },
-      { pose: "all", run: 1, h: "One lamp, one person", body: `14 July, a little before midnight. The city has ${TOTAL} operators on its books, so there are ${TOTAL} lamps here. White is for the ${B.regular} regulars, amber for the ${B.temporary} temporary operators, and amber with a bar for the ${B.occasional} former operators who had come back to fill in.`, aside: "The number of lamps is real. The switchboard is drawn in the style of the time and is not the one in that city.", still: "all" },
+      { pose: "call", run: 1.15, h: s.title.en, body: "July 1930, a manufacturing city of nearly 200,000 in New England. No call goes through until someone puts a cord into a jack. A lamp is flashing. Somebody is waiting." },
+      { pose: "all", run: 1, h: "One lamp, one person", body: `14 July, a little before midnight. The city has ${TOTAL} operators on its books, so there are ${TOTAL} lamps here. White is for the ${B.regular} regulars, amber for the ${B.temporary} temporary operators, and amber with a bar for the ${B.occasional} former operators who had come back to fill in.`, aside: "The number of lamps is real. The switchboard is drawn in the style of the time and is not the one in that city." },
       { pose: "midnight", run: 1.15, h: "At midnight the city goes over to the dial", body: "From now on machines connect the local calls, and nobody needs the cords." },
-      { pose: "list", run: 1.5, h: `${O.laid_off.all} laid off, ${O.laid_off.regular} of them regulars`, body: `The ${O.retained.all} who were kept and the ${O.transferred.all} who were transferred, nearly all to other towns, still have their lamps lit. The ${O.resigned.all} who resigned and the ${O.laid_off.all} who were laid off have gone dark, and most of the dark ones are amber.`, more: "list", still: "list" },
-      { pose: "dial", run: 2.1, h: "Dial a number to see how many were left", body: "1 is for 1910, 2 for 1920, and so on; 0 is for 2025. From here on, one lamp stands for a thousand operators.", more: "occupation", still: "dial" },
+      { pose: "list", run: 1.5, h: `${O.laid_off.all} laid off, ${O.laid_off.regular} of them regulars`, body: `The ${O.retained.all} who were kept and the ${O.transferred.all} who were transferred, nearly all to other towns, still have their lamps lit. The ${O.resigned.all} who resigned have gone dark. For the ${O.laid_off.all} who were laid off the jack is stopped with a peg, and most of the lamps under the pegs are amber.`, more: "list" },
+      { pose: "dial", run: 2.1, h: "Dial a number to see how many were left", body: "1 is for 1910, 2 for 1920, and so on; 0 is for 2025. From here on, one lamp stands for a thousand operators.", more: "occupation" },
     ];
 let top = 0;
 const at = says.map((p) => ((top += p.run), top - p.run));
@@ -55,7 +55,10 @@ const label = zh
   <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
   <script type="application/json" data-sb-json set:html={JSON.stringify(data)} />
   <div class="stage" data-stage>
-    <img class="first" src="/switchboard/first.avif" width="1280" height="746" alt="" aria-hidden="true" fetchpriority="high" />
+    <picture>
+      <source media="(max-width: 759.98px)" srcset="/switchboard/first-tall.avif" />
+      <img class="first" src="/switchboard/first.avif" width="1280" height="746" alt="" aria-hidden="true" fetchpriority="high" />
+    </picture>
     <canvas role="img" aria-label={label}></canvas>
     <div class="rails" aria-hidden="true">
       {names.map((n, i) => <span class="rail" data-rail={i}><span>{n}</span> <b data-n={PANELS[i].all} data-r={PANELS[i].regular}>{PANELS[i].all}</b></span>)}
@@ -65,7 +68,8 @@ const label = zh
     </div>
     <div class="says">
       {says.map((p, i) => (
-        <div class:list={["say", p.pose]} data-say={i} data-pose={p.pose} data-on={i === 0 ? "" : undefined} data-still={p.still}>
+        <div class:list={["say", p.pose]} data-say={i} data-pose={p.pose} data-on={i === 0 ? "" : undefined}>
+          <noscript><img class="alone" src={`/switchboard/still-${p.pose}.avif`} alt="" loading="lazy" /></noscript>
           {i === 0 ? (
             <>
               <p class="date">{formatDate(new Date(s.date), lang)}</p>
@@ -139,6 +143,9 @@ const label = zh
     object-fit: cover;
     object-position: 0 50%;
   }
+  :global(html[data-mode="dark"]) .first {
+    filter: brightness(0.62);
+  }
   .sb[data-drawn] .first {
     visibility: hidden;
   }
@@ -174,7 +181,8 @@ const label = zh
     text-wrap: pretty;
   }
   .say :global(.alone) {
-    width: min(1100px, 100%);
+    display: block;
+    width: min(960px, 100%);
     height: auto;
     margin-bottom: 12px;
   }
@@ -362,7 +370,7 @@ const label = zh
     }
     .sb[data-live] .say.call {
       top: auto;
-      bottom: 22px;
+      bottom: 86px;
       gap: 9px;
     }
     h1 {

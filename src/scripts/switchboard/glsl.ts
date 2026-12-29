@@ -70,7 +70,7 @@ float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.
 vec4 out_(vec3 c) { return vec4(film(max(c, 0.)) + (h12(gl_FragCoord.xy) - .5) / 255., 1.); }
 `;
 
-/** wood, metal, shelf, wall: one mesh. m: 0 mahogany, 1 brass, 2 hard rubber, 3 the shelf's covering, 4 wall, 5 steel */
+/** wood, metal, shelf, wall: one mesh. m: 0 mahogany, 1 brass, 2 hard rubber, 3 the shelf's covering, 4 wall, 5 steel, 6 shade, 7 cloth */
 export const CASE_V = `${HEAD}
 in vec3 p; in vec3 n; in vec2 uv; in vec2 m;
 uniform vec3 uMove;
@@ -83,6 +83,8 @@ uniform vec3 uWall, uFoot;   // the telephone's foot on the desk: across, out, 1
 out vec4 o;
 float box(vec2 q, vec4 b) { vec2 c = (b.xy + b.zw) * .5, d = abs(q - c) - (b.zw - b.xy) * .5; return length(max(d, 0.)) + min(max(d.x, d.y), 0.); }
 void main() {
+  // the soft shade a box throws on the page: how far outside the box this is
+  if (vM.x > 5.5 && vM.x < 6.5) { float d = max(0., 1. - length(vU)); o = vec4(0., 0., 0., .42 * d * d); return; }
   vec3 n = normalize(vN), p = vP, col; float rough = .3, metal = 0., ao = 1.; vec2 s = vec2(1.);
   if (vM.x < .5) {
     vec3 w = texture(uWood, vU / vec2(420., 150.)).rgb; w *= w; float l = dot(w, vec3(.3, .59, .11));
@@ -97,6 +99,10 @@ void main() {
     float g = texture(uNoise, vU / 60.).b; col = mix(vec3(.60, .37, .13), vec3(.84, .60, .28), g); rough = .24 + .2 * g; metal = 1.;
   } else if (vM.x < 2.5) {
     float g = texture(uNoise, vU / 90.).g; col = vec3(.014, .012, .010) * (.8 + .5 * g); rough = .24 + .12 * g; if (p.z < 40.) s = shade(p.xy);
+  } else if (vM.x > 6.5) {
+    // the same leathercloth, stretched on a board
+    float g = texture(uNoise, vU / 9.).r, k = texture(uNoise, vU / 140.).g, e = texture(uNoise, vU / 3.7).b;
+    col = mix(vec3(.022, .040, .031), vec3(.036, .056, .043), k) * (.80 + .40 * g); rough = .62; n = normalize(n + vec3(g - .5, e - .5, 0.) * .30); s = shade(p.xy);
   } else if (vM.x > 4.5) { col = vec3(.60, .58, .54); rough = .2; metal = 1.;
   } else if (vM.x < 3.5) {
     // green leathercloth, rubbed paler where wrists have lain
@@ -130,7 +136,7 @@ uniform sampler2D uC0, uC1, uC2, uC3, uC4;
 out vec4 o;
 vec3 open(vec3 c) { return c * c * (c * .3 + .7) * 4.; }
 vec3 place(float k, vec2 s, float sun, float lod) {
-  vec2 uv = vec2((k + clamp(vU.x, .004, .996)) / 6., vU.y);
+  k = k > 5.5 ? 0. : k; vec2 uv = vec2((k + clamp(vU.x, .004, .996)) / 6., vU.y);
   vec3 t = open(textureLod(uC0, uv, lod).rgb), w = open(textureLod(uC1, uv, lod).rgb), u = sun > 0. ? open(textureLod(uC2, uv, lod).rgb) : vec3(0.);
   vec3 g = a1.y > 0. ? textureLod(uC3, uv, lod).rgb : vec3(0.), n = textureLod(uC4, uv, lod).rgb;
   g = g * g * g * 2.; n = n * n * n * .5;
@@ -146,6 +152,10 @@ void main() {
   float sun = uSun.r > .002 ? panes(vP) * s.y : 0., t = a1.x, lod = .5 * log2(max(1., max(dot(dx, dx), dot(dy, dy)))) - .3;
   vec3 c = place(t < .5 ? a0.z : a0.w, s, sun, lod);
   if (t > .02 && t < .98) c = mix(place(a0.z, s, sun, lod), place(a0.w, s, sun, lod), smoothstep(.1, .9, t));
+  // a jack and no lamp; and a jack with a peg driven into it, which shades the lamp below
+  vec2 q = vec2((vU.x - .5) * 12.7, (.5 - vU.y) * 21. + 2.95);
+  if (max(a0.z, a0.w) > 5.5) c = mix(c, place(5., s, sun, lod), smoothstep(4.3, 3.9, length(q)) * (t < .5 ? step(5.5, a0.z) : step(5.5, a0.w)));
+  if (a1.z > 0.) c *= 1. - .72 * a1.z * smoothstep(8.2, 4.2, length(q - vec2(.9, 6.2)));
   // seen aslant the rubber is a dark mirror
   vec3 v = normalize(uEye - vP); float f = pow(1. - max(v.z, 0.), 5.);
   c += mirror(reflect(-v, vec3(0., 0., 1.)), .3) * f * .5;
@@ -159,7 +169,7 @@ in vec3 p; in vec3 n; in vec4 i0; in vec4 i1; in vec4 i2;   // place, how lit; d
 out vec3 vP; out vec3 vN; out vec3 vL; flat out vec4 vC;
 void main() {
   vec3 d = normalize(i1.xyz), a = normalize(cross(d, vec3(.31, .17, .93))), b = cross(a, d);
-  mat3 m = mat3(a, d, b); vP = i0.xyz + m * p; vN = m * n; vL = p; vC = i2; gl_Position = uView * vec4(vP, 1.);
+  mat3 m = mat3(a, d, b); vP = i0.xyz + m * p * (i0.w > 0. ? i0.w : 1.); vN = m * n; vL = p; vC = i2; gl_Position = uView * vec4(vP, 1.);
 }`;
 export const PLUG = `${HEAD}${LIGHT}
 in vec3 vP; in vec3 vN; in vec3 vL; flat in vec4 vC;
@@ -167,7 +177,8 @@ out vec4 o;
 void main() {
   vec3 n = normalize(vN), col; float y = vL.y, rough, metal = 0., ao = 1.;
   float a = atan(vL.z, vL.x), g = texture(uNoise, vec2(a * .8, y / 40.)).b, f = texture(uNoise, vec2(a * .32, y / 160.)).g;
-  if (y < 34.2) {
+  if (vC.w > .5) { col = vC.rgb * (.55 + .70 * f); rough = .40 + .18 * g; ao = mix(.45, 1., smoothstep(0., 5., y)); }
+  else if (y < 34.2) {
     // vulcanised fibre: dull, handled dark in the middle, rubbed pale at both ends
     float worn = smoothstep(.45, .75, texture(uNoise, vec2(a * .8, y / 8.)).g * .5 + f * .5 + .22 * smoothstep(9., 5.6, y) + .22 * smoothstep(29., 33., y)), scratch = smoothstep(.70, .82, texture(uNoise, vec2(a * 1.9, y / 210.)).b);
     col = vC.rgb * (.55 + .60 * f); col = mix(col, col * 1.5 + vec3(.022, .018, .014), worn * .5 + scratch * .22); rough = .40 + .22 * g + .10 * worn; if (y < 5.) { col = vec3(.05, .042, .034); rough = .7; } }
