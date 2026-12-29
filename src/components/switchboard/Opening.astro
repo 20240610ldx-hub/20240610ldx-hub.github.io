@@ -27,14 +27,14 @@ const says: Say[] = zh
       { pose: "call", run: 1.15, h: s.title.zh, body: "1930 年 7 月，美国一座近二十万人口的工业城市。谁要打电话，都得有人把绳子插进插孔，才接得通。下面有盏灯在闪，有人在等。" },
       { pose: "all", run: 1, h: "一盏灯，一个人", body: `7 月 14 日，午夜以前。全城册上有 ${TOTAL} 名接线员，这里就有 ${TOTAL} 盏灯。白的是正式工，${B.regular} 人。琥珀色的是临时工，${B.temporary} 人；当中有一道黑线的是回来替班的老接线员，${B.occasional} 人。`, aside: "灯数是真的。交换台是照当时的样式画的，不是那一台。" },
       { pose: "midnight", run: 1.15, h: "午夜，全城改成拨号", body: "本地电话从此由机器接通，绳子用不上了。" },
-      { pose: "list", run: 1.5, h: `裁了 ${O.laid_off.all} 人，正式工只有 ${O.laid_off.regular} 个`, body: `留下的 ${O.retained.all} 人和调走的 ${O.transferred.all} 人，灯还亮着；调走的几乎都去了外地。辞职的 ${O.resigned.all} 人，灯灭了。被裁的 ${O.laid_off.all} 人，插孔用木塞堵上，下面多半是琥珀色的灯。`, more: "list" },
+      { pose: "list", run: 1.5, h: `裁了 ${O.laid_off.all} 人，正式工只有 ${O.laid_off.regular} 个`, body: `留下的 ${O.retained.all} 人和调走的 ${O.transferred.all} 人，灯还亮着；调走的几乎都去了外地。辞职的 ${O.resigned.all} 人，灯灭了。被裁的 ${O.laid_off.all} 人，插孔用木塞堵上，下面几乎都是琥珀色的灯。`, more: "list" },
       { pose: "dial", run: 2.1, h: "拨一个数，看那年还有多少接线员", body: "1 是 1910 年，2 是 1920 年，往下数，0 是 2025 年。从这里起，一盏灯代表一千人。", more: "occupation" },
     ]
   : [
       { pose: "call", run: 1.15, h: s.title.en, body: "July 1930, a manufacturing city of nearly 200,000 in New England. No call goes through until someone puts a cord into a jack. A lamp is flashing. Somebody is waiting." },
       { pose: "all", run: 1, h: "One lamp, one person", body: `14 July, a little before midnight. The city has ${TOTAL} operators on its books, so there are ${TOTAL} lamps here. White is for the ${B.regular} regulars, amber for the ${B.temporary} temporary operators, and amber with a bar for the ${B.occasional} former operators who had come back to fill in.`, aside: "The number of lamps is real. The switchboard is drawn in the style of the time and is not the one in that city." },
       { pose: "midnight", run: 1.15, h: "At midnight the city goes over to the dial", body: "From now on machines connect the local calls, and nobody needs the cords." },
-      { pose: "list", run: 1.5, h: `${O.laid_off.all} laid off, ${O.laid_off.regular} of them regulars`, body: `The ${O.retained.all} who were kept and the ${O.transferred.all} who were transferred, nearly all to other towns, still have their lamps lit. The ${O.resigned.all} who resigned have gone dark. For the ${O.laid_off.all} who were laid off the jack is stopped with a peg, and most of the lamps under the pegs are amber.`, more: "list" },
+      { pose: "list", run: 1.5, h: `${O.laid_off.all} laid off, ${O.laid_off.regular} of them regulars`, body: `The ${O.retained.all} who were kept and the ${O.transferred.all} who were transferred, nearly all to other towns, still have their lamps lit. The ${O.resigned.all} who resigned have gone dark. For the ${O.laid_off.all} who were laid off the jack is stopped with a peg, and nearly all the lamps under the pegs are amber.`, more: "list" },
       { pose: "dial", run: 2.1, h: "Dial a number to see how many were left", body: "1 is for 1910, 2 for 1920, and so on; 0 is for 2025. From here on, one lamp stands for a thousand operators.", more: "occupation" },
     ];
 let top = 0;
@@ -58,14 +58,17 @@ const label = zh
   <script type="application/json" data-sb-json set:html={JSON.stringify(data)} />
   <div class="stage" data-stage>
     <picture>
-      <source media="(max-width: 759.98px)" srcset="/switchboard/first-tall.avif" />
-      <source media="(max-aspect-ratio: 6/5)" srcset="/switchboard/first-mid.avif" />
-      <img class="first" src="/switchboard/first.avif" width="1280" height="1024" alt="" aria-hidden="true" fetchpriority="high" />
+      <source media="(max-width: 759.98px)" data-srcset="/switchboard/first-tall.avif" />
+      <source media="(max-aspect-ratio: 6/5)" data-srcset="/switchboard/first-mid.avif" />
+      <img class="first" data-src="/switchboard/first.avif" width="1280" height="1024" alt="" aria-hidden="true" fetchpriority="high" />
     </picture>
+    <noscript><img class="first" src="/switchboard/first.avif" width="1280" height="1024" alt="" /></noscript>
     <script is:inline>
       {
-        const all = document.currentScript.previousElementSibling.children, img = all[all.length - 1];
-        if (document.documentElement.dataset.mode === "dark") for (const i of all) i[i.srcset ? "srcset" : "src"] = i[i.srcset ? "srcset" : "src"].replace(".avif", "-night.avif");
+        const all = document.currentScript.parentNode.querySelector("picture").children, img = all[all.length - 1];
+        // named here and not in the tag, or the browser would fetch the day's picture for the night as well
+        const its = (f) => (document.documentElement.dataset.mode === "dark" ? f.replace(".avif", "-night.avif") : f);
+        for (const i of all) i === img ? (i.src = its(i.dataset.src)) : (i.srcset = its(i.dataset.srcset));
         if (!img.complete) img.setAttribute("data-far", ""), (img.onload = img.onerror = () => img.removeAttribute("data-far"));
       }
     </script>

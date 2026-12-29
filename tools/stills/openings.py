@@ -33,7 +33,8 @@ with sync_playwright() as p:
             for mode in ("day", "night"):
                 c = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr)
                 g = c.new_page()
-                g.add_init_script(MUTE)
+                if name == "grain":
+                    g.add_init_script(MUTE)
                 if mode == "night":
                     g.add_init_script("localStorage.setItem('mode','dark')")
                 g.goto(f"{base}/research/{slug}/")

@@ -30,15 +30,15 @@ interface Props {
   focusable?: boolean;
   /** the picture a page opens on, fetched ahead of the fonts */
   first?: string;
-  /** the picture a narrow page opens on instead, and the media query that says when: ["/grain/first-phone.avif", "(max-width: 899px)"] */
-  small?: [string, string];
   /** the same by night, where it is another picture */
   night?: string;
+  /** what other pages open on instead, the first whose media query holds: [query, picture, the same by night] */
+  shapes?: [string, string, string?][];
   /** a study's scene is on its way (components/Waiting.astro, which ends this): no fonts until then but the sans, and
       the one named here if the scene letters its pictures with it */
   wait?: "" | "mono" | "serif";
 }
-const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true, focusable = false, first, small, night, wait } = Astro.props;
+const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true, focusable = false, first, night, shapes, wait } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -74,12 +74,12 @@ const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003
       if ("wait" in document.currentScript.dataset) document.documentElement.setAttribute("data-wait", document.currentScript.dataset.wait);
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    {first && !night && <link rel="preload" as="image" href={first} media={small && `not all and ${small[1]}`} fetchpriority="high" />}
-    {small && <link rel="preload" as="image" href={small[0]} media={small[1]} fetchpriority="high" />}
+    {first && !night && !shapes && <link rel="preload" as="image" href={first} fetchpriority="high" />}
     {
-      first && night && (
-        <script is:inline define:vars={{ first, night }}>
-          document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: document.documentElement.dataset.mode === "dark" ? night : first, fetchPriority: "high" }));
+      first && (night || shapes) && (
+        <script is:inline define:vars={{ all: [...(shapes ?? []), ["all", first, night]] }}>
+          const [, day, night] = all.find(([q]) => matchMedia(q).matches);
+          document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: (document.documentElement.dataset.mode === "dark" && night) || day, fetchPriority: "high" }));
         </script>
       )
     }

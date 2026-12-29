@@ -68,16 +68,17 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
   <script type="application/json" data-grain-json set:html={JSON.stringify(data)} />
   <div class="stage" data-stage>
     <picture>
-      <source media="(max-width: 899px)" srcset="/grain/first-phone.avif" width="640" height="1391" />
-      <img class="first" src="/grain/first.avif" width="1520" height="900" alt="" aria-hidden="true" fetchpriority="high" />
+      <source media="(max-width: 899px)" data-srcset="/grain/first-phone.avif" width="640" height="1391" />
+      <img class="first" data-src="/grain/first.avif" width="1520" height="900" alt="" aria-hidden="true" fetchpriority="high" />
     </picture>
+    <noscript><img class="first" src="/grain/first.avif" width="1520" height="900" alt="" /></noscript>
     <script is:inline>
       {
-        const [wide, small] = [".first", "source"].map((q) => document.currentScript.previousElementSibling.querySelector(q));
-        if (document.documentElement.dataset.mode === "dark") {
-          small.srcset = "/grain/first-phone-night.avif";
-          wide.src = "/grain/first-night.avif";
-        }
+        const [wide, small] = [".first", "source"].map((q) => document.currentScript.parentNode.querySelector(`picture ${q}`));
+        // named here and not in the tag, or the browser would fetch the day's picture for the night as well
+        const its = (f) => (document.documentElement.dataset.mode === "dark" ? f.replace(".avif", "-night.avif") : f);
+        small.srcset = its(small.dataset.srcset);
+        wide.src = its(wide.dataset.src);
         // the pole comes up out of the wall if the words are there before it (styles/base.css)
         if (!wide.complete) {
           wide.dataset.late = "";

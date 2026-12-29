@@ -20,7 +20,7 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="" first="/switchboard/first.avif" small={["/switchboard/first-tall.avif", "(max-width: 759.98px)"]}>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="" first="/switchboard/first.avif" night="/switchboard/first-night.avif" shapes={[["(max-width: 759.98px)", "/switchboard/first-tall.avif", "/switchboard/first-tall-night.avif"], ["(max-aspect-ratio: 6/5)", "/switchboard/first-mid.avif", "/switchboard/first-mid-night.avif"]]}>
   <article class="sb-study" data-sb-study>
     <StudyBar name={zh ? "接线员去了哪里" : "The operators"} slug={slug} lang={lang} current="overview" />
     <Opening lang={lang} study={s} />
