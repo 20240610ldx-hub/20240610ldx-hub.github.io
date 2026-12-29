@@ -6,11 +6,13 @@
  * and each year's balance point is struck on it in charcoal. scripts/grain/heap.ts says where every kernel lies, view.ts
  * draws it, opening.ts moves it. Without WebGL the words follow one another, each with a picture (public/grain/still-*).
  */
+import Waiting from "../Waiting.astro";
 import { formatDate, phrases, words } from "../../lib/text";
 import { arrow } from "../../lib/icons";
 import type { Lang } from "../../i18n/ui";
 import type { Study } from "../../data/research";
 import data from "../../data/forms/grain.json";
+import title from "../../data/forms/grain-title.json";
 
 interface Props {
   lang: Lang;
@@ -19,6 +21,8 @@ interface Props {
 const { lang, study: s } = Astro.props;
 const zh = lang === "zh";
 type Say = { pose: string; run: number; h: string; body: string; aside?: string; more?: string; still?: string; when?: boolean };
+/** what has come over the line by the time the scene stands, in kB */
+const KB = 170;
 const says: Say[] = zh
   ? [
       { pose: "rain", run: 0.85, h: s.title.zh, body: "1949 年，全国收了约 1.13 亿吨粮。这里一粒代表一万吨，按产地的纬度堆在半根毛竹里，左边是南，右边是北。", still: "rain" },
@@ -48,21 +52,46 @@ const [big, rest] = s.title[lang].split(zh ? "：" : ": ");
 const label = zh
   ? "半根毛竹横在白灰墙前，架在一根裹着蓝布垫的木杖上；竹槽里按纬度堆着稻谷、小麦、玉米和杂粮。"
   : "Half a stem of bamboo lies before a whitewashed wall, resting on a wooden staff with a blue cloth pad; rice, wheat, maize and other grains are heaped along it by latitude.";
+/** what comes in while the page is still loading is chalked up on the wall as loads are: a stroke each, five to a 正 */
+const tally = ["M4.4 4.7Q15.0 4.6 29.6 3.5", "M16.7 4.6Q17.0 17.0 17.4 30.6", "M17.8 17.4Q22.0 16.6 26.9 15.9", "M9.2 15.1Q8.9 23.0 8.8 30.6", "M0.5 31.8Q17.0 30.3 34.2 31.4", "M46.4 7.0Q58.0 6.2 71.6 6.3", "M60.5 6.1Q59.0 18.5 60.5 31.1", "M60.9 17.9Q65.0 18.1 71.2 18.2", "M51.2 17.4Q51.9 24.5 50.8 32.2", "M44.8 32.3Q60.0 32.6 77.3 31.9", "M89.2 5.1Q100.0 3.3 114.3 3.2", "M102.7 4.0Q101.8 16.4 101.7 29.7", "M102.1 16.6Q107.0 16.0 112.2 16.3", "M93.9 15.5Q93.9 22.4 93.6 29.3", "M85.8 31.0Q102.0 30.7 118.5 30.5"];
+/** the title's own letters, so that it stands on the wall from the first */
+const face = `@font-face{font-family:"Grain Title";font-weight:900;src:url(data:font/woff2;base64,${title[lang]}) format("woff2")}`;
 const name = (en: string) => data.p.find((p) => p.en === en)!;
 const tags = [["south", "Guangdong"], ["south", "Fujian"], ["south", "Zhejiang"], ["north", "Inner Mongolia"], ["north", "Jilin"], ["north", "Heilongjiang"]];
 const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${words(q)}</span>`).join("") : h);
 ---
 
 <section class="grain" data-grain data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "竹扁担上的粮食" : "The grain on the pole"}>
-  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
+  <Fragment set:html={`<style>${face}</style>`} />
+  <script is:inline>document.fonts.load('900 40px "Grain Title"');</script>
   <script type="application/json" data-grain-json set:html={JSON.stringify(data)} />
-  <link rel="preload" as="font" type="font/woff2" href="/grain/wall.woff2" crossorigin />
   <div class="stage" data-stage>
     <picture>
-      <source media="(max-width: 899px)" srcset="/grain/first-phone.avif" width="640" height="1188" />
-      <img class="first" src="/grain/first.avif" width="1280" height="720" alt="" aria-hidden="true" fetchpriority="high" />
+      <source media="(max-width: 899px)" srcset="/grain/first-phone.avif" width="640" height="1391" />
+      <img class="first" src="/grain/first.avif" width="1520" height="900" alt="" aria-hidden="true" fetchpriority="high" />
     </picture>
+    <script is:inline>
+      {
+        const [wide, small] = [".first", "source"].map((q) => document.currentScript.previousElementSibling.querySelector(q));
+        if (document.documentElement.dataset.mode === "dark") {
+          small.srcset = "/grain/first-phone-night.avif";
+          wide.src = "/grain/first-night.avif";
+        }
+        // the pole comes up out of the wall if the words are there before it (styles/base.css)
+        if (!wide.complete) {
+          wide.dataset.late = "";
+          wide.addEventListener("load", () => (wide.dataset.late = "here"), { once: true });
+        }
+      }
+    </script>
     <canvas role="img" aria-label={label}></canvas>
+    <Waiting lang={lang} until="[data-grain][data-drawn],[data-grain]:not([data-live])" kb={KB} say={zh ? "正在把粮一担一担挑过来" : "Carrying the grain in, load by load"} class="tally">
+      <svg width="121" height="36" viewBox="-1 -1 121 36" fill="none" stroke="currentColor" stroke-width="3.300">
+        <filter id="grain-coal" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="4" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="2.600" xChannelSelector="R" yChannelSelector="G" result="d" /><feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 -5 0 3.500" result="m" /><feComposite in="d" in2="m" operator="in" /></filter>
+        <g filter="url(#grain-coal)">{tally.map((d, i) => <path d={d} pathLength="1" style={`--i:${i}`} />)}</g>
+      </svg>
+    </Waiting>
 
     <div class="wall" aria-hidden="true">
       {tags.map(([pose, en]) => <span class="tag heap" data-tag={en} data-in={pose}><small>{zh ? name(en).zh : en}</small><b></b></span>)}
@@ -109,6 +138,7 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
   {says.map((p, i) => <span class="step" id={`grain-${p.pose}`} style={`--at:${at[i]};--span:${p.run}`} />)}
 </section>
 
+<!--soon-->
 <script>
   import { initGrain } from "../../scripts/grain/opening";
   document.querySelectorAll<HTMLElement>("[data-grain]").forEach(initGrain);
@@ -150,7 +180,7 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
     padding: 0;
     overflow: hidden;
     isolation: isolate;
-    background: #dedad0;
+    background: #e6e2d8;
   }
   .grain[data-live] :is(canvas, .first, .wall) {
     display: block;
@@ -159,14 +189,43 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
     width: 100%;
     height: 100%;
   }
-  .first {
-    object-fit: cover;
+  /* The first picture takes in more than any window does, and stands where the scene will: the pole at the same height
+     and just as long (scripts/grain/opening.ts, measure). So nothing moves when the one gives way to the other. */
+  .grain {
+    --hs: max(540px, calc(100svh - 60px));
+  }
+  .grain .first {
+    background: none;
+  }
+  .grain .first[data-late=""] {
+    opacity: 0;
+  }
+  .grain[data-live] .first {
+    --w: min(128.8vw, calc(var(--hs) * 2.3505));
+    inset: calc(50% + (var(--hs) * 0.115 - var(--w) * 0.0489) * 0.966 + clamp(0px, 790px - var(--hs), 160px) * 0.32) auto auto 50%;
+    width: var(--w);
+    max-width: none;
+    height: auto;
+    translate: -50% -50%;
+  }
+  @media (max-width: 899px) {
+    .grain[data-live] .first {
+      inset: auto 0 calc(clamp(0px, 760px - var(--hs), 180px) * -0.114) 0;
+      width: 100%;
+      translate: none;
+    }
+  }
+  @media (min-width: 900px) and (max-aspect-ratio: 13/10) {
+    .grain[data-live] .first {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      translate: none;
+    }
   }
   :global(html[data-mode="dark"]) .grain[data-live] .stage {
-    background: #37333a;
-  }
-  :global(html[data-mode="dark"]) .grain[data-live] .first {
-    display: none;
+    background: #4d566b;
   }
   canvas {
     opacity: 0;
@@ -183,6 +242,29 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
     top: calc(var(--at) * 100svh);
     height: calc(var(--span) * 100svh);
     pointer-events: none;
+  }
+
+  /* ───────── while it loads ───────── */
+  .stage {
+    --wait-x: 62%;
+    --wait-y: 45%;
+    --wait-ink: #2b2725;
+  }
+  :global(html[data-mode="dark"]) .stage {
+    --wait-ink: #efe6d4;
+  }
+  .grain:not([data-live]) :global(.tally) {
+    display: none;
+  }
+  .stage :global(.tally path) {
+    stroke-dasharray: 1px 2px;
+    stroke-dashoffset: calc(clamp(0, 1 - (var(--p) * 15 - var(--i)), 1.02) * 1px);
+  }
+  @media (max-width: 899px) {
+    .stage {
+      --wait-x: 50%;
+      --wait-y: 61%;
+    }
   }
 
   /* ───────── words ───────── */
@@ -207,9 +289,16 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
     height: auto;
     margin-bottom: 12px;
   }
+  .grain {
+    --wall-face: "Grain Wall", var(--font-serif);
+  }
+  /* the letters of the later headings come after the scene */
+  :global(html[data-wait]) .grain {
+    --wall-face: var(--font-serif);
+  }
   h1,
   h2 {
-    font-family: "Grain Wall", var(--font-serif);
+    font-family: var(--wall-face);
     font-weight: 900;
     letter-spacing: 0.01em;
     color: #22335c;
@@ -218,6 +307,7 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
     color: var(--ink);
   }
   h1 {
+    font-family: "Grain Title", var(--wall-face);
     display: grid;
     gap: 0.02em;
   }
@@ -264,7 +354,7 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
     line-height: 22px;
   }
   .when {
-    font-family: "Grain Wall", var(--font-serif);
+    font-family: var(--wall-face);
     font-size: clamp(38px, min(5vw, 8.4svh), 84px);
     line-height: 1;
     min-height: 1em;
@@ -322,11 +412,15 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
     transition: opacity 160ms;
   }
   /* the headings are painted on the wall itself; here they only keep their place and can be read out */
-  .grain[data-lettered] :is(h1, h2) {
-    color: transparent;
-  }
-  :global(html[data-mode="dark"]) .grain[data-live]:not([data-lettered]) :is(h1, h2) {
+  :global(html[data-mode="dark"]) .grain[data-live] :is(h1, h2) {
     color: #e6d9bf;
+  }
+  .grain[data-live] :is(h1, h2) {
+    transition: color 900ms var(--ease-out);
+  }
+  .grain.grain[data-live][data-drawn] h1,
+  .grain.grain[data-live][data-lettered] h2 {
+    color: transparent;
   }
   .grain[data-live] .say.rain {
     max-width: calc(100vw - 2 * var(--edge));
@@ -380,7 +474,7 @@ const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${word
     font-weight: 680;
   }
   .mark {
-    font-family: "Grain Wall", var(--font-serif);
+    font-family: var(--wall-face);
     font-size: 15px;
     line-height: 20px;
     margin-top: -10px;
