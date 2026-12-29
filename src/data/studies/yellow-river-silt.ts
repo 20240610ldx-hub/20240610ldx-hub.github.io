@@ -200,10 +200,10 @@ export const yellowRiverSilt: Study = {
         },
         {
           quote: {
-            zh: "同一场洪水里，北洛河交口河站到过 1070 公斤每立方米。",
-            en: "In the same flood the Beiluo, a tributary, reached 1,070 kg/m³ at Jiaokou.",
+            zh: "两天前，支流北洛河的交口河站到过 1070 公斤每立方米。",
+            en: "Two days earlier the Beiluo, a tributary, had reached 1,070 kg/m³ at Jiaokou.",
           },
-          source: { zh: "官方 · 《中国河流泥沙公报 2025》，第 38—40 页", en: "Official · River Sediment Bulletin of China 2025, pp. 38–40" },
+          source: { zh: "官方 · 《中国河流泥沙公报 2025》，第 30—31 页", en: "Official · River Sediment Bulletin of China 2025, pp. 30–31" },
         },
         {
           quote: {
@@ -350,8 +350,8 @@ export const yellowRiverSilt: Study = {
   avail: { line: { zh: "十张整理好的表可以下载", en: "Ten tidy tables can be downloaded" } },
   closing: {
     statement: {
-      zh: "平常的日子，黄河清了很多。下大雨的那几天，它还是黄河。",
-      en: "On ordinary days the Yellow River runs much clearer. On the few days of heavy rain, it is still the Yellow River.",
+      zh: "平常的日子，黄河清了很多。发洪水的那几天，它还是黄河。",
+      en: "On ordinary days the Yellow River runs much clearer. On the few days of flood, it is still the Yellow River.",
     },
     links: [
       { label: { zh: "《中国河流泥沙公报 2025》", en: "River Sediment Bulletin of China 2025 (in Chinese)" }, href: "http://www.mwr.gov.cn/sj/tjgb/zghlnsgb/202605/P020260617521354481273.pdf" },

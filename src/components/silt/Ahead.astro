@@ -1,0 +1,85 @@
+---
+/** What passed Tongguan each year since 2000, heaped as silt, and what various authors expect after it. */
+import Plate from "./Plate.astro";
+import Bed from "./Bed.astro";
+import type { Lang } from "../../i18n/ui";
+import { YEARS } from "../../data/forms/silt";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh", f = (x: number) => x.toFixed(1), n = (a: number, b?: number) => (zh ? (b ? `${a}—${b}` : `${a}`) : b ? `${Math.round(a * 100)}–${Math.round(b * 100)}` : Math.round(a * 100).toLocaleString("en-US"));
+const views = [{ k: "wide", w: 956, h: 400, base: 366, px: 8.85, s: 38, small: false }, { k: "tall", w: 358, h: 410, base: 378, px: 2.86, s: 36, small: true }].map((v) => ({ ...v, X: (y: number) => (y - 2000) * v.px, Y: (q: number) => v.base - q * v.s }));
+const past = YEARS.filter((r) => r.y >= 2000);
+const W = [[2030, 2.83], [2040, 3.13], [2070, 4.12]] as const;
+---
+
+<Plate
+  id="fig-ahead"
+  title={zh ? "以后会比现在多一些，没有人认为会回到从前" : "Somewhat more than now, and nobody expects the old river back"}
+  sub={zh ? "左边是 2000—2025 年逐年过潼关的沙。右边淡色的，是刘晓燕等估计的上限；线和点是别家的估计。" : "On the left is the silt that passed Tongguan each year from 2000 to 2025. The pale silt on the right is the most Liu Xiaoyan and colleagues expect; lines and dots are other people’s estimates."}
+>
+  {views.map((v) => { const { X, Y } = v, end = X(2100); return (
+    <svg class={v.k} viewBox={`0 0 ${v.w} ${v.h}`} aria-hidden="true">
+      <defs><Bed id={`ah-${v.k}`} w={v.small ? 340 : 460} /></defs>
+      {[2, 4, 6, 8].map((q) => <><path class="soft" d={`M0 ${Y(q)}H${end}`} /><text class="small" x={end + 7} y={Y(q) + 4}>{n(q)}{q === 8 && !v.small && zh ? " 亿吨" : ""}</text>{q === 8 && !zh && <text class="small" x={end + 7} y={Y(q) + 20}>{v.small ? "Mt" : "million t"}</text>}</>)}
+      <path class="silt was2" d={`M${X(2026)} ${Y(3)}H${X(2070)}V${Y(4)}H${end}V${v.base}H${X(2026)}Z`} fill={`url(#ah-${v.k})`} />
+      <path class="silt was3" d={`M${X(2070)} ${Y(5)}H${end}V${Y(4)}H${X(2070)}Z`} fill={`url(#ah-${v.k})`} />
+      <path class="silt" d={`M0 ${v.base}${past.map((r) => `V${f(Y(r.load))}H${f(X(r.y + 1))}`).join("")}V${v.base}Z`} fill={`url(#ah-${v.k})`} />
+      <path class="base" d={`M0 ${v.base}H${end}`} />
+      {(v.small ? [2000, 2026, 2050, 2070, 2100] : [2000, 2010, 2026, 2050, 2070, 2100]).map((y) => <text class="small" x={X(y)} y={v.base + 19} text-anchor={y === 2000 ? "start" : y === 2100 ? "end" : "middle"}>{y}</text>)}
+      <path class="mark dash" d={`M${X(2026)} ${Y(8)}H${end}`} />
+      <text class="key" x={X(2026)} y={Y(8) - 26}>{zh ? `大型工程，按 ${n(8)} 亿吨准备` : `Design large works for ${n(8)}`}</text>
+      <text class="small" x={X(2026)} y={Y(8) - 9}>{zh ? "张建等，2023 年。这不是预测" : "Zhang Jian et al., 2023; not a forecast"}</text>
+      <text class="b" x={X(2070) + 6} y={Y(5) - (v.small ? 24 : 9)}>{zh ? "刘晓燕等" : "Liu et al."}{v.small ? "" : zh ? `：2070 年以后 ${n(4, 5)}` : `: ${n(4, 5)} after 2070`}</text>
+      {v.small && <text class="small" x={X(2070) + 6} y={Y(5) - 8}>{n(4, 5)}</text>}
+      <path class="line" d={`M${W.map(([y, q]) => `${f(X(y))} ${f(Y(q))}`).join("L")}`} />
+      {W.map(([y, q]) => <circle class="dot" cx={X(y)} cy={Y(q)} r="4.5" />)}
+      <text class="b" x={X(v.small ? 2027 : 2040)} y={v.small ? Y(5) - 24 : Y(3.13) - 12} text-anchor={v.small ? "start" : "middle"}>{zh ? "王光谦等" : v.small ? "Wang et al." : "Wang Guangqian et al."}</text>
+      {v.small && <text class="small" x={X(2027)} y={Y(5) - 8}>{n(2.83)}{zh ? "、" : ", "}{n(3.13)}{zh ? "、" : ", "}{n(4.12)}</text>}
+      {!v.small && <text class="small" x={X(2070) - 9} y={Y(4.12) - 7} text-anchor="end">{n(4.12)}</text>}
+      <path class="line thick" d={`M${X(2072)} ${Y(3)}H${end}`} />
+      <text class="in b" x={X(2072)} y={Y(3) + 18}>{zh ? (v.small ? `胡春宏等 ${n(3)}` : `胡春宏等，约 ${n(3)}`) : v.small ? "Hu, 300" : `Hu Chunhong et al., about ${n(3)}`}</text>
+      <path class="band" d={`M${X(2026)} ${Y(2.4)}H${X(2051)}V${Y(2.2)}H${X(2026)}Z`} />
+      <text class="in b" x={X(2026) + 6} y={Y(2.2) + 17}>{zh ? `张红武等，${n(2.2, 2.4)}` : v.small ? "Zhang H., 220–240" : `Zhang Hongwu et al., ${n(2.2, 2.4)}`}</text>
+      <path class="line dash2" d={`M${X(2026)} ${Y(1.4)}H${end}`} />
+      <text class="in b" x={X(2026) + 6} y={Y(1.4) + 18}>{zh ? (v.small ? `穆兴民等，约 ${n(1.4)}（${n(1, 5)}）` : `穆兴民等，多年平均约 ${n(1.4)}，在 ${n(1, 5)} 之间`) : v.small ? `Mu, about ${n(1.4)} (${n(1, 5)})` : `Mu Xingmin et al., a long-term mean of about ${n(1.4)}, between 100 and 500`}</text>
+      <g class="up"><path class="hair" d={`M8 ${Y(6.6)}V${v.small ? 12 : 12}M3 20L8 11L13 20`} /><text class="b" x="20" y="22">{zh ? `1956—1969 年平均 ${n(16.16)}` : `1956–1969: ${n(16.16)} a year`}</text><text class="small" x="20" y="39">{zh ? "要再高一倍才画得下" : "twice as high as this drawing"}</text></g>
+    </svg>
+  ); })}
+  <Fragment slot="note">{zh ? "单位亿吨。各家的数来自论文，多数由后来的论文转引（穆兴民等 2020、张红武等 2021、胡春宏等 2022、刘晓燕等 2021，见李小平等 2026 年的综述；王光谦等 2020，见张建等 2023）。年份按“今后若干年”折算，只是大概。张建等说的是进入黄河的沙，不只潼关。" : "Millions of tonnes a year. Most of these estimates are quoted here from later papers (Mu 2020, Zhang Hongwu 2021, Hu 2022 and Liu 2021 from a 2026 review; Wang 2020 from Zhang Jian 2023). Dates are worked out from phrases such as “the next thirty years” and are approximate. Zhang Jian and colleagues speak of silt entering the river, not only at Tongguan."}</Fragment>
+</Plate>
+
+<style>
+  .was2 {
+    opacity: 0.5;
+  }
+  .was3 {
+    opacity: 0.26;
+  }
+  .line {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .thick {
+    stroke-width: 3;
+  }
+  .dash {
+    stroke-dasharray: 7 5;
+  }
+  .dash2 {
+    stroke-dasharray: 2 4;
+    stroke-width: 2;
+  }
+  .band {
+    fill: var(--ink);
+  }
+  .dot {
+    fill: var(--ground);
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+  :global(html[data-mode="dark"]) .in {
+    fill: var(--ink);
+  }
+</style>

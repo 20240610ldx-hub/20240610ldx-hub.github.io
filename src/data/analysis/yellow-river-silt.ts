@@ -45,7 +45,7 @@ const zhBlocks: Block[] = [
   "找一只一米高的玻璃筒，在潼关装满黄河水，放着不动，等沙全部沉到底。",
   "如果装的是 1956 到 1969 年间平均的一筒水，筒底会积 <b>27 毫米</b>的沙。装最近十年平均的一筒，是 <b>4.4 毫米</b>。最浑的 1977 年有 49 毫米，最清的 2015 年只有 2.1 毫米。",
   "可是 2025 年 7 月 28 日，要是赶在沙最多的时候舀一筒，会积到 <b>216 毫米</b>，超过筒高的五分之一。",
-  "这几个数说的是同一处断面。黄河平常确实清了很多，下大雨的那几天又会变回去。这篇报告先把潼关七十年的记录逐年排开，再去问：少掉的沙到哪里去了，雨、草木、梯田和坝各起了多大作用，这样的清还能维持多久。",
+  "这几个数说的是同一处断面。黄河平常确实清了很多，发洪水的那几天又会变回去。这篇报告先把潼关七十年的记录逐年排开，再去问：少掉的沙到哪里去了，雨、草木、梯田和坝各起了多大作用，这样的清还能维持多久。",
 
   { h: "沙少了多少", id: "less" },
   "潼关在黄河由南折向东的拐弯处。黄土高原来的沙，绝大部分都要从这里过；三门峡和小浪底两座大水库又都在它下游，所以拿它看上游来了多少沙，比别的站干净。",
@@ -54,7 +54,7 @@ const zhBlocks: Block[] = [
   "1956—1969 年，潼关平均每年过沙 16.16 亿吨。2016—2025 年是 1.93 亿吨，少了 88%。换别的起点也差不多：用下游老站陕县 1919—1959 年的 16 亿吨作起点，用潼关最早有逐年记录的 1956—1959 年作起点，或者把“现在”放宽到 2001—2020 年，六种算法都落在 <b>85% 到 91%</b> 之间。",
   {
     table: {
-      head: ["时段", "径流量（亿立方米）", "输沙量（亿吨）", "含沙量（公斤每立方米）", "筒底的沙（毫米）", "潼关以上年降水（毫米）"],
+      head: ["时段", "径流量", "输沙量", "含沙量", "筒底的沙", "年降水"],
       rows: [
         ["1956—1969", "440.6", "16.16", "36.7", "27.2", "483"],
         ["1970—1979", "357.8", "13.17", "36.8", "27.3", "465"],
@@ -64,7 +64,7 @@ const zhBlocks: Block[] = [
         ["2010—2019", "280.3", "1.77", "6.3", "4.7", "506"],
         ["2016—2025", "325.4", "1.93", "5.9", "4.4", "—"],
       ],
-      caption: "表 1. 潼关站各时段的年平均。含沙量用输沙量除以径流量。最后两行有重叠；降水数据只到 2019 年。",
+      caption: "表 1. 潼关站各时段的年平均。径流量单位亿立方米，输沙量亿吨，含沙量公斤每立方米（输沙量除以径流量），筒底的沙和潼关以上的年降水都是毫米。最后两行有重叠；降水数据只到 2019 年。",
       num: [1, 2, 3, 4, 5],
       stack: true,
     },
@@ -72,7 +72,7 @@ const zhBlocks: Block[] = [
   "表里有一处容易看漏。九十年代的输沙量已经减到从前的一半，含沙量却有 31.7 公斤，比八十年代还高。那十年是水和沙一起少，河并没有变清。真正变清是 2000 年以后的事，到 2008 年前后又下了一个台阶。",
   "换成手边的东西：一瓶 500 毫升、约 20 厘米高的水，从前平均带 18 克沙，沉到底约 5.4 毫米，相当于七张银行卡叠起来。现在是 3 克，不到 1 毫米，一张卡多一点。",
   "从前还有一种常见的说法：黄河一年 16 亿吨沙，堆成一米高、一米宽的土堤，能绕赤道 27 圈。按每立方米 1.48 吨算，确实是 27 圈。同样的堤，照最近十年的沙量只够绕 3.3 圈。",
-  { side: "把输沙量看成“水量 × 含沙量”，可以把减少的部分记成两笔。从 1956—1969 年到 2016—2025 年，水量变化占 14%，含沙量变化占 86%；如果“现在”取 2001—2020 年，是 28% 和 72%。这只是记账。水少，本身可能就是草木多了、引水多了的结果。", title: "两笔账" },
+  "输沙量等于水量乘含沙量，所以减少的部分可以记成两笔。从 1956—1969 年到 2016—2025 年，水量变化占 14%，含沙量变化占 86%；如果“现在”取 2001—2020 年，是 28% 和 72%。这只是记账。水少，本身可能就是草木多了、引水多了的结果。",
 
   { h: "雨没有变少", id: "rain" },
   "最先要排除的是雨。如果只是雨下得少了，那么雨一回来，沙也会回来。",
@@ -102,35 +102,15 @@ const zhBlocks: Block[] = [
   "1919—1959 年，每年冲下来 17.60 亿吨，几乎全部流走，过五站的有 16.35 亿吨。到 2010—2019 年，冲下来的只有 4.66 亿吨，过五站的是 2.08 亿吨。",
   "一共少过去 14.26 亿吨。我按他们的表拆成三项：<b>12.94 亿吨，约九成，是坡面和沟道没有再产出来</b>；2.22 亿吨是坝、水库和引水比从前多留下的；宁蒙河段原先每年淤一些，现在变成冲，反而添进来 0.89 亿吨。前两项相加多于总数，第三项把它抵回来。",
   "中间几十年的走法不一样。七十年代冲下来的沙不比从前少，有 18.58 亿吨，那是坡上开荒最厉害的时候；可坝库和灌溉每年留下 5.04 亿吨，是历年最多的。所以七八十年代变少，头一份功劳是拦；2000 年以后变少，主要因为冲下来的就少。",
-  {
-    explainer: {
-      tag: "名词",
-      title: "淤地坝是什么",
-      lead: "黄土高原的沟里，横着筑一道土坝，不为蓄水，专等洪水把泥沙带来。",
-      items: [
-        { k: "怎么拦沙", v: "洪水进坝，水慢下来，沙沉在坝后，一层层垫高。" },
-        { k: "淤满以后", v: "坝后成了一块平地，可以种庄稼。它不再拦沙，但沟底被垫高，沟坡不容易再塌，还能少冲一些。" },
-        { k: "有多少", v: "到 2016 年，潼关以上有 55,124 座，大多数是小型坝。" },
-      ],
-      source: "据刘晓燕等，《人民黄河》，2021 年。",
-    },
-  },
+  "淤地坝是横在沟里的土坝，不为蓄水，专等洪水把泥沙带来。洪水进坝慢下来，沙沉在坝后，一层层垫高。淤满以后，坝后成了一块平地，可以种庄稼；它不再拦沙，但沟底垫高了，沟坡不容易再塌，还能少冲一些。到 2016 年，潼关以上有 55,124 座，大多数是小型坝。",
   "没有冲下来，是谁的功劳？这一步没有哪个站能直接量，只能靠模型。几篇论文并排放在一起，是这样：",
   { slot: "shares" },
-  {
-    list: [
-      "整个黄土高原，2010—2019 年，只算地面变化：林草 50.1%，梯田 34.1%，淤地坝 8.8%，水库 7%（刘晓燕等；转引自李小平等的综述，2026 年）。",
-      "河口镇到龙门一段，2000—2017 年对 1952—1979 年：植被 54%，梯田 17%，淤地坝 17%，水库和引水 12%（高海东等，《地理学报》，2019 年）。",
-      "潼关以上，2000—2015 年，只算工程和水土保持：坡面措施 45.2%，淤地坝 35.0%，水库 19.8%。坡面措施里草木和梯田没有分开（张建等，《人民黄河》，2023 年）。",
-      "黄河，2000—2010 年：植被约 57%（Wang 等，《自然·地球科学》，2016 年；只读到摘要和他人转述）。",
-    ],
-  },
   "说法一致的是草木：在把它单列出来的三篇里，都占五成到五成七。分歧大的是淤地坝，从 8.8% 到 35%，最高的是最低的四倍。范围不同是一个原因，另一个原因是算什么：一座已经淤满的坝，算它今年拦了多少沙，和算它让沟坡少塌了多少，是两种数。还有的把雨先扣掉，有的没有。所以这里不求平均，也不说哪篇更对。",
   "还能确定的是先后。几篇论文都认为，二十世纪后期减沙主要靠坝和水库，2000 年以后草木和梯田才成了主角。",
 
   { h: "2025 年 7 月 28 日", id: "flood" },
   "年平均是把一年摊平了看。黄河的沙不是平摊着来的。",
-  "2025 年 7 月下旬，陕北下了大雨。北洛河上游吴起站洪峰每秒 4200 立方米，每立方米水里有 734 公斤沙。25 日到 26 日，洪水走到下游的交口河站，含沙量到了 1070 公斤。28 日，潼关站测到当年最高的 291 公斤。",
+  "2025 年 7 月下旬，北洛河发了一场很浑的洪水。25 日上午，上游的吴旗站洪峰每秒 4200 立方米，每立方米水里有 734 公斤沙。26 日凌晨，下游的交口河站到了 1070 公斤。28 日，黄河上的潼关站测到当年最高的 291 公斤。公报没有说潼关这一次和北洛河是不是同一场洪水，这里只按时间先后来写。",
   { slot: "flood" },
   "换成玻璃筒，潼关那一刻是 216 毫米，约为近十年平均的五十倍；交口河是 793 毫米，筒里大半是泥。那只 500 毫升的瓶子，在潼关会装进约 146 克沙，沉下来有 4 厘米多。",
   "这样的日子没有让 2025 年变成大沙年。全年过潼关的沙是 2.58 亿吨，在 2000 年以来只排第九。最近十年里最多的是 2018 年，3.73 亿吨；最少的 2023 年，0.95 亿吨。两年相差将近四倍。",
@@ -142,7 +122,7 @@ const zhBlocks: Block[] = [
   "<b>坝库在变满。</b>到 2019 年，黄土高原近一半的大、中型淤地坝已经不能再拦沙；陕北 1989 年以前修的，84% 已经失效。照 2010 年以来的速度，到 2070 年前后，潼关以上现有的坝库每年只能再留下约 0.4 亿吨，比现在少 83%。如果那时草木、梯田和坝地还保持 2010—2019 年的样子，也不建新坝，每年进黄河的沙会回到约 4.55 亿吨（刘晓燕等，2021）。这比现在多，约为从前的四分之一。",
   "<b>草木已经接近水的上限。</b>黄土高原本来就缺水，草木越多，喝掉的水越多。2016 年《自然·气候变化》的一篇论文认为，那里的植被恢复正在接近水资源能承受的上限。这篇只读到摘要。意思是靠继续多种来减沙，余地不大，往后更要紧的是保住已有的。",
   "<b>有的地方已经在反弹。</b>马莲河上游在 2022—2025 年，北洛河上游在 2024 和 2025 年，同样的雨冲下来的沙明显多了，马莲河上游甚至回到了 1996 年以前的样子。那几年两处的梯田和淤地坝都在增加，作者认为主要原因是 7 月的植被变稀（刘晓燕等，2026）。北洛河的把口站状头，2025 年输沙回到了 1 亿吨。",
-  { slot: "clock" },
+  { slot: "ahead" },
   "以后会怎样，各家说得不一样。穆兴民等估计潼关多年平均约 1.4 亿吨，在 1 亿到 5 亿之间起伏；张红武等算今后 30 年为 2.2 亿到 2.4 亿；胡春宏等认为会稳定在 3 亿左右；王光谦等给出 10 年、20 年、50 年后的 2.83 亿、3.13 亿和 4.12 亿；刘晓燕等认为 2070 年以前不超过 3 亿，之后回到 4 亿到 5 亿。",
   "没有哪家认为会回到 16 亿吨。但给大型水利工程定设计沙量的张建等人，建议按 8 亿吨来准备。预测多年平均，和为最坏的年份留余地，是两回事。",
 
@@ -175,6 +155,7 @@ const zhBlocks: Block[] = [
   "规则写在看逐年数和归因论文之前，后来的改动都记了下来。最大的一处改动是起点：原打算用潼关的五十年代，查到的逐年表却从 1956 年开始，四年里又有 1958、1959 两个大沙年，于是另加 1956—1969 年作主要起点，三个起点一起给范围。",
   "潼关 2003—2025 年的径流量和输沙量读自水利部历年《中国河流泥沙公报》，1956—2002 年取自一份公开数据集。2003—2024 年两边都有，输沙量最大相差 1.9%。各年代的平均又和穆兴民等 2026 年论文里的数对过，一致。2025 年公报里“近 5 年平均”一行与逐年数对不上，没有采用。",
   { derive: "从含沙量到玻璃筒里的厚度", steps: ["一米高的水柱，底面每平方米上有 1 立方米水，沙的质量就是含沙量 $C$（公斤）。", "沉实以后每立方米 $\\rho = 1350$ 公斤，厚度为 $$h = \\frac{C}{\\rho}$$", "1956—1969 年：$36.67 / 1350 = 0.0272$ 米，即 27.2 毫米。$\\rho$ 取 1200 或 1500 时是 30.6 和 24.4 毫米。", "2016—2025 年是 4.4 毫米（4.0—4.9），2025 年 7 月 28 日是 216 毫米（194—243）。1350 这个值取自高海东等 2019 年。"] },
+  "开头说，刚舀上来的两筒水隔着玻璃看不出差别，这是本研究估的。按直径 0.02 毫米的颗粒算，每立方米 5.9 公斤沙的水，光走进去约 3 毫米就只剩三分之一；36.7 公斤的水，不到半毫米。筒有十厘米粗，两只都不透光。",
   { derive: "水量和含沙量各占多少", steps: ["输沙量 $S = Q \\cdot C$。用对数平均分解：$$\\Delta S_Q = L \\ln\\frac{Q_1}{Q_0},\\quad L = \\frac{S_1 - S_0}{\\ln S_1 - \\ln S_0}$$", "从 1956—1969 年到 2016—2025 年，$\\Delta S = -14.23$ 亿吨，其中水量 $-2.03$，含沙量 $-12.20$。"] },
   "降水对照、泥沙账的拆分和下游冲淤量的相加，是看到数据以后加做的，文中凡用到都按事后分析对待。逐年表、配对表、泥沙账、归因和预测都在<a href=\"/research/yellow-river-silt/download\">下载页</a>。",
 
@@ -187,7 +168,7 @@ const enBlocks: Block[] = [
   "Take a glass cylinder one metre tall, fill it with Yellow River water at Tongguan, and leave it until all the silt has settled.",
   "An average cylinder from the years 1956 to 1969 would have <b>27 mm</b> of silt at the bottom. An average one from the last ten years would have <b>4.4 mm</b>. The muddiest year, 1977, gives 49 mm; the clearest, 2015, gives 2.1.",
   "But a cylinder filled on 28 July 2025, at the moment the river carried most, would have settled to <b>216 mm</b>, more than a fifth of its height.",
-  "All of these describe the same cross-section. On ordinary days the Yellow River really is much clearer; for a few days of heavy rain it goes back to what it was. This report first lays out seventy years of records at Tongguan. Then it asks where the missing silt is, how much rain, plants, terraces and dams each had to do with it, and how long the clearer water can last.",
+  "All of these describe the same cross-section. On ordinary days the Yellow River really is much clearer; for a few days of flood it goes back to what it was. This report first lays out seventy years of records at Tongguan. Then it asks where the missing silt is, how much rain, plants, terraces and dams each had to do with it, and how long the clearer water can last.",
 
   { h: "How much less", id: "less" },
   "Tongguan stands where the river, having run south, turns east. Nearly all the silt from the Loess Plateau has to pass it, and the two big reservoirs, Sanmenxia and Xiaolangdi, are both downstream. That makes it the cleanest place to see how much the upper basin sends down.",
@@ -196,7 +177,7 @@ const enBlocks: Block[] = [
   "In 1956–1969 Tongguan passed 1,616 million tonnes a year on average. In 2016–2025 it passed 193 million, 88% less. Other starting points give much the same. One is the 1,600 million tonnes recorded in 1919–1959 at Shanxian, an older station downstream; another is 1956–1959, the first years with yearly figures at Tongguan. “Now” can also be widened to 2001–2020. All six combinations fall between <b>85% and 91%</b>.",
   {
     table: {
-      head: ["Years", "Runoff (km³)", "Load (million t)", "Concentration (kg/m³)", "Silt in the cylinder (mm)", "Rain above Tongguan (mm a year)"],
+      head: ["Years", "Runoff", "Load", "Concentration", "In the cylinder", "Rain"],
       rows: [
         ["1956–1969", "44.1", "1,616", "36.7", "27.2", "483"],
         ["1970–1979", "35.8", "1,317", "36.8", "27.3", "465"],
@@ -206,7 +187,7 @@ const enBlocks: Block[] = [
         ["2010–2019", "28.0", "177", "6.3", "4.7", "506"],
         ["2016–2025", "32.5", "193", "5.9", "4.4", "—"],
       ],
-      caption: "Table 1. Yearly means at Tongguan. Concentration is load divided by runoff. The last two rows overlap; the rainfall data end in 2019.",
+      caption: "Table 1. Yearly means at Tongguan: runoff in km³, load in millions of tonnes, concentration in kg per cubic metre (load divided by runoff), silt in the cylinder and rain above Tongguan in mm. The last two rows overlap; the rainfall data end in 2019.",
       num: [1, 2, 3, 4, 5],
       stack: true,
     },
@@ -214,7 +195,7 @@ const enBlocks: Block[] = [
   "One line of the table is easy to miss. By the 1990s the load had halved, yet the concentration, 31.7 kg, was higher than in the 1980s. Water and silt had shrunk together, and the river was no clearer. The clearing came after 2000, with another step down around 2008.",
   "In more familiar terms, a 500 ml bottle about 20 cm tall used to carry 18 g of silt, which settles to about 5.4 mm, or seven stacked bank cards. Now it carries 3 g, which settles to less than a millimetre, a little over one card.",
   "There is an old way of picturing the river’s load: pile a year’s 1.6 billion tonnes into a bank one metre high and one metre wide, and it goes round the equator 27 times. At 1.48 tonnes per cubic metre, that is right. The load of the last ten years would go round 3.3 times.",
-  { side: "Load is runoff times concentration, so the fall can be entered as two items. From 1956–1969 to 2016–2025, the change in runoff accounts for 14% and the change in concentration for 86%. With 2001–2020 as “now”, the split is 28% and 72%. This is bookkeeping only: there may be less water because there are more plants, or because more is drawn off.", title: "Two entries" },
+  "Load is runoff times concentration, so the fall can be entered as two items. From 1956–1969 to 2016–2025, the change in runoff accounts for 14% and the change in concentration for 86%. With 2001–2020 as “now”, the split is 28% and 72%. This is bookkeeping only: there may be less water because there are more plants, or because more is drawn off.",
 
   { h: "The rain did not shrink", id: "rain" },
   "The first thing to rule out is rain. If it had simply rained less, the silt would come back with the rain.",
@@ -244,35 +225,15 @@ const enBlocks: Block[] = [
   "In 1919–1959, 1,760 million tonnes a year were washed off and nearly all of it went on: 1,635 million passed the five stations. In 2010–2019 only 466 million were washed off, and 208 million passed.",
   "That is 1,426 million tonnes a year less. From their table I split it three ways. <b>About nine-tenths, 1,294 million, is silt the slopes and gullies no longer give up.</b> Another 222 million is what dams, reservoirs and irrigation keep back beyond what they used to. The channel through Ningxia and Inner Mongolia, which once took silt in, now scours and adds 89 million. The first two come to more than the total, and the third brings it back.",
   "The decades in between went differently. In the 1970s, when clearing of the slopes was at its worst, as much was washed off as before, 1,858 million tonnes; but dams, reservoirs and irrigation held back 504 million a year, more than at any other time. The fall of the 1970s and 80s was first of all a matter of trapping. Since 2000 it has mostly been that less is washed off.",
-  {
-    explainer: {
-      tag: "Term",
-      title: "What a check dam is",
-      lead: "An earth dam across a gully in the loess, built to catch the mud that floods bring, with little interest in the water.",
-      items: [
-        { k: "How it traps silt", v: "Floodwater slows behind the dam and drops its load, layer on layer." },
-        { k: "When it is full", v: "Behind it lies a flat field that can be farmed. It traps no more, but the raised gully floor steadies the sides, so they shed less." },
-        { k: "How many", v: "55,124 above Tongguan in 2016, most of them small." },
-      ],
-      source: "After Liu Xiaoyan et al., Yellow River, 2021.",
-    },
-  },
+  "A check dam is an earth bank across a gully, built to catch the mud that floods bring, with little interest in the water. Floodwater slows behind it and drops its load, layer on layer. When it is full, a flat field lies behind it that can be farmed. It traps no more, but the raised gully floor steadies the sides, so they shed less. In 2016 there were 55,124 above Tongguan, most of them small.",
   "What keeps the rest on the land? No station measures that directly; it takes a model. Set side by side, the papers say this:",
   { slot: "shares" },
-  {
-    list: [
-      "The Loess Plateau, 2010–2019, counting only changes to the land: plants 50.1%, terraces 34.1%, check dams 8.8%, reservoirs 7% (Liu Xiaoyan et al., as quoted in a 2026 review by Li Xiaoping et al.).",
-      "From Hekou to Longmen, 2000–2017 against 1952–1979: plants 54%, terraces 17%, check dams 17%, reservoirs and diversion 12% (Gao Haidong et al., <i>Acta Geographica Sinica</i>, 2019).",
-      "Above Tongguan, 2000–2015, counting only engineering and conservation: slope measures 45.2%, check dams 35.0%, reservoirs 19.8%. Plants and terraces are not separated within slope measures (Zhang Jian et al., <i>Yellow River</i>, 2023).",
-      "The Yellow River, 2000–2010: plants about 57% (Wang et al., <i>Nature Geoscience</i>, 2016; read only as an abstract and through others).",
-    ],
-  },
   "On plants they agree: the three papers that count them separately put them between 50% and 57%. On check dams they do not: 8.8% to 35%, a fourfold spread. The areas differ, and so does what is being counted. How much silt a full dam caught this year is one number; how much less its gully sheds because the floor has risen is another. Some papers take rain out first and some do not. So nothing is averaged here, and no paper is declared the right one.",
   "The order of events is firmer. Several papers agree that dams and reservoirs did most of the work in the late twentieth century, and that plants and terraces took over after 2000.",
 
   { h: "28 July 2025", id: "flood" },
   "A yearly mean spreads the silt evenly over the year. The river does not.",
-  "In late July 2025 heavy rain fell on northern Shaanxi. At Wuqi, on the upper Beiluo River, the flood peaked at 4,200 cubic metres a second with 734 kg of silt in each cubic metre. On 25 and 26 July, further down at Jiaokou, the concentration reached 1,070 kg. On 28 July Tongguan recorded its highest of the year, 291 kg.",
+  "In late July 2025 the Beiluo River had a very muddy flood. On the morning of the 25th it peaked at Wuqi, in the upper basin, at 4,200 cubic metres a second with 734 kg of silt in each cubic metre. In the small hours of the 26th the concentration at Jiaokou, further down, reached 1,070 kg. On the 28th Tongguan, on the Yellow River, recorded its highest of the year, 291 kg. The bulletin does not say whether that was part of the same flood, so the order here is only one of time.",
   { slot: "flood" },
   "In the cylinder, that moment at Tongguan is 216 mm, some fifty times the average of the last ten years. Jiaokou is 793 mm: most of the cylinder is mud. The 500 ml bottle filled at Tongguan would hold about 146 g, settling to over 4 cm.",
   "Days like these did not make 2025 a heavy year. In all, 258 million tonnes passed Tongguan, the ninth highest total since 2000. In the last ten years the most was 373 million in 2018 and the least 95 million in 2023, nearly a fourfold difference.",
@@ -284,7 +245,7 @@ const enBlocks: Block[] = [
   "<b>The dams are filling.</b> By 2019 nearly half of the large and medium check dams on the Loess Plateau could no longer trap silt; of those built in northern Shaanxi before 1989, 84% had stopped working. At the rate seen since 2010, the dams and reservoirs above Tongguan will hold back only about 40 million tonnes a year by around 2070, 83% less than now. If plants, terraces and dam fields are then still as they were in 2010–2019 and no dams have been added, about 455 million tonnes a year will reach the river (Liu et al., 2021). That is more than now, and about a quarter of what it used to be.",
   "<b>The plants are close to what the water allows.</b> The plateau is dry, and more plants drink more. A 2016 paper in <i>Nature Climate Change</i>, read here only as an abstract, finds that revegetation there is approaching the limit its water can sustain. There is little room, then, to cut the silt further by planting more. Keeping what is there matters more.",
   "<b>In some places the silt is already coming back.</b> In the upper Malian in 2022–2025, and the upper Beiluo in 2024 and 2025, the same rain brought down markedly more silt; the upper Malian was back to where it stood before 1996. Terraces and check dams were increasing in both, and the authors put the change mainly down to thinner plant cover in July (Liu et al., 2026). At Zhuangtou, near the mouth of the Beiluo, the 2025 load was back to 100 million tonnes.",
-  { slot: "clock" },
+  { slot: "ahead" },
   "Forecasts differ. For Tongguan, Mu Xingmin and colleagues expect a long-term mean of about 140 million tonnes a year, moving between 100 and 500 million. Zhang Hongwu and colleagues give 220 to 240 million for the next thirty years. Hu Chunhong and colleagues expect about 300 million. Wang Guangqian and colleagues give 283, 313 and 412 million after ten, twenty and fifty years. Liu Xiaoyan and colleagues expect no more than 300 million before 2070 and 400 to 500 million after it.",
   "Nobody expects a return to 1,600 million. But Zhang Jian and colleagues, whose concern is the load that large works should be designed for, advise preparing for 800 million. Forecasting an average and leaving room for the worst years are different jobs.",
 
@@ -317,6 +278,7 @@ const enBlocks: Block[] = [
   "The rules were written before the yearly figures and the papers on causes were read, and later changes were logged. The largest concerns the starting point. The plan was to use the 1950s at Tongguan, but the yearly table begins in 1956, and two of its first four years, 1958 and 1959, were exceptionally muddy. So 1956–1969 was added as the main baseline, and all three are reported as a range.",
   "Runoff and load at Tongguan for 2003–2025 were read from the Ministry of Water Resources’ yearly sediment bulletins; 1956–2002 come from an open dataset. For 2003–2024, which both cover, the loads differ by 1.9% at most. The decade means also match those in a 2026 paper by Mu Xingmin and colleagues. One row in the 2025 bulletin, the “five-year mean”, does not agree with the yearly figures and was not used.",
   { derive: "From concentration to millimetres in the cylinder", steps: ["Over each square metre of base, a column one metre high holds one cubic metre of water, so the mass of silt equals the concentration $C$ in kilograms.", "At $\\rho = 1350$ kg per cubic metre of settled silt, the thickness is $$h = \\frac{C}{\\rho}$$", "For 1956–1969, $36.67 / 1350 = 0.0272$ m, or 27.2 mm. With $\\rho$ at 1200 or 1500 it is 30.6 or 24.4 mm.", "For 2016–2025 it is 4.4 mm (4.0–4.9), and for 28 July 2025 it is 216 mm (194–243). The value 1350 is the one used by Gao et al., 2019."] },
+  "The opening says that two freshly filled cylinders look the same through the glass. That is this study’s own estimate. With grains 0.02 mm across, light fades to a third within about 3 mm of water holding 5.9 kg of silt per cubic metre, and within half a millimetre at 36.7 kg. A cylinder some ten centimetres thick lets nothing through in either case.",
   { derive: "Runoff’s part and concentration’s part", steps: ["Load is $S = Q \\cdot C$. With a log-mean split, $$\\Delta S_Q = L \\ln\\frac{Q_1}{Q_0},\\quad L = \\frac{S_1 - S_0}{\\ln S_1 - \\ln S_0}$$", "From 1956–1969 to 2016–2025, $\\Delta S = -1423$ million tonnes, of which runoff is $-203$ and concentration $-1220$."] },
   "The rainfall comparison, the split of the sediment account and the summing of the lower channel were added after the data had been seen, and should be read that way. The yearly table, the matched years, the account, the shares and the forecasts are on the <a href=\"/en/research/yellow-river-silt/download\">download page</a>.",
 
@@ -327,7 +289,7 @@ const enBlocks: Block[] = [
 export const yellowRiverSilt: Record<Lang, Analysis> = {
   zh: {
     title: "黄河还黄吗",
-    dek: "一米深的黄河水，从前沉下 27 毫米沙，现在 4.4 毫米。少掉的沙，约九成没有离开山坡和沟；下大雨的那几天，河还是老样子。",
+    dek: "一米深的黄河水，从前沉下 27 毫米沙，现在 4.4 毫米。少掉的沙，约九成没有离开山坡和沟；发洪水的那几天，河还是老样子。",
     date: "2026 年 12 月",
     minutes: 12,
     blocks: zhBlocks,
@@ -335,7 +297,7 @@ export const yellowRiverSilt: Record<Lang, Analysis> = {
   },
   en: {
     title: "Is the Yellow River still yellow?",
-    dek: "A metre of Yellow River water used to drop 27 mm of silt. Now it drops 4.4. About nine-tenths of what is missing never left the slopes and gullies, and for a few days of heavy rain the river is what it always was.",
+    dek: "A metre of Yellow River water used to drop 27 mm of silt. Now it drops 4.4. About nine-tenths of what is missing never left the slopes and gullies, and for a few days of flood the river is what it always was.",
     date: "December 2026",
     minutes: 14,
     blocks: enBlocks,
@@ -347,56 +309,52 @@ const layout = (l: Lang): AnalysisLayout => {
   const zh = l === "zh";
   return {
     intro: "why",
-    leadSub: zh ? "潼关七十年的水沙记录，和几篇说法不一的归因论文。" : "Seventy years of records at Tongguan, and the papers that disagree about the causes.",
-    stats: zh
+    patterns: zh
       ? [
-          { num: "27 → 4.4 毫米", lbl: "一米深的水沉下的沙", sub: "潼关，1956—1969 年与 2016—2025 年" },
-          { num: "85%—91%", lbl: "输沙量减少", sub: "三个起点、两段“现在”，六种算法" },
-          { num: "约九成", lbl: "少掉的沙没有冲下来", sub: "五站泥沙账，2010—2019 年" },
-          { num: "216 毫米", lbl: "2025 年 7 月 28 日", sub: "潼关当年最大含沙量，291 公斤每立方米" },
+          "从 1956—1969 年到最近十年，潼关每年过的沙少了 88%。换别的算法，在 85% 到 91% 之间。",
+          "九十年代水和沙一起少，河没有变清。真正变清，是 2000 年以后的事。",
+          "2010 年代的雨比五六十年代略多，沙只有九分之一。少掉的沙，约九成没有离开山坡和沟。",
+          "一年里仍有几天，黄河和从前一样浑。2025 年 7 月 28 日，潼关水里的沙约是近十年平均的五十倍。",
+          "坝库在变满，草木接近水的上限。以后的沙多半会比现在多一些，没有哪家认为会回到从前。",
         ]
       : [
-          { num: "27 → 4.4 mm", lbl: "Silt from a metre of water", sub: "Tongguan, 1956–1969 and 2016–2025" },
-          { num: "85–91%", lbl: "Fall in the yearly load", sub: "Three baselines, two versions of now" },
-          { num: "About 9 in 10", lbl: "Of the missing silt never washed off", sub: "Account for five stations, 2010–2019" },
-          { num: "216 mm", lbl: "On 28 July 2025", sub: "The year’s peak at Tongguan, 291 kg/m³" },
+          "From 1956–1969 to the last ten years, the silt passing Tongguan fell by 88%. Other ways of counting give 85% to 91%.",
+          "In the 1990s water and silt shrank together and the river was no clearer. It cleared only after 2000.",
+          "The 2010s had slightly more rain than the 1950s and 60s, and a ninth of the silt. About nine-tenths of what is missing never left the slopes and gullies.",
+          "For a few days a year the river is as muddy as it ever was. On 28 July 2025 the water at Tongguan carried about fifty times the recent average.",
+          "Dams are filling and plants are near the limit of their water. The silt will probably rise somewhat from here, but nobody expects the old river back.",
         ],
-    patterns: [],
     setupPlacement: "back",
-    setupKicker: zh ? "做法" : "Approach",
-    setupTitle: zh ? "数从哪里来，怎样比" : "Where the figures come from and how they are compared",
+    setupTitle: zh ? "数从哪里来" : "Where the figures come from",
     setup: zh
       ? [
           "主站用潼关，1956—2025 年逐年一行；陕县、花园口和利津各自成列，不和潼关连成一条线。",
           "输沙量、含沙量、侵蚀量和淤积量分开写。实测的数、论文推算的数和还不清楚的，在文中分别说明。",
-          { note: "归因份额随基准年、范围和方法而变，本文只并列，不平均。", title: "先说一个前提" },
+          "归因份额随基准年、范围和方法而变，本文只并列，不平均。",
         ]
       : [
           "Tongguan is the main station, one row a year from 1956 to 2025. Shanxian, Huayuankou and Lijin are kept in columns of their own and never joined to it.",
           "Load, concentration, erosion and deposition are kept apart, and the text says which figures were measured, which are estimates from papers, and what is not known.",
-          { note: "Shares given to each cause change with the base years, the area and the method. They are set side by side here and not averaged.", title: "One condition first" },
+          "Shares given to each cause change with the base years, the area and the method. They are set side by side here and not averaged.",
         ],
     findings: zh
       ? [
-          { id: "less", h: "从 1956—1969 年到最近十年，潼关每年过的沙少了 88%；换别的算法，在 85% 到 91% 之间。", kicker: "少了多少" },
-          { id: "rain", h: "2010 年代的雨比五六十年代略多，沙只有九分之一。", kicker: "雨" },
-          { id: "ledger", h: "少掉的沙，约九成没有离开山坡和沟；草木占一半上下，淤地坝占多少，论文之间能差四倍。", kicker: "沙去了哪里" },
-          { id: "flood", h: "一年里仍有几天，黄河和从前一样浑。", kicker: "几天的老样子" },
-          { id: "last", h: "坝库在变满，草木接近水的上限；多数预测认为几十年内回不到从前，但会比现在多一些。", kicker: "能不能维持" },
-          { id: "lower", h: "下游河床还在往下切，只是越来越慢；河口够不够沙，还没有定论。", kicker: "下游与河口" },
+          { id: "less", h: "潼关的沙少了将近九成" },
+          { id: "rain", h: "雨没有变少" },
+          { id: "ledger", h: "少掉的沙大多没有离开山坡" },
+          { id: "flood", h: "一年里仍有几天和从前一样浑" },
+          { id: "last", h: "水能一直这么清吗" },
+          { id: "lower", h: "下游的河床和入海口" },
         ]
       : [
-          { id: "less", h: "From 1956–1969 to the last ten years, the silt passing Tongguan fell by 88%; other ways of counting give 85% to 91%.", kicker: "How much less" },
-          { id: "rain", h: "The 2010s had slightly more rain than the 1950s and 60s, and a ninth of the silt.", kicker: "Rain" },
-          { id: "ledger", h: "About nine-tenths of the missing silt never left the slopes and gullies. Plants account for roughly half; on check dams the papers differ fourfold.", kicker: "Where it went" },
-          { id: "flood", h: "For a few days a year the river is as muddy as it ever was.", kicker: "A few old days" },
-          { id: "last", h: "Dams are filling and plants are near the limit of their water. Most forecasts see no return to the old load within decades, but somewhat more silt than now.", kicker: "Can it last" },
-          { id: "lower", h: "The lower river is still cutting down, more slowly each decade. Whether the delta gets enough silt is unsettled.", kicker: "Downstream" },
+          { id: "less", h: "Nearly nine-tenths less silt at Tongguan" },
+          { id: "rain", h: "The rain did not shrink" },
+          { id: "ledger", h: "Most of the missing silt never left the hillside" },
+          { id: "flood", h: "A few days a year as muddy as ever" },
+          { id: "last", h: "How long the clear water can last" },
+          { id: "lower", h: "The lower river and the sea" },
         ],
     after: ["before", "limits"],
-    afterMeta: zh
-      ? { before: { kicker: "往前看" }, limits: { kicker: "局限" } }
-      : { before: { kicker: "Further back" }, limits: { kicker: "Limits" } },
     appendix: ["method", "sources"],
     authors: zh
       ? [

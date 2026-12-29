@@ -1,0 +1,91 @@
+---
+/** Seventy years at the foot of the cylinder: the silt a metre of each year's water leaves, five times life size; below the stone, the year's water. */
+import Plate from "./Plate.astro";
+import Bed from "./Bed.astro";
+import type { Lang } from "../../i18n/ui";
+import { mean, YEARS } from "../../data/forms/silt";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh", f = (x: number) => x.toFixed(1);
+const SPAN: [number, number, string, string][] = [
+  [1956, 1969, zh ? "1956—1969" : "1956–1969", zh ? "1956—69" : "1956–69"],
+  ...[1970, 1980, 1990, 2000, 2010].map((y): [number, number, string, string] => [y, y + 9, zh ? `${y}—${y + 9}` : `${y}–${y + 9}`, zh ? `${y}` : `${y}s`]),
+  [2020, 2025, zh ? "2020—2025" : "2020–2025", zh ? "2020—" : "2020–"],
+];
+const views = [
+  { k: "wide", w: 956, h: 446, x0: 0, pitch: 12.8, bar: 10.8, base: 326, s: 4.9, top: 62, q: 0.15 },
+  { k: "tall", w: 358, h: 398, x0: 0, pitch: 4.72, bar: 3.9, base: 284, s: 3.9, top: 62, q: 0.13 },
+].map((v) => ({ ...v, X: (y: number) => v.x0 + (y - 1956) * v.pitch, small: v.k === "tall", right: v.x0 + 70 * v.pitch }));
+const amount = (y: number) => YEARS[y - 1956];
+const say = (y: number) => {
+  const r = amount(y);
+  return zh ? `${y} 年：流过 ${f(r.runoff)} 亿立方米水，带着 ${r.load.toFixed(2)} 亿吨沙，一米水沉下 ${f(r.mm)} 毫米` : `${y}: ${f(r.runoff / 10)} km³ of water carried ${Math.round(r.load * 100).toLocaleString("en-US")} million t of silt; a metre of it left ${f(r.mm)} mm`;
+};
+---
+
+<Plate
+  id="fig-years"
+  title={zh ? "真正变清，是 2000 年以后的事" : "The river did not clear until after 2000"}
+  sub={zh ? "每一格是一年：石台以上，是一米深的河水沉下的沙；石台以下，是那一年流过潼关的水。" : "Each strip is a year. Above the stone is the silt that settles from a metre of river water, below it the water that passed Tongguan that year."}
+>
+  <script type="application/json" is:inline data-silt-years set:html={JSON.stringify(YEARS.map((r) => [say(r.y), r.mm, r.runoff]))} />
+  <p class="told" data-told aria-live="off">{say(1977)}</p>
+  {views.map((v) => (
+    <svg class={v.k} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={zh ? "1956 至 2025 年逐年的沉沙厚度和径流量" : "Settled silt and runoff for each year from 1956 to 2025"} data-years data-x0={v.x0} data-pitch={v.pitch} data-w={v.w} data-base={v.base} data-s={v.s} data-q={v.q}>
+      <defs>
+        <Bed id={`yr-${v.k}`} w={v.small ? 340 : 460} />
+        <linearGradient id={`yw-${v.k}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--water)" stop-opacity="0" /><stop offset="0.35" stop-color="var(--water)" stop-opacity="0.2" /><stop offset="1" stop-color="var(--water)" stop-opacity="0.42" /></linearGradient>
+        <linearGradient id={`yq-${v.k}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--water)" /><stop offset="1" stop-color="var(--water)" stop-opacity="0.72" /></linearGradient>
+      </defs>
+      {[10, 20, 30, 40, 50].map((m) => <><path class="soft" d={`M0 ${v.base - m * v.s}H${v.right}`} /><text class="small" x={v.right + (v.small ? 3 : 8)} y={v.base - m * v.s + 4}>{m}{m === 50 && !v.small ? (zh ? " 毫米" : " mm") : ""}</text></>)}
+      <path d={YEARS.map((r) => `M${f(v.X(r.y))} ${v.top}h${v.bar}V${v.base}h${-v.bar}Z`).join("")} fill={`url(#yw-${v.k})`} />
+      <path class="silt" d={YEARS.map((r) => `M${f(v.X(r.y))} ${v.base}v${f(-r.mm * v.s)}h${v.bar}V${v.base}Z`).join("")} fill={`url(#yr-${v.k})`} />
+      {!v.small && <path class="pane thin" d={YEARS.map((r) => `M${f(v.X(r.y))} ${v.top}V${v.base}M${f(v.X(r.y) + v.bar)} ${v.top}V${v.base}`).join("")} />}
+      <path d={YEARS.map((r) => `M${f(v.X(r.y))} ${v.base + 9}v${f(r.runoff * v.q)}h${v.bar}V${v.base + 9}Z`).join("")} fill={`url(#yq-${v.k})`} />
+      <path class="stone" d={`M-2 ${v.base}H${v.right + 1}V${v.base + 7}H-2Z`} />
+      {SPAN.map(([a, b, long, short]) => { const m = mean(a, b).mm, x = v.X(a), y = v.base - m * v.s; return (
+        <>
+          <text class={v.small ? "small" : "b"} x={x} y={v.small ? 16 : 20}>{v.small ? short : long}</text>
+          <text class="key" x={x} y={v.small ? 34 : 40}>{f(m)}</text>
+          <path class="mark" d={`M${f(x)} ${f(y)}H${f(v.X(b) + v.bar)}`} />
+        </>
+      ); })}
+      <text class="b on" x={v.X(1977) + v.bar / 2} y={v.base - 49.2 * v.s - 7} text-anchor="middle">{v.small ? "49.2" : zh ? "1977 年 49.2" : "1977, 49.2"}</text>
+      <text class="b on" x={v.X(2015) + v.bar / 2} y={v.base - 8.6 * v.s} text-anchor="middle">{v.small ? "2.1" : zh ? "2015 年 2.1" : "2015, 2.1"}</text>
+      {[200, 400].map((q) => <><path class="soft" d={`M0 ${v.base + 9 + q * v.q}H${v.right}`} /><text class="small" x={v.right + (v.small ? 3 : 8)} y={v.base + 13 + q * v.q}>{zh ? q : q / 10}{q === 400 && !v.small ? (zh ? " 亿" : " km³") : ""}</text></>)}
+      {[1960, 1970, 1980, 1990, 2000, 2010, 2020].map((y) => <text class="small" x={v.X(y) + v.bar / 2} y={v.h - 4} text-anchor="middle">{y}</text>)}
+      <rect class="lens" data-lens x={v.X(1977) - 1} y={v.base - 49.2 * v.s - 1} width={v.bar + 2} height={49.2 * v.s + amount(1977).runoff * v.q + 11} />
+    </svg>
+  ))}
+  <Fragment slot="note">{zh ? "红线和红字是各段的平均厚度，单位毫米，按总沙量除以总水量算。沙厚按沉实后每立方米 1350 公斤折算，刚沉下的泥会更厚。1956—2002 年取自公开数据集，2003 年以后取自《中国河流泥沙公报》。" : "Red lines and figures are the mean thickness for each period in millimetres, worked out from total silt over total water. Thickness assumes 1,350 kg to a cubic metre once settled; fresh mud stands higher. Figures for 1956–2002 are from an open dataset, later ones from the River Sediment Bulletin of China."}</Fragment>
+</Plate>
+
+<style>
+  .told {
+    min-height: 3em;
+    margin-bottom: 10px !important;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .stone {
+    fill: var(--ink);
+    opacity: 0.78;
+  }
+  .lens {
+    fill: none;
+    stroke: var(--rust);
+    stroke-width: 1.25;
+    pointer-events: none;
+  }
+  svg {
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+  @media (min-width: 960px) {
+    .told {
+      min-height: 0;
+    }
+  }
+</style>

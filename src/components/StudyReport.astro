@@ -91,7 +91,8 @@ const runs = (blocks: Block[]) =>
     else out[out.length - 1].blocks.push(b);
     return out;
   }, [{ blocks: [] }]);
-const names = parts.flatMap((p) => [`top-${p.id}`, `after-${p.id}`, ...runs(p.blocks).flatMap((r) => r.slot ?? [])]);
+const introRuns = runs(sec(L.intro).blocks);
+const names = introRuns.flatMap((r) => r.slot ?? []).concat(parts.flatMap((p) => [`top-${p.id}`, `after-${p.id}`, ...runs(p.blocks).flatMap((r) => r.slot ?? [])]));
 const own = new Map(await Promise.all(names.map(async (n) => [n, await slot(n)] as const)));
 const field = FIELDS.find((f) => f.id === s.topic);
 const rows = [
@@ -121,7 +122,12 @@ const rows = [
           </dl>
         )
       }
-      <AnBlocks blocks={sec(L.intro).blocks} study={s} lang={lang} figNo={figNo} charts={charts} />
+      {introRuns.map((r) => (
+        <>
+          {r.slot && <Fragment set:html={own.get(r.slot)} />}
+          {r.blocks.length > 0 && <AnBlocks blocks={r.blocks} study={s} lang={lang} figNo={figNo} charts={charts} />}
+        </>
+      ))}
       {L.patterns.length > 0 && <ul class="rep-points">{L.patterns.map((p) => <li set:html={p} />)}</ul>}
       <slot name="lead" />
       {
