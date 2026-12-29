@@ -281,7 +281,7 @@ void main(){
 
   // Crisp grazing rim backlight catching lathe-brushed rim & square bore bevels
   float rimFactor=pow(1.-nv,3.6)*smoothstep(-.15,.65,n.y);
-  vec3 edgeRim=mix(vec3(.28,.44,.46),champagneGold*.98,metallic)*rimFactor*.38;
+  vec3 edgeRim=mix(vec3(.28,.44,.46),champagneGold*.98,metallic)*rimFactor*.46;
 
   // Analytical 5-softbox studio IBL across coin bronze and glazed miniature roofs
   vec3 r=reflect(-v,n);
@@ -291,11 +291,11 @@ void main(){
 
   // Warm amber bounce rising inside the square bore
   float inBore=(1.-smoothstep(-4.,6.2,world.y))*float(kind<0)*(1.-smoothstep(24.,32.,max(abs(world.x),abs(world.z))));
-  vec3 boreBounce=vec3(.34,.18,.062)*inBore*(.72+.28*smoothstep(100.,210.,frame));
+  vec3 boreBounce=vec3(.42,.23,.08)*inBore*(.72+.28*smoothstep(100.,210.,frame));
 
   vec3 lit=(direct+fill+edgeRim+envSpec+envDiff+boreBounce)*mix(.74,1.,smoothstep(-4.8,6.5,world.y));
   // Single Blender 5 AgX pass calibrated for luminous gilded bevels & deep antique bronze shadows
-  vec3 mapped=agx(lit*1.36);
+  vec3 mapped=agx(lit*1.40);
   pixel=vec4(mapped,1.);
 }`;
 
@@ -335,9 +335,9 @@ void main(){
     return;
   }
 
-  // Deep celadon-slate chiaroscuro studio backdrop with sculpted volumetric beam
+  // Deep emerald-obsidian chiaroscuro studio backdrop with sculpted volumetric beam
   float d=length((uv-vec2(.54,.46))*vec2(.92,1.15));
-  vec3 sky=mix(vec3(.078,.122,.118),vec3(.028,.052,.054),smoothstep(0.,.86,d));
+  vec3 sky=mix(vec3(.062,.108,.104),vec3(.020,.040,.042),smoothstep(0.,.86,d));
 
   // Sculpted warm golden diagonal spotlight shaft from upper-right
   float shaftCoord=(uv.x*.76+uv.y*.44-.67)+frame*.00035;
@@ -457,7 +457,7 @@ export function mint(
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   function paint(){for(const b of batches){gl.bindVertexArray(b.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,b.n,b.instances);}}
-  let lastShadowT=-999;
+  let lastShadowT=-999,activeLight:Float32Array|null=null;
   return (frame:number,moving=false)=>{
     const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,aspect=W/H;
     const t=Math.min(293,frame+24*Math.max(0,(frame-125)/139)**2);
@@ -472,11 +472,11 @@ export function mint(
     const m=camera(eye,target,2*Math.atan(lens*.5/aspect),aspect,2*x-1,1-2*yScreen,1,980);
     const sun=unit([-1.0,.54,.28-frame*.003]),light=sunView(sun,[-102,-10,-102],[102,34,102]);
     gl.enable(gl.DEPTH_TEST);
-    if(Math.abs(t-lastShadowT)>=0.45||(!moving&&t!==lastShadowT)){
+    if(!activeLight||Math.abs(t-lastShadowT)>=0.45||(!moving&&t!==lastShadowT)){
       gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,dim,dim);
       gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunPass.p);
       gl.uniformMatrix4fv(sunPass.u.view,false,light);gl.uniform1f(sunPass.u.frame,t);paint();
-      lastShadowT=t;
+      lastShadowT=t;activeLight=light;
     }
     lensPass.capture(W,H);
     gl.viewport(0,0,W,H);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
@@ -486,7 +486,7 @@ export function mint(
     gl.uniform3fv(air.u.eye,eye);gl.uniform3fv(air.u.dir,dir);gl.uniform3fv(air.u.right,right);gl.uniform3fv(air.u.up,up);
     gl.uniform2f(air.u.aim,x,1-yScreen);gl.uniform2f(air.u.ratio,lens,lens/aspect);gl.uniform1f(air.u.frame,frame);
     gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
-    gl.useProgram(metal.p);gl.uniformMatrix4fv(metal.u.view,false,m);gl.uniformMatrix4fv(metal.u.light,false,light);
+    gl.useProgram(metal.p);gl.uniformMatrix4fv(metal.u.view,false,m);gl.uniformMatrix4fv(metal.u.light,false,activeLight);
     gl.uniform3fv(metal.u.eye,eye);gl.uniform3fv(metal.u.sun,sun);gl.uniform1f(metal.u.frame,t);
     gl.uniform1i(metal.u.depth,8);gl.uniform1i(metal.u.oxide,7);gl.uniform1i(metal.u.oxideSurface,9);
     paint();gl.bindVertexArray(null);

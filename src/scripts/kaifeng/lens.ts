@@ -20,7 +20,7 @@ void main(){
   vec4 c = texture(src, uv);
   vec3 col = c.rgb * c.a;
   float l = max(col.r, max(col.g, col.b));
-  float thresh = mix(0.76, 0.66, dusk);
+  float thresh = mix(0.72, 0.60, dusk);
   float soft = smoothstep(thresh, thresh + 0.34, l);
   vec3 over = max(col - vec3(thresh), vec3(0.0)) * (0.42 + 0.58 * soft);
   vec3 tint = mix(vec3(1.08, 0.96, 0.80), vec3(1.18, 0.90, 0.62), dusk);
@@ -172,11 +172,10 @@ float hash21(vec2 p){
 }
 
 float sheetFlash(float t, float s){
-  float gate = smoothstep(0.35, 0.72, s);
-  float ph = fract(t / 5.5);
-  float f1 = exp(-pow((ph - 0.14) / 0.014, 2.0));
-  float f2 = 0.65 * exp(-pow((ph - 0.185) / 0.018, 2.0));
-  return gate * clamp(f1 + f2, 0.0, 1.0);
+  float gate = smoothstep(0.45, 0.82, s);
+  float ph = fract(t / 9.5);
+  float f1 = exp(-pow((ph - 0.22) / 0.035, 2.0));
+  return gate * clamp(f1 * 0.42, 0.0, 0.42);
 }
 
 float vNoise(vec2 p){
@@ -287,7 +286,7 @@ void main(){
       front = wFbm(vec2(uv.x * 3.8 + clock * 0.055 + 1.4, uv.y * 3.1 + clock * 0.022));
       edge = smoothstep(0.18, 0.78, front + 0.16 - uv.x * 0.22 + wet * 0.34);
       float shadowN = wFbm(vec2(uv.x * 4.2 + clock * 0.08 + 3.1, uv.y * 4.4 - clock * 0.045));
-      overcast = wet * (0.11 + 0.14 * smoothstep(0.28, 0.72, shadowN));
+      overcast = wet * (0.07 + 0.09 * smoothstep(0.28, 0.72, shadowN));
     }
 
     float shafts = 0.0;
@@ -299,13 +298,13 @@ void main(){
       sunGlow = dusk * exp(-3.4 * dot(uv - vec2(0.68, 0.78), uv - vec2(0.68, 0.78)));
     }
 
-    float gain = 1.0 - overcast - 0.28 * wet * roof * (0.60 + 0.40 * edge) + 0.075 * shafts;
-    base.rgb *= max(0.36, gain);
+    float gain = 1.0 - overcast - 0.18 * wet * roof * (0.60 + 0.40 * edge) + 0.075 * shafts;
+    base.rgb *= max(0.56, gain);
 
     if (wet > 0.01 || storm > 0.01) {
       float flash = sheetFlash(clock, storm);
       if (flash > 0.005) {
-        base.rgb += vec3(0.20, 0.26, 0.34) * flash * roof * smoothstep(0.15, 0.85, front);
+        base.rgb += vec3(0.11, 0.15, 0.20) * flash * roof * smoothstep(0.15, 0.85, front);
       }
       float mist = wet * (0.14 + 0.86 * edge) * exp(-pow((distance + 0.065) / 0.28, 2.0));
       base.rgb += mist * vec3(0.14, 0.19, 0.24);
@@ -327,10 +326,12 @@ void main(){
     }
   }
 
-  // Subtle cinema lens vignette on full-bleed city views
+  // Subtle cinema lens vignette + gentle filmic S-curve micro-contrast on city views
   if (focus == 0.) {
     vec2 v = uv - 0.5;
-    base.rgb *= 1. - (0.10 + 0.14 * max(wet, storm)) * dot(v, v) * 2.2;
+    base.rgb *= 1. - (0.10 + 0.12 * max(wet, storm)) * dot(v, v) * 2.2;
+    base.rgb = clamp(base.rgb, 0.0, 1.0);
+    base.rgb = mix(base.rgb, base.rgb * base.rgb * (3.0 - 2.0 * base.rgb), 0.12);
   }
 
   // Ultra-fine 35mm film grain (+/-0.0055) eliminates 8-bit dark-cloud banding

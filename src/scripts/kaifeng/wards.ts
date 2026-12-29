@@ -134,6 +134,7 @@ void main(){
   float sStorm=stormAmt;
   float sDusk=duskAmt;
   float puddle=0.;
+  float leafVal=0.5;
   float wWei=clamp(1.-abs(dynasty-0.),0.,1.);
   float wTang=clamp(1.-abs(dynasty-1.),0.,1.);
   float wJin=clamp(1.-abs(dynasty-3.),0.,1.);
@@ -161,10 +162,12 @@ void main(){
     float moss=mix(noise(p*.45+seed)*noise(p*2.3),.25,smoothstep(.1,.8,footprint));
     vec3 bitangent=abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);
     float detail=1.-smoothstep(.04,.18,fwidth(x));
-    n=normalize(n+bitangent*detail*(.28*sin(32.36*x)+.062*(noise(p*13.)-.5)));
+    n=normalize(n+bitangent*detail*(.36*sin(32.36*x)+.062*(noise(p*13.)-.5)));
     c*=1.-.19*cavity;
+    float eaveDust=mix(.84,1.,smoothstep(0.,.38,fract(world.y*.32)));
+    c*=eaveDust;
     float glint=pow(max(0.,dot(n,normalize(eye+vec3(-.58,.92,.51)))),18.);
-    c=c*(.81+.30*seed+.12*moss)+glint*vec3(.14,.165,.185);
+    c=c*(.81+.30*seed+.12*moss)+glint*vec3(.16,.19,.22);
     c*=1.-.095*seam(x*.88,.015);
   }else if(surface==2||surface==5){
     float t=abs(n.x)>abs(n.z)?uv.z:uv.x;
@@ -175,12 +178,16 @@ void main(){
     float tile=sin(t*42.+seed*8.)*.5*(1.-smoothstep(.02,.08,fwidth(t)))+.5;
     c*=.68+.31*seed+.12*mix(noise(vec2(t*85.,world.y)),.5,smoothstep(.01,.05,fwidth(t)))+.06*tile;
     c+=vec3(.035,.028,.018)*tile;
-    c*=.62+.38*smoothstep(.0,.17,.66-uv.y);
+    // Rising ground dampness & crisp under-eave overhang AO
+    float baseDamp=mix(.72,1.0,smoothstep(0.,1.4,world.y));
+    float underEave=mix(.62,1.0,smoothstep(1.0,.68,uv.y));
+    c*=baseDamp*underEave;
     c+=vec3(.035,.022,.014)*seam(t*18.,.03);
   }else if(surface==3){
     // Layered 3D leaf-cluster micro-relief, deep cavity AO, and natural canopy colour gradient
     float leafFade=1.-smoothstep(.08,.75,footprint);
     float lf0=leafCluster(world);
+    leafVal=lf0;
     if(leafFade>0.10){
       float epsL=.11;
       float lfx=leafCluster(world+vec3(epsL,0.,0.));
@@ -218,17 +225,17 @@ void main(){
     vec3 V=normalize(camPos-world);
     float ndotv=max(dot(n,V),0.);
     float fres=0.03+0.97*pow(1.-ndotv,4.5);
-    vec3 clearDeep=mix(vec3(.15,.34,.34),vec3(.24,.45,.43),clamp(.28+.48*noise(p*.094)+.24*h0,0.,1.));
-    vec3 stormDeep=vec3(.11,.18,.22);
-    vec3 deepWater=mix(clearDeep,stormDeep,sStorm*.80);
+    vec3 clearDeep=mix(vec3(.07,.22,.27),vec3(.16,.37,.38),clamp(.28+.48*noise(p*.094)+.24*h0,0.,1.));
+    vec3 stormDeep=vec3(.09,.15,.20);
+    vec3 deepWater=mix(clearDeep,stormDeep,sStorm*.82);
     vec3 refl=waterSkyReflect(reflect(-V,n),sStorm,sDusk,clock);
     // Soft warm wall & swaying lantern reflection along the moat edge facing Shuntian Gate
     if(p.y<64.){
-      float nearWall=(1.-smoothstep(46.,64.,p.y))*(.22+.18*sin(p.x*.12+h0*3.));
-      vec3 wallRefl=mix(vec3(.56,.44,.28),vec3(.78,.48,.22),max(sDusk,sStorm*.55)*.6);
-      refl=mix(refl,wallRefl,clamp(nearWall,0.,.38));
+      float nearWall=(1.-smoothstep(46.,64.,p.y))*(.26+.20*sin(p.x*.12+h0*3.));
+      vec3 wallRefl=mix(vec3(.56,.44,.28),vec3(.82,.50,.22),max(sDusk,sStorm*.55)*.65);
+      refl=mix(refl,wallRefl,clamp(nearWall,0.,.42));
     }
-    c=mix(deepWater,refl,clamp(.14+fres*.78,0.,0.86));
+    c=mix(deepWater,refl,clamp(.26+fres*.70,0.,0.92));
     // Natural bank and bridge-pier darkening for depth grounding
     float bankDist=smoothstep(0.,4.2,min(abs(p.y-47.),abs(p.y-70.)));
     float underBridge=smoothstep(4.2,9.5,abs(p.x))*step(45.,p.y)*step(p.y,72.)+(1.-step(45.,p.y)*step(p.y,72.));
@@ -368,26 +375,26 @@ void main(){
   }
   vec3 V=normalize(camPos-world);
   vec3 sun=normalize(vec3(-.58+1.58*sDusk,.90-.68*sDusk,.51));
-  float matRough=surface==12?.14:surface==1?.46:surface==3?.90:surface==14?.84:.78;
+  float matRough=surface==12?.055:surface==1?.36:surface==3?.50:surface==14?.84:.78;
   float direct=burleyDiffuse(n,V,sun,matRough);
-  // Three-tone hemisphere indirect illumination: cool zenith sky, warm horizon, warm ground bounce
-  vec3 zenithFill=mix(vec3(.38,.49,.62),vec3(.24,.31,.40),sStorm*.75);
-  vec3 horizonFill=mix(vec3(.56,.50,.42),vec3(.34,.39,.44),sStorm*.65);
-  vec3 groundBounce=mix(vec3(.34,.25,.16),vec3(.18,.16,.14),sStorm*.60);
+  // Three-tone hemisphere indirect illumination: cool Rayleigh zenith, warm horizon, warm ground bounce
+  vec3 zenithFill=mix(vec3(.28,.44,.64),vec3(.20,.28,.38),sStorm*.78);
+  vec3 horizonFill=mix(vec3(.50,.48,.44),vec3(.30,.36,.42),sStorm*.70);
+  vec3 groundBounce=mix(vec3(.40,.28,.17),vec3(.16,.15,.14),sStorm*.65);
   vec3 fill=mix(horizonFill,zenithFill,clamp(n.y,0.,1.));
   fill+=groundBounce*max(0.,-n.y)*.58;
   // Subtle storm darkening of wet roofs, walls, stone streets, leaves, and puddles
   float wetness=sStorm*(surface==1||surface==3||surface==11||surface==13||surface==14||surface==15?1.:0.);
   if(wetness>.01)c*=1.-mix(.16,.34,puddle)*wetness;
   float materialSun=sunlight;
-  vec3 sunCol=mix(mix(vec3(.72,.64,.52),vec3(.38,.46,.58),sStorm*.65),vec3(1.16,.78,.46),sDusk*.84);
+  vec3 sunCol=mix(mix(vec3(1.08,.95,.78),vec3(.40,.49,.62),sStorm*.72),vec3(1.56,.96,.50),sDusk*.88);
   vec3 light=sunCol*direct*materialSun;
-  vec3 lit=surface==12?c*(.84+.16*materialSun):c*(fill+light)*(.74+.26*materialSun);
+  vec3 lit=surface==12?c*(.84+.16*materialSun):c*(fill+light)*(.68+.32*materialSun);
   if(surface==1||surface==3||surface==12||surface==14||surface==11||surface==13||surface==15){
-    float wetRough=surface==12?.14:surface==1?mix(.46,.18,wetness):surface==3?mix(.72,.26,wetness):mix(.82,.26,wetness);
-    wetRough=mix(wetRough,.07,puddle);
+    float wetRough=surface==12?.055:surface==1?mix(.36,.16,wetness):surface==3?mix(.50,.22,wetness):mix(.82,.26,wetness);
+    wetRough=mix(wetRough,.065,puddle);
     float gloss=specularBRDF(n,V,sun,wetRough);
-    lit+=gloss*materialSun*mix(vec3(1.,.94,.84),vec3(1.24,.88,.54),sDusk)*(surface==12?1.30:surface==3?.55:1.);
+    lit+=gloss*materialSun*mix(vec3(1.04,.96,.84),vec3(1.36,.92,.54),sDusk)*(surface==12?1.45:surface==3?.58:1.05);
     // Wet rainwater sheen & mirror-sharp puddle sky reflections during storm
     if(wetness>.02||puddle>.02){
       vec3 pn=normalize(mix(n,vec3(0.,1.,0.),puddle*.85));
@@ -398,11 +405,13 @@ void main(){
       if(puddle>.02)lit=mix(lit,sRefl*(.78+.22*wf),puddle*clamp(.28+wf*.68,0.,.82));
     }
   }
-  // Enhanced backlit leaf subsurface scattering (warm emerald-gold rim in dusk)
+  // Directional canopy self-shadowing & view-dependent backlit foliage translucency
   if(surface==3){
-    float sss=pow(max(0.,dot(-n,sun)),1.4)*(.4+.6*smoothstep(.35,.95,uv.y));
-    vec3 sssCol=mix(vec3(.14,.21,.04),vec3(.38,.30,.08),sDusk*.85);
-    lit+=sssCol*sss*(.45+.55*materialSun);
+    float crownSun=smoothstep(.20,.86,leafVal+dot(n,sun)*.22);
+    float sss=pow(clamp(dot(-V,sun),0.,1.),2.8)*(.35+.65*smoothstep(.25,.95,uv.y));
+    vec3 sssCol=mix(vec3(.20,.30,.05),vec3(.48,.36,.09),sDusk*.88);
+    lit*=mix(.78,1.08,crownSun);
+    lit+=sssCol*sss*(.48+.52*materialSun);
   }
   // Warm amber lantern / window glow in the dark storm & golden dusk
   float lantern=max(sStorm,sDusk)*smoothstep(.05,.35,epoch);
@@ -414,7 +423,7 @@ void main(){
   if(surface!=12&&surface!=15&&surface!=11&&surface!=13)lit*=mix(.82,1.,smoothstep(0.,1.7,world.y));
   lit*=.91+.14*noise(p*.037);
   lit=mix(vec3(dot(lit,vec3(.24,.67,.09))),lit,1.06);
-  lit=mix(lit,sunlightPatch(lit,p,sStorm*.5),.56+.44*wide);
+  lit=mix(lit,sunlightPatchState(lit,p,sStorm,clock),.56+.44*wide);
   lit=airlightState(lit,world,wide,sStorm,sDusk)+vec3(.010,.010,.008);
   lit=gradeState(lit,sStorm,sDusk);
   lit=agxFromSrgb(lit,.96);

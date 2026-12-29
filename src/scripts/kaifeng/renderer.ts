@@ -268,7 +268,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
   }
   const streets=frameBuffer(),traffic=frameBuffer();
   let portalSize='';
-  let previous='',lastShadowTime=0,life:(time:number)=>void=()=>{};
+  let previous='',lastShadowTime=0,activeSun:Float32Array|null=null,lastShadowSize=0,lastShadowZ=0,life:(time:number)=>void=()=>{};
   const draw=(shot:Shot,night:boolean)=>{
     const yaw=shot.yaw*rad,pitch=shot.pitch*rad;
     const eye:V3=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
@@ -305,7 +305,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     const horizon=shot.y-.92*Math.tan(pitch)*width/height;
     const sunlight=unit([-.58+1.58*dusk,.90-.68*dusk,.51]);
     const nowSec=performance.now()*.001;
-    const halation=.06+.09*dusk;
+    const halation=.085+.115*dusk;
     const shadowZ=perspective*Math.round(shot.target[2]*dim/size)*size/dim;
     const sun=orthographic(sunlight,[0,4-9*shot.field+5*shot.lens,shadowZ],size,size,size+40);
     const parts=perspective>0&&shot.span>240?[]:assemble(shot);
@@ -326,16 +326,19 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
       gl.disable(gl.CULL_FACE);
     };
     const signature=[shot.dynasty??2,Math.round((shot.storm??-1)*40),Math.round((shot.dusk??-1)*40),Math.round(shot.epoch*80),Math.round(shot.tide*80),Math.round(shot.target[2]*perspective*4),Math.round(shot.lift*80),Math.round(shot.roads*80),Math.round(shot.site*80),Math.round(shot.dig*80),Math.round(shot.turn*80),Math.round(shot.field*80),Math.round(shot.lens*80),Math.round(extent),Math.round(size),Math.round((shot.city?shot.pitch:0)*8)].join('/');
-    const shadowDue=!inMotion||nowSec*1000-lastShadowTime>(lowPower?155:45);
-    if(signature!==previous&&shadowDue) {
+    const shadowNeeded=!activeSun||!inMotion||nowSec*1000-lastShadowTime>(lowPower?155:45)||Math.abs(size-lastShadowSize)/Math.max(1,lastShadowSize)>0.14||Math.abs(shadowZ-lastShadowZ)>size*0.12;
+    if(!activeSun||(signature!==previous&&shadowNeeded)) {
       gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
       gl.viewport(0,0,dim,dim);gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.3,1.6);
       if((shot.span<130&&shot.target[2]<45)||!inMotion)paint(light,sun);
       if(perspective>0)wards.draw(sun,sun,eye,camPos,extent,night,0,dynasty,stormAmt,duskAmt,'shadow');
       gl.disable(gl.POLYGON_OFFSET_FILL);
-      gl.bindFramebuffer(gl.FRAMEBUFFER,null);previous=signature;lastShadowTime=nowSec*1000;
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      previous=signature;lastShadowTime=nowSec*1000;
+      activeSun=sun;lastShadowSize=size;lastShadowZ=shadowZ;
     }
+    const drawSun=activeSun!;
     const base=perspective>0&&!inMotion&&wet<.02&&dusk<.02?streets():null;
     const useEarlyZSky=perspective>=0.96;
     if(perspective>0)lens.capture(canvas.width,canvas.height);
@@ -345,7 +348,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
       wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec,false);
     }
     if(perspective>0){
-      wards.draw(matrix,sun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'city');
+      wards.draw(matrix,drawSun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'city');
     }
     gl.useProgram(main.p);
     gl.uniform1f(main.u.tide,weather);gl.uniform3fv(main.u.sunlight,sunlight);
@@ -355,7 +358,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl.uniform1f(main.u.duskAmt,duskAmt);
     gl.uniform1f(main.u.cityMix,perspective);
     gl.uniform3fv(main.u.eye,eye);
-    gl.uniformMatrix4fv(main.u.sun,false,sun);
+    gl.uniformMatrix4fv(main.u.sun,false,drawSun);
     paint(main,matrix);
     if(base){
       if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec,true);
@@ -367,13 +370,13 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
       };
       life=time=>{
         blit(base,moving,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'life');
+        wards.draw(matrix,drawSun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'life');
         blit(moving,null,gl.COLOR_BUFFER_BIT);
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
       };
       life(nowSec);
     }else if(perspective>0){
-      wards.draw(matrix,sun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'life');
+      wards.draw(matrix,drawSun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'life');
       if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec,true);
       lens.resolve(wide*.64,null,0,halation,storm,dusk,nowSec,horizon,wet);
       life=time=>{
@@ -381,9 +384,9 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
         gl.viewport(0,0,canvas.width,canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         if(!useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,time,false);
-        wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'city');
+        wards.draw(matrix,drawSun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'city');
         paint(main,matrix);
-        wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'life');
+        wards.draw(matrix,drawSun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'life');
         if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,time,true);
         lens.resolve(wide*.64,null,0,halation,storm,dusk,time,horizon,wet);
       };
@@ -435,7 +438,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     wards.draw(matrix,sun,eye,camPos,extent,false,0,2,0,0,'city');
     wards.skyDome(horizon,false,0,0,0,true);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    portalSize=key;previous='';
+    portalSize=key;previous='';activeSun=null;
   }
   return {draw,resize,models,coin,portal,lowPower,animate:(time:number)=>life(time),materials:()=>Promise.allSettled(maps.map(load=>load()))};
 }

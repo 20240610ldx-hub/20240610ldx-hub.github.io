@@ -101,17 +101,17 @@ void main(){
     vec3 V=normalize(camPos-p);
     float ndotv=max(dot(nWater,V),0.);
     float fres=0.03+0.97*pow(1.-ndotv,4.5);
-    vec3 clearDeep=mix(vec3(.18,.38,.41),vec3(.28,.49,.50),clamp(.25+.50*delta+.25*h0,0.,1.));
-    vec3 floodMud=mix(vec3(.34,.26,.16),vec3(.50,.38,.24),clamp(.30+.50*delta,0.,1.));
+    vec3 clearDeep=mix(vec3(.09,.26,.32),vec3(.18,.41,.43),clamp(.25+.50*delta+.25*h0,0.,1.));
+    vec3 floodMud=mix(vec3(.32,.24,.15),vec3(.48,.36,.22),clamp(.30+.50*delta,0.,1.));
     vec3 deepWater=mix(clearDeep,floodMud,s*.78);
     vec3 refl=waterSkyReflect(reflect(-V,nWater),s,e,clock);
-    c=mix(deepWater,refl,clamp(.20+fres*.72,0.,0.88));
+    c=mix(deepWater,refl,clamp(.24+fres*.72,0.,0.90));
     float bar=smoothstep(.58,.84,noise(v*.018)+.16*delta)*smoothstep(-22.,-3.,bank.y);
     c=mix(c,vec3(.58,.50,.36)*(.84+.22*grainy),bar*(1.-.65*s));
     c*=.76+.24*smoothstep(-.5,6.,-bank.y);
     vec3 sunDir=normalize(vec3(-.58+1.58*e,.90-.68*e,.51));
-    vec3 sunCol=mix(mix(vec3(.96,.90,.78),vec3(.48,.56,.66),s*.65),vec3(1.16,.82,.48),e*.85);
-    c+=sunCol*specularBRDF(nWater,V,sunDir,.14)*(.68+.38*(1.-s));
+    vec3 sunCol=mix(mix(vec3(1.06,.94,.78),vec3(.46,.55,.68),s*.70),vec3(1.42,.92,.50),e*.88);
+    c+=sunCol*specularBRDF(nWater,V,sunDir,.065)*1.35*(.68+.32*(1.-s));
   }else{
     // Patchwork field boundaries follow different alignments on either bank.
     vec2 bend=vec2(noise(v*.0023),noise(v*.0038+21.));
@@ -163,8 +163,8 @@ void main(){
     vec3 V=normalize(camPos-p);
     vec3 sunDir=normalize(vec3(-.58+1.58*duskAmt,.90-.68*duskAmt,.51));
     float lDiff=burleyDiffuse(n,V,sunDir,.88);
-    vec3 lFill=mix(vec3(.54,.52,.46),vec3(.34,.40,.46),stormAmt*.65);
-    vec3 lSun=mix(mix(vec3(.68,.62,.52),vec3(.32,.40,.52),stormAmt*.7),vec3(1.06,.76,.46),duskAmt*.8);
+    vec3 lFill=mix(vec3(.46,.48,.46),vec3(.30,.36,.44),stormAmt*.70);
+    vec3 lSun=mix(mix(vec3(.96,.86,.70),vec3(.36,.44,.58),stormAmt*.72),vec3(1.38,.90,.52),duskAmt*.86);
     c*=(lFill+lSun*lDiff)*(.82+.22*noise(v*.0023)+.09*grainy);
   }
   if(all(greaterThan(q,vec3(.001)))&&all(lessThan(q,vec3(.999)))){
@@ -173,7 +173,7 @@ void main(){
     c*=.64+.36*sh;
   }
   float fade=reveal>.96?1.:smoothstep(.55,.91,reveal)*mix(1.-smoothstep(.59,1.,rad),1.,smoothstep(.88,.96,reveal));
-  c=airlightState(sunlightPatch(c,v,stormAmt*.5),p,wide,stormAmt,duskAmt);
+  c=airlightState(sunlightPatchState(c,v,stormAmt,clock),p,wide,stormAmt,duskAmt);
   vec2 screen=gl_FragCoord.xy/viewport;
   float end=smoothstep(mix(1190.,2670.,wide),mix(2150.,4910.,wide),max(abs(v.x),-v.y));
   c=gradeState(c,stormAmt,duskAmt);

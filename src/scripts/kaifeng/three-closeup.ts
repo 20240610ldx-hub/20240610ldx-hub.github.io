@@ -84,7 +84,7 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
     const surface=i===Surface.Brick?brick:i===Surface.Wood?wood:i===Surface.Stone||i===Surface.Relief?soil:
       [Surface.Path,Surface.Soil,Surface.Earth,Surface.Bed,Surface.Gravel,Surface.Track].includes(i)?soil:null;
     const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,
-      roughness:i===Surface.Tile?.46:.95,bumpMap:surface,bumpScale:surface===brick?.075:surface===wood?.018:.053,roughnessMap:surface});
+      roughness:i===Surface.Tile?.34:.95,envMapIntensity:i===Surface.Tile?.85:1.0,bumpMap:surface,bumpScale:surface===brick?.075:surface===wood?.018:.053,roughnessMap:surface});
     if(i===Surface.Water){
       mat.roughness=.58;mat.metalness=.04;mat.envMapIntensity=.16;
       mat.map=soil;
@@ -222,8 +222,8 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
         diffuseColor.rgb+=vec3(.92,.67,.32)*(1.-smoothstep(.012,.037+aa,abs(rim)))*wallLight;
       `);
     };
-    const bronze=new T.MeshStandardMaterial({color:0xe8e3d6,map:oxide,bumpMap:patina,bumpScale:.093,metalness:1,metalnessMap:patina,roughnessMap:patina,side:T.DoubleSide});
-    const glaze=new T.MeshPhysicalMaterial({color:0xfffefa,map:ceramic,bumpMap:crazing,bumpScale:.034,roughnessMap:crazing,clearcoat:.48,clearcoatRoughness:.15,side:T.DoubleSide});
+    const bronze=new T.MeshStandardMaterial({color:0xe8e3d6,map:oxide,bumpMap:patina,bumpScale:.093,metalness:1,metalnessMap:patina,roughness:.42,roughnessMap:patina,envMapIntensity:1.15,side:T.DoubleSide});
+    const glaze=new T.MeshPhysicalMaterial({color:0xfffefa,map:ceramic,bumpMap:crazing,bumpScale:.034,roughnessMap:crazing,clearcoat:.72,clearcoatRoughness:.08,envMapIntensity:1.25,side:T.DoubleSide});
     // Rough edges remain unglazed and scatter light at grazing angles.
     const body=new T.MeshStandardMaterial({color:0xc59f72,roughness:.97,bumpMap:soil,bumpScale:.06,side:T.DoubleSide});
     function extract(name:string,material:T.Material){
@@ -288,10 +288,10 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
   const env=pmrem.fromScene(room,.025);
   room.dispose();pmrem.dispose();
   scene.environment=env.texture;
-  scene.environmentIntensity=.29;
-  const sun=new T.DirectionalLight(0xffedd3,2.28);
-  const sky=new T.HemisphereLight(0xe8f2ff,0xb88866,.64);
-  const rim=new T.DirectionalLight(0xffebc7,.97);
+  scene.environmentIntensity=.46;
+  const sun=new T.DirectionalLight(0xfff0d8,2.55);
+  const sky=new T.HemisphereLight(0xd8e8ff,0xb47e58,.68);
+  const rim=new T.DirectionalLight(0xffebc7,1.05);
   rim.position.set(4,9,-16);
   sun.castShadow=true;
   const resolution=lowPower?1280:2048;
@@ -355,20 +355,23 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
     const zoom=smooth(.12,.96,s.lens);
     const river=smooth(0,1,s.site)*(1-smooth(2,3,s.site));
     const half=26+14*Math.sin(Math.PI*s.field)-7*zoom-15*river;
-    Object.assign(sun.shadow.camera,{left:-half,right:half,top:half,bottom:-half,near:.5,far:172});
-    sun.shadow.camera.updateProjectionMatrix();
-    sun.target.position.copy(target);
-    sun.position.copy(target).add(new T.Vector3(-38+11*zoom,59-22*zoom,32+18*zoom));
     floor.position.y=-3.84-9.2*s.field+9.4*zoom+river*(3.37+.46*smooth(1,2,s.site));
-    floor.material.opacity=(1-.85*proof.value)*(night?.23:.125)*(1-smooth(0,.35,s.lens))*(1-Math.abs(Math.sin(Math.PI*s.site)));
+    floor.material.opacity=(1-.85*proof.value)*(night?.26:.18)*(1-smooth(0,.35,s.lens))*(1-Math.abs(Math.sin(Math.PI*s.site)));
     floor.visible=floor.material.opacity>.005;
     renderer.toneMappingExposure=(night?.92:1.04)-.16*zoom;
     // Orbit affects the camera, not the light or the mesh in light space.
+    // Keep sun.shadow.camera and sun.position strictly locked to the rendered shadow map.
     const key=[s.site,s.lift,s.roads,s.dig,s.field,s.turn,s.lens,...s.target].join('/');
     const nowMs=performance.now();
-    const shouldShadow=previousShadow!==key&&(!s.moving||nowMs-lastShadowMs>(lowPower?95:40));
+    const shouldShadow=!previousShadow||(previousShadow!==key&&(!s.moving||nowMs-lastShadowMs>(lowPower?95:40)));
+    if(shouldShadow){
+      Object.assign(sun.shadow.camera,{left:-half,right:half,top:half,bottom:-half,near:.5,far:172});
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.target.position.copy(target);
+      sun.position.copy(target).add(new T.Vector3(-38+11*zoom,59-22*zoom,32+18*zoom));
+      previousShadow=key;lastShadowMs=nowMs;
+    }
     renderer.shadowMap.needsUpdate=shouldShadow;
-    if(shouldShadow){previousShadow=key;lastShadowMs=nowMs;}
     renderer.render(scene,camera);
     return (v:V3)=>{
       screen.set(...v).project(camera);

@@ -58,15 +58,17 @@ float fbm3(vec2 p){
   p=turn*p+3.7;s+=.285*noise(p);
   p=turn*p-5.3;return s+.145*noise(p);
 }
-float cloudShade(vec2 p,float time){
-  vec2 h=p*vec2(.00165,.00218)+vec2(3.41+time*2.1,6.7);
-  return smoothstep(.39,.69,fbmFast(h*1.35));
+float cloudShade(vec2 p,float clock){
+  vec2 h=p*vec2(.00165,.00218)+vec2(3.41+clock*.012,6.7+clock*.005);
+  return smoothstep(.42,.74,fbmFast(h*1.35));
+}
+vec3 sunlightPatchState(vec3 base,vec2 p,float sStorm,float clock){
+  vec3 shadowTint=mix(vec3(.72,.80,.90),vec3(.52,.60,.70),sStorm);
+  vec3 sunTint=mix(vec3(1.14,1.10,1.02),vec3(.92,.95,.99),sStorm);
+  return base*mix(sunTint,shadowTint,cloudShade(p,clock)*.65);
 }
 vec3 sunlightPatch(vec3 base,vec2 p,float time){
-  float s=cloud(time);
-  vec3 shadowTint=mix(vec3(.60,.70,.82),vec3(.38,.48,.62),s);
-  vec3 sunTint=mix(vec3(1.18,1.13,1.04),vec3(.88,.91,.96),s);
-  return base*mix(sunTint,shadowTint,cloudShade(p,time));
+  return sunlightPatchState(base,p,cloud(time),0.);
 }
 // Disney Principled Burley Rough Diffuse (same model as Blender Cycles Principled BSDF).
 float burleyDiffuse(vec3 n, vec3 v, vec3 l, float rough){
@@ -78,13 +80,12 @@ float burleyDiffuse(vec3 n, vec3 v, vec3 l, float rough){
   float fv=1.0+(fd90-1.0)*pow(1.0-nv,5.0);
   return nl*fl*fv;
 }
-// Deterministic distant sheet-lightning double-pulse shared by storm clouds and floodwater.
+// Subtle distant storm-cloud shimmer (zero harsh strobing).
 float sheetLightning(float t, float storm){
-  float gate=smoothstep(.35,.72,storm);
-  float ph=fract(t/5.5);
-  float f1=exp(-pow((ph-.14)/.014,2.));
-  float f2=.65*exp(-pow((ph-.185)/.018,2.));
-  return gate*clamp(f1+f2,0.,1.);
+  float gate=smoothstep(.45,.82,storm);
+  float ph=fract(t/9.5);
+  float f1=exp(-pow((ph-.22)/.035,2.));
+  return gate*clamp(f1*.42,0.,.42);
 }
 // Single-cell contained expanding raindrop ripple gradient for storm water surfaces.
 vec2 rainRipples(vec2 p, float t){
@@ -111,31 +112,33 @@ float specularBRDF(vec3 n, vec3 v, vec3 l, float roughness){
 vec3 waterSkyReflect(vec3 r, float sStorm, float sDusk, float time){
   float up=clamp(r.y,0.,1.);
   float elev=smoothstep(0.,.52,up);
-  vec3 clearR=mix(vec3(.92,.90,.82),vec3(.28,.50,.72),pow(elev,.55));
-  vec3 stormR=mix(vec3(.36,.43,.50),vec3(.11,.16,.22),pow(elev,.62));
-  vec3 duskR=mix(vec3(.95,.82,.56),vec3(.38,.45,.48),pow(elev,.56));
+  vec3 clearR=mix(vec3(.95,.91,.80),vec3(.16,.38,.66),pow(elev,.52));
+  vec3 stormR=mix(vec3(.32,.40,.48),vec3(.08,.13,.20),pow(elev,.60));
+  vec3 duskR=mix(vec3(.98,.78,.48),vec3(.24,.32,.48),pow(elev,.54));
   vec3 sky=mix(clearR,stormR,sStorm*.94);
-  sky=mix(sky,duskR,sDusk*.90);
-  // Subtle reflected cloud streaks along grazing reflections
+  sky=mix(sky,duskR,sDusk*.92);
+  // Crisp reflected sunlit cloud-tops & silver-lined streaks
   vec2 cUv=r.xz/max(.18,up+.22)+vec2(time*.018,time*.009);
   float cBand=fbmFast(cUv*1.45);
-  float cMask=smoothstep(.42,.74,cBand)*smoothstep(.02,.28,up);
-  vec3 clearC=vec3(.95,.93,.88);
-  vec3 stormC=mix(vec3(.40,.46,.52),vec3(.09,.13,.18),smoothstep(.48,.78,cBand));
-  vec3 duskC=mix(vec3(.98,.86,.62),vec3(.48,.46,.42),smoothstep(.48,.76,cBand));
+  float cMask=smoothstep(.40,.72,cBand)*smoothstep(.02,.28,up);
+  vec3 clearC=mix(vec3(.66,.74,.84),vec3(1.02,.98,.92),smoothstep(.44,.72,cBand));
+  vec3 stormC=mix(vec3(.42,.48,.56),vec3(.08,.12,.18),smoothstep(.48,.78,cBand));
+  vec3 duskC=mix(vec3(.38,.36,.40),vec3(1.04,.82,.50),smoothstep(.44,.74,cBand));
   vec3 cCol=mix(clearC,stormC,sStorm*.94);
-  cCol=mix(cCol,duskC,sDusk*.86);
-  return mix(sky,cCol,cMask*.58);
+  cCol=mix(cCol,duskC,sDusk*.88);
+  return mix(sky,cCol,cMask*.62);
 }
 vec3 airlightState(vec3 c,vec3 world,float wide,float s,float e){
   float far=max(0.,-world.z)+.23*abs(world.x);
-  float distance=far*mix(.00138+s*.00110,.000185+s*.00038,wide)+max(0.,far-1800.)*.00062;
-  vec3 transmission=exp(-distance*vec3(1.16,1.02,.88));
-  vec3 clearAir=mix(vec3(.73,.78,.76),vec3(.92,.89,.80),smoothstep(550.,3300.,far));
-  vec3 stormAir=mix(vec3(.22,.29,.36),vec3(.30,.37,.44),smoothstep(350.,2700.,far));
-  vec3 duskAir=mix(vec3(.74,.62,.44),vec3(.88,.76,.54),smoothstep(400.,3100.,far));
+  float heightFactor=exp(-max(0.,world.y)*mix(.075,.028,wide));
+  float distance=far*mix(.00125+s*.00105,.000175+s*.00034,wide)+max(0.,far-1800.)*.00058;
+  distance+=far*heightFactor*mix(.00048,.00012,wide)*(1.+.65*max(s,e*.7));
+  vec3 transmission=exp(-distance*vec3(1.22,1.04,.84));
+  vec3 clearAir=mix(vec3(.62,.74,.84),vec3(.92,.88,.78),smoothstep(480.,3100.,far));
+  vec3 stormAir=mix(vec3(.20,.27,.35),vec3(.29,.36,.44),smoothstep(350.,2700.,far));
+  vec3 duskAir=mix(vec3(.80,.62,.40),vec3(.96,.76,.48),smoothstep(360.,2900.,far));
   vec3 air=mix(clearAir,stormAir,s);
-  air=mix(air,duskAir,e*.90);
+  air=mix(air,duskAir,e*.92);
   return mix(air,c,transmission);
 }
 vec3 airlightWeather(vec3 c,vec3 world,float wide,float time){
@@ -156,32 +159,35 @@ export const atmosphere=`
 vec3 heavensState(vec2 st,float horizon,float s,float e,float time){
   float h=max(0.,st.y-1.+horizon);
   float elevation=smoothstep(.0,.42,h);
-  // Clear day sky (warm cream horizon -> serene cerulean zenith)
-  vec3 sky=mix(vec3(.94,.91,.81),vec3(.28,.50,.72),pow(elevation,.48));
-  // Heavy storm-slate overcast sky matching Cycles ref_storm_580/650
-  vec3 stormSky=mix(vec3(.34,.41,.48),vec3(.09,.13,.19),pow(elevation,.52));
+  // Clear day sky (warm cream horizon -> deep Rayleigh azure zenith)
+  vec3 sky=mix(vec3(.94,.90,.78),vec3(.16,.38,.68),pow(elevation,.46));
+  // Heavy storm-slate indigo overcast sky
+  vec3 stormSky=mix(vec3(.30,.38,.46),vec3(.07,.11,.18),pow(elevation,.50));
   sky=mix(sky,stormSky,s*.95);
-  // Restrained warm-gold cream sunset into cool slate-blue upper sky (ref_dusk_740)
-  vec3 duskSky=mix(vec3(.96,.83,.56),vec3(.38,.45,.48),pow(elevation,.46));
-  sky=mix(sky,duskSky,e*.90);
+  // Rich coral-gold sunset into steel-indigo zenith
+  vec3 duskSky=mix(vec3(.98,.75,.44),vec3(.22,.30,.46),pow(elevation,.48));
+  sky=mix(sky,duskSky,e*.92);
 
   vec2 p=vec2(st.x-.53,h)*vec2(1.34,1.);
   float glare=exp(-length((p-vec2(.44,.16))*vec2(1.85,2.9))*2.2);
-  sky+=vec3(.26,.20,.12)*glare*(1.-.78*s)+vec3(.30,.22,.10)*glare*e;
+  sky+=vec3(.28,.22,.13)*glare*(1.-.78*s)+vec3(.34,.24,.11)*glare*e;
 
   vec2 plane=vec2(p.x*1.12,1.)/(.16+h*2.6)+vec2(.04*time,1.1);
   vec2 warp=vec2(fbmFast(plane*1.3+vec2(2.1,-1.7)),fbmFast(plane*1.3+vec2(-3.4,4.2)));
   float density=fbmFast(plane*1.55+warp*.34*s)*.74+noise(plane*4.8+warp*.2)*.26;
   float vapour=fbmFast(plane*4.4+vec2(5.2,-1.5)+warp*.22);
+  float dSun=fbmFast(plane*1.55+vec2(.11-.20*e,-.08)+warp*.34*s);
+  float cloudLit=clamp(.56+(density-dSun)*2.4,0.,1.);
   float cover=smoothstep(.38-.18*s,.64-.10*s,density+.13*(vapour-.5));
   float body=smoothstep(.46-.10*s,.76,density+.08*vapour);
 
-  // Soft warm-white cumulus -> brooding charcoal-blue storm bellies -> cream-edged parting clouds
-  vec3 clearCloud=mix(vec3(.98,.96,.90),vec3(.68,.75,.80),body);
-  vec3 stormCloud=mix(vec3(.38,.45,.53),vec3(.08,.12,.17),body);
-  vec3 duskCloud=mix(vec3(.96,.85,.62),vec3(.44,.43,.40),body);
+  // Volumetric sunlit cloud crests vs cool-shadowed bellies + Mie silver-lining
+  vec3 clearCloud=mix(vec3(.56,.66,.78),vec3(1.02,.98,.92),cloudLit);
+  vec3 stormCloud=mix(vec3(.07,.10,.16),vec3(.44,.52,.60),cloudLit);
+  vec3 duskCloud=mix(vec3(.34,.34,.38),vec3(1.06,.82,.48),cloudLit);
   vec3 cumulus=mix(clearCloud,stormCloud,s);
-  cumulus=mix(cumulus,duskCloud,e*.88);
+  cumulus=mix(cumulus,duskCloud,e*.90);
+  cumulus+=mix(vec3(.22,.18,.12),vec3(.36,.24,.10),e)*glare*(1.-body*.55)*(1.-.65*s);
 
   // Cool silver-blue rifts breaking between low storm bellies
   float rift=smoothstep(.30,.54,density)*smoothstep(.66,.40,vapour)*s;

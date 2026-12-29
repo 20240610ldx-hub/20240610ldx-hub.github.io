@@ -504,14 +504,14 @@ export function initOpening(root:HTMLElement) {
     s.dynasty=mix(d1+d2+d3+d4+d5,2.0,dReturn);
     s.epoch=ease(0,.34,place)*.52+ease(.34,.82,place)*.48;
     s.tide=ease(1.94,3.72,place);
-    // Decoupled art-directed weather per dynasty (crisp emerald rivers for Tang & Song).
-    const weiFlood=ease(.18,.28,place)*(1-ease(.34,.44,place))*.38;
-    const jinClouds=ease(1.18,1.36,place)*(1-ease(1.48,1.62,place))*.15;
-    const mingOminous=ease(1.66,1.94,place)*.28;
+    // Decoupled art-directed weather per dynasty (crisp sunlit daylight for Tang, Song & Qing).
+    const weiFlood=ease(.18,.28,place)*(1-ease(.34,.44,place))*.14;
+    const jinClouds=ease(1.18,1.36,place)*(1-ease(1.48,1.62,place))*.08;
+    const mingOminous=ease(1.66,1.94,place)*.22;
     const flood1642Storm=ease(1.94,2.24,place)*(1-ease(2.58,2.88,place));
     s.storm=min(1,max(weiFlood,jinClouds,mingOminous,flood1642Storm));
-    const weiDawn=ease(.02,.18,place)*(1-ease(.32,.46,place))*.18;
-    const jinAutumn=ease(1.20,1.38,place)*(1-ease(1.54,1.68,place))*.48;
+    const weiDawn=ease(.02,.18,place)*(1-ease(.32,.46,place))*.26;
+    const jinAutumn=ease(1.20,1.38,place)*(1-ease(1.54,1.68,place))*.52;
     const duskRecede=ease(2.60,2.84,place)*(1-ease(3.12,3.46,place));
     s.dusk=min(1,max(weiDawn,jinAutumn,duskRecede));
     s.x=tableX;s.y=tableY;

@@ -110,7 +110,7 @@ export function mesh(shape:Shape,level:number,compact=false) {
         const cen:V3=[dx,dy-.10,dz];
         for(const p of d?[a,b,c,a,c,d]:[a,b,c]){
           const sn=unit(sub(p,cen));
-          const bl=unit([fn[0]*.32+sn[0]*.68,fn[1]*.32+sn[1]*.68,fn[2]*.32+sn[2]*.68]);
+          const bl=unit([fn[0]*.08+sn[0]*.92,fn[1]*.08+sn[1]*.92,fn[2]*.08+sn[2]*.92]);
           out.push(...p,...bl,...tint,3);
         }
       };
