@@ -1,0 +1,500 @@
+---
+/**
+ * The study's form: a metre of river water in a glass cylinder, one for every year. The page opens inside the water;
+ * scrolling draws back until it is seen to be in a glass, lets the silt settle, walks along seventy years of glasses
+ * while the hills behind are terraced and planted, and comes to the days of the flood. scripts/silt/view.ts draws it,
+ * opening.ts moves it. Without them the words follow one another, each with a picture (public/silt/still-*.avif).
+ */
+import { formatDate, phrases, words } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import { AT, CARD, FLOOD, NOW, THEN, YEARS } from "../../data/forms/silt";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+const f1 = (x: number) => x.toFixed(1);
+type Say = { pose: string; run: number; h: string; body: string; aside?: string; more?: string; still?: string };
+const says: Say[] = zh
+  ? [
+      { pose: "mud", run: 1, h: s.title.zh, body: `这一屏是黄河水，按最近十年的平均，每立方米里有 ${f1(NOW.kg)} 公斤沙。往下滚，把它装进玻璃筒。` },
+      { pose: "glass", run: 0.8, h: "刚舀上来，都是黄的", body: `两只筒，各装一米深的潼关河水。左边按 1956—1969 年的平均，每立方米 ${f1(THEN.kg)} 公斤沙；右边按最近十年的平均，${f1(NOW.kg)} 公斤。隔着玻璃看不出差别。`, aside: "沙的多少按水文站的记录。身后的山是想象的，先按五十年代的样子画。" },
+      { pose: "settle", run: 1.25, h: "放着不动，等沙沉下去", body: "水清以后，才看得出各自带了多少沙。从前的一筒沉下 27.2 毫米，现在的一筒 4.4 毫米。", aside: "按沉实以后每立方米 1350 公斤折算。刚沉下的泥更松，会更厚。", more: "less", still: "pair" },
+      { pose: "near", run: 1.1, h: "三十六张银行卡，和六张", body: "一张卡厚 0.76 毫米。要跟沙一样高，从前得叠三十六张，现在六张。" },
+      { pose: "old", run: 1.35, h: "七十年，一年一只", body: "最浑的是 1977 年，49.2 毫米。那时坡上开荒正厉害，冲下来的沙不比从前少；沟里也修起一道道坝，把一部分沙拦在上游。", aside: "山坡的变化是示意，先后按论文写的年代。", more: "ledger" },
+      { pose: "nineties", run: 0.85, h: "九十年代，水和沙一起少", body: "过潼关的沙只有从前的一半，可是筒底有 23.5 毫米，比八十年代还厚。河里的水也少了，所以没有变清。", more: "less" },
+      { pose: "green", run: 1.35, h: "2000 年以后，水才真的清了", body: "2010 年代的雨比五六十年代略多，沙只有九分之一。少掉的沙约九成没有离开山坡和沟，靠的主要是草木和梯田，也有雨势的变化。", more: "rain", still: "row" },
+      { pose: "storm", run: 1.25, h: "下大雨的那几天，它还是老样子", body: "2025 年 7 月 28 日，潼关每立方米水里最多有 291 公斤沙，能沉下 216 毫米，约是近十年平均的五十倍。两三天前，支流北洛河的交口河站到过 1070 公斤。", aside: "这两只是洪水里最浑的一刻，不是年平均，不能和前面那排连着看。", more: "flood", still: "storm" },
+      { pose: "hand", run: 0.55, h: "挑两年来比", body: "1969 年和 2023 年流过潼关的水几乎一样多。" },
+    ]
+  : [
+      { pose: "mud", run: 1, h: s.title.en, body: `This is its water, with ${f1(NOW.kg)} kg of silt in every cubic metre, the average of the last ten years. Scroll down to put it in a glass.` },
+      { pose: "glass", run: 0.8, h: "Fresh from the river, both are yellow", body: `Two cylinders, each with a metre of water from Tongguan. The left one has the average silt of 1956–1969, ${f1(THEN.kg)} kg in a cubic metre; the right one that of the last ten years, ${f1(NOW.kg)} kg. Through the glass they look the same.`, aside: "The amounts of silt are the gauging station’s. The hills are imagined, and are shown first as they might have been in the 1950s." },
+      { pose: "settle", run: 1.25, h: "Leave them until the silt has settled", body: "Only when the water clears can you see how much each was carrying. The old one drops 27.2 mm of silt, the new one 4.4.", aside: "Worked out at 1,350 kg to a cubic metre of settled silt. Fresh mud is looser and stands higher.", more: "less", still: "pair" },
+      { pose: "near", run: 1.1, h: "Thirty-six bank cards, and six", body: "A card is 0.76 mm thick. It used to take a pile of thirty-six to stand as high as the silt. Now it takes six." },
+      { pose: "old", run: 1.35, h: "Seventy years, a glass for each", body: "The muddiest year is 1977, with 49.2 mm. Slopes were being cleared for crops and as much was washed off them as before, while dams went up across the gullies and held part of it back.", aside: "The changes on the hills are an illustration; their order follows the papers.", more: "ledger" },
+      { pose: "nineties", run: 0.85, h: "In the 1990s water and silt shrank together", body: "Half as much silt passed Tongguan as before, yet the glasses hold 23.5 mm, more than in the 1980s. There was less water too, so the river was no clearer.", more: "less" },
+      { pose: "green", run: 1.35, h: "The water cleared after 2000", body: "The 2010s had slightly more rain than the 1950s and 60s, and a ninth of the silt. About nine-tenths of what is missing never left the slopes and gullies, thanks mostly to plants and terraces, and partly to how the rain fell.", more: "rain", still: "row" },
+      { pose: "storm", run: 1.25, h: "In a few days of heavy rain it is the old river", body: "On 28 July 2025 the water at Tongguan held up to 291 kg of silt in a cubic metre, enough to settle to 216 mm, some fifty times the recent average. Two or three days earlier the Beiluo, a tributary, had reached 1,070 kg at Jiaokou.", aside: "These two show the muddiest moment of a flood, not a year’s average, and do not continue the row before them.", more: "flood", still: "storm" },
+      { pose: "hand", run: 0.55, h: "Compare any two years", body: "Almost the same amount of water passed Tongguan in 1969 and in 2023." },
+    ];
+let top = 0;
+const at = says.map((p) => ((top += p.run), top - p.run));
+const x = (i: number) => AT.row + i * AT.pitch;
+const mm = (v: number) => (v < 99.5 ? v.toFixed(1) : v.toFixed(0));
+const unit = zh ? "毫米" : "mm";
+/** what is cut into the stone: every fifth year, and two that stand out */
+const marks = YEARS.map((r, i) => ({ ...r, i })).filter((r) => (r.y % 5 === 0 && r.y !== 1975) || r.y === 1977);
+const data = { years: YEARS.map((r) => [r.y, r.mm, r.kg]), then: [THEN.kg, THEN.mm], now: [NOW.kg, NOW.mm], flood: FLOOD.map((q) => [q.kg, q.mm]), at: AT, card: CARD };
+const label = zh
+  ? "一排玻璃筒立在河边的石台上，每只装着一米深的黄河水，筒底是沉下的沙；身后隔河是黄土丘陵。"
+  : "A row of glass cylinders on a stone ledge above the river, each with a metre of Yellow River water and the silt that has settled from it; loess hills stand across the river behind them.";
+const picked = [1969, 2023];
+---
+
+<section class="silt" data-silt data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "一排玻璃筒" : "The row of cylinders"}>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
+  <script type="application/json" data-silt-json set:html={JSON.stringify(data)} />
+  <div class="stage" data-stage>
+    <img class="first" src="/silt/first.avif" width="1280" height="720" alt="" aria-hidden="true" fetchpriority="high" />
+    <canvas role="img" aria-label={label}></canvas>
+
+    <div class="cut" aria-hidden="true">
+      {[THEN, NOW].map((q, i) => <span class="tag pair" data-tag="pair" data-i={i} data-x={AT.pair[i]}><b></b><small>{(zh ? ["1956—1969 年平均", "2016—2025 年平均"] : ["1956–1969 average", "2016–2025 average"])[i]}</small></span>)}
+      {marks.map((r) => <span class:list={["tag", "year", { note: r.y === 1977 || r.y === 2015 }]} data-tag="year" data-x={x(r.i)}>{(r.y === 1977 || r.y === 2015) && <b>{mm(r.mm)} {unit}</b>}<small>{r.y}</small></span>)}
+      {FLOOD.map((q, i) => <span class="tag flood" data-tag="flood" data-x={AT.flood[i]}><b>{mm(q.mm)} {unit}</b><small>{(zh ? ["潼关，7 月 28 日", "交口河，25—26 日"] : ["Tongguan, 28 July", "Jiaokou, 25–26 July"])[i]}</small></span>)}
+      {picked.map((y, i) => <span class="tag hand" data-tag="hand" data-i={i} data-x={AT.hand[i]}><b></b><small>{y}</small></span>)}
+      {[THEN, NOW].map((q) => <span class="near" data-near><b>{mm(q.mm)}</b> {unit}</span>)}
+      <span class="tag tip" data-tip><b></b><small></small></span>
+    </div>
+
+    <div class="says">
+      {says.map((p, i) => (
+        <div class:list={["say", p.pose]} data-say={i} data-pose={p.pose} data-on={i === 0 ? "" : undefined} data-still={p.still}>
+          {i === 0 ? (
+            <>
+              <p class="date">{formatDate(new Date(s.date), lang)}</p>
+              <h1>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</h1>
+            </>
+          ) : <h2>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</h2>}
+          <p class="body">{p.body}</p>
+          {p.pose === "hand" && (
+            <div class="picks">
+              {picked.map((y, k) => (
+                <label>
+                  <output data-out>{zh ? `${y} 年` : y}</output>
+                  <input type="range" min={YEARS[0].y} max={YEARS[YEARS.length - 1].y} value={y} step="1" data-pick aria-label={zh ? (k ? "右边的筒" : "左边的筒") : k ? "The glass on the right" : "The glass on the left"} />
+                </label>
+              ))}
+              <p class="told" data-told aria-live="polite"></p>
+              <button type="button" data-stir>{zh ? "把两筒搅浑，再看它沉" : "Stir both and watch them settle"}</button>
+            </div>
+          )}
+          {p.aside && <p class="aside">{p.aside}</p>}
+          {i === 0 && <p class="go"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>}
+          {p.more && <p class="go"><a href={`#${p.more}`}>{zh ? "报告里的这一节" : "This part of the report"} <Fragment set:html={arrow({ bold: true })} /></a></p>}
+        </div>
+      ))}
+    </div>
+  </div>
+  {says.map((p, i) => <span class="step" id={`silt-${p.pose}`} style={`--at:${at[i]};--span:${p.run}`} />)}
+</section>
+
+<script>
+  import { initSilt } from "../../scripts/silt/opening";
+  document.querySelectorAll<HTMLElement>("[data-silt]").forEach(initSilt);
+</script>
+
+<style>
+  .silt {
+    position: relative;
+    color: var(--ink);
+    --edge: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+  }
+  .stage {
+    padding: clamp(24px, 4vw, 56px) var(--edge) var(--space-48);
+  }
+  canvas,
+  .first,
+  .cut {
+    display: none;
+  }
+  .silt[data-live] {
+    height: calc(100svh - 60px + var(--run) * 100svh);
+  }
+  .silt[data-live] .stage {
+    position: sticky;
+    top: 60px;
+    height: calc(100svh - 60px);
+    min-height: 560px;
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background: #bb8d50;
+  }
+  .silt[data-live] :is(canvas, .first, .cut) {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .first {
+    object-fit: cover;
+  }
+  :global(html[data-mode="dark"]) .first {
+    filter: brightness(0.5);
+  }
+  canvas {
+    opacity: 0;
+    transition: opacity 700ms var(--ease-out);
+  }
+  .silt[data-drawn] canvas {
+    opacity: 1;
+  }
+  .step {
+    position: absolute;
+    left: 0;
+    top: calc(var(--at) * 100svh);
+    height: calc(var(--span) * 100svh);
+    pointer-events: none;
+  }
+
+  /* ───────── words ───────── */
+  .says {
+    display: grid;
+    gap: var(--space-48);
+  }
+  .say {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    max-width: 40em;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  .say :is(p, h1, h2) {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .say :global(.alone) {
+    width: min(1100px, 100%);
+    height: auto;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(46px, 8.2vw, 124px);
+    line-height: 1.02;
+    font-weight: 740;
+    letter-spacing: -0.035em;
+  }
+  .silt:not([data-live]) h1 {
+    font-size: 48px;
+  }
+  h2 {
+    font-size: clamp(25px, 2.5vw, 38px);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .date {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .aside {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .go {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .go a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .go :global(svg) {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+  }
+  .silt[data-live] .say {
+    position: absolute;
+    left: var(--edge);
+    top: clamp(18px, 3.4vh, 38px);
+    max-width: min(41em, 100vw - 2 * var(--edge));
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 260ms, visibility 260ms;
+    color: #17202a;
+  }
+  .silt[data-live] .say .aside {
+    color: #33404c;
+  }
+  .silt[data-live] .say[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 380ms 120ms, visibility 0s;
+  }
+  .silt[data-dim] .say:not(.near) {
+    color: #f3efe6;
+    text-shadow: 0 0 14px rgb(16 20 26 / 0.55);
+  }
+  .silt[data-dim] .say:not(.near) .aside {
+    color: #dad8d2;
+  }
+  .silt[data-live] .say.mud {
+    top: auto;
+    bottom: clamp(44px, 11vh, 120px);
+    max-width: calc(100vw - 2 * var(--edge));
+    gap: 18px;
+    color: #20130a;
+    text-shadow: none;
+  }
+  .silt[data-live] .say.mud .body {
+    max-width: 30em;
+    font-size: clamp(18px, 1.5vw, 22px);
+    line-height: 1.6;
+  }
+  :global(html[data-mode="dark"]) .silt[data-live] .say.mud {
+    color: #f6ead6;
+  }
+  /* near to, the words are on the face of the stone */
+  .silt[data-live] .say.near {
+    top: auto;
+    bottom: clamp(18px, 3.6vh, 36px);
+    color: #2a2116;
+  }
+  :global(html[data-mode="dark"]) .silt[data-live] .say.near {
+    color: #ece5d8;
+  }
+  @media (min-width: 900px) {
+    .silt[data-live] .say:is(.glass, .settle, .storm, .hand) {
+      max-width: min(35em, 47vw);
+    }
+    .silt[data-live] .say:is(.old, .nineties, .green) {
+      max-width: 52em;
+    }
+    .silt[data-live] .say:is(.old, .nineties, .green) .aside,
+    .silt[data-live] .say:is(.old, .nineties, .green) .go {
+      display: inline;
+    }
+  }
+
+  /* ───────── cut into the stone ───────── */
+  .cut {
+    pointer-events: none;
+    font-family: var(--font-sans);
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    width: 160px;
+    margin-left: -80px;
+    justify-items: center;
+    text-align: center;
+    white-space: nowrap;
+    color: #3a2d1b;
+    text-shadow: 0 1px 0 rgb(255 246 225 / 0.55);
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    will-change: transform;
+  }
+  .tag[data-on] {
+    opacity: 1;
+  }
+  .tag b {
+    font-size: 19px;
+    line-height: 25px;
+    font-weight: 690;
+    letter-spacing: -0.01em;
+  }
+  .tag b:empty {
+    display: none;
+  }
+  .tag small {
+    font-size: 13.5px;
+    line-height: 19px;
+  }
+  .tag.year {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+  .tag.year b {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .silt:has([data-tip][data-on]) .tag.year {
+    opacity: 0.25;
+  }
+  .tag.tip {
+    z-index: 2;
+    transition: none;
+  }
+  .near {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+  }
+  span.near {
+    margin-top: -19px;
+    padding-left: 12px;
+    font-size: 16px;
+    line-height: 38px;
+    white-space: nowrap;
+    color: #241a0e;
+    font-variant-numeric: tabular-nums;
+  }
+  span.near b {
+    font-size: clamp(24px, 2.4vw, 36px);
+    font-weight: 720;
+    letter-spacing: -0.02em;
+  }
+  span.near::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 19px;
+    width: 9px;
+    border-top: 1.5px solid currentColor;
+  }
+  .silt[data-dim] .tag {
+    color: #f2ead9;
+    text-shadow: 0 1px 3px rgb(10 12 16 / 0.7);
+  }
+  :global(html[data-mode="dark"]) span.near {
+    color: #f2ead9;
+  }
+
+  /* ───────── the hand ───────── */
+  .picks {
+    display: none;
+  }
+  .silt[data-live] .picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 230px));
+    gap: 6px 28px;
+    justify-content: start;
+  }
+  .picks label {
+    display: grid;
+  }
+  .picks output {
+    font-size: 21px;
+    line-height: 30px;
+    font-weight: 680;
+    font-variant-numeric: tabular-nums;
+  }
+  .picks input {
+    width: 100%;
+    height: 32px;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+  }
+  .picks input::-webkit-slider-runnable-track {
+    height: 3px;
+    background: currentColor;
+  }
+  .picks input::-moz-range-track {
+    height: 3px;
+    background: currentColor;
+  }
+  .picks input::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 26px;
+    margin-top: -11.5px;
+    border: 2px solid #fbf6ea;
+    background: #a8743a;
+  }
+  .picks input::-moz-range-thumb {
+    width: 11px;
+    height: 22px;
+    border: 2px solid #fbf6ea;
+    border-radius: 0;
+    background: #a8743a;
+  }
+  .picks input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .told {
+    grid-column: 1 / -1;
+  }
+  .picks button {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 44px;
+    padding: 9px 18px;
+    border: 0;
+    background: #7c4f22;
+    color: #fff8ea;
+    font: 600 16px/26px var(--font-sans);
+    text-shadow: none;
+    cursor: pointer;
+  }
+  .picks button:hover {
+    background: #64401b;
+  }
+  .picks button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 899.98px) {
+    .silt[data-live] .say {
+      gap: 7px;
+      font-size: 16px;
+      line-height: 1.55;
+      top: 14px;
+    }
+    .silt[data-live] .say .aside {
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .silt[data-live] .say:not(.mud) .go {
+      display: none;
+    }
+    .tag b {
+      font-size: 16px;
+      line-height: 21px;
+    }
+    .tag small {
+      font-size: 12.5px;
+      line-height: 17px;
+    }
+    .tag.pair small,
+    .tag.flood small {
+      width: 92px;
+      white-space: normal;
+      text-wrap: balance;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .say,
+    canvas {
+      transition: none !important;
+    }
+  }
+  @media print {
+    .silt {
+      display: none;
+    }
+  }
+</style>

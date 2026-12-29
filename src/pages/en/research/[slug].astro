@@ -15,7 +15,7 @@ import { STUDIES } from "../../../data/research";
 export function getStaticPaths() {
   // a study with a page file of its own beside this one is left out: everything imported here is one stylesheet,
   // so a reader of any study on this route downloads the styles of all of them
-  return STUDIES.filter((s) => !["first-bend", "kaifeng"].includes(s.slug)).map((s) => ({ params: { slug: s.slug } }));
+  return STUDIES.filter((s) => !["first-bend", "kaifeng", "yellow-river-silt", "grain-moves-north", "switchboard-operators"].includes(s.slug)).map((s) => ({ params: { slug: s.slug } }));
 }
 const { slug } = Astro.params as { slug: string };
 // each study is told in a form of its own; the particle narrative is the population study's

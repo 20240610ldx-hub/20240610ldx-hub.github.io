@@ -12,6 +12,9 @@ import { solarTermsReport } from "./solar-terms";
 import { yangtzeBan } from "./yangtze-ban";
 import { firstBend } from "./first-bend";
 import { kaifeng } from "./kaifeng";
+import { yellowRiverSilt } from "./yellow-river-silt";
+import { grainMovesNorth } from "./grain-moves-north";
+import { switchboard } from "./switchboard-operators";
 
 export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "urban-agriculture-cooling": upa,
@@ -26,4 +29,7 @@ export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "yangtze-ban": yangtzeBan,
   "first-bend": firstBend,
   kaifeng,
+  "yellow-river-silt": yellowRiverSilt,
+  "grain-moves-north": grainMovesNorth,
+  "switchboard-operators": switchboard,
 };

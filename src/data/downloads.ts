@@ -11,6 +11,9 @@ import { SOLAR_TERMS_DOWNLOAD } from "./studies/solar-terms-download";
 import { yangtzeBanDownload } from "./studies/yangtze-ban-download";
 import { firstBendDownload } from "./studies/first-bend-download";
 import { kaifengDownload } from "./studies/kaifeng-download";
+import { yellowRiverSiltDownload } from "./studies/yellow-river-silt-download";
+import { grainMovesNorthDownload } from "./studies/grain-moves-north-download";
+import { switchboardDownload } from "./studies/switchboard-operators-download";
 
 export interface DataFile {
   /** under public/ */
@@ -241,4 +244,7 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
   "yangtze-ban": yangtzeBanDownload,
   "first-bend": firstBendDownload,
   kaifeng: kaifengDownload,
+  "yellow-river-silt": yellowRiverSiltDownload,
+  "grain-moves-north": grainMovesNorthDownload,
+  "switchboard-operators": switchboardDownload,
 };

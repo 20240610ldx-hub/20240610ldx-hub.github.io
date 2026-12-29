@@ -15,6 +15,9 @@ import { solarTermsLayout } from "./solar-terms";
 import { yangtzeBanLayout } from "./yangtze-ban";
 import { firstBendLayout } from "./first-bend";
 import { kaifengLayout } from "./kaifeng";
+import { yellowRiverSiltLayout } from "./yellow-river-silt";
+import { grainMovesNorthLayout } from "./grain-moves-north";
+import { switchboardLayout } from "./switchboard-operators";
 
 export interface AnalysisLayout {
   /** the section that opens the page */
@@ -350,4 +353,7 @@ export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "yangtze-ban": yangtzeBanLayout,
   "first-bend": firstBendLayout,
   kaifeng: kaifengLayout,
+  "yellow-river-silt": yellowRiverSiltLayout,
+  "grain-moves-north": grainMovesNorthLayout,
+  "switchboard-operators": switchboardLayout,
 };

@@ -43,7 +43,7 @@ const sourceTable = (l: Lang): Block => ({
 const zhBlocks: Block[] = [
   { h: "一米深的水", id: "why" },
   "找一只一米高的玻璃筒，在潼关装满黄河水，放着不动，等沙全部沉到底。",
-  "如果装的是 1956 到 1969 年间平均的一筒水，筒底会积 <b>27 毫米</b>的沙。装最近十年平均的一筒，是 <b>4.4 毫米</b>。最浑的 1959 年有 45 毫米，最清的 2015 年只有 2.1 毫米。",
+  "如果装的是 1956 到 1969 年间平均的一筒水，筒底会积 <b>27 毫米</b>的沙。装最近十年平均的一筒，是 <b>4.4 毫米</b>。最浑的 1977 年有 49 毫米，最清的 2015 年只有 2.1 毫米。",
   "可是 2025 年 7 月 28 日，要是赶在沙最多的时候舀一筒，会积到 <b>216 毫米</b>，超过筒高的五分之一。",
   "这几个数说的是同一处断面。黄河平常确实清了很多，下大雨的那几天又会变回去。这篇报告先把潼关七十年的记录逐年排开，再去问：少掉的沙到哪里去了，雨、草木、梯田和坝各起了多大作用，这样的清还能维持多久。",
 
@@ -185,7 +185,7 @@ const zhBlocks: Block[] = [
 const enBlocks: Block[] = [
   { h: "A metre of water", id: "why" },
   "Take a glass cylinder one metre tall, fill it with Yellow River water at Tongguan, and leave it until all the silt has settled.",
-  "An average cylinder from the years 1956 to 1969 would have <b>27 mm</b> of silt at the bottom. An average one from the last ten years would have <b>4.4 mm</b>. The muddiest year, 1959, gives 45 mm; the clearest, 2015, gives 2.1.",
+  "An average cylinder from the years 1956 to 1969 would have <b>27 mm</b> of silt at the bottom. An average one from the last ten years would have <b>4.4 mm</b>. The muddiest year, 1977, gives 49 mm; the clearest, 2015, gives 2.1.",
   "But a cylinder filled on 28 July 2025, at the moment the river carried most, would have settled to <b>216 mm</b>, more than a fifth of its height.",
   "All of these describe the same cross-section. On ordinary days the Yellow River really is much clearer; for a few days of heavy rain it goes back to what it was. This report first lays out seventy years of records at Tongguan. Then it asks where the missing silt is, how much rain, plants, terraces and dams each had to do with it, and how long the clearer water can last.",
 

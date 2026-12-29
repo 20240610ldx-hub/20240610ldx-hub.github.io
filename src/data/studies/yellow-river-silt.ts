@@ -18,7 +18,7 @@ export const yellowRiverSilt: Study = {
   topic: "geography",
   date: "2026-12-29",
   cover: { scene: "gv-rules", tone: "peach" },
-  pages: ["overview", "analysis", "download"],
+  pages: ["overview", "download"],
   title: { zh: "黄河还黄吗", en: "Is the Yellow River still yellow?" },
   dek: {
     zh: "在潼关装一米深的黄河水，静置到沙沉底。二十世纪五六十年代，筒底平均积 27 毫米；最近十年，4.4 毫米。少掉的沙大多没有离开山坡，可 2025 年 7 月有一天，筒底又能积到 216 毫米。",

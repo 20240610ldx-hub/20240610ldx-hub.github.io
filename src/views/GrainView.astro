@@ -1,0 +1,23 @@
+---
+/** The study told with a carrying pole marked in latitude. For now only the report; the opening is still to be made. */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
+  <article class="grain-study">
+    <StudyBar name={zh ? "粮仓往北搬" : "The granary"} slug={slug} lang={lang} current="overview" />
+    <StudyReport lang={lang} study={s} />
+  </article>
+</Base>

@@ -1,0 +1,75 @@
+---
+/**
+ * The Yellow River study: a metre of river water in a glass for every year (components/silt/Opening.astro), then the
+ * report on the long-form page, its figures made of the same water, silt and glass.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/silt/Opening.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/silt/first.avif">
+  <article class="silt-study" data-silt-study>
+    <StudyBar name={zh ? "黄河还黄吗" : "Yellow River"} slug={slug} lang={lang} current="overview" />
+    <Opening lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "潼关站 70 年水沙记录；26 份公报与论文" : "70 years of records at Tongguan; 26 bulletins and papers" }]} />
+  </article>
+</Base>
+
+<style is:global>
+  html:has(.silt-study) {
+    --ground: #f3eee3;
+    --ink: #211a12;
+    --ink-2: #51463a;
+    --ink-3: #75695a;
+    --hair: #d6ccb9;
+    --silt: #b8864a;
+    --silt-deep: #7c4f22;
+    --silt-pale: #dfc08d;
+    --water: #8fb3bd;
+    --water-ink: #2d6372;
+    --leaf: #6d7f45;
+    --rust: #a9502c;
+  }
+  html[data-mode="dark"]:has(.silt-study) {
+    --ground: #17140f;
+    --ink: #f0e9dc;
+    --ink-2: #c8beae;
+    --ink-3: #998e7e;
+    --hair: #3b342a;
+    --silt: #c8965a;
+    --silt-deep: #e0b67f;
+    --silt-pale: #7d5f38;
+    --water: #44646e;
+    --water-ink: #9cc6d2;
+    --leaf: #9fb06e;
+    --rust: #dd8058;
+  }
+</style>
+<style>
+  .silt-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .silt-study :global(.studybar),
+  :global(body:has([data-silt-study]) .site-header) {
+    background: var(--ground);
+  }
+  .silt-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
+  }
+  .silt-study :global(.study-report) {
+    border-top-color: var(--hair);
+  }
+</style>
