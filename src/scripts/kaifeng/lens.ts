@@ -74,19 +74,19 @@ void main(){
   float phi = ign(gl_FragCoord.xy) * 6.2831853;
 
   // Dual-scale screen-space ray-traced AO (GTAO-style) + indirect diffuse bounce (SSGI):
-  // 4 tight contact rays for crisp eaves/bridge/corner occlusion,
-  // 4 wide bounce rays for warm-wall / lush-foliage / bronze-rim color bleeding.
+  // 3 tight contact rays for crisp eaves/bridge/corner occlusion,
+  // 3 wide bounce rays for warm-wall / lush-foliage / bronze-rim color bleeding.
   float occ = 0.0;
   vec3 bounce = vec3(0.0);
   float bounceW = 0.0;
   float depthWindow = isCoin > 0.5 ? (0.045 * z0 + 0.015) : (0.10 * z0 + 0.006);
   float minDelta = isCoin > 0.5 ? (0.0008 * z0) : (0.00035 * z0);
 
-  for (int i = 0; i < 8; i++) {
-    bool outer = i >= 4;
-    float idx = float(outer ? i - 4 : i);
-    float ang = phi + idx * 1.5707963 + (outer ? 0.7853981 : 0.0);
-    float rad = outer ? (18.0 + idx * 11.0) : (3.0 + idx * 2.4);
+  for (int i = 0; i < 6; i++) {
+    bool outer = i >= 3;
+    float idx = float(outer ? i - 3 : i);
+    float ang = phi + idx * 2.0943951 + (outer ? 1.0471975 : 0.0);
+    float rad = outer ? (18.0 + idx * 14.0) : (2.8 + idx * 2.8);
     vec2 sUv = uv + vec2(cos(ang), sin(ang)) * px * rad;
     if (any(lessThan(sUv, vec2(0.002))) || any(greaterThan(sUv, vec2(0.998)))) continue;
 
@@ -115,7 +115,7 @@ void main(){
     }
   }
 
-  float aoVis = clamp(1.0 - (occ / 4.8) * (0.72 + 0.28 * amount), 0.22, 1.0);
+  float aoVis = clamp(1.0 - (occ / 3.6) * (0.76 + 0.24 * amount), 0.22, 1.0);
   vec3 gi = bounceW > 0.01 ? (bounce / bounceW) : vec3(0.0);
   // Gently saturate indirect bounce for richer warm-key / cool-shadow color bleeding
   float gl = dot(gi, vec3(0.2126, 0.7152, 0.0722));
@@ -142,9 +142,9 @@ void main(){
   float tol = max(0.004, zc * (isCoin > 0.5 ? 0.06 : 0.14));
   vec4 acc = texture(src, uv) * 0.26;
   float wSum = 0.26;
-  float weights[3] = float[3](0.22, 0.13, 0.06);
-  for (int i = 1; i <= 3; i++) {
-    float k = float(i) * 1.45;
+  float weights[2] = float[2](0.24, 0.12);
+  for (int i = 1; i <= 2; i++) {
+    float k = float(i) * 1.6;
     vec2 u1 = clamp(uv + stepDir * k, 0.002, 0.998);
     vec2 u2 = clamp(uv - stepDir * k, 0.002, 0.998);
     float z1 = linDepth(texture(zBuffer, u1).r, isCoin);
@@ -161,8 +161,8 @@ const resolveFrag = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 in vec2 uv;
-uniform sampler2D scene, zBuffer, bloomTex, giTex, grainTex;
-uniform float amount, focus, halation, storm, dusk, clock, horizon, wet, useGi;
+uniform sampler2D scene, zBuffer, bloomTex, giTex, hiNoise;
+uniform float amount, focus, halation, storm, dusk, clock, horizon, wet;
 out vec4 pixel;
 
 float hash21(vec2 p){
@@ -183,19 +183,15 @@ float vNoise(vec2 p){
   vec2 i = floor(p);
   vec2 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return textureLod(grainTex, (i + f + 0.5) * 0.00390625, 0.0).g;
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
 }
 
 float wFbm(vec2 p){
-  float v = 0.0;
-  float a = 0.56;
-  mat2 m = mat2(1.6, -1.2, 1.2, 1.6);
-  for (int i = 0; i < 3; i++) {
-    v += a * vNoise(p);
-    p = m * p + vec2(2.3, -1.7);
-    a *= 0.48;
-  }
-  return v;
+  return textureLod(hiNoise, p * 0.0625, 0.0).g;
 }
 
 // Soft antialiased rain streak matching weather.py's Gaussian-blurred multi-plane showers.
@@ -228,9 +224,9 @@ void main(){
     if (radius > 0.16) {
       vec3 sum = base.rgb;
       float weight = 1.;
-      for (int j = 0; j < 4; j++) {
+      for (int j = 0; j < 6; j++) {
         float a = float(j) * 2.4;
-        vec2 d = vec2(cos(a), sin(a)) * sqrt((float(j) + 0.5) * 0.22);
+        vec2 d = vec2(cos(a), sin(a)) * sqrt((float(j) + 0.5) * 0.15);
         vec4 tap = texture(scene, uv + px * d * radius);
         vec3 c = tap.a < 0.99 ? base.rgb : tap.rgb;
         float w = 1. + dot(c, c) * 0.35;
@@ -239,16 +235,14 @@ void main(){
       }
       base.rgb = sum / weight;
     }
-    // Energy-conserving quarter-res SSGI diffuse bounce + dual-scale GTAO visibility (skipped in fastMode)
-    if (useGi > 0.5) {
-      vec4 gi = texture(giTex, uv);
-      float aoFactor = mix(1.0, gi.a, focus > 0. ? 0.64 : 0.52);
-      float giGain = focus > 0. ? 0.44 : 0.36;
-      base.rgb = base.rgb * aoFactor + base.rgb * gi.rgb * giGain;
-    }
+    // Energy-conserving SSGI diffuse bounce + dual-scale GTAO visibility (always active)
+    vec4 gi = texture(giTex, uv);
+    float aoFactor = mix(1.0, gi.a, focus > 0. ? 0.68 : 0.56);
+    float giGain = focus > 0. ? 0.44 : 0.36;
+    base.rgb = base.rgb * aoFactor + base.rgb * gi.rgb * giGain;
 
-    // Subtle wet-surface screen-space reflection (SSR) on lower horizontal flood/moat/wet-road pixels (skipped in fastMode)
-    if (focus == 0. && useGi > 0.5 && wet > 0.05 && uv.y < 0.62) {
+    // Subtle wet-surface screen-space reflection (SSR) on lower horizontal flood/moat/wet-road pixels
+    if (focus == 0. && wet > 0.05 && uv.y < 0.62) {
       float zBelow = texture(zBuffer, uv - vec2(0.0, px.y * 2.0)).r;
       float zAbove = texture(zBuffer, uv + vec2(0.0, px.y * 2.0)).r;
       float flatMask = smoothstep(0.0005, 0.00008, abs(zAbove - zBelow));
@@ -257,12 +251,12 @@ void main(){
       if (ssrW > 0.005) {
         vec3 reflCol = vec3(0.0);
         float rw = 0.0;
-        for (int k = 1; k <= 5; k++) {
-          vec2 ruv = uv + vec2(0.0, float(k) * 0.042);
+        for (int k = 1; k <= 3; k++) {
+          vec2 ruv = uv + vec2(0.0, float(k) * 0.068);
           if (ruv.y > 0.98) break;
           float rz = texture(zBuffer, ruv).r;
           if (rz < depth + 0.0003) {
-            float kw = 1.0 - float(k) * 0.16;
+            float kw = 1.0 - float(k) * 0.24;
             reflCol += texture(scene, ruv).rgb * kw;
             rw += kw;
           }
@@ -325,10 +319,9 @@ void main(){
     // Three parallax planes of soft, fine wind-driven rain curtains modulated by squall front
     if (storm > 0.02) {
       float rFar  = rainLayer(uv + vec2(0.13, 0.07), 155., 26., 11.5, 0.21, clock, 0.66);
-      float rMid  = useGi > 0.5 ? rainLayer(uv + vec2(0.41, 0.23), 108., 15., 18.0, 0.24, clock, 0.62) : 0.0;
+      float rMid  = rainLayer(uv + vec2(0.41, 0.23), 108., 15., 18.0, 0.24, clock, 0.62);
       float rNear = rainLayer(uv + vec2(0.73, 0.51), 64.,  8.5, 26.5, 0.27, clock, 0.72);
-      float rainMix = useGi > 0.5 ? (rFar * 0.10 + rMid * 0.13 + rNear * 0.11) : (rFar * 0.16 + rNear * 0.17);
-      float rainAlpha = rainMix * storm * (0.35 + 0.65 * edge);
+      float rainAlpha = (rFar * 0.10 + rMid * 0.13 + rNear * 0.11) * storm * (0.35 + 0.65 * edge);
       vec3 rainCol = vec3(0.66, 0.74, 0.82);
       base.rgb = mix(base.rgb, rainCol, clamp(rainAlpha, 0.0, 0.28));
     }
@@ -347,14 +340,16 @@ void main(){
   pixel = base;
 }`;
 
-export function createLens(gl: WebGL2RenderingContext) {
+export function createLens(gl: WebGL2RenderingContext, lowPower = false) {
   const resolvePass = program(gl, quadVert, resolveFrag);
+  gl.useProgram(resolvePass.p);
+  if (resolvePass.u.hiNoise) gl.uniform1i(resolvePass.u.hiNoise, 15);
   const thresholdPass = program(gl, quadVert, thresholdFrag);
   const blurPass = program(gl, quadVert, blurFrag);
   const ssgiPass = program(gl, quadVert, ssgiFrag);
   const giBlurPass = program(gl, quadVert, giBlurFrag);
 
-  const maxSamples = Math.min(2, Number(gl.getParameter(gl.MAX_SAMPLES)) || 0);
+  const maxSamples = Math.min(lowPower ? 2 : 4, Number(gl.getParameter(gl.MAX_SAMPLES)) || 0);
   const msaaFrame = gl.createFramebuffer()!;
   const msaaColor = gl.createRenderbuffer()!;
   const msaaDepth = gl.createRenderbuffer()!;
@@ -403,8 +398,9 @@ export function createLens(gl: WebGL2RenderingContext) {
     h = height;
     bw = Math.max(1, width >> 2);
     bh = Math.max(1, height >> 2);
-    gw = Math.max(1, width >> 2);
-    gh = Math.max(1, height >> 2);
+    const giShift = lowPower ? 2 : 1;
+    gw = Math.max(1, width >> giShift);
+    gh = Math.max(1, height >> giShift);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, msaaFrame);
     gl.bindRenderbuffer(gl.RENDERBUFFER, msaaColor);
@@ -455,10 +451,10 @@ export function createLens(gl: WebGL2RenderingContext) {
     firstAlloc = false;
   }
 
-  function capture(width: number, height: number, fastMode = false) {
+  function capture(width: number, height: number) {
     ensureSize(width, height);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fastMode ? resolveFrame : msaaFrame);
-    return fastMode ? resolveFrame : msaaFrame;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, msaaFrame);
+    return msaaFrame;
   }
 
   function resolve(
@@ -471,13 +467,10 @@ export function createLens(gl: WebGL2RenderingContext) {
     clock = 0,
     horizon = 0.30,
     wet = storm,
-    fastMode = false,
   ) {
-    if (!fastMode) {
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msaaFrame);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveFrame);
-      gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
-    }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, msaaFrame);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolveFrame);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
 
     if (target) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, resolveFrame);
@@ -489,7 +482,7 @@ export function createLens(gl: WebGL2RenderingContext) {
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
 
-    const runBloom = halation > (fastMode ? 0.095 : 0.005);
+    const runBloom = halation > 0.005;
     if (runBloom) {
       gl.viewport(0, 0, bw, bh);
       gl.activeTexture(gl.TEXTURE5);
@@ -517,41 +510,39 @@ export function createLens(gl: WebGL2RenderingContext) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    // Quarter-resolution screen-space ray-traced GI (diffuse bounce) + dual-scale GTAO (skipped in fastMode)
-    if (!fastMode) {
-      gl.viewport(0, 0, gw, gh);
-      gl.activeTexture(gl.TEXTURE5);
-      gl.bindTexture(gl.TEXTURE_2D, resolveColor);
-      gl.activeTexture(gl.TEXTURE6);
-      gl.bindTexture(gl.TEXTURE_2D, resolveDepth);
+    // Screen-space ray-traced GI (diffuse bounce) + dual-scale GTAO (always active)
+    gl.viewport(0, 0, gw, gh);
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D, resolveColor);
+    gl.activeTexture(gl.TEXTURE6);
+    gl.bindTexture(gl.TEXTURE_2D, resolveDepth);
 
-      gl.bindFramebuffer(gl.FRAMEBUFFER, giFrames[0]);
-      gl.useProgram(ssgiPass.p);
-      gl.uniform1i(ssgiPass.u.scene, 5);
-      gl.uniform1i(ssgiPass.u.zBuffer, 6);
-      gl.uniform1f(ssgiPass.u.focus, focus);
-      gl.uniform1f(ssgiPass.u.amount, amount);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, giFrames[0]);
+    gl.useProgram(ssgiPass.p);
+    gl.uniform1i(ssgiPass.u.scene, 5);
+    gl.uniform1i(ssgiPass.u.zBuffer, 6);
+    gl.uniform1f(ssgiPass.u.focus, focus);
+    gl.uniform1f(ssgiPass.u.amount, amount);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-      // Depth-aware separable bilateral blur (horizontal then vertical)
-      gl.useProgram(giBlurPass.p);
-      gl.uniform1i(giBlurPass.u.zBuffer, 6);
-      gl.uniform1f(giBlurPass.u.focus, focus);
+    // Depth-aware separable bilateral blur (horizontal then vertical)
+    gl.useProgram(giBlurPass.p);
+    gl.uniform1i(giBlurPass.u.zBuffer, 6);
+    gl.uniform1f(giBlurPass.u.focus, focus);
 
-      gl.activeTexture(gl.TEXTURE13);
-      gl.bindTexture(gl.TEXTURE_2D, giTex[0]);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, giFrames[1]);
-      gl.uniform1i(giBlurPass.u.src, 13);
-      gl.uniform2f(giBlurPass.u.stepDir, 1.0 / gw, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE13);
+    gl.bindTexture(gl.TEXTURE_2D, giTex[0]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, giFrames[1]);
+    gl.uniform1i(giBlurPass.u.src, 13);
+    gl.uniform2f(giBlurPass.u.stepDir, 1.0 / gw, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-      gl.activeTexture(gl.TEXTURE14);
-      gl.bindTexture(gl.TEXTURE_2D, giTex[1]);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, giFrames[0]);
-      gl.uniform1i(giBlurPass.u.src, 14);
-      gl.uniform2f(giBlurPass.u.stepDir, 0, 1.0 / gh);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
+    gl.activeTexture(gl.TEXTURE14);
+    gl.bindTexture(gl.TEXTURE_2D, giTex[1]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, giFrames[0]);
+    gl.uniform1i(giBlurPass.u.src, 14);
+    gl.uniform2f(giBlurPass.u.stepDir, 0, 1.0 / gh);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.viewport(0, 0, w, h);
@@ -565,7 +556,6 @@ export function createLens(gl: WebGL2RenderingContext) {
     gl.bindTexture(gl.TEXTURE_2D, giTex[0]);
 
     gl.useProgram(resolvePass.p);
-    gl.uniform1i(resolvePass.u.grainTex, 0);
     gl.uniform1i(resolvePass.u.scene, 5);
     gl.uniform1i(resolvePass.u.zBuffer, 6);
     gl.uniform1i(resolvePass.u.bloomTex, 10);
@@ -578,7 +568,6 @@ export function createLens(gl: WebGL2RenderingContext) {
     gl.uniform1f(resolvePass.u.clock, clock);
     gl.uniform1f(resolvePass.u.horizon, horizon);
     gl.uniform1f(resolvePass.u.wet, wet);
-    gl.uniform1f(resolvePass.u.useGi, fastMode ? 0 : 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
   }

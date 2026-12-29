@@ -49,12 +49,12 @@ float shade(vec3 q, float cosine){
   mat2 turn=mat2(cos(theta),sin(theta),-sin(theta),cos(theta));
   q.z -= .00010+.00038*(1.-cosine);
   float amount=0.;
-  for(int i=0;i<10;i++) {
+  for(int i=0;i<6;i++) {
     float a=float(i)*2.4;
     vec2 off=turn*vec2(cos(a),sin(a))*sqrt(float(i)+.2)*spread;
     amount+=texture(penumbra,q+vec3(off,0.));
   }
-  return amount*.1;
+  return amount/6.;
 }
 float band(float t, float width) {return 1.-smoothstep(width,width+max(.001,fwidth(t)),abs(fract(t+.5)-.5));}
 void main(){

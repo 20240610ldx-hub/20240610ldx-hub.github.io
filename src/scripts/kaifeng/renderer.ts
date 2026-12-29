@@ -41,6 +41,26 @@ function noise() {
   }
   return pixels;
 }
+// High-precision RG16F noise texture: .r = float32 white noise, .g = seamless 4-octave FBM.
+function createHiNoise() {
+  const w=256, data=new Float32Array(w*w*2);
+  let rng=918273;
+  const rand=()=>((rng=Math.imul(1664525,rng)+1013904223>>>0)>>>8)/16777216;
+  for(let i=0;i<w*w;i++) data[i*2]=rand();
+  const octaves:[number,number][]=[[16,0.50],[32,0.26],[64,0.15],[128,0.09]];
+  for(const [n,weight] of octaves){
+    const vals=new Float32Array(n*n);
+    for(let k=0;k<n*n;k++) vals[k]=rand();
+    const read=(x:number,y:number)=>vals[(x%n)+n*(y%n)];
+    for(let j=0;j<w;j++) for(let i=0;i<w;i++){
+      const u=i*n/w,v=j*n/w,x=Math.floor(u),y=Math.floor(v);
+      const tx=smooth(0,1,u-x),ty=smooth(0,1,v-y);
+      const sample=mix(mix(read(x,y),read(x+1,y),tx),mix(read(x,y+1),read(x+1,y+1),tx),ty);
+      data[(j*w+i)*2+1]+=sample*weight;
+    }
+  }
+  return data;
+}
 
 type Piece={part:Part;offset:V3;scale:V3;angle:number;tilt:number};
 export interface Shot {
@@ -64,17 +84,19 @@ export function assemble(s:Shot) {
   const slide=(t:number,spacing:number)=>t*(spacing+88*smooth(.48,1,Math.abs(t)));
   if(site<1){
     dx=slide(-site,32);dy=-4*sin(site*Math.PI);
-    add(Part.Plot);
+    const distantSuburb=s.city>0.85&&s.target[2]>38;
+    if(!distantSuburb)add(Part.Plot);
     const ruin=1-smooth(0,.8,s.roads);
     add(Part.Piers,origin,[1,.235+.765*ruin,1]);
     if(ruin>.01)add(Part.Doors,origin,[1,ruin,1]);
-    if(s.roads<.08&&s.lift<.36)add(Part.Crowd,[0,-smooth(.1,.36,s.lift)*3,0]);
+    if(!distantSuburb&&s.roads<.08&&s.lift<.36)add(Part.Crowd,[0,-smooth(.1,.36,s.lift)*3,0]);
     function lift(part:Part,delay:number,apart:number){
       const y=apart*smooth(delay,.5,s.lift)+46*smooth(.5+delay*.6,1,s.lift);
       if(y<45)add(part,[0,y,0]);
     }
     lift(Part.Lintels,.26,1.62);lift(Part.Tower,.19,4.25);lift(Part.Balcony,.12,7.4);
-    lift(Part.Truss,.06,9.4);lift(Part.Roof,0,12.1);
+    if(s.lift>.005)lift(Part.Truss,.06,9.4);
+    lift(Part.Roof,0,12.1);
     // Three successive resurfacing strokes, deliberately unequal. The steps
     // are illustrative and do not assign measured thicknesses to dynasties.
     const level=.21*smooth(0,.37,s.roads)+.46*smooth(.3,.69,s.roads)+.33*smooth(.61,1,s.roads);
@@ -135,6 +157,12 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
   gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  texture(15);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RG16F,256,256,0,gl.RG,gl.FLOAT,createHiNoise());
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
   const dbg=gl.getExtension('WEBGL_debug_renderer_info');
   const gpuName=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):'';
   const lowPower=/610m|uhd|iris|intel|vega [3678]|mali|adreno|swiftshader/i.test(gpuName);
@@ -166,7 +194,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,face);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
   });
-  const dim=1024;
+  const dim=lowPower?1280:2048;
   const buffer=gl.createFramebuffer();
   gl.activeTexture(gl.TEXTURE2);
   const shadow=gl.createTexture();
@@ -185,7 +213,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.useProgram(main.p);
   gl.uniform1i(main.u.grain,0);gl.uniform1i(main.u.face,1);gl.uniform1i(main.u.penumbra,2);
-  gl.uniform1i(main.u.oxide,3);gl.uniform1i(main.u.glaze,4);
+  gl.uniform1i(main.u.oxide,3);gl.uniform1i(main.u.glaze,4);gl.uniform1i(main.u.hiNoise,15);
   gl.uniform1f(main.u.spread,.51/dim);
   gl.enable(gl.DEPTH_TEST);
   let width=1,height=1;
@@ -194,14 +222,14 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     const W=Math.round(w*ratio),H=Math.round(h*ratio);
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   };
-  const wards=createWards(gl),lens=createLens(gl);
+  const wards=createWards(gl),lens=createLens(gl,lowPower);
   const portalFBO=gl.createFramebuffer()!;
   const portalTex=gl.createTexture()!;
   const portalDepth=gl.createRenderbuffer()!;
   let portalW=0,portalH=0;
   function ensurePortal(){
-    const pW=Math.max(320,Math.min(840,canvas.width>>1));
-    const pH=Math.max(200,Math.min(540,canvas.height>>1));
+    const pW=Math.max(480,Math.min(lowPower?768:1024,Math.round(width*0.55)));
+    const pH=Math.max(300,Math.min(lowPower?480:640,Math.round(height*0.55)));
     if(portalW===pW&&portalH===pH)return {pW,pH};
     portalW=pW;portalH=pH;
     gl.activeTexture(gl.TEXTURE12);
@@ -285,29 +313,32 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     const paint=(pass:typeof main,view:Float32Array)=>{
       gl.useProgram(pass.p);
       gl.uniformMatrix4fv(pass.u.view,false,view);
+      const canCull=shot.city>0.5&&shot.lift<0.01;
       for(const {part,offset,scale,angle,tilt} of parts) {
+        const cullPart=canCull&&(part===Part.Tower||part===Part.Roof||part===Part.Piers||part===Part.Balcony);
+        if(cullPart)gl.enable(gl.CULL_FACE);else gl.disable(gl.CULL_FACE);
         const mesh=meshes[part];
         gl.bindVertexArray(mesh.vao);
         gl.uniform3fv(pass.u.offset,offset);gl.uniform3fv(pass.u.scale,scale);
         gl.uniform1f(pass.u.angle,angle);gl.uniform1f(pass.u.tilt,tilt);
         gl.drawArrays(gl.TRIANGLES,0,mesh.count);
       }
+      gl.disable(gl.CULL_FACE);
     };
-    const fastMode=lowPower||!!inMotion;
-    const signature=[shot.dynasty??2,Math.round((shot.storm??-1)*20),Math.round((shot.dusk??-1)*20),Math.round(shot.epoch*40),Math.round(shot.tide*40),Math.round(shot.target[2]*perspective*2),Math.round(shot.lift*40),Math.round(shot.roads*40),Math.round(shot.site*40),Math.round(shot.dig*40),Math.round(shot.turn*40),Math.round(shot.field*40),Math.round(shot.lens*40),Math.round(extent),Math.round(size),Math.round((shot.city?shot.pitch:0)*4)].join('/');
-    const shadowDue=!inMotion||nowSec*1000-lastShadowTime>95;
+    const signature=[shot.dynasty??2,Math.round((shot.storm??-1)*40),Math.round((shot.dusk??-1)*40),Math.round(shot.epoch*80),Math.round(shot.tide*80),Math.round(shot.target[2]*perspective*4),Math.round(shot.lift*80),Math.round(shot.roads*80),Math.round(shot.site*80),Math.round(shot.dig*80),Math.round(shot.turn*80),Math.round(shot.field*80),Math.round(shot.lens*80),Math.round(extent),Math.round(size),Math.round((shot.city?shot.pitch:0)*8)].join('/');
+    const shadowDue=!inMotion||nowSec*1000-lastShadowTime>(lowPower?155:45);
     if(signature!==previous&&shadowDue) {
       gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
       gl.viewport(0,0,dim,dim);gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.3,1.6);
-      if(shot.span<130||!inMotion)paint(light,sun);
+      if((shot.span<130&&shot.target[2]<45)||!inMotion)paint(light,sun);
       if(perspective>0)wards.draw(sun,sun,eye,camPos,extent,night,0,dynasty,stormAmt,duskAmt,'shadow');
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);previous=signature;lastShadowTime=nowSec*1000;
     }
-    const base=perspective>0&&!inMotion&&!lowPower&&wet<.02&&dusk<.02?streets():null;
+    const base=perspective>0&&!inMotion&&wet<.02&&dusk<.02?streets():null;
     const useEarlyZSky=perspective>=0.96;
-    if(perspective>0)lens.capture(canvas.width,canvas.height,fastMode);
+    if(perspective>0)lens.capture(canvas.width,canvas.height);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     if(perspective>0&&!useEarlyZSky){
@@ -328,7 +359,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     paint(main,matrix);
     if(base){
       if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec,true);
-      lens.resolve(wide*.64,base,0,halation,0,dusk,nowSec,horizon,0,false);
+      lens.resolve(wide*.64,base,0,halation,0,dusk,nowSec,horizon,0);
       const moving=traffic();
       const blit=(a:WebGLFramebuffer|null,b:WebGLFramebuffer|null,mask:number)=>{
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);
@@ -344,9 +375,9 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     }else if(perspective>0){
       wards.draw(matrix,sun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'life');
       if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec,true);
-      lens.resolve(wide*.64,null,0,halation,storm,dusk,nowSec,horizon,wet,fastMode);
+      lens.resolve(wide*.64,null,0,halation,storm,dusk,nowSec,horizon,wet);
       life=time=>{
-        lens.capture(canvas.width,canvas.height,fastMode);
+        lens.capture(canvas.width,canvas.height);
         gl.viewport(0,0,canvas.width,canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
         if(!useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,time,false);
@@ -354,7 +385,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
         paint(main,matrix);
         wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'life');
         if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,time,true);
-        lens.resolve(wide*.64,null,0,halation,storm,dusk,time,horizon,wet,fastMode);
+        lens.resolve(wide*.64,null,0,halation,storm,dusk,time,horizon,wet);
       };
     }else{
       life=()=>{};

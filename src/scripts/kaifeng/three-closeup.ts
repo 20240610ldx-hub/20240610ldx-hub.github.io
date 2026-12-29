@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Part, Surface, type Model } from './maquette';
 import { assemble, smooth, type Shot } from './renderer';
@@ -160,7 +161,7 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
   async function carve(){
     const img=new Image();img.src='/kaifeng/carving.webp';await img.decode();
     if(disposed)return;
-    const w=160,h=60,stamp=document.createElement('canvas');stamp.width=w;stamp.height=h;
+    const w=240,h=90,stamp=document.createElement('canvas');stamp.width=w;stamp.height=h;
     const ctx=stamp.getContext('2d')!;ctx.drawImage(img,0,0,w,h);
     const values=ctx.getImageData(0,0,w,h).data;
     const g=new T.PlaneGeometry(9.1,3.3,w-1,h-1),v=g.attributes.position;
@@ -169,7 +170,7 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
       const t=values[4*i]/255;
       v.setZ(i,.071*t-.015);
       const row=Math.floor(i/w)/h*16;
-      const stone=.81+.12*Math.sin(Math.floor(row)*17+Math.floor(i%w/20));
+      const stone=.81+.12*Math.sin(Math.floor(row)*17+Math.floor(i%w/31));
       rgb.set([.34*stone,.30*stone,.227*stone],i*3);
     }
     g.setAttribute('color',new T.BufferAttribute(rgb,3));g.computeVertexNormals();
@@ -178,7 +179,7 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
     for(let i=0;i<v.count;i++)uv.setXY(i,v.getX(i)/5,(3.65+v.getY(i))/5);
     g.setAttribute('witness',new T.BufferAttribute(new Float32Array(v.count),1));
     const carving=new T.Mesh(g,materials[Surface.Stone]);
-    carving.position.set(0,3.65,0);carving.castShadow=false;carving.receiveShadow=true;
+    carving.position.set(0,3.65,0);carving.castShadow=carving.receiveShadow=true;
     parts[Part.Bank].add(carving);previousShadow='';
   }
   // A rising surface uncovers successive bands on the cut face. Leave
@@ -277,17 +278,23 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
   }
   // Coin and sherd rise together from one horizon, then fan out. The
   // silhouette that opened the story now fits beside a second find.
-  const renderer = new T.WebGLRenderer({canvas,alpha:true,antialias:!lowPower,powerPreference:'high-performance'});
+  const renderer = new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
   renderer.toneMapping=T.AgXToneMapping;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFShadowMap;
+  // Broad studio reflections in the glaze and on polished high points only.
+  const room = new RoomEnvironment(),pmrem = new T.PMREMGenerator(renderer);
+  const env=pmrem.fromScene(room,.025);
+  room.dispose();pmrem.dispose();
+  scene.environment=env.texture;
+  scene.environmentIntensity=.29;
   const sun=new T.DirectionalLight(0xffedd3,2.28);
-  const sky=new T.HemisphereLight(0xe8f2ff,0xb88866,.90);
-  const rim=new T.DirectionalLight(0xffebc7,1.08);
+  const sky=new T.HemisphereLight(0xe8f2ff,0xb88866,.64);
+  const rim=new T.DirectionalLight(0xffebc7,.97);
   rim.position.set(4,9,-16);
   sun.castShadow=true;
-  const resolution=lowPower?768:1024;
+  const resolution=lowPower?1280:2048;
   sun.shadow.mapSize.set(resolution,resolution);
   sun.shadow.bias=-.00013;
   sun.shadow.normalBias=.019;
@@ -297,7 +304,7 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
   const target=new T.Vector3(),axis=new T.Vector3(),screen=new T.Vector3();
   let width=0,height=0,previousShadow='',lastShadowMs=0;
   function render(s:Shot,w:number,h:number,ratio:number,night:boolean){
-    const effRatio=Math.min(ratio,s.moving?(lowPower?0.78:0.95):1.15);
+    const effRatio=Math.min(ratio,lowPower?1.0:(s.moving?1.35:1.75));
     const W=Math.round(w*effRatio),H=Math.round(h*effRatio);
     if(W!==width || H!==height){renderer.setSize(W,H,false);width=W;height=H;}
     const yaw=s.yaw*Math.PI/180,pitch=s.pitch*Math.PI/180;
@@ -359,7 +366,7 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
     // Orbit affects the camera, not the light or the mesh in light space.
     const key=[s.site,s.lift,s.roads,s.dig,s.field,s.turn,s.lens,...s.target].join('/');
     const nowMs=performance.now();
-    const shouldShadow=previousShadow!==key&&(!s.moving||nowMs-lastShadowMs>(lowPower?180:95));
+    const shouldShadow=previousShadow!==key&&(!s.moving||nowMs-lastShadowMs>(lowPower?95:40));
     renderer.shadowMap.needsUpdate=shouldShadow;
     if(shouldShadow){previousShadow=key;lastShadowMs=nowMs;}
     renderer.render(scene,camera);
@@ -375,9 +382,16 @@ export async function createCloseup(canvas: HTMLCanvasElement, models: Model[], 
   }
   function dispose(){
     disposed=true;releaseParts();
-    cuts.dispose();trail.dispose();sun.shadow.dispose();renderer.dispose();
+    cuts.dispose();trail.dispose();env.dispose();sun.shadow.dispose();renderer.dispose();
   }
-  requestAnimationFrame(()=>{if(!disposed)renderer.compile(scene,camera);});
+  requestAnimationFrame(()=>{
+    if(disposed)return;
+    renderer.setSize(64,64,false);
+    renderer.shadowMap.needsUpdate=true;
+    renderer.render(scene,camera);
+    renderer.clear();
+    width=0;height=0;previousShadow='';
+  });
   return {render,dispose,carve,prepare,get ready(){return ready;}};
 }
 export type Closeup=Awaited<ReturnType<typeof createCloseup>>;

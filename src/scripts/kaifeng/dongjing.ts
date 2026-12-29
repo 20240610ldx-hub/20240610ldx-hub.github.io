@@ -39,7 +39,7 @@ export function mesh(shape:Shape,level:number,compact=false) {
   function spire(y:number,r:number,t:number,h:number,m:number,c?:string,n=8){
     for(let j=0;j<n;j++){
       const p=(i:number,d:number,v:number):V3=>[d*cos(i*PI*2/n),v,d*sin(i*PI*2/n)];
-      face(p(j,r,y),p(j+1,r,y),p(j+1,t,y+h),t?p(j,t,y+h):null,m,c);
+      face(p(j+1,r,y),p(j,r,y),p(j,t,y+h),t?p(j+1,t,y+h):null,m,c);
     }
   }
   function roof(base:number,high:number,w:number,d:number) {
@@ -58,7 +58,7 @@ export function mesh(shape:Shape,level:number,compact=false) {
           const a=l/rows,b=(l+1)/rows;
           face(p(u,a),p(v,a),p(v,b),side&&l===rows-1?null:p(u,b),1);
         }
-        if(level){const a=p(u,0),b=p(v,0);face(a,b,[b[0],b[1]-.043,b[2]],[a[0],a[1]-.043,a[2]],0,'#433830');}
+        if(level){const a=p(u,0),b=p(v,0);face(b,a,[a[0],a[1]-.043,a[2]],[b[0],b[1]-.043,b[2]],0,'#433830');}
       }
     }
     if(level)box(0,base+high-.01,0,ridge*2+.08,.041,.046,0,'#545855');
@@ -88,14 +88,15 @@ export function mesh(shape:Shape,level:number,compact=false) {
   }else if(shape==='tree'){
     // A forked trunk carries staggered sprays. Smaller clusters break up the
     // silhouette while the far canopy keeps roughly the same overall volume.
-    const n=(compact?[5,7,9]:[6,8,10])[level],tiers=(compact?[2,3,4]:[2,3,4])[level];
+    const n=(compact?[5,6,8]:[6,8,10])[level],tiers=(compact?[2,3,3]:[2,3,4])[level];
     if(level)box(0,0,0,.038,.65,.038,0,'#52432d');
-    for(let k=0;k<(compact?[1,9,24]:[1,8,31])[level];k++){
+    for(let k=0;k<(compact?[1,6,14]:[1,8,31])[level];k++){
       const a=k*2.4,r=k===0?0:.19+.137*sin(k*7.1);
       const dx=r*cos(a),dz=r*sin(a),dy=k?.65+.18*cos(k*8.6):.69;
       if(k>0&&k<9&&level===2){
         const u:V3=[-.02,.24,0],v:V3=[.02,.24,.02];
         face(u,v,[dx+.018,dy,dz],[dx,dy,dz-.015],0,'#675338');
+        face(v,u,[dx,dy,dz-.015],[dx+.018,dy,dz],0,'#675338');
       }
       const point=(i:number,j:number):V3=>{
         const a=i*2*PI/n,lat=j*PI/tiers;
@@ -115,7 +116,9 @@ export function mesh(shape:Shape,level:number,compact=false) {
       };
       for(let i=0;i<n;i++)for(let j=0;j<tiers;j++){
         const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
-        if(j===0)softFace(a,c,d,null);else softFace(a,b,c,j===tiers-1?null:d);
+        if(j===0)softFace(a,d,c,null);
+        else if(j===tiers-1)softFace(a,c,b,null);
+        else softFace(a,d,c,b);
       }
     }
   }else if(shape==='person'){

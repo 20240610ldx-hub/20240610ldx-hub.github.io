@@ -14,17 +14,17 @@ export const riverWidth=(z:number)=>16+3*sin(.026*z)+Math.min(1,Math.max(0,z/450
 // Each strip is a real cross-section with levees, banks and a low floodplain.
 function plainMesh(){
   const vertices:number[]=[],indices:number[]=[];
-  const steps=175;
+  const steps=280;
   let columns=0;
   for(let j=0;j<=steps;j++){
-    const z=2700-j*51.4,centre=channel(z),r=riverWidth(z);
+    const z=2700-j*32.14,centre=channel(z),r=riverWidth(z);
     const row:[number,number,number][]=[];
     for(const s of [-1,1]){
       const edge=centre+s*r;
       const side:[number,number,number][]=[[edge,.16,0],[edge,.16,1],[edge+s*2,.38,1],[edge+s*4,1.45,1],[edge+s*8,1.18,1],[edge+s*11,.52,1]];
       const limit=6500-s*edge;
-      for(let i=0;i<=14;i++){
-        const d=15+(limit-15)*(i/14)**1.24,x=edge+s*d;
+      for(let i=0;i<=20;i++){
+        const d=15+(limit-15)*(i/20)**1.24,x=edge+s*d;
         const outside=Math.max(Math.abs(x)-1180,z-291,-z-2010,0);
         const broad=(1.15*sin(.0047*x+.002*z)+.72*cos(.0061*z-.003*x)+.48*sin(.0021*x+.008*z));
         const undulation=broad*Math.min(1,outside/260)+(3.5*sin(.019*x+.005*z)+2.4*cos(.032*z)+6.3*sin(.007*z+.011*x))*Math.min(1,outside/260);
@@ -91,10 +91,13 @@ void main(){
     float detailFade=1.-smoothstep(.25,2.2,footprint);
     vec2 w1=v*vec2(.08,.36)+vec2(0.,clock*.45);
     vec2 w2=v*vec2(.22,.82)+vec2(clock*.18,clock*.72);
-    float h0=fbm(w1)*.60+fbm(w2)*.40;
-    float hx=fbm(w1+vec2(.22,0.))*.60+fbm(w2+vec2(.22,0.))*.40;
-    float hz=fbm(w1+vec2(0.,.22))*.60+fbm(w2+vec2(0.,.22))*.40;
-    vec3 nWater=normalize(vec3((h0-hx)*.55*detailFade,1.,(h0-hz)*.55*detailFade));
+    float h0=fbmFast(w1)*.60+fbmFast(w2)*.40;
+    vec3 nWater=vec3(0.,1.,0.);
+    if(detailFade>0.02){
+      float hx=fbmFast(w1+vec2(.22,0.))*.60+fbmFast(w2+vec2(.22,0.))*.40;
+      float hz=fbmFast(w1+vec2(0.,.22))*.60+fbmFast(w2+vec2(0.,.22))*.40;
+      nWater=normalize(vec3((h0-hx)*.55*detailFade,1.,(h0-hz)*.55*detailFade));
+    }
     vec3 V=normalize(camPos-p);
     float ndotv=max(dot(nWater,V),0.);
     float fres=0.03+0.97*pow(1.-ndotv,4.5);
@@ -150,9 +153,9 @@ void main(){
     // Tactile farmland terrain relief: field bunds, ploughing ridges, canal banks & micro soil
     float tFade=1.-smoothstep(.6,4.5,length(fwidth(v)));
     if(tFade>0.015){
-      float tf0=fbm3(v*.045);
-      float tfx=fbm3((v+vec2(1.4,0.))*.045);
-      float tfz=fbm3((v+vec2(0.,1.4))*.045);
+      float tf0=fbmFast(v*.045);
+      float tfx=fbmFast((v+vec2(1.4,0.))*.045);
+      float tfz=fbmFast((v+vec2(0.,1.4))*.045);
       float furrowG=cos(a.x*1.3)*.22*tFade;
       float bundG=lane*.35*tFade;
       n=normalize(n+vec3((tf0-tfx)*1.9+furrowG,0.,(tf0-tfz)*1.9+bundG)*tFade);
@@ -189,6 +192,7 @@ void main(){
 }`;
 export function createPlain(gl:WebGL2RenderingContext){
   const surface=program(gl,vert,frag),vao=gl.createVertexArray();
+  gl.useProgram(surface.p);if(surface.u.hiNoise)gl.uniform1i(surface.u.hiNoise,15);
   const {v,i}=plainMesh();gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);
   attributes(gl,surface,[['pos',3],['type',2],['bankSide',1]]);

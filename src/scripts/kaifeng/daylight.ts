@@ -60,8 +60,7 @@ float fbm3(vec2 p){
 }
 float cloudShade(vec2 p,float time){
   vec2 h=p*vec2(.00165,.00218)+vec2(3.41+time*2.1,6.7);
-  float m=.63*noise(h)+.245*noise(h*2.15)+.125*noise(h*5.1);
-  return smoothstep(.39,.69,m);
+  return smoothstep(.39,.69,fbmFast(h*1.35));
 }
 vec3 sunlightPatch(vec3 base,vec2 p,float time){
   float s=cloud(time);
@@ -87,21 +86,16 @@ float sheetLightning(float t, float storm){
   float f2=.65*exp(-pow((ph-.185)/.018,2.));
   return gate*clamp(f1+f2,0.,1.);
 }
-// Lightweight 2x2 procedural expanding raindrop ripple gradient for storm water surfaces.
+// Single-cell contained expanding raindrop ripple gradient for storm water surfaces.
 vec2 rainRipples(vec2 p, float t){
   vec2 cell=floor(p), local=fract(p);
-  vec2 grad=vec2(0.);
-  for(int j=0;j<2;j++) for(int i=0;i<2;i++){
-    vec2 g=cell+vec2(float(i),float(j));
-    vec2 rnd=vec2(hash(g),hash(g+vec2(17.3,31.7)));
-    float age=fract(t*(1.05+.55*rnd.x)+rnd.y);
-    vec2 d=local-(vec2(float(i),float(j))+.15+.70*rnd);
-    float dist=length(d);
-    float radius=age*.68;
-    float ring=sin((dist-radius)*34.)*exp(-abs(dist-radius)*14.)*(1.-age)*step(.01,dist);
-    grad+=(d/max(dist,.01))*ring;
-  }
-  return grad;
+  vec2 rnd=vec2(hash(cell),hash(cell+vec2(17.3,31.7)));
+  float age=fract(t*(1.15+.55*rnd.x)+rnd.y);
+  vec2 d=local-(.30+.40*rnd);
+  float dist=length(d);
+  float radius=age*.40;
+  float ring=sin((dist-radius)*38.)*exp(-abs(dist-radius)*16.)*(1.-age)*step(.008,dist);
+  return (d/max(dist,.008))*ring;
 }
 // Dielectrics use GGX + Schlick Fresnel + correlated masking.
 float specularBRDF(vec3 n, vec3 v, vec3 l, float roughness){
@@ -124,7 +118,7 @@ vec3 waterSkyReflect(vec3 r, float sStorm, float sDusk, float time){
   sky=mix(sky,duskR,sDusk*.90);
   // Subtle reflected cloud streaks along grazing reflections
   vec2 cUv=r.xz/max(.18,up+.22)+vec2(time*.018,time*.009);
-  float cBand=fbm3(cUv*1.45);
+  float cBand=fbmFast(cUv*1.45);
   float cMask=smoothstep(.42,.74,cBand)*smoothstep(.02,.28,up);
   vec3 clearC=vec3(.95,.93,.88);
   vec3 stormC=mix(vec3(.40,.46,.52),vec3(.09,.13,.18),smoothstep(.48,.78,cBand));
@@ -176,9 +170,9 @@ vec3 heavensState(vec2 st,float horizon,float s,float e,float time){
   sky+=vec3(.26,.20,.12)*glare*(1.-.78*s)+vec3(.30,.22,.10)*glare*e;
 
   vec2 plane=vec2(p.x*1.12,1.)/(.16+h*2.6)+vec2(.04*time,1.1);
-  vec2 warp=vec2(fbm3(plane*1.3+vec2(2.1,-1.7)),fbm3(plane*1.3+vec2(-3.4,4.2)));
-  float density=fbm(plane*1.55+warp*.34*s);
-  float vapour=fbm3(plane*4.4+vec2(5.2,-1.5)+warp*.22);
+  vec2 warp=vec2(fbmFast(plane*1.3+vec2(2.1,-1.7)),fbmFast(plane*1.3+vec2(-3.4,4.2)));
+  float density=fbmFast(plane*1.55+warp*.34*s)*.74+noise(plane*4.8+warp*.2)*.26;
+  float vapour=fbmFast(plane*4.4+vec2(5.2,-1.5)+warp*.22);
   float cover=smoothstep(.38-.18*s,.64-.10*s,density+.13*(vapour-.5));
   float body=smoothstep(.46-.10*s,.76,density+.08*vapour);
 

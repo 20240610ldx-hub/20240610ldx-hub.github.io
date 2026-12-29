@@ -119,11 +119,7 @@ ${daylight}
 ${agxCode}
 float seam(float u,float width){float e=fwidth(u);return (1.-smoothstep(width,width+max(.001,e),abs(fract(u+.5)-.5)))*(1.-smoothstep(.23,.54,e));}
 float leafCluster(vec3 w){
-  vec3 q=w*3.8;
-  float a=noise(q.xz+vec2(q.y*1.7,-q.y*.9));
-  float b=noise(w.xz*9.5+vec2(w.y*6.3,w.y*2.7));
-  float c=noise(w.xy*14.2+vec2(w.z*7.1,-w.z*3.4));
-  return a*.52+b*.31+c*.17;
+  return fbmFast(w.xz*3.8+vec2(w.y*6.4,-w.y*3.4))*.70+fbmFast(w.xy*5.2+vec2(w.z*2.6,-w.z*1.4))*.30;
 }
 void main(){
   float radius=max(abs(world.x)/16.,abs(world.z)/9.5);
@@ -148,9 +144,9 @@ void main(){
     float bFade=1.-smoothstep(.04,.22,footprint);
     if(bFade>0.02){
       float theta=abs(n.x)>abs(n.z)?p.y:p.x;
-      float bark0=fbm3(vec2(theta*14.,world.y*2.6));
-      float barkX=fbm3(vec2((theta+.04)*14.,world.y*2.6));
-      float barkY=fbm3(vec2(theta*14.,(world.y+.06)*2.6));
+      float bark0=fbmFast(vec2(theta*14.,world.y*2.6));
+      float barkX=fbmFast(vec2((theta+.04)*14.,world.y*2.6));
+      float barkY=fbmFast(vec2(theta*14.,(world.y+.06)*2.6));
       vec3 bTang=abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);
       n=normalize(n+(bTang*(bark0-barkX)*1.6+vec3(0.,1.,0.)*(bark0-barkY)*.4)*bFade);
       c*=.68+.46*bark0;
@@ -185,7 +181,7 @@ void main(){
     // Layered 3D leaf-cluster micro-relief, deep cavity AO, and natural canopy colour gradient
     float leafFade=1.-smoothstep(.08,.75,footprint);
     float lf0=leafCluster(world);
-    if(leafFade>0.025){
+    if(leafFade>0.10){
       float epsL=.11;
       float lfx=leafCluster(world+vec3(epsL,0.,0.));
       float lfy=leafCluster(world+vec3(0.,epsL,0.));
@@ -212,10 +208,10 @@ void main(){
     float detailFade=1.-smoothstep(.08,1.0,footprint);
     vec2 w1=p*vec2(.32,1.35)-vec2(clock*.55,0.);
     vec2 w2=p*vec2(.84,2.55)+vec2(clock*.32,clock*.14);
-    float h0=fbm3(w1)*.62+fbm3(w2)*.38;
+    float h0=fbmFast(w1)*.62+fbmFast(w2)*.38;
     if(detailFade>0.02){
-      float hx=fbm3(w1+vec2(.14,0.))*.62+fbm3(w2+vec2(.14,0.))*.38;
-      float hz=fbm3(w1+vec2(0.,.14))*.62+fbm3(w2+vec2(0.,.14))*.38;
+      float hx=fbmFast(w1+vec2(.14,0.))*.62+fbmFast(w2+vec2(.14,0.))*.38;
+      float hz=fbmFast(w1+vec2(0.,.14))*.62+fbmFast(w2+vec2(0.,.14))*.38;
       vec2 rip=sStorm>.04?rainRipples(p*1.4,clock)*sStorm*.18*detailFade:vec2(0.);
       n=normalize(vec3((h0-hx)*.48*detailFade+rip.x,1.,(h0-hz)*.48*detailFade+rip.y));
     }
@@ -259,10 +255,10 @@ void main(){
     float along=seed>.5?p.y:p.x;
     float windWave=sin(along*.26+clock*1.85+seed*7.)*.14;
     float ridge=.5+.5*sin(f*3.8+noise(p*.12)*2.1+seed*4.);
-    float tuft=fbm3(p*vec2(2.6,6.4)+vec2(windWave,0.));
+    float tuft=fbmFast(p*vec2(2.6,6.4)+vec2(windWave,0.));
     if(fFade>0.02){
-      float tuftX=fbm3((p+vec2(.14,0.))*vec2(2.6,6.4)+vec2(windWave,0.));
-      float tuftZ=fbm3((p+vec2(0.,.14))*vec2(2.6,6.4)+vec2(windWave,0.));
+      float tuftX=fbmFast((p+vec2(.14,0.))*vec2(2.6,6.4)+vec2(windWave,0.));
+      float tuftZ=fbmFast((p+vec2(0.,.14))*vec2(2.6,6.4)+vec2(windWave,0.));
       float furrowSlope=cos(f*3.8+noise(p*.12)*2.1+seed*4.)*(seed>.5?1.:0.);
       float furrowSlopeZ=cos(f*3.8+noise(p*.12)*2.1+seed*4.)*(seed>.5?0.:1.);
       vec3 fNorm=vec3(furrowSlope*.42+(tuft-tuftX)*1.85,1.,furrowSlopeZ*.42+(tuft-tuftZ)*1.85);
@@ -280,13 +276,13 @@ void main(){
     puddle=sStorm*smoothstep(.66,.88,noise(p*.11+seed*9.))*(1.-ridge)*.35;
   }else if(surface==11||surface==13){
     float gFade=1.-smoothstep(.08,.82,footprint);
-    float macro=fbm3(p*.28);
-    float grit=fbm3(p*2.6);
+    float macro=fbmFast(p*.28);
+    float grit=fbmFast(p*2.6);
     float gritX=grit;
     float gritZ=grit;
     if(gFade>0.02){
-      gritX=fbm3((p+vec2(.12,0.))*2.6);
-      gritZ=fbm3((p+vec2(0.,.12))*2.6);
+      gritX=fbmFast((p+vec2(.12,0.))*2.6);
+      gritZ=fbmFast((p+vec2(0.,.12))*2.6);
     }
     float microPeb=mix(noise(p*11.5),.5,smoothstep(.03,.24,footprint));
     if(surface==13){
@@ -542,6 +538,7 @@ export function createWards(gl:WebGL2RenderingContext){
   const air=program(gl,`#version 300 es
   void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,1.,1.);}`,sky);
   const water=program(gl,floodVertex,floodFragment,['point']);
+  for(const pr of [day,air,water]){gl.useProgram(pr.p);if(pr.u.hiNoise)gl.uniform1i(pr.u.hiNoise,15);}
   const floodVAO=gl.createVertexArray();gl.bindVertexArray(floodVAO);
   const {points,indices}=floodplain();
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW);
@@ -578,12 +575,17 @@ export function createWards(gl:WebGL2RenderingContext){
     for(const b of buffers)b.count=0;
     const sx=Math.hypot(view[0],view[4],view[8]),sy=Math.hypot(view[1],view[5],view[9]);
     const reach=Math.hypot(view[3],view[7],view[11]);
+    const visibleCells:{w:number;lots:number[]}[]=[];
     for(const cell of groups.values()){
       const {x,z,radius}=cell;
       const w=x*view[3]+z*view[11]+view[15];
       if(abs(x*view[0]+z*view[8]+view[12])>w+radius*(sx+reach)||
         abs(x*view[1]+z*view[9]+view[13])>w+radius*(sy+reach)||
         abs(x)>extent*16+radius||abs(z)>extent*9.5+radius)continue;
+      visibleCells.push({w,lots:cell.lots});
+    }
+    visibleCells.sort((a,b)=>a.w-b.w);
+    for(const cell of visibleCells){
       for(const i of cell.lots){
       const lot=lots[i],{x,y,z,radius,shape}=lot;
       const role=lot.data[10];
@@ -594,14 +596,14 @@ export function createWards(gl:WebGL2RenderingContext){
       if(!buffers[slot[i]].active){
         if(w+radius*reach<.02||abs(u)>w+radius*(sx+reach)||abs(v)>w+radius*(sy+reach))continue;
         if(abs(x)>extent*16+radius||abs(z)>extent*9.5+radius)continue;
-        const minAcross=wide>.15?.95:.55;
-        if(across<minAcross || (role===0&&shape==='block'&&across<(wide>.15?1.55:1.12)))continue;
+        const minAcross=wide>.15?.72:.52;
+        if(across<minAcross || (role===0&&shape==='block'&&across<(wide>.15?1.15:1.08)))continue;
       }
       // Radius in CSS pixels, not world distance. Reserve the timber and
       // canopy clusters for objects whose details can actually resolve.
-      if(across<(wide>.15?2.45:1.65) && shape==='tree')continue;
+      if(across<(wide>.15?1.72:1.55) && shape==='tree')continue;
       if(epoch<.03&&shape!=='tree'&&shape!=='field')continue;
-      const level=across>135?2:across>(shape==='tree'?28:38)?1:0;
+      const level=across>136?2:across>(shape==='tree'?34:32)?1:0;
       const b=buffers[slot[i]+level];
       if(b.count*12===b.data.length){
         const next=new Float32Array(2*b.data.length);next.set(b.data);b.data=next;
@@ -633,11 +635,15 @@ export function createWards(gl:WebGL2RenderingContext){
       gl.uniformMatrix4fv(p.u.sun,false,sun);gl.uniform3fv(p.u.eye,eye);gl.uniform3fv(p.u.camPos,camPos);gl.uniform1i(p.u.depth,2);
       gl.uniform1f(p.u.night,night?1:0);gl.uniform1f(p.u.reveal,reveal);gl.uniform1f(p.u.wide,wide);
     }
-    for(const b of buffers){
-      if(!b.count||b.active!==(pass==='life'))continue;
-      if(pass==='shadow'&&((b.vertices<60&&b.count>350)||(wide>.18&&b.vertices<90&&b.count>220)))continue;
-      gl.bindVertexArray(b.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,b.vertices,b.count);
+    if(pass!=='life')gl.enable(gl.CULL_FACE);
+    for(const treePass of [false,true]){
+      for(const b of buffers){
+        if(!b.count||b.active!==(pass==='life')||(b.shape==='tree')!==treePass)continue;
+        if(pass==='shadow'&&b.vertices<60&&b.count>350)continue;
+        gl.bindVertexArray(b.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,b.vertices,b.count);
+      }
     }
+    if(pass!=='life')gl.disable(gl.CULL_FACE);
     gl.bindVertexArray(null);
   }
   function skyDome(horizon:number,night:boolean,stormAmt:number,duskAmt:number,time:number,earlyZ=false){

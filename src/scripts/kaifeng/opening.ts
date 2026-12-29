@@ -143,12 +143,20 @@ export function initOpening(root:HTMLElement) {
     above=voices[min(last-1,current)].offsetHeight+get('.text').offsetTop+8;
     hold=undefined;
   }
+  function activeDensity(movingOrHold:boolean){
+    if(scene?.lowPower){
+      return min(devicePixelRatio||1,0.84,1210/W,756/H);
+    }
+    if(settledRest&&!movingOrHold)return ratio;
+    return late>6?min(ratio,1.15):min(ratio,1.45);
+  }
   function layout(){
     W=space.clientWidth||1;H=space.clientHeight||1;
     above=voices[min(last-1,max(0,current))].offsetHeight+get('.text').offsetTop+8;
     slicedBgDrawn=false;
-    const isLow=!!scene?.lowPower||late>4;
-    ratio=isLow?min(devicePixelRatio||1,1.15,1660/W,1040/H):min(devicePixelRatio||1,1.3,1920/W,1140/H);
+    ratio=scene?.lowPower
+      ? min(devicePixelRatio||1,0.84,1210/W,756/H)
+      : min(devicePixelRatio||1,1.85,2560/W,1600/H);
     wake();
   }
   function scroll(){
@@ -228,6 +236,7 @@ export function initOpening(root:HTMLElement) {
     try{
       const [module,kit]=await Promise.all([import('./three-closeup'),import('./maquette')]);
       closeup=await module.createCloseup(threeCanvas,scene?.models??kit.workshop(),scene?.lowPower??false);
+      if(!carving){carving=true;window.setTimeout(()=>{void closeup?.carve().then(wake).catch(error=>console.warn('Carving unavailable',error));},350);}
       wake();
     }catch(error){console.warn('Kaifeng close-up unavailable',error);dropCloseup();}
     finally{closeLoading=false;}
@@ -450,16 +459,18 @@ export function initOpening(root:HTMLElement) {
       root.style.setProperty('--city','1');root.style.setProperty('--exhibit','0');
       clearTimeout(idle);clearTimeout(settleTimer);previous=active?now:0;
       if(active)settledRest=false;
-      const coinRatio=scene.lowPower?(settledRest?min(devicePixelRatio||1,1.15,1660/W,1040/H):min(devicePixelRatio||1,0.78,1180/W,740/H)):ratio;
+      if(active&&!scene.lowPower&&dt>40)late=min(10,late+1);
+      else if(!active&&settledRest)late=0;
+      const coinRatio=activeDensity(active);
       scene.resize(W,H,coinRatio);
       s.city=1;s.yaw=-22;s.pitch=14;s.target=[-220,0,-390];s.span=3260;
       s.x=.5;s.y=.57;scene.portal(s);
       scene.coin(f,active);
       if(active){
-        settleTimer=window.setTimeout(()=>{settledRest=true;wake();},220);
+        settleTimer=window.setTimeout(()=>{settledRest=true;slicedBgDrawn=false;wake();},180);
         wake();
       }else if(!settledRest){
-        settleTimer=window.setTimeout(()=>{settledRest=true;wake();},220);
+        settleTimer=window.setTimeout(()=>{settledRest=true;slicedBgDrawn=false;wake();},180);
       }
       return;
     }
@@ -618,7 +629,7 @@ export function initOpening(root:HTMLElement) {
     previous=animated?now:0;
     clearTimeout(idle);clearTimeout(prewarmTimer);clearTimeout(settleTimer);
     if(animated||hold)settledRest=false;
-    else if(!settledRest)settleTimer=window.setTimeout(()=>{settledRest=true;wake();},220);
+    else if(!settledRest)settleTimer=window.setTimeout(()=>{settledRest=true;slicedBgDrawn=false;wake();},180);
     if(!film&&scene&&!flight.playing){
       if(max(goal,place)>3.65)void loadCloseup();
       else if(!animated&&!closeup&&!closeFailed){
@@ -627,7 +638,8 @@ export function initOpening(root:HTMLElement) {
     }
     if(scene||closeup){
       if(scene&&closeFailed&&!loadedFinds && max(goal,place)>stops[8]){loadedFinds=true;void scene.materials().then(wake);}
-      if(animated)late=dt>35?min(12,late+1):max(0,late-.25);
+      if(animated&&!scene?.lowPower&&dt>40)late=min(10,late+1);
+      else if(!animated&&settledRest)late=0;
       s.span=aerial;s.yaw+=spin;s.pitch+=pitch;
       if(!film&&city>0){
         const lock=ease(3.9,4.42,place)*(1-ease(4.78,5,place));
@@ -635,8 +647,7 @@ export function initOpening(root:HTMLElement) {
         s.pitch=mix(s.pitch,8,lock);s.yaw*=1-lock;
         s.target[1]=mix(s.target[1],6.4,lock);
       }
-      const isLow=!!scene?.lowPower||late>4;
-      const density=isLow?(settledRest?min(devicePixelRatio||1,1.15,1660/W,1040/H):min(devicePixelRatio||1,0.78,1180/W,740/H)):ratio;
+      const density=activeDensity(animated||!!hold);
       const night=document.documentElement.dataset.mode==='dark';
       let project:ReturnType<Scene['draw']>|undefined;
       const slicing=!film&&closeup&&place>=4.42&&place<4.78;
