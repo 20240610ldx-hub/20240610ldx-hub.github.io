@@ -62,16 +62,16 @@ export function initBoards(root: HTMLElement) {
     if (!plans.has(k)) { const f = FIGURES[id](tall); plans.set(k, { f, P: planOf(f), cords: f.strands.flatMap(strand) }); }
     return plans.get(k)!;
   };
-  function start() {
+  async function start() {
     if (tried) return;
     tried = true;
     try {
-      V = View.make(document.createElement("canvas"), true);
+      V = await View.make(document.createElement("canvas"), true);
     } catch (e) {
       console.warn(e);
     }
     if (!V) return still();
-    V.lens = LENS;
+    V.widest = 62;
     V.onload = () => V!.ready && all();
     V.load(all).catch((e) => (console.warn(e), still()));
   }
@@ -86,7 +86,8 @@ export function initBoards(root: HTMLElement) {
       V.light = html.dataset.mode === "dark" ? NIGHT : { ...DAY, pane: [f.w * 0.62 + (b.id.length * 37) % 90, f.h * 0.75, 9] };
       V.use(P);
       V.size(w, h, dpr);
-      V.eye = { at: [f.w / 2, f.h / 2, 0], far: h / (2 * Math.tan(LENS / 2) * scale), yaw: 0, pitch: 0, ox: 0, oy: 0 };
+      V.focal = h / (2 * Math.tan(LENS / 2));
+      V.eye = { at: [f.w / 2, f.h / 2, 0], far: V.away(scale), yaw: 0, pitch: 0, ox: 0, oy: 0 };
       f.cells.forEach((q, i) => {
         if (q.k === 5) return;
         V!.a[i] = V!.b[i] = q.k; V!.t[i] = 0;

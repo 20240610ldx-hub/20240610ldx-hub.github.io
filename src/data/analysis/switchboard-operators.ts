@@ -212,7 +212,7 @@ const zh: Analysis = {
     listTable(true),
     `正式工裁了 ${O.laid_off.regular} 人，占 ${B.share_laid_off.regular}%；其余的人裁了 ${O.laid_off.temporary + O.laid_off.occasional} 人，占 ${B.share_laid_off.others}%。调走的 ${O.transferred.all} 人里，只有 2 人还留在本市。半年以后，留下的 ${O.retained.all} 人又因为正常辞职减到 249 人，不到割接前半年 547 人的一半。`,
     `要公平地说，这个安排事先讲明了，按报告的说法，被裁的人多数当时也不急着再找工作。可是一年以后，调查员找到了其中 ${Y.visited} 人，听到的就不全是这样。${Y.lost_time_reported} 人讲了失业的时间：${Y.lost_3m_plus} 人至少三个月没有活干，其中 ${Y.lost_10m_plus} 人十个月以上；做满全年的 ${Y.full_year} 人。离开电话公司、说了工资的 ${Y.outside_pay.n} 人里，${Y.outside_pay.less} 人挣得比以前少。1930 年夏天正是大萧条，难处有一部分来自这里。`,
-    { quote: "I’ve walked and walked, looking for a job.", by: "一名被裁的接线员，1931 年前后，妇女局公报 110 号第 8 页（“我走啊走，一直在找工作。”）" },
+    { quote: `<span lang="en">I’ve walked and walked, looking for a job.</span>`, by: "一名被裁的接线员，1931 年前后，妇女局公报 110 号第 8 页（“我走啊走，一直在找工作。”）" },
     { h3: "同一张表，三十三年以后" },
     `1966 年，美国劳工部出了一份讲电话业技术与人力的报告，说接线员减少，几乎没有靠裁员，主要是因为流动大，每年约四分之一的人离开。它举了一个例子：某地 312 名正式接线员，只有 4 人因为割接被裁[^2]。报告没有写出处，但两个数与 1933 年那张表完全相同，应当就是同一座城市。`,
     `两个数都没有错。报告也提到公司会用临时工填空缺，只是没有说临时工裁了多少。表上另外 ${others} 个人，和其中被裁的 112 人，在转述里不见了。`,

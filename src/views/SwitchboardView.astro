@@ -20,7 +20,7 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/switchboard/first.avif" small={["/switchboard/first-tall.avif", "(max-width: 759.98px)"]}>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="" first="/switchboard/first.avif" small={["/switchboard/first-tall.avif", "(max-width: 759.98px)"]}>
   <article class="sb-study" data-sb-study>
     <StudyBar name={zh ? "接线员去了哪里" : "The operators"} slug={slug} lang={lang} current="overview" />
     <Opening lang={lang} study={s} />
@@ -56,14 +56,6 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     --wood: #7a4126;
     --amber: #b8641a;
     --cloth: #2f4a3b;
-  }
-  /* until the board stands, the fonts that only the report needs (some 200 kB) stay out of its way */
-  html[data-wait]:has(.sb-study) {
-    --font-mono: ui-monospace, monospace;
-  }
-  html[data-wait] .sb-study .study-report {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 16000px;
   }
   html[data-mode="dark"]:has(.sb-study) {
     --ground: #15160f;

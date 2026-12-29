@@ -2,7 +2,7 @@
  *  The jacks, lamps and name slips were rendered once for each light by itself (tools/switchboard/cell.py), so here they are only
  *  mixed; wood, cloth, metal and wall are lit with the same three lights: the room's lamps above (top), the sky in a
  *  window on the left (side) and the sun through that window (sun). Every operator's lamp adds its own. */
-const HEAD = `#version 300 es
+export const HEAD = `#version 300 es
 precision highp float;
 precision highp sampler2D;
 uniform mat4 uView;
@@ -14,7 +14,7 @@ uniform vec4 uCase;               // the cabinet's outline on the wall: left, bo
 uniform vec2 uExp;                // exposure, warmth of the lamps
 uniform float uTime;
 `;
-const LIGHT = `
+export const LIGHT = `
 const vec3 T = vec3(.1466, .7820, .6061), W = vec3(-.7960, .2587, .5472), S = vec3(-.6008, .5007, .6208);
 uniform sampler2D uShade, uGlow, uNoise;
 /** the sun comes through a window of twelve panes, past a tree that moves a little */
@@ -87,12 +87,12 @@ void main() {
   if (vM.x > 5.5 && vM.x < 6.5) { float d = max(0., 1. - length(vU)); o = vec4(0., 0., 0., .42 * d * d); return; }
   vec3 n = normalize(vN), p = vP, col; float rough = .3, metal = 0., ao = 1.; vec2 s = vec2(1.);
   if (vM.x < .5) {
-    vec3 w = texture(uWood, vU / vec2(420., 150.)).rgb; w *= w; float l = dot(w, vec3(.3, .59, .11));
+    // no two pieces are cut from the same place in the board (build.ts gives each its own)
+    vec3 w = texture(uWood, vU / vec2(900., 300.)).rgb; w *= w; float l = dot(w, vec3(.3, .59, .11));
     // old shellac: brown rather than orange, darker where hands never reach
-    col = mix(vec3(l) * vec3(1.28, .93, .66), w, .46) * .50;
-    float g = texture(uNoise, vU / 160.).g, f = texture(uNoise, vU / vec2(46., 9.)).b;
-    rough = .20 + .16 * g + .10 * (1. - smoothstep(.10, .24, w.r)); n = normalize(n + vec3(f - .5, g - .5, 0.) * .035);
-    float pore = texture(uNoise, vU / vec2(74., 5.2)).b; col *= (.78 + .40 * g) * (1. - .42 * smoothstep(.60, .80, pore)); rough += .12 * smoothstep(.60, .80, pore);
+    col = mix(vec3(l) * vec3(1.42, .93, .62), w, .52) * .62;
+    float g = texture(uNoise, vU / 210.).g, f = texture(uNoise, vU / vec2(60., 6.)).b;
+    col *= .80 + .36 * g; rough = .22 + .20 * g + .16 * (1. - smoothstep(.05, .16, l)); n = normalize(n + vec3(f - .5, g - .5, 0.) * .035);
     if (p.z < 40. && abs(n.z) > .5) s = shade(p.xy);
     if (uFoot.z > .5) { float d = length(p.xz - uFoot.xy); ao = mix(.22, 1., smoothstep(52., 118., d)); s = vec2(mix(.4, 1., smoothstep(60., 105., length(p.xz - uFoot.xy - vec2(0., 14.)))), smoothstep(62., 74., length(p.xz - uFoot.xy - vec2(26., -20.)))); }
   } else if (vM.x < 1.5) {
@@ -177,7 +177,14 @@ out vec4 o;
 void main() {
   vec3 n = normalize(vN), col; float y = vL.y, rough, metal = 0., ao = 1.;
   float a = atan(vL.z, vL.x), g = texture(uNoise, vec2(a * .8, y / 40.)).b, f = texture(uNoise, vec2(a * .32, y / 160.)).g;
-  if (vC.w > .5) { col = vC.rgb * (.55 + .70 * f); rough = .40 + .18 * g; ao = mix(.45, 1., smoothstep(0., 5., y)); }
+  if (vC.w > .5) {
+    // a peg cut across the board and turned: the years run straight over its face. Stained, never varnished, rubbed bare at the edge
+    float id = vC.w * 91.7, c = cos(id), t = sin(id); vec2 q = vec2(c * vL.x - t * vL.z, t * vL.x + c * vL.z); q.x += .9 * (texture(uNoise, vec2(q.x / 60., q.y / 34.) + id).g - .5);
+    float top = smoothstep(4.3, 4.8, y), wide = texture(uNoise, vec2(q.x / 26. + id, q.y / 260.)).b, thin = texture(uNoise, vec2(q.x / 9., q.y / 170. + id)).b, side = texture(uNoise, vec2(a * .9 + id, y / 120.)).b;
+    float year = smoothstep(.2, .95, fract(q.x * .42 + id * 3. + .8 * wide)), grain = mix(side, .5 * year + .32 * thin + .18 * wide, top), edge = smoothstep(3.6, 4.5, length(vL.xz) + 1.1 * (wide - .5)) * smoothstep(3.4, 4.4, y);
+    float bare = clamp(.85 * edge + .55 * smoothstep(.62, .84, texture(uNoise, vL.xz / 44. + id * .37).g) * top, 0., 1.);
+    col = mix(vC.rgb * (.45 + 1.15 * grain), vec3(.225, .140, .072) * (.55 + .8 * grain), bare); rough = .86; ao = mix(.35, 1., smoothstep(-.2, 2.4, y)); n = normalize(n + vec3(c, -t, 0.) * (grain - .5) * .22 * top);
+  }
   else if (y < 34.2) {
     // vulcanised fibre: dull, handled dark in the middle, rubbed pale at both ends
     float worn = smoothstep(.45, .75, texture(uNoise, vec2(a * .8, y / 8.)).g * .5 + f * .5 + .22 * smoothstep(9., 5.6, y) + .22 * smoothstep(29., 33., y)), scratch = smoothstep(.70, .82, texture(uNoise, vec2(a * 1.9, y / 210.)).b);
@@ -222,60 +229,5 @@ void main() {
   vec2 s = vP.z < 9. ? shade(vP.xy) : vec2(1.); vec3 v = normalize(uEye - vP);
   vec3 c = lit(vP, n, col, .85, 0., mix(.45, 1., b.b), s);
   c += col * pow(1. - max(dot(N, v), 0.), 3.) * (uTop * .5 + uSide * .45) * .6;   // loose cotton at the edge
-  o = out_(c);
-}`;
-
-/** the dial of the telephone: a finger wheel with ten holes 4.6 mm above a plate with the figures on it. The square it is
- *  drawn on lies in the plane of the wheel; what is seen through the holes is found by following the eye down to the plate. */
-export const DIAL_V = `${HEAD}
-in vec2 p;
-uniform vec3 uC, uR, uU, uN;
-out vec3 vP; out vec2 vL;
-void main() { vL = p * 48.; vP = uC + uR * vL.x + uU * vL.y + uN * 4.6; gl_Position = uView * vec4(vP, 1.); }`;
-export const DIAL = `${HEAD}${LIGHT}
-in vec3 vP; in vec2 vL;
-uniform vec3 uC, uR, uU, uN;
-uniform float uTurn;      // radians, clockwise
-uniform float uHot;       // the hole under the finger, -1 none
-uniform sampler2D uFace;
-out vec4 o;
-const float STEP = .46542, FIRST = 1.0472;
-/** distance outside the metal of the wheel (negative on it), and which way is out */
-vec3 wheel(vec2 q) {
-  float r = length(q), d = r - 38.; vec2 n = q / max(r, 1e-3);
-  float c = cos(uTurn), s = sin(uTurn); vec2 w = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
-  float a = atan(w.y, w.x), k = clamp(floor((mod(a - FIRST + STEP * .5, 6.28318)) / STEP), 0., 9.), t = FIRST + k * STEP;
-  vec2 h = vec2(cos(t), sin(t)) * 27.6, e = w - h; float l = length(e), dh = 5.75 - l;
-  if (dh > d) { d = dh; vec2 m = -e / max(l, 1e-3); n = vec2(c * m.x + s * m.y, -s * m.x + c * m.y); }
-  return vec3(d, n);
-}
-vec3 out3(vec2 v, float z) { return uR * v.x + uU * v.y + uN * z; }
-void main() {
-  vec3 v = normalize(uEye - vP); vec2 tilt = vec2(dot(v, uR), dot(v, uU)) / max(dot(v, uN), .1);
-  float r = length(vL), aa = fwidth(vL.x) * .7;
-  if (r > 43.6) discard;
-  vec3 Ll = vec3(dot(T, uR), dot(T, uU), dot(T, uN)), Sl = vec3(dot(S, uR), dot(S, uU), dot(S, uN));
-  // the plate, enamelled, with the figures fired into it
-  vec2 q = vL - tilt * 4.6; vec3 f = texture(uFace, q / 88. * vec2(1., -1.) + .5).rgb;
-  float g = texture(uNoise, q / 30.).b, st = smoothstep(-.4, 1.6, wheel(q + Ll.xy / Ll.z * 4.6).x), ss = smoothstep(-.35, .35, wheel(q + Sl.xy / max(Sl.z, .2) * 4.6).x);
-  float open = smoothstep(-3.5, 3., wheel(q).x); f = mix(f, vec3(.17), smoothstep(38.7, 39.2, length(q)));
-  vec3 P = uC + out3(q, 0.);
-  vec3 w = wheel(vL); float on = smoothstep(aa, -aa, w.x);
-  vec3 c = on > .99 ? vec3(0.) : lit(P, normalize(out3((vec2(g, texture(uNoise, q / 30. + .4).b) - .5) * .02, 1.)), f * f * .93, .16, 0., mix(.30, 1., open), vec2(mix(.25, 1., st), ss));
-  // the wheel, turned metal, rounded at every edge
-  if (on > 0.) {
-    float bev = clamp(1. + w.x / 1.1, 0., 1.), turn = texture(uNoise, vec2(r / 7., .3)).b, wear = texture(uNoise, vL / 60.).g;
-    vec2 rad = vL / max(r, 1e-3); vec3 n = normalize(out3(w.yz * bev * bev * 1.1 + rad * (turn - .5) * .10, 1.));
-    vec3 col = mix(vec3(.60, .575, .53), vec3(.74, .71, .66), wear); float rough = .24 + .10 * turn;
-    float cap = smoothstep(aa, -aa, r - 13.2), rim = smoothstep(1.1, 0., abs(r - 14.2));
-    n = normalize(n + out3(rad * rim * sign(r - 14.2) * .7, 0.));
-    vec3 card = texture(uFace, vL / 88. * vec2(1., -1.) + .5).rgb, m = cap > .5 ? lit(vP, uN, card * card * .9, .4, 0., 1., vec2(1.)) : lit(vP, n, col, rough, 1., .9, vec2(1.));
-    c = mix(c, m, on);
-  }
-  // the stop
-  vec2 sd = vec2(cos(-.42), sin(-.42)), sp = vL - sd * 34.; float al = clamp(dot(sp, sd), -9., 9.), dd = length(sp - sd * al) - 2.1;
-  float sh = smoothstep(2.4, -1., length(sp + Ll.xy * 2.4 - sd * clamp(dot(sp + Ll.xy * 2.4, sd), -9., 9.)) - 2.1);
-  c *= 1. - .45 * sh;
-  if (dd < aa) { vec2 nn = (sp - sd * al) / 2.1; vec3 n = normalize(out3(nn, sqrt(max(.02, 1. - dot(nn, nn))))); c = mix(c, lit(vP, n, vec3(.72, .69, .64), .2, 1., 1., vec2(1.)), smoothstep(aa, -aa, dd)); }
   o = out_(c);
 }`;
