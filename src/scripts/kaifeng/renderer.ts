@@ -133,6 +133,11 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
   texture(0);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,noise());
   gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  const dbg=gl.getExtension('WEBGL_debug_renderer_info');
+  const gpuName=dbg?String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)):'';
+  const lowPower=/610m|uhd|iris|intel|vega [3678]|mali|adreno|swiftshader/i.test(gpuName);
   texture(1);
   const face=gl.getParameter(gl.TEXTURE_BINDING_2D);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([141,107,74,255]));
@@ -161,7 +166,7 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,face);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);tuneTexture();
   });
-  const dim=innerWidth<660?1024:2048;
+  const dim=1024;
   const buffer=gl.createFramebuffer();
   gl.activeTexture(gl.TEXTURE2);
   const shadow=gl.createTexture();
@@ -195,8 +200,10 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
   const portalDepth=gl.createRenderbuffer()!;
   let portalW=0,portalH=0;
   function ensurePortal(){
-    if(portalW===canvas.width&&portalH===canvas.height)return;
-    portalW=canvas.width;portalH=canvas.height;
+    const pW=Math.max(320,Math.min(840,canvas.width>>1));
+    const pH=Math.max(200,Math.min(540,canvas.height>>1));
+    if(portalW===pW&&portalH===pH)return {pW,pH};
+    portalW=pW;portalH=pH;
     gl.activeTexture(gl.TEXTURE12);
     gl.bindTexture(gl.TEXTURE_2D,portalTex);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,portalW,portalH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
@@ -210,8 +217,9 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,portalW,portalH);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,portalDepth);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    return {pW,pH};
   }
-  const coin=casting?mint(gl,models,casting,lens,portalTex):undefined;
+  const coin=casting?mint(gl,models,casting,lens,portalTex,lowPower):undefined;
   // Reuse the last colour AND depth buffers at rest. Only moving geometry
   // is redrawn; the view and shadows are invalidated by any camera change.
   function frameBuffer(){
@@ -232,9 +240,8 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
   }
   const streets=frameBuffer(),traffic=frameBuffer();
   let portalSize='';
-  let previous='',life:(time:number)=>void=()=>{};
+  let previous='',lastShadowTime=0,life:(time:number)=>void=()=>{};
   const draw=(shot:Shot,night:boolean)=>{
-    portalSize='';
     const yaw=shot.yaw*rad,pitch=shot.pitch*rad;
     const eye:V3=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
     const matrix=orthographic(eye,shot.target,shot.span,shot.span*height/width,110,shot.x*2-1,1-shot.y*2);
@@ -286,22 +293,27 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
         gl.drawArrays(gl.TRIANGLES,0,mesh.count);
       }
     };
-    const signature=[shot.dynasty??2,shot.storm??-1,shot.dusk??-1,shot.epoch,shot.tide,shot.target[2]*perspective,shot.lift,shot.roads,shot.site,shot.dig,shot.turn,shot.field,shot.lens,extent,size,shot.city?shot.pitch:0].join('/');
-    if(signature!==previous) {
+    const fastMode=lowPower||!!inMotion;
+    const signature=[shot.dynasty??2,Math.round((shot.storm??-1)*20),Math.round((shot.dusk??-1)*20),Math.round(shot.epoch*40),Math.round(shot.tide*40),Math.round(shot.target[2]*perspective*2),Math.round(shot.lift*40),Math.round(shot.roads*40),Math.round(shot.site*40),Math.round(shot.dig*40),Math.round(shot.turn*40),Math.round(shot.field*40),Math.round(shot.lens*40),Math.round(extent),Math.round(size),Math.round((shot.city?shot.pitch:0)*4)].join('/');
+    const shadowDue=!inMotion||nowSec*1000-lastShadowTime>95;
+    if(signature!==previous&&shadowDue) {
       gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
       gl.viewport(0,0,dim,dim);gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.3,1.6);
       if(shot.span<130||!inMotion)paint(light,sun);
       if(perspective>0)wards.draw(sun,sun,eye,camPos,extent,night,0,dynasty,stormAmt,duskAmt,'shadow');
       gl.disable(gl.POLYGON_OFFSET_FILL);
-      gl.bindFramebuffer(gl.FRAMEBUFFER,null);previous=signature;
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);previous=signature;lastShadowTime=nowSec*1000;
     }
-    const base=perspective>0&&!inMotion&&wet<.02&&dusk<.02?streets():null;
-    if(perspective>0)lens.capture(canvas.width,canvas.height);
+    const base=perspective>0&&!inMotion&&!lowPower&&wet<.02&&dusk<.02?streets():null;
+    const useEarlyZSky=perspective>=0.96;
+    if(perspective>0)lens.capture(canvas.width,canvas.height,fastMode);
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    if(perspective>0&&!useEarlyZSky){
+      wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec,false);
+    }
     if(perspective>0){
-      wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec);
       wards.draw(matrix,sun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'city');
     }
     gl.useProgram(main.p);
@@ -315,7 +327,8 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     gl.uniformMatrix4fv(main.u.sun,false,sun);
     paint(main,matrix);
     if(base){
-      lens.resolve(wide*.64,base,0,halation,0,dusk,nowSec,horizon,0);
+      if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec,true);
+      lens.resolve(wide*.64,base,0,halation,0,dusk,nowSec,horizon,0,false);
       const moving=traffic();
       const blit=(a:WebGLFramebuffer|null,b:WebGLFramebuffer|null,mask:number)=>{
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER,a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);
@@ -330,16 +343,18 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
       life(nowSec);
     }else if(perspective>0){
       wards.draw(matrix,sun,eye,camPos,extent,night,nowSec,dynasty,stormAmt,duskAmt,'life');
-      lens.resolve(wide*.64,null,0,halation,storm,dusk,nowSec,horizon,wet);
+      if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,nowSec,true);
+      lens.resolve(wide*.64,null,0,halation,storm,dusk,nowSec,horizon,wet,fastMode);
       life=time=>{
-        lens.capture(canvas.width,canvas.height);
+        lens.capture(canvas.width,canvas.height,fastMode);
         gl.viewport(0,0,canvas.width,canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        wards.skyDome(horizon,night,stormAmt,duskAmt,time);
+        if(!useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,time,false);
         wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'city');
         paint(main,matrix);
         wards.draw(matrix,sun,eye,camPos,extent,night,time,dynasty,stormAmt,duskAmt,'life');
-        lens.resolve(wide*.64,null,0,halation,storm,dusk,time,horizon,wet);
+        if(useEarlyZSky)wards.skyDome(horizon,night,stormAmt,duskAmt,time,true);
+        lens.resolve(wide*.64,null,0,halation,storm,dusk,time,horizon,wet,fastMode);
       };
     }else{
       life=()=>{};
@@ -349,9 +364,9 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
   // Render the live Song floodplain behind the square bore into a dedicated
   // RGBA8 texture so mint.ts can sample it directly with rack-focus blur.
   function portal(shot:Shot){
-    const key=`${canvas.width}/${canvas.height}`;
+    const {pW,pH}=ensurePortal();
+    const key=`${pW}x${pH}`;
     if(portalSize===key)return;
-    ensurePortal();
     const yaw=shot.yaw*rad,pitch=shot.pitch*rad;
     const eye:V3=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)];
     const matrix=orthographic(eye,shot.target,shot.span,shot.span*height/width,110,shot.x*2-1,1-shot.y*2);
@@ -382,16 +397,15 @@ export function createScene(canvas:HTMLCanvasElement, casting?:Awaited<ReturnTyp
     const horizon=shot.y-.92*Math.tan(pitch)*width/height;
     wards.draw(sun,sun,eye,camPos,extent,false,0,2,0,0,'shadow');
     gl.disable(gl.POLYGON_OFFSET_FILL);
-    lens.capture(canvas.width,canvas.height);
-    gl.viewport(0,0,canvas.width,canvas.height);
+    // Compact direct render into portalFBO (no MSAA/SSGI needed for the blurred bore preview)
+    gl.bindFramebuffer(gl.FRAMEBUFFER,portalFBO);
+    gl.viewport(0,0,pW,pH);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    wards.skyDome(horizon,false,0,0,0);
     wards.draw(matrix,sun,eye,camPos,extent,false,0,2,0,0,'city');
-    wards.draw(matrix,sun,eye,camPos,extent,false,0,2,0,0,'life');
-    lens.resolve(wide*.64,portalFBO,0,.06,0,0,0,horizon,0);
+    wards.skyDome(horizon,false,0,0,0,true);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     portalSize=key;previous='';
   }
-  return {draw,resize,models,coin,portal,animate:(time:number)=>life(time),materials:()=>Promise.allSettled(maps.map(load=>load()))};
+  return {draw,resize,models,coin,portal,lowPower,animate:(time:number)=>life(time),materials:()=>Promise.allSettled(maps.map(load=>load()))};
 }
 export type Scene=ReturnType<typeof createScene>;

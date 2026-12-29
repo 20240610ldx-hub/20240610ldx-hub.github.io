@@ -52,6 +52,12 @@ float fbm(vec2 p){
   p=turn*p+15.7;s+=.065*noise(p);
   return s+.032*noise(turn*p);
 }
+float fbm3(vec2 p){
+  mat2 turn=mat2(1.64,-1.21,1.21,1.64);
+  float s=.57*noise(p);
+  p=turn*p+3.7;s+=.285*noise(p);
+  p=turn*p-5.3;return s+.145*noise(p);
+}
 float cloudShade(vec2 p,float time){
   vec2 h=p*vec2(.00165,.00218)+vec2(3.41+time*2.1,6.7);
   float m=.63*noise(h)+.245*noise(h*2.15)+.125*noise(h*5.1);
@@ -118,7 +124,7 @@ vec3 waterSkyReflect(vec3 r, float sStorm, float sDusk, float time){
   sky=mix(sky,duskR,sDusk*.90);
   // Subtle reflected cloud streaks along grazing reflections
   vec2 cUv=r.xz/max(.18,up+.22)+vec2(time*.018,time*.009);
-  float cBand=fbm(cUv*1.45);
+  float cBand=fbm3(cUv*1.45);
   float cMask=smoothstep(.42,.74,cBand)*smoothstep(.02,.28,up);
   vec3 clearC=vec3(.95,.93,.88);
   vec3 stormC=mix(vec3(.40,.46,.52),vec3(.09,.13,.18),smoothstep(.48,.78,cBand));
@@ -170,9 +176,9 @@ vec3 heavensState(vec2 st,float horizon,float s,float e,float time){
   sky+=vec3(.26,.20,.12)*glare*(1.-.78*s)+vec3(.30,.22,.10)*glare*e;
 
   vec2 plane=vec2(p.x*1.12,1.)/(.16+h*2.6)+vec2(.04*time,1.1);
-  vec2 warp=vec2(fbm(plane*1.3+vec2(2.1,-1.7)),fbm(plane*1.3+vec2(-3.4,4.2)));
+  vec2 warp=vec2(fbm3(plane*1.3+vec2(2.1,-1.7)),fbm3(plane*1.3+vec2(-3.4,4.2)));
   float density=fbm(plane*1.55+warp*.34*s);
-  float vapour=fbm(plane*4.4+vec2(5.2,-1.5)+warp*.22);
+  float vapour=fbm3(plane*4.4+vec2(5.2,-1.5)+warp*.22);
   float cover=smoothstep(.38-.18*s,.64-.10*s,density+.13*(vapour-.5));
   float body=smoothstep(.46-.10*s,.76,density+.08*vapour);
 

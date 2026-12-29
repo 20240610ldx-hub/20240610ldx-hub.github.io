@@ -105,7 +105,8 @@ export function initOpening(root:HTMLElement) {
   const flat=()=>reduce.matches||short.matches;
   let scene:Scene|undefined,closeup:import('./three-closeup').Closeup|undefined,closeLoading=false,loading=false,failed=false,loadedFinds=false;
   let closeFailed=false,preparing=false,carving=false;
-  let W=1,H=1,idle=0,ratio=1,above=0,chrome=0,visible=true,shown=false,current=-1;
+  let W=1,H=1,idle=0,settleTimer=0,prewarmTimer=0,ratio=1,above=0,chrome=0,visible=true,shown=false,current=-1;
+  let settledRest=true,slicedBgDrawn=false;
   let goal=first,place=first,frame=0,previous=0,late=0,spin=0,pitch=0,queued=0;
   let auto=0,travel:{start:number;from:number;to:number;duration:number}|undefined;
   let hold:{id:number;x:number;y:number;spin:number;pitch:number}|undefined;
@@ -145,7 +146,9 @@ export function initOpening(root:HTMLElement) {
   function layout(){
     W=space.clientWidth||1;H=space.clientHeight||1;
     above=voices[min(last-1,max(0,current))].offsetHeight+get('.text').offsetTop+8;
-    ratio=min(devicePixelRatio||1,2,2160/W,2160/H);
+    slicedBgDrawn=false;
+    const isLow=!!scene?.lowPower||late>4;
+    ratio=isLow?min(devicePixelRatio||1,1.15,1660/W,1040/H):min(devicePixelRatio||1,1.3,1920/W,1140/H);
     wake();
   }
   function scroll(){
@@ -224,7 +227,7 @@ export function initOpening(root:HTMLElement) {
     closeLoading=true;
     try{
       const [module,kit]=await Promise.all([import('./three-closeup'),import('./maquette')]);
-      closeup=await module.createCloseup(threeCanvas,scene?.models??kit.workshop());
+      closeup=await module.createCloseup(threeCanvas,scene?.models??kit.workshop(),scene?.lowPower??false);
       wake();
     }catch(error){console.warn('Kaifeng close-up unavailable',error);dropCloseup();}
     finally{closeLoading=false;}
@@ -234,7 +237,9 @@ export function initOpening(root:HTMLElement) {
     loading=true;
     try {
       const [renderer,casting]=await Promise.all([import('./renderer'),import('./mint').then(m=>m.castingData())]);
-      scene=renderer.createScene(canvas,casting);loading=false;root.setAttribute('data-ready','');wake();
+      scene=renderer.createScene(canvas,casting);loading=false;root.setAttribute('data-ready','');layout();
+      window.setTimeout(()=>{if(!closeup&&!closeFailed)void loadCloseup();},250);
+      wake();
     }catch(error){console.warn('Kaifeng opening unavailable',error);fallback();}
   }
   // Guides are projected anew when the reader turns a model, not pinned to the screen.
@@ -443,12 +448,20 @@ export function initOpening(root:HTMLElement) {
       root.toggleAttribute('data-approach',true);root.toggleAttribute('data-city',true);
       for(const key of ['data-turn','data-specimen','data-three-active','data-exchange'])root.removeAttribute(key);
       root.style.setProperty('--city','1');root.style.setProperty('--exhibit','0');
-      clearTimeout(idle);previous=active?now:0;
-      scene.resize(W,H,active?min(ratio,1.5):min(ratio,2));
+      clearTimeout(idle);clearTimeout(settleTimer);previous=active?now:0;
+      if(active)settledRest=false;
+      const coinRatio=scene.lowPower?(settledRest?min(devicePixelRatio||1,1.15,1660/W,1040/H):min(devicePixelRatio||1,0.78,1180/W,740/H)):ratio;
+      scene.resize(W,H,coinRatio);
       s.city=1;s.yaw=-22;s.pitch=14;s.target=[-220,0,-390];s.span=3260;
       s.x=.5;s.y=.57;scene.portal(s);
-      scene.coin(f);
-      if(active)wake();return;
+      scene.coin(f,active);
+      if(active){
+        settleTimer=window.setTimeout(()=>{settledRest=true;wake();},220);
+        wake();
+      }else if(!settledRest){
+        settleTimer=window.setTimeout(()=>{settledRest=true;wake();},220);
+      }
+      return;
     }
     const exhibit=ease(.29,.86,s.lens);
     root.style.setProperty('--exhibit',String(exhibit));
@@ -603,8 +616,15 @@ export function initOpening(root:HTMLElement) {
     const animated=flight.playing||!!travel||place!==goal;
     s.moving=animated;
     previous=animated?now:0;
-    clearTimeout(idle);
-    if(!film&&scene&&!flight.playing&&max(goal,place)>.5)void loadCloseup();
+    clearTimeout(idle);clearTimeout(prewarmTimer);clearTimeout(settleTimer);
+    if(animated||hold)settledRest=false;
+    else if(!settledRest)settleTimer=window.setTimeout(()=>{settledRest=true;wake();},220);
+    if(!film&&scene&&!flight.playing){
+      if(max(goal,place)>3.65)void loadCloseup();
+      else if(!animated&&!closeup&&!closeFailed){
+        prewarmTimer=window.setTimeout(()=>{if(!flight.playing&&!travel&&place===goal)void loadCloseup();},900);
+      }
+    }
     if(scene||closeup){
       if(scene&&closeFailed&&!loadedFinds && max(goal,place)>stops[8]){loadedFinds=true;void scene.materials().then(wake);}
       if(animated)late=dt>35?min(12,late+1):max(0,late-.25);
@@ -615,16 +635,22 @@ export function initOpening(root:HTMLElement) {
         s.pitch=mix(s.pitch,8,lock);s.yaw*=1-lock;
         s.target[1]=mix(s.target[1],6.4,lock);
       }
-      const density=animated||hold?min(ratio,late>5?1:1.5):min(ratio,2);
+      const isLow=!!scene?.lowPower||late>4;
+      const density=isLow?(settledRest?min(devicePixelRatio||1,1.15,1660/W,1040/H):min(devicePixelRatio||1,0.78,1180/W,740/H)):ratio;
       const night=document.documentElement.dataset.mode==='dark';
       let project:ReturnType<Scene['draw']>|undefined;
       const slicing=!film&&closeup&&place>=4.42&&place<4.78;
       root.toggleAttribute('data-sectioning',!!slicing);
-      if(slicing&&scene){
+      if(!slicing)slicedBgDrawn=false;
+      if(slicing&&scene&&!slicedBgDrawn){
         const edge=ease(4.42,4.78,place);
         root.style.setProperty('--edge',`${100*edge}%`);
         scene.resize(W,H,density);
         scene.draw({...gate,pitch:8,target:[0,6.4,0],span:39,x:.5,y:.513,city:1,tide:1,epoch:1},night);
+        slicedBgDrawn=true;
+      }else if(slicing){
+        const edge=ease(4.42,4.78,place);
+        root.style.setProperty('--edge',`${100*edge}%`);
       }
       if((film||closeup&&place>=4.42) && city>0){
         // Match the last gate frame, then orbit and separate its timberwork.

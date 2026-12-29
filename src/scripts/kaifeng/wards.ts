@@ -146,13 +146,15 @@ void main(){
   if(surface==0&&abs(n.y)<.38&&ink.r>.20&&ink.r<.46&&ink.g<.36){
     // Longitudinal rough bark fissures on trunks & heavy timbers
     float bFade=1.-smoothstep(.04,.22,footprint);
-    float theta=abs(n.x)>abs(n.z)?p.y:p.x;
-    float bark0=fbm(vec2(theta*14.,world.y*2.6));
-    float barkX=fbm(vec2((theta+.04)*14.,world.y*2.6));
-    float barkY=fbm(vec2(theta*14.,(world.y+.06)*2.6));
-    vec3 bTang=abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);
-    n=normalize(n+(bTang*(bark0-barkX)*1.6+vec3(0.,1.,0.)*(bark0-barkY)*.4)*bFade);
-    c*=.68+.46*bark0;
+    if(bFade>0.02){
+      float theta=abs(n.x)>abs(n.z)?p.y:p.x;
+      float bark0=fbm3(vec2(theta*14.,world.y*2.6));
+      float barkX=fbm3(vec2((theta+.04)*14.,world.y*2.6));
+      float barkY=fbm3(vec2(theta*14.,(world.y+.06)*2.6));
+      vec3 bTang=abs(n.x)>abs(n.z)?vec3(0.,0.,1.):vec3(1.,0.,0.);
+      n=normalize(n+(bTang*(bark0-barkX)*1.6+vec3(0.,1.,0.)*(bark0-barkY)*.4)*bFade);
+      c*=.68+.46*bark0;
+    }
   }
   if(surface==1){
     float x=abs(n.x)>abs(n.z)?p.y:p.x;
@@ -182,13 +184,15 @@ void main(){
   }else if(surface==3){
     // Layered 3D leaf-cluster micro-relief, deep cavity AO, and natural canopy colour gradient
     float leafFade=1.-smoothstep(.08,.75,footprint);
-    float epsL=.11;
     float lf0=leafCluster(world);
-    float lfx=leafCluster(world+vec3(epsL,0.,0.));
-    float lfy=leafCluster(world+vec3(0.,epsL,0.));
-    float lfz=leafCluster(world+vec3(0.,0.,epsL));
-    vec3 lGrad=vec3(lf0-lfx,lf0-lfy,lf0-lfz);
-    n=normalize(n+lGrad*(2.35*leafFade+.45));
+    if(leafFade>0.025){
+      float epsL=.11;
+      float lfx=leafCluster(world+vec3(epsL,0.,0.));
+      float lfy=leafCluster(world+vec3(0.,epsL,0.));
+      float lfz=leafCluster(world+vec3(0.,0.,epsL));
+      vec3 lGrad=vec3(lf0-lfx,lf0-lfy,lf0-lfz);
+      n=normalize(n+lGrad*(2.35*leafFade+.45));
+    }
     // Deep interstitial leaf-gap self-occlusion
     float cavity=smoothstep(.22,.78,lf0);
     float fineBlade=mix(noise(world.xz*18.+world.y*11.),.5,smoothstep(.03,.20,footprint));
@@ -208,11 +212,13 @@ void main(){
     float detailFade=1.-smoothstep(.08,1.0,footprint);
     vec2 w1=p*vec2(.32,1.35)-vec2(clock*.55,0.);
     vec2 w2=p*vec2(.84,2.55)+vec2(clock*.32,clock*.14);
-    float h0=fbm(w1)*.62+fbm(w2)*.38;
-    float hx=fbm(w1+vec2(.14,0.))*.62+fbm(w2+vec2(.14,0.))*.38;
-    float hz=fbm(w1+vec2(0.,.14))*.62+fbm(w2+vec2(0.,.14))*.38;
-    vec2 rip=sStorm>.04?rainRipples(p*1.4,clock)*sStorm*.18*detailFade:vec2(0.);
-    n=normalize(vec3((h0-hx)*.48*detailFade+rip.x,1.,(h0-hz)*.48*detailFade+rip.y));
+    float h0=fbm3(w1)*.62+fbm3(w2)*.38;
+    if(detailFade>0.02){
+      float hx=fbm3(w1+vec2(.14,0.))*.62+fbm3(w2+vec2(.14,0.))*.38;
+      float hz=fbm3(w1+vec2(0.,.14))*.62+fbm3(w2+vec2(0.,.14))*.38;
+      vec2 rip=sStorm>.04?rainRipples(p*1.4,clock)*sStorm*.18*detailFade:vec2(0.);
+      n=normalize(vec3((h0-hx)*.48*detailFade+rip.x,1.,(h0-hz)*.48*detailFade+rip.y));
+    }
     vec3 V=normalize(camPos-world);
     float ndotv=max(dot(n,V),0.);
     float fres=0.03+0.97*pow(1.-ndotv,4.5);
@@ -253,13 +259,15 @@ void main(){
     float along=seed>.5?p.y:p.x;
     float windWave=sin(along*.26+clock*1.85+seed*7.)*.14;
     float ridge=.5+.5*sin(f*3.8+noise(p*.12)*2.1+seed*4.);
-    float tuft=fbm(p*vec2(2.6,6.4)+vec2(windWave,0.));
-    float tuftX=fbm((p+vec2(.14,0.))*vec2(2.6,6.4)+vec2(windWave,0.));
-    float tuftZ=fbm((p+vec2(0.,.14))*vec2(2.6,6.4)+vec2(windWave,0.));
-    float furrowSlope=cos(f*3.8+noise(p*.12)*2.1+seed*4.)*(seed>.5?1.:0.);
-    float furrowSlopeZ=cos(f*3.8+noise(p*.12)*2.1+seed*4.)*(seed>.5?0.:1.);
-    vec3 fNorm=vec3(furrowSlope*.42+(tuft-tuftX)*1.85,1.,furrowSlopeZ*.42+(tuft-tuftZ)*1.85);
-    n=normalize(mix(n,normalize(fNorm),fFade*.88));
+    float tuft=fbm3(p*vec2(2.6,6.4)+vec2(windWave,0.));
+    if(fFade>0.02){
+      float tuftX=fbm3((p+vec2(.14,0.))*vec2(2.6,6.4)+vec2(windWave,0.));
+      float tuftZ=fbm3((p+vec2(0.,.14))*vec2(2.6,6.4)+vec2(windWave,0.));
+      float furrowSlope=cos(f*3.8+noise(p*.12)*2.1+seed*4.)*(seed>.5?1.:0.);
+      float furrowSlopeZ=cos(f*3.8+noise(p*.12)*2.1+seed*4.)*(seed>.5?0.:1.);
+      vec3 fNorm=vec3(furrowSlope*.42+(tuft-tuftX)*1.85,1.,furrowSlopeZ*.42+(tuft-tuftZ)*1.85);
+      n=normalize(mix(n,normalize(fNorm),fFade*.88));
+    }
     // Furrow bottom soil shadow vs sunlit golden-green cereal tips
     vec3 soilDark=vec3(.30,.24,.13);
     vec3 cropGreen=mix(vec3(.24,.36,.13),vec3(.52,.57,.22),tuft);
@@ -272,10 +280,14 @@ void main(){
     puddle=sStorm*smoothstep(.66,.88,noise(p*.11+seed*9.))*(1.-ridge)*.35;
   }else if(surface==11||surface==13){
     float gFade=1.-smoothstep(.08,.82,footprint);
-    float macro=fbm(p*.28);
-    float grit=fbm(p*2.6);
-    float gritX=fbm((p+vec2(.12,0.))*2.6);
-    float gritZ=fbm((p+vec2(0.,.12))*2.6);
+    float macro=fbm3(p*.28);
+    float grit=fbm3(p*2.6);
+    float gritX=grit;
+    float gritZ=grit;
+    if(gFade>0.02){
+      gritX=fbm3((p+vec2(.12,0.))*2.6);
+      gritZ=fbm3((p+vec2(0.,.12))*2.6);
+    }
     float microPeb=mix(noise(p*11.5),.5,smoothstep(.03,.24,footprint));
     if(surface==13){
       if(p.y>=74.){
@@ -330,12 +342,12 @@ void main(){
     float ts=1.55/float(textureSize(depth,0).x);
     float theta=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))*6.283185;
     float pen=0.;
-    for(int i=0;i<8;i++){
-      float r=sqrt((float(i)+.5)/8.)*ts;
+    for(int i=0;i<6;i++){
+      float r=sqrt((float(i)+.5)/6.)*ts;
       float a=float(i)*2.399963+theta;
       pen+=texture(depth,q+vec3(cos(a)*r,sin(a)*r,0.));
     }
-    pen*=.125;
+    pen/=6.;
     sunlight=mix(1.,pen,smoothstep(.0,.12,.5-max(abs(q.x-.5),abs(q.y-.5))));
     c=mix(c,vec3(.52,.43,.31),0.);
   }
@@ -434,14 +446,101 @@ void main(){
   pixel=vec4(c*mix(vec3(1.),vec3(.79,.815,.86),night)*alpha,alpha);
 }`;
 
+const shadowVertex=`#version 300 es
+precision highp float;
+${groundMotion}
+in vec3 pos,normal,colour,centre,size,tint,params;
+in float material;
+uniform mat4 view;
+uniform float clock,extent,epoch,dynasty,stormAmt;
+void main(){
+  float c=cos(params.x),s=sin(params.x);
+  mat3 rot=mat3(c,0.,-s, 0.,1.,0., s,0.,c);
+  float seed=params.z;
+  int m=int(material+.5);
+  int surface=m==4?int(params.y+.5)+10:m;
+  vec3 p=pos;
+  vec3 anchor=centre;
+  float a=clock*5.6+seed*32.;
+  if(abs(params.y)==1. && centre.y>.099) {
+    anchor.z=mod(centre.z+clock*params.y*(.82+.32*seed),154.)-49.;
+    if(p.y<.15)p.z+=.115*sin(a)*sign(p.x);
+    anchor.y+=.022*sin(2.*a);
+  }
+  if(m==9){
+    anchor.x=mod(centre.x+clock*5.4+210.,420.)-210.;
+    anchor.z+=sin(clock*.32)*4.;
+    p.y+=abs(p.x)*.39*sin(clock*3.5+seed*6.)*(.5+.5*cos(clock));
+  }
+  if(m==0 && centre.y<.099 && abs(params.y)==1.){
+    anchor=centre;
+    anchor.x=mod(centre.x+clock*params.y*1.57+170.,340.)-170.;
+    anchor.y+=.028*sin(2.*clock+seed*5.);
+    if(abs(anchor.x)<5.)anchor.y-=1.2*(1.-smoothstep(3.,5.,abs(anchor.x)));
+  }
+  vec3 world=rot*(p*size);
+  vec3 N=rot*(normal/size);
+  float wWei=clamp(1.-abs(dynasty-0.),0.,1.);
+  float wTang=clamp(1.-abs(dynasty-1.),0.,1.);
+  float wJin=clamp(1.-abs(dynasty-3.),0.,1.);
+  float wMing=clamp(1.-abs(dynasty-4.),0.,1.);
+  if(m==3){
+    float sway=sin(clock*2.8+seed*19.+centre.x*.15)*max(0.,p.y-.25)*size.y*(.018+.075*stormAmt);
+    world.x+=sway;
+    world.z+=sway*.38*cos(clock*1.9+seed*11.);
+  }
+  if((m==2||m==5)&&wWei>.01){
+    world.xz*=1.+.14*wWei;
+    world.y*=1.-.18*wWei;
+  }
+  if(surface==14&&(wJin>.01||wMing>.01)){
+    world.y*=1.+.16*wJin+.14*wMing;
+  }
+  if(params.y>=20.)settle(world,N,centre,size,params.y,seed);
+  if(epoch<1.&&params.y==30.){
+    float front=abs(centre.x+380.+centre.z*.49);
+    float loss=smoothstep(.09,.39,epoch-.00036*front-.08*seed);
+    float rebuilt=smoothstep(.53,.89,epoch-.105*seed);
+    float phase=loss*(1.-rebuilt);
+    world.x+=world.y*.34*phase;
+    world.y*=1.-.94*phase;
+    world.y-=phase*.61;
+  }
+  float phase=.04+.25*clamp(length((centre.xz-vec2(-140.,-940.))/vec2(1620.,1320.)),0.,1.)+.055*seed;
+  float built=smoothstep(phase,phase+.17,epoch);
+  bool isTower=(m==1&&abs(size.x-size.z)<.005&&centre.y>2.5)||(m==4&&params.y==0.&&centre.y>2.0&&abs(size.x-size.z)<.005);
+  float weiCore=(1.-smoothstep(180.,310.,abs(centre.x)))*smoothstep(-580.,-420.,centre.z)*(1.-smoothstep(-10.,45.,centre.z));
+  float tangCore=(1.-smoothstep(420.,560.,abs(centre.x)))*smoothstep(-1020.,-860.,centre.z)*(1.-smoothstep(12.,76.,centre.z));
+  float dynScale=1.;
+  if(wWei>.001)dynScale=mix(dynScale,isTower?0.:weiCore,wWei);
+  if(wWei>.001&&params.y==1.)dynScale*=1.-wWei;
+  if(wTang>.001)dynScale=mix(dynScale,tangCore,wTang);
+  if(params.y>=20.&&params.y<30.&&dynasty<1.85){
+    dynScale*=smoothstep(1.35,1.85,dynasty);
+  }
+  if(m!=3&&m!=9&&surface!=15&&surface!=12){
+    built*=dynScale;
+    world.y=world.y*built-(1.-built)*4.;
+    anchor.y*=built;
+  }
+  world+=anchor;
+  if(abs(params.y)==1. && m!=9 && centre.y>.099){
+    world.y+=silt(world.xz)-3.*smoothstep(.02,.14,tide)*(1.-smoothstep(.85,.98,tide));
+  }
+  if(max(abs(world.x)/16.,abs(world.z)/9.5)>extent){
+    gl_Position=vec4(2.,2.,2.,1.);
+    return;
+  }
+  gl_Position=view*vec4(world,1.);
+}`;
+
 export function createWards(gl:WebGL2RenderingContext){
   const binding=['pos','normal','colour','material','centre','size','tint','params'];
-  const day=program(gl,vertex,fragment,binding),shadow=program(gl,vertex,`#version 300 es
+  const day=program(gl,vertex,fragment,binding),shadow=program(gl,shadowVertex,`#version 300 es
   precision highp float;
-  in vec3 world;uniform float extent;
-  void main(){if(max(abs(world.x)/16.,abs(world.z)/9.5)>extent)discard;}`,binding);
+  void main(){}`,binding);
   const air=program(gl,`#version 300 es
-  void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,.99999,1.);}`,sky);
+  void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,1.,1.);}`,sky);
   const water=program(gl,floodVertex,floodFragment,['point']);
   const floodVAO=gl.createVertexArray();gl.bindVertexArray(floodVAO);
   const {points,indices}=floodplain();
@@ -495,13 +594,14 @@ export function createWards(gl:WebGL2RenderingContext){
       if(!buffers[slot[i]].active){
         if(w+radius*reach<.02||abs(u)>w+radius*(sx+reach)||abs(v)>w+radius*(sy+reach))continue;
         if(abs(x)>extent*16+radius||abs(z)>extent*9.5+radius)continue;
-        if(across<.48 || (role===0&&shape==='block'&&across<1.08))continue;
+        const minAcross=wide>.15?.95:.55;
+        if(across<minAcross || (role===0&&shape==='block'&&across<(wide>.15?1.55:1.12)))continue;
       }
       // Radius in CSS pixels, not world distance. Reserve the timber and
       // canopy clusters for objects whose details can actually resolve.
-      if(across<1.55 && shape==='tree')continue;
+      if(across<(wide>.15?2.45:1.65) && shape==='tree')continue;
       if(epoch<.03&&shape!=='tree'&&shape!=='field')continue;
-      const level=across>114?2:across>(shape==='tree'?21:31)?1:0;
+      const level=across>135?2:across>(shape==='tree'?28:38)?1:0;
       const b=buffers[slot[i]+level];
       if(b.count*12===b.data.length){
         const next=new Float32Array(2*b.data.length);next.set(b.data);b.data=next;
@@ -515,6 +615,15 @@ export function createWards(gl:WebGL2RenderingContext){
     }
   }
   function draw(view:Float32Array,sun:Float32Array,eye:V3,camPos:V3,extent:number,night:boolean,time:number,dynasty:number,stormAmt:number,duskAmt:number,pass:'shadow'|'city'|'life'){
+    // Draw opaque floodwater/silt bed FIRST so hardware Early-Z skips shading submerged terrain underneath
+    if(pass==='city'&&tide>0&&reveal>.92){
+      gl.useProgram(water.p);gl.bindVertexArray(floodVAO);
+      gl.uniform1f(water.u.tide,tide);gl.uniform1f(water.u.night,night?1:0);
+      gl.uniform1f(water.u.clock,time);gl.uniform3fv(water.u.camPos,camPos);
+      gl.uniform1f(water.u.stormAmt,stormAmt);gl.uniform1f(water.u.duskAmt,duskAmt);
+      gl.uniformMatrix4fv(water.u.view,false,view);gl.uniformMatrix4fv(water.u.sun,false,sun);gl.uniform1i(water.u.depth,2);
+      gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+    }
     if(pass==='city')plain(view,sun,camPos,epoch<1?epoch:tide,night,wide,extent,reveal,skyline,epoch,time,stormAmt,duskAmt,dynasty);
     const p=pass==='shadow'?shadow:day;
     gl.useProgram(p.p);gl.uniformMatrix4fv(p.u.view,false,view);gl.uniform1f(p.u.extent,extent);
@@ -526,27 +635,32 @@ export function createWards(gl:WebGL2RenderingContext){
     }
     for(const b of buffers){
       if(!b.count||b.active!==(pass==='life'))continue;
-      if(pass==='shadow'&&b.vertices<60&&b.count>350)continue;
+      if(pass==='shadow'&&((b.vertices<60&&b.count>350)||(wide>.18&&b.vertices<90&&b.count>220)))continue;
       gl.bindVertexArray(b.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,b.vertices,b.count);
-    }
-    if(pass==='city'&&tide>0&&reveal>.92){
-      gl.useProgram(water.p);gl.bindVertexArray(floodVAO);
-      gl.uniform1f(water.u.tide,tide);gl.uniform1f(water.u.night,night?1:0);
-      gl.uniform1f(water.u.clock,time);gl.uniform3fv(water.u.camPos,camPos);
-      gl.uniform1f(water.u.stormAmt,stormAmt);gl.uniform1f(water.u.duskAmt,duskAmt);
-      gl.uniformMatrix4fv(water.u.view,false,view);gl.uniformMatrix4fv(water.u.sun,false,sun);gl.uniform1i(water.u.depth,2);
-      gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     }
     gl.bindVertexArray(null);
   }
-  function skyDome(horizon:number,night:boolean,stormAmt:number,duskAmt:number,time:number){
+  function skyDome(horizon:number,night:boolean,stormAmt:number,duskAmt:number,time:number,earlyZ=false){
     skyline=horizon;
-    gl.useProgram(air.p);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(air.p);gl.bindVertexArray(null);
+    if(earlyZ){
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.EQUAL);
+      gl.depthMask(false);
+    }else{
+      gl.disable(gl.DEPTH_TEST);
+    }
     gl.uniform1f(air.u.stormAmt,stormAmt);gl.uniform1f(air.u.duskAmt,duskAmt);gl.uniform1f(air.u.clock,time);
     gl.uniform1f(air.u.reveal,reveal);
     gl.uniform1f(air.u.horizon,horizon);gl.uniform1f(air.u.night,night?1:0);
     gl.uniform2f(air.u.viewport,gl.drawingBufferWidth,gl.drawingBufferHeight);
-    gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    if(earlyZ){
+      gl.depthMask(true);
+      gl.depthFunc(gl.LESS);
+    }else{
+      gl.enable(gl.DEPTH_TEST);
+    }
   }
   return {prepare,draw,skyDome};
 }

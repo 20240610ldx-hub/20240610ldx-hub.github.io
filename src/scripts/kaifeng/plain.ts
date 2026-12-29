@@ -14,17 +14,17 @@ export const riverWidth=(z:number)=>16+3*sin(.026*z)+Math.min(1,Math.max(0,z/450
 // Each strip is a real cross-section with levees, banks and a low floodplain.
 function plainMesh(){
   const vertices:number[]=[],indices:number[]=[];
-  const steps=375;
+  const steps=175;
   let columns=0;
   for(let j=0;j<=steps;j++){
-    const z=2700-j*24,centre=channel(z),r=riverWidth(z);
+    const z=2700-j*51.4,centre=channel(z),r=riverWidth(z);
     const row:[number,number,number][]=[];
     for(const s of [-1,1]){
       const edge=centre+s*r;
       const side:[number,number,number][]=[[edge,.16,0],[edge,.16,1],[edge+s*2,.38,1],[edge+s*4,1.45,1],[edge+s*8,1.18,1],[edge+s*11,.52,1]];
       const limit=6500-s*edge;
-      for(let i=0;i<=24;i++){
-        const d=15+(limit-15)*(i/24)**1.24,x=edge+s*d;
+      for(let i=0;i<=14;i++){
+        const d=15+(limit-15)*(i/14)**1.24,x=edge+s*d;
         const outside=Math.max(Math.abs(x)-1180,z-291,-z-2010,0);
         const broad=(1.15*sin(.0047*x+.002*z)+.72*cos(.0061*z-.003*x)+.48*sin(.0021*x+.008*z));
         const undulation=broad*Math.min(1,outside/260)+(3.5*sin(.019*x+.005*z)+2.4*cos(.032*z)+6.3*sin(.007*z+.011*x))*Math.min(1,outside/260);
@@ -149,12 +149,14 @@ void main(){
     if(n.y<0.)n=-n;
     // Tactile farmland terrain relief: field bunds, ploughing ridges, canal banks & micro soil
     float tFade=1.-smoothstep(.6,4.5,length(fwidth(v)));
-    float tf0=fbm(v*.045);
-    float tfx=fbm((v+vec2(1.4,0.))*.045);
-    float tfz=fbm((v+vec2(0.,1.4))*.045);
-    float furrowG=cos(a.x*1.3)*.22*tFade;
-    float bundG=lane*.35*tFade;
-    n=normalize(n+vec3((tf0-tfx)*1.9+furrowG,0.,(tf0-tfz)*1.9+bundG)*tFade);
+    if(tFade>0.015){
+      float tf0=fbm3(v*.045);
+      float tfx=fbm3((v+vec2(1.4,0.))*.045);
+      float tfz=fbm3((v+vec2(0.,1.4))*.045);
+      float furrowG=cos(a.x*1.3)*.22*tFade;
+      float bundG=lane*.35*tFade;
+      n=normalize(n+vec3((tf0-tfx)*1.9+furrowG,0.,(tf0-tfz)*1.9+bundG)*tFade);
+    }
     vec3 V=normalize(camPos-p);
     vec3 sunDir=normalize(vec3(-.58+1.58*duskAmt,.90-.68*duskAmt,.51));
     float lDiff=burleyDiffuse(n,V,sunDir,.88);
@@ -172,9 +174,14 @@ void main(){
   vec2 screen=gl_FragCoord.xy/viewport;
   float end=smoothstep(mix(1190.,2670.,wide),mix(2150.,4910.,wide),max(abs(v.x),-v.y));
   c=gradeState(c,stormAmt,duskAmt);
-  if(end>0.){
-    float h=clamp((screen.y-1.+horizon)/max(.1,horizon),0.,1.);
-    vec3 sky=gradeState(heavensState(screen,horizon,stormAmt,duskAmt,clock),stormAmt,duskAmt)+vec3(.12,.068,.018)*duskAmt*exp(-3.*h);
+  if(end>0.005){
+    // Lightweight analytical horizon blend matching heavensState at h ≈ 0 (zero 20-noise cloud taps)
+    vec3 hzBase=mix(vec3(.82,.83,.78),vec3(.28,.34,.40),stormAmt*.95);
+    hzBase=mix(hzBase,vec3(.96,.83,.56),duskAmt*.90);
+    vec2 hp=vec2(screen.x-.53,0.)*vec2(1.34,1.);
+    float hGlare=exp(-length((hp-vec2(.44,.16))*vec2(1.85,2.9))*2.2);
+    hzBase+=vec3(.26,.20,.12)*hGlare*(1.-.78*stormAmt)+vec3(.30,.22,.10)*hGlare*duskAmt;
+    vec3 sky=gradeState(hzBase,stormAmt,duskAmt)+vec3(.12,.068,.018)*duskAmt;
     c=mix(c,sky,end);
   }
   c=agxFromSrgb(c,.96);

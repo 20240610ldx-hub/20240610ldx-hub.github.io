@@ -57,7 +57,7 @@ void settle(inout vec3 v,inout vec3 normal,vec3 centre,vec3 size,float role,floa
 
 export function floodplain(){
   const points:number[]=[];
-  const n=160,rows=88;
+  const n=88,rows=48;
   for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
     const k=i*2/n-1;
     points.push(63*k+117*k*k*k,59+151*j/rows);
@@ -82,14 +82,12 @@ void main(){
   wet=water-d-.12;
   float bed=d+.122*smoothstep(.02,.32,tide)*smoothstep(71.,87.,point.y);
   world=vec3(point.x,max(water,bed)-.012,point.y);
-  // Analytic central-difference vertex normals interpolated across every pixel (zero triangle facets)
+  // Analytic 2-tap forward-difference vertex normals reusing d & water (6 evals instead of 10)
   float eps=0.35;
-  float dL=silt(point-vec2(eps,0.)), dR=silt(point+vec2(eps,0.));
-  float dD=silt(point-vec2(0.,eps)), dU=silt(point+vec2(0.,eps));
-  vNormalMud=normalize(vec3((dL-dR)/(2.*eps),1.0,(dD-dU)/(2.*eps)));
-  float wL=current(point-vec2(eps,0.)), wR=current(point+vec2(eps,0.));
-  float wD=current(point-vec2(0.,eps)), wU=current(point+vec2(0.,eps));
-  vNormalWater=normalize(vec3((wL-wR)/(2.*eps),1.0,(wD-wU)/(2.*eps)));
+  float dR=silt(point+vec2(eps,0.)), dU=silt(point+vec2(0.,eps));
+  vNormalMud=normalize(vec3((d-dR)/eps,1.0,(d-dU)/eps));
+  float wR=current(point+vec2(eps,0.)), wU=current(point+vec2(0.,eps));
+  vNormalWater=normalize(vec3((water-wR)/eps,1.0,(water-wU)/eps));
   shadowCoord=(sun*vec4(world,1.)).xyz*.5+.5;
   gl_Position=view*vec4(world,1.);
 }`;
@@ -107,8 +105,13 @@ vec3 grade(vec3 c,float t){
 }`;
 
 export const grain=`
+uniform sampler2D grainTex;
 float hash(vec2 p){vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
-float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}`;
+float noise(vec2 p){
+  vec2 i=floor(p),u=fract(p);
+  u=u*u*(3.-2.*u);
+  return textureLod(grainTex,(i+u+.5)*0.00390625,0.).g;
+}`;
 
 export const floodFragment=`#version 300 es
 precision highp float;
@@ -126,7 +129,7 @@ ${agxCode}
 float waveHeight(vec2 p, float t){
   vec2 d1=p*vec2(.32,.52)+vec2(-t*.72,t*.18);
   vec2 d2=p*vec2(.78,1.26)+vec2(-t*1.15,-t*.26);
-  return fbm(d1)*.62+fbm(d2)*.38;
+  return fbm3(d1)*.62+fbm3(d2)*.38;
 }
 float wetGGX(vec3 n, vec3 v, vec3 l, float rough){
   vec3 h=normalize(v+l);
@@ -144,7 +147,7 @@ void main(){
   float s=stormAmt,e=duskAmt;
   float r=noise(p*.36);
   vec2 st=vec2(p.x*.42-clock*.65,p.y*1.45+p.x*.35+2.1*r);
-  float eddy=fbm(st)+.28*noise(st*2.4);
+  float eddy=fbm3(st)+.28*noise(st*2.4);
   float sand=noise(p*vec2(.34,.92)+r)+.22*noise(p*2.9);
   float pore=mix(noise(p*24.),.5,smoothstep(.08,.36,footprint));
   vec2 g=vec2(p.x+.42*sin(.52*p.y)+.42*r,p.y);
@@ -171,30 +174,36 @@ void main(){
 
   // Dual-layer animated FBM ripple normal + storm raindrop concentric rings (antialiased)
   float detailFade=1.-smoothstep(.16,.95,footprint);
-  float eps=.24;
   float h0=waveHeight(p,clock);
-  float hx=waveHeight(p+vec2(eps,0.),clock);
-  float hz=waveHeight(p+vec2(0.,eps),clock);
-  vec2 rip=s>.05?rainRipples(p*1.15,clock)*s*.22*detailFade:vec2(0.);
-  float bumpAmp=.58*detailFade;
-  vec3 nWater=normalize(nBaseWater+vec3((h0-hx)*bumpAmp+rip.x,0.,(h0-hz)*bumpAmp+rip.y));
+  vec3 nWater=nBaseWater;
+  vec3 nMud=nBaseMud;
+  if(detailFade>0.02){
+    float eps=.24;
+    float hx=waveHeight(p+vec2(eps,0.),clock);
+    float hz=waveHeight(p+vec2(0.,eps),clock);
+    vec2 rip=s>.05?rainRipples(p*1.15,clock)*s*.22*detailFade:vec2(0.);
+    float bumpAmp=.58*detailFade;
+    nWater=normalize(nBaseWater+vec3((h0-hx)*bumpAmp+rip.x,0.,(h0-hz)*bumpAmp+rip.y));
 
-  // Multi-scale geological silt relief: carved runoff gullies, sand ripples, grit,
-  // rebuilt road wheel ruts, and anisotropic grass tufts along verges.
+    float gX=noise(g*vec2(.44,.08)+vec2(.04,0.))+.05*sand-.52;
+    float gZ=noise(g*vec2(.44,.08)+vec2(0.,.04))+.05*sand-.52;
+    float gullyDX=(paths*(gX-runoff)*8.5)*(1.-.9*settled);
+    float gullyDZ=(paths*(gZ-runoff)*8.5)*(1.-.9*settled);
+    float sandRip=sin(p.y*2.4+sand*4.8)*.16;
+    float siltGrit=(noise(p*3.2)-noise(p*3.2+vec2(.14,0.)))*1.45;
+    float siltGritZ=(noise(p*3.2)-noise(p*3.2+vec2(0.,.14)))*1.45;
+    float trackD=abs(tracks)-1.18;
+    float rutN=(-2.*trackD/.05)*exp(-trackD*trackD/.05)*sign(p.x+.225*sin(p.y*.27))*settled*.48;
+    float vergeGrass=verge*settled*smoothstep(.28,.76,r+.24*noise(p*.07));
+    float grassX=0.,grassZ=0.;
+    if(vergeGrass>0.02){
+      float gr0=fbm3(p*vec2(3.8,9.2));
+      grassX=(gr0-fbm3((p+vec2(.12,0.))*vec2(3.8,9.2)))*vergeGrass*2.4;
+      grassZ=(gr0-fbm3((p+vec2(0.,.12))*vec2(3.8,9.2)))*vergeGrass*2.4;
+    }
+    nMud=normalize(nBaseMud+vec3(gullyDX+siltGrit+rutN+grassX+(h0-hx)*.18,0.,gullyDZ+siltGritZ+sandRip+grassZ+(h0-hz)*.18)*detailFade);
+  }
   float microG=mix(noise(p*16.),.5,smoothstep(.04,.28,footprint));
-  float gX=noise(g*vec2(.44,.08)+vec2(.04,0.))+.05*sand-.52;
-  float gZ=noise(g*vec2(.44,.08)+vec2(0.,.04))+.05*sand-.52;
-  float gullyDX=(paths*(gX-runoff)*8.5)*(1.-.9*settled);
-  float gullyDZ=(paths*(gZ-runoff)*8.5)*(1.-.9*settled);
-  float sandRip=sin(p.y*2.4+sand*4.8)*.16;
-  float siltGrit=(noise(p*3.2)-noise(p*3.2+vec2(.14,0.)))*1.45;
-  float siltGritZ=(noise(p*3.2)-noise(p*3.2+vec2(0.,.14)))*1.45;
-  float trackD=abs(tracks)-1.18;
-  float rutN=(-2.*trackD/.05)*exp(-trackD*trackD/.05)*sign(p.x+.225*sin(p.y*.27))*settled*.48;
-  float vergeGrass=verge*settled*smoothstep(.28,.76,r+.24*noise(p*.07));
-  float grassX=(fbm(p*vec2(3.8,9.2))-fbm((p+vec2(.12,0.))*vec2(3.8,9.2)))*vergeGrass*2.4;
-  float grassZ=(fbm(p*vec2(3.8,9.2))-fbm((p+vec2(0.,.12))*vec2(3.8,9.2)))*vergeGrass*2.4;
-  vec3 nMud=normalize(nBaseMud+vec3(gullyDX+siltGrit+rutN+grassX+(h0-hx)*.18,0.,gullyDZ+siltGritZ+sandRip+grassZ+(h0-hz)*.18)*detailFade);
   bed*=.92+.16*microG;
 
   vec3 viewDir=normalize(camPos-world);

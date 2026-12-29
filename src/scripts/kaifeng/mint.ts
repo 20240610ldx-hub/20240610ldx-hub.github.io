@@ -239,7 +239,7 @@ void main(){
     albedo*=mix(.38,1.,seat);
   }
 
-  // 2048x2048 16-tap Vogel-disk PCF shadow with IGN rotation for ultra-creamy penumbras
+  // 8-tap IGN-rotated Vogel-disk PCF shadow for creamy penumbras at half the texture cost
   float nl=max(dot(n,sun),0.);
   float nv=max(dot(n,v),.001);
   float bias=.00048+.0013*(1.-nl);
@@ -247,12 +247,12 @@ void main(){
   float texel=1.75/float(textureSize(depth,0).x);
   float phi=ign(gl_FragCoord.xy)*6.283185;
   float shade=0.;
-  for(int i=0;i<16;i++){
-    float r=sqrt((float(i)+.5)/16.)*texel;
+  for(int i=0;i<8;i++){
+    float r=sqrt((float(i)+.5)/8.)*texel;
     float a=float(i)*2.399963+phi;
     shade+=texture(depth,at+vec3(cos(a)*r,sin(a)*r,0.));
   }
-  shade*=.0625;
+  shade*=.125;
 
   // Cook-Torrance GGX direct light with optional anisotropic brushed sheen on the rim
   vec3 h=normalize(sun+v);
@@ -283,10 +283,16 @@ void main(){
   float rimFactor=pow(1.-nv,3.6)*smoothstep(-.15,.65,n.y);
   vec3 edgeRim=mix(vec3(.28,.44,.46),champagneGold*.98,metallic)*rimFactor*.38;
 
-  // Analytical 5-softbox studio IBL
+  // Analytical 5-softbox studio IBL (2-lobe fast path for matte miniature walls/roofs)
   vec3 r=reflect(-v,n);
   vec3 Fenv=fresnelRough(nv,F0,rough);
-  vec3 envSpec=studioEnv(r,rough)*Fenv*(1.-rough*.22);
+  vec3 envSpec;
+  if(kind>=1&&kind<=3){
+    vec3 skyFill=mix(vec3(.052,.084,.082),vec3(.24,.36,.40),smoothstep(-.4,.7,r.y));
+    envSpec=skyFill*Fenv*(1.-rough*.22);
+  }else{
+    envSpec=studioEnv(r,rough)*Fenv*(1.-rough*.22);
+  }
   vec3 envDiff=(vec3(1.)-Fenv)*(1.-metallic)*albedo*mix(vec3(.048,.075,.072),vec3(.16,.22,.23),.5+.5*n.y);
 
   // Warm amber bounce rising inside the square bore
@@ -408,6 +414,7 @@ export function mint(
   data:Awaited<ReturnType<typeof castingData>>,
   lensPass:ReturnType<typeof createLens>,
   portalTex:WebGLTexture,
+  lowPower=false,
 ){
   const metal=program(gl,vertex,finish,layout);
   const sunPass=program(gl,vertex,`#version 300 es\nprecision highp float;void main(){}`,layout);
@@ -430,7 +437,7 @@ export function mint(
   (['house','hall','roof','block','cone'] as const).forEach((name,i)=>add(mesh(name,i===2?2:1),lists[i]));
   for(const id of [Part.Tower,Part.Roof,Part.Balcony,Part.Piers,Part.Doors])add(models[id].vertices,lists[5]);
   gl.bindVertexArray(null);
-  const dim=innerWidth<760?1024:2048;
+  const dim=1024;
   const depth=gl.createTexture(),fb=gl.createFramebuffer(),oxide=gl.createTexture(),oxideSurf=gl.createTexture();
   const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
   const maxAniso=aniso?Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)):1;
@@ -456,7 +463,8 @@ export function mint(
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   function paint(){for(const b of batches){gl.bindVertexArray(b.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,b.n,b.instances);}}
-  return (frame:number)=>{
+  let lastShadowT=-999;
+  return (frame:number,moving=false)=>{
     const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,aspect=W/H;
     const t=Math.min(293,frame+24*Math.max(0,(frame-125)/139)**2);
     const [,span,az,el,z,y,fx,fy]=pose(t);
@@ -469,10 +477,15 @@ export function mint(
     const lens=.6*(1+Math.max(0,aspect/1.85-1)*k-(aspect<1.2?.32*k:0));
     const m=camera(eye,target,2*Math.atan(lens*.5/aspect),aspect,2*x-1,1-2*yScreen,1,980);
     const sun=unit([-1.0,.54,.28-frame*.003]),light=sunView(sun,[-102,-10,-102],[102,34,102]);
-    gl.enable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,dim,dim);
-    gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunPass.p);
-    gl.uniformMatrix4fv(sunPass.u.view,false,light);gl.uniform1f(sunPass.u.frame,t);paint();
-    lensPass.capture(W,H);
+    gl.enable(gl.DEPTH_TEST);
+    if(Math.abs(t-lastShadowT)>=1.2||(!moving&&t!==lastShadowT)){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,dim,dim);
+      gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunPass.p);
+      gl.uniformMatrix4fv(sunPass.u.view,false,light);gl.uniform1f(sunPass.u.frame,t);paint();
+      lastShadowT=t;
+    }
+    const fast=lowPower||moving;
+    lensPass.capture(W,H,fast);
     gl.viewport(0,0,W,H);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
     gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.useProgram(air.p);
     gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_2D,portalTex);
@@ -485,6 +498,6 @@ export function mint(
     gl.uniform1i(metal.u.depth,8);gl.uniform1i(metal.u.oxide,7);gl.uniform1i(metal.u.oxideSurface,9);
     paint();gl.bindVertexArray(null);
     const halation=0.22*(1-Math.min(1,Math.max(0,(frame-184)/66)));
-    lensPass.resolve(.86,null,span/.6,halation,0,0,frame/60);
+    lensPass.resolve(.86,null,span/.6,halation,0,0,frame/60,0.30,0,fast);
   };
 }
