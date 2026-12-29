@@ -1,0 +1,77 @@
+---
+/** The flood of July 2025 in four cylinders, photographed from the page's own opening (scripts/silt/view.ts). */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props { lang: Lang }
+const zh = Astro.props.lang === "zh";
+const four = [
+  { mm: 4.4, a: zh ? "平常" : "Usually", b: zh ? "近十年平均" : "ten-year mean", s: zh ? "潼关" : "Tongguan" },
+  { mm: 544, a: zh ? "吴旗" : "Wuqi", b: zh ? "7 月 25 日" : "25 July", s: zh ? "北洛河上游" : "upper Beiluo" },
+  { mm: 793, a: zh ? "交口河" : "Jiaokou", b: zh ? "26 日" : "26 July", s: zh ? "北洛河下游" : "lower Beiluo" },
+  { mm: 216, a: zh ? "潼关" : "Tongguan", b: zh ? "28 日" : "28 July", s: zh ? "黄河" : "Yellow River" },
+];
+const views = [
+  { k: "wide", w: 956, h: 500, s: 372, line: 452, xs: [120, 350, 580, 810], r: 0.055 },
+  { k: "tall", w: 358, h: 430, s: 318, line: 392, xs: [46, 134, 222, 310], r: 0.055 },
+];
+---
+
+<Plate
+  id="fig-flood"
+  title={zh ? "2025 年 7 月，沿河舀三筒水" : "July 2025: three cylinders filled along the river"}
+  sub={zh ? "北洛河上的吴旗和交口河，黄河上的潼关，各取那几天沙最多的一刻。第一只筒是平常的水，放在旁边作比较。" : "Wuqi and Jiaokou on the Beiluo and Tongguan on the Yellow River, each at its muddiest moment of those days. The first cylinder holds the Yellow River’s ordinary water, for comparison."}
+>
+  <div class="shot">
+    <picture><source media="(width < 960px)" srcset="/silt/flood-sm.avif" /><img src="/silt/flood.avif" alt="" loading="lazy" decoding="async" width="956" height="500" /></picture>
+    {views.map((v) => (
+      <svg class={v.k} viewBox={`0 0 ${v.w} ${v.h + (v.k === "tall" ? 58 : 44)}`} aria-hidden="true">
+        {four.map((q, i) => { const x = v.xs[i], y = v.line - (q.mm / 1000) * v.s, wide = v.k === "wide"; return (
+          <>
+            {wide ? <text class="big day" x={x + 26} y={Math.min(y + 7, v.line - 8)}>{q.mm}{zh ? " 毫米" : " mm"}</text> : <text class="b day" x={x} y={v.line - v.s * 1.09 - 8} text-anchor="middle">{q.mm}</text>}
+            <text x={wide ? x - 20 : x} y={v.h + 20} text-anchor={wide ? "start" : "middle"}><tspan class="b">{q.a}</tspan>{wide && <tspan dx="7">{q.b}</tspan>}</text>
+            {!wide && <text class="small" x={x} y={v.h + 36} text-anchor="middle">{q.b}</text>}
+            <text class="small" x={wide ? x - 20 : x} y={v.h + (wide ? 39 : 52)} text-anchor={wide ? "start" : "middle"}>{q.s}</text>
+          </>
+        ); })}
+      </svg>
+    ))}
+  </div>
+  <p class="visually-hidden">{four.map((q) => `${q.a}${zh ? "，" : ", "}${q.b}${zh ? "：" : ": "}${q.mm} ${zh ? "毫米" : "mm"}`).join(zh ? "；" : "; ")}</p>
+  <Fragment slot="note">{zh ? "单位毫米，按沉实后每立方米 1350 公斤折算。第一只是年平均，后三只是洪水里最浑的一刻，不能当成一条线来看。公报没有说潼关这一次和北洛河是同一场洪水。山是想象的。" : "Millimetres of silt at 1,350 kg to a cubic metre once settled. The first is a yearly mean; the other three are the muddiest moments of a flood, so they do not form a series. The bulletin does not say that Tongguan’s peak belonged to the Beiluo’s flood. The hills are imagined."}</Fragment>
+</Plate>
+
+<style>
+  .shot {
+    position: relative;
+  }
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    border-radius: 0;
+  }
+  .shot svg {
+    position: absolute;
+    inset: 0;
+  }
+  .shot {
+    padding-bottom: 16.2%;
+  }
+  .shot svg .day {
+    fill: #1b2229;
+    paint-order: stroke;
+    stroke: rgb(236 238 230 / 0.55);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  :global(html[data-mode="dark"]) .shot img {
+    filter: brightness(0.8);
+  }
+  @media (min-width: 960px) {
+    .shot {
+      padding-bottom: 4.6%;
+    }
+  }
+</style>

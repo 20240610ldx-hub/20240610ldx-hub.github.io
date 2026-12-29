@@ -1,0 +1,172 @@
+---
+/**
+ * How a figure sits in this study's report: no frame. A title and a line or two, then the drawing on the page's own
+ * ground, made of three things: water, glass, and silt cut through (public/silt/bed.avif, tools/silt/figures.py).
+ * One drawing for a wide page (.wide, 956 across) and one for a phone (.tall, 358 across), each at its own size.
+ */
+import { phrases, words } from "../../lib/text";
+
+interface Props {
+  id: string;
+  title: string;
+  sub?: string;
+}
+const { id, title, sub } = Astro.props;
+---
+
+<figure class="plate-s out" id={id} data-chart data-silt-fig>
+  <p class="ttl">{/[\u4e00-\u9fff]/.test(title) ? phrases(title).map((p) => <span class="ph" set:html={words(p)} />) : title}</p>
+  {sub && <p class="sub">{sub}</p>}
+  <div class="art"><slot /></div>
+  <figcaption><slot name="note" /></figcaption>
+</figure>
+
+<style>
+  .plate-s {
+    margin-block: var(--space-96, 96px) !important;
+    font-family: var(--font-sans);
+    font-variation-settings: normal;
+    letter-spacing: 0;
+    text-align: start;
+    color: var(--ink);
+  }
+  .ttl {
+    max-width: 26em;
+    font-size: clamp(22px, calc(22px + 6 * (100vw - 390px) / 1050), 28px);
+    line-height: 1.24;
+    font-weight: 700;
+    letter-spacing: -0.014em;
+    text-wrap: balance;
+  }
+  .ttl:lang(zh) {
+    line-height: 1.38;
+    letter-spacing: 0;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .sub {
+    margin-top: 8px;
+    max-width: 38em;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .sub:lang(zh) {
+    line-height: 1.75;
+  }
+  .art {
+    margin-top: var(--space-24);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .art :global(:is(p, li, dl, dd)) {
+    margin: 0;
+  }
+  .art :global(svg) {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .art :global(.wide) {
+    display: none;
+  }
+  @media (width < 960px) {
+    .art {
+      max-width: 452px;
+      margin-inline: auto;
+    }
+  }
+  @media (min-width: 960px) {
+    .art :global(.wide) {
+      display: block;
+    }
+    .art :global(.tall) {
+      display: none;
+    }
+  }
+  figcaption {
+    margin-top: 16px;
+    max-width: 720px;
+    color: var(--ink-3) !important;
+    text-wrap: pretty;
+  }
+
+  /* ───────── what things are made of ───────── */
+  .art :global(.silt) {
+    stroke: none;
+  }
+  :global(html[data-mode="dark"]) .art :global(:is(.silt, .was)) {
+    filter: brightness(0.86);
+  }
+  .art :global(.was) {
+    opacity: 0.36;
+  }
+  .art :global(.water) {
+    fill: var(--water);
+  }
+  .art :global(.pane) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 0.75;
+    opacity: 0.42;
+  }
+  .art :global(.pane.thin) {
+    opacity: 0.13;
+  }
+  .art :global(.hair) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 0.75;
+  }
+  .art :global(.soft) {
+    fill: none;
+    stroke: var(--ink-3);
+    stroke-width: 0.75;
+    opacity: 0.45;
+  }
+  .art :global(.base) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .art :global(.mark) {
+    fill: none;
+    stroke: var(--rust);
+    stroke-width: 1.75;
+  }
+
+  /* ───────── lettering ───────── */
+  .art :global(svg text) {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    fill: var(--ink);
+  }
+  .art :global(svg .big) {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .art :global(svg .b) {
+    font-weight: 680;
+  }
+  .art :global(svg .small) {
+    font-size: 12px;
+    fill: var(--ink-2);
+  }
+  .art :global(svg .key) {
+    fill: var(--rust);
+    font-weight: 680;
+  }
+  .art :global(svg .on) {
+    paint-order: stroke;
+    stroke: color-mix(in srgb, var(--ground) 82%, transparent);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .art :global(svg .in) {
+    fill: #2a1a0a;
+  }
+</style>

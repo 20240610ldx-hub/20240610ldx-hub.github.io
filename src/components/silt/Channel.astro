@@ -1,0 +1,67 @@
+---
+/** The bed of the lower river since 2007: each year's scour or fill added to the last, so the bed itself goes down. */
+import Plate from "./Plate.astro";
+import Bed from "./Bed.astro";
+import type { Lang } from "../../i18n/ui";
+import DATA from "../../data/studies/yellow-river-silt-data.json";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh", f = (x: number) => x.toFixed(1);
+let sum = 0;
+const years = DATA.channel.map((r) => ({ y: Number(r[0]), d: Number(r[1]), at: (sum += Number(r[1])) }));
+const n = (d: number) => (zh ? Math.abs(d).toFixed(2) : Math.round(Math.abs(d) * 100).toLocaleString("en-US")), sign = (d: number) => `${d > 0 ? "+" : "−"}${n(d)}`;
+const views = [{ k: "wide", w: 956, h: 420, step: 46.6, s: 23.5, y0: 84, small: false }, { k: "tall", w: 358, h: 380, step: 17.6, s: 20.5, y0: 88, small: true }].map((v) => {
+  const X = (y: number) => (y - 2007) * v.step, Y = (q: number) => v.y0 - q * v.s, line = `0 ${v.y0}${years.map((r) => `L${f(X(r.y))} ${f(Y(r.at))}`).join("")}`;
+  return { ...v, X, Y, line, end: X(2025) };
+});
+const mean = (a: number, b: number) => { const q = years.filter((r) => r.y >= a && r.y <= b); return q.reduce((s, r) => s + r.d, 0) / q.length; };
+---
+
+<Plate
+  id="fig-channel"
+  title={zh ? "下游的河床还在往下切，只是慢下来了" : "The lower river is still cutting down, but slowly now"}
+  sub={zh ? "从 2007 年底的河床算起，把每年冲走和淤下的沙加在一起。" : "Starting from the bed at the end of 2007, with each year’s scour and fill added on."}
+>
+  {views.map((v) => (
+    <svg class={v.k} viewBox={`0 0 ${v.w} ${v.h}`} aria-hidden="true">
+      <defs>
+        <Bed id={`ch-${v.k}`} w={v.small ? 340 : 460} />
+        <linearGradient id={`cw-${v.k}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--water)" stop-opacity="0.34" /><stop offset="1" stop-color="var(--water)" stop-opacity="0.8" /></linearGradient>
+      </defs>
+      <path d={`M0 ${v.y0 - 22}H${v.end}V${f(v.Y(years[17].at))}L${v.line.split("L").reverse().join("L")}Z`} fill={`url(#cw-${v.k})`} />
+      <path class="silt" d={`M${v.line}V${v.h - 26}H0Z`} fill={`url(#ch-${v.k})`} />
+      <path class="hair dash" d={`M0 ${v.y0}H${v.end}`} />
+      <text class="small" x={v.end - 6} y={v.y0 + 16} text-anchor="end">{zh ? "2007 年底的河床" : "The bed at the end of 2007"}</text>
+      <path class="bed" d={`M${v.line}`} />
+      {years.filter((r) => r.d > 0).map((r) => <path class="mark up" d={`M${f(v.X(r.y - 1))} ${f(v.Y(r.at - r.d))}L${f(v.X(r.y))} ${f(v.Y(r.at))}`} />)}
+      {years.map((r) => (!v.small || r.d > 0) && <text class:list={[r.d > 0 ? "key" : "in", "yr", { on: v.small }]} x={f(v.X(r.y) - v.step / 2 + (r.d > 0 || v.small ? 0 : -2))} y={f(r.d > 0 ? v.Y(r.at) - (v.small ? 9 : 10) : v.Y(r.at) + 20)} text-anchor="middle">{r.d > 0 ? sign(r.d) : n(r.d)}</text>)}
+      {[[2008, 2017], [2018, 2025]].map(([a, b]) => { const x0 = v.X(a - 1) + (a === 2008 ? 0 : 5), x1 = v.X(b) - (b === 2017 ? 5 : 0); return (
+        <>
+          <path class="hair" d={`M${f(x0)} ${v.y0 - 34}v-7H${f(x1)}v7`} />
+          <text class="b" x={x0} y={v.y0 - 67}>{zh ? `${a}—${b}` : `${a}–${b}`}</text>
+          <text class={v.small ? "small" : ""} x={x0} y={v.y0 - 49}>{zh ? `平均每年冲走 ${n(mean(a, b))}` : v.small ? `${n(mean(a, b))} a year gone` : `${n(mean(a, b))} scoured away a year`}</text>
+        </>
+      ); })}
+      <text class="big" x={v.end + (v.small ? 0 : 12)} y={v.Y(years[17].at) + (v.small ? 28 : 6)} text-anchor={v.small ? "end" : "start"} class:list={["big", { in: v.small }]}>{sign(years[17].at)}</text>
+      {!v.small && <text class="small" x={v.end + 12} y={v.Y(years[17].at) + 25}>{zh ? "十八年合计" : "in 18 years"}</text>}
+      {years.filter((r) => (v.small ? [2009, 2013, 2017, 2021, 2025].includes(r.y) : true)).map((r) => <text class="small" x={f(v.X(r.y) - v.step / 2)} y={v.h - 6} text-anchor="middle">{r.y}</text>)}
+    </svg>
+  ))}
+  <Fragment slot="note">{zh ? "单位亿立方米，红字是淤的年份。画的是泥沙的体积，不是河床降了几米，也不分河段。逐年数取自历年《中国河流泥沙公报》，相加是本研究做的。" : "Millions of cubic metres; the years of filling are in red. The drawing shows volume of silt, not metres of depth, and does not tell reaches apart. Yearly figures are from the River Sediment Bulletin of China; adding them up is this study’s work."}</Fragment>
+</Plate>
+
+<style>
+  .bed {
+    fill: none;
+    stroke: var(--silt-deep);
+    stroke-width: 1.5;
+  }
+  .up {
+    stroke-width: 3;
+  }
+  .dash {
+    stroke-dasharray: 5 5;
+    opacity: 0.7;
+  }
+</style>

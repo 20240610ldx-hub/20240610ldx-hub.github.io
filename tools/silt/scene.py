@@ -6,6 +6,8 @@ bare: ploughed and grazed slopes. built: the same with terraces and dams across 
 grass, orchards and planted trees. The eye never moves, so one can turn into another place by place: the key
 (<state>-key.npy: order in which fields and dams came, order in which plants came, distance) says when.
 The ground is imagined (land.py); it stands for the change, not for any one valley. Env: SIZE (width), SPP, KEY=1.
+ABOVE="name:x,y,length,way[,water];..." takes strips of the same ground from straight above instead (figures.py):
+the middle of the strip, its length in metres, x or y for the way it runs, and a level for a sheet of water.
 """
 import bpy, os, sys, time
 import numpy as np
@@ -230,6 +232,22 @@ def save(name, spp):
     print(name, f"{time.time() - t0:.0f}s", flush=True)
 
 
+if os.getenv("ABOVE"):
+    cam.data.type = "ORTHO"; cam.data.shift_y = 0
+    S.render.resolution_y = round(SIZE * 0.0842)
+    sun.rotation_euler = Vector((0.80, -0.34, -0.50)).to_track_quat("-Z", "Y").to_euler()
+    for part in os.environ["ABOVE"].split(";"):
+        name, at = part.split(":"); at = at.split(","); x, y, long, way = float(at[0]), float(at[1]), float(at[2]), at[3]
+        cam.data.ortho_scale = long; cam.location = (x, y, 1500); cam.rotation_euler = (0, 0, pi / 2 if way == "y" else 0)
+        sheet = None
+        if len(at) > 4:
+            q = bpy.data.meshes.new("Sheet"); q.from_pydata([(x - 600, y - 600, float(at[4])), (x + 600, y - 600, float(at[4])), (x + 600, y + 600, float(at[4])), (x - 600, y + 600, float(at[4]))], [], [(0, 1, 2, 3)]); q.update()
+            s = Net("Pool"); r1 = s.noise(0.16, s.stretch(s.world(), (0.5, 1.3, 1)), 6, 0.6); r2 = s.noise(0.008, None, 4, 0.5)
+            q.materials.append(s.done(s.ramp(r2, [(0.35, srgb("#5d8788")), (0.65, srgb("#86a59a"))]), 0.12, s.bump(r1, 0.5, 0.25), 0.5))
+            sheet = bpy.data.objects.new("Sheet", q); S.collection.objects.link(sheet)
+        save(f"strip-{name}.exr", SPP)
+        if sheet: bpy.data.objects.remove(sheet)
+    sys.exit()
 if not os.getenv("KEY"):
     save(f"{STATE}.exr", SPP)
 # the key: every surface says when it came, and how far off it is

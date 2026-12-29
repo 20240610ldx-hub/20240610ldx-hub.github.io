@@ -1,0 +1,74 @@
+---
+/** Recent years in tanks as broad as their water, each with the silt of an early year that had as much of it standing behind. */
+import Plate from "./Plate.astro";
+import Bed from "./Bed.astro";
+import type { Lang } from "../../i18n/ui";
+import { YEARS } from "../../data/forms/silt";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh", f = (x: number) => x.toFixed(1), of = (y: number) => YEARS[y - 1956];
+/** each recent year with the year of 1956–1969 nearest to it in runoff (like_runoff_pairs.csv); 2016 and 2017 have none within a tenth */
+const PAIRS = [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025].map((y) => {
+  const now = of(y), was = YEARS.filter((r) => r.y <= 1969).reduce((a, r) => (Math.abs(r.runoff - now.runoff) < Math.abs(a.runoff - now.runoff) ? r : a));
+  return { now, was };
+});
+const load = (x: number) => (zh ? (x < 1 ? x.toFixed(2) : x.toFixed(1)) : Math.round(x * 100).toLocaleString("en-US"));
+const views = [{ k: "wide", w: 956, per: 8, gap: 20, h: 288, tall: 230, s: 4.7 }, { k: "tall", w: 358, per: 4, gap: 12, h: 256, tall: 184, s: 3.8 }].map((v) => {
+  const rows = Array.from({ length: 8 / v.per }, (_, r) => PAIRS.slice(r * v.per, (r + 1) * v.per));
+  const u = Math.min(...rows.map((q) => (v.w - v.gap * (v.per - 1)) / q.reduce((a, p) => a + p.now.runoff, 0)));
+  const tanks = rows.flatMap((q, r) => { let x = 0; return q.map((p) => { const t = { ...p, x, w: p.now.runoff * u, base: r * v.h + v.h - 54 }; x += t.w + v.gap; return t; }); });
+  return { ...v, tanks, H: rows.length * v.h, small: v.k === "tall" };
+});
+---
+
+<Plate
+  id="fig-pairs"
+  title={zh ? "水一样多的年份，沙少了一大截" : "The same water, far less silt"}
+  sub={zh ? "水箱有多宽，那一年流过潼关的水就有多少。深色的沙是近年的；后面淡色的，是 1956—1969 年里水量最接近的一年。沙的面积就是沙的总量。" : "Each tank is as broad as the water that passed Tongguan that year. The solid silt is the recent year’s; the pale silt behind it is that of the year in 1956–1969 whose runoff was nearest. The area of silt is the whole load."}
+>
+  {views.map((v) => (
+    <svg class={v.k} viewBox={`0 0 ${v.w} ${v.H}`} aria-hidden="true">
+      <defs>
+        <Bed id={`pr-${v.k}`} w={v.small ? 340 : 460} />
+        <linearGradient id={`pw-${v.k}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--water)" stop-opacity="0.3" /><stop offset="1" stop-color="var(--water)" stop-opacity="0.62" /></linearGradient>
+      </defs>
+      {v.tanks.map((t) => { const a = t.base - t.was.mm * v.s, b = t.base - t.now.mm * v.s, top = t.base - v.tall; return (
+        <>
+          <path d={`M${f(t.x)} ${top + 10}h${f(t.w)}V${t.base}h${f(-t.w)}Z`} fill={`url(#pw-${v.k})`} />
+          <path class="dry" d={`M${f(t.x)} ${f(a)}h${f(t.w)}V${t.base}h${f(-t.w)}Z`} />
+          <path class="silt was" d={`M${f(t.x)} ${f(a)}h${f(t.w)}V${t.base}h${f(-t.w)}Z`} fill={`url(#pr-${v.k})`} />
+          <path class="soft line" d={`M${f(t.x)} ${f(a)}h${f(t.w)}`} />
+          <path class="silt" d={`M${f(t.x)} ${f(b)}h${f(t.w)}V${t.base}h${f(-t.w)}Z`} fill={`url(#pr-${v.k})`} />
+          <path class="glass" d={`M${f(t.x)} ${top}V${t.base}h${f(t.w)}V${top}`} />
+          <path class="soft" d={`M${f(t.x)} ${top + 10}h${f(t.w)}`} />
+          <text class="small" x={t.x + 7} y={a - (v.small ? 20 : 22)}>{t.was.y}</text>
+          <text x={t.x + 7} y={a - 6}>{load(t.was.load)}</text>
+          <text class="b" x={t.x} y={t.base + 20}>{t.now.y}</text>
+          <text class="key" x={t.x} y={t.base + 38}>{load(t.now.load)}</text>
+        </>
+      ); })}
+    </svg>
+  ))}
+  <ul class="visually-hidden">{PAIRS.map((p) => <li>{zh ? `${p.now.y} 年 ${f(p.now.runoff)} 亿立方米水，${p.now.load} 亿吨沙；${p.was.y} 年 ${f(p.was.runoff)} 亿立方米水，${p.was.load} 亿吨沙` : `${p.now.y}: ${f(p.now.runoff / 10)} km³ of water, ${load(p.now.load)} million t of silt; ${p.was.y}: ${f(p.was.runoff / 10)} km³, ${load(p.was.load)} million t`}</li>)}</ul>
+  <Fragment slot="note">{zh ? "数字是一年的沙，单位亿吨，红字是近年。每对年份的水量相差不到 8%。2016 和 2017 年水太少，1956—1969 年里没有相差一成以内的年份，没有画。正文说的 24 对还包括每个近年能配上的其他年份。" : "Figures are the year’s silt in millions of tonnes, the recent year’s in red. Runoff within each pair differs by less than 8%. The years 2016 and 2017 were so dry that no year in 1956–1969 comes within a tenth of them, so they are left out. The 24 pairs in the text include the other early years that match."}</Fragment>
+</Plate>
+
+<style>
+  .glass {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    opacity: 0.7;
+  }
+  .dry {
+    fill: var(--ground);
+  }
+  .was {
+    opacity: 0.46;
+  }
+  .line {
+    stroke: var(--silt-deep);
+    opacity: 0.9;
+  }
+</style>

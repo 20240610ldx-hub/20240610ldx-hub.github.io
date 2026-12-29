@@ -50,11 +50,11 @@ export function initSilt(root: HTMLElement) {
     const sp = fit(wide ? 0.2 * H : below("glass", "settle") + 12, 0.6), sw = fit(below("old", "nineties", "green") + (wide ? 6 : 10), 0.54);
     const sf = fit(wide ? 0.2 * H : below("storm") + 12, 0.6), sh = fit(wide ? 0.2 * H : below("hand") + 12, 0.6);
     const eye = (x: number, ax: number, s: number, ln = line, tilt = 0.045): Eye => ({ x: x - ((ax - 0.5) * W) / s, y: (ln - H / 2) / s, s, tilt });
-    const sn = Math.min(3.3 * H, (W * (wide ? 0.86 : 0.96)) / 0.55), ax = wide ? 0.74 : 0.5;
+    const sn = Math.min(3.3 * H, W * (wide ? 0.86 / 0.6 : 0.97 / 0.72)), ax = wide ? 0.74 : 0.5;
     eyes = {
       mud: { x: A.pair[1], y: 0.52, s: Math.max(W, H) * 15, tilt: 0.02 },
-      glass: eye(0.135, ax, sp),
-      near: eye(0.1, wide ? 0.52 : 0.5, sn, wide ? H - Math.max(0.36 * H, says[K.near].offsetHeight + 60 + 0.06 * sn) : H - says[K.near].offsetHeight - 40 - 0.06 * sn, 0.012),
+      glass: eye((A.pair[0] + A.pair[1]) / 2, ax, sp),
+      near: eye((A.pair[0] + A.pair[1]) / 2 + (wide ? -0.045 : 0.012), wide ? 0.52 : 0.5, sn, wide ? H - Math.max(0.36 * H, says[K.near].offsetHeight + 60 + 0.06 * sn) : H - says[K.near].offsetHeight - 40 - 0.06 * sn, 0.012),
       first: eye(A.row, wide ? 0.42 : 0.4, sw),
       last: eye(last, wide ? 0.8 : 0.72, sw),
       storm: eye((A.flood[0] + A.flood[1]) / 2, ax, sf),
@@ -89,7 +89,7 @@ export function initSilt(root: HTMLElement) {
       cards: clamp((y - n - 0.3) / 0.5),
       terraces: smooth(1960, 2006, yr), plants: smooth(1984, 2024, yr) ** 1.25,
       storm: smooth(sto + 0.02, sto + 0.42, y) * (1 - smooth(h - 0.2, h + 0.3, y)),
-      along: clamp((e.x + 0.6) / (A.hand[1] + 0.9)),
+      along: clamp((e.x + 0.6) / (A.hand[1] + 1.0)),
     };
   }
   type Plan = ReturnType<typeof plan>;
@@ -116,9 +116,10 @@ export function initSilt(root: HTMLElement) {
     ];
     const n = [D.then[1], D.now[1]].map((h) => Math.round(h / D.card));
     const vis = smooth(0.35, 0.6, q.close) * (1 - smooth(0.2, 0.5, q.away));
-    V.piles = n.map((k, i) => [A.pair[i] - 0.1235, Math.round(k * clamp(q.cards * 1.02)), vis]);
+    V.piles = n.map((k, i) => [A.pair[i] - 0.1245, Math.round(k * clamp(q.cards * 1.02)), vis]);
     const i = y >= st("hand") - 0.02 ? K.hand : y >= st("storm") + 0.06 ? K.storm : y >= st("near") + 0.02 ? (q.away > 0.35 ? (q.yr < 1978.5 ? K.old : q.yr < 1999.5 ? K.nineties : K.green) : K.near) : y >= st("settle") + 0.02 ? K.settle : q.out > 0.62 ? K.glass : K.mud;
     take(i);
+    root.toggleAttribute("data-go", q.out > 0.14 && q.out <= 0.62);
     root.toggleAttribute("data-dim", V.night > 0 || q.storm > 0.45);
     label(q);
     return q;
@@ -127,7 +128,7 @@ export function initSilt(root: HTMLElement) {
   function label(q: Plan) {
     const s = q.e.s, base = V.at(0, 0).y + 0.062 * s + (W >= 900 ? 9 : 6), row0 = s < H, rise = clamp(1 - Math.pow(1 - q.settled, 1.5));
     for (const t of tags) {
-      const p = V.at(t.x, 0), on = p.x > -90 && p.x < W + 90 && s < H * 1.2 && (t.kind !== "year" || row0) ;
+      const p = V.at(t.x, 0), on = p.x > -90 && p.x < W + 90 && s < Math.min(H * 1.2, eyes.near.s * 0.72) && (t.kind !== "year" || row0) ;
       t.el.toggleAttribute("data-on", on && (t.kind !== "pair" || q.out > 0.9));
       if (on) put(t.el, p.x, base);
       if (t.kind === "pair" && t.big) {

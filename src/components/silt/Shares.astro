@@ -1,0 +1,166 @@
+---
+/** Four papers on what holds the silt back, each a strip of the hills seen from above and cut to its shares. */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+type Part = { of: "plants" | "terraces" | "both" | "dams" | "pool" | "none"; v: number; t?: string };
+const T = zh ? { plants: "草木", terraces: "梯田", both: "草木和梯田，没有分开", dams: "淤地坝", pool: "水库", none: "没有逐项给出" } : { plants: "Plants", terraces: "Terraces", both: "Plants and terraces together", dams: "Check dams", pool: "Reservoirs", none: "Not itemised" };
+const rows: { who: string; what: string; parts: Part[] }[] = [
+  { who: zh ? "刘晓燕等" : "Liu Xiaoyan et al.", what: zh ? "整个黄土高原，2010—2019 年；见李小平等 2026 年的综述" : "The whole Loess Plateau, 2010–2019; quoted by Li Xiaoping et al., 2026", parts: [{ of: "plants", v: 50.1 }, { of: "terraces", v: 34.1 }, { of: "dams", v: 8.8 }, { of: "pool", v: 7 }] },
+  { who: zh ? "高海东等，2019 年" : "Gao Haidong et al., 2019", what: zh ? "河口镇到龙门，2000—2017 年与 1952—1979 年相比" : "Hekou to Longmen, 2000–2017 against 1952–1979", parts: [{ of: "plants", v: 54 }, { of: "terraces", v: 17 }, { of: "dams", v: 17 }, { of: "pool", v: 12, t: zh ? "水库和引水" : "Reservoirs, diversion" }] },
+  { who: zh ? "张建等，2023 年" : "Zhang Jian et al., 2023", what: zh ? "潼关以上，2000—2015 年，只算人做的部分" : "Above Tongguan, 2000–2015, counting only people’s works", parts: [{ of: "both", v: 45.2 }, { of: "dams", v: 35 }, { of: "pool", v: 19.8 }] },
+  { who: zh ? "Wang 等，2016 年" : "Wang et al., 2016", what: zh ? "黄河，2000—2010 年；只读到摘要和他人转述" : "The Yellow River, 2000–2010; read as an abstract and through others", parts: [{ of: "plants", v: 57 }, { of: "none", v: 43 }] },
+];
+---
+
+<Plate
+  id="fig-shares"
+  title={zh ? "草木占一半上下，几家说法一致；淤地坝，能差四倍" : "On plants the papers agree at about half; on check dams they differ fourfold"}
+  sub={zh ? "从空中看下去的四条坡地，每条是一篇论文的 100%，按它给各项的份额切开。" : "Four strips of hillside seen from above. Each is one paper’s 100%, cut to the share it gives each cause."}
+>
+  <div class="papers">
+    {rows.map((r) => (
+      <section>
+        <p class="who"><b>{r.who}</b> <span>{r.what}</span></p>
+        <div class="strip">
+          {r.parts.map((p) => (
+            <div class={`part ${p.of}`} style={`--v:${p.v}`}>
+              <i></i>
+              <p><b>{p.of === "none" ? "" : `${p.v}%`}</b> <span>{p.t ?? T[p.of]}</span></p>
+            </div>
+          ))}
+        </div>
+        <ul class="told">{r.parts.map((p) => <li class={p.of}><i></i>{p.of === "none" ? "" : <b>{p.v}%</b>} {p.t ?? T[p.of]}</li>)}</ul>
+      </section>
+    ))}
+  </div>
+  <Fragment slot="note">{zh ? "几篇论文的范围、年份和基准都不一样，算的是同一件事的不同部分，不能取平均。雨占的份额另见表 2，不在这里。坡地是想象的，画的是每一项的样子。" : "The papers differ in area, years and baseline, and measure different parts of the matter, so they cannot be averaged. Rain’s share is in table 2 and is not included here. The hillsides are imagined; they show what each thing looks like."}</Fragment>
+</Plate>
+
+<style>
+  .papers {
+    display: grid;
+    gap: 26px;
+  }
+  .who b {
+    font-size: 16px;
+    font-weight: 680;
+    margin-right: 8px;
+  }
+  .who span {
+    color: var(--ink-2);
+  }
+  .strip {
+    display: flex;
+    gap: 3px;
+    margin-top: 8px;
+  }
+  .part {
+    flex: var(--v) 1 0;
+    min-width: 0;
+  }
+  .part i {
+    display: block;
+    height: 72px;
+    background-size: auto 100%;
+    background-position: 50% 50%;
+  }
+  .part p {
+    margin-top: 5px !important;
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+  .part p b {
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .part.dams p b {
+    color: var(--rust);
+  }
+  .told {
+    display: none;
+  }
+  .plants i {
+    background-color: #66763f;
+  }
+  .terraces i {
+    background-color: #d3b985;
+  }
+  .both i {
+    background-color: #a3a455;
+  }
+  .dams i {
+    background-color: #a98c5c;
+  }
+  .pool i {
+    background-color: #7fa3a4;
+  }
+  :global(html:not([data-wait])) .plants i {
+    background-image: url("/silt/strip-plants.avif");
+    background-position: 72% 50%;
+  }
+  :global(html:not([data-wait])) .terraces i {
+    background-image: url("/silt/strip-terraces.avif");
+  }
+  :global(html:not([data-wait])) .both i {
+    background-image: url("/silt/strip-both.avif");
+  }
+  :global(html:not([data-wait])) .dams i {
+    background-image: url("/silt/strip-dams.avif");
+    background-position: 71% 50%;
+  }
+  :global(html:not([data-wait])) .pool i {
+    background-image: url("/silt/strip-pool.avif");
+    background-position: 41% 50%;
+  }
+  .none i {
+    background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--ink) 16%, transparent) 7px 8px);
+  }
+  :global(html[data-mode="dark"]) .papers :is(.plants, .terraces, .both, .dams, .pool) i {
+    filter: brightness(0.82);
+  }
+  @media (width < 700px) {
+    .who span {
+      display: block;
+      font-size: 13px;
+    }
+    .part i {
+      height: 62px;
+    }
+    .part p {
+      display: none;
+    }
+    .told {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+      color: var(--ink-2);
+    }
+    .told li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .told b {
+      color: var(--ink);
+    }
+    .told .dams b {
+      color: var(--rust);
+    }
+    .told i {
+      width: 16px;
+      height: 16px;
+      background-size: auto 220%;
+    }
+    .told .none i {
+      background-size: auto;
+    }
+  }
+</style>
