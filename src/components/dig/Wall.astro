@@ -1,0 +1,145 @@
+---
+/**
+ * Trench T1 across the outer wall, at one scale both ways (tools/kaifeng/deep/cut.py, ONLY=t1). What the
+ * excavators measured stands at full strength; the rest of the earth, which is drawn from imagination, is faint.
+ */
+import type { Lang } from "../../i18n/ui";
+import Plate from "./Plate.astro";
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+const W = 46, H = 13.6, D = 15, cx = 23;
+/** half the wall's width at a depth: 34.2 m at the foot (11 m down in the drawing), 4 m at the top */
+const half = (d: number) => 17.1 - 15.1 * Math.min(1, Math.max(0, (11 - d) / 8.7)) ** 0.82;
+const ds = Array.from({ length: 19 }, (_, i) => 2.2 + (8.85 * i) / 18);
+const wall = `M${ds.map((d) => `${(cx - half(d)).toFixed(2)} ${d.toFixed(2)}`).join("L")}L${[...ds].reverse().map((d) => `${(cx + half(d)).toFixed(2)} ${d.toFixed(2)}`).join("L")}Z`;
+const west = `M0 8H${(cx - half(8)).toFixed(2)}L${(cx - half(9)).toFixed(2)} 9H0Z`, east = `M${cx} 10.98H46V11.95H${cx}Z`;
+const pc = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+---
+
+<Plate
+  id="kf-wall"
+  title={zh ? "同一堵墙，两边各量一次" : "One wall, measured from both sides"}
+  sub={zh ? "颜色实的是量到的：城墙，和墙两边最先见到的宋代堆积。淡的是补画的。" : "At full strength: the wall, and the first Song deposits met on either side. Everything pale is filled in by hand."}
+>
+  <div class="wall">
+    <div class="heads" aria-hidden="true"><span class="big">{zh ? "城外，西" : "Outside, west"}</span><span class="big">{zh ? "城内，东" : "Inside, east"}</span></div>
+    <div class="cut" role="img" aria-label={zh ? "城墙剖面：墙脚宽 34.2 米，残存墙顶宽 4 米，残高 8.7 米。墙外地表下约 8 米见到宋代文化层，墙内近 11 米。" : "Section of the wall: 34.2 m wide at the foot, 4 m at the surviving top, 8.7 m high. Song deposits begin about 8 m down outside and nearly 11 m down inside."}>
+      <img class="faint" src="/kaifeng/deep/wall.avif" width="1840" height="600" alt="" loading="lazy" decoding="async" />
+      <img class="kept" src="/kaifeng/deep/wall.avif" width="1840" height="600" alt="" loading="lazy" decoding="async" />
+      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <defs><clipPath id="kf-wall-kept" clipPathUnits="objectBoundingBox"><path transform={`scale(${1 / W} ${1 / D})`} d={`${wall}${west}${east}`} /></clipPath></defs>
+        <path class="dim" d={`M${cx - 17.1} 12.35V12.85M${cx - 17.1} 12.6H${cx + 17.1}M${cx + 17.1} 12.35V12.85M${cx - 2} 1.7V2.1M${cx - 2} 1.9H${cx + 2}M${cx + 2} 1.7V2.1`} />
+        <path class="lit" d={`M${cx} 2.5V10.8M${cx - 0.3} 2.5H${cx + 0.3}M${cx - 0.3} 10.8H${cx + 0.3}`} />
+      </svg>
+      <i class="rod" style={`--n:8;left:1.2%;height:${pc(8, H)}`}></i>
+      <i class="rod" style={`--n:11;right:1.2%;height:${pc(11, H)}`}></i>
+      <b class="t foot" style={`left:50%;top:${pc(12.6, H)}`}>{zh ? "墙脚 34.2 米" : "34.2 m at the foot"}</b>
+      <b class="t crest" style={`left:50%;top:${pc(1.9, H)}`}>{zh ? "墙顶 4 米" : "4 m at the top"}</b>
+      <b class="t high" style={`left:51.4%;top:${pc(6.8, H)}`}>{zh ? "残高 8.7 米" : "8.7 m high"}</b>
+      <b class="t dep" style={`left:3.4%;top:${pc(8, H)}`}>{zh ? "约 8 米" : "about 8 m"}</b>
+      <b class="t dep r" style={`right:3.4%;top:${pc(11, H)}`}>{zh ? "近 11 米" : "nearly 11 m"}</b>
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "横竖同一把尺子，标杆一格一米，各从自己那一侧发掘时的地面量起。两侧地面的高差没有记录，图上画成一样高。这里是朝北看；原综述图四画的是南壁，左右正好相反。据孟凡人综述（M）第 348—350 页。"
+      : "One scale both ways; each block of the staffs is a metre, counted from the ground on its own side at the time of the dig. No difference in level between the two sides is on record, so they are drawn even. We look north; figure 4 of the review shows the south face, left and right reversed. After Meng (M), pp. 348–350."}
+  </Fragment>
+</Plate>
+
+<style>
+  .heads {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .cut {
+    position: relative;
+    aspect-ratio: 46 / 13.6;
+    border-top: 2px solid var(--ink);
+  }
+  .cut img {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: auto;
+  }
+  .faint {
+    opacity: 0.3;
+    clip-path: inset(0 0 9.3% 0);
+  }
+  .kept {
+    clip-path: url(#kf-wall-kept);
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .lit {
+    fill: none;
+    stroke: #fff8e8;
+    stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
+  }
+  .t {
+    position: absolute;
+    translate: 0 -50%;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 620;
+    white-space: nowrap;
+  }
+  .foot,
+  .crest {
+    translate: -50% -50%;
+    padding: 0 8px;
+  }
+  .foot {
+    background: color-mix(in srgb, var(--ground) 82%, #a58a64);
+  }
+  .crest {
+    translate: -50% -110%;
+  }
+  .high {
+    color: #fff8e8;
+    text-shadow: 0 0 6px rgb(60 36 16 / 0.8);
+  }
+  .dep {
+    translate: 0 -100%;
+    font-size: 19px;
+    line-height: 26px;
+    font-weight: 700;
+    color: var(--rust);
+  }
+  @container (width < 620px) {
+    .wall {
+      margin-top: 24px;
+    }
+    .t {
+      font-size: 11.5px;
+      line-height: 14px;
+    }
+    .dep {
+      font-size: 14px;
+      line-height: 18px;
+      left: 4.4% !important;
+    }
+    .dep.r {
+      left: auto !important;
+      right: 4.4% !important;
+    }
+    .rod {
+      width: 5px;
+    }
+    .high {
+      display: none;
+    }
+    .lit {
+      display: none;
+    }
+  }
+</style>

@@ -1,717 +1,115 @@
 ---
 /**
- * Kaifeng Study — Concise Visual-First Overview (`概览`).
- * Distinct from `AnalysisView.astro` (the full 15-minute academic monograph):
- * renders only the curated executive brief from `src/data/studies/kaifeng.ts`:
- * topline ledger, source-type dot strip, 5 concise findings paired with their
- * 3-card primary-source quote deck and one signature interactive plate each,
- * a collapsible 3-rule method summary, caveat, and a 3-card destination gateway.
+ * Kaifeng: one place, dug. The opening takes the ground away city by city and puts it back
+ * (components/dig/Dig.astro); then the report on the long-form page, its figures cut from the same earth.
  */
 import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
-import Opening from "../components/kaifeng/Opening.astro";
-import StrataAtlas from "../components/kaifeng/StrataAtlas.astro";
-import ZhouqiaoCurtain from "../components/kaifeng/ZhouqiaoCurtain.astro";
-import EvidenceConsole from "../components/kaifeng/EvidenceConsole.astro";
-import Cities from "../components/kaifeng/Cities.astro";
-import Platform from "../components/kaifeng/Platform.astro";
-import { kaifeng as s } from "../data/studies/kaifeng";
-import { localize, type Lang } from "../i18n/ui";
-import { studyPagePath } from "../data/research";
-import { icon } from "../lib/icons";
-import { formatDate, glue } from "../lib/text";
+import StudyReport from "../components/StudyReport.astro";
+import Dig from "../components/dig/Dig.astro";
+import Wall from "../components/dig/Wall.astro";
+import Places from "../components/dig/Places.astro";
+import Core from "../components/dig/Core.astro";
+import Model from "../components/dig/Model.astro";
+import Crossing from "../components/dig/Crossing.astro";
+import Silt from "../components/dig/Silt.astro";
+import Tags from "../components/dig/Tags.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
 
-interface Props { lang: Lang; slug: string }
+interface Props {
+  lang: Lang;
+  slug: string;
+}
 const { lang, slug } = Astro.props;
 const zh = lang === "zh";
-
-const analysisHref = localize(studyPagePath(slug, "analysis"), lang);
-const exploreHref = localize(studyPagePath(slug, "explore"), lang);
-const downloadHref = localize(studyPagePath(slug, "download"), lang);
-
-const LEDGER = zh
-  ? [
-      { val: "6 座", lbl: "常见名单", sub: "缺元代单列，大梁城址待考" },
-      { val: "9 处", lbl: "核查点位", sub: "探沟、城门与汴河两岸" },
-      { val: "39 条", lbl: "核对记录", sub: "逐条标明量值与起算起点" },
-      { val: "3 套", lbl: "垂直标尺", sub: "地表 / 路面 / 海拔严格分列" },
-    ]
-  : [
-      { val: "6", lbl: "Listed cities", sub: "Yuan omitted; Daliang unverified" },
-      { val: "9", lbl: "Loci checked", sub: "Trenches, gates & riverbanks" },
-      { val: "39", lbl: "Verified records", sub: "Values paired with local datums" },
-      { val: "3", lbl: "Vertical datums", sub: "Ground / street / AMSL separated" },
-    ];
-
-const TONE_HEX: Record<string, string> = {
-  olive: "#6b7d5b",
-  kraft: "#b3833f",
-  sky: "#4d788b",
-  gray: "#7e7668",
-};
-const findingNo = (i: number) => String(i + 1).padStart(2, "0");
+const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base
-  title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`}
-  description={s.dek[lang]}
-  type="article"
-  headerPinned={false}
-  focusable
->
-  <article class="kaifeng-study" data-kaifeng-study lang={zh ? "zh-CN" : "en"}>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/kaifeng/deep/first.avif">
+  <article class="dig-study" data-dig-study>
+    <noscript><style is:inline>html{--cores:url("/kaifeng/deep/cores.avif");--model:url("/kaifeng/deep/platform-956.avif")}</style></noscript>
     <StudyBar name={zh ? "开封城下" : "Kaifeng"} slug={slug} lang={lang} current="overview" />
-    <Opening lang={lang} />
-
-    <div class="kf-ov" id="report">
-      <!-- Executive Overview Header -->
-      <header class="ov-hero">
-        <div class="ov-in">
-          <div class="ov-top-row">
-            <span class="ov-kicker">
-              {zh ? "概览 · 五条核心发现" : "OVERVIEW · FIVE KEY FINDINGS"}
-            </span>
-            <span class="ov-meta">
-              {formatDate(new Date(s.date), lang)} · {s.period[lang]}
-            </span>
-          </div>
-
-          <h1 class="ov-h1">{s.title[lang]}</h1>
-          <p class="ov-dek">{glue(s.dek[lang])}</p>
-          <p class="ov-intro-line">
-            {s.intro.before[lang]}{zh ? "" : " "}<strong>{s.intro.count}</strong>{zh ? "" : " "}{s.intro.after[lang]}
-          </p>
-
-          <!-- Compact 4-Column Topline Ledger -->
-          <dl class="ov-ledger" aria-label={zh ? "研究规模" : "Study summary"}>
-            {LEDGER.map((item) => (
-              <div class="ov-li">
-                <dt>{item.val}</dt>
-                <dd class="ov-li-lbl">{item.lbl}</dd>
-                <dd class="ov-li-sub">{item.sub}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <!-- Source-Type Dot Strip (from s.dots) -->
-          <div class="ov-dots" aria-label={s.dots.caption[lang]}>
-            <ul class="ov-dot-list" role="list">
-              {s.dots.groups.map((g) => {
-                const label = typeof g.code === "string" ? g.code : g.code[lang];
-                const col = TONE_HEX[g.tone] ?? "#706757";
-                return (
-                  <li>
-                    <span class="ov-pips" aria-hidden="true">
-                      {Array.from({ length: g.n }).map(() => (
-                        <i style={`background:${col}`} />
-                      ))}
-                    </span>
-                    <span class="ov-dot-n">{g.n}</span>
-                    <span class="ov-dot-l">{label}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p class="ov-dot-cap">{s.dots.caption[lang]}</p>
-          </div>
-        </div>
-      </header>
-
-      <!-- 5 Concise Findings -->
-      <div class="ov-findings">
-        {s.findings.map((f, i) => (
-          <section class="ov-find" id={f.id} aria-labelledby={`${f.id}-h`}>
-            <div class="ov-in">
-              <div class="ov-fhead">
-                <span class="ov-fno">
-                  {zh ? `发现 ${findingNo(i)}` : `FINDING ${findingNo(i)}`}
-                </span>
-                <h2 id={`${f.id}-h`}>{glue(f.title[lang])}</h2>
-              </div>
-
-              <div class="ov-fgrid">
-                <div class="ov-fbody">
-                  {f.body.map((p) => (
-                    <p>{glue(p[lang])}</p>
-                  ))}
-                </div>
-
-                <aside class="ov-deck" aria-label={zh ? "原始材料摘引" : "Source excerpts"}>
-                  {f.deck.map((card) => (
-                    <blockquote class="ov-card">
-                      <p>{glue(card.quote[lang])}</p>
-                      <cite>{card.source[lang]}</cite>
-                    </blockquote>
-                  ))}
-                </aside>
-              </div>
-
-              <!-- Paired Signature Interactive Plate -->
-              <div
-                class="ov-plate-wrap"
-                id={i === 0 ? "dig-title" : i === 1 ? "kf-sections" : i === 3 ? "kf-bridge" : i === 4 ? "kf-floods" : undefined}
-              >
-                {i === 0 && <StrataAtlas lang={lang} />}
-                {i === 1 && <Cities lang={lang} />}
-                {i === 2 && <Platform lang={lang} />}
-                {i === 3 && <ZhouqiaoCurtain lang={lang} />}
-                {i === 4 && <EvidenceConsole lang={lang} />}
-              </div>
-
-              <div class="ov-actions">
-                <a class="ov-act primary" href={`${analysisHref}#${f.more}`}>
-                  <span>{zh ? "阅读本节完整考据" : "Read full analysis"}</span>
-                  <Fragment set:html={icon("arrow-right", { size: 15 })} />
-                </a>
-                <a class="ov-act" href={exploreHref}>
-                  <span>{zh ? "在探索页核验数据" : "Verify in Explore"}</span>
-                  <Fragment set:html={icon("arrow-right", { size: 15 })} />
-                </a>
-              </div>
-            </div>
-          </section>
-        ))}
-      </div>
-
-      <!-- Compact Collapsible 3-Rule Method & Caveat -->
-      <section class="ov-method" id="method" aria-labelledby="ov-method-h">
-        <div class="ov-in">
-          <div class="ov-mhead">
-            <span class="ov-kicker">{zh ? "核对规则" : "METHOD IN BRIEF"}</span>
-            <h2 id="ov-method-h">{zh ? "怎样核对这些记录" : "How the records were checked"}</h2>
-            <p class="ov-mlead">{glue(s.method.lead[lang])}</p>
-          </div>
-
-          <div class="ov-acc">
-            {s.method.steps.map((step, idx) => (
-              <details open={idx === 0}>
-                <summary>
-                  <span class="ov-sn">{String(idx + 1).padStart(2, "0")}</span>
-                  <span class="ov-st">{step.title[lang]}</span>
-                  <span class="ov-sx" aria-hidden="true">+</span>
-                </summary>
-                <div class="ov-sbody">
-                  {step.body.map((p) => (
-                    <p>{glue(p[lang])}</p>
-                  ))}
-                </div>
-              </details>
-            ))}
-          </div>
-
-          <p class="ov-caveat">{glue(s.caveat[lang])}</p>
-        </div>
-      </section>
-
-      <!-- Closing Statement & 3-Card Destination Gateway -->
-      <footer class="ov-closing">
-        <div class="ov-in">
-          <p class="ov-stmt">{glue(s.closing.statement[lang])}</p>
-
-          <div class="ov-gateways">
-            <a class="ov-gw" href={analysisHref}>
-              <span class="gw-k">{zh ? "01 · 完整长文" : "01 · FULL MONOGRAPH"}</span>
-              <strong>{zh ? "完整分析报告（约 12 分钟）" : "Full Analysis (12 min)"}</strong>
-              <p>
-                {zh
-                  ? "含完整文献论证、全部 9 幅剖面图版、三张核对数据总表及方法附录 A–C。"
-                  : "Complete textual argument, all 9 plates, summary data tables, and Appendix A–C."}
-              </p>
-              <span class="gw-go">{zh ? "进入分析 →" : "Open analysis →"}</span>
-            </a>
-
-            <a class="ov-gw" href={exploreHref}>
-              <span class="gw-k">{zh ? "02 · 交互工作台" : "02 · WORKSPACE"}</span>
-              <strong>{zh ? "计算考古探索页" : "Computational Explore"}</strong>
-              <p>
-                {zh
-                  ? "力导引证据图谱、纯矢量 CAD 叠城剖面切割、双核标尺实验与 39 条档案检索。"
-                  : "Force-directed citation graph, CAD transect slicer, dual-core ΔH lab, and 39 records."}
-              </p>
-              <span class="gw-go">{zh ? "打开探索页 →" : "Open Explore →"}</span>
-            </a>
-
-            <a class="ov-gw" href={downloadHref}>
-              <span class="gw-k">{zh ? "03 · 原始表格" : "03 · OPEN DATA"}</span>
-              <strong>{zh ? "三张双语 CSV 数据表" : "Bilingual CSV Tables"}</strong>
-              <p>
-                {zh
-                  ? "直接下载 cities.csv、evidence.csv、sources.csv，每条记录均附出处页码与口径。"
-                  : "Download cities.csv, evidence.csv, and sources.csv with locators and datums."}
-              </p>
-              <span class="gw-go">{zh ? "前往下载 →" : "Download data →"}</span>
-            </a>
-          </div>
-        </div>
-      </footer>
-    </div>
+    <Dig lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "9 份公开材料，39 条记录" : "9 public sources, 39 records" }]}>
+      <Wall lang={lang} slot="wall" />
+      <Places lang={lang} slot="cities" />
+      <Core lang={lang} slot="core" />
+      <Model lang={lang} which="platform" slot="platform" />
+      <Model lang={lang} which="gate" slot="gate" />
+      <Crossing lang={lang} slot="crossing" />
+      <Silt lang={lang} slot="sites" />
+      <Tags lang={lang} slot="tags" />
+    </StudyReport>
   </article>
 </Base>
 
-<style is:global>
-  html:has(.kaifeng-study) {
-    --ground: #f7f4eb;
-    --ink: #2b271f;
-    --ink-2: #534d42;
-    --ink-3: #706757;
-    --rust: #ad4d2f;
-    --hair: #d0c6b5;
+<script>
+  // the pieces of earth come once the six cities are here (dig.ts says so), or when the report is near
+  const root = document.documentElement, need = () => root.setAttribute("data-earth", "");
+  addEventListener("dig:told", need, { once: true });
+  const report = document.querySelector(".study-report");
+  if (report) {
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && (need(), near.disconnect()), { rootMargin: "1200px 0px" });
+    near.observe(report);
   }
-  html[data-mode="dark"]:has(.kaifeng-study) {
-    --ground: #201e1a;
-    --ink: #f6efdf;
-    --ink-2: #d6cab6;
-    --ink-3: #afa48e;
-    --rust: #d97949;
-    --hair: #524a40;
+</script>
+
+<style lang="css" is:global>
+  html[data-earth] {
+    --cores: url("/kaifeng/deep/cores.avif");
+    --model: url("/kaifeng/deep/platform-956.avif");
   }
-  html:has(.kaifeng-study) :is(.kaifeng-study, .site-header, .studybar) {
+  /* drafting film, the staff's red, brick: on the root, since the figures use them too */
+  html:has(.dig-study) {
+    --ground: #e5e9e4;
+    --ink: #1f2420;
+    --ink-2: #454e47;
+    --ink-3: #646f67;
+    --hair: #bcc6be;
+    --rust: #ad3a20;
+    --brick: #6d7d84;
+    --staff: #b8432c;
+    --staff-2: #f6f3ea;
+  }
+  html[data-mode="dark"]:has(.dig-study) {
+    --ground: #151916;
+    --ink: #e8ebe4;
+    --ink-2: #b9c1b9;
+    --ink-3: #8f9a91;
+    --hair: #343c36;
+    --rust: #e4714f;
+    --brick: #8296a0;
+    --staff-2: #d9d5c8;
+  }
+</style>
+<style>
+  .dig-study {
     --bg-1: var(--ground);
     background: var(--ground);
   }
-  /* Compact 40px study bar that blends into the dark coin hero for immersion */
-  html:has(.kaifeng-study) .studybar {
-    height: 40px;
-    transition: background .28s ease, border-color .28s ease, color .28s ease;
-  }
-  html:has(.kaifeng-study) .studybar .sb-in { gap: 16px; }
-  html:has(.kaifeng-study) .studybar .sb-home,
-  html:has(.kaifeng-study) .studybar .sb-nav a { font-size: 13.5px; line-height: 16px; }
-  html:has(.kaifeng-study) .studybar .sb-nav { gap: 22px; }
-  html:has(.kaifeng-study) .studybar .sb-seal { font-size: 14px; padding: 3px 5px; }
-  html:has(.kaifeng-study) .studybar .sb-mark { width: 9px; height: 9px; border-radius: 2px; }
-  html:has(.kaifeng-study) .studybar .sb-back { width: 26px; height: 26px; }
-  html:has(.kaifeng-study [data-opening][data-coin]) .studybar {
-    background: rgba(18, 29, 28, 0.80);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom-color: rgba(255, 244, 218, 0.08);
-    --fg-1: #efe7d6;
-    --fg-3: #b8b0a0;
-  }
-  html:has(.kaifeng-study [data-opening][data-coin]) .studybar .sb-back {
-    color: #efe7d6;
-    border-color: rgba(255, 244, 218, 0.16);
-    background: rgba(255, 244, 218, 0.06);
-  }
-  html:has(.kaifeng-study [data-opening][data-coin]) .studybar .sb-nav a:hover,
-  html:has(.kaifeng-study [data-opening][data-coin]) .studybar .sb-nav a[aria-current] {
-    color: #fff6e5;
-  }
-  html:has(.kaifeng-study) .studybar[data-stuck] { border-color: var(--hair); }
-</style>
-
-<style>
-  .kf-ov {
+  .dig-study :global(.studybar),
+  :global(body:has([data-dig-study]) .site-header) {
     background: var(--ground);
-    color: var(--ink);
-    border-top: 1px solid var(--hair);
-    overflow-x: clip;
   }
-  .ov-in {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding-inline: var(--grid-margin);
+  .dig-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
   }
-
-  /* ---- Executive Header ---- */
-  .ov-hero {
-    padding: clamp(56px, 8svh, 96px) 0 clamp(36px, 5svh, 58px);
-    border-bottom: 1px solid var(--hair);
+  .dig-study :global(.study-report) {
+    border-top-color: var(--hair);
   }
-  .ov-top-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px 20px;
-    margin-bottom: 18px;
+  /* below 1440 there is no empty column at the right: a figure takes the margins on both sides */
+  .dig-study :global(.report-col .out) {
+    --dig-col: calc((100vw - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
   }
-  .ov-kicker {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    color: var(--rust);
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .dig-study :global(.report-col .out) {
+      margin-inline: calc(-2 * (var(--dig-col) + var(--grid-gutter)));
+    }
   }
-  .ov-meta {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    color: var(--ink-3);
-  }
-  .ov-h1 {
-    margin: 0;
-    font-family: var(--font-serif);
-    font-size: clamp(32px, 3.6vw, 52px);
-    font-weight: 500;
-    line-height: 1.18;
-    letter-spacing: -0.015em;
-    color: var(--ink);
-    text-wrap: balance;
-  }
-  .ov-dek {
-    margin: 18px 0 0;
-    max-width: 720px;
-    font-family: var(--font-serif);
-    font-size: clamp(19px, 1.5vw, 23px);
-    line-height: 1.62;
-    color: var(--ink);
-    text-wrap: pretty;
-  }
-  .ov-intro-line {
-    margin: 14px 0 0;
-    max-width: 720px;
-    font-family: var(--font-sans);
-    font-size: 15px;
-    line-height: 1.65;
-    color: var(--ink-2);
-  }
-  .ov-intro-line strong {
-    color: var(--rust);
-    font-family: var(--font-mono);
-    font-weight: 700;
-  }
-
-  .ov-ledger {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin: 34px 0 0;
-    padding: 0;
-    border-top: 1.5px solid var(--ink);
-    border-bottom: 1px solid var(--hair);
-  }
-  .ov-li {
-    padding: 16px 14px 16px 0;
-    min-width: 0;
-  }
-  .ov-li + .ov-li {
-    padding-left: 16px;
-    border-left: 1px solid var(--hair);
-  }
-  .ov-li dt {
-    font-family: var(--font-serif);
-    font-size: clamp(24px, 2.3vw, 31px);
-    line-height: 1.1;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-  }
-  .ov-li-lbl {
-    margin: 6px 0 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .ov-li-sub {
-    margin: 3px 0 0;
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--ink-3);
-  }
-
-  .ov-dots {
-    margin-top: 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .ov-dot-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 22px;
-    font-size: 13px;
-    color: var(--ink-2);
-  }
-  .ov-dot-list li {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .ov-pips {
-    display: inline-flex;
-    gap: 3px;
-  }
-  .ov-pips i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-  }
-  .ov-dot-n {
-    font-family: var(--font-mono);
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .ov-dot-cap {
-    margin: 0;
-    font-size: 12px;
-    color: var(--ink-3);
-  }
-
-  /* ---- 5 Concise Findings ---- */
-  .ov-find {
-    padding: clamp(52px, 7svh, 84px) 0;
-    border-bottom: 1px solid var(--hair);
-    scroll-margin-top: 72px;
-  }
-  .ov-fhead {
-    margin-bottom: 24px;
-    max-width: 780px;
-  }
-  .ov-fno {
-    display: inline-block;
-    margin-bottom: 8px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    color: var(--rust);
-  }
-  .ov-fhead h2 {
-    margin: 0;
-    font-family: var(--font-serif);
-    font-size: clamp(25px, 2.5vw, 36px);
-    font-weight: 500;
-    line-height: 1.28;
-    color: var(--ink);
-    text-wrap: balance;
-  }
-
-  .ov-fgrid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(280px, 0.9fr);
-    gap: 28px 44px;
-    align-items: start;
-  }
-  .ov-fbody {
-    font-family: var(--font-serif);
-    font-size: clamp(16.5px, 1.22vw, 18.5px);
-    line-height: 1.82;
-    color: var(--ink);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .ov-fbody p {
-    margin: 0;
-    text-wrap: pretty;
-  }
-
-  .ov-deck {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .ov-card {
-    margin: 0;
-    padding: 13px 15px;
-    border: 1px solid var(--hair);
-    border-left: 2.5px solid var(--rust);
-    background: color-mix(in srgb, var(--ground) 92%, var(--hair));
-  }
-  .ov-card p {
-    margin: 0 0 6px;
-    font-family: var(--font-serif);
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--ink);
-  }
-  .ov-card cite {
-    display: block;
-    font-style: normal;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.4;
-    color: var(--ink-3);
-  }
-
-  .ov-plate-wrap {
-    margin-top: 28px;
-    scroll-margin-top: 72px;
-  }
-  .ov-plate-wrap :global(.s3d-plate),
-  .ov-plate-wrap :global(.gpr-plate),
-  .ov-plate-wrap :global(.klab-plate),
-  .ov-plate-wrap :global(.k-plate) {
-    max-width: none !important;
-    margin-block: 0 !important;
-  }
-
-  .ov-actions {
-    margin-top: 24px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 22px;
-  }
-  .ov-act {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: var(--font-sans);
-    font-size: 13.5px;
-    font-weight: 560;
-    color: var(--ink-2);
-    text-decoration: none;
-    padding-bottom: 2px;
-    border-bottom: 1px solid transparent;
-    transition: color 150ms ease, border-color 150ms ease;
-  }
-  .ov-act.primary {
-    color: var(--rust);
-    border-bottom-color: color-mix(in srgb, var(--rust) 45%, transparent);
-  }
-  .ov-act:hover {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
-  }
-
-  /* ---- Compact Collapsible Method ---- */
-  .ov-method {
-    padding: clamp(52px, 6.5svh, 76px) 0;
-    border-bottom: 1px solid var(--hair);
-  }
-  .ov-mhead {
-    max-width: 720px;
-    margin-bottom: 24px;
-  }
-  .ov-mhead h2 {
-    margin: 8px 0 10px;
-    font-family: var(--font-serif);
-    font-size: clamp(24px, 2.2vw, 32px);
-    font-weight: 500;
-  }
-  .ov-mlead {
-    margin: 0;
-    font-size: 15.5px;
-    line-height: 1.72;
-    color: var(--ink-2);
-  }
-  .ov-acc {
-    border-top: 1px solid var(--ink);
-  }
-  .ov-acc details {
-    border-bottom: 1px solid var(--hair);
-  }
-  .ov-acc summary {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) 24px;
-    align-items: center;
-    gap: 10px;
-    padding: 15px 4px;
-    cursor: pointer;
-    list-style: none;
-    font-size: 16px;
-    font-weight: 560;
-    color: var(--ink);
-  }
-  .ov-acc summary::-webkit-details-marker { display: none; }
-  .ov-sn {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--rust);
-    font-weight: 700;
-  }
-  .ov-sx {
-    font-family: var(--font-mono);
-    font-size: 18px;
-    text-align: right;
-    color: var(--ink-3);
-    transition: transform 180ms ease;
-  }
-  .ov-acc details[open] .ov-sx {
-    transform: rotate(45deg);
-    color: var(--rust);
-  }
-  .ov-sbody {
-    padding: 0 28px 18px 44px;
-    max-width: 780px;
-    font-size: 14.5px;
-    line-height: 1.74;
-    color: var(--ink-2);
-  }
-  .ov-sbody p { margin: 0; }
-  .ov-caveat {
-    margin: 24px 0 0;
-    padding: 14px 16px;
-    border-left: 2.5px solid var(--ink-3);
-    background: color-mix(in srgb, var(--ground) 93%, var(--hair));
-    font-size: 13.5px;
-    line-height: 1.65;
-    color: var(--ink-2);
-  }
-
-  /* ---- Closing Statement & 3-Card Gateway ---- */
-  .ov-closing {
-    padding: clamp(56px, 8svh, 96px) 0 clamp(68px, 9svh, 108px);
-  }
-  .ov-stmt {
-    margin: 0 0 36px;
-    max-width: 760px;
-    font-family: var(--font-serif);
-    font-size: clamp(24px, 2.5vw, 36px);
-    font-weight: 450;
-    line-height: 1.38;
-    color: var(--ink);
-    text-wrap: balance;
-  }
-  .ov-gateways {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .ov-gw {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 20px;
-    border: 1px solid var(--hair);
-    background: color-mix(in srgb, var(--ground) 95%, var(--hair));
-    color: var(--ink);
-    text-decoration: none;
-    transition: border-color 180ms ease, transform 180ms ease;
-  }
-  .ov-gw:hover {
-    border-color: var(--rust);
-    transform: translateY(-2px);
-  }
-  .gw-k {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    color: var(--rust);
-  }
-  .ov-gw strong {
-    font-family: var(--font-serif);
-    font-size: 19px;
-    font-weight: 500;
-    line-height: 1.3;
-  }
-  .ov-gw p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.58;
-    color: var(--ink-2);
-  }
-  .gw-go {
-    margin-top: auto;
-    padding-top: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .ov-gw:hover .gw-go { color: var(--rust); }
-
-  @media (max-width: 900px) {
-    .ov-fgrid { grid-template-columns: 1fr; gap: 22px; }
-    .ov-gateways { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 720px) {
-    .ov-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ov-li:nth-child(odd) { padding-left: 0; border-left: 0; }
-    .ov-li:nth-child(n + 3) { border-top: 1px solid var(--hair); }
-    .ov-sbody { padding: 0 8px 16px 0; }
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .dig-study :global(.report-col .out) {
+      margin-inline: calc(-3 * (var(--dig-col) + var(--grid-gutter)));
+    }
   }
 </style>

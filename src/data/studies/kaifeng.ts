@@ -8,7 +8,7 @@ export const kaifeng: Study = {
   topic: "geography",
   date: "2026-12-26",
   cover: { scene: "gv-rules", tone: "cactus" },
-  pages: ["overview", "analysis", "explore", "download"],
+  pages: ["overview", "download"],
   title: { zh: "开封城下的六座城", en: "The six cities beneath Kaifeng" },
   dek: {
     zh: "在开封，找一处地方往下挖，能把六座城一座座挖出来吗？查到的发掘记录里，没有这样的地方。就连宋代的文化层，隔一堵墙，埋深也不一样。",

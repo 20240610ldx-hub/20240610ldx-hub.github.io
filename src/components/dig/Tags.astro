@@ -1,0 +1,155 @@
+---
+/** The thirty-nine records as the tags tied to finds, sorted by where each one is measured from. */
+import type { Lang } from "../../i18n/ui";
+import Plate from "./Plate.astro";
+import { kaifengRaw } from "../../data/explore/kaifeng";
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const { records } = kaifengRaw();
+const groups = [
+  { h: zh ? "从当地地面往下" : "Down from the ground", is: (r: (typeof records)[number]) => r.reference === "ground" },
+  { h: zh ? "从当时路面往下" : "Down from the street", is: (r: (typeof records)[number]) => r.reference === "street" },
+  { h: zh ? "从海平面往上" : "Up from the sea", is: (r: (typeof records)[number]) => r.reference === "amsl" },
+  { h: zh ? "东西自己的大小" : "The size of the thing", is: (r: (typeof records)[number]) => ["trench", "structure", "gap", "deposit"].includes(r.reference) },
+  { h: zh ? "没有米数，只有先后或判断" : "No metres, only order or judgement", is: (r: (typeof records)[number]) => r.reference === "none" },
+].map((g) => ({ h: g.h, list: records.filter(g.is) }));
+if (groups.reduce((n, g) => n + g.list.length, 0) !== records.length) throw new Error("a Kaifeng record is in no group, or in two");
+const first = records.find((r) => r.id === "T1W")!;
+---
+
+<Plate id="kf-tags" title={zh ? "同样写着“米”，起点有四种" : "All in metres, from four kinds of starting point"} sub={zh ? "一张标签是一条记录。点开看写的是什么、出自哪里。" : "Each tag is one record. Choose one to read it and see where it comes from."}>
+  <div class="tags" data-tags>
+    {
+      groups.map((g) => (
+        <div class="row">
+          <p><b>{g.list.length}</b> {g.h}</p>
+          <ul>
+            {g.list.map((r) => (
+              <li><button type="button" aria-pressed={r.id === first.id ? "true" : "false"} data-site={r.site[lang]} data-claim={r.claim[lang]} data-read={r.reading[lang]} data-src={`${r.source}${zh ? "，" : ", "}${r.locator}`}>{r.id}</button></li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+    <div class="read" aria-live="polite">
+      <p class="big" data-o="site">{first.site[lang]}</p>
+      <p><span class="num" data-o="read">{first.reading[lang]}</span></p>
+      <p data-o="claim">{first.claim[lang]}</p>
+      <p class="soft" data-o="src">{`${first.source}${zh ? "，" : ", "}${first.locator}`}</p>
+    </div>
+  </div>
+  <Fragment slot="note">{zh ? "出处的字母对应文末九份材料。全部记录在下载页的表里。" : "Source letters refer to the nine sources at the end. All records are in the tables on the download page."}</Fragment>
+</Plate>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-tags]").forEach((root) => {
+    const tags = [...root.querySelectorAll<HTMLButtonElement>("button")], out = [...root.querySelectorAll<HTMLElement>("[data-o]")];
+    root.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest("button");
+      if (!b) return;
+      tags.forEach((t) => t.setAttribute("aria-pressed", String(t === b)));
+      out.forEach((o) => (o.textContent = b.dataset[o.dataset.o!] ?? ""));
+    });
+  });
+</script>
+
+<style>
+  .tags {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    column-gap: 44px;
+  }
+  .row {
+    grid-column: 1;
+    padding-block: 12px 14px;
+    border-top: 1px solid var(--hair);
+  }
+  .row p {
+    font-size: 14.5px;
+  }
+  .row b {
+    font-size: 19px;
+    margin-right: 4px;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 8px;
+    margin-top: 8px !important;
+  }
+  /* a paper tag, one end cut to a point, with an eye for the string */
+  button {
+    position: relative;
+    min-width: 58px;
+    height: 30px;
+    padding: 0 10px 0 21px;
+    border: 0;
+    background: color-mix(in srgb, #c9a86c 46%, var(--ground));
+    color: var(--ink);
+    font: 600 13px/30px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    cursor: pointer;
+    clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+  }
+  button::before {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: 12px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ground);
+  }
+  button:hover {
+    background: color-mix(in srgb, #c9a86c 78%, var(--ground));
+  }
+  button[aria-pressed="true"] {
+    background: var(--rust);
+    color: #fffaf0;
+  }
+  button:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .read {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: start;
+    position: sticky;
+    top: 96px;
+    min-height: 190px;
+    padding-top: 12px;
+    border-top: 2px solid var(--rust);
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .read .num {
+    font-size: 21px;
+    white-space: normal;
+  }
+  .read .soft {
+    font-size: 13px;
+  }
+  @container (width < 700px) {
+    .tags {
+      grid-template-columns: 1fr;
+    }
+    .read {
+      grid-column: 1;
+      grid-row: auto;
+      top: auto;
+      bottom: 0;
+      min-height: 176px;
+      padding-bottom: 12px;
+      background: var(--ground);
+    }
+  }
+</style>

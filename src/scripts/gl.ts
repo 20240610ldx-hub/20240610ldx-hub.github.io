@@ -86,8 +86,13 @@ export function rgb(c: string): V3 {
   const h = m.startsWith("#") ? [1, 3, 5].map((i) => parseInt(m.slice(i, i + 2), 16)) : (m.match(/[\d.]+/g) ?? ["128", "128", "128"]).slice(0, 3).map(Number);
   return [h[0] / 255, h[1] / 255, h[2] / 255];
 }
-/** a gzipped file, unpacked by the browser */
-export const inflate = (url: string) => fetch(url).then((r) => new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()).then((b) => new Uint8Array(b));
+/** A .gz asset may already be transparently decoded by a dev server or CDN. */
+export const inflate = async (url: string) => {
+  const r = await fetch(url);
+  if (!r.ok || !r.body) throw Error(`Unable to load terrain asset: ${r.status}`);
+  const body = r.headers.get("content-encoding")?.includes("gzip") ? r.arrayBuffer() : new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  return new Uint8Array(await body);
+};
 /** a point of the world on screen, in CSS pixels; null if it is behind the eye */
 export function onScreen(M: ArrayLike<number>, p: V3, w: number, h: number) {
   const c = [0, 1, 3].map((r) => M[r] * p[0] + M[4 + r] * p[1] + M[8 + r] * p[2] + M[12 + r]);

@@ -28,8 +28,10 @@ interface Props {
   headerPinned?: boolean;
   /** long-form pages: offer the reading mode */
   focusable?: boolean;
+  /** the picture a page opens on, fetched ahead of the fonts */
+  first?: string;
 }
-const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true, focusable = false } = Astro.props;
+const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true, focusable = false, first } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -64,6 +66,7 @@ const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003
       } catch (e) {}
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {first && <link rel="preload" as="image" href={first} fetchpriority="high" />}
     <Font cssVariable="--font-hanken" preload={[{ style: "normal" }]} />
     <Font cssVariable="--font-newsreader" preload={[{ style: "normal" }]} />
     <Font cssVariable="--font-jetbrains" />

@@ -1,0 +1,186 @@
+---
+/** One spot, straight down: the walls met by the ramp north of today's west gate, one metre to one block. */
+import type { Lang } from "../../i18n/ui";
+import Plate from "./Plate.astro";
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+const parts = [[2.4, 3], [3, 11], [11, 11.4], [11.4, 12.6]];
+const notes = [
+  { at: 3, up: 0, num: zh ? "3 米" : "3 m", big: zh ? "明清城墙" : "Ming–Qing wall", soft: zh ? "两朝记在一起，只写明在这个深度见到。" : "The two are recorded together, met at this depth." },
+  { at: 7, up: 0.5, num: zh ? "3—11 米" : "3–11 m", big: zh ? "北宋内城西墙" : "West wall of the Song inner city", soft: zh ? "上部内侧还有包墙的青砖，下部靠钻探，只见夯土。" : "Facing bricks high on the inner side; lower down, drill holes met only rammed earth." },
+  { at: 11.35, up: 1, num: zh ? "11—11.4 米" : "11–11.4 m", big: zh ? "唐代汴州的墙基" : "Footings of Tang Bianzhou", soft: "" },
+  { at: 11.5, up: 0, num: "", big: "", soft: zh ? "再往下是没人动过的生土。" : "Below that, natural soil no one had disturbed." },
+];
+---
+
+<Plate
+  id="kf-core"
+  title={zh ? "一直往下，到第三堵墙为止" : "Straight down, as far as the third wall"}
+  sub={zh ? "九份材料里，三代城墙叠在一处的只有这里：今天西门北边的登城马道。" : "In the nine sources, city walls of three periods lie one on another only here, by the ramp north of today’s west gate."}
+>
+  <div class="shaft">
+    <i class="rod" style="--n:14"></i>
+    <b class="tick" style="--d:5">5</b><b class="tick" style="--d:10">10</b>
+    <div class="earth" role="img" aria-label={zh ? "从地面往下：3 米见明清城墙，3 到 11 米是北宋内城墙，11 到 11.4 米是唐代墙基，再下是生土。" : "Down from the surface: Ming–Qing wall at 3 m, Song inner wall from 3 to 11 m, Tang footings from 11 to 11.4 m, natural soil below."}>
+      {parts.map(([a, b], i) => <i class:list={["part", { up: i === 0, down: i === 3 }]} style={`--a:${a};--b:${b}`}></i>)}
+    </div>
+    <ul>
+      {notes.map((n) => <li style={`--d:${n.at};--up:${n.up}`}>{n.big && <><span class="num">{n.num}</span> <span class="big">{n.big}</span></>}{n.soft && <span class="soft">{n.soft}</span>}</li>)}
+    </ul>
+    <div class="guess"><span class="big">{zh ? "12—14 米，大梁？" : "12–14 m, Daliang?"}</span><span class="soft">{zh ? "地方史的推测，没有标出探孔。" : "An estimate in a local history. It names no borehole."}</span></div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "标杆一格一米，从当时的地表量起。两米以上没有记录，留空。墙宽是示意。大梁的虚线框不属于这个地点，放在这里只为比较深度。据孟凡人综述（M）第 355 页，《开封地方文化全书》（D）。"
+      : "Each block of the staff is a metre, from the surface at the time. Nothing is on record above about two metres, so it is left blank. Widths are only indicated. The dashed box does not belong to this spot; it is here to compare depths. After Meng (M), p. 355, and the local encyclopaedia (D)."}
+  </Fragment>
+</Plate>
+
+<style>
+  .shaft {
+    --m: 37px;
+    position: relative;
+    height: calc(14.1 * var(--m));
+    border-top: 2px solid var(--ink);
+  }
+  .rod {
+    left: 34px;
+    height: calc(14 * var(--m));
+  }
+  .tick {
+    position: absolute;
+    left: 0;
+    top: calc(var(--d) * var(--m) - 10px);
+    width: 26px;
+    text-align: right;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  .earth {
+    position: absolute;
+    left: 62px;
+    top: 0;
+    width: calc(4.4 * var(--m));
+    height: calc(12.6 * var(--m));
+    border-inline: 1px dashed var(--ink-3);
+  }
+  .part {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--a) * var(--m));
+    height: calc((var(--b) - var(--a)) * var(--m));
+    background: var(--cores) no-repeat;
+    background-size: calc(38.4 * var(--m)) calc(15 * var(--m));
+    background-position: calc(-0.2 * var(--m)) calc(var(--a) * -1 * var(--m));
+  }
+  .part.up {
+    mask-image: linear-gradient(transparent, #000 80%);
+  }
+  .part.down {
+    mask-image: linear-gradient(#000 30%, transparent);
+  }
+  li {
+    position: absolute;
+    left: calc(62px + 4.4 * var(--m) + 58px);
+    top: calc(var(--d) * var(--m));
+    translate: 0 calc(var(--up) * -100% - (1 - var(--up)) * 11px * var(--one, 1));
+    max-width: 21em;
+    font-size: 15px;
+  }
+  li::before {
+    content: "";
+    position: absolute;
+    right: calc(100% + 8px);
+    width: 44px;
+    border-top: 1.25px solid var(--ink);
+    top: calc(11px + var(--up) * (100% - 22px));
+  }
+  li:nth-child(3)::before {
+    top: auto;
+    bottom: 4px;
+  }
+  li:nth-child(4) {
+    --one: 0;
+  }
+  li:nth-child(4)::before {
+    display: none;
+  }
+  li .big {
+    display: inline;
+    margin-left: 6px;
+  }
+  li .num {
+    font-size: 16px;
+  }
+  li .soft {
+    display: block;
+  }
+  .guess {
+    position: absolute;
+    right: 0;
+    top: calc(12 * var(--m));
+    height: calc(2 * var(--m));
+    width: 300px;
+    padding: 0 18px;
+    border: 1.5px dashed var(--rust);
+    display: grid;
+    align-content: center;
+  }
+  @container (width < 620px) {
+    .shaft {
+      --m: 34px;
+    }
+    .rod {
+      left: 20px;
+      width: 6px;
+    }
+    .tick {
+      width: 15px;
+      font-size: 12px;
+    }
+    .earth {
+      left: 34px;
+      width: 84px;
+    }
+    li {
+      left: 146px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    li::before {
+      width: 18px;
+      right: calc(100% + 5px);
+    }
+    li .num {
+      font-size: 14px;
+      display: block;
+    }
+    li .big {
+      margin-left: 0;
+    }
+    li:nth-child(4) .soft {
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+    li:nth-child(4) {
+      top: calc(11.42 * var(--m));
+    }
+    .shaft {
+      height: calc(14.1 * var(--m) + 26px);
+    }
+    .guess {
+      top: calc(12 * var(--m) + 24px);
+      left: 146px;
+      width: auto;
+      padding: 0 8px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .guess .big {
+      font-size: 14px;
+    }
+  }
+</style>

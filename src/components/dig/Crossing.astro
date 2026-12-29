@@ -1,0 +1,199 @@
+---
+/**
+ * Zhou Bridge, its north bank and the river to the east: three digs at one scale, each hung from its own zero.
+ * Crops of the drawn face (crossing.avif, pack.py); what was measured is at full strength.
+ */
+import type { Lang } from "../../i18n/ui";
+import Plate from "./Plate.astro";
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+const SUM = 26.8, D = 15;
+const c = 4.6; // the arch's middle in its crop
+const river = Array.from({ length: 25 }, (_, i) => -1 + i / 12).map((u) => `${(5.5 + 4 * u).toFixed(2)} ${(14.5 - 4.8 * Math.abs(u) ** 2.6).toFixed(2)}`);
+const digs = [
+  {
+    id: "z1", at: 0, w: 9.2, zero: zh ? "当时的路面" : "The street then", name: zh ? "桥" : "The bridge", era: zh ? "明" : "Ming",
+    keep: `M${c - 4.4} 4.26H${c + 4.35}V4.74H${c - 4.4}ZM${c - 3.7} 9.7V7.82A3.7 3.55 0 0 1 ${c + 3.7} 7.82V9.7H${c + 2.9}V7.82A2.9 2.9 0 0 0 ${c - 2.9} 7.82V9.7Z`,
+    dims: `M${c - 2.9} 8.6H${c + 2.9}M${c - 2.9} 8.35V8.85M${c + 2.9} 8.35V8.85`,
+    marks: [{ d: 4.3, x: 0.2, t: zh ? "桥面约 4.3 米" : "paving about 4.3 m", up: 1 }, { d: 8.6, x: c, t: zh ? "桥孔宽 5.8 米" : "arch 5.8 m wide", mid: 1 }],
+  },
+  {
+    id: "zn", at: 9.2, w: 6.6, zero: zh ? "当地地面" : "Ground at the spot", name: zh ? "北岸石壁" : "The north bank", era: zh ? "北宋" : "Song",
+    keep: "M.3 6.78H6.3V12.12H.3Z",
+    dims: "M.08 6.8V10.1M-.12 6.8H.28M-.12 10.1H.28M6.52 6.8V12.1M6.32 6.8H6.72M6.32 12.1H6.72",
+    marks: [{ d: 6.8, x: 0.3, t: zh ? "壁顶约 6.8 米" : "top about 6.8 m", up: 1 }, { d: 12.2, x: 0.3, t: zh ? "通高 5.3 米，上面 3.3 米有雕刻" : "5.3 m high, the upper 3.3 m carved", down: 1 }],
+  },
+  {
+    id: "ze", at: 15.8, w: 11, zero: zh ? "当地地面" : "Ground at the spot", name: zh ? "桥东的汴河" : "The river to the east", era: zh ? "唐宋" : "Tang and Song",
+    keep: `M${river.join("L")}Z`,
+    dims: "M.2 9.5H1.2M.2 10H1.2M.7 9.5V10M4.6 14.5H6.4",
+    marks: [{ d: 9.5, x: 0.2, t: zh ? "河堤 9.5—10 米" : "banks 9.5–10 m", up: 1 }, { d: 14.4, x: 5.5, t: zh ? "河底 14.5 米" : "bed 14.5 m", mid: 1, lit: 1, up: 1 }],
+  },
+];
+---
+
+<Plate
+  id="kf-crossing"
+  title={zh ? "一个渡口，三把尺子" : "One crossing, three measuring tapes"}
+  sub={zh ? "三处分头发掘，各量各的。颜色实的是有记录的，淡的是补画的。" : "Three separate digs, each measured on its own. Full strength is on record; pale is filled in."}
+>
+  <div class="three">
+    {
+      digs.map((g) => (
+        <section style={`--w:${g.w};--at:${g.at}`}>
+          <p class="who"><span class="big">{g.name}</span><span class="soft">{g.era}</span></p>
+          <div class="cut">
+            <span class="zero">{g.zero}</span>
+            <img class="faint" src="/kaifeng/deep/crossing.avif" width="1608" height="900" alt="" loading="lazy" decoding="async" />
+            <img class="kept" src="/kaifeng/deep/crossing.avif" width="1608" height="900" alt="" loading="lazy" decoding="async" style={`clip-path:url(#kf-${g.id})`} />
+            <svg viewBox={`0 0 ${g.w} ${D}`} aria-hidden="true">
+              <defs><clipPath id={`kf-${g.id}`} clipPathUnits="objectBoundingBox"><path transform={`scale(${1 / SUM} ${1 / D}) translate(${g.at} 0)`} d={g.keep} /></clipPath></defs>
+              <path class="dim" d={g.dims} />
+            </svg>
+            <i class="rod" style={`--n:15;height:100%;left:0`}></i>
+            {g.marks.map((m) => <b class:list={["m", { up: m.up, mid: m.mid, down: m.down, lit: m.lit }]} style={`left:${(m.x / g.w) * 100}%;top:${(m.d / D) * 100}%`}>{m.t}</b>)}
+          </div>
+          <ul class="under">{g.marks.map((m) => <li>{m.t}</li>)}</ul>
+        </section>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "三图同一比例，标杆一格一米。三处地面没有联测过，不能连成一条河床。14.5 米是从地面到河底，不是水深。海马、飞鹤和云按王三营的文字（W）重画，不是原刻摹本；桥拱的样子据早期试掘。参见 M 第 369—370 页，B，K。"
+      : "One scale throughout; each block of the staffs is a metre. The three surfaces were never levelled against each other, so the bed cannot be drawn through. 14.5 m runs from the ground to the riverbed; it is not a depth of water. The sea horse, cranes and clouds follow Wang’s description (W) and are not a copy of the carving. See M, pp. 369–370, B and K."}
+  </Fragment>
+</Plate>
+
+<style>
+  .three {
+    display: grid;
+    /* one metre is the same length in all three: 18 px at the left of each is the staff's */
+    --m: calc((100cqw - 54px - 60px) / 26.8);
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+  }
+  .who {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-left: 18px !important;
+  }
+  .who .big {
+    font-size: 17px;
+  }
+  .cut {
+    position: relative;
+    margin-top: 26px;
+    margin-left: 18px;
+    width: calc(var(--w) * var(--m));
+    height: calc(15 * var(--m));
+    border-top: 2px solid var(--ink);
+  }
+  .zero {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 3px);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .cut img {
+    position: absolute;
+    top: 0;
+    left: calc(-100% * var(--at) / var(--w));
+    width: calc(100% * 26.8 / var(--w));
+    height: 100%;
+  }
+  .faint {
+    opacity: 0.24;
+    clip-path: inset(0 calc(100% * (26.8 - var(--at) - var(--w)) / 26.8) 0 calc(100% * var(--at) / 26.8));
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .rod {
+    translate: -14px 0;
+    width: 7px;
+  }
+  .m {
+    position: absolute;
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 640;
+    white-space: nowrap;
+  }
+  .m.up {
+    translate: 0 calc(-100% - 3px);
+  }
+  .m.mid {
+    translate: -50% 5px;
+  }
+  .m.mid.up {
+    translate: -50% calc(-100% - 4px);
+  }
+  .m.down {
+    translate: 0 4px;
+    white-space: normal;
+    max-width: 15em;
+  }
+  .m.lit {
+    color: #fff8e8;
+    text-shadow: 0 0 6px rgb(40 34 20 / 0.9);
+  }
+  .under {
+    display: none;
+  }
+  @container (width < 760px) {
+    .three {
+      --m: calc((100cqw - 24px - 16px) / 26.8);
+    }
+    .who {
+      display: grid;
+      gap: 0;
+      padding-left: 8px !important;
+      align-content: end;
+    }
+    .who .big {
+      font-size: 14px;
+      line-height: 1.3;
+    }
+    .who .soft {
+      font-size: 12px;
+    }
+    section {
+      display: grid;
+      grid-template-rows: subgrid;
+      grid-row: span 3;
+    }
+    .cut {
+      margin-left: 8px;
+      margin-top: 4px;
+    }
+    .zero {
+      display: none;
+    }
+    .rod {
+      translate: -8px 0;
+      width: 4px;
+    }
+    .m {
+      display: none;
+    }
+    .under {
+      display: grid;
+      gap: 3px;
+      margin: 8px 0 0 8px !important;
+      align-content: start;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+  }
+</style>

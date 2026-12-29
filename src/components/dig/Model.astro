@@ -1,0 +1,145 @@
+---
+/** A dug-open model with its names on leaders (tools/kaifeng/deep/plates.py prints where the marks fall).
+ *  On a narrow page the names become a numbered list under the picture. */
+import type { Lang } from "../../i18n/ui";
+import Plate from "./Plate.astro";
+interface Props {
+  lang: Lang;
+  which: "platform" | "gate";
+}
+const { lang, which } = Astro.props;
+const zh = lang === "zh";
+type Lab = { x: number; y: number; lx: number; ly: number; right?: 1; big: string; soft: string };
+const M: Record<Props["which"], { h: number; id: string; title: string; sub: string; alt: string; note: string; labs: Lab[] }> = {
+  platform: {
+    h: 1224,
+    id: "kf-platform",
+    title: zh ? "一座台基，南端压着别人，北端被人压着" : "One platform: on top at its south end, underneath at its north",
+    sub: "",
+    alt: zh ? "剖开的模型：浅色的 T 形台基南端搭在旧城墙上，北半部被金代皇城的北墙压住。" : "A cut-away model: the south end of a pale T-shaped platform lies on an older city wall, its north half under the Jin palace wall.",
+    note: zh
+      ? "据景龙门项目介绍（J）绘制，只表示哪一样压着哪一样。长短、高低、颜色和柱础都是示意。旧墙晚唐开始修筑，残高约 3.3 米。"
+      : "Drawn after the Jinglong Gate project account (J), to show only what lies on what. Lengths, heights, colours and pillar bases are indicative. The old wall was begun in the late Tang and survives to about 3.3 m.",
+    labs: [
+      { x: 80, y: 31, lx: 76, ly: 4, right: 1, big: zh ? "金代皇城的北墙" : "North wall of the Jin palace", soft: zh ? "压在台基的北半部上" : "standing on its north half" },
+      { x: 34.2, y: 27.5, lx: 1, ly: 6, big: zh ? "北宋晚期的楼台" : "A late Song building", soft: zh ? "只剩台基，平面像个 T 字" : "only its T-shaped base is left" },
+      { x: 24, y: 55, lx: 1, ly: 80, big: zh ? "更早的城墙" : "The older city wall", soft: zh ? "唐代汴州的北墙，宋人接着用" : "Bianzhou’s north wall, kept in use by the Song" },
+    ],
+  },
+  gate: {
+    h: 1093,
+    id: "kf-gate",
+    title: zh ? "一条门道上面是三条，三条上面是路" : "Three gateways on one, and a road on all of them",
+    sub: "",
+    alt: zh ? "剖开的模型：最下面是后周的门基和一条门道，上面是北宋的四座门墩和三条门道，右半边还压着五米多厚的路土，路上有牛车和行人。" : "A cut-away model: at the bottom the footings and single passage of the Later Zhou gate; on them four Song piers with three passages; over the right half more than five metres of road earth, with an ox cart and people on top.",
+    note: zh
+      ? "据葛奇峰文（G）绘制，左半边已经挖开，右半边留着路土。只有叠压的先后、门道的条数和路土“五米以上”出自记录，其余尺寸和车马行人都是示意。"
+      : "Drawn after Ge (G). The left half has been dug; the road earth is left standing on the right. Only the order, the number of passages and “more than five metres” of road come from the record. Other sizes, the cart and the people are indicative.",
+    labs: [
+      { x: 80, y: 33, lx: 68, ly: 1, right: 1, big: zh ? "元、明、清的路土" : "Yuan, Ming and Qing road", soft: zh ? "门没有了，人照样走，积了五米多厚" : "over 5 m, laid after the gate was gone" },
+      { x: 24, y: 47, lx: 1, ly: 9, big: zh ? "北宋顺天门" : "Song Shuntian Gate", soft: zh ? "四座门墩，三条门道" : "four piers, three passages" },
+      { x: 56.6, y: 67.5, lx: 66, ly: 88, right: 1, big: zh ? "后周迎秋门" : "Later Zhou Yingqiu Gate", soft: zh ? "只有中间一条门道" : "a single passage in the middle" },
+    ],
+  },
+};
+const m = M[which];
+---
+
+<Plate id={m.id} title={m.title} sub={m.sub}>
+  <div class="model" style={`--ar:1912/${m.h}`}>
+    <div class="pic">
+      <img src={`/kaifeng/deep/${which}-956.avif`} srcset={`/kaifeng/deep/${which}-956.avif 956w, /kaifeng/deep/${which}-1912.avif 1912w`} sizes="(min-width: 1440px) 956px, 94vw" width="1912" height={m.h} alt={m.alt} loading="lazy" decoding="async" />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {m.labs.map((l) => <path class="dim" d={`M${l.x} ${l.y}L${l.right ? l.lx + 0.5 : l.lx + 17} ${l.ly > l.y ? l.ly - 1 : l.ly + 9}`} />)}
+      </svg>
+      {m.labs.map((l, i) => <i class="dot" style={`left:${l.x}%;top:${l.y}%`}>{i + 1}</i>)}
+    </div>
+    <ol>
+      {m.labs.map((l) => <li style={`left:${l.lx}%;top:${l.ly}%`}><span class="big">{l.big}</span><span class="soft">{l.soft}</span></li>)}
+    </ol>
+  </div>
+  <Fragment slot="note">{m.note}</Fragment>
+</Plate>
+
+<style>
+  .model {
+    position: relative;
+  }
+  .pic {
+    position: relative;
+    aspect-ratio: var(--ar);
+  }
+  .pic img {
+    width: 100%;
+    height: 100%;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .dot {
+    position: absolute;
+    translate: -50% -50%;
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid #fffaf0;
+    border-radius: 50%;
+    background: var(--rust);
+    font-size: 0;
+  }
+  li {
+    position: absolute;
+    max-width: 31%;
+    font-size: 14.5px;
+  }
+  li .soft {
+    display: block;
+  }
+  :global(html[data-mode="dark"]) .pic img {
+    filter: brightness(0.9);
+  }
+  @container (width < 700px) {
+    svg {
+      display: none;
+    }
+    .dot {
+      display: grid;
+      place-items: center;
+      width: 21px;
+      height: 21px;
+      border-width: 1.5px;
+      color: #fffaf0;
+      font: 660 12px/1 var(--font-sans);
+    }
+    ol {
+      counter-reset: n;
+      display: grid;
+      gap: 10px;
+      margin-top: 16px !important;
+    }
+    li {
+      position: relative;
+      left: 0 !important;
+      top: 0 !important;
+      max-width: none;
+      padding-left: 32px !important;
+      counter-increment: n;
+    }
+    li::before {
+      content: counter(n);
+      position: absolute;
+      left: 0;
+      top: 1px;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--rust);
+      color: #fffaf0;
+      font: 660 12px/21px var(--font-sans);
+      text-align: center;
+    }
+  }
+</style>

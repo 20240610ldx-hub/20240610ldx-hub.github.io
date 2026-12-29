@@ -1,0 +1,145 @@
+---
+/** Two floods at five sites, laid in the order the ground lays them: 1841 above, 1642 below. */
+import type { Lang } from "../../i18n/ui";
+import Plate from "./Plate.astro";
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+const sites = [
+  { n: zh ? "新郑门" : "Xinzheng Gate", both: true, t: zh ? "旧路被冲出一道沟；后来清代的院落又被埋了。" : "A channel cut through old roads. Later, Qing courtyards were buried." },
+  { n: zh ? "永宁王府" : "Yongning mansion", t: zh ? "泥沙上面，清初又有人住下。" : "On top of the silt, people settled again in the early Qing." },
+  { n: "Dichen Xiyuan", t: zh ? "翻倒的陶器里，泥沙还是一层一层的。" : "Inside an overturned pot the silt still lies in beds." },
+  { n: zh ? "新街口" : "Xinjiekou", t: zh ? "倒塌的院子里有块崇祯十年的木匾。" : "In a collapsed courtyard, a plaque dated 1637." },
+  { n: zh ? "御龙湾" : "Yulongwan", t: zh ? "晚明的屋里有当时的铜钱。" : "Coins of the day in a late Ming house." },
+];
+---
+
+<Plate
+  id="kf-floods"
+  title={zh ? "1642 年的沙，五处都有；1841 年的，只在城外" : "The silt of 1642 is at all five sites, that of 1841 only outside the wall"}
+>
+  <div class="silt">
+    <div class="years" aria-hidden="true"><b></b><b>1841</b><b>1642</b></div>
+    {
+      sites.map((s, i) => (
+        <section class:list={{ wall: i === 1 }} style={`--i:${i}`}>
+          <p class="who"><span class="soft">{i === 0 ? (zh ? "明城外" : "Outside") : zh ? "明城内" : "Inside"}</span><span class="big">{s.n}</span></p>
+          {s.both ? <i class="bed y41" role="img" aria-label={zh ? "1841 年：认得出来" : "1841: identified"}></i> : <i class="bed no">{zh ? "没辨认出来" : "Not identified"}</i>}
+          <i class="bed y42" role="img" aria-label={zh ? "1642 年：认得出来" : "1642: identified"}></i>
+          <p class="t soft">{s.t}</p>
+        </section>
+      ))
+    }
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "只画认不认得出，不画厚薄和深浅：五条沙画成一样厚。没辨认出来，不等于水没有到过。地点先后照论文编号 S1 到 S5，不表示远近，Dichen Xiyuan 沿用原文拼写。据 Storozum 等（F）图 3—9 和讨论。"
+      : "This shows only whether a flood was identified, not how thick or deep its silt lay: all five beds are drawn alike. “Not identified” does not mean the water never came. Sites run S1 to S5 as in the paper, whose spelling of Dichen Xiyuan is kept; the spacing carries no distance. After Storozum et al. (F), figs. 3–9 and discussion."}
+  </Fragment>
+</Plate>
+
+<style>
+  .silt {
+    display: grid;
+    grid-template-columns: 46px repeat(5, minmax(0, 1fr));
+    grid-template-rows: auto 40px 66px auto;
+    column-gap: 18px;
+    row-gap: 12px;
+  }
+  .years,
+  section {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+  .years b {
+    align-self: center;
+    font-size: 17px;
+    font-weight: 680;
+  }
+  .who {
+    align-self: end;
+    line-height: 1.35;
+  }
+  .who span {
+    display: block;
+  }
+  .who .soft {
+    font-size: 13px;
+  }
+  .bed {
+    --px: 44px;
+    background: var(--cores) no-repeat;
+    background-size: calc(38.4 * var(--px)) calc(15 * var(--px));
+    font-style: normal;
+  }
+  /* pieces of the drawn silt; each site takes a different length of it */
+  .y41 {
+    background-position: calc(-1 * (9.7 + 0.1 * var(--i)) * var(--px)) calc(-0.42 * var(--px));
+  }
+  .y42 {
+    background-position: calc(-1 * (4.85 + 0.12 * var(--i)) * var(--px)) calc(-1.98 * var(--px));
+  }
+  .no {
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 1px dashed var(--ink-3);
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+  /* the Ming city wall runs between the first site and the rest */
+  .wall {
+    position: relative;
+  }
+  .wall::before {
+    content: "";
+    position: absolute;
+    left: -12px;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    background: repeating-linear-gradient(var(--brick) 0 7px, transparent 7px 9px);
+  }
+  .t {
+    font-size: 14px;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  @container (width < 700px) {
+    .silt {
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: none;
+      row-gap: 18px;
+    }
+    .years,
+    section {
+      grid-row: auto;
+      grid-template: auto auto / 1.15fr 1fr 1fr;
+      gap: 4px 10px;
+      align-items: center;
+    }
+    .years b {
+      font-size: 15px;
+    }
+    .bed {
+      height: 40px;
+      --px: 34px;
+    }
+    .t {
+      grid-column: 1 / -1;
+      font-size: 13.5px;
+    }
+    .wall::before {
+      left: 0;
+      right: 0;
+      bottom: auto;
+      top: -12px;
+      width: auto;
+      height: 5px;
+      background: repeating-linear-gradient(90deg, var(--brick) 0 14px, transparent 14px 16px);
+    }
+  }
+</style>

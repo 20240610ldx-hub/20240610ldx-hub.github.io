@@ -1,0 +1,616 @@
+---
+/**
+ * Kaifeng, dug. One place seen from one spot: today's ground with fifteen metres of earth cut open below it.
+ * Scrolling takes the ground away, and the older cities come out of it roof first, down to one that nobody
+ * has found. Then the earth goes back, and the picture everyone draws of Kaifeng comes apart into the eight
+ * places where something was measured. scripts/dig/picture.ts draws, dig.ts moves; tools/kaifeng/deep/ made
+ * the pictures. Without script the finished section stands in, and the texts follow.
+ */
+import { formatDate, phrases, words } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import { CORES, DIG } from "../../data/forms/dig";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+const T = DIG[lang];
+/** each pose, and how much scrolling it takes (in screens) */
+const poses = [
+  { pose: "today", run: 1.1 },
+  ...T.cities.map((c) => ({ pose: c.id, run: 1.25 })),
+  { pose: "stack", run: 1.9 },
+  { pose: "apart", run: 2.1 },
+  { pose: "line", run: 0.55 },
+];
+let top = 0;
+const at = poses.map((p) => ((top += p.run), top - p.run));
+const says = [...T.cities.map((c) => ({ ...c, city: true })), { ...T.stack, city: false }, { ...T.apart, city: false }];
+const H = (t: string) => (zh ? phrases(t).map((p) => `<span class="ph">${words(p)}</span>`).join("") : t);
+const staff = Array.from({ length: 15 }, (_, i) => i);
+---
+
+<section class="dig" data-dig data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={T.label}>
+  {/* the stage takes its shape before anything is painted; dig.ts gives it back if nothing can be drawn */}
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
+  <div class="stage" data-stage>
+    <img class="first" src="/kaifeng/deep/first.avif" width="1280" height="672" alt="" aria-hidden="true" fetchpriority="high" />
+    <canvas role="img" aria-label={T.alt}></canvas>
+
+    <div class="staff" data-staff aria-hidden="true">
+      {staff.map((i) => <i style={`--d:${i}`}>{i % 5 === 0 && i > 0 && <b>{i}{zh ? " 米" : " m"}</b>}</i>)}
+      <span class="mark" data-mark><b data-depth>0</b></span>
+      {T.levels.map((l) => <span class:list={["lev", { guess: l.guess }]} data-lev={l.d} style={`--d:${l.d}`}>{l.name}</span>)}
+    </div>
+
+    <div class="cores" data-cores>
+      {CORES.map((c, i) => (
+        <figure class:list={["core", { none: !c.crop }]} data-core={i}>
+          <div class="soil" data-soil>
+            <i class="ghost"></i>
+            {c.parts.map((p) => <i class:list={["part", { fade: p.open, guess: p.guess }]} data-from={p.from} data-to={p.to} data-x={c.crop ?? ""}></i>)}
+          </div>
+          <span class="top" aria-hidden="true"></span>
+          <figcaption><b>{c.name[lang]}</b><span>{c.from[lang]}</span></figcaption>
+          <p class="found" data-found></p>
+        </figure>
+      ))}
+      <button class="string" type="button" data-string role="slider" aria-label={T.line.label} aria-valuemin="0" aria-valuemax="14.5" aria-valuenow="8"><span data-at>8.0</span></button>
+    </div>
+
+    <div class="says">
+      <div class="say" data-say="0" data-on>
+        <p class="date">{formatDate(new Date(s.date), lang)}</p>
+        <h1 set:html={H(s.title[lang])} />
+        <p class="body">{T.today.body}</p>
+        <p class="aside">{T.today.aside}</p>
+        <p class="go"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>
+      </div>
+      {
+        says.map((p, i) => (
+          <div class="say" data-say={i + 1} data-era={"city" in p && p.city && "id" in p ? p.id : undefined}>
+            {"city" in p && p.city && "id" in p && <noscript><Fragment set:html={`<img class="alone" src="/kaifeng/deep/${p.id}-1600.avif" alt="" loading="lazy">`} /></noscript>}
+            <h2>{"when" in p && p.when ? <><span set:html={H(p.name!)} /><small>{p.when}</small></> : <span set:html={H(p.h!)} />}</h2>
+            <p class="body">{p.body}</p>
+            <p class="aside">{p.aside}</p>
+            {p.more && <p class="go"><a href={`#${p.more}`}>{zh ? "报告里的这一节" : "This part of the report"} <Fragment set:html={arrow({ bold: true })} /></a></p>}
+          </div>
+        ))
+      }
+      <div class="say hand" data-say={poses.length - 1}>
+        <h2 set:html={H(T.line.h)} />
+        <p class="body">{T.line.body}</p>
+        <div class="choose">
+        <div class="zeros" role="group" aria-label={T.line.zero}>
+          {T.line.zeros.map((z, i) => <button type="button" data-zero={i} aria-pressed={i === 0 ? "true" : "false"}>{z}</button>)}
+        </div>
+        <p class="aside" data-why data-whys={JSON.stringify(T.line.why)}>{T.line.why[0]}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {poses.map((p, i) => <span class="step" id={`dig-${p.pose}`} data-pose={p.pose} style={`--at:${at[i]};--span:${p.run}`} />)}
+  <script type="application/json" data-cores-json set:html={JSON.stringify(CORES.map((c) => ({ crop: c.crop, song: c.song, parts: c.parts.map((p) => ({ from: p.from, to: p.to, open: p.open ?? 0, t: p.t[lang] })), under: c.under?.[lang] ?? "", never: c.never?.[lang] ?? "" })))} />
+</section>
+
+<script>
+  import { initDig } from "../../scripts/dig/dig";
+  document.querySelectorAll<HTMLElement>("[data-dig]").forEach(initDig);
+</script>
+
+<style>
+  .dig {
+    position: relative;
+    color: var(--ink);
+  }
+  .stage {
+    position: relative;
+    overflow: hidden;
+    background: var(--ground);
+  }
+  .first {
+    display: block;
+    width: 100%;
+    height: min(56svh, 60vw);
+    object-fit: cover;
+    object-position: 50% 100%;
+  }
+  /* without a drawing each city still has its picture, cut off at its own ground */
+  .say :global(.alone) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1600 / 560;
+    object-fit: cover;
+    object-position: 50% 0;
+    margin-bottom: 8px;
+  }
+  .dig:not([data-live]) .say {
+    max-width: 860px;
+  }
+  canvas,
+  .staff,
+  .cores,
+  .hand {
+    display: none;
+  }
+  .says {
+    display: grid;
+    gap: 40px;
+    padding: 32px var(--grid-margin) 48px;
+  }
+  .dig[data-live] {
+    height: calc(100svh - 60px + var(--run) * 100svh);
+  }
+  .dig[data-live] .stage {
+    position: sticky;
+    top: 60px;
+    height: calc(100svh - 60px);
+    min-height: 560px;
+    isolation: isolate;
+  }
+  .dig[data-live] .first {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 100%;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .dig[data-drawn] .first {
+    opacity: 0;
+  }
+  .dig[data-live] canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .dig[data-drawn] canvas {
+    opacity: 1;
+  }
+  .step {
+    position: absolute;
+    left: 0;
+    top: calc(var(--at) * 100svh);
+    height: calc(var(--span) * 100svh);
+    width: 1px;
+    pointer-events: none;
+  }
+  .dig:not([data-live]) .step {
+    display: none;
+  }
+
+  /* ───────── the words stand in the sky ───────── */
+  .say {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+    max-width: 640px;
+  }
+  .say p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .date {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-2);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(34px, calc(34px + 26 * (100vw - 390px) / 1050), 62px);
+    line-height: 1.12;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  h2 {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 16px;
+    font-size: clamp(27px, calc(27px + 17 * (100vw - 390px) / 1050), 44px);
+    line-height: 1.18;
+    font-weight: 680;
+    letter-spacing: -0.012em;
+  }
+  h2 small {
+    font: 500 clamp(14px, 1.15vw, 17px)/1.4 var(--font-sans);
+    letter-spacing: 0;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .dig :global(.ph) {
+    display: inline-block;
+  }
+  .body {
+    font-family: var(--font-serif);
+    font-size: clamp(16px, calc(16px + 3.5 * (100vw - 390px) / 1050), 19.5px);
+    line-height: 1.62;
+  }
+  .say .aside {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .go {
+    font-size: 14.5px;
+  }
+  .go a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+  .go a:hover {
+    text-decoration-color: currentColor;
+  }
+  .dig[data-live] .says {
+    display: block;
+    padding: 0;
+  }
+  .dig[data-live] .say {
+    position: absolute;
+    z-index: 3;
+    left: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+    top: clamp(16px, 4.2svh, 44px);
+    max-width: min(620px, calc(100vw - 2 * var(--grid-margin)));
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 200ms var(--ease-out), visibility 0s 200ms, color 500ms;
+    --halo: 236 238 236;
+    text-shadow: 0 0 10px rgb(var(--halo) / 0.55), 0 0 26px rgb(var(--halo) / 0.6);
+  }
+  .dig[data-live] .say[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 420ms 160ms var(--ease-out), visibility 0s 160ms, color 500ms;
+  }
+  @media (min-width: 1000px) {
+    /* the title keeps to one line, so that the words stay in the sky */
+    .dig[data-live] .say:is([data-say="0"], [data-say="7"], [data-say="6"]) {
+      max-width: min(1100px, calc(100vw - 2 * var(--grid-margin)));
+    }
+    .dig[data-live] .say:is([data-say="0"], [data-say="7"], [data-say="6"]) p {
+      max-width: 620px;
+    }
+  }
+  /* in the storm, and after dark, the letters turn pale */
+  .dig[data-live]:is([data-dim]) .say {
+    --ink: #f6f1e6;
+    --ink-2: #ddd8cc;
+    --halo: 22 26 30;
+    color: var(--ink);
+  }
+  .dig[data-page] .say {
+    text-shadow: none;
+  }
+
+  /* ───────── the surveyor's staff, on the scale of the cut ───────── */
+  .dig[data-live] .staff {
+    position: absolute;
+    z-index: 2;
+    display: block;
+    right: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+    top: var(--zero);
+    width: 9px;
+    height: calc(14.5 * var(--m));
+    transition: opacity 300ms;
+  }
+  .staff i {
+    position: absolute;
+    left: 0;
+    top: calc(var(--d) * var(--m));
+    width: 9px;
+    height: calc(min(1, 14.5 - var(--d)) * var(--m));
+    background: #b8432c;
+    box-shadow: 0 1px 4px rgb(20 14 8 / 0.5);
+  }
+  .staff i:nth-of-type(even) {
+    background: #f4efe3;
+  }
+  .staff i b {
+    position: absolute;
+    right: 17px;
+    top: -9px;
+    font: 560 14px/18px var(--font-sans);
+    color: #fff7e6;
+    white-space: nowrap;
+    text-shadow: 0 0 4px rgb(30 18 8 / 0.9), 0 0 9px rgb(30 18 8 / 0.8);
+  }
+  .mark {
+    position: absolute;
+    left: -7px;
+    width: 23px;
+    top: 0;
+    border-top: 2px solid #fff8ea;
+    box-shadow: 0 0 0 1px rgb(30 18 8 / 0.45);
+    translate: 0 calc(var(--now, 0) * var(--m));
+  }
+  .mark b {
+    position: absolute;
+    right: 31px;
+    top: -17px;
+    padding: 1px 0;
+    font: 660 24px/32px var(--font-sans);
+    letter-spacing: -0.02em;
+    color: #fffaf0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-shadow: 0 0 5px rgb(30 18 8 / 0.95), 0 0 12px rgb(30 18 8 / 0.85), 0 0 22px rgb(30 18 8 / 0.6);
+  }
+  .lev {
+    position: absolute;
+    right: 17px;
+    top: calc(var(--d) * var(--m) - 10px);
+    font: 600 15px/20px var(--font-sans);
+    color: #fff7e6;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 400ms;
+    text-shadow: 0 0 4px rgb(30 18 8 / 0.95), 0 0 10px rgb(30 18 8 / 0.85);
+  }
+  .lev::after {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    margin: 0 -8px 0 9px;
+    vertical-align: middle;
+    border-top: 1.25px solid #fff7e6;
+  }
+  .lev.guess::after {
+    border-top-style: dashed;
+  }
+  .dig[data-view="stack"] .lev[data-shown] {
+    opacity: 1;
+  }
+  .dig[data-view="stack"] .staff i b,
+  .dig[data-view="stack"] .mark {
+    opacity: 0;
+  }
+  .dig[data-page] .staff {
+    opacity: 0;
+  }
+
+  /* ───────── eight places, each with a zero of its own ───────── */
+  .dig[data-page] .cores {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    pointer-events: none;
+  }
+  .core {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    width: var(--w);
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .soil {
+    position: relative;
+    height: var(--h);
+  }
+  .soil i {
+    position: absolute;
+    left: 0;
+    right: 0;
+  }
+  .ghost {
+    inset: 0;
+    border-inline: 1px dashed color-mix(in srgb, var(--ink-3) 55%, transparent);
+    opacity: var(--loose, 0);
+  }
+  .part {
+    background-image: var(--cores);
+    background-repeat: no-repeat;
+  }
+  .part.fade {
+    mask-image: linear-gradient(#000 45%, transparent);
+  }
+  .part.guess {
+    background: none;
+    border: 1.5px dashed var(--rust);
+    opacity: var(--loose, 0);
+  }
+  .top {
+    position: absolute;
+    left: -5px;
+    right: -5px;
+    top: 0;
+    border-top: 2px solid var(--ink);
+    opacity: var(--loose, 0);
+  }
+  .core figcaption {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 9px);
+    width: calc(var(--w) + 14px);
+    display: grid;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ink-3);
+    opacity: var(--named, 0);
+  }
+  .core figcaption b {
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 640;
+    color: var(--ink);
+  }
+  .found {
+    position: absolute;
+    left: 0;
+    top: calc(var(--h) + 10px);
+    width: calc(var(--w) + 12px);
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 18px;
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity 250ms;
+  }
+  .found.no {
+    color: var(--ink-3);
+  }
+  .string {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 44px;
+    margin: -22px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: ns-resize;
+    touch-action: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 300ms;
+  }
+  .string::before {
+    content: "";
+    position: absolute;
+    left: var(--s0, 0);
+    right: var(--s1, 0);
+    top: 21px;
+    border-top: 2px solid var(--rust);
+  }
+  .string span {
+    position: absolute;
+    right: calc(var(--s1, 0px));
+    top: 4px;
+    translate: 100% 0;
+    padding: 6px 10px 6px 12px;
+    background: var(--rust);
+    color: #fff9ee;
+    font: 640 15px/24px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+  }
+  .string:focus-visible {
+    outline: none;
+  }
+  .string:focus-visible span {
+    background: var(--ink);
+  }
+  .dig[data-view="line"] .string {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .dig[data-view="line"] .found {
+    opacity: 1;
+  }
+  .dig[data-live] .hand {
+    display: grid;
+  }
+  .choose {
+    display: grid;
+    gap: 6px;
+    max-width: 480px;
+  }
+  .choose .aside {
+    min-height: 3.2em;
+  }
+  @media (min-width: 1000px) {
+    .dig[data-live] .hand {
+      max-width: none;
+      right: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: 48px;
+    }
+    .hand h2,
+    .hand .body {
+      grid-column: 1;
+    }
+    .choose {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      align-content: start;
+      padding-top: 8px;
+    }
+  }
+  .zeros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 20px;
+  }
+  .zeros button {
+    padding: 5px 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ink-3);
+    font: 500 15px/22px var(--font-sans);
+    cursor: pointer;
+  }
+  .zeros button[aria-pressed="true"] {
+    color: var(--ink);
+    border-color: var(--rust);
+  }
+  .zeros button:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 767.98px) {
+    .dig[data-live] .say {
+      gap: 7px;
+      top: 14px;
+    }
+    .dig[data-live] .say .aside {
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .date {
+      display: none;
+    }
+    .body {
+      line-height: 1.5;
+    }
+    .core figcaption span {
+      display: none;
+    }
+    .core figcaption b {
+      font-size: 12px;
+      line-height: 14px;
+    }
+    .found {
+      font-size: 11.5px;
+      line-height: 14px;
+      width: calc(var(--w) + 6px);
+    }
+    .string span {
+      translate: 0 0;
+      top: -14px;
+      padding: 2px 8px;
+      clip-path: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .say,
+    .lev,
+    .first,
+    canvas {
+      transition: none !important;
+    }
+  }
+  @media print {
+    .dig {
+      display: none;
+    }
+  }
+</style>
