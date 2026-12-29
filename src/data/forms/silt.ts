@@ -14,4 +14,4 @@ export const THEN = mean(1956, 1969);
 export const NOW = mean(2016, 2025);
 /** the flood of July 2025: the most silt measured at Tongguan, and three days earlier on the Beiluo */
 export const FLOOD = [{ kg: 291, mm: (291 / DRY) * 1000 }, { kg: 1070, mm: (1070 / DRY) * 1000 }];
-export const AT = { pair: [0, 0.27], row: 2.3, pitch: 0.15, flood: [14, 14.34], hand: [17, 17.27] };
+export const AT = { pair: [0, 0.32], row: 2.6, pitch: 0.215, flood: [20, 20.4], hand: [23.2, 23.52] };

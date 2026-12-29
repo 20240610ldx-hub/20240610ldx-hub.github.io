@@ -64,7 +64,7 @@ const picked = [1969, 2023];
     <canvas role="img" aria-label={label}></canvas>
 
     <div class="cut" aria-hidden="true">
-      {[THEN, NOW].map((q, i) => <span class="tag pair" data-tag="pair" data-i={i} data-x={AT.pair[i]}><b></b><small>{(zh ? ["1956—1969 年平均", "2016—2025 年平均"] : ["1956–1969 average", "2016–2025 average"])[i]}</small></span>)}
+      {[THEN, NOW].map((q, i) => <span class="tag pair" data-tag="pair" data-i={i} data-x={AT.pair[i]}><b></b><small>{(zh ? ["1956—1969 年", "2016—2025 年"] : ["1956–1969", "2016–2025"])[i]}</small></span>)}
       {marks.map((r) => <span class:list={["tag", "year", { note: r.y === 1977 || r.y === 2015 }]} data-tag="year" data-x={x(r.i)}>{(r.y === 1977 || r.y === 2015) && <b>{mm(r.mm)} {unit}</b>}<small>{r.y}</small></span>)}
       {FLOOD.map((q, i) => <span class="tag flood" data-tag="flood" data-x={AT.flood[i]}><b>{mm(q.mm)} {unit}</b><small>{(zh ? ["潼关，7 月 28 日", "交口河，25—26 日"] : ["Tongguan, 28 July", "Jiaokou, 25–26 July"])[i]}</small></span>)}
       {picked.map((y, i) => <span class="tag hand" data-tag="hand" data-i={i} data-x={AT.hand[i]}><b></b><small>{y}</small></span>)}
@@ -246,6 +246,10 @@ const picked = [1969, 2023];
     visibility: visible;
     transition: opacity 380ms 120ms, visibility 0s;
   }
+  .silt[data-go] .say.mud {
+    opacity: 0;
+    transition: opacity 160ms;
+  }
   .silt[data-dim] .say:not(.near) {
     color: #f3efe6;
     text-shadow: 0 0 14px rgb(16 20 26 / 0.55);
@@ -283,7 +287,7 @@ const picked = [1969, 2023];
       max-width: min(35em, 47vw);
     }
     .silt[data-live] .say:is(.old, .nineties, .green) {
-      max-width: 52em;
+      max-width: 47em;
     }
     .silt[data-live] .say:is(.old, .nineties, .green) .aside,
     .silt[data-live] .say:is(.old, .nineties, .green) .go {

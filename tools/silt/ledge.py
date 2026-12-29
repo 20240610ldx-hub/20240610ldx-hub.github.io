@@ -28,7 +28,7 @@ def stone(name, a, b, dark, seed):
     v = s.n("VectorMath", {0: s.world(), 1: (seed * 7.3, seed * 3.1, seed * 5.7)}, operation="ADD").outputs[0]
     big, mid, fine = s.noise(2.2, v, 5, 0.6), s.noise(17, v, 9, 0.7), s.noise(120, v, 6, 0.7)
     bed = s.noise(5, s.stretch(v, (0.6, 1, 9)), 6, 0.65)
-    c = s.ramp(s.math("ADD", s.math("MULTIPLY", big, 0.4), s.math("ADD", s.math("MULTIPLY", mid, 0.35), s.math("MULTIPLY", bed, 0.25))), [(0.38, srgb(dark)), (0.5, srgb(a)), (0.63, srgb(b))])
+    c = s.ramp(s.math("ADD", s.math("MULTIPLY", big, 0.4), s.math("ADD", s.math("MULTIPLY", mid, 0.35), s.math("MULTIPLY", bed, 0.25))), [(0.36, srgb(dark)), (0.48, srgb(a)), (0.62, srgb(b))])
     c = s.mix(s.span(fine, 0.60, 0.72, 0, 0.45), c, srgb("#6d6353"))
     c = s.mix(s.span(fine, 0.40, 0.30, 0, 0.35), c, srgb("#efe6d2"))
     lich = s.math("MULTIPLY", s.span(s.noise(6, v, 8, 0.75), 0.60, 0.68), 0.6)
@@ -40,7 +40,7 @@ def stone(name, a, b, dark, seed):
 cuts = [0, 0.82, 1.52, 2.4]
 for rep in (-1, 0, 1):
     for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
-        x0, x1 = a - WIDE / 2 + rep * WIDE + 0.003, b - WIDE / 2 + rep * WIDE - 0.003
+        x0, x1 = a - WIDE / 2 + rep * WIDE + 0.0009, b - WIDE / 2 + rep * WIDE - 0.0009
         r = np.random.default_rng(40 + i)
         n = 150; u = np.linspace(0, 1, n); q = 0.011  # rounded, slightly chipped arris
         prof = [(DEEP, 0)] + [(t, 0) for t in np.linspace(DEEP * 0.98, q, 26)] + [(q - q * sin(t), -q + q * cos(t)) for t in np.linspace(0.2, pi / 2, 8)] + [(0, -t) for t in np.linspace(q * 1.2, HIGH, 40)]
@@ -49,12 +49,12 @@ for rep in (-1, 0, 1):
         for j, (y, z) in enumerate(prof):
             V[j, :, 0] = x0 + (x1 - x0) * u; V[j, :, 1] = y; V[j, :, 2] = z
             near = np.exp(-((y ** 2 + z ** 2) / 0.022 ** 2)); V[j, :, 1] += chip * near; V[j, :, 2] -= chip * near * 0.8
-            e = np.minimum(u, 1 - u) * (x1 - x0); fall = np.clip(1 - e / 0.008, 0, 1) ** 2 * 0.006
+            e = np.minimum(u, 1 - u) * (x1 - x0); fall = np.clip(1 - e / 0.006, 0, 1) ** 2 * 0.0032
             V[j, :, 2] -= fall * (z > -q); V[j, :, 1] += fall * (z <= -q * 0.5)
         m = stone(f"Stone{i}", ("#cdb890", "#c2ab82", "#d6c198")[i], ("#ebdcb8", "#e2d1aa", "#f0e2c0")[i], ("#9c8559", "#927a50", "#a58d60")[i], i + 1) if rep == -1 else bpy.data.materials[f"Stone{i}"]
         bl = Build(); bl.grid(V, m, flip=True); me = bl.mesh("Block", ()); me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
         o = bpy.data.objects.new("Block", me); S.collection.objects.link(o)
-bl = Build(); m = Net("Joint"); bl.grid(np.array([[[-4, 0.03, -0.012], [4, 0.03, -0.012]], [[-4, 0.6, -0.012], [4, 0.6, -0.012]]], float), m.done(srgb("#4a4132"), 1.0))
+bl = Build(); m = Net("Joint"); bl.grid(np.array([[[-4, 0.03, -0.012], [4, 0.03, -0.012]], [[-4, 0.6, -0.012], [4, 0.6, -0.012]]], float), m.done(srgb("#a8946c"), 1.0))
 S.collection.objects.link(bpy.data.objects.new("Back", bl.mesh("Back")))
 bl = Build(); bl.grid(np.array([[[-4, 0.02, -0.6], [4, 0.02, -0.6]], [[-4, 0.02, -0.01], [4, 0.02, -0.01]]], float), m.m); S.collection.objects.link(bpy.data.objects.new("Back2", bl.mesh("Back2")))
 cam = bpy.data.objects.new("Eye", bpy.data.cameras.new("Eye")); S.collection.objects.link(cam); S.camera = cam
@@ -63,8 +63,8 @@ mid = (TOPV - FRONTV) / 2  # height of the picture's middle above the arris, acr
 fwd = Vector((0, cos(PITCH), -sin(PITCH))); upv = Vector((0, sin(PITCH), cos(PITCH)))
 cam.location = upv * mid - fwd * 6; cam.rotation_euler = fwd.to_track_quat("-Z", "Y").to_euler()
 sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN")); S.collection.objects.link(sun)
-sun.data.energy, sun.data.color, sun.data.angle = 4.6, srgb("#ffeccb"), radians(0.8)
-sun.rotation_euler = Vector((0.66, 0.62, -0.52)).to_track_quat("-Z", "Y").to_euler()
+sun.data.energy, sun.data.color, sun.data.angle = 5.4, srgb("#ffeccb"), radians(0.8)
+sun.rotation_euler = Vector((0.60, 0.40, -0.80)).to_track_quat("-Z", "Y").to_euler()
 W = S.world = bpy.data.worlds.new("Sky"); W.use_nodes = True; bg = W.node_tree.nodes["Background"]; bg.inputs[0].default_value, bg.inputs[1].default_value = (*srgb("#b4cbe6"), 1), 0.75
 s = S.render.image_settings; s.file_format, s.color_mode, s.color_depth = "OPEN_EXR", "RGB", "16"
 S.render.filepath = str(OUT / "ledge.exr"); bpy.ops.render.render(write_still=True)

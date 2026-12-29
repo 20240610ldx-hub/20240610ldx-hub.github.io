@@ -49,14 +49,14 @@ vec3 hills(vec2 p, vec2 dx, vec2 dy) {
     float s = textureLod(uN, g / 15000. + vec2(uTime * .0011, uTime * .0004), 0.).g;
     a *= 1. - .30 * smoothstep(.52, .66, s) * (1. - uNow.z) * smoothstep(930., 1100., m);
     if (m < 905.) { // the river moves
-      float r = textureLod(uN, vec2(g.x / 900. + uTime * .012, g.y / 150.), 0.).b, q = textureLod(uN, vec2(g.x / 260. + uTime * .03, g.y / 60.), 0.).r;
-      a *= .93 + .16 * r * q * 1.6;
+      float r = textureLod(uN, vec2(g.x / 1500. + uTime * .006, g.y / 900.), 2.).b;
+      a *= .93 + .14 * r;
     }
   }
   return weather(a, k.b, uv);
 }
 vec3 stone(vec2 m, float lod) { // metres from the ledge line, up; the tile is 2.4 m by .4475 m, its back edge .0595 up
-  vec3 c = textureLod(uL, vec2(m.x / 2.4, (.0595 - m.y) / .4475), lod).rgb;
+  vec3 c = textureLod(uL, vec2((m.x - .62) / 2.4, (.0595 - m.y) / .4475), lod).rgb;
   c *= .90 + .10 * smoothstep(-.35, -.05, m.y);
   c = mix(c, mix(vec3(dot(c, LUM)), c, .8) * vec3(.50, .52, .55), uNow.z);
   return mix(c, mix(vec3(dot(c, LUM)), c, .7) * vec3(.27, .32, .42), uNow.w);
@@ -71,13 +71,24 @@ out vec4 o;
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uSize.y * uPx - gl_FragCoord.y) / uPx;
   vec2 m = vec2(uCam.x + p.x / uCam.y, (uCam.z - p.y) / uCam.y);
+  // a few egrets over the hills on a dry day
+  float flock = 0.;
+  if (p.y < uSize.y * .42 && uNow.z < .5) for (int i = 0; i < 7; i++) {
+    float k = float(i), sp = 17. + 3. * sin(k * 2.1), x = mod(uTime * sp + 330. + k * 41. + 23. * sin(k * 5.3), uSize.x * 1.7) - uSize.x * .3;
+    vec2 b = p - vec2(x, uSize.y * .285 + 13. * sin(k * 3.7) + 5. * sin(uTime * .5 + k) - x * .035);
+    float z = 6.6 + 1.3 * sin(k * 1.9), a = abs(b.x) / z;
+    if (a > 1.) continue;
+    float beat = sin(uTime * 5.2 + k * 1.7), wing = b.y / z + a * (.18 + .62 * beat) - a * a * .42 * beat - .05;
+    flock = max(flock, smoothstep(.20 + .10 * (1. - a), .02, abs(wing)) * smoothstep(1., .82, a));
+  }
   float edge = clamp((.0595 - m.y) * uCam.y * uPx + .5, 0., 1.);
   vec3 c = edge < 1. ? hills(p, vec2(1. / uPx, 0.), vec2(0., 1. / uPx)) : vec3(0.);
+  c = mix(c, mix(vec3(.985, .98, .965), vec3(.55, .60, .68), uNow.w), flock * .92 * (1. - uNow.z * 2.));
   if (edge > 0.) {
     float lod = max(0., log2(1280. / (uCam.y * uPx)));
     vec3 s = stone(m, lod);
     float near = smoothstep(900., 2200., uCam.y);
-    if (near > 0.) s *= 1. + near * .30 * (grain(m * vec2(5.3, 17.)) * .5 + grain(m * vec2(21., 60.) + .3) * .5 - .5);
+    if (near > 0.) s *= 1. + near * .34 * (grain(m * vec2(11., 38.)) * .35 + grain(m * vec2(29., 97.) + .3) * .65 - .5);
     s *= .80 + .20 * smoothstep(.0595, .045, m.y);
     c = mix(c, s, edge);
   }
@@ -92,7 +103,7 @@ uniform float uShade;  // 1: the shadow it throws on the stone
 out vec2 v;
 flat out vec4 vA;
 void main() {
-  vec2 m = uShade > .5 ? vec2(mix(-.085, .33, q.x), mix(-.045, .06, q.y)) : vec2(mix(-.084, .084, q.x), mix(-.034, 1.085, q.y));
+  vec2 m = uShade > .5 ? vec2(mix(-.14, .33, q.x), mix(-.075, .0605, q.y)) : vec2(mix(-.084, .084, q.x), mix(-.034, 1.085, q.y));
   v = m; vA = a;
   vec2 s = vec2((a.x + m.x - uCam.x) * uCam.y, uCam.z - m.y * uCam.y);
   gl_Position = vec4(s.x / uSize.x * 2. - 1., 1. - s.y / uSize.y * 2., 0., 1.);
@@ -117,25 +128,25 @@ float zoomed(vec2 m, float lead) {
 vec3 mud(vec2 m, out float dens) {
   vec2 f = uFlow, z = vec2(140.) / uCam.y;
   vec2 w = vec2(zoomed(m * vec2(1., .8) + f, 8.4), zoomed(m * vec2(.8, 1.) - f.yx * .7 + 3.1, 8.4)) - .5;
-  float n = zoomed(m + w * z * 3.4 + f * .5, 7.7);
-  float r = zoomed(m * 1.2 + w * z * 5.2 - f * .8 + 1.7, 7.2);
+  float n = zoomed(m * vec2(.62, 1.) + w * z * 3.0 + f * .5, 8.0);
+  float r = zoomed(m * vec2(.7, 1.25) + w * z * 4.6 - f * .8 + 1.7, 7.5);
   dens = n;
   float fold = 1. - abs(2. * r - 1.);
-  vec3 c = mix(vec3(.475, .305, .135), vec3(.775, .575, .315), smoothstep(.30, .68, n));
-  c = mix(c, vec3(.905, .745, .49), smoothstep(.62, .98, fold) * smoothstep(.34, .62, n) * .62);
-  c = mix(c, vec3(.36, .215, .09), smoothstep(.46, .26, r) * .42);
+  vec3 c = mix(vec3(.585, .405, .200), vec3(.790, .605, .350), smoothstep(.30, .70, n));
+  c = mix(c, vec3(.905, .760, .520), smoothstep(.60, .99, fold) * smoothstep(.30, .64, n) * .58);
+  c = mix(c, vec3(.455, .295, .130), smoothstep(.44, .24, r) * .34);
   return c;
 }
 void main() {
   float s = uCam.y, aa = 1. / (s * uPx), x = v.x, y = v.y, u = x / R;
   float storm = uNow.z, night = uNow.w, lamp = mix(1., .56, storm) * mix(1., .40, night);
   float T = vA.z, C = vA.w;
-  float murk = C * exp(-T * 9.) * step(T, .999);           // silt still hanging near the top, kg to a cubic metre
+  float murk = C * exp(-T * 14.) * step(T, .999);           // silt still hanging near the top, kg to a cubic metre
   if (uShade > .5) {
     // to the right and back, away from the sun; where the water is clear it gathers the light into a streak
     float d = (y + .022) / .26, c = x - d * 1.06, w = abs(c) / R;
     float on = smoothstep(1.12, .86, w) * smoothstep(-.10, .02, d) * smoothstep(.0595 + aa, .0595 - aa, y);
-    float foot = 1. - .62 * smoothstep(1.5, .7, length(vec2(x / .078, (y + .021) / .020)));
+    float foot = 1. - .58 * smoothstep(1.62, .80, length(vec2(x / .080, (y + .022) / .016)));
     float clear = exp(-murk * 6.);
     vec3 k = mix(vec3(1.), vec3(.60, .585, .57), on * (1. - storm * .8));
     k += on * (1. - storm) * (1. - .5 * night) * clear * (smoothstep(.34, .0, w) * .62 + smoothstep(.12, .0, abs(w - .5)) * .12) * vec3(1., .93, .78);
@@ -166,7 +177,7 @@ void main() {
   float rim = 1.072, body = clamp((R - abs(x)) / aa + .5, 0., 1.) * clamp((rim + b * e - y) / aa + .5, 0., 1.) * clamp((y + .010 + b * e) / aa + .5, 0., 1.);
   if (body > 0.) {
     float ui = clamp(u / .955, -.992, .992), ei = sqrt(1. - ui * ui), si = ui / 1.333, er = sqrt(1. - si * si);
-    float ang = 2. * (asin(ui) - asin(si)), tn = tan(ang), F = uBg.z / 1.24;
+    float ang = 2. * (asin(ui) - asin(si)), tn = tan(ang * .92), F = uBg.z / 1.24 * .40;
     float surf = 1. + b * ei, wet = step(y, surf);
     // full of water it is a lens: what stands behind comes through turned left for right
     float off = clamp(-tn * F, -3. * uBg.z, 3. * uBg.z), d = F * (1. + tn * tn) * 2. * (1. / ei - .75 / er) / (R * .955 * s * uPx);
@@ -174,7 +185,7 @@ void main() {
     vec3 c;
     float back = uCam.z - .0595 * s;
     if (wet > .5) {
-      vec3 h = hills(pp, vec2(min(d, uBg.z * .5), 0.), vec2(0., 1. / uPx));
+      vec3 h = hills(pp, vec2(min(d, uBg.z * .5), 0.), vec2(0., 1.6 / uPx));
       float under = clamp((p.y - back) * uPx + .5, 0., 1.);
       if (under > 0.) h = mix(h, stone(vec2(vA.x - ui * .22, y * .7), max(0., log2(5200. / (s * uPx)))) * .93, under);
       c = h * vec3(.935, .955, .925);
@@ -200,9 +211,9 @@ void main() {
     float bed = clamp((silt - b * ei - y) / aa + .5, 0., 1.), lid = clamp((silt + b * ei - y) / aa + .5, 0., 1.);
     if (lid > 0. && silt > 0.) {
       float g1 = zoomed(vec2(x * 1.3 + vA.x * 3., y * 1.3), 4.6), g2 = zoomed(vec2(x * .5 + vA.x, y * 5.5), 6.2);
-      vec3 z = mix(vec3(.50, .345, .185), vec3(.80, .625, .39), smoothstep(.34, .66, g1 * .6 + g2 * .4));
-      z = mix(z, vec3(.40, .27, .14), smoothstep(.56, .70, g2) * .40);
-      z = mix(z, vec3(.88, .73, .50), smoothstep(-.012, .0, y - silt + b * ei) * .5);   // the finest comes down last
+      vec3 z = mix(vec3(.505, .375, .225), vec3(.755, .610, .410), smoothstep(.34, .66, g1 * .6 + g2 * .4));
+      z = mix(z, vec3(.415, .300, .175), smoothstep(.56, .70, g2) * .40);
+      z = mix(z, vec3(.840, .715, .515), smoothstep(-.012, .0, y - silt + b * ei) * .5);   // the finest comes down last
       z *= .92 + .16 * smoothstep(0., .02, y);
       vec3 f = vec3(.90, .755, .53) * (.92 + .16 * g1);
       c = mix(c, mix(f, z, bed) * lam * day * 1.04, lid);
@@ -230,7 +241,8 @@ void main() {
     float fr = pow(1. - e, 3.2);
     c = mix(c, sky * lamp * .92, fr * .34);
     float j = 1.4 * aa / R;
-    float shine = .74 * smoothstep(.045 + j, .012, abs(u + .665)) + .20 * smoothstep(.17, .03, abs(u + .69)) + .30 * smoothstep(.03 + j, .0, abs(u - .885)) + .10 * smoothstep(.10, .0, abs(u - .60));
+    float fine = smoothstep(900., 2200., s);
+    float shine = mix(.66, .46, fine) * mix(1., .55, smoothstep(3000., 7000., s)) * smoothstep(mix(.040, .030, fine) + j, .008, abs(u + .665)) + .17 * smoothstep(.20, .02, abs(u + .69)) + .26 * smoothstep(.03 + j, .0, abs(u - .885)) + .09 * smoothstep(.12, .0, abs(u - .60));
     shine *= .80 + .20 * smoothstep(-.02, .3, y);
     c += sky * lamp * shine * mix(1., .62, step(1.0, y));
     c *= 1. - .50 * smoothstep(1. - 1.6 * aa / R, 1., au);
@@ -238,7 +250,7 @@ void main() {
     float lip = smoothstep(.0035 + aa, .0, abs(y - rim + b * e)) + .6 * smoothstep(.002 + aa, 0., abs(y - rim - b * e + .001));
     c = mix(c, sky * lamp * 1.02, clamp(lip, 0., 1.) * .72);
     float bot = smoothstep(aa, -aa, y + b * e);
-    c = mix(c, c * .55 + sky * lamp * (.18 + .40 * smoothstep(-.0095, -.0075, y + b * e)), bot * .85);
+    c = mix(c, stone(vec2(vA.x - x, -.02), 3.) * .52 + sky * lamp * (.10 + .34 * smoothstep(-.0092, -.0078, y + b * e) + .22 * smoothstep(-.0016, -.0004, y + b * e)), bot);
     col = mix(col, c, body); A = max(A, body);
   }
   // as near as this there is nothing but the water
@@ -254,7 +266,7 @@ in vec4 a;
 out vec2 v;
 flat out vec4 vA;
 void main() {
-  vec2 m = vec2(mix(-.0440, .0440, q.x), mix(-.024, a.y * .00076 + .002, q.y));
+  vec2 m = vec2(mix(-.0440, .0440, q.x), mix(-.034, a.y * .00076 + .002, q.y));
   v = m; vA = a;
   vec2 s = vec2((a.x + m.x - uCam.x) * uCam.y, uCam.z - m.y * uCam.y);
   gl_Position = vec4(s.x / uSize.x * 2. - 1., 1. - s.y / uSize.y * 2., 0., 1.);
@@ -272,7 +284,16 @@ void main() {
   float line = smoothstep(.5, .5 - max(.16, aa / .00076 * .5), abs(f - .5));
   c *= mix(1., mix(.45, 1.06, line), clamp(.00076 / aa / 2.2, 0., 1.));
   c = mix(c, mix(vec3(dot(c, LUM)), c, .7) * vec3(.34, .39, .50), uNow.w);
-  float shade = v.y < 0. ? .42 * smoothstep(-.012, 0., v.y) * smoothstep(.044, .036, abs(v.x)) * vA.w : 0.;
+  float box = clamp((.0438 - abs(v.x)) / aa + .5, 0., 1.) * clamp(-v.y / aa + .5, 0., 1.) * clamp((v.y + .0235) / aa + .5, 0., 1.) * vA.w;
+  if (box > 0.) {
+    float g = grain(vec2(v.x * 3. + vA.x, v.y * 60.)) * .6 + grain(vec2(v.x * 14., v.y * 190. + vA.x)) * .4;
+    vec3 w = mix(vec3(.40, .285, .18), vec3(.60, .45, .30), g) * (.80 + .30 * smoothstep(.0438, -.03, v.x));
+    w *= .72 + .40 * smoothstep(-.0235, -.002, v.y);
+    w += .16 * smoothstep(-.0022, -.0006, v.y);
+    w = mix(w, mix(vec3(dot(w, LUM)), w, .7) * vec3(.34, .39, .50), uNow.w);
+    c = mix(w, c, on); on = max(on, box);
+  }
+  float shade = .5 * smoothstep(-.034, -.0225, v.y) * smoothstep(.044, .034, abs(v.x)) * vA.w;
   o = vec4(c * on, on + (1. - on) * shade);
 }`;
 
