@@ -1,0 +1,583 @@
+---
+/**
+ * The study's form: half a stem of bamboo used as a carrying pole, with a year's grain heaped in it at the latitudes it
+ * came from, one kernel for every 10,000 tonnes. It rests on a porter's staff in front of a limewashed wall. Scrolling
+ * pours in the years, walks the staff north, and twice deals the grain out equally. The headings are painted on the wall
+ * and each year's balance point is struck on it in charcoal. scripts/grain/heap.ts says where every kernel lies, view.ts
+ * draws it, opening.ts moves it. Without WebGL the words follow one another, each with a picture (public/grain/still-*).
+ */
+import { formatDate, phrases, words } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import data from "../../data/forms/grain.json";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+type Say = { pose: string; run: number; h: string; body: string; aside?: string; more?: string; still?: string; when?: boolean };
+const says: Say[] = zh
+  ? [
+      { pose: "rain", run: 0.85, h: s.title.zh, body: "1949 年，全国收了约 1.13 亿吨粮。这里一粒代表一万吨，按产地的纬度堆在半根毛竹里，左边是南，右边是北。", still: "rain" },
+      { pose: "guess", run: 0.95, h: "肩膀放在哪里，才挑得平", body: "现在担得太靠北，南头沉下去了。拖动蓝布垫，找找能挑平的地方。", aside: "哪一头沉，照真实的重量算；倾斜多少只是示意。各省的粮都放在省会的纬度上。" },
+      { pose: "still", run: 1.35, h: "头三十年，几乎没有动", body: "到 1980 年，粮食多了将近两倍，担点还在北纬 33 度上下。墙上的炭道一年一道，从下往上，最南 32.3 度，最北 33.1 度。", more: "balance" },
+      { pose: "even", run: 0.95, h: "1980 年，粮在哪里，人就在哪里", body: "把这一年的粮按人头平分，只有 6.8% 要换省，担点往南挪 0.05 度。", aside: "这是一道算术，不是当年的调运。", more: "people" },
+      { pose: "south", run: 1.25, h: "后来，东南的几堆矮了下去", body: "广东 1980 年收 1808 万吨，2003 年收 1430 万吨；浙江从 1436 万吨降到 793 万吨。湖南和安徽反而多了。", when: true, more: "land", still: "south" },
+      { pose: "north", run: 1.35, h: "东北堆了起来", body: "黑龙江从 1980 年的 1462 万吨涨到 2025 年的 8200 万吨，成了全国第一。担点北移的 2.89 度里，它一个省占 0.82 度。从前麦子、豆子和杂粮占近六成，现在玉米和稻子占近九成。", when: true, more: "crops", still: "north" },
+      { pose: "now", run: 1.3, h: "四十五年，往北走了三百多公里", body: "1979—1981 年平均在北纬 32.77 度，2024—2026 年平均在 35.70 度，相差约 326 公里。两头都在河南，从确山附近到了浚县附近。走得最快的是 2003 年到 2013 年。", more: "balance", still: "now" },
+      { pose: "deal", run: 1.25, h: "再按人头平分，要退回将近四百公里", body: "2025 年的粮要人人一样多，得有四分之一换省，就是飞过去的这一万八千粒。分完以后，担点落在北纬 32.15 度，和人口的平衡点重合。", aside: "仍是一道算术，不是真实的运量。墙上的红道是 1980、1990、2000、2010、2020 和 2025 年人口的平衡点。", more: "flow", still: "deal" },
+      { pose: "hand", run: 0.55, h: "换一年，或者拿掉一个省", body: "点哪一堆，就拿掉哪一堆；再点一下，放回来。" },
+    ]
+  : [
+      { pose: "rain", run: 0.85, h: s.title.en, body: "In 1949 China harvested about 113 million tonnes of grain. Here one kernel stands for 10,000 tonnes, heaped in half a stem of bamboo at the latitude it came from. South is on the left, north on the right.", still: "rain" },
+      { pose: "guess", run: 0.95, h: "Where would you put your shoulder?", body: "The rest is too far north, and the southern end sinks. Drag the blue pad to where the pole lies level.", aside: "Which end sinks follows the real weights; how far it tips is only for show. Each province’s grain sits at the latitude of its capital." },
+      { pose: "still", run: 1.35, h: "For thirty years it hardly moved", body: "By 1980 there was nearly three times as much grain, and the balance point was still near 33°N. The charcoal strokes on the wall are one for each year, from the bottom up: never south of 32.3°, never north of 33.1°.", more: "balance" },
+      { pose: "even", run: 0.95, h: "In 1980 the grain grew where the people were", body: "Share out that year’s grain equally per head and only 6.8% of it has to change province. The balance point moves 0.05° south.", aside: "This is arithmetic, not a record of what was shipped.", more: "people" },
+      { pose: "south", run: 1.25, h: "Then the heaps of the southeast sank", body: "Guangdong harvested 18.1 million tonnes in 1980 and 14.3 million in 2003. Zhejiang fell from 14.4 million to 7.9 million. Hunan and Anhui grew more than before.", when: true, more: "land", still: "south" },
+      { pose: "north", run: 1.35, h: "And the northeast piled up", body: "Heilongjiang went from 14.6 million tonnes in 1980 to 82 million in 2025, the largest harvest of any province. Of the 2.89° the balance point has moved, it accounts for 0.82°. Wheat, beans and coarse grains were once nearly six tenths of its harvest; maize and rice are now nearly nine tenths.", when: true, more: "crops", still: "north" },
+      { pose: "now", run: 1.3, h: "Forty-five years, more than 300 km north", body: "The average for 1979–1981 was 32.77°N; for 2024–2026 it is 35.70°N, about 326 km away. Both lie in Henan, the first near Queshan, the second near Xunxian. It moved fastest between 2003 and 2013.", more: "balance", still: "now" },
+      { pose: "deal", run: 1.25, h: "Share it equally and it goes back nearly 400 km", body: "For everyone to have the same in 2025, a quarter of the harvest would have to change province: the eighteen thousand kernels that fly south here. The pole then balances at 32.15°N, exactly where the population does.", aside: "Again this is arithmetic, not what is really shipped. The red strokes are the population’s balance point in 1980, 1990, 2000, 2010, 2020 and 2025.", more: "flow", still: "deal" },
+      { pose: "hand", run: 0.55, h: "Change the year, or take a province off", body: "Choose a heap to lift it off the pole. Choose it again to put it back." },
+    ];
+let top = 0;
+const at = says.map((p) => ((top += p.run), top - p.run));
+const [big, rest] = s.title[lang].split(zh ? "：" : ": ");
+const label = zh
+  ? "半根毛竹横在白灰墙前，架在一根裹着蓝布垫的木杖上；竹槽里按纬度堆着稻谷、小麦、玉米和杂粮。"
+  : "Half a stem of bamboo lies before a whitewashed wall, resting on a wooden staff with a blue cloth pad; rice, wheat, maize and other grains are heaped along it by latitude.";
+const name = (en: string) => data.p.find((p) => p.en === en)!;
+const tags = [["south", "Guangdong"], ["south", "Fujian"], ["south", "Zhejiang"], ["north", "Inner Mongolia"], ["north", "Jilin"], ["north", "Heilongjiang"]];
+const head = (h: string) => (zh ? phrases(h).map((q) => `<span class="ph">${words(q)}</span>`).join("") : h);
+---
+
+<section class="grain" data-grain data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "竹扁担上的粮食" : "The grain on the pole"}>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
+  <script type="application/json" data-grain-json set:html={JSON.stringify(data)} />
+  <link rel="preload" as="font" type="font/woff2" href="/grain/wall.woff2" crossorigin />
+  <div class="stage" data-stage>
+    <picture>
+      <source media="(max-width: 899px)" srcset="/grain/first-phone.avif" width="640" height="1188" />
+      <img class="first" src="/grain/first.avif" width="1280" height="720" alt="" aria-hidden="true" fetchpriority="high" />
+    </picture>
+    <canvas role="img" aria-label={label}></canvas>
+
+    <div class="wall" aria-hidden="true">
+      {tags.map(([pose, en]) => <span class="tag heap" data-tag={en} data-in={pose}><small>{zh ? name(en).zh : en}</small><b></b></span>)}
+      {[1949, 1960, 1980, 2000, 2026].map((y) => <span class="tag mark" data-mark={y}>{y}</span>)}
+      <span class="tag mark now" data-mark="0"></span>
+      <span class="tag mark people" data-mark="2025" data-who="people">{zh ? "人" : "people"}</span>
+      <span class="tag grip" data-grip><svg viewBox="0 0 190 34" width="190" height="34"><path d="M66 17.5C48 15.6 29 18.8 8 16.6M8 16.6C14.5 13 19 9.6 23 5M8 16.6c6.400 3.500 11.500 7.600 15.500 12M124 17.500c18-1.900 37 1.300 58-.9M182 16.600c-6.500-3.600-11-7-15-11.600M182 16.600c-6.400 3.500-11.500 7.600-15.500 12" /></svg></span>
+      <span class="tag heap tip" data-tip><b></b><small></small></span>
+    </div>
+
+    <input type="range" class="pad" data-pad min="18" max="47" step="0.05" value="40.6" aria-label={zh ? "布垫的位置（纬度）" : "Where the pad stands (latitude)"} />
+
+    <div class="says">
+      {says.map((p, i) => (
+        <div class:list={["say", p.pose]} data-say={i} data-pose={p.pose} data-on={i === 0 ? "" : undefined} data-still={p.still}>
+          {p.still && <Fragment set:html={`<noscript><img class="alone" src="/grain/still-${p.still}.avif" width="1600" height="900" alt="" loading="lazy" /></noscript>`} />}
+          {i === 0 ? (
+            <>
+              <p class="date">{formatDate(new Date(s.date), lang)}</p>
+              <h1><span class="big">{big}</span><span class="colon">{zh ? "：" : ": "}</span><span class="rest" set:html={head(rest)} /></h1>
+            </>
+          ) : <h2 set:html={head(p.h)} />}
+          {p.when && <p class="when" aria-hidden="true" data-when></p>}
+          <p class="body">{p.body}</p>
+          {p.pose === "hand" && (
+            <div class="play">
+              <label><span>{zh ? "年份" : "Year"}</span><input type="range" data-year min={data.years[0]} max={data.years[1]} step="1" value={data.years[1]} /><output data-out>{data.years[1]}</output></label>
+              <p class="acts">
+                <button type="button" data-lift aria-pressed="false">{zh ? "拿掉黑龙江" : "Take off Heilongjiang"}</button>
+                <button type="button" data-deal aria-pressed="false">{zh ? "按人头平分" : "Share equally per head"}</button>
+                <button type="button" data-back hidden>{zh ? "还原" : "Start again"}</button>
+              </p>
+              <p class="told" data-said aria-live="polite"></p>
+            </div>
+          )}
+          {p.aside && <p class="aside">{p.aside}</p>}
+          {p.pose === "guess" && <p class="told" data-told aria-live="polite"></p>}
+          {i === 0 && <p class="go"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>}
+          {p.more && <p class="go"><a href={`#${p.more}`}>{zh ? "报告里的这一节" : "This part of the report"} <Fragment set:html={arrow({ bold: true })} /></a></p>}
+        </div>
+      ))}
+    </div>
+  </div>
+  {says.map((p, i) => <span class="step" id={`grain-${p.pose}`} style={`--at:${at[i]};--span:${p.run}`} />)}
+</section>
+
+<script>
+  import { initGrain } from "../../scripts/grain/opening";
+  document.querySelectorAll<HTMLElement>("[data-grain]").forEach(initGrain);
+</script>
+
+<style>
+  @font-face {
+    font-family: "Grain Wall";
+    src: url("/grain/wall.woff2") format("woff2");
+    font-weight: 900;
+    font-display: swap;
+  }
+  .grain {
+    position: relative;
+    color: var(--ink);
+    --edge: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+  }
+  .stage {
+    padding: clamp(24px, 4vw, 56px) var(--edge) var(--space-48);
+  }
+  canvas,
+  .first,
+  .wall,
+  .pad,
+  .grain:not([data-live]) :is(.when, .told, .play, .say.hand) {
+    display: none;
+  }
+  .grain:not([data-live]) h1 .big {
+    font-size: clamp(50px, 6.4vw, 92px);
+  }
+  .grain[data-live] {
+    height: calc(100svh - 60px + var(--run) * 100svh);
+  }
+  .grain[data-live] .stage {
+    position: sticky;
+    top: 60px;
+    height: calc(100svh - 60px);
+    min-height: 540px;
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background: #dedad0;
+  }
+  .grain[data-live] :is(canvas, .first, .wall) {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .first {
+    object-fit: cover;
+  }
+  :global(html[data-mode="dark"]) .grain[data-live] .stage {
+    background: #37333a;
+  }
+  :global(html[data-mode="dark"]) .grain[data-live] .first {
+    display: none;
+  }
+  canvas {
+    opacity: 0;
+  }
+  .grain[data-drawn] canvas {
+    opacity: 1;
+  }
+  .stage[data-over] {
+    cursor: pointer;
+  }
+  .step {
+    position: absolute;
+    left: 0;
+    top: calc(var(--at) * 100svh);
+    height: calc(var(--span) * 100svh);
+    pointer-events: none;
+  }
+
+  /* ───────── words ───────── */
+  .says {
+    display: grid;
+    gap: var(--space-48);
+  }
+  .say {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    max-width: 40em;
+    font-size: clamp(17px, 1.05vw, 20px);
+    line-height: 1.68;
+  }
+  .say :is(p, h1, h2) {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .say :global(.alone) {
+    width: min(1100px, 100%);
+    height: auto;
+    margin-bottom: 12px;
+  }
+  h1,
+  h2 {
+    font-family: "Grain Wall", var(--font-serif);
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    color: #22335c;
+  }
+  :global(html[data-mode="dark"]) .grain:not([data-live]) :is(h1, h2) {
+    color: var(--ink);
+  }
+  h1 {
+    display: grid;
+    gap: 0.02em;
+  }
+  h1 .big {
+    font-size: clamp(52px, min(9.4vw, 17svh), 176px);
+    line-height: 1.12;
+    letter-spacing: 0.03em;
+  }
+  h1 .rest {
+    font-size: clamp(23px, min(2.7vw, 4.9svh), 50px);
+    line-height: 1.3;
+    letter-spacing: 0.05em;
+  }
+  :lang(en) h1 .big {
+    font-size: clamp(44px, min(7.4vw, 12svh), 140px);
+    line-height: 1.04;
+    max-width: 7.6em;
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+  :lang(en) h1 .rest {
+    font-size: clamp(20px, min(2.1vw, 3.6svh), 38px);
+    letter-spacing: 0;
+    margin-top: 0.4em;
+  }
+  .colon {
+    font-size: 0;
+  }
+  h2 {
+    font-size: clamp(28px, min(3.5vw, 6svh), 62px);
+    line-height: 1.24;
+  }
+  :lang(en) h2 {
+    font-size: clamp(27px, min(3.25vw, 5.3svh), 58px);
+    line-height: 1.08;
+    letter-spacing: -0.012em;
+  }
+  h2 :global(.ph),
+  .rest :global(.ph) {
+    display: inline-block;
+  }
+  .date {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .when {
+    font-family: "Grain Wall", var(--font-serif);
+    font-size: clamp(38px, min(5vw, 8.4svh), 84px);
+    line-height: 1;
+    min-height: 1em;
+    font-variant-numeric: tabular-nums;
+    color: #2b2725;
+    opacity: 0.86;
+  }
+  .aside {
+    font-size: clamp(14.5px, 0.9vw, 17px);
+    line-height: 1.6;
+  }
+  .told {
+    font-weight: 600;
+    min-height: 1.68em;
+  }
+  .go {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .go a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .go :global(svg) {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+  }
+  .grain[data-live] .say {
+    position: absolute;
+    left: var(--edge);
+    top: clamp(20px, 5.2vh, 60px);
+    max-width: min(41.5vw - var(--edge), 780px);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 180ms, visibility 180ms;
+    color: #26231f;
+    pointer-events: none;
+  }
+  .grain[data-live] .say > * {
+    pointer-events: auto;
+  }
+  .grain[data-live] .say :is(.body, .aside, .told) {
+    max-width: 31em;
+  }
+  .grain[data-live] .say[data-on] {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 420ms 380ms, visibility 0s;
+  }
+  .grain[data-live][data-going] .say[data-on] {
+    opacity: 0;
+    transition: opacity 160ms;
+  }
+  /* the headings are painted on the wall itself; here they only keep their place and can be read out */
+  .grain[data-lettered] :is(h1, h2) {
+    color: transparent;
+  }
+  :global(html[data-mode="dark"]) .grain[data-live]:not([data-lettered]) :is(h1, h2) {
+    color: #e6d9bf;
+  }
+  .grain[data-live] .say.rain {
+    max-width: calc(100vw - 2 * var(--edge));
+    top: clamp(16px, 4vh, 44px);
+    gap: 8px;
+  }
+  .grain[data-live] .say.rain .body {
+    margin-top: 8px;
+    font-size: clamp(17px, 1.25vw, 21px);
+  }
+  :global(html[data-mode="dark"]) .grain[data-live] :is(.say, .when) {
+    color: #f3ebde;
+  }
+
+  /* ───────── on the wall and over the heaps ───────── */
+  .wall {
+    pointer-events: none;
+    font-family: var(--font-sans);
+    color: #26231f;
+  }
+  :global(html[data-mode="dark"]) .wall {
+    color: #f3ebde;
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    will-change: transform;
+  }
+  .tag[data-on] {
+    opacity: 1;
+  }
+  .heap {
+    display: grid;
+    width: 160px;
+    margin-left: -80px;
+    justify-items: center;
+    text-align: center;
+    translate: 0 -100%;
+  }
+  .heap small {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .heap b {
+    font-size: 17px;
+    line-height: 23px;
+    font-weight: 680;
+  }
+  .mark {
+    font-family: "Grain Wall", var(--font-serif);
+    font-size: 15px;
+    line-height: 20px;
+    margin-top: -10px;
+  }
+  .mark.now {
+    font-size: 26px;
+    line-height: 30px;
+    margin-top: -15px;
+  }
+  .mark.people {
+    color: #9c2f1f;
+    translate: -100% 0;
+    font-size: 19px;
+  }
+  :global(html[data-mode="dark"]) .mark.people {
+    color: #ff9c82;
+  }
+
+  .grip {
+    margin-left: -95px;
+  }
+  .grip path {
+    fill: none;
+    stroke: #f6f1e6;
+    stroke-width: 3.4;
+    stroke-linecap: round;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .grip svg {
+      animation: nudge 2.4s ease-in-out infinite;
+    }
+    @keyframes nudge {
+      50% {
+        translate: -9px 0;
+      }
+    }
+  }
+
+  /* ───────── the hand ───────── */
+  .grain[data-live] .pad {
+    display: block;
+    position: absolute;
+    height: 92px;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .grain[data-live] .pad:disabled {
+    display: none;
+  }
+  .grain[data-live] .pad:focus-visible {
+    opacity: 1;
+    appearance: none;
+    background: none;
+    outline: 2px solid #22335c;
+    outline-offset: 2px;
+  }
+  .pad:focus-visible::-webkit-slider-thumb {
+    opacity: 0;
+  }
+  .play {
+    display: grid;
+    gap: 8px;
+    width: min(100%, 31em);
+  }
+  .play label {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+  }
+  .play input {
+    width: 100%;
+    height: 32px;
+    margin: 0;
+    accent-color: #2a4479;
+  }
+  :global(html[data-mode="dark"]) .play input {
+    accent-color: #d9cdb3;
+  }
+  .play output {
+    font-variant-numeric: tabular-nums;
+    font-weight: 680;
+    min-width: 2.6em;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+  }
+  .acts button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 6px 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+  .acts button[aria-pressed="true"] {
+    text-decoration-thickness: 3px;
+    font-weight: 680;
+  }
+  .grain :is(a, button, .play input):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  @media (min-width: 900px) {
+    .grain[data-live] .say.south {
+      left: auto;
+      right: var(--edge);
+      max-width: min(47vw, 860px);
+    }
+    .grain[data-live] .say.south .body {
+      max-width: 42em;
+    }
+    .grain[data-live] .say.north {
+      max-width: min(46vw, 800px);
+    }
+  }
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .mark.people {
+      font-size: 15px;
+    }
+  }
+  @media (min-width: 900px) and (max-height: 780px) {
+    .grain[data-live] .say {
+      top: 18px;
+      font-size: 16px;
+      line-height: 1.56;
+      gap: 7px;
+    }
+    .grain[data-live] .say.rain {
+      max-width: calc(100vw - 2 * var(--edge));
+      top: 14px;
+    }
+    .grain[data-live] .say.south {
+      right: calc(var(--edge) + 5vw);
+    }
+    .grain[data-live] .say :is(.body, .aside, .told) {
+      max-width: 38em;
+    }
+    .aside {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  }
+  @media (max-width: 899px) {
+    .grain[data-live] .say {
+      max-width: calc(100vw - 2 * var(--edge));
+      top: 18px;
+      font-size: 16px;
+      line-height: 1.6;
+      gap: 8px;
+    }
+    .aside {
+      font-size: 14px;
+    }
+    .grip svg {
+      scale: 0.6;
+    }
+    .heap:is([data-tag="Jilin"], [data-tag="Fujian"]) {
+      display: none;
+    }
+  }
+  @media (max-width: 899px) and (max-height: 720px) {
+    .grain[data-live] .say {
+      top: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      gap: 6px;
+    }
+    .grain[data-live] .say.rain {
+      top: 12px;
+      gap: 4px;
+    }
+    .grain[data-live] .say.rain .body {
+      margin-top: 4px;
+      font-size: 15.5px;
+    }
+    h2,
+    :lang(en) h2 {
+      font-size: 24px;
+    }
+    .when {
+      font-size: 32px;
+    }
+    .aside {
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .acts button {
+      padding: 2px 0;
+    }
+  }
+</style>

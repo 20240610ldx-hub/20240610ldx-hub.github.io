@@ -1,0 +1,66 @@
+---
+/** Which provinces moved the balance point, and by how much: one kernel for a hundredth of a degree. */
+import Sheet from "./Sheet.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/grain-moves-north-data.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh", B = D.push.by as Record<string, number>;
+const rows: [string, string, string][] = [["Heilongjiang", "黑龙江", "Heilongjiang"], ["Guangdong", "广东和海南", "Guangdong, Hainan"], ["Jilin", "吉林", "Jilin"], ["InnerMongolia", "内蒙古", "Inner Mongolia"], ["Xinjiang", "新疆", "Xinjiang"], ["Guangxi", "广西", "Guangxi"], ["Zhejiang", "浙江", "Zhejiang"], ["Sichuan", "四川和重庆", "Sichuan, Chongqing"], ["Fujian", "福建", "Fujian"], ["Hunan", "湖南", "Hunan"]];
+const deg = rows.map(([k]) => B[k]), all = [...rows.map(([, z, e], i) => [zh ? z : e, deg[i]] as const), [zh ? "其余各省合计" : "All the others", D.push.total - deg.reduce((a, b) => a + b, 0)] as const];
+const w = [82, 37, 32, 29, 20, 18, 14, 14, 14, 14, 15].map((n) => 0.1 + 0.213 * Math.ceil(n / 3) + 0.07);
+---
+
+<Sheet id="fig-push" title={zh ? "谁把它推过去的" : "Who moved it"} sub={zh ? "一粒是百分之一度。黄的是北方变重，稻谷色的是南方变轻：南头轻了，平衡点也会往北走。" : "One kernel is a hundredth of a degree. Maize stands for the north growing heavier, rice for the south growing lighter, which moves the balance point north as well."}>
+  <dl>
+    {all.map(([n, v], i) => (
+      <div>
+        <dt>{n}</dt>
+        <dd><img src={`/grain/fig-push-${i}.avif`} width="1178" height="89" style={`width:${(w[i] / w[0]) * 100}%`} loading="lazy" alt="" /><b>{v.toFixed(2)}°</b></dd>
+      </div>
+    ))}
+  </dl>
+  <Fragment slot="note">{zh ? `每个省占比的变化，乘以它离平衡点有多远，加起来正好是 2.89 度。其余 19 个省区市有推有拉，合计 ${all[10][1].toFixed(2)} 度，用麦粒表示。拿掉黑龙江，还剩 ${D.push.without_heilongjiang} 度；东北三省和内蒙古都拿掉，还剩 ${D.push.without_northeast4} 度。` : `The change in each province’s share, times its distance from the balance point; together they make exactly 2.89°. The other 19 units pull both ways and add up to ${all[10][1].toFixed(2)}°, shown as wheat. Without Heilongjiang ${D.push.without_heilongjiang}° would remain; without the whole northeast and Inner Mongolia, ${D.push.without_northeast4}°.`}</Fragment>
+</Sheet>
+
+<style>
+  dl > div {
+    display: grid;
+    grid-template-columns: 11em 1fr;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+  }
+  dd {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-right: 62px !important;
+  }
+  img {
+    flex: none;
+    height: auto;
+  }
+  b {
+    font-size: 19px;
+    white-space: nowrap;
+  }
+  @media (width < 760px) {
+    dl > div {
+      grid-template-columns: 1fr;
+      gap: 0;
+      min-height: 0;
+      margin-bottom: 10px;
+    }
+    dd {
+      gap: 10px;
+      padding-right: 52px !important;
+    }
+    b {
+      font-size: 17px;
+    }
+  }
+</style>

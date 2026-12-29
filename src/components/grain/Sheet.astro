@@ -1,0 +1,115 @@
+---
+/**
+ * How a figure sits in this study's report: no frame. Its title is painted like the headings on the wall, and the
+ * kernels, the cane and the charcoal lie on the page itself (tools/grain/figures.py and cut.py make the pictures).
+ */
+import { phrases, words } from "../../lib/text";
+
+interface Props {
+  id: string;
+  title: string;
+  sub?: string;
+}
+const { id, title, sub } = Astro.props;
+---
+
+<figure class="sheet out" id={id}>
+  <p class="ttl">{/[\u4e00-\u9fff]/.test(title) ? phrases(title).map((p) => <span class="ph" set:html={words(p)} />) : title}</p>
+  {sub && <p class="sub">{sub}</p>}
+  <div class="art"><slot /></div>
+  <figcaption><slot name="note" /></figcaption>
+</figure>
+
+<style>
+  .sheet {
+    margin-block: var(--space-96, 96px) !important;
+    font-family: var(--font-sans);
+    font-variation-settings: normal;
+    letter-spacing: 0;
+    text-align: start;
+    color: var(--ink);
+  }
+  .ttl {
+    margin: 0;
+    max-width: 24em;
+    font-family: "Grain Wall", var(--font-serif);
+    font-weight: 900;
+    font-size: clamp(25px, calc(25px + 9 * (100vw - 390px) / 1050), 36px);
+    line-height: 1.16;
+    color: var(--indigo);
+    text-wrap: balance;
+  }
+  .ttl:lang(zh) {
+    line-height: 1.32;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .sub {
+    margin: 10px 0 0;
+    max-width: 38em;
+    font-size: 15.5px;
+    line-height: 1.62;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .sub:lang(zh) {
+    line-height: 1.75;
+  }
+  .art {
+    margin-top: var(--space-32);
+    font-size: 15px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .art :global(:is(p, li, ul, ol, dl, dd, dt)) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-sans);
+    font-size: inherit;
+    line-height: inherit;
+  }
+  .art :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0;
+    background: none;
+  }
+  :global(html[data-mode="dark"]) .art :global(img) {
+    filter: brightness(0.92);
+  }
+  .art :global(svg) {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .art :global(b) {
+    font-family: "Grain Wall", var(--font-serif);
+    font-weight: 900;
+  }
+  .art :global(.tall) {
+    display: none;
+  }
+  @media (width < 760px) {
+    .art :global(.wide) {
+      display: none;
+    }
+    .art :global(.tall) {
+      display: block;
+    }
+  }
+  figcaption {
+    margin-top: var(--space-24);
+    max-width: 46em;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-3);
+    text-align: start;
+  }
+  figcaption:lang(zh) {
+    line-height: 1.75;
+  }
+</style>

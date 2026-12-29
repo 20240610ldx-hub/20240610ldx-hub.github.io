@@ -1,0 +1,73 @@
+---
+/** The way north cut into three lengths of cane: land, crops, yield. */
+import Sheet from "./Sheet.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/grain-moves-north-data.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh", P = D.decomp.cap.parts as [number, number, number, string][], f = (x: number) => (Math.round(x * 100 + 1e-6) / 100).toFixed(2);
+const names = zh ? ["种粮的地换了地方", "改种别的作物", "单产"] : ["Land under grain", "Crop mix", "Yield"];
+// the cane is 2.2 units to the degree, 2.89 degrees long, in the middle of a sheet seven units wide
+const whole = P.reduce((s, p) => s + p[0], 0), at = P.map((_, i) => ((7 / 2 - (whole * 2.2) / 2 + P.slice(0, i).reduce((s, p) => s + p[0], 0) * 2.2) / 7) * 100);
+---
+
+<Sheet id="fig-cane" title={zh ? "北移的 2.89 度，一多半是地" : "Of the 2.89° north, more than half is land"} sub={zh ? "把 1979—1981 年到 2023—2025 年走的路砍成三段，每段的长短就是它占的度数。" : "The distance covered between 1979–1981 and 2023–2025, cut in three. Each length is the share of the way that it accounts for."}>
+  <div class="cane">
+    <img src="/grain/fig-cane.avif" width="1680" height="216" loading="lazy" alt="" />
+    <ul>{P.map((p, i) => <li style={`left:${at[i]}%;width:${((p[0] * 2.2) / 7) * 100}%`}><span>{names[i]}</span><b>{f(p[0])}°</b><small>{p[3]}{zh ? "，" : ", "}<span class="rg">{f(p[1])}{zh ? "—" : "–"}{f(p[2])}</span></small></li>)}</ul>
+  </div>
+  <Fragment slot="note">{zh ? "先换哪一项，结果会差一点。每段后面的范围，是六种先后次序里最小和最大的数，不是误差范围。算法见附录。" : "The answer depends a little on which is changed first. The range after each share is the smallest and largest of the six possible orders, not a margin of error. The appendix has the method."}</Fragment>
+</Sheet>
+
+<style>
+  .cane {
+    position: relative;
+    margin-inline: -7%;
+    padding-bottom: 92px;
+  }
+  ul {
+    position: absolute;
+    inset: auto 0 0;
+    height: 96px;
+  }
+  li {
+    position: absolute;
+    top: 0;
+    display: grid;
+    padding-right: 10px !important;
+  }
+  b {
+    font-size: 27px;
+    line-height: 1.25;
+  }
+  small {
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  @media (width < 760px) {
+    .cane {
+      padding-bottom: 118px;
+    }
+    ul {
+      height: 120px;
+    }
+    li {
+      font-size: 13px;
+      line-height: 1.35;
+      align-content: start;
+      padding-right: 6px !important;
+    }
+    b {
+      font-size: 20px;
+    }
+    small {
+      font-size: 12.5px;
+    }
+    .rg {
+      display: block;
+    }
+  }
+</style>
