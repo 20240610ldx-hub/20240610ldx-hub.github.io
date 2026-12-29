@@ -1,0 +1,101 @@
+---
+/** Where each staple balances, then and now: heaps the size of the harvest, one kernel for a million tonnes. */
+import Sheet from "./Sheet.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/grain-moves-north-data.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh", X = (lat: number) => (((lat - 34) * 0.7 + 4.2) / 8.4) * 100;
+const C = [["rice", "稻谷", "Rice", D.crops.rice, 143, 208], ["wheat", "小麦", "Wheat", D.crops.wheat, 59, 139], ["corn", "玉米", "Maize", D.crops.corn, 61, 295]] as [string, string, string, number[], number, number][];
+const mt = (v: number) => (zh ? (v < 100 ? `${v}00 万吨` : `${(v / 100).toFixed(2)} 亿吨`) : `${v} Mt`);
+const rows = [["1979—1981", 0, "a"], ["2023—2025", 2, "b"]] as [string, number, string][];
+---
+
+<Sheet id="fig-crops" title={zh ? "稻谷和玉米往北，小麦留在原地" : "Rice and maize went north, wheat stayed"} sub={zh ? "每一堆放在这种作物自己的平衡点上，堆的大小是产量，一粒代表一百万吨。左边是南，右边是北。" : "Each heap lies where that crop balances, and is as large as the harvest: one kernel for a million tonnes. South is on the left, north on the right."}>
+  <div class="field">
+    {rows.map(([y, i, t], k) => (
+      <>
+        <div class="line">
+          <b class="yr">{zh ? y : y.replace("—", "–")}</b>
+          <img src={`/grain/fig-crop-${t}.avif`} width="1680" height="420" loading="lazy" alt={C.map((c) => `${zh ? c[1] : c[2]} ${c[3][i].toFixed(2)}°, ${mt(c[4 + k] as number)}`).join(zh ? "；" : "; ")} />
+          {C.map((c) => <span class:list={["name", c[0]]} style={`left:${X(c[3][i])}%`}>{zh ? c[1] : c[2]}<b>{c[3][i].toFixed(2)}°</b><small>{mt(c[4 + k] as number)}</small></span>)}
+        </div>
+        {k === 0 && <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{C.map((c) => <path d={`M${X(c[3][0])} 0.4L${X(c[3][2])} 9.6`} />)}</svg>}
+      </>
+    ))}
+  </div>
+  <Fragment slot="note">{zh ? "位置和产量都取三年平均，重庆、海南在单列以前并在四川、广东里。" : "Places and harvests are three-year averages. Chongqing and Hainan are counted with Sichuan and Guangdong before they were reported apart."}</Fragment>
+</Sheet>
+
+<style>
+  .line {
+    position: relative;
+    padding-bottom: 66px;
+  }
+  .yr {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-size: 24px;
+    line-height: 1.2;
+  }
+  .name {
+    position: absolute;
+    bottom: 0;
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    white-space: nowrap;
+    line-height: 1.3;
+  }
+  .name b {
+    font-size: 20px;
+  }
+  small {
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+  svg {
+    height: 64px;
+    margin-top: 6px;
+  }
+  path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-dasharray: 1 7;
+    vector-effect: non-scaling-stroke;
+  }
+  @media (width < 760px) {
+    .yr {
+      position: static;
+      display: block;
+      font-size: 19px;
+    }
+    .field {
+      margin-inline: -10px;
+    }
+    .name {
+      font-size: 13px;
+    }
+    .name b {
+      font-size: 14.5px;
+    }
+    small {
+      font-size: 12px;
+    }
+    .line:first-of-type .wheat {
+      translate: -74% 0;
+    }
+    .line:first-of-type .corn {
+      translate: -22% 0;
+    }
+    svg {
+      height: 40px;
+    }
+  }
+</style>

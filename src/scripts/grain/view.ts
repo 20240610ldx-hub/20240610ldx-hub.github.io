@@ -1,8 +1,8 @@
 /** Draws the pole, the grain and the wall. It is told the year, where the pad stands and where the eye is; it knows nothing
  *  of the page. Lengths are degrees of latitude. */
-import { attributes, camera, cross, dot, program, sub, unit, type Prog, type V3 } from "../gl";
+import { attributes, camera, cross, sub, unit, type Prog, type V3 } from "../gl";
 import { DEEP, NX, SIZE, STEP, WIDE, X0, type Heap } from "./heap";
-import { BACK, BACK_V, BLACK, BLUR, BULK, BULK_V, CAST_V, COAL, COAL_V, DOTS_V, FULL, GRAIN, GRAIN_V, PAINT, PAINT_V, PLASTER, POLE, POLE_V, REST, REST_V } from "./glsl";
+import { BACK, BACK_V, BLACK, BLUR, BULK, BULK_V, CAST_V, COAL, COAL_V, DOTS_V, FULL, GRAIN, GRAIN_V, PAINT, PAINT_V, PLASTER, POLE, POLE_V, RELIEF, REST, REST_V } from "./glsl";
 
 export const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const mixed = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -42,7 +42,7 @@ export class View {
   /** between these two heights on the wall the shadow of the bamboo ends */
   shade: [number, number] = [90, 100];
   /** lines drawn on the wall by hand, each with its colour and the year it has come to */
-  lines: { mesh: { v: WebGLVertexArrayObject; n: number }; ink: V3; upto: number }[] = [];
+  lines: { mesh: { v: WebGLVertexArrayObject; n: number }; ink: V3; chalk: V3; upto: number }[] = [];
   M = new Float32Array(16);
   at: V3 = [0, 0, 1];
   private P: Record<string, Prog> = {};
@@ -57,26 +57,16 @@ export class View {
   private stale = true;
   private cast = "";
 
-  static make(canvas: HTMLCanvasElement, heap: Heap, ends: [string, string]) {
+  /** null where there is no WebGL2 */
+  static async make(canvas: HTMLCanvasElement, heap: Heap, ends: [string, string]) {
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
-    return gl ? new View(gl, canvas, heap, ends) : null;
+    return gl ? new View(gl, canvas, heap, ends, await programs(gl)) : null;
   }
-  private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, heap: Heap, ends: [string, string]) {
+  private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement, heap: Heap, ends: [string, string], made: Record<string, Prog>) {
     this.gl = gl;
     this.canvas = canvas;
     this.heap = heap;
-    this.P = {
-      back: program(gl, BACK_V, BACK, ["p"]),
-      paint: program(gl, PAINT_V, PAINT, ["q"]),
-      coal: program(gl, COAL_V, COAL, ["q", "a"]),
-      cast: program(gl, CAST_V, BLACK, ["q"]),
-      dots: program(gl, DOTS_V, BLACK, ["q", "aP", "aQ"]),
-      blur: program(gl, FULL, BLUR, ["p"]),
-      pole: program(gl, POLE_V, POLE, ["q", "n", "a"]),
-      rest: program(gl, REST_V, REST, ["q", "n", "a"]),
-      bulk: program(gl, BULK_V, BULK, ["q"]),
-      grain: program(gl, GRAIN_V, GRAIN, ["q", "aP", "aQ"]),
-    };
+    this.P = made;
     this.kernels = gl.createBuffer()!;
     this.V.full = this.mesh([-1, -1, 3, -1, -1, 3], [["p", 2]], "back");
     this.V.quad = this.mesh(strip(16, 6).map((v, i) => (i % 2 ? v / 2 + 0.5 : v)), [["q", 2]], "paint");
@@ -162,25 +152,34 @@ export class View {
     if (any) gl.texParameterf(gl.TEXTURE_2D, any.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     return t;
   }
+  /** the wall, made in two passes: first its relief, then its colours in the light */
   private plaster() {
-    const gl = this.gl, w = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), h = Math.round((w * WALLS[3]) / WALLS[2]), p = program(gl, FULL, PLASTER, ["p"]), t = this.texture(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, false), f = gl.createFramebuffer()!;
+    const gl = this.gl, w = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), h = Math.round((w * WALLS[3]) / WALLS[2]), f = gl.createFramebuffer()!;
+    const made = () => this.texture(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, false), relief = made(), wall = made();
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     gl.viewport(0, 0, w, h);
-    gl.useProgram(p.p);
-    gl.uniform4fv(p.u.uBox, WALLS);
-    gl.bindVertexArray(this.V.full.v);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    for (const [name, to] of [["relief", relief], ["plaster", wall]] as const) {
+      const p = this.P[name];
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, to, 0);
+      gl.useProgram(p.p);
+      gl.uniform4fv(p.u.uBox, WALLS);
+      this.tex(SLOTS.noise, this.T.noise);
+      gl.uniform1i(p.u.uDust, SLOTS.noise);
+      if (to === wall) this.tex(7, relief), gl.uniform1i(p.u.uRelief, 7);
+      gl.bindVertexArray(this.V.full.v);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.deleteProgram(p.p);
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.deleteFramebuffer(f);
-    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.deleteTexture(relief);
+    this.tex(SLOTS.wall, wall);
     gl.generateMipmap(gl.TEXTURE_2D);
     for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
-    gl.deleteProgram(p.p);
-    this.T.wall = t;
+    this.T.wall = wall;
   }
   /** strokes of charcoal or chalk: from, to, half their width, and the year in which each was made */
-  strokes(list: [number, number, number, number, number, number][], ink: V3) {
+  strokes(list: [number, number, number, number, number, number][], ink: V3, chalk: V3) {
     const d: number[] = [];
     let run = 0;
     for (const [x0, y0, x1, y1, w, year] of list) {
@@ -189,7 +188,7 @@ export class View {
       d.push(...p, ...r, ...q, ...q, ...r, ...s);
       run += l * 1.37 + 0.3;
     }
-    const o = { mesh: this.mesh(d, [["q", 3], ["a", 2]], "coal"), ink, upto: 0 };
+    const o = { mesh: this.mesh(d, [["q", 3], ["a", 2]], "coal"), ink, chalk, upto: 0 };
     this.lines.push(o);
     return o;
   }
@@ -365,8 +364,10 @@ export class View {
 
     // paint and charcoal darken the wall they are on
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.DST_COLOR, gl.ZERO);
-    const ink = this.night > 0.5 ? [0.13, 0.12, 0.17] : [0.115, 0.17, 0.33];
+    const dark = this.night > 0.5;
+    if (dark) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    else gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+    const ink = dark ? [0.9, 0.85, 0.75] : [0.115, 0.17, 0.33];
     p = this.use("paint");
     gl.uniform3fv(p.u.uInk, ink);
     for (const s of this.signs) {
@@ -380,7 +381,7 @@ export class View {
       if (!l.upto) continue;
       p = this.use("coal");
       gl.uniform1f(p.u.uYear, l.upto);
-      gl.uniform3fv(p.u.uInk, l.ink);
+      gl.uniform3fv(p.u.uInk, dark ? l.chalk : l.ink);
       this.put(l.mesh);
     }
     gl.disable(gl.BLEND);
@@ -403,6 +404,39 @@ export class View {
     gl.bindVertexArray(b.v);
     gl.drawElementsInstanced(gl.TRIANGLES, b.n, gl.UNSIGNED_SHORT, 0, this.shown);
   }
+}
+
+// ---------------------------------------------------------------- programs
+/** All compiled at once, side by side where the browser can, and never holding up the page while they are. */
+async function programs(gl: WebGL2RenderingContext) {
+  const list: [string, string, string, string[]][] = [
+    ["back", BACK_V, BACK, ["p"]], ["paint", PAINT_V, PAINT, ["q"]], ["coal", COAL_V, COAL, ["q", "a"]], ["cast", CAST_V, BLACK, ["q"]], ["dots", DOTS_V, BLACK, ["q", "aP", "aQ"]], ["blur", FULL, BLUR, ["p"]],
+    ["pole", POLE_V, POLE, ["q", "n", "a"]], ["rest", REST_V, REST, ["q", "n", "a"]], ["bulk", BULK_V, BULK, ["q"]], ["grain", GRAIN_V, GRAIN, ["q", "aP", "aQ"]], ["relief", FULL, RELIEF, ["p"]], ["plaster", FULL, PLASTER, ["p"]],
+  ];
+  const side = gl.getExtension("KHR_parallel_shader_compile"), pause = () => new Promise((k) => setTimeout(k, 12));
+  const started = list.map(([name, v, f, bind]) => {
+    const p = gl.createProgram()!, parts = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([type, src]) => {
+      const s = gl.createShader(type as number)!;
+      gl.shaderSource(s, src as string);
+      gl.compileShader(s);
+      gl.attachShader(p, s);
+      return s;
+    });
+    bind.forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    gl.linkProgram(p);
+    return { name, p, parts };
+  });
+  const out: Record<string, Prog> = {};
+  for (const { name, p, parts } of started) {
+    if (side) while (!gl.getProgramParameter(p, side.COMPLETION_STATUS_KHR) && !gl.isContextLost()) await pause();
+    else await pause();
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`${name}: ${parts.map((s) => gl.getShaderInfoLog(s)).join(" ")} ${gl.getProgramInfoLog(p)}`);
+    const u: Prog["u"] = {}, a: Prog["a"] = {};
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i)!.name; u[n] = gl.getUniformLocation(p, n); }
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i++) { const n = gl.getActiveAttrib(p, i)!.name; a[n] = gl.getAttribLocation(p, n); }
+    out[name] = { p, u, a };
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- shapes

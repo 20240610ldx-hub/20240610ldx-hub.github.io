@@ -28,8 +28,8 @@ export const grainMovesNorth: Study = {
   crowd: "folk",
   title: { zh: "粮仓往北搬：四十五年，三百多公里", en: "The granary moves north: 45 years, more than 300 kilometres" },
   dek: {
-    zh: "把各省的粮食挂上一根刻着纬度的扁担，平衡点从河南南部移到了河南北部。人没有跟着走，还往南偏了一点。同一段时间里，水、土和种粮的人各有一本账。",
-    en: "Hang each province’s grain on a carrying pole marked in latitude, and the balance point has moved from the south of Henan to its north. People did not follow; they drifted slightly south. Over the same years water, soil and the people who farm have each run up an account of their own.",
+    zh: "把各省的粮食按纬度堆在一根扁担上，平衡点从河南南部移到了河南北部。人没有跟着走，还往南偏了一点。同一段时间里，水、土和种粮的人各有一本账。",
+    en: "Heap each province’s grain along a carrying pole by latitude, and the balance point has moved from the south of Henan to its north. People did not follow; they drifted slightly south. Over the same years water, soil and the people who farm have each run up an account of their own.",
   },
   period: { zh: "1949—2026 年", en: "1949–2026" },
   hero: [
@@ -58,8 +58,8 @@ export const grainMovesNorth: Study = {
     before: { zh: "这项研究整理了", en: "This study put together" },
     count: D.province_years.toLocaleString("en-US"),
     after: {
-      zh: "条分省粮食产量，一省一年算一条，从 1949 年到 2026 年。每年把它们挂上同一根扁担，看肩膀放在哪个纬度才挑得平，再换成人口挑一遍。",
-      en: "yearly figures for provincial grain output, from 1949 to 2026, and hung them on one carrying pole, year by year, to find the latitude at which it balances. Population was put on the same pole.",
+      zh: "条分省粮食产量，一省一年算一条，从 1949 年到 2026 年。每年把它们堆上同一根扁担，看肩膀放在哪个纬度才挑得平，再换成人口挑一遍。",
+      en: "yearly figures for provincial grain output, from 1949 to 2026, and heaped them on one carrying pole, year by year, to find the latitude at which it balances. Population was put on the same pole.",
     },
     tail: { zh: "下面是扁担上读得出来的，和读不出来的。", en: "Here is what the pole shows, and what it cannot." },
   },
@@ -317,8 +317,8 @@ export const grainMovesNorth: Study = {
         title: { zh: "一根刻着纬度的扁担", en: "A pole marked in latitude" },
         body: [
           {
-            zh: "每个省在省会的纬度上挂一只袋子，袋子的重量是当年的粮食产量。肩膀放在哪里才挑得平，哪里就是产量加权的平均纬度。人口照同样的办法算。替代算法把袋子挪到各省的几何中心。首尾比较用三年平均，免得一年的天气左右结果。",
-            en: "Each province hangs a bag at the latitude of its capital, as heavy as that year’s grain. The point at which the pole stays level is the output-weighted mean latitude. Population is handled the same way. The alternative hangs each bag at the province’s geometric centre. Ends are compared as three-year means, so that one year’s weather does not decide them.",
+            zh: "每个省一年的粮食产量，堆在省会的纬度上。肩膀放在哪里才挑得平，哪里就是产量加权的平均纬度。人口照同样的办法算。替代算法把粮堆挪到各省的几何中心。首尾比较用三年平均，免得一年的天气左右结果。",
+            en: "Each province’s grain for the year is heaped at the latitude of its capital. The point at which the pole stays level is the output-weighted mean latitude. Population is handled the same way. The alternative places each heap at the province’s geometric centre. Ends are compared as three-year means, so that one year’s weather does not decide them.",
           },
         ],
       },

@@ -1,0 +1,115 @@
+---
+/** Every year's balance point as a stroke of charcoal, one above the other; the population's in red. */
+import Sheet from "./Sheet.astro";
+import type { Lang } from "../../i18n/ui";
+import grain from "../../data/forms/grain.json";
+import D from "../../data/studies/grain-moves-north-data.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh", Y0 = grain.years[0], N = grain.balance.length;
+const people = Object.entries(grain.people).map(([y, l]) => [Number(y), l] as const);
+const three = D.grain3.cap as Record<string, number[]>;
+let s = 41;
+const r = () => (s = (s * 16807) % 2147483647) / 2147483647 - 0.5;
+const views = [{ k: "wide", w: 956, h: 716, x: 188, from: 31.45, dy: 7.1, base: 664, l: 26, f: 15 }, { k: "tall", w: 358, h: 608, x: 74, from: 31.5, dy: 6, base: 556, l: 13, f: 13.5 }].map((v) => {
+  const X = (lat: number) => (lat - v.from) * v.x, Y = (y: number) => v.base - 14 - (y - Y0) * v.dy;
+  const stroke = (lat: number, y: number, l: number) => { const a = X(lat) - l + r() * 4, b = X(lat) + l + r() * 4, h = Y(y) + r() * 1.4; return `M${a.toFixed(1)} ${h.toFixed(1)}Q${((a + b) / 2).toFixed(1)} ${(h + r() * 1.6).toFixed(1)} ${b.toFixed(1)} ${(h + r() * 1.8).toFixed(1)}`; };
+  const year = (i: number) => stroke(grain.balance[i], Y0 + i, v.l * ((Y0 + i) % 10 === 0 ? 1.55 : 1));
+  // a ring drawn by hand round three years
+  const ring = (lat: number, y: number) => { const a = X(lat), b = Y(y), p = v.l * 1.95, q = v.dy * 2.5; return `M${a - p} ${b + 3}C${a - p} ${b - q * 1.1} ${a - p * 0.4} ${b - q * 1.45} ${a + 4} ${b - q * 1.35}C${a + p * 0.9} ${b - q * 1.25} ${a + p * 1.12} ${b - 6} ${a + p * 1.05} ${b + 4}C${a + p * 0.95} ${b + q * 1.2} ${a - p * 0.2} ${b + q * 1.5} ${a - p * 0.7} ${b + q * 0.95}C${a - p * 1.02} ${b + q * 0.6} ${a - p * 1.06} ${b - 1} ${a - p * 0.9} ${b - q * 0.6}`; };
+  // a year's figure stands clear of the strokes above and below it
+  const right = (y: number) => Math.max(...[-2, -1, 0, 1, 2].map((d) => grain.balance[y + d - Y0] === undefined ? 0 : X(grain.balance[y + d - Y0]) + v.l * ((y + d) % 10 ? 1.1 : 1.65))) + 7;
+  return { ...v, X, Y, stroke, ring, right, strokes: Array.from({ length: N }, (_, i) => year(i)), fat: Array.from({ length: N }, () => (2.1 + r() * 0.9) * (v.k === "wide" ? 1 : 0.86)) };
+});
+const places = zh ? [[32.82, "确山"], [34.76, "郑州"], [35.68, "浚县"]] : [[32.82, "Queshan"], [34.76, "Zhengzhou"], [35.68, "Xunxian"]];
+const a = three["1979"][0], b = three["2024"][0];
+const alt = zh ? `每年一道炭痕。1949 到 1980 年粮食的平衡点在北纬 32.3 度到 33.1 度之间；2003 年 33.80 度，2013 年 35.42 度，2026 年 35.74 度。红色是人口的平衡点，1980 年 32.69 度，2025 年 32.15 度。` : `A stroke of charcoal for each year. Between 1949 and 1980 grain’s balance point stays between 32.3° and 33.1°N; it is at 33.80° in 2003, 35.42° in 2013 and 35.74° in 2026. In red, the population’s balance point: 32.69° in 1980, 32.15° in 2025.`;
+---
+
+<Sheet
+  id="fig-strokes"
+  title={zh ? "粮往北走，人往南偏" : "Grain went north, people drifted south"}
+  sub={zh ? "一年一道，从下往上。黑的是粮食的平衡点，红的是人口的。左边是南，右边是北。" : "One stroke a year, from the bottom up. Black is where grain balances, red is where the population does. South is on the left, north on the right."}
+>
+  {views.map((v) => (
+    <svg class={v.k} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={alt} style={`--f:${v.f}px`}>
+      <defs>
+        <filter id={`coal-${v.k}`} x="-2%" y="-2%" width="104%" height="104%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="4" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="d" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -4.2 3.05" result="m" />
+          <feComposite in="d" in2="m" operator="in" />
+        </filter>
+      </defs>
+      {places.map(([lat, n]) => <><path class="hair" d={`M${v.X(lat as number)} ${v.Y(2028)}V${v.base}`} /><text class="s mid" x={v.X(lat as number)} y={v.base + 20}>{n}</text><text class="s mid dim" x={v.X(lat as number)} y={v.base + 38}>{(lat as number).toFixed(1)}°</text></>)}
+      <g filter={`url(#coal-${v.k})`}>
+        <g class="coal">{v.strokes.map((d, i) => <path d={d} stroke-width={v.fat[i]}><title>{`${Y0 + i}: ${grain.balance[i].toFixed(2)}°`}</title></path>)}</g>
+        <g class="red">{people.map(([y, l]) => <path d={v.stroke(l, y, v.l * 1.25)} stroke-width={v.k === "wide" ? 4 : 3.2}><title>{`${y}: ${l.toFixed(2)}°`}</title></path>)}</g>
+        <path class="ink" d={v.ring(a, 1980)} /><path class="ink" d={v.ring(b, 2025)} />
+        <path class="ink" d={`M${v.X(a)} ${v.Y(2030.5)}H${v.X(b)}M${v.X(a) + 9} ${v.Y(2030.5) - 6}L${v.X(a)} ${v.Y(2030.5)}L${v.X(a) + 9} ${v.Y(2030.5) + 6}M${v.X(b) - 9} ${v.Y(2030.5) - 6}L${v.X(b)} ${v.Y(2030.5)}L${v.X(b) - 9} ${v.Y(2030.5) + 6}`} />
+      </g>
+      <text class="wall mid" x={(v.X(a) + v.X(b)) / 2} y={v.Y(2032.6)}>{zh ? "326 公里" : "326 km"}</text>
+      {[1949, 1960, 1970, 1990, 2000, 2010].map((y) => <text class="y" x={v.right(y)} y={v.Y(y) + 5}>{y}</text>)}
+      <text class="y in" x={v.X(a) + v.l * 2.3} y={v.Y(1980) + 5}>{v.k === "wide" ? (zh ? "1979—1981 年平均 32.77 度" : "1979–1981, average 32.77°") : "32.77°"}</text>
+      {v.k === "wide" ? <text class="y in end" x={v.X(b) - v.l * 2.4} y={v.Y(2025) + 7}>{zh ? "2024—2026 年平均 35.70 度" : "2024–2026, average 35.70°"}</text> : <text class="y in end" x={v.X(b) - v.l * 2.4} y={v.Y(2025) + 7}>35.70°</text>}
+      {people.filter(([y]) => v.k === "wide" || y === 1980 || y === 2000 || y === 2025).map(([y, l]) => <text class="y pp end" x={v.X(l) - v.l * 1.5} y={v.Y(y) + 5}>{y}</text>)}
+    </svg>
+  ))}
+  <Fragment slot="note">{zh ? "粮食取分省产量，每省放在省会的纬度上；1966—1977 年四个省区按现在的区划。圈起来的是三年平均，公里数由它们算出，纬度 1 度折合 111 公里。人口的六道，1980 年是年末总人口，1990—2020 年是普查，2025 年是常住人口，数法不同，所以不连线。" : "Provincial output, each province at the latitude of its capital; four units use present-day borders for 1966–1977. The rings mark three-year averages, from which the distance is worked out at 111 km to a degree. The six red strokes are counted in three ways (year-end totals for 1980, censuses for 1990–2020, residents for 2025) and are therefore not joined."}</Fragment>
+</Sheet>
+
+<style>
+  .coal path,
+  .red path,
+  .ink {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .coal {
+    stroke: var(--ink);
+  }
+  .red {
+    stroke: var(--red);
+  }
+  .ink {
+    stroke: var(--indigo);
+    stroke-width: 2.4;
+  }
+  .hair {
+    stroke: var(--hair);
+    stroke-width: 1;
+  }
+  text {
+    font-family: var(--font-sans);
+    font-size: var(--f);
+    fill: var(--ink-2);
+  }
+  .y {
+    fill: var(--ink);
+  }
+  .in {
+    fill: var(--indigo);
+    font-weight: 620;
+  }
+  .pp {
+    fill: var(--red);
+  }
+  .mid {
+    text-anchor: middle;
+  }
+  .end {
+    text-anchor: end;
+  }
+  .dim {
+    fill: var(--ink-3);
+  }
+  .wall {
+    font-family: "Grain Wall", var(--font-serif);
+    font-weight: 900;
+    font-size: calc(var(--f) * 1.9);
+    fill: var(--indigo);
+  }
+</style>

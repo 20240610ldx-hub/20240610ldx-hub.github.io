@@ -34,8 +34,8 @@ vec3 sky(vec3 n) {
 }
 /** a paper lantern to the left, lit after dark */
 vec3 lamp(vec3 p, vec3 n) {
-  vec3 d = vec3(24.5, 6.5, 6.) - p; float r = dot(d, d);
-  return vec3(1.0, .60, .27) * (uNight * 34. * max(dot(n, d) / sqrt(r), 0.) / (r + 18.));
+  vec3 d = vec3(27., 3.5, 7.) - p; float r = dot(d, d);
+  return vec3(1.0, .60, .27) * (uNight * 21. * max(dot(n, d) / sqrt(r), 0.) / (r + 18.));
 }
 vec3 film(vec3 c) {
   c *= .74; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
@@ -45,64 +45,67 @@ vec3 turn(vec3 p) { vec2 d = p.xy - uPole.xy; return vec3(uPole.xy + vec2(d.x * 
 vec3 turnN(vec3 n) { return vec3(n.x * uPole.z - n.y * uPole.w, n.x * uPole.w + n.y * uPole.z, n.z); }
 `;
 
-/** the wall once, into a picture: limewash over mud and straw */
 export const FULL = `#version 300 es
 in vec2 p; out vec2 v; void main() { v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
-export const PLASTER = `#version 300 es
+const LIME = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
 uniform vec4 uBox; // x0, y0, wide, high
-float hash2(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 97.31); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + 1.), f.x), f.y); }
-float fbm(vec2 p, int n) { float s = 0., a = .5, t = 0.; for (int i = 0; i < n; i++) { s += a * vn(p); t += a; p = mat2(1.62, 1.18, -1.18, 1.62) * p + 5.7; a *= .52; } return s / t; }
+uniform sampler2D uDust; // a number for every cell
+float cell(ivec2 i) { return texelFetch(uDust, i & 255, 0).r; }
+float vn(vec2 p) { vec2 f = fract(p); ivec2 i = ivec2(floor(p)); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(cell(i), cell(i + ivec2(1, 0)), f.x), mix(cell(i + ivec2(0, 1)), cell(i + 1), f.x), f.y); }
+vec2 on(vec2 p) { return mat2(1.62, 1.18, -1.18, 1.62) * p + 5.7; }
+float f2(vec2 p) { return (vn(p) + .52 * vn(on(p))) / 1.52; }
+float f4(vec2 p) { float s = 0., a = 1.; for (int i = 0; i < 4; i++) { s += a * vn(p); p = on(p); a *= .52; } return s / 1.931; }
+float f6(vec2 p) { float s = 0., a = 1.; for (int i = 0; i < 6; i++) { s += a * vn(p); p = on(p); a *= .52; } return s / 2.042; }
+`;
+/** how high the wash stands (two bytes), the sweeps of the brush, and where it has come off */
+export const RELIEF = `${LIME}
 /** sweeps of a wide brush, each its own way */
-float sweep(vec2 p, float seed) {
+float sweep(vec2 p) {
   float s = 0., w = 0.;
-  vec2 g = floor(p / vec2(3.6, 1.7) + seed);
-  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
-    vec2 c = g + vec2(i, j), h = vec2(hash2(c + 3.1 + seed), hash2(c + 9.7 + seed)), m = (c - seed + .5 + (h - .5) * .7) * vec2(3.6, 1.7), d = p - m;
+  ivec2 g = ivec2(floor(p / vec2(3.6, 1.7)));
+  for (int k = 0; k < 9; k++) {
+    ivec2 c = g + ivec2(k % 3, k / 3) - 1; vec2 h = vec2(cell(c + 31), cell(c * 3 + 97)), d = p - (vec2(c) + .5 + (h - .5) * .7) * vec2(3.6, 1.7);
     float a = (h.x - .5) * 1.5, ca = cos(a), sa = sin(a); d = vec2(d.x * ca + d.y * sa, -d.x * sa + d.y * ca);
     d.y += .09 * d.x * d.x * (h.y - .5);
-    float k = smoothstep(2.6, 1.4, abs(d.x)) * smoothstep(.95, .70, abs(d.y)) * (.4 + h.y);
-    s += k * (fbm(vec2(d.x * .32 + h.x * 40., d.y * 11. + h.y * 30.), 2) - .5); w += k;
+    float q = smoothstep(2.6, 1.4, abs(d.x)) * smoothstep(.95, .70, abs(d.y)) * (.4 + h.y);
+    s += q * (f2(vec2(d.x * .32 + h.x * 40., d.y * 11. + h.y * 30.)) - .5); w += q;
   }
   return s / max(w, .5);
 }
-float flake(vec2 p) {
-  float n = fbm(p * .52 + 11., 6) + .10 * fbm(p * 2.3, 4) - .05;
-  float low = smoothstep(-4.6, -6.7, p.y) * .24, right = smoothstep(47., 54., p.x) * .12, up = smoothstep(-5.0, -2.6, p.y) * .10 + smoothstep(-3., -1., p.y) * .10;
-  return n + low + right - up - .735;
-}
-float high(vec2 p) {
-  float f = flake(p), on = smoothstep(.0, .012, f);
-  float lime = .050 * (fbm(p * .55, 5) - .5) + .030 * sweep(p, .0) + .006 * fbm(p * 11., 2);
-  float mud = -.055 + .050 * fbm(p * 2.6 + 4., 6) + .020 * fbm(p * 12., 2);
-  return mix(lime, mud, on);
-}
 void main() {
-  vec2 p = uBox.xy + v * uBox.zw, e = vec2(.012, 0.);
-  float h = high(p), hx = high(p + e.xy) - h, hy = high(p + e.yx) - h;
-  vec3 n = normalize(vec3(-hx / e.x * .85, -hy / e.x * .85, 1.));
-  float f = flake(p), on = smoothstep(0., .010, f);
-  float a = fbm(p * .22 + 2., 5), b = fbm(p * 1.3 + 8., 5), s = sweep(p + 4., .37);
-  vec3 lime = mix(vec3(.76, .735, .665), vec3(.86, .84, .785), smoothstep(.36, .64, a) );
+  vec2 p = uBox.xy + v * uBox.zw;
+  float low = smoothstep(-4.6, -6.7, p.y) * .24, right = smoothstep(47., 54., p.x) * .12, up = smoothstep(-5.0, -2.6, p.y) * .10 + smoothstep(-3., -1., p.y) * .10;
+  float f = f6(p * .52 + 11.) + .10 * f4(p * 2.3) - .785 + low + right - up, s = sweep(p);
+  float lime = .050 * (f4(p * .55) - .5) + .030 * s + .006 * f2(p * 11.), mud = -.055 + .050 * f6(p * 2.6 + 4.) + .020 * f2(p * 12.);
+  float h = clamp(mix(lime, mud, smoothstep(.0, .012, f)) * 5. + .5, 0., 1.) * 255.;
+  o = vec4(floor(h) / 255., fract(h), s + .5, clamp(f * 4. + .5, 0., 1.));
+}`;
+/** the wall once, into a picture: limewash over mud and straw */
+export const PLASTER = `${LIME}
+uniform sampler2D uRelief;
+float high(ivec2 i) { vec2 q = texelFetch(uRelief, clamp(i, ivec2(0), textureSize(uRelief, 0) - 1), 0).rg; return (q.r + q.g / 255. - .5) / 5.; }
+void main() {
+  vec2 p = uBox.xy + v * uBox.zw; ivec2 at = ivec2(gl_FragCoord.xy); float e = uBox.z / float(textureSize(uRelief, 0).x);
+  float h = high(at); vec3 n = normalize(vec3(-(high(at + ivec2(1, 0)) - h) / e * .85, -(high(at + ivec2(0, 1)) - h) / e * .85, 1.));
+  vec4 q = texelFetch(uRelief, at, 0); float s = texelFetch(uRelief, (at + ivec2(1700, 420)) % textureSize(uRelief, 0), 0).b - .5, f = (q.a - .5) / 4., on_ = smoothstep(0., .010, f);
+  float a = f4(p * .22 + 2.), b = f4(p * 1.3 + 8.);
+  vec3 lime = mix(vec3(.76, .735, .665), vec3(.86, .84, .785), smoothstep(.36, .64, a));
   lime *= 1. + .20 * s + .09 * (b - .5);
-  lime = mix(lime, vec3(.74, .685, .565), smoothstep(.54, .80, fbm(p * .5 + 31., 6)) * .55);
-  float drip = fbm(vec2(p.x * 1.7, p.y * .09 + 3.), 5);
-  lime = mix(lime, vec3(.66, .62, .53), smoothstep(.60, .80, drip) * smoothstep(-2., 12., p.y) * .32);
-  // where the wash is thin the mud shows through
-  lime = mix(lime, vec3(.62, .52, .38), smoothstep(-.10, .0, f) * .35);
-  float crack = abs(fbm(p * .42 + 17., 5) - .5), gate = smoothstep(.55, .72, fbm(p * .16 + 40., 3));
-  lime *= 1. - .42 * smoothstep(.0045, .0, crack) * gate;
-  vec3 mud = mix(vec3(.30, .205, .125), vec3(.47, .345, .220), fbm(p * 1.7, 6));
+  lime = mix(lime, vec3(.74, .685, .565), smoothstep(.54, .80, f6(p * .5 + 31.)) * .55);
+  lime = mix(lime, vec3(.66, .62, .53), smoothstep(.60, .80, f4(vec2(p.x * 1.7, p.y * .09 + 3.))) * smoothstep(-2., 12., p.y) * .32);
+  lime = mix(lime, vec3(.62, .52, .38), smoothstep(-.10, .0, f) * .35);             // where the wash is thin the mud shows through
+  lime *= 1. - .42 * smoothstep(.0045, .0, abs(f4(p * .42 + 17.) - .5)) * smoothstep(.55, .72, f2(p * .16 + 40.));
+  vec3 mud = mix(vec3(.30, .205, .125), vec3(.47, .345, .220), f4(p * 1.7));
   // chopped straw in the mud
   for (int i = 0; i < 3; i++) {
-    float k = float(i); vec2 q = p * (3.4 + k * 1.3) + k * 13., c = floor(q); float r = hash2(c + k * 7.), t = r * 6.283;
-    vec2 d = fract(q) - .5 - (vec2(hash2(c + 1.7), hash2(c + 4.1)) - .5) * .5; d = vec2(d.x * cos(t) + d.y * sin(t), -d.x * sin(t) + d.y * cos(t));
+    float k = float(i); vec2 z = p * (3.4 + k * 1.3) + k * 13.; ivec2 c = ivec2(floor(z)); float r = cell(c + i * 71), t = r * 6.283;
+    vec2 d = fract(z) - .5 - (vec2(cell(c + 17), cell(c + 141)) - .5) * .5; d = vec2(d.x * cos(t) + d.y * sin(t), -d.x * sin(t) + d.y * cos(t));
     mud = mix(mud, vec3(.62, .49, .30) * (.8 + .4 * r), smoothstep(.035, .015, abs(d.y)) * smoothstep(.36, .30, abs(d.x)) * step(.45, r) * .85);
   }
-  vec3 c = mix(lime, mud, on);
-  c *= 1. - .30 * smoothstep(-5.5, -6.7, p.y) * (.5 + b);           // splashed by the rain
+  vec3 c = mix(lime, mud, on_);
+  c *= 1. - .30 * smoothstep(-5.5, -6.7, p.y) * (.5 + b);                              // splashed by the rain
   float shade = max(dot(n, vec3(-.52, .56, .646)), 0.) / .646;
   o = vec4(sqrt(c * mix(1., shade, .92) * .92), 1.);
 }`;
@@ -146,7 +149,7 @@ void main() {
   o = vec4(film(c), 1.);
 }`;
 
-/** letters and charcoal go on by multiplying what is there */
+/** by day letters and charcoal darken what is there; after dark they are in lime and chalk, and cover it */
 export const PAINT_V = `${HEAD}
 in vec2 q; uniform vec2 uAt[4]; out vec2 v; out vec2 w;
 void main() { v = q; w = mix(mix(uAt[0], uAt[1], q.x), mix(uAt[2], uAt[3], q.x), q.y); gl_Position = uM * vec4(w, WALL + .002, 1.); }`;
@@ -161,7 +164,7 @@ void main() {
   float edge = v.x + .035 * (vnoise(vec2(3., w.y * 7.)) - .5) + .02 * (vnoise(w * vec2(2., 30.)) - .5);
   float on = smoothstep(uWipe.x, uWipe.x - .02, edge), off = smoothstep(uWipe.y, uWipe.y - .03, edge);
   float k = m * on * (.93 - .30 * smoothstep(.56, .78, dry) - .34 * smoothstep(.60, .76, pit)) * (1. - .955 * off);
-  o = vec4(mix(vec3(1.), uInk, k), 1.);
+  o = uNight > .5 ? vec4(uInk * k, k) : vec4(mix(vec3(1.), uInk, k), 1.);
 }`;
 export const COAL_V = `${HEAD}
 in vec3 q; in vec2 a; out vec3 v;
@@ -171,7 +174,7 @@ in vec3 v; out vec4 o; uniform float uYear; uniform vec3 uInk;
 void main() {
   if (v.z > uYear) discard;
   float k = smoothstep(1., .35, abs(v.y)) * (.62 + .5 * vnoise(v.xy * vec2(26., 3.)) - .55 * smoothstep(.55, .8, vnoise(v.xy * vec2(60., 7.) + 9.)));
-  o = vec4(mix(vec3(1.), uInk, clamp(k, 0., .92)), 1.);
+  k = clamp(k, 0., .92); o = uNight > .5 ? vec4(uInk * k, k) : vec4(mix(vec3(1.), uInk, k), 1.);
 }`;
 
 /** everything that throws a shadow, laid flat on the wall along the light */

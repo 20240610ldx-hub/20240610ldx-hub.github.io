@@ -7,6 +7,12 @@ import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
 import StudyReport from "../components/StudyReport.astro";
 import Opening from "../components/grain/Opening.astro";
+import Strokes from "../components/grain/Strokes.astro";
+import Heads from "../components/grain/Heads.astro";
+import Cane from "../components/grain/Cane.astro";
+import Push from "../components/grain/Push.astro";
+import Crops from "../components/grain/Crops.astro";
+import Flow from "../components/grain/Flow.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -23,7 +29,14 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
   <article class="grain-study" data-grain-study>
     <StudyBar name={zh ? "粮仓往北搬" : "The granary"} slug={slug} lang={lang} current="overview" />
     <Opening lang={lang} study={s} />
-    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "78 年分省产量；统计公报、普查与 30 多篇论文" : "78 years of provincial harvests; bulletins, censuses and papers" }]} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "78 年分省产量，四次人口普查，公报与论文" : "78 years of provincial harvests, four censuses, bulletins and papers" }]}>
+      <Strokes slot="pole" lang={lang} />
+      <Heads slot="gap" lang={lang} />
+      <Cane slot="factors" lang={lang} />
+      <Push slot="push" lang={lang} />
+      <Crops slot="crops" lang={lang} />
+      <Flow slot="transfers" lang={lang} />
+    </StudyReport>
   </article>
 </Base>
 

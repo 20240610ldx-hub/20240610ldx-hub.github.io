@@ -3,9 +3,9 @@
 import { Heap, type Data } from "./heap";
 import { View, WALL, clamp, mixed, smooth, type Eye, type Sign } from "./view";
 
-interface Say { el: HTMLElement; pose: string; at: number; run: number; head: HTMLElement; sign: Sign | null; on: number; off: number }
+interface Say { el: HTMLElement; pose: string; at: number; run: number; head: HTMLElement; sign: Sign | null; on: number; off: number; room: boolean }
 
-export function initGrain(root: HTMLElement) {
+export async function initGrain(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("canvas"), still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -13,7 +13,7 @@ export function initGrain(root: HTMLElement) {
   const heap = new Heap(D);
   let made: View | null = null;
   try {
-    made = View.make(canvas, heap, zh ? ["南", "北"] : ["S", "N"]);
+    made = await View.make(canvas, heap, zh ? ["南", "北"] : ["S", "N"]);
   } catch (e) {
     console.warn(e);
   }
@@ -25,7 +25,7 @@ export function initGrain(root: HTMLElement) {
     return;
   }
   const V = made;
-  const steps = all(".step"), says: Say[] = all("[data-say]").map((el, i) => ({ el, pose: el.dataset.pose!, at: Number(steps[i].style.getPropertyValue("--at")), run: Number(steps[i].style.getPropertyValue("--span")), head: el.querySelector<HTMLElement>("h1, h2")!, sign: null, on: 0, off: 0 }));
+  const steps = all(".step"), says: Say[] = all("[data-say]").map((el, i) => ({ el, pose: el.dataset.pose!, at: Number(steps[i].style.getPropertyValue("--at")), run: Number(steps[i].style.getPropertyValue("--span")), head: el.querySelector<HTMLElement>("h1, h2")!, sign: null, on: 0, off: 0, room: true }));
   const K = Object.fromEntries(says.map((s, i) => [s.pose, i])) as Record<string, number>, at = (k: string) => says[K[k]].at;
   const range = $<HTMLInputElement>("[data-pad]"), told = $("[data-told]"), whens = all("[data-when]"), tags = all("[data-tag]").map((el) => ({ el, i: D.p.findIndex((p) => p.en === el.dataset.tag), pose: el.dataset.in!, n: el.querySelector("b")! }));
   const marks = all("[data-mark]").map((el) => ({ el, y: Number(el.dataset.mark), who: el.dataset.who })), grip = $("[data-grip]"), tip = $("[data-tip]"), tipB = tip.querySelector("b")!, tipS = tip.querySelector("small")!;
@@ -40,15 +40,23 @@ export function initGrain(root: HTMLElement) {
   let eyes: Record<string, Eye> = {}, coal: ReturnType<View["strokes"]>, chalk: ReturnType<View["strokes"]>;
 
   // ---------------------------------------------------------------- where the eye goes
+  let lettered = false;
   function measure() {
     W = stage.clientWidth;
     H = stage.clientHeight;
     size();
     const a = W / H, wide = W >= 900, w = wide ? Math.max(35.4, 19.4 * a) : 34, h = w / a;
     // the pole lies about two thirds of the way down
-    const main: Eye = { x: wide ? 32.6 : 32.8, y: wide ? h * 0.115 : h * 0.5 - 8.6, w, pitch: 0.26, yaw: 0 };
+    const main: Eye = { x: wide ? 32.6 : 32.8, y: wide ? h * 0.115 + clamp((790 - H) / 160) * 1.5 : h * 0.5 - mixed(6.6, 8.6, clamp((H - 580) / 180)), w, pitch: 0.26, yaw: 0 };
     if (wide) (TOP = 3.1), (RISE = 0.098), (LONG = 1);
-    else (TOP = 4), (RISE = clamp((h * 0.52) / 77, 0.12, 0.32)), (LONG = 1.9);
+    else (TOP = 4), (LONG = 1.9);
+    // on a phone the strokes stand between the words and the pole; where there is no room for them they are left out
+    const e0 = V.aim(main), foot = (k: string) => { const el = says[K[k]].el; return V.onWall(W / 2, el.offsetTop + el.offsetHeight + 26, main)[1]; };
+    if (!wide) {
+      const all = Math.min(...["still", "even", "now", "deal", "hand"].map(foot)), few = Math.min(...["still", "now"].map(foot));
+      RISE = clamp(((all - TOP) / 78 > 0.1 ? all - TOP : few - TOP) / 78, 0.07, 0.32);
+    }
+    for (const s of says) s.room = wide || foot(s.pose) > TOP + 78 * RISE - 0.6;
     V.shade = wide ? [90, 100] : [8, 26];
     const near = (x: number, yaw: number, drop: number): Eye => (wide ? { x, y: 1.25, w: Math.max(12.8, 7.3 * a), pitch: 0.37, yaw } : { x, y: drop, w: 9, pitch: 0.42, yaw: yaw * 1.15 });
     eyes = { main, south: near(wide ? 26 : 27.2, 0.28, 4.1), north: near(wide ? 42.5 : 43.4, -0.28, 4.1) };
@@ -61,17 +69,16 @@ export function initGrain(root: HTMLElement) {
       const y = TOP + i * RISE, l = (((Y0 + i) % 10 === 0 ? 0.44 : 0.24) + r() * 0.06) * LONG;
       list.push([put(b) - l + r() * 0.05, y + r() * 0.03, put(b) + l + r() * 0.05, y + r() * 0.03, 0.026 * LONG ** 1.3, Y0 + i]);
     });
-    coal = V.strokes(list, [0.17, 0.15, 0.145]);
+    coal = V.strokes(list, [0.17, 0.15, 0.145], [0.86, 0.82, 0.74]);
     const P = Object.entries(D.people).map(([y, l]) => [Number(y), l]), red: typeof list = [];
     const up = (y: number) => TOP + (y - Y0) * RISE;
-    P.forEach(([y, l], k) => {
-      if (k) red.push([put(P[k - 1][1]), up(P[k - 1][0]), put(l), up(y), 0.022 * LONG, y]);
+    P.forEach(([y, l]) => {
       red.push([put(l) - 0.36 * LONG + r() * 0.05, up(y) + r() * 0.03, put(l) + 0.36 * LONG + r() * 0.05, up(y) + r() * 0.03, 0.045 * LONG, y]);
     });
-    chalk = V.strokes(red, [0.62, 0.15, 0.09]);
-    says.forEach(letter);
+    chalk = V.strokes(red, [0.62, 0.15, 0.09], [0.96, 0.46, 0.34]);
+    if (lettered) says.forEach(letter);
     // the hand's own handle lies along the pole
-    const e = V.aim(main), p = V.screen([18, -0.2, 1.6], e.M), q = V.screen([47, -0.2, 1.6], e.M);
+    const p = V.screen([18, -0.2, 1.6], e0.M), q = V.screen([47, -0.2, 1.6], e0.M);
     range.style.cssText = `left:${p.x}px;width:${q.x - p.x}px;top:${p.y - 34}px;`;
     wake();
   }
@@ -112,7 +119,7 @@ export function initGrain(root: HTMLElement) {
   }
   const go = (a: Eye, b: Eye, t: number): Eye => ({ x: mixed(a.x, b.x, t), y: mixed(a.y, b.y, t), w: Math.exp(mixed(Math.log(a.w), Math.log(b.w), t)), pitch: mixed(a.pitch, b.pitch, t), yaw: mixed(a.yaw, b.yaw, t) });
   function eye(y: number): Eye {
-    const s = at("south"), n = at("north"), m = at("now"), a = smooth(s - 0.3, s + 0.3, y), b = smooth(n - 0.35, n + 0.35, y), c = smooth(m - 0.3, m + 0.35, y);
+    const s = at("south"), n = at("north"), m = at("now"), a = smooth(s - 0.28, s + 0.22, y), b = smooth(n - 0.32, n + 0.24, y), c = smooth(m - 0.28, m + 0.24, y);
     return c > 0 ? go(eyes.north, eyes.main, c) : b > 0 ? go(eyes.south, eyes.north, b) : go(eyes.main, eyes.south, a);
   }
   /** the year the page has come to */
@@ -135,6 +142,8 @@ export function initGrain(root: HTMLElement) {
     if (i !== pose) take(i);
     const p = says[i].pose;
 
+    // without motion the page is always where it will end up
+    if (calm) year = due(y);
     // dealt out equally, or not
     const goal = p === "even" || p === "deal" || (hand && free.deal) ? 1 : 0, key = year < 2000 ? 1980 : 2025, can = Math.abs(year - key) < 0.02;
     if (goal && can) share = calm ? 1 : Math.min(1, share + s / (key === 1980 ? 2.2 : 4.6));
@@ -191,12 +200,16 @@ export function initGrain(root: HTMLElement) {
     });
     V.signs = says.flatMap((q) => (q.sign && q.on > 0 ? [q.sign] : []));
     const drawn = y < at("still") - 0.1 ? 0 : hand ? Y1 : Math.max(y >= at("deal") ? 2026 : 0, year);
-    coal.upto = drawn;
-    chalk.upto = y >= at("deal") - 0.1 ? (goal || hand ? 1980 + 46 * smooth(0.55, 1, hand ? 1 : share) : 0) : 0;
+    coal.upto = says[i].room ? drawn : 0;
+    chalk.upto = says[i].room && y >= at("deal") - 0.1 ? (goal || hand ? 1980 + 46 * smooth(0.55, 1, hand ? 1 : share) : 0) : 0;
 
     V.eye = eye(y);
+    // the words on the page wait until the eye has come to rest; those on the wall go with the wall
+    const rest = eye(says[i].at + says[i].run * 0.5);
+    root.toggleAttribute("data-going", Math.abs(V.eye.x - rest.x) + Math.abs(V.eye.w - rest.w) > 0.03 * rest.w);
     V.hour = clamp(y / (at("hand") + 0.5)) * 0.9 + 0.03;
     if (!calm) V.time += s;
+    V.M = V.aim().M;
     label(p);
   }
   let busy = true;
@@ -226,7 +239,7 @@ export function initGrain(root: HTMLElement) {
     const upto = coal.upto, main = V.eye.w > eyes.main.w * 0.9;
     for (const m of marks) {
       const line = m.who === "people" ? chalk : coal, moving = m.y === 0, yy = moving ? upto : m.y;
-      const on = main && line.upto >= yy - 0.5 && line.upto > 0 && (moving ? p === "still" || p === "now" : !(moving || (Math.abs(yy - upto) < 5 && (p === "still" || p === "now"))));
+      const on = main && !(RISE < 0.09 && m.y === 1960) && line.upto >= yy - 0.5 && line.upto > 0 && (moving ? p === "still" || p === "now" : !(moving || (Math.abs(yy - upto) < 5 && (p === "still" || p === "now"))));
       m.el.toggleAttribute("data-on", on);
       if (!on) continue;
       const k = clamp(Math.round(yy) - Y0, 0, D.balance.length - 1), lat = m.who === "people" ? D.people["2025"] : D.balance[k], e = eyes.main, far = e.w / (W / H) / 2 / Math.tan(0.22);
@@ -338,14 +351,25 @@ export function initGrain(root: HTMLElement) {
   root.setAttribute("data-live", "");
   paint();
   measure();
-  new ResizeObserver(measure).observe(stage);
+  new ResizeObserver(() => (stage.clientWidth !== W || stage.clientHeight !== H) && measure()).observe(stage);
   read();
   now = want;
   step(16, still.matches);
   V.render();
   root.setAttribute("data-drawn", "");
   // the letters are painted once their own type has come
-  document.fonts.load(`900 40px "Grain Wall"`, "粮").then(() => (V.rebrand(zh ? ["南", "北"] : ["S", "N"]), measure(), ready()), ready);
+  const paintWords = () => {
+    lettered = true;
+    V.rebrand(zh ? ["南", "北"] : ["S", "N"]);
+    measure();
+    // what the page has been showing in type is on the wall already
+    says[pose].on = 1.1;
+    step(0, still.matches);
+    V.render();
+    root.setAttribute("data-lettered", "");
+    ready();
+  };
+  document.fonts.load(`900 40px "Grain Wall"`, "粮").then(paintWords, paintWords);
   // for the pictures and timings taken of this page
   (root as HTMLElement & { grain?: unknown }).grain = {
     V, heap,

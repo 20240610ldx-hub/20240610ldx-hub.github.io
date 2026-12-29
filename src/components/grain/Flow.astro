@@ -1,0 +1,78 @@
+---
+/** What the plan sent out of the south, and into it, 1953 to 1988: one kernel for 200,000 tonnes. */
+import Sheet from "./Sheet.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+// the sheet: 23 kernels up, 35 down, and a little over; 36 years
+const zero = (24.5 / 61) * 100, x = (y: number) => ((y - 1953 + 0.5) / 36) * 100;
+---
+
+<Sheet id="fig-flow" title={zh ? "1978 年起，南方从给粮变成要粮" : "From 1978 the south took grain in instead of sending it out"} sub={zh ? "国家计划调拨里南方 16 省的净数，一年一列，一粒代表 20 万吨。" : "The 16 southern provinces’ net planned transfers, a column for each year, one kernel for 200,000 tonnes."}>
+  <div class="cols">
+    <img src="/grain/fig-flow.avif" width="1600" height="1138" loading="lazy" alt={zh ? "1953 到 1977 年，南方每年都是净调出，最多的是 1959 年 438 万吨；1978 到 1988 年每年都是净调入，1988 年 681 万吨。" : "From 1953 to 1977 the south was a net sender every year, most of all in 1959, with 4.4 million tonnes. From 1978 to 1988 it was a net receiver every year: 6.8 million tonnes in 1988."} />
+    <span class="ax" style={`top:${zero}%`} aria-hidden="true"></span>
+    {[1953, 1959, 1970].map((y) => <span class="y under" style={`left:${x(y)}%;top:${zero}%`}>{y}</span>)}
+    {[1978, 1988].map((y) => <span class:list={["y", "over", { last: y === 1988 }]} style={`left:${x(y)}%;top:${zero}%`}>{y}</span>)}
+    <span class="say sent" style={`left:${x(1960.4)}%;top:0`}><b>{zh ? "往外给" : "Sent out"}</b>{zh ? "1959 年最多，438 万吨" : "most in 1959, 4.4 Mt"}</span>
+    <span class="say taken" style={`right:${100 - x(1986.2)}%;bottom:2%`}><b>{zh ? "往里要" : "Taken in"}</b>{zh ? "1988 年，681 万吨" : "6.8 Mt in 1988"}</span>
+  </div>
+  <Fragment slot="note">{zh ? "粮食年度，贸易粮，计划数，出自《中国粮食数据集》。有些省份某些年没有数，加总时没有计入。1961 年和 1977 年分别只有 19 万吨和 12 万吨，各画一粒。1988 年以后没有查到公开的分省调运数。" : "Grain years, trade grain, planned quantities, from the China Grain Data Assembly. Some provinces have no figure in some years and are left out. The south sent only 190,000 tonnes in 1961 and 120,000 in 1977; each is drawn as one kernel. No public figures by province were found after 1988."}</Fragment>
+</Sheet>
+
+<style>
+  .cols {
+    position: relative;
+  }
+  .ax {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1.5px solid var(--ink-3);
+  }
+  .y {
+    position: absolute;
+    translate: -50% 0;
+    font-size: 14px;
+  }
+  .under {
+    margin-top: 6px;
+  }
+  .over {
+    margin-top: -26px;
+  }
+  .over {
+    translate: -20% 0;
+  }
+  .last {
+    translate: -72% 0;
+  }
+  .say {
+    position: absolute;
+    display: grid;
+    color: var(--ink-2);
+  }
+  .say b {
+    font-size: 25px;
+    line-height: 1.3;
+    color: var(--indigo);
+  }
+  .taken {
+    text-align: end;
+  }
+  @media (width < 760px) {
+    .y,
+    .say {
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+    .say b {
+      font-size: 18px;
+    }
+  }
+</style>
