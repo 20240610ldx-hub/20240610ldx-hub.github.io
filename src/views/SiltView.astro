@@ -7,6 +7,13 @@ import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
 import StudyReport from "../components/StudyReport.astro";
 import Opening from "../components/silt/Opening.astro";
+import Years from "../components/silt/Years.astro";
+import Pairs from "../components/silt/Pairs.astro";
+import Ledger from "../components/silt/Ledger.astro";
+import Shares from "../components/silt/Shares.astro";
+import Flood from "../components/silt/Flood.astro";
+import Ahead from "../components/silt/Ahead.astro";
+import Channel from "../components/silt/Channel.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -23,9 +30,23 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
   <article class="silt-study" data-silt-study>
     <StudyBar name={zh ? "黄河还黄吗" : "Yellow River"} slug={slug} lang={lang} current="overview" />
     <Opening lang={lang} study={s} />
-    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "潼关站 70 年水沙记录；26 份公报与论文" : "70 years of records at Tongguan; 26 bulletins and papers" }]} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "潼关站 70 年水沙记录；26 份公报与论文" : "70 years of records at Tongguan; 26 bulletins and papers" }]}>
+      <Years lang={lang} slot="cylinders" />
+      <Pairs lang={lang} slot="pairs" />
+      <Ledger lang={lang} slot="ledger" />
+      <Shares lang={lang} slot="shares" />
+      <Flood lang={lang} slot="flood" />
+      <Ahead lang={lang} slot="ahead" />
+      <Channel lang={lang} slot="channel" />
+    </StudyReport>
   </article>
 </Base>
+
+<script>
+  import { initFigures } from "../scripts/silt/figures";
+  const report = document.querySelector<HTMLElement>("[data-silt-study] .study-report");
+  if (report) initFigures(report);
+</script>
 
 <style is:global>
   html:has(.silt-study) {

@@ -1,0 +1,16 @@
+---
+/** The silt a figure is filled with: fill="url(#<id>)". The picture is fetched when the figure is near (scripts/silt/figures.ts). */
+interface Props {
+  id: string;
+  /** width of one tile in the drawing's units; the picture is twice as wide as high */
+  w?: number;
+  /** muddy water seen from above instead, running along the river */
+  mud?: boolean;
+  up?: boolean;
+}
+const { id, w = 512, mud = false, up = false } = Astro.props;
+---
+
+{mud
+  ? <pattern id={id} width="1024" height="160" patternUnits="userSpaceOnUse" data-mud={up ? "up" : "along"} patternTransform={up ? "rotate(90)" : undefined}><rect width="1024" height="160" fill="var(--silt)" /><image data-href="/silt/flow.avif" width="1024" height="160" preserveAspectRatio="none" /></pattern>
+  : <pattern id={id} width={w} height={w / 2} patternUnits="userSpaceOnUse"><rect width={w} height={w / 2} fill="var(--silt)" /><image data-href="/silt/bed.avif" width={w} height={w / 2} preserveAspectRatio="none" /></pattern>}

@@ -28,7 +28,7 @@ const says: Say[] = zh
       { pose: "old", run: 1.35, h: "七十年，一年一只", body: "最浑的是 1977 年，49.2 毫米。那时坡上开荒正厉害，冲下来的沙不比从前少；沟里也修起一道道坝，把一部分沙拦在上游。", aside: "山坡的变化是示意，先后按论文写的年代。", more: "ledger" },
       { pose: "nineties", run: 0.85, h: "九十年代，水和沙一起少", body: "过潼关的沙只有从前的一半，可是筒底有 23.5 毫米，比八十年代还厚。河里的水也少了，所以没有变清。", more: "less" },
       { pose: "green", run: 1.35, h: "2000 年以后，水才真的清了", body: "2010 年代的雨比五六十年代略多，沙只有九分之一。少掉的沙约九成没有离开山坡和沟，靠的主要是草木和梯田，也有雨势的变化。", more: "rain", still: "row" },
-      { pose: "storm", run: 1.25, h: "下大雨的那几天，它还是老样子", body: "2025 年 7 月 28 日，潼关每立方米水里最多有 291 公斤沙，能沉下 216 毫米，约是近十年平均的五十倍。两三天前，支流北洛河的交口河站到过 1070 公斤。", aside: "这两只是洪水里最浑的一刻，不是年平均，不能和前面那排连着看。", more: "flood", still: "storm" },
+      { pose: "storm", run: 1.25, h: "发洪水的那几天，它还是老样子", body: "2025 年 7 月 28 日，潼关每立方米水里最多有 291 公斤沙，能沉下 216 毫米，约是近十年平均的五十倍。两天前，支流北洛河的交口河站到过 1070 公斤。", aside: "这两只是洪水里最浑的一刻，不是年平均，不能和前面那排连着看。", more: "flood", still: "storm" },
       { pose: "hand", run: 0.55, h: "挑两年来比", body: "1969 年和 2023 年流过潼关的水几乎一样多。" },
     ]
   : [
@@ -39,7 +39,7 @@ const says: Say[] = zh
       { pose: "old", run: 1.35, h: "Seventy years, a glass for each", body: "The muddiest year is 1977, with 49.2 mm. Slopes were being cleared for crops and as much was washed off them as before, while dams went up across the gullies and held part of it back.", aside: "The changes on the hills are an illustration; their order follows the papers.", more: "ledger" },
       { pose: "nineties", run: 0.85, h: "In the 1990s water and silt shrank together", body: "Half as much silt passed Tongguan as before, yet the glasses hold 23.5 mm, more than in the 1980s. There was less water too, so the river was no clearer.", more: "less" },
       { pose: "green", run: 1.35, h: "The water cleared after 2000", body: "The 2010s had slightly more rain than the 1950s and 60s, and a ninth of the silt. About nine-tenths of what is missing never left the slopes and gullies, thanks mostly to plants and terraces, and partly to how the rain fell.", more: "rain", still: "row" },
-      { pose: "storm", run: 1.25, h: "In a few days of heavy rain it is the old river", body: "On 28 July 2025 the water at Tongguan held up to 291 kg of silt in a cubic metre, enough to settle to 216 mm, some fifty times the recent average. Two or three days earlier the Beiluo, a tributary, had reached 1,070 kg at Jiaokou.", aside: "These two show the muddiest moment of a flood, not a year’s average, and do not continue the row before them.", more: "flood", still: "storm" },
+      { pose: "storm", run: 1.25, h: "For a few days of flood it is the old river", body: "On 28 July 2025 the water at Tongguan held up to 291 kg of silt in a cubic metre, enough to settle to 216 mm, some fifty times the recent average. Two days earlier the Beiluo, a tributary, had reached 1,070 kg at Jiaokou.", aside: "These two show the muddiest moment of a flood, not a year’s average, and do not continue the row before them.", more: "flood", still: "storm" },
       { pose: "hand", run: 0.55, h: "Compare any two years", body: "Almost the same amount of water passed Tongguan in 1969 and in 2023." },
     ];
 let top = 0;
@@ -66,7 +66,7 @@ const picked = [1969, 2023];
     <div class="cut" aria-hidden="true">
       {[THEN, NOW].map((q, i) => <span class="tag pair" data-tag="pair" data-i={i} data-x={AT.pair[i]}><b></b><small>{(zh ? ["1956—1969 年", "2016—2025 年"] : ["1956–1969", "2016–2025"])[i]}</small></span>)}
       {marks.map((r) => <span class:list={["tag", "year", { note: r.y === 1977 || r.y === 2015 }]} data-tag="year" data-x={x(r.i)}>{(r.y === 1977 || r.y === 2015) && <b>{mm(r.mm)} {unit}</b>}<small>{r.y}</small></span>)}
-      {FLOOD.map((q, i) => <span class="tag flood" data-tag="flood" data-x={AT.flood[i]}><b>{mm(q.mm)} {unit}</b><small>{(zh ? ["潼关，7 月 28 日", "交口河，25—26 日"] : ["Tongguan, 28 July", "Jiaokou, 25–26 July"])[i]}</small></span>)}
+      {FLOOD.map((q, i) => <span class="tag flood" data-tag="flood" data-x={AT.flood[i]}><b>{mm(q.mm)} {unit}</b><small>{(zh ? ["潼关，7 月 28 日", "交口河，7 月 26 日"] : ["Tongguan, 28 July", "Jiaokou, 26 July"])[i]}</small></span>)}
       {picked.map((y, i) => <span class="tag hand" data-tag="hand" data-i={i} data-x={AT.hand[i]}><b></b><small>{y}</small></span>)}
       {[THEN, NOW].map((q) => <span class="near" data-near><b>{mm(q.mm)}</b> {unit}</span>)}
       <span class="tag tip" data-tip><b></b><small></small></span>

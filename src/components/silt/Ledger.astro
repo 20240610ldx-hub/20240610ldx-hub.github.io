@@ -1,0 +1,104 @@
+---
+/** A year's silt from the slopes to the five stations, as a river: seven decades run through one dry bed, that of 1919–1959. */
+import Plate from "./Plate.astro";
+import Bed from "./Bed.astro";
+import type { Lang } from "../../i18n/ui";
+import DATA from "../../data/studies/yellow-river-silt-data.json";
+import { mid, river, TALL, WIDE, type Flow } from "../../scripts/silt/river";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const flows = DATA.ledger.map((r) => r.slice(1) as unknown as Flow), last = flows.length - 1;
+const names = DATA.ledger.map((r) => { const [a, b] = String(r[0]).split("-"); return a === "1919" || a === "2010" ? (zh ? `${a}—${b}` : `${a}–${b}`) : zh ? `${a.slice(2) === "00" ? "2000" : a.slice(2)} 年代` : `${a}s`; });
+const n = (x: number) => (zh ? x.toFixed(2) : Math.round(x * 100).toLocaleString("en-US"));
+const OUT = zh ? ["淤地坝", "支流水库", "干流水库", "灌溉引水"] : ["Check dams", "Tributary reservoirs", "Main reservoirs", "Irrigation"];
+const now = flows[last], nm = (v: number) => (zh ? (v >= 0 ? "淤下" : "冲出") : v >= 0 ? "laid down" : "scoured"), reach = zh ? "宁蒙河段" : "Ningxia–Inner Mongolia reach";
+const born = (f: Flow, s: typeof WIDE) => s.top + f[0] * s.unit, W = WIDE, T = TALL;
+---
+
+<Plate
+  id="fig-ledger"
+  title={zh ? "从前几乎都流走，后来被拦下，如今很少再冲下来" : "Once it nearly all went by, then much was caught; now little is washed off at all"}
+  sub={zh ? "河有多宽，每年就有多少沙。淡色的旧河床是 1919—1959 年，里面流着的是选中的年代。" : "The river is as wide as its yearly load of silt. The pale dry bed is that of 1919–1959, and the decade you choose runs inside it."}
+>
+  <div class="ledger" data-ledger data-lang={lang} data-flows={JSON.stringify(flows)}>
+    <div class="when" role="group" aria-label={zh ? "年代" : "Decade"}>
+      {names.map((t, i) => <button type="button" data-when={i} aria-pressed={i === last ? "true" : "false"}>{t}</button>)}
+    </div>
+    <svg class="wide" viewBox="0 0 956 372" aria-hidden="true" data-shape="wide">
+      <defs><Bed id="lg-w" w={460} /><Bed id="lm-w" mud /></defs>
+      <path class="silt was" d={river(flows[0], W)} fill="url(#lg-w)" />
+      <path class="flow" data-river d={river(now, W)} fill="url(#lm-w)" />
+      <text class="b" x="0" y="22">{zh ? "坡面和沟道冲下来" : "Washed off the slopes"}</text>
+      <text class="big" x="0" y="46" data-n="0">{n(now[0])}</text>
+      <text class="b" x="956" y="22" text-anchor="end">{zh ? "流过五个站" : "Past the five stations"}</text>
+      <text class="big" x="956" y="46" text-anchor="end" data-n="6">{n(now[6])}</text>
+      <text class="small" x={W.up + 44} y="22">{reach}</text>
+      <text x={W.up + 44} y="41"><tspan class="b" data-n="5">{n(Math.abs(now[5]))}</tspan> <tspan data-nm>{nm(now[5])}</tspan></text>
+      {OUT.map((t, i) => <g data-out={i} transform={`translate(${mid(now, W, i).toFixed(1)} 0)`}><text class="small" y={W.end + 20} text-anchor="middle">{t}</text><text class="b" y={W.end + 38} text-anchor="middle" data-n={i + 1}>{n(now[i + 1])}</text></g>)}
+      <text class="small was-n" x="950" y={W.top + flows[0][6] * W.unit - 10} text-anchor="end">{zh ? `1919—1959 年 ${n(flows[0][6])}` : `1919–1959: ${n(flows[0][6])}`}</text>
+    </svg>
+    <svg class="tall" viewBox="0 0 358 590" aria-hidden="true" data-shape="tall">
+      <defs><Bed id="lg-t" w={340} /><Bed id="lm-t" mud up /></defs>
+      <path class="silt was" d={river(flows[0], T)} fill="url(#lg-t)" />
+      <path class="flow" data-river d={river(now, T)} fill="url(#lm-t)" />
+      <text class="b" x={born(flows[0], T) + 12} y="16">{zh ? "坡面和沟道冲下来" : "Washed off the slopes"}</text>
+      <text class="big" x={born(flows[0], T) + 12} y="40" data-n="0">{n(now[0])}</text>
+      <text class="small" x={born(flows[0], T) + 12} y="74">{reach}</text>
+      <text x={born(flows[0], T) + 12} y="92"><tspan class="b" data-n="5">{n(Math.abs(now[5]))}</tspan> <tspan data-nm>{nm(now[5])}</tspan></text>
+      {OUT.map((t, i) => <g data-out={i} transform={`translate(0 ${mid(now, T, i).toFixed(1)})`}><text class="small" x={T.end + 8} y="-2">{t}</text><text class="b" x={T.end + 8} y="15" data-n={i + 1}>{n(now[i + 1])}</text></g>)}
+      <text class="b" x={born(flows[0], T) + 12} y="508">{zh ? "流过五个站" : "Past the five stations"}</text>
+      <text class="big" x={born(flows[0], T) + 12} y="532" data-n="6">{n(now[6])}</text>
+      <text class="small" x={T.top} y="560">{zh ? `1919—1959 年 ${n(flows[0][6])}` : `1919–1959: ${n(flows[0][6])}`}</text>
+    </svg>
+    <div class="visually-hidden"><table>
+      <caption>{zh ? "每年的沙，亿吨" : "Silt a year, million tonnes"}</caption>
+      <thead><tr><th></th>{(zh ? ["冲下来", ...OUT, "宁蒙河段（正为淤，负为冲）", "过五站"] : ["Washed off", ...OUT, "Ningxia–Inner Mongolia channel (+ laid down, − scoured)", "Past five stations"]).map((h) => <th>{h}</th>)}</tr></thead>
+      <tbody>{flows.map((f, i) => <tr><th>{names[i]}</th>{f.map((v) => <td>{n(v)}</td>)}</tr>)}</tbody>
+    </table></div>
+  </div>
+  <Fragment slot="note">{zh ? "单位亿吨。论文推算，不是哪个站量到的：刘晓燕等，《人民黄河》，2021 年，表 3。五站是龙门、河津、咸阳、张家山和状头，加起来不等于潼关。原表各项与过站的数相差不超过 0.1 亿吨，图上在末段抹平。支流画在哪里、谁先谁后，不表示地理位置。" : "Millions of tonnes a year. These are a paper’s estimates and were not measured at any one station: Liu Xiaoyan et al., Yellow River, 2021, table 3. The five stations are Longmen, Hejin, Xianyang, Zhangjiashan and Zhuangtou, and together they do not equal Tongguan. The items in the table miss the total by up to 10 million, which is smoothed out along the last stretch. Where a branch leaves the river, and in what order, says nothing about geography."}</Fragment>
+</Plate>
+
+<style>
+  .when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin-bottom: 20px;
+  }
+  .when button {
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ink-3);
+    font: 600 15px/24px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .when button:hover {
+    color: var(--ink);
+  }
+  .when button[aria-pressed="true"] {
+    color: var(--ink);
+    border-bottom-color: var(--rust);
+  }
+  .when button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .was-n {
+    fill: var(--silt-deep);
+  }
+  .flow {
+    stroke: var(--silt-deep);
+    stroke-width: 0.8;
+    stroke-opacity: 0.7;
+  }
+  :global(html[data-mode="dark"]) .flow {
+    filter: brightness(0.86);
+  }
+</style>
