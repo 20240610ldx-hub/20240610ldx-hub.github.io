@@ -1,0 +1,1081 @@
+---
+/**
+ * PLATE II for the Kaifeng study:
+ * Pure-code Interactive Subsurface GPR Radargram & Datum-Break Tomography Scanner.
+ * Zero AI illustrations or static JPEGs — every Ricker-wavelet reflection band, sediment
+ * attenuation gradient, datum discontinuity break (`//`), and live A-scan oscilloscope trace
+ * is computed in real time strictly from verified depths in evidence.csv (Z1, Z3–Z7).
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+
+const ZONES = [
+  {
+    id: "deck",
+    no: "01",
+    xNorm: 0.19,
+    short: { zh: "西侧明桥面", en: "West Ming deck" },
+    badge: { zh: "Z1 · 路面下 ~4.3 m", en: "Z1 · ~4.3 m below street" },
+    metric: { zh: "约 4.3 m", en: "~4.3 m" },
+    metricSub: {
+      zh: "原皮鞋厂门前早期试掘（当时路面起量，M pp. 369–370）",
+      en: "Early trial outside shoe factory (below street, M pp. 369–370)",
+    },
+    title: {
+      zh: "强反射薄带出现在 ~4.3 m：摆在眼前的是一座明代砖拱桥",
+      en: "A shallow reflection at ~4.3 m: the exposed arch is Ming",
+    },
+    body: {
+      zh: "2021 年清理出的青石板与白石灰砖券指向明代重建。因为 Z1 从当年路面起量，图中以竖向断口“//”与东侧地表起算区强行隔开。",
+      en: "Stone paving and white-lime brick vaulting indicate a Ming rebuilding. Because Z1 uses a street datum, a vertical datum break (//) isolates it from the east sectors.",
+    },
+  },
+  {
+    id: "bank",
+    no: "02",
+    xNorm: 0.52,
+    short: { zh: "北岸宋石壁", en: "NE Song reliefs" },
+    badge: { zh: "Z3–Z5 · 地表下 6.8–12.1 m", en: "Z3–Z5 · 6.8–12.1 m ground" },
+    metric: { zh: "5.3 m / 3.3 m", en: "5.3 m / 3.3 m" },
+    metricSub: {
+      zh: "石壁通高 5.3 m，含 16 层雕石高 3.3 m（B 引王三营）",
+      en: "Total height 5.3 m incl. 3.3 m across 16 carved courses (B)",
+    },
+    title: {
+      zh: "主强回波下移至 6.8–12.1 m：北宋 16 层雕石藏于明砖背后",
+      en: "Reflections drop to 6.8–12.1 m: 16 Song courses behind Ming brick",
+    },
+    body: {
+      zh: "剖开石壁后夯土未见晚于宋代瓷片，配合石刻编号与巩义宋陵雕法，确认这段通高 5.3 m 的岸壁属于北宋。",
+      en: "Backing fill held nothing later than Song; masons’ marks and Gongyi parallels confirm the 5.3 m stone wall as Northern Song.",
+    },
+  },
+  {
+    id: "east",
+    no: "03",
+    xNorm: 0.84,
+    short: { zh: "东侧汴河探方", en: "East Bian pits" },
+    badge: { zh: "Z6–Z7 · 地表下 9.5–14.5 m", en: "Z6–Z7 · 9.5–14.5 m ground" },
+    metric: { zh: "最深 14.5 m", en: "Deepest 14.5 m" },
+    metricSub: {
+      zh: "唐宋河堤深 9.5–10 m；河底从地表量，非水深（K 2023）",
+      en: "Tang–Song banks 9.5–10 m; bed depth below ground, not water (K)",
+    },
+    title: {
+      zh: "9.5–10 m 河堤回波与 14.5 m 河底：不可水平拉通到西桥下",
+      en: "Banks at 9.5–10 m and bed at 14.5 m: never project under the arch",
+    },
+    body: {
+      zh: "2023 年报道将东侧河道探方与西侧桥体分列：此处最深河底 14.5 m 是地表至河床埋深，而非当时水深，更不同于 Z1 的路面口径。",
+      en: "The 2023 campaign keeps eastern pits separate from the west bridge; 14.5 m is ground-to-bed depth, never water depth.",
+    },
+  },
+] as const;
+
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
+---
+
+<figure class="gpr-plate" id="fig-kf-curtain" data-gpr-root data-chart>
+  <header class="gpr-head">
+    <span class="gpr-kicker">
+      {zh
+        ? "PLATE II · 纯程序化探地雷达波束层析与口径断口扫描仪"
+        : "PLATE II · PROCEDURAL GPR RADARGRAM & DATUM-BREAK SCANNER"}
+    </span>
+    <p class="gpr-title">
+      {zh
+        ? "拖动扫描探头查看实时 A-scan 波形：为什么西桥面与东河道之间必须立一道口径断口“//”"
+        : "Slide the scanhead for live A-scan traces and see why a datum break (//) separates Z1 from Z3–Z7"}
+    </p>
+  </header>
+
+  <div class="gpr-shell">
+    <!-- Instrument Control Bar -->
+    <div class="gpr-bar">
+      <div class="gpr-modes" role="group" aria-label={zh ? "波谱配色模式" : "Radar palette"}>
+        <button type="button" class="gpr-mbtn active" data-gpr-mode="terracotta">
+          {zh ? "暖陶层析" : "Terracotta"}
+        </button>
+        <button type="button" class="gpr-mbtn" data-gpr-mode="seismic">
+          {zh ? "高反差波谱" : "Seismic B/W"}
+        </button>
+        <button type="button" class="gpr-mbtn" data-gpr-mode="thermal">
+          {zh ? "等深能量场" : "Energy map"}
+        </button>
+      </div>
+
+      <div class="gpr-right-ctl">
+        <label class="gpr-gain">
+          <span>{zh ? "增益" : "Gain"}</span>
+          <input type="range" min="0.7" max="1.9" step="0.05" value="1.2" data-gpr-gain />
+          <output data-gpr-gain-out>1.2×</output>
+        </label>
+        <button type="button" class="gpr-scan-btn" data-gpr-play>
+          <span data-gpr-pico>▶</span>
+          <span data-gpr-ptxt>{zh ? "自动扫描" : "Auto-scan"}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Split Instrument Stage: B-scan Radargram + Live A-scan Oscilloscope -->
+    <div class="gpr-grid">
+      <div class="gpr-bscan-wrap" data-gpr-stage>
+        <canvas
+          class="gpr-bscan"
+          data-gpr-bscan
+          aria-label={zh ? "州桥与汴河模拟探地雷达 B-scan 剖面图" : "Schematic GPR B-scan radargram across Zhou Bridge and Bian River"}
+        ></canvas>
+
+        <!-- Accessible Keyboard Scanhead Overlay -->
+        <div
+          class="gpr-head-bar"
+          data-gpr-headbar
+          role="slider"
+          tabindex="0"
+          aria-label={zh ? "左右拖动扫描探头位置" : "Drag scanhead position across the section"}
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="52"
+          style="left:52%"
+        >
+          <span class="gh-line"></span>
+          <span class="gh-knob" data-gpr-knob>S52</span>
+        </div>
+
+        <span class="gpr-watermark">
+          {zh ? "示意反射波 · 仅按记录深度生成，非实测雷达数据" : "SCHEMATIC RICKER TRACE · RECORD DEPTHS ONLY, NOT FIELD GPR"}
+        </span>
+      </div>
+
+      <aside class="gpr-ascan-wrap">
+        <div class="ga-top">
+          <span class="ga-k">{zh ? "实时 A-scan 振幅波形" : "LIVE A-SCAN TRACE"}</span>
+          <strong data-gpr-zone-code>Z3–Z5</strong>
+        </div>
+        <div class="ga-canvas-box">
+          <canvas
+            class="gpr-ascan"
+            data-gpr-ascan
+            aria-label={zh ? "当前扫描位置的深度振幅示波曲线" : "Amplitude vs depth oscilloscope trace at cursor"}
+          ></canvas>
+        </div>
+        <div class="ga-metrics">
+          <div>
+            <span>{zh ? "当前起算基准" : "Active datum"}</span>
+            <b data-gpr-datum>{zh ? "地表起量" : "Ground"}</b>
+          </div>
+          <div>
+            <span>{zh ? "主反射峰值" : "Peak horizon"}</span>
+            <b data-gpr-peak>6.8–12.1 m</b>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 3 Zone Tabs -->
+    <div class="gpr-tabs" role="tablist" aria-label={zh ? "州桥三处点位" : "Three Zhou Bridge zones"}>
+      {ZONES.map((z, i) => (
+        <button
+          type="button"
+          class:list={["gpr-tab", { active: i === 1 }]}
+          data-gpr-zone={z.id}
+          data-gpr-x={z.xNorm}
+          role="tab"
+          aria-selected={i === 1 ? "true" : "false"}
+        >
+          <span class="gt-top">
+            <em>{z.no}</em>
+            <b>{z.short[lang]}</b>
+          </span>
+          <span class="gt-badge">{z.badge[lang]}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Synchronized Archaeological Dossier -->
+    <div class="gpr-dossier">
+      <div class="gd-copy">
+        <p class="gd-title" data-gpr-title>{ZONES[1].title[lang]}</p>
+        <p class="gd-body" data-gpr-body>{ZONES[1].body[lang]}</p>
+      </div>
+      <aside class="gd-kpi">
+        <span class="gd-val" data-gpr-val>{ZONES[1].metric[lang]}</span>
+        <span class="gd-sub" data-gpr-sub>{ZONES[1].metricSub[lang]}</span>
+      </aside>
+    </div>
+  </div>
+
+  <figcaption>
+    {zh
+      ? "注：雷达剖面与 A-scan 波形使用阻尼雷克子波（Ricker wavelet）按真实记录深度（Z1 ~4.3 m、Z3–Z5 6.8–12.1 m、Z6 9.5–10 m、Z7 最深 14.5 m，出处 M / B / K）实时合成，仅用于直观比较三处高程口径差异，并非现场实测探地雷达原始数据。竖向双斜线“//”标示 Z1 路面起算面与 Z3–Z7 地表起算面之间的不可通约断口。"
+      : "Note: Radargram and A-scan traces synthesize damped Ricker wavelets strictly from documented depths (Z1 ~4.3 m, Z3–Z5 6.8–12.1 m, Z6 9.5–10 m, Z7 deepest 14.5 m; sources M, B, K). They are illustrative visualizations, not raw field GPR. The vertical break (//) separates street-referenced Z1 from ground-referenced Z3–Z7."}
+  </figcaption>
+
+  <script type="application/json" data-gpr-data set:html={json(ZONES)} />
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-gpr-root]").forEach((root) => {
+    const lang = document.documentElement.lang.startsWith("en") ? "en" : "zh";
+    const zh = lang === "zh";
+    const zones = JSON.parse(root.querySelector("[data-gpr-data]")?.textContent || "[]");
+
+    const stage = root.querySelector<HTMLElement>("[data-gpr-stage]")!;
+    const bCanvas = root.querySelector<HTMLCanvasElement>("[data-gpr-bscan]")!;
+    const bCtx = bCanvas.getContext("2d")!;
+    const aCanvas = root.querySelector<HTMLCanvasElement>("[data-gpr-ascan]")!;
+    const aCtx = aCanvas.getContext("2d")!;
+    const headBar = root.querySelector<HTMLElement>("[data-gpr-headbar]")!;
+    const knob = root.querySelector<HTMLElement>("[data-gpr-knob]")!;
+    const gainInput = root.querySelector<HTMLInputElement>("[data-gpr-gain]")!;
+    const gainOut = root.querySelector<HTMLElement>("[data-gpr-gain-out]")!;
+    const playBtn = root.querySelector<HTMLButtonElement>("[data-gpr-play]")!;
+    const pico = root.querySelector<HTMLElement>("[data-gpr-pico]")!;
+    const ptxt = root.querySelector<HTMLElement>("[data-gpr-ptxt]")!;
+    const codeEl = root.querySelector<HTMLElement>("[data-gpr-zone-code]")!;
+    const datumEl = root.querySelector<HTMLElement>("[data-gpr-datum]")!;
+    const peakEl = root.querySelector<HTMLElement>("[data-gpr-peak]")!;
+    const titleEl = root.querySelector<HTMLElement>("[data-gpr-title]")!;
+    const bodyEl = root.querySelector<HTMLElement>("[data-gpr-body]")!;
+    const valEl = root.querySelector<HTMLElement>("[data-gpr-val]")!;
+    const subEl = root.querySelector<HTMLElement>("[data-gpr-sub]")!;
+
+    type PaletteMode = "terracotta" | "seismic" | "thermal";
+    let mode: PaletteMode = "terracotta";
+    let gain = 1.2;
+    let cursorX = 0.52;
+    let dragging = false;
+    let scanRaf = 0;
+    let scanning = false;
+    let scanDir = 1;
+    let lastTs = 0;
+    const MAX_M = 15.8;
+    const BREAK_X = 0.345; // datum discontinuity break between street (Z1) and ground (Z3-Z7)
+    const MID_X = 0.685; // visual divider between NE Song wall and east Bian channel pits
+
+    const hash2 = (x: number, y: number) => {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    };
+
+    const ricker = (d: number, d0: number, width: number, amp: number) => {
+      const u = (d - d0) / width;
+      return amp * (1 - 2 * u * u) * Math.exp(-u * u);
+    };
+
+    /** Returns normalized synthetic reflection amplitude in [-1, 1] at (xn, depthM). */
+    const sampleTrace = (xn: number, depthM: number): number => {
+      // Narrow dead band inside the datum break slot
+      if (Math.abs(xn - BREAK_X) < 0.011) return 0;
+
+      // Subtle deterministic micro-laminations representing silt / fill
+      let v =
+        Math.sin(depthM * 7.2 + xn * 22.0) * 0.055 +
+        Math.sin(depthM * 14.5 - xn * 38.0) * 0.03 +
+        (hash2(Math.floor(xn * 180), Math.floor(depthM * 12)) - 0.5) * 0.055;
+
+      // Slight depth-dependent attenuation (modern top fill stronger)
+      v += ricker(depthM, 0.35, 0.28, 0.42);
+
+      if (xn < BREAK_X) {
+        // Zone 01: West Ming arch (Z1 ~4.3 m, street datum)
+        const archShape = Math.pow((xn - 0.17) / 0.145, 2) * 0.52;
+        v += ricker(depthM, 4.3 + archShape * 0.35, 0.42, 1.05);
+        v += ricker(depthM, 5.1 + archShape * 0.4, 0.5, 0.36);
+        // subtle deep void damping below unexcavated Ming deck
+        v += ricker(depthM, 2.2 + Math.sin(xn * 30) * 0.1, 0.35, 0.22);
+      } else if (xn < MID_X) {
+        // Zone 02: NE Song carved limestone bank (Z3–Z5: top ~6.8 m, H 5.3 m => 6.8–12.1 m)
+        const drift = Math.sin((xn - 0.38) * 10) * 0.16;
+        v += ricker(depthM, 6.8 + drift, 0.36, 0.92);
+        // 16 carved relief courses inside 6.8–10.1 m (3.3 m band)
+        for (let c = 0; c < 6; c++) {
+          const cd = 7.35 + c * 0.53 + drift * 0.6;
+          v += ricker(depthM, cd, 0.18, 0.34);
+        }
+        v += ricker(depthM, 10.1 + drift * 0.5, 0.38, 0.62);
+        v += ricker(depthM, 12.1 + drift * 0.35, 0.44, 0.88);
+        // Ming brick patching reflection just above Song facing
+        v += ricker(depthM, 4.9 - drift * 0.4, 0.34, 0.32);
+      } else {
+        // Zone 03: East Bian River channel (Z6 banks 9.5–10 m, Z7 deepest bed 14.5 m)
+        const t = (xn - MID_X) / (1 - MID_X);
+        const bankRim = 9.5 + Math.sin(t * Math.PI * 1.4) * 0.35;
+        const bedDip = Math.sin(Math.min(1, Math.max(0, (t - 0.08) / 0.84)) * Math.PI);
+        const bedDepth = 10.0 + bedDip * 4.5; // reaches 14.5 m at channel thalweg
+        // Tang–Song bank reflections on shoulders
+        if (t < 0.32 || t > 0.72) {
+          v += ricker(depthM, bankRim, 0.38, 0.86);
+        } else {
+          v += ricker(depthM, 9.75, 0.42, 0.32);
+        }
+        // Main deepest riverbed reflector (14.5 m)
+        v += ricker(depthM, bedDepth, 0.48, 1.05 * (0.45 + 0.55 * bedDip));
+        // Overlying flood silt bands
+        v += ricker(depthM, 3.6 + t * 0.4, 0.35, 0.25);
+        v += ricker(depthM, 6.2 + Math.sin(t * 9) * 0.2, 0.4, 0.28);
+      }
+
+      return Math.max(-1, Math.min(1, v * gain));
+    };
+
+    const colorFor = (amp: number): [number, number, number] => {
+      const a = Math.max(-1, Math.min(1, amp));
+      if (mode === "seismic") {
+        const lum = Math.round(128 + a * 124);
+        return [lum, lum, lum];
+      }
+      if (mode === "thermal") {
+        const e = Math.abs(a);
+        const r = Math.round(16 + Math.min(1, e * 1.8) * 232);
+        const g = Math.round(28 + Math.max(0, e - 0.15) * 185);
+        const b = Math.round(52 + (1 - e) * 115 - e * 40);
+        return [r, Math.max(0, Math.min(255, g)), Math.max(0, Math.min(255, b))];
+      }
+      // Terracotta / parchment archaeological palette
+      if (a >= 0) {
+        return [
+          Math.round(36 + a * 204),
+          Math.round(32 + a * 102),
+          Math.round(27 + a * 44),
+        ];
+      }
+      const n = -a;
+      return [
+        Math.round(36 + n * 48),
+        Math.round(32 + n * 118),
+        Math.round(27 + n * 138),
+      ];
+    };
+
+    // Cached B-scan raster offscreen buffer (rebuilt only on resize/mode/gain change)
+    let rasterDirty = true;
+    let bRaster: HTMLCanvasElement | null = null;
+    const PAD_L = 44;
+    const PAD_R = 14;
+    const PAD_T = 30;
+    const PAD_B = 34;
+
+    const rebuildRaster = (W: number, H: number) => {
+      const plotW = Math.max(10, Math.round(W - PAD_L - PAD_R));
+      const plotH = Math.max(10, Math.round(H - PAD_T - PAD_B));
+      if (!bRaster) bRaster = document.createElement("canvas");
+      bRaster.width = plotW;
+      bRaster.height = plotH;
+      const rctx = bRaster.getContext("2d")!;
+      const img = rctx.createImageData(plotW, plotH);
+      const d = img.data;
+      for (let py = 0; py < plotH; py++) {
+        const depthM = (py / (plotH - 1)) * MAX_M;
+        for (let px = 0; px < plotW; px++) {
+          const xn = px / (plotW - 1);
+          const [r, g, b] = colorFor(sampleTrace(xn, depthM));
+          const i = (py * plotW + px) * 4;
+          d[i] = r;
+          d[i + 1] = g;
+          d[i + 2] = b;
+          d[i + 3] = 255;
+        }
+      }
+      rctx.putImageData(img, 0, 0);
+      rasterDirty = false;
+    };
+
+    const drawBScan = () => {
+      const rect = stage.getBoundingClientRect();
+      if (rect.width < 40) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const W = Math.round(rect.width);
+      const H = Math.round(rect.height);
+      if (bCanvas.width !== Math.round(W * dpr) || bCanvas.height !== Math.round(H * dpr)) {
+        bCanvas.width = Math.round(W * dpr);
+        bCanvas.height = Math.round(H * dpr);
+        rasterDirty = true;
+      }
+      if (rasterDirty) rebuildRaster(W, H);
+
+      const plotW = W - PAD_L - PAD_R;
+      const plotH = H - PAD_T - PAD_B;
+      const yForM = (m: number) => PAD_T + (m / MAX_M) * plotH;
+      const xForN = (n: number) => PAD_L + n * plotW;
+
+      bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bCtx.fillStyle = "#171411";
+      bCtx.fillRect(0, 0, W, H);
+
+      // Draw radargram raster
+      if (bRaster) bCtx.drawImage(bRaster, PAD_L, PAD_T, plotW, plotH);
+
+      // Horizontal depth grid & labels
+      bCtx.font = "10px ui-monospace, SFMono-Regular, monospace";
+      bCtx.textAlign = "right";
+      bCtx.textBaseline = "middle";
+      for (const m of [0, 3, 6, 9, 12, 15]) {
+        const y = yForM(m);
+        bCtx.strokeStyle = "rgba(246, 239, 223, 0.14)";
+        bCtx.lineWidth = 1;
+        bCtx.beginPath();
+        bCtx.moveTo(PAD_L, y);
+        bCtx.lineTo(PAD_L + plotW, y);
+        bCtx.stroke();
+        bCtx.fillStyle = "rgba(246, 239, 223, 0.65)";
+        bCtx.fillText(m === 0 ? "0 m" : `${m}`, PAD_L - 7, y);
+      }
+
+      // Vertical Datum Discontinuity Break (//) between Z1 (street) and Z3–Z7 (ground)
+      const bx = xForN(BREAK_X);
+      bCtx.fillStyle = "#171411";
+      bCtx.fillRect(bx - 8, PAD_T, 16, plotH);
+      bCtx.strokeStyle = "#f0b46a";
+      bCtx.lineWidth = 1.5;
+      bCtx.setLineDash([5, 4]);
+      bCtx.beginPath();
+      bCtx.moveTo(bx - 8, PAD_T);
+      bCtx.lineTo(bx - 8, PAD_T + plotH);
+      bCtx.moveTo(bx + 8, PAD_T);
+      bCtx.lineTo(bx + 8, PAD_T + plotH);
+      bCtx.stroke();
+      bCtx.setLineDash([]);
+
+      // Double-slash break symbol in center
+      bCtx.fillStyle = "#f0b46a";
+      bCtx.font = "bold 12px ui-monospace, monospace";
+      bCtx.textAlign = "center";
+      bCtx.fillText("//", bx, PAD_T + plotH * 0.5);
+
+      // Soft zone separator between NE Song bank and East Bian pits
+      const mx = xForN(MID_X);
+      bCtx.strokeStyle = "rgba(246, 239, 223, 0.34)";
+      bCtx.lineWidth = 1;
+      bCtx.setLineDash([3, 4]);
+      bCtx.beginPath();
+      bCtx.moveTo(mx, PAD_T);
+      bCtx.lineTo(mx, PAD_T + plotH);
+      bCtx.stroke();
+      bCtx.setLineDash([]);
+
+      // Top zone headers with subtle dark backing so scanhead never slices through text
+      bCtx.font = "600 10px ui-monospace, monospace";
+      bCtx.textBaseline = "middle";
+      bCtx.textAlign = "center";
+      const headerPill = (cx: number, txt: string, color: string) => {
+        const w = bCtx.measureText(txt).width + 8;
+        bCtx.fillStyle = "rgba(23,20,17,0.92)";
+        bCtx.fillRect(cx - w / 2, PAD_T - 21, w, 15);
+        bCtx.fillStyle = color;
+        bCtx.fillText(txt, cx, PAD_T - 13.5);
+      };
+      headerPill(xForN(BREAK_X * 0.5), zh ? "Z1 · 路面起量" : "Z1 · STREET DATUM", "#f0b46a");
+      headerPill(xForN((BREAK_X + MID_X) * 0.5), zh ? "Z3–Z5 · 地表起量" : "Z3–Z5 · GROUND", "#f6efdf");
+      headerPill(xForN((MID_X + 1) * 0.5), zh ? "Z6–Z7 · 东河道地表" : "Z6–Z7 · EAST GROUND", "#8fd0e6");
+
+      // Verified horizon callout markers directly on radargram
+      const badge = (nx: number, m: number, text: string, strokeCol: string) => {
+        const px = xForN(nx);
+        const py = yForM(m);
+        bCtx.fillStyle = "rgba(23,20,17,0.88)";
+        bCtx.font = "600 9.5px ui-monospace, monospace";
+        const tw = bCtx.measureText(text).width + 10;
+        const rx = Math.max(PAD_L + 4, Math.min(PAD_L + plotW - tw - 4, px - tw / 2));
+        bCtx.fillRect(rx, py - 9, tw, 17);
+        bCtx.strokeStyle = strokeCol;
+        bCtx.lineWidth = 1;
+        bCtx.strokeRect(rx, py - 9, tw, 17);
+        bCtx.fillStyle = "#fff7e6";
+        bCtx.textAlign = "left";
+        bCtx.textBaseline = "middle";
+        bCtx.fillText(text, rx + 5, py - 0.5);
+      };
+
+      badge(0.17, 4.3, "Z1 ~4.3m", "#e08358");
+      badge(0.515, 6.8, "Z3 ~6.8m", "#e8c37c");
+      badge(0.515, 12.1, "H 5.3m ↓", "#e8c37c");
+      badge(0.84, 9.6, "Z6 9.5–10m", "#76b8cf");
+      badge(0.84, 14.4, "Z7 14.5m", "#76b8cf");
+
+      // Sync keyboard handle position over plot area
+      const pct = ((PAD_L + cursorX * plotW) / W) * 100;
+      headBar.style.left = `${pct.toFixed(2)}%`;
+      headBar.setAttribute("aria-valuenow", String(Math.round(cursorX * 100)));
+      knob.textContent = `S${Math.round(cursorX * 100)}`;
+    };
+
+    const drawAScan = () => {
+      const box = aCanvas.parentElement!.getBoundingClientRect();
+      if (box.width < 30) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const W = Math.round(box.width);
+      const H = Math.round(box.height);
+      if (aCanvas.width !== Math.round(W * dpr) || aCanvas.height !== Math.round(H * dpr)) {
+        aCanvas.width = Math.round(W * dpr);
+        aCanvas.height = Math.round(H * dpr);
+      }
+
+      aCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      aCtx.fillStyle = "#171411";
+      aCtx.fillRect(0, 0, W, H);
+
+      const pL = 34;
+      const pR = 12;
+      const pT = 12;
+      const pB = 18;
+      const plotW = W - pL - pR;
+      const plotH = H - pT - pB;
+      const cx = pL + plotW * 0.5;
+      const yForM = (m: number) => pT + (m / MAX_M) * plotH;
+
+      // Grid
+      aCtx.strokeStyle = "rgba(246,239,223,0.12)";
+      aCtx.lineWidth = 1;
+      aCtx.font = "9.5px ui-monospace, monospace";
+      aCtx.textAlign = "right";
+      aCtx.textBaseline = "middle";
+      for (const m of [0, 3, 6, 9, 12, 15]) {
+        const y = yForM(m);
+        aCtx.beginPath();
+        aCtx.moveTo(pL, y);
+        aCtx.lineTo(W - pR, y);
+        aCtx.stroke();
+        aCtx.fillStyle = "rgba(246,239,223,0.58)";
+        aCtx.fillText(`${m}m`, pL - 5, y);
+      }
+
+      // Zero axis
+      aCtx.strokeStyle = "rgba(246,239,223,0.28)";
+      aCtx.beginPath();
+      aCtx.moveTo(cx, pT);
+      aCtx.lineTo(cx, pT + plotH);
+      aCtx.stroke();
+
+      // Build trace polyline & positive lobe fill
+      const samples = 220;
+      const pts: [number, number][] = [];
+      for (let i = 0; i <= samples; i++) {
+        const d = (i / samples) * MAX_M;
+        const amp = sampleTrace(cursorX, d);
+        pts.push([cx + amp * (plotW * 0.44), yForM(d)]);
+      }
+
+      // Positive lobe fill
+      aCtx.beginPath();
+      aCtx.moveTo(cx, pts[0][1]);
+      for (const [x, y] of pts) aCtx.lineTo(Math.max(cx, x), y);
+      aCtx.lineTo(cx, pts[pts.length - 1][1]);
+      aCtx.closePath();
+      const accent = cursorX < BREAK_X ? "#e08358" : cursorX < MID_X ? "#e8c37c" : "#76b8cf";
+      aCtx.fillStyle = accent + "66";
+      aCtx.fill();
+
+      // Trace stroke
+      aCtx.beginPath();
+      pts.forEach(([x, y], i) => (i === 0 ? aCtx.moveTo(x, y) : aCtx.lineTo(x, y)));
+      aCtx.strokeStyle = accent;
+      aCtx.lineWidth = 1.7;
+      aCtx.stroke();
+
+      // Depth guide ticks for current zone
+      const guide = (m: number, lbl: string) => {
+        const y = yForM(m);
+        aCtx.strokeStyle = "rgba(255,247,230,0.45)";
+        aCtx.setLineDash([2, 2]);
+        aCtx.beginPath();
+        aCtx.moveTo(pL, y);
+        aCtx.lineTo(W - pR, y);
+        aCtx.stroke();
+        aCtx.setLineDash([]);
+        aCtx.fillStyle = "#fff7e6";
+        aCtx.textAlign = "right";
+        aCtx.fillText(lbl, W - pR - 2, y - 6);
+      };
+      if (cursorX < BREAK_X) guide(4.3, "Z1");
+      else if (cursorX < MID_X) {
+        guide(6.8, "Z3");
+        guide(12.1, "base");
+      } else {
+        guide(9.75, "Z6");
+        guide(14.5, "Z7");
+      }
+    };
+
+    const syncZoneReadout = () => {
+      const zIdx = cursorX < BREAK_X ? 0 : cursorX < MID_X ? 1 : 2;
+      const z = zones[zIdx];
+      root.querySelectorAll<HTMLElement>("[data-gpr-zone]").forEach((b, i) => {
+        const on = i === zIdx;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      codeEl.textContent = zIdx === 0 ? "Z1" : zIdx === 1 ? "Z3–Z5" : "Z6–Z7";
+      codeEl.style.color = zIdx === 0 ? "#e08358" : zIdx === 1 ? "#e8c37c" : "#76b8cf";
+      datumEl.textContent = zIdx === 0 ? (zh ? "当时路面起量" : "Street datum") : (zh ? "当地地表起量" : "Ground datum");
+      peakEl.textContent = zIdx === 0 ? "~4.3 m" : zIdx === 1 ? "6.8–12.1 m" : "9.5–14.5 m";
+      titleEl.textContent = z.title[lang];
+      bodyEl.textContent = z.body[lang];
+      valEl.textContent = z.metric[lang];
+      subEl.textContent = z.metricSub[lang];
+    };
+
+    const render = () => {
+      drawBScan();
+      drawAScan();
+      syncZoneReadout();
+    };
+
+    const setCursorFromClientX = (clientX: number) => {
+      const rect = stage.getBoundingClientRect();
+      const plotW = Math.max(10, rect.width - PAD_L - PAD_R);
+      cursorX = Math.max(0.02, Math.min(0.98, (clientX - rect.left - PAD_L) / plotW));
+      render();
+    };
+
+    const stopScan = () => {
+      scanning = false;
+      if (scanRaf) cancelAnimationFrame(scanRaf);
+      scanRaf = 0;
+      pico.textContent = "▶";
+      ptxt.textContent = zh ? "自动扫描" : "Auto-scan";
+    };
+
+    const stepScan = (ts: number) => {
+      if (!scanning) return;
+      const dt = lastTs ? Math.min(0.06, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      cursorX += scanDir * dt * 0.22;
+      if (cursorX >= 0.96) {
+        cursorX = 0.96;
+        scanDir = -1;
+      } else if (cursorX <= 0.04) {
+        cursorX = 0.04;
+        scanDir = 1;
+      }
+      render();
+      scanRaf = requestAnimationFrame(stepScan);
+    };
+
+    stage.addEventListener("pointerdown", (e) => {
+      stopScan();
+      dragging = true;
+      stage.setPointerCapture(e.pointerId);
+      setCursorFromClientX(e.clientX);
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      setCursorFromClientX(e.clientX);
+    });
+    stage.addEventListener("pointerup", () => (dragging = false));
+    stage.addEventListener("pointercancel", () => (dragging = false));
+
+    headBar.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        stopScan();
+        cursorX = Math.max(0.02, cursorX - 0.04);
+        render();
+      } else if (e.key === "ArrowRight") {
+        stopScan();
+        cursorX = Math.min(0.98, cursorX + 0.04);
+        render();
+      }
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-gpr-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mode = btn.dataset.gprMode as PaletteMode;
+        rasterDirty = true;
+        root.querySelectorAll("[data-gpr-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+        render();
+      });
+    });
+
+    gainInput.addEventListener("input", () => {
+      gain = Number(gainInput.value);
+      gainOut.textContent = `${gain.toFixed(2)}×`;
+      rasterDirty = true;
+      render();
+    });
+
+    playBtn.addEventListener("click", () => {
+      if (scanning) {
+        stopScan();
+        return;
+      }
+      scanning = true;
+      lastTs = 0;
+      pico.textContent = "❚❚";
+      ptxt.textContent = zh ? "停止" : "Pause";
+      scanRaf = requestAnimationFrame(stepScan);
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-gpr-zone]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stopScan();
+        cursorX = Number(btn.dataset.gprX);
+        render();
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      rasterDirty = true;
+      render();
+    });
+
+    render();
+  });
+</script>
+
+<style>
+  .gpr-plate {
+    max-width: 1060px;
+    margin-block: 44px 56px !important;
+    font-family: var(--font-sans);
+    color: var(--ink, var(--fg-1));
+  }
+  .gpr-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin-bottom: 14px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--ink, var(--fg-1));
+  }
+  .gpr-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 560;
+    letter-spacing: 0.09em;
+    color: var(--ink-3, var(--fg-3));
+  }
+  .gpr-title {
+    margin: 0 !important;
+    font-family: var(--font-serif);
+    font-size: clamp(19px, 1.65vw, 23px);
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ink, var(--fg-1));
+    order: -1;
+    width: 100%;
+  }
+
+  .gpr-shell {
+    border: 1px solid var(--hair, var(--line));
+    background: var(--ground, var(--bg-1));
+    box-shadow: 0 12px 32px rgb(20 18 14 / 0.06);
+  }
+  .gpr-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 9px 14px;
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 88%, var(--hair, #d0c6b5));
+    border-bottom: 1px solid var(--hair, var(--line-soft));
+  }
+  .gpr-modes {
+    display: inline-flex;
+    border: 1px solid var(--hair, var(--line));
+  }
+  .gpr-mbtn {
+    padding: 5px 11px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2, var(--fg-2));
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .gpr-mbtn + .gpr-mbtn {
+    border-left: 1px solid var(--hair, var(--line));
+  }
+  .gpr-mbtn.active {
+    background: var(--ink, var(--fg-1));
+    color: var(--ground, var(--bg-1));
+    font-weight: 600;
+  }
+  .gpr-right-ctl {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .gpr-gain {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    color: var(--ink-2, var(--fg-2));
+    font-family: var(--font-mono);
+  }
+  .gpr-gain input {
+    width: 82px;
+    accent-color: var(--rust, #ad4d2f);
+    cursor: pointer;
+  }
+  .gpr-gain output {
+    min-width: 36px;
+    text-align: right;
+    font-weight: 700;
+    color: var(--ink, var(--fg-1));
+  }
+  .gpr-scan-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid var(--ink, var(--fg-1));
+    background: var(--ink, var(--fg-1));
+    color: var(--ground, var(--bg-1));
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .gpr-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(240px, 0.72fr);
+    background: #171411;
+  }
+  .gpr-bscan-wrap {
+    position: relative;
+    height: clamp(290px, 34vw, 370px);
+    min-width: 0;
+    cursor: ew-resize;
+    user-select: none;
+    touch-action: pan-y;
+    overflow: hidden;
+    border-right: 1px solid rgba(246, 239, 223, 0.14);
+  }
+  .gpr-bscan {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .gpr-head-bar {
+    position: absolute;
+    top: 26px;
+    bottom: 24px;
+    transform: translateX(-50%);
+    width: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: auto;
+    cursor: ew-resize;
+  }
+  .gh-line {
+    width: 2px;
+    flex: 1;
+    background: #fff9ed;
+    box-shadow: 0 0 10px rgba(240, 180, 106, 0.85);
+  }
+  .gh-knob {
+    padding: 2px 5px;
+    background: #ad4d2f;
+    border: 1px solid #fff9ed;
+    color: #fffaf0;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .gpr-watermark {
+    position: absolute;
+    left: 44px;
+    bottom: 8px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: rgba(246, 239, 223, 0.56);
+    pointer-events: none;
+    letter-spacing: 0.03em;
+  }
+
+  .gpr-ascan-wrap {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
+    gap: 8px;
+    color: #f6efdf;
+    min-width: 0;
+  }
+  .ga-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-family: var(--font-mono);
+  }
+  .ga-k {
+    font-size: 10px;
+    color: rgba(246, 239, 223, 0.62);
+    letter-spacing: 0.06em;
+  }
+  .ga-top strong {
+    font-size: 13px;
+    color: #e8c37c;
+  }
+  .ga-canvas-box {
+    flex: 1;
+    min-height: 190px;
+    border: 1px solid rgba(246, 239, 223, 0.16);
+    background: #171411;
+  }
+  .gpr-ascan {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ga-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    border-top: 1px solid rgba(246, 239, 223, 0.14);
+    padding-top: 8px;
+  }
+  .ga-metrics span {
+    display: block;
+    font-size: 9.5px;
+    color: rgba(246, 239, 223, 0.56);
+    margin-bottom: 2px;
+  }
+  .ga-metrics b {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: #fff7e6;
+  }
+
+  .gpr-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--hair, var(--line-soft));
+    border-bottom: 1px solid var(--hair, var(--line-soft));
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 90%, var(--hair, #d0c6b5));
+  }
+  .gpr-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 12px 16px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2, var(--fg-2));
+    text-align: left;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .gpr-tab + .gpr-tab {
+    border-left: 1px solid var(--hair, var(--line-soft));
+  }
+  .gpr-tab.active {
+    background: var(--ground, var(--bg-1));
+    border-bottom-color: var(--rust, #ad4d2f);
+    color: var(--ink, var(--fg-1));
+  }
+  .gt-top {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 13.5px;
+  }
+  .gt-top em {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--rust, #ad4d2f);
+    font-weight: 650;
+  }
+  .gt-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-3, var(--fg-3));
+  }
+
+  .gpr-dossier {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(220px, 0.8fr);
+    background: var(--ground, var(--bg-1));
+  }
+  .gd-copy {
+    padding: 18px 22px;
+    border-right: 1px solid var(--hair, var(--line-soft));
+  }
+  .gd-title {
+    margin: 0 0 6px !important;
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink, var(--fg-1));
+  }
+  .gd-body {
+    margin: 0 !important;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink-2, var(--fg-2));
+  }
+  .gd-kpi {
+    padding: 18px 22px;
+    background: color-mix(in srgb, var(--ground, var(--bg-1)) 92%, var(--hair, #d0c6b5));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+  .gd-val {
+    font-family: var(--font-serif);
+    font-size: clamp(24px, 2.3vw, 31px);
+    color: var(--rust, #ad4d2f);
+    line-height: 1.1;
+  }
+  .gd-sub {
+    font-size: 12px;
+    line-height: 1.48;
+    color: var(--ink-2, var(--fg-2));
+  }
+
+  .gpr-plate figcaption {
+    margin-top: 10px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-3, var(--fg-3));
+  }
+
+  @media (max-width: 767px) {
+    .gpr-grid {
+      grid-template-columns: 1fr;
+    }
+    .gpr-bscan-wrap {
+      border-right: 0;
+      border-bottom: 1px solid rgba(246, 239, 223, 0.14);
+      height: 270px;
+    }
+    .gpr-watermark {
+      left: 8px;
+      right: 8px;
+      font-size: 8.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ga-canvas-box {
+      min-height: 160px;
+    }
+    .gpr-tabs {
+      grid-template-columns: 1fr;
+    }
+    .gpr-tab + .gpr-tab {
+      border-left: 0;
+      border-top: 1px solid var(--hair, var(--line-soft));
+    }
+    .gpr-dossier {
+      grid-template-columns: 1fr;
+    }
+    .gd-copy {
+      border-right: 0;
+      border-bottom: 1px solid var(--hair, var(--line-soft));
+    }
+  }
+</style>

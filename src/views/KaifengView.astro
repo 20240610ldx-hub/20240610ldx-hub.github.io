@@ -4,6 +4,7 @@ import StudyBar from "../components/StudyBar.astro";
 import StudyReport from "../components/StudyReport.astro";
 import Opening from "../components/kaifeng/Opening.astro";
 import StrataAtlas from "../components/kaifeng/StrataAtlas.astro";
+import ZhouqiaoCurtain from "../components/kaifeng/ZhouqiaoCurtain.astro";
 import EvidenceConsole from "../components/kaifeng/EvidenceConsole.astro";
 import Excavation from "../components/kaifeng/Excavation.astro";
 import Sections from "../components/kaifeng/Sections.astro";
@@ -36,6 +37,7 @@ const zh = lang === "zh";
       <Cities lang={lang} slot="cities" />
       <Platform lang={lang} slot="platform" />
       <Sections lang={lang} slot="after-gates" />
+      <ZhouqiaoCurtain lang={lang} slot="top-bridge" />
       <Bridge lang={lang} slot="crossing" />
       <Floods lang={lang} slot="sites" />
       <EvidenceConsole lang={lang} slot="after-floods" />

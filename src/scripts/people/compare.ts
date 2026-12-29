@@ -624,12 +624,13 @@ export function initCompareStudio(
     const lens = LENSES[lensIdx];
     const rows = lens.rows(leftIdx, rightIdx);
     const rect = slopeHost.getBoundingClientRect();
-    const W = Math.max(320, Math.round(rect.width));
-    const H = Math.max(420, Math.round(rect.height || 476));
+    const W = Math.max(260, Math.round(rect.width));
+    const H = Math.max(400, Math.round(rect.height || 476));
     const padY = 26;
     const isNarrow = W < 540;
-    const labelW = isNarrow ? Math.round(W * 0.34) : Math.min(204, Math.round(W * 0.31));
-    const leadGap = 20;
+    const isPhone = W < 480;
+    const labelW = isPhone ? Math.round(W * 0.375) : isNarrow ? Math.round(W * 0.34) : Math.min(204, Math.round(W * 0.31));
+    const leadGap = isPhone ? 11 : 20;
     const xL = labelW + leadGap;
     const xR = W - labelW - leadGap;
 
@@ -655,7 +656,7 @@ export function initCompareStudio(
 
     const rawYL = rows.map((r) => yOf(r.vL));
     const rawYR = rows.map((r) => yOf(r.vR));
-    const minGap = isNarrow ? 26 : 30;
+    const minGap = isPhone ? 24 : isNarrow ? 26 : 30;
     const labYL = solvePAV(rawYL, minGap, padY - 4, H - padY + 4);
     const labYR = solvePAV(rawYR, minGap, padY - 4, H - padY + 4);
 

@@ -20,6 +20,7 @@ import AnBlocks from "../components/AnBlocks.astro";
 import ClassroomCutaway from "../components/liaoning/ClassroomCutaway.astro";
 import CohortWave from "../components/liaoning/CohortWave.astro";
 import StrataAtlas from "../components/kaifeng/StrataAtlas.astro";
+import ZhouqiaoCurtain from "../components/kaifeng/ZhouqiaoCurtain.astro";
 import EvidenceConsole from "../components/kaifeng/EvidenceConsole.astro";
 import Excavation from "../components/kaifeng/Excavation.astro";
 import Cities from "../components/kaifeng/Cities.astro";
@@ -189,6 +190,7 @@ const toc = [
               </>
             )}
             {isKaifeng && f.id === "trench" && <StrataAtlas lang={lang} />}
+            {isKaifeng && f.id === "bridge" && <ZhouqiaoCurtain lang={lang} />}
             {slug === "urban-agriculture-cooling" && f.id === "rq1" && <ThermalCurtain lang={lang} />}
             {slug === "urban-agriculture-cooling" && f.id === "rq2" && <ThermalLab lang={lang} />}
             {isKaifeng ? (

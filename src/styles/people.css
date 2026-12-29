@@ -1658,7 +1658,24 @@ html[data-mode="dark"] [data-people] .cm-ddl {
       "d0 d1" auto
       "dq dq" auto
       "sl sl" auto
-      "g0 g1" auto / 1fr 1fr;
+      "g0 g1" auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 12px;
+  }
+  [data-people] .cm-g,
+  [data-people] .cm-dd,
+  [data-people] .cm-slope,
+  [data-people] .cm-d0,
+  [data-people] .cm-d1 {
+    min-width: 0;
+    max-width: 100%;
+  }
+  [data-people] .cm-ddb {
+    max-width: 100%;
+    overflow: hidden;
+  }
+  [data-people] .cm-dd-t {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   [data-people] .cm-dq { justify-self: stretch; }
   [data-people] .cm-ddb-q { width: 100%; justify-content: space-between; }
@@ -1667,21 +1684,48 @@ html[data-mode="dark"] [data-people] .cm-ddl {
   [data-people] .cm-g0 .cm-globe,
   [data-people] .cm-g1 .cm-globe {
     width: min(220px, 100%);
+    max-width: 100%;
     margin-inline: 0;
   }
   [data-people] .cm-g0 .cm-cap,
-  [data-people] .cm-g1 .cm-cap { text-align: center; }
+  [data-people] .cm-g1 .cm-cap {
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
 }
 @media (max-width: 767px) {
   [data-people] .cm-cols,
   [data-people] .cm-mini-cards {
     grid-template-columns: 1fr;
   }
+  [data-people] .cm-g0 .cm-globe,
+  [data-people] .cm-g1 .cm-globe {
+    width: min(172px, 100%);
+    max-width: 100%;
+    margin-inline: 0;
+  }
+  [data-people] .cm-ddb {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 6px;
+  }
   [data-people] .cm-slope {
-    height: 410px;
+    height: 420px;
+    overflow: hidden;
   }
   [data-people] .cm-lab {
-    font-size: 11.5px;
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+@media (max-width: 500px) {
+  [data-people] .rk a {
+    grid-template-columns: minmax(96px, 130px) 1fr 48px;
+    gap: 8px;
   }
 }
 [data-people] .rk {
