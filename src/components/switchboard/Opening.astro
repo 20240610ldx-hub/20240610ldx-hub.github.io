@@ -1,0 +1,391 @@
+---
+/**
+ * The study's form: one manual switchboard, a lamp for each of the 534 operators on its books on the night it was replaced.
+ * The reader first does the work (puts a cord into a jack), then at midnight the board is given up, the lamps are moved to
+ * where the people went, and what the reader is handed instead is a dial. scripts/switchboard/view.ts draws it, opening.ts
+ * moves it. Without them the words follow one another, each with a picture (public/switchboard/still-*.avif).
+ */
+import { formatDate, phrases, words } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import { AFTER, BEFORE, ORDER, PANELS, TOTAL, YEARS } from "../../data/forms/switchboard";
+import D from "../../data/studies/switchboard-operators-data.json";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+const B = D.board, O = B.by_outcome, others = B.temporary + B.occasional, gone = O.laid_off.temporary + O.laid_off.occasional;
+type Say = { pose: string; run: number; h: string; body: string; aside?: string; more?: string; still?: string };
+const says: Say[] = zh
+  ? [
+      { pose: "call", run: 1.15, h: s.title.zh, body: "1930 年 7 月，美国一座近二十万人口的工业城市。谁要打电话，都得有人把绳子插进插孔，才接得通。下面有盏灯在闪，有人在等。", still: "call" },
+      { pose: "all", run: 1, h: "一盏灯，一个人", body: `7 月 14 日，午夜以前。全城册上有 ${TOTAL} 名接线员，这里就有 ${TOTAL} 盏灯。白的是正式工，${B.regular} 人。琥珀色的是临时工，${B.temporary} 人；当中有一道黑线的是回来替班的老接线员，${B.occasional} 人。`, aside: "灯数是真的。交换台是照当时的样式画的，不是那一台。", still: "all" },
+      { pose: "midnight", run: 1.15, h: "午夜，全城改成拨号", body: "本地电话从此由机器接通，绳子用不上了。" },
+      { pose: "list", run: 1.5, h: `裁了 ${O.laid_off.all} 人，正式工只有 ${O.laid_off.regular} 个`, body: `留下的 ${O.retained.all} 人和调走的 ${O.transferred.all} 人，灯还亮着；调走的几乎都去了外地。辞职的 ${O.resigned.all} 人和被裁的 ${O.laid_off.all} 人，灯灭了。灭掉的多半是琥珀色。`, more: "list", still: "list" },
+      { pose: "dial", run: 2.1, h: "拨一个数，看那年还有多少接线员", body: "1 是 1910 年，2 是 1920 年，往下数，0 是 2025 年。从这里起，一盏灯代表一千人。", more: "occupation", still: "dial" },
+    ]
+  : [
+      { pose: "call", run: 1.15, h: s.title.en, body: "July 1930, a manufacturing city of nearly 200,000 in New England. No call goes through until someone puts a cord into a jack. A lamp is flashing. Somebody is waiting.", still: "call" },
+      { pose: "all", run: 1, h: "One lamp, one person", body: `14 July, a little before midnight. The city has ${TOTAL} operators on its books, so there are ${TOTAL} lamps here. White is for the ${B.regular} regulars, amber for the ${B.temporary} temporary operators, and amber with a bar for the ${B.occasional} former operators who had come back to fill in.`, aside: "The number of lamps is real. The switchboard is drawn in the style of the time and is not the one in that city.", still: "all" },
+      { pose: "midnight", run: 1.15, h: "At midnight the city goes over to the dial", body: "From now on machines connect the local calls, and nobody needs the cords." },
+      { pose: "list", run: 1.5, h: `${O.laid_off.all} laid off, ${O.laid_off.regular} of them regulars`, body: `The ${O.retained.all} who were kept and the ${O.transferred.all} who were transferred, nearly all to other towns, still have their lamps lit. The ${O.resigned.all} who resigned and the ${O.laid_off.all} who were laid off have gone dark, and most of the dark ones are amber.`, more: "list", still: "list" },
+      { pose: "dial", run: 2.1, h: "Dial a number to see how many were left", body: "1 is for 1910, 2 for 1920, and so on; 0 is for 2025. From here on, one lamp stands for a thousand operators.", more: "occupation", still: "dial" },
+    ];
+let top = 0;
+const at = says.map((p) => ((top += p.run), top - p.run));
+const names = zh ? ["留下", "调走", "辞职", "被裁"] : ["Kept", "Transferred", "Resigned", "Laid off"];
+const basis = zh
+  ? { census: "人口普查", household: "人口调查，与普查口径不同", employer: "雇主调查，与普查口径不同" }
+  : { census: "Census", household: "Household survey, on a different basis from the census", employer: "Employers’ survey, on a different basis from the census" };
+const count = (n: number) => (zh ? `${(n / 1e4).toFixed(1)} 万人` : `${(Math.round(n / 1000) * 1000).toLocaleString("en-US")}`);
+const data = {
+  after: AFTER.map((q) => [q.panel, q.kind]), before: BEFORE, order: ORDER, panels: PANELS.map((p) => p.all),
+  years: YEARS.map((y) => ({ d: y.digit, y: y.year, n: Math.round(y.n / 1000), t: count(y.n), by: basis[y.by] })),
+};
+const label = zh
+  ? "一台木框的人工电话交换台，黑色面板上是一排排黄铜插孔和小灯，台面上立着带插头的编织绳。"
+  : "A manual telephone switchboard in a wooden case: rows of brass jacks and small lamps on black panels, and braided cords with plugs standing in the shelf.";
+---
+
+<section class="sb" data-sb data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "交换台" : "The switchboard"}>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
+  <script type="application/json" data-sb-json set:html={JSON.stringify(data)} />
+  <div class="stage" data-stage>
+    <img class="first" src="/switchboard/first.avif" width="1280" height="746" alt="" aria-hidden="true" fetchpriority="high" />
+    <canvas role="img" aria-label={label}></canvas>
+    <div class="rails" aria-hidden="true">
+      {names.map((n, i) => <span class="rail" data-rail={i}><span>{n}</span> <b data-n={PANELS[i].all} data-r={PANELS[i].regular}>{PANELS[i].all}</b></span>)}
+    </div>
+    <div class="holes" data-holes role="group" aria-label={zh ? "拨号盘" : "The dial"}>
+      {YEARS.map((y, i) => <button type="button" data-hole={i} aria-label={zh ? `拨 ${y.digit}：${y.year} 年` : `Dial ${y.digit}: ${y.year}`} />)}
+    </div>
+    <div class="says">
+      {says.map((p, i) => (
+        <div class:list={["say", p.pose]} data-say={i} data-pose={p.pose} data-on={i === 0 ? "" : undefined} data-still={p.still}>
+          {i === 0 ? (
+            <>
+              <p class="date">{formatDate(new Date(s.date), lang)}</p>
+              <h1>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</h1>
+            </>
+          ) : <h2>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</h2>}
+          <p class="body" data-body>{p.body}</p>
+          {p.pose === "call" && (
+            <p class="do"><button type="button" data-connect>{zh ? "拿起绳子，接通" : "Pick up a cord and connect"}</button> <span data-told aria-live="polite"></span></p>
+          )}
+          {p.pose === "list" && (
+            <>
+              <p class="body" data-retold hidden>{zh ? `1966 年，劳工部的一份报告写道：某地 ${B.regular} 名正式接线员，因为改自动而被裁的只有 ${O.laid_off.regular} 人。这句话没有错，只是另外 ${others} 个人不见了，其中 ${gone} 个是被裁的。` : `In 1966 a Labor Department report wrote of a community where, out of ${B.regular} regular operators, only ${O.laid_off.regular} had to be laid off. That is correct. But ${others} other people have dropped out of the account, and ${gone} of them were laid off.`}</p>
+              <p class="do"><button type="button" data-regulars aria-pressed="false" data-off={zh ? "照 1966 年的说法，只数正式工" : "Count only the regulars, as was done in 1966"} data-back={zh ? "把另外的人放回来" : "Put the others back"}>{zh ? "照 1966 年的说法，只数正式工" : "Count only the regulars, as was done in 1966"}</button></p>
+            </>
+          )}
+          {p.pose === "dial" && (
+            <p class="year" aria-live="polite"><b data-year></b> <span data-count></span><small data-by></small></p>
+          )}
+          {p.aside && <p class="aside">{p.aside}</p>}
+          {i === 0 && <p class="go"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>}
+          {p.more && <p class="go"><a href={`#${p.more}`}>{zh ? "报告里的这一节" : "This part of the report"} <Fragment set:html={arrow({ bold: true })} /></a></p>}
+        </div>
+      ))}
+    </div>
+  </div>
+  {says.map((p, i) => <span class="step" id={`sb-${p.pose}`} style={`--at:${at[i]};--span:${p.run}`} />)}
+</section>
+
+<script>
+  import { initSwitchboard } from "../../scripts/switchboard/opening";
+  document.querySelectorAll<HTMLElement>("[data-sb]").forEach(initSwitchboard);
+</script>
+
+<style>
+  .sb {
+    position: relative;
+    color: var(--ink);
+    --edge: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+  }
+  .stage {
+    padding: clamp(24px, 4vw, 56px) var(--edge) var(--space-48);
+  }
+  canvas,
+  .first,
+  .rails,
+  .holes {
+    display: none;
+  }
+  .sb[data-live] {
+    height: calc(100svh - 60px + var(--run) * 100svh);
+  }
+  .sb[data-live] .stage {
+    position: sticky;
+    top: 60px;
+    height: calc(100svh - 60px);
+    min-height: 540px;
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background: #b9b795;
+  }
+  .sb[data-live] :is(canvas, .first, .rails, .holes) {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .first {
+    object-fit: cover;
+    object-position: 0 50%;
+  }
+  .sb[data-drawn] .first {
+    visibility: hidden;
+  }
+  canvas {
+    opacity: 0;
+  }
+  .sb[data-drawn] canvas {
+    opacity: 1;
+  }
+  .step {
+    position: absolute;
+    left: 0;
+    top: calc(var(--at) * 100svh);
+    height: calc(var(--span) * 100svh);
+    pointer-events: none;
+  }
+
+  /* ───────── words, on the wall above and beside the board ───────── */
+  .says {
+    display: grid;
+    gap: var(--space-48);
+  }
+  .say {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    max-width: 40em;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  .say :is(p, h1, h2) {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .say :global(.alone) {
+    width: min(1100px, 100%);
+    height: auto;
+    margin-bottom: 12px;
+  }
+  .sb:not([data-live]) .do,
+  .sb:not([data-live]) .year {
+    display: none;
+  }
+  h1 {
+    font-size: clamp(34px, 4.3vw, 66px);
+    line-height: 1.12;
+    font-weight: 720;
+    letter-spacing: -0.03em;
+  }
+  h2 {
+    font-size: clamp(24px, 2.4vw, 36px);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .date {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .aside {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .go {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .go a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .go :global(svg) {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+  }
+  .do button {
+    min-height: 44px;
+    padding: 0 0 2px;
+    border: 0;
+    border-bottom: 2px solid currentColor;
+    background: none;
+    color: inherit;
+    font: 650 17px/1.4 var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+  }
+  .do button:focus-visible,
+  .go a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+  .do span {
+    margin-left: 12px;
+  }
+  .year {
+    font-variant-numeric: tabular-nums;
+    font-size: 20px;
+    line-height: 1.35;
+  }
+  .year b {
+    margin-right: 0.35em;
+    font-size: clamp(38px, 4vw, 60px);
+    line-height: 1.1;
+    font-weight: 720;
+    letter-spacing: -0.03em;
+  }
+  .year span {
+    font-size: clamp(24px, 2.4vw, 36px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .year small {
+    display: block;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .sb[data-live] .say {
+    position: absolute;
+    left: var(--edge);
+    top: clamp(16px, 3.2vh, 36px);
+    max-width: min(50em, 100vw - 2 * var(--edge));
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 240ms, visibility 240ms;
+    color: #1b1d14;
+  }
+  .sb[data-live] .say .aside {
+    color: #3a3d2f;
+  }
+  .sb[data-live] .say[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 340ms 120ms, visibility 0s;
+  }
+  .sb[data-ink="light"] .say {
+    color: #f5efe0;
+  }
+  .sb[data-ink="light"] .say .aside {
+    color: #d9d2c0;
+  }
+
+  /* ───────── painted on the rails over the four panels ───────── */
+  .rails,
+  .holes {
+    pointer-events: none;
+  }
+  .rail {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 200px;
+    margin: -13px 0 0 -100px;
+    text-align: center;
+    white-space: nowrap;
+    font: 500 16px/26px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: #f6e7c4;
+    opacity: 0;
+    will-change: transform;
+  }
+  .rail b {
+    font-weight: 720;
+    font-size: 19px;
+  }
+  .holes button {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    touch-action: none;
+    cursor: grab;
+    visibility: hidden;
+  }
+  .holes button:active {
+    cursor: grabbing;
+  }
+  .holes[data-on] button {
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .holes button:focus-visible {
+    outline: 3px solid #b5371f;
+    outline-offset: 0;
+  }
+  @media (min-width: 900px) {
+    .sb[data-live] .say.call {
+      top: clamp(26px, 7vh, 84px);
+      max-width: min(36vw, 560px);
+      gap: 16px;
+    }
+    .sb[data-live] .say.call .body {
+      font-size: 18px;
+    }
+    .sb[data-live] .say.dial {
+      max-width: 34em;
+    }
+  }
+  @media (max-width: 899.98px) {
+    .sb[data-live] .say {
+      gap: 6px;
+      font-size: 15.5px;
+      line-height: 1.5;
+      top: 12px;
+    }
+    .sb[data-live] .say .aside {
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .sb[data-live] .say:not(.call) .go {
+      display: none;
+    }
+    .sb[data-live] .say.call {
+      top: auto;
+      bottom: 22px;
+      gap: 9px;
+    }
+    h1 {
+      font-size: clamp(29px, 8vw, 40px);
+    }
+    .do button {
+      font-size: 16px;
+    }
+    .rail {
+      font-size: 14px;
+    }
+    .rail b {
+      font-size: 16px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .say {
+      transition: none !important;
+    }
+  }
+  @media print {
+    .sb {
+      display: none;
+    }
+  }
+</style>

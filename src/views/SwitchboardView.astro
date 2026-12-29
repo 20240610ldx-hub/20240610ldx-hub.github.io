@@ -1,8 +1,12 @@
 ---
-/** The study told with a telephone switchboard. For now only the report; the opening is still to be made. */
+/**
+ * The operators study: one manual switchboard, worked by the reader and then given up for a dial
+ * (components/switchboard/Opening.astro), then the report on the long-form page, its figures made of the same board.
+ */
 import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
 import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/switchboard/Opening.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -15,9 +19,50 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
-  <article class="board534-study">
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/switchboard/first.avif">
+  <article class="sb-study" data-sb-study>
     <StudyBar name={zh ? "接线员去了哪里" : "The operators"} slug={slug} lang={lang} current="overview" />
-    <StudyReport lang={lang} study={s} />
+    <Opening lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "一份 1930 年的名单，1900—2025 年的人数，24 条出处" : "A list from 1930, counts for 1900–2025, 24 references" }]} />
   </article>
 </Base>
+
+<style is:global>
+  /* the wall of the exchange, its woodwork, an amber lamp: on the root, since the figures use them too */
+  html:has(.sb-study) {
+    --ground: #e9e9dc;
+    --ink: #1d1e16;
+    --ink-2: #474a3b;
+    --ink-3: #6a6d5b;
+    --hair: #c8c9b6;
+    --wood: #7a4126;
+    --amber: #b8641a;
+    --cloth: #2f4a3b;
+  }
+  html[data-mode="dark"]:has(.sb-study) {
+    --ground: #15160f;
+    --ink: #ecebdd;
+    --ink-2: #bfbfac;
+    --ink-3: #93947f;
+    --hair: #36382b;
+    --wood: #b87450;
+    --amber: #e8a552;
+    --cloth: #7ea58d;
+  }
+</style>
+<style>
+  .sb-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .sb-study :global(.studybar),
+  :global(body:has([data-sb-study]) .site-header) {
+    background: var(--ground);
+  }
+  .sb-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
+  }
+  .sb-study :global(.study-report) {
+    border-top-color: var(--hair);
+  }
+</style>
