@@ -1,13 +1,15 @@
 /** Moves the switchboard with the page. How far the page has been scrolled, in screens, says where the eye is, what time
  *  it is and whose lamps are lit. Two things are done by hand: putting in a cord, and dialling. */
 import type { V3 } from "../gl";
-import { FOOT } from "./phone";
+import { PX } from "../../data/forms/switchboard-size";
 import { reach } from "./cords";
 import { View, clamp, mixed, smooth, type Eye, type Light } from "./view";
 
 interface Data { after: [number, number][]; before: number[]; order: number[]; panels: number[]; years: { d: number; y: number; n: number; t: string; by: string }[] }
 const FIRST = 1.0472, STEP = 0.46542, STOP = -0.42;
 const whole = (k: number) => FIRST + k * STEP - STOP - 0.24;
+/** the telephone on a phone's screen: how wide its dial, how far down */
+const SET = { size: (W: number, H: number) => Math.min(clamp(H * 0.25, 165, 215), W * 0.5), v: (H: number) => (H - 124) / H };
 const lerp3 = (a: V3, b: V3, t: number): V3 => [mixed(a[0], b[0], t), mixed(a[1], b[1], t), mixed(a[2], b[2], t)];
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -17,26 +19,25 @@ const MORNING: Light = { top: [0.1, 0.09, 0.075], side: [0.58, 0.66, 0.76], sun:
 const EVENING: Light = { top: [0.05, 0.045, 0.04], side: [0.3, 0.33, 0.42], sun: [2.9, 1.5, 0.64], pane: [420, 60, 9], tree: 0.8, wall: [0.55, 0.55, 0.46], exposure: 1.05, lamps: 1.7 };
 const blend = (a: Light, b: Light, t: number): Light => ({ top: lerp3(a.top, b.top, t), side: lerp3(a.side, b.side, t), sun: lerp3(a.sun, b.sun, t), pane: lerp3(a.pane, b.pane, t), tree: mixed(a.tree, b.tree, t), wall: lerp3(a.wall, b.wall, t), exposure: mixed(a.exposure, b.exposure, t), lamps: mixed(a.lamps, b.lamps, t) });
 
-export function initSwitchboard(root: HTMLElement) {
+export async function initSwitchboard(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const html = document.documentElement, stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("canvas"), still = matchMedia("(prefers-reduced-motion: reduce)");
   let made: View | null = null;
   try {
-    made = View.make(canvas);
+    made = await View.make(canvas);
   } catch (e) {
     console.warn(e);
   }
   if (!made) {
     root.removeAttribute("data-live");
-    html.removeAttribute("data-wait");
     all("[data-say]").forEach((s) => s.prepend(Object.assign(new Image(), { loading: "lazy", alt: "", src: `/switchboard/still-${s.dataset.pose}.avif`, className: "alone" })));
     return;
   }
   const V = made, zh = root.dataset.lang === "zh", D: Data = JSON.parse($("[data-sb-json]").textContent!), N = D.after.length;
   const says = all("[data-say]"), K = Object.fromEntries(says.map((s, i) => [s.dataset.pose!, i])) as Record<string, number>;
   const starts = all(".step").map((s) => Number(s.style.getPropertyValue("--at"))), st = (k: string) => starts[K[k]];
-  const rails = all("[data-rail]"), holes = $("[data-holes]"), hole = all<HTMLButtonElement>("[data-hole]");
+  const mark = $("[data-waiting]"), rails = all("[data-rail]"), holes = $("[data-holes]"), hole = all<HTMLButtonElement>("[data-hole]");
   const connect = $<HTMLButtonElement>("[data-connect]"), told = $("[data-told]"), regulars = $<HTMLButtonElement>("[data-regulars]"), retold = $("[data-retold]"), bodyL = says[K.list].querySelector<HTMLElement>("[data-body]")!, titleL = says[K.list].querySelector("h2")!, title0 = titleL.innerHTML;
   const yearB = $("[data-year]"), yearN = $("[data-count]"), yearBy = $("[data-by]");
 
@@ -52,7 +53,11 @@ export function initSwitchboard(root: HTMLElement) {
   /** cords: which hole each stands in, what it goes to, how far in it is */
   type Line = { hole: number; to: V3 | null; p: number; goal: number; next: number; call: number; busy?: boolean };
   let lines: Line[] = [];
-  let answered = 0;
+  let answered = 0, drawn = false;
+  /** where each group of words stands: right edge, foot, of every line of it */
+  let boxes: [number, number][][] = [], said = -2;
+  /** the night lasts until the window's light has come down the line, and the years until the telephone has */
+  let dawn = 0.5, desk = 0;
   /** the dial */
   let year = 0, auto = -1, turn = 0, spin: { k: number; up: boolean; hold: boolean } | null = null, stopAt = -1, lit = D.years[0].n;
 
@@ -84,34 +89,32 @@ export function initSwitchboard(root: HTMLElement) {
     if (tall !== was) (was = tall), lay();
     const P = V.P, [bx0, , bx1, by1] = P.box, [fx0, fy0, fx1] = P.field, foot = (k: string) => says[K[k]].offsetTop + says[K[k]].offsetHeight;
     // the words over the list come in two lengths
-    const few = !retold.hidden, tell2 = (f: boolean) => ((retold.hidden = !f), (bodyL.hidden = f), foot("list")), under = Math.max(tell2(!few), tell2(few));
+    const r0 = stage.getBoundingClientRect(), line = document.createRange(), rects = (i: number) => (line.selectNodeContents(says[i]), [...line.getClientRects()].filter((q) => q.width && q.height).map((q): [number, number] => [q.right - r0.left, q.bottom - r0.top]));
+    const few = !retold.hidden, tell2 = (f: boolean) => ((retold.hidden = !f), (bodyL.hidden = f), foot("list")), other = tell2(!few), more = rects(K.list), under = Math.max(other, tell2(few));
+    boxes = says.map((_, i) => (i === K.list ? [...rects(i), ...more] : rects(i)));
+    V.W = W; V.H = H; V.focal = W * (tall ? 4.71 : 1.368);
     /** the cabinet from its cornice to the front of its shelf, below the words */
     const stand = (words: number, share: number, low: number, pitch: number): Eye => {
-      const high = by1 - low, s = Math.min(((tall ? W * 1.0 : W * share)) / (tall ? fx1 - fx0 + 12 : bx1 - bx0 + 20), (H - words) / high), far = View.away(s, H), mid = low + (H - Math.max(words, H - s * high)) / s / 2;
+      const high = by1 - low, s = Math.min((tall ? W : W * share) / (tall ? fx1 - fx0 + 12 : bx1 - bx0 + 20), (H - words) / high), far = V.away(s), mid = low + (H - Math.max(words, H - s * high)) / s / 2;
       return { at: [0, mid, 0], far, yaw: 0, pitch, ox: 0, oy: -Math.max(words, H - s * high) / H };
     };
-    const low = P.shelf - (tall ? 6 : 58), sc = tall ? W / 118 : clamp((W * 0.6) / 208, 2.6, 5.6), c0 = P.calls[0], edge = W * 0.43;
+    // the first pose hangs from the shelf's height and the stage's width alone, so that the picture that comes before it (first*.avif) lies under it exactly
+    const low = P.shelf - (tall ? 6 : 58), sc = tall ? W / 118 : (W * 0.6) / 208;
+    V.widest = sc * PX;
     eyes = {
       call: tall
-        ? { at: [P.calls[1].x, c0.y - 4, 0], far: View.away(sc, H), yaw: 0.24, pitch: 0.17, ox: 0, oy: 0.42 }
-        : { at: [bx0, P.shelf + 0.33 * (H / sc), 0], far: View.away(sc, H), yaw: 0.16, pitch: 0.11, ox: (edge / W) * 2 - 1, oy: 0 },
+        ? { at: [P.calls[1].x, P.shelf, 62], far: V.away(sc), yaw: 0.24, pitch: 0.17, ox: 0, oy: 1 - (2 * Math.min(0.67 * W, 0.3 * H)) / H }
+        : { at: [bx0, P.shelf, 0], far: V.away(sc), yaw: 0.16, pitch: 0.11, ox: 0.43 * 2 - 1, oy: 1 - 2 * 0.83 },
       all: stand(foot("all") + 34, 0.86, low, 0.08),
       list: stand(under + 28, 0.86, low, 0.05),
       dial: stand(H * 0.05, 0.6, P.shelf - 120, 0.06),
     };
     if (tall) {
-      // the whole board small above, the telephone in front of its shelf
-      const top = foot("dial") + 24, end = H * 0.715, high = by1 - (P.shelf - 30), s = Math.min((W * 0.94) / (bx1 - bx0), (end - top) / high);
-      eyes.dial = { at: [0, by1 - high / 2, 0], far: View.away(s, H), yaw: 0, pitch: 0.05, ox: 0, oy: 1 - (2 * (top + (s * high) / 2)) / H };
+      // the whole board small above, the telephone in front of its shelf and none of its lamps
+      const top = foot("dial") + 24, end = SET.v(H) * H - (80 * SET.size(W, H)) / 92, high = by1 - fy0 + 4, s = Math.min((W * 0.94) / (bx1 - bx0), (end - top) / high);
+      eyes.dial = { at: [0, by1 - high / 2, 0], far: V.away(s), yaw: 0, pitch: 0.05, ox: 0, oy: 1 - (2 * (top + (s * high) / 2)) / H };
     } else eyes.dial = { ...eyes.dial, ox: 0.31, oy: 0.0, at: [0, -8, 0], yaw: -0.1 };
     V.size(W, H, Math.min(W < 768 ? 2 : 1.75, devicePixelRatio || 1) * sharp);
-    if (tall) {
-      // the plugs in front stand clear of the title, however many lines it takes
-      V.eye = eyes.call;
-      V.aim();
-      const foot0 = V.at([P.calls[1].x + 40, P.shelf, 122]), lamp = V.at([P.calls[1].x, c0.y, 0]);
-      if (foot0 && lamp) eyes.call.oy += (2 * clamp(foot0.y - (says[K.call].offsetTop - 6), -90, lamp.y - 74)) / H;
-    }
     jump = true;
     wake();
   }
@@ -157,13 +160,40 @@ export function initSwitchboard(root: HTMLElement) {
     if (i === pose) return;
     pose = i;
     root.dataset.view = says[i].dataset.pose;
-    says.forEach((s, j) => s.toggleAttribute("data-on", j === i));
     if (i !== K.list && onlyTo) count(false);
+  }
+  /** words are shown where nothing stands behind them: not before the cabinet has made room, and no longer than it leaves them any */
+  function speak(i: number, fit: boolean) {
+    const j = fit ? i : -1;
+    if (j === said) return;
+    said = j;
+    says.forEach((s, k) => s.toggleAttribute("data-on", k === j));
+  }
+  function room(i: number, back: number) {
+    if (tall && i === K.call) return back < 0.015;
+    const [x0, , x1, y1] = V.P.box, a = V.at([x0 - 7, y1, 25]), b = V.at([x1 + 7, y1, 25]), pad = said === i ? 6 : 12;
+    if (!a || !b) return false;
+    // the cornice stands out to the side; when it is above the picture only the post is left
+    const top = Math.min(a.y, b.y), c = V.at([x0 - (a.y > 0 ? 7 : 0), V.P.shelf, 25]), left = Math.min(a.y > 0 ? a.x : W, c?.x ?? 0), ear = V.phone ? V.at([V.phone.at[0], V.phone.at[1] + 80, V.phone.at[2] - 47])?.y ?? 0 : H;
+    return boxes[i].every(([r, f]) => (f + pad <= top || r + pad <= left) && f + pad <= ear);
   }
 
   function show(y: number, dt: number) {
     const a0 = st("all"), m0 = st("midnight"), l0 = st("list"), d0 = st("dial");
-    const back = smooth(a0 - 0.28, a0 + 0.42, y), mid = clamp((y - m0 - 0.05) / 1.1), over = smooth(l0 - 0.35, l0 + 0.15, y), dial = smooth(d0 - 0.12, d0 + 0.5, y);
+    const back = smooth(a0 - 0.42, a0 + 0.2, y), over = smooth(l0 - 0.35, l0 + 0.15, y), due = clamp((y - m0 - 0.05) / 1.1), dials = smooth(d0 - 0.12, d0 + 0.5, y);
+    // what has not come down the line yet is waited for where the reader has got to; then it goes on from there
+    const lag = jump || still.matches ? 1 : dt / 1100;
+    dawn = V.day ? Math.min(1, dawn + (due > 0.5 ? lag : 1)) : 0.5;
+    desk = V.set3 ? Math.min(1, desk + (dials > 0 ? lag : 1)) : 0;
+    const mid = Math.min(due, dawn), dial = Math.min(dials, mid < 1 ? 0 : desk);
+    const busy = due > 0.5 && !V.day ? (zh ? "窗外的光还没到|12" : "The daylight is on its way|12") : dials > 0 && !V.set3 ? (zh ? "正在搬电话来|14" : "The telephone is being brought|14") : "";
+    // one wait at a time: the mark (components/Waiting.astro) has to have gone before it can come back with other words
+    const was = root.getAttribute("data-busy") ?? "";
+    if (busy !== was) was ? root.removeAttribute("data-busy") : mark.hasAttribute("data-done") && root.setAttribute("data-busy", busy);
+    if (busy && busy !== was && still.matches) setTimeout(wake, 200);
+    V.hurry = !!busy;
+    // the first picture lies under the board only as long as the board has not been left
+    if (back > 0 && drawn) root.setAttribute("data-clear", "");
     let e = go(eyes.call, eyes.all, back);
     if (over > 0) e = go(eyes.all, eyes.list, over);
     if (dial > 0) e = go(eyes.list, eyes.dial, dial);
@@ -210,7 +240,7 @@ export function initSwitchboard(root: HTMLElement) {
 
     // cords
     const work = back > 0.35 && mid < 0.04, calls = V.P.calls;
-    calls.forEach((_, c) => y > 0.42 + c * 0.17 && c >= answered && answer());
+    calls.forEach((_, c) => y > 0.26 + c * 0.14 && c >= answered && answer());
     for (const l of lines) {
       if (l.call >= 0) l.goal = l.call < answered && mid < 0.05 + l.call * 0.03 ? 1 : 0;
       else if (l.busy && back <= 0.35) l.goal = mid > 0.04 ? 0 : 1;
@@ -237,16 +267,17 @@ export function initSwitchboard(root: HTMLElement) {
     wheel(dt);
     V.phone = null;
     if (dial > 0) {
-      const size = tall ? clamp(H * 0.27, 170, 230) : clamp(H * 0.33, 200, 330), z = e.far * (1 - 92 / size * View.scale(e.far, H) * 1), at = zAt(z, tall ? 0.5 : 0.215, tall ? 0.835 : 0.72);
-      const p: V3 = [at[0], at[1] - (1 - smooth(0.25, 1, dial)) * 260, at[2]];
+      const size = tall ? SET.size(W, H) : clamp(H * 0.31, 190, 330), z = e.far * (1 - (92 / size) * V.scale(e.far)), at = zAt(z, tall ? 0.5 : 0.2, tall ? SET.v(H) : 0.73);
+      const p: V3 = [at[0], at[1] - (1 - smooth(0.25, 1, dial)) * 330, at[2]];
       V.phone = { at: p, turn };
-      // the receiver is off, in the reader's hand
-      V.cords.push({ seat: [p[0] - 58, p[1] + FOOT + 9, p[2] + 4], end: [p[0] - 210, p[1] - 40, p[2] + 170], dir: [-0.5, 0.75, 0.45], slack: 60, pull: [-70, -95, 60], colour: [0.16, 0.085, 0.045], mark: 2, shell: [0, 0, 0], r: 3, bare: true });
+      if (V.set3) V.cords.push(V.set3.cord(p));
     }
 
-    const i = y >= d0 + 0.05 ? K.dial : mid > 0.62 ? K.list : y >= m0 - 0.02 ? K.midnight : back > 0.5 ? K.all : K.call;
+    const i = y >= d0 - 0.12 ? K.dial : due > 0.6 ? K.list : y >= m0 - 0.02 ? K.midnight : back > 0.5 ? K.all : K.call;
     take(i);
-    root.dataset.ink = night || (mid > 0.1 && mid < 0.74) || (tall && i === K.call) ? "light" : "dark";
+    // by the light there is, too: midnight speaks once the lamps of the room are out, the list once it is day
+    speak(i, (i === K.midnight ? mid > 0.25 : i === K.list ? mid > 0.8 : i === K.dial ? dial > 0.5 : true) && room(i, back));
+    root.dataset.ink = night || (mid > 0.2 && mid < 0.74) || (tall && i === K.call) ? "light" : "dark";
     if (dial > 0.6) {
       const p = clamp((y - d0 - 0.5) / 1.35), pick = [0, 2, 4, 6, 9][Math.min(4, Math.floor(p * 5))];
       if (pick !== auto) (auto = pick), jump ? ((year = pick), (lit = D.years[pick].n), tell(pick)) : dialTo(pick);
@@ -260,7 +291,7 @@ export function initSwitchboard(root: HTMLElement) {
   /** the point at depth z that falls at (u, v) of the stage, 0..1 from the top left */
   function zAt(z: number, u: number, v: number): V3 {
     V.aim();
-    const e = V.eye, d = e.far - z, h = 2 * Math.tan(0.21) * d, w = (h * W) / H, x = (u - 0.5 - e.ox / 2) * w, y = (0.5 - v - e.oy / 2) * h;
+    const e = V.eye, d = e.far - z, h = (H / V.focal) * d, w = (h * W) / H, x = (u - 0.5 - e.ox / 2) * w, y = (0.5 - v - e.oy / 2) * h;
     const cp = Math.cos(e.pitch), sp = Math.sin(e.pitch), cy = Math.cos(e.yaw), sy = Math.sin(e.yaw);
     const f: V3 = [-sy * cp, -sp, -cy * cp], r: V3 = [cy, 0, -sy], q: V3 = [-sp * sy, cp, -sp * cy];
     return [0, 1, 2].map((k) => V.pos[k] + f[k] * d + r[k] * x + q[k] * y) as V3;
@@ -360,9 +391,11 @@ export function initSwitchboard(root: HTMLElement) {
     if (calm) jump = true;
     else V.time += dt / 1000;
     show(now, dt);
-    slow = dt > 24 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 16 && sharp > 0.5) (sharp *= 0.8), (slow = 0), V.size(W, H, Math.min(W < 768 ? 2 : 1.75, devicePixelRatio || 1) * sharp);
-    if (!calm || now !== want) raf = requestAnimationFrame(frame);
+    // sixty pictures a second come before fine ones
+    slow = dt > 18.5 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 9 && sharp > 0.5) (sharp *= 0.84), (slow = 0), V.size(W, H, Math.min(W < 768 ? 2 : 1.75, devicePixelRatio || 1) * sharp);
+    // (what happened in show() may have asked for the next frame already: one is enough)
+    if (!calm || now !== want) wake();
     else last = 0;
   };
   const wake = () => {
@@ -392,11 +425,22 @@ export function initSwitchboard(root: HTMLElement) {
   const ready = () => {
     now = want; jump = true;
     show(now, 16);
+    // how long one takes on this machine; the first carries the making of the tiles with it
+    const px = new Uint8Array(4), once = () => (V.render(), V.gl.readPixels(0, 0, 1, 1, V.gl.RGBA, V.gl.UNSIGNED_BYTE, px));
+    once();
+    const t = performance.now();
+    once(); once();
+    const ms = (performance.now() - t) / 2;
+    if (ms > 11) (sharp = clamp(Math.sqrt(11 / ms), 0.5, 1)), V.size(W, H, Math.min(W < 768 ? 2 : 1.75, devicePixelRatio || 1) * sharp), V.render();
+    drawn = true;
     root.setAttribute("data-drawn", "");
-    html.removeAttribute("data-wait");
     wake();
   };
-  V.load(ready).catch((e) => (console.warn(e), html.removeAttribute("data-wait")));
+  V.load(ready)
+    .then(() => import("./telephone"))
+    .then((m) => m.Telephone.make(V))
+    .then((t) => ((V.set3 = t), wake()))
+    .catch((e) => console.warn(e));
   // for the pictures and timings taken of this page
   (root as HTMLElement & { sb?: unknown }).sb = {
     V,

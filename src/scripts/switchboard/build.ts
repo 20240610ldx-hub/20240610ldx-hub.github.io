@@ -1,7 +1,7 @@
 /** The shapes the switchboard is made of, in millimetres. */
 import type { V3 } from "../gl";
 import { GAP, PX, PY, TALL, WIDE } from "../../data/forms/switchboard-size";
-import { FOOT, TILT, TURN } from "./phone";
+import { FOOT, TILT, TURN } from "./set";
 
 const { PI, sin, cos, hypot, min, max } = Math;
 /** p3 n3 uv2 m2 */
@@ -15,7 +15,8 @@ export class Mesh {
   /** a block with rounded edges; `grain` is the axis its grain runs along */
   block(lo: V3, hi: V3, r: number, m: number, grain = 0, ao = 1) {
     const at = (a: number, b: number) => [a, a + r * 0.3, a + r, b - r, b - r * 0.3, b];
-    const shift = (lo[0] * 1.7 + lo[1] * 3.1) % 240;
+    // where in the board this piece was cut
+    const cut = (k: number) => { const v = sin(lo[0] * 12.9898 + lo[1] * 78.233 + hi[0] * 37.719 + hi[1] * 4.581 + k) * 43758.5453; return v - Math.floor(v); }, from = cut(1) * 900, off = cut(2) * 300;
     for (let w = 0; w < 3; w++)
       for (const side of [0, 1]) {
         if (w === 2 && !side) continue; // nobody sees the back
@@ -26,7 +27,7 @@ export class Mesh {
             p[u] = a; p[v] = b; p[w] = side ? hi[w] : lo[w];
             const q = p.map((x, k) => min(hi[k] - r, max(lo[k] + r, x))) as V3, d = p.map((x, k) => x - q[k]) as V3, l = hypot(...d) || 1, n = d.map((x) => x / l) as V3;
             const s = q.map((x, k) => x + n[k] * r) as V3, along = s[grain], across = grain === 1 ? s[0] + s[2] : s[1] + s[2];
-            this.put(s, n, along + shift, across, m, ao);
+            this.put(s, n, along + from, across + off, m, ao);
           }
         for (let b = 0; b < 5; b++) for (let a = 0; a < 5; a++) {
           const k = base + b * 6 + a, t = side ? [k, k + 1, k + 7, k, k + 7, k + 6] : [k, k + 7, k + 1, k, k + 6, k + 7];
@@ -77,8 +78,8 @@ export const PLUG = lathe(SHAPE, 22);
 /** seen from across the room */
 export const PLUG_FAR = lathe([[3.2, 0], [3.3, 5], [5.9, 6.4], [5.6, 30], [4.6, 34.1], [4.6, 36.4], [2.72, 36.6], [2.65, 57.5], [1.75, 59.6], [2.35, 62], [0, 66]], 9);
 
-/** a peg that stops a jack: turned fibre, a waist to take it by */
-export const PEG = lathe([[3, -6], [3, 0.6], [4.5, 0.9], [4.9, 1.6], [4.9, 2.8], [4.1, 3.9], [4.0, 5.2], [4.6, 6.4], [4.7, 7.6], [4.1, 8.7], [2.4, 9.3], [0, 9.4]], 18);
+/** a peg that stops a jack: a short turned dowel with a flat head, its edge taken off */
+export const PEG = lathe([[2.9, -6], [2.9, 0.4], [4.7, 0.42], [4.75, 0.5], [4.85, 0.6], [4.85, 4.2], [4.8, 4.35], [4.3, 4.85], [4.2, 4.9], [0, 4.9]], 20);
 
 /** the raised parts of a place: base, jack, lamp. The picture is laid on from the front. */
 export function place(n: number) {

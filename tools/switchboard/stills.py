@@ -20,13 +20,16 @@ def save(url, name, box=None, width=None, q=50):
 
 with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge", args=["--use-angle=d3d11"])
-    def page(w, h, dpr):
-        pg = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr).new_page(); pg.goto(PAGE); pg.wait_for_selector("[data-sb][data-drawn]"); pg.wait_for_timeout(1500); return pg
+    def page(w, h, dpr, mode="light"):
+        c = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr); c.add_init_script(f"try {{ localStorage.setItem('mode', '{mode}') }} catch (e) {{}}")
+        pg = c.new_page(); pg.goto(PAGE); pg.wait_for_selector("[data-sb][data-drawn]"); pg.wait_for_timeout(1500); return pg
     if PART == "opening":
-        pg = page(1440, 900, 1)
-        first = pg.evaluate(SHOT, 0); save(first, "first", None, 1280, 46); save(first, "still-call", (0.36, 0, 1, 1), 1100)
+        # what the page opens on: higher than any screen of its kind, since the opening hangs it by the board's shelf (Opening.astro)
+        for mode, tail in (("light", ""), ("dark", "-night")):
+            for name, w, h, dpr, width in (("first", 1440, 1152, 1, 1280), ("first-mid", 1024, 1434, 1, 900), ("first-tall", 390, 900, 2, 640)):
+                pg = page(w, h + 60, dpr, mode); save(pg.evaluate(SHOT, 0), name + tail, None, width, 44); pg.close()
+        pg = page(1440, 900, 1); save(pg.evaluate(SHOT, 0), "still-call", (0.36, 0, 1, 1), 1100)
         for pose, y, box in (("all", 1.75, (0, 0.13, 1, 1)), ("midnight", 2.75, (0, 0.17, 1, 1)), ("list", 3.7, (0, 0.17, 1, 1)), ("dial", 6.2, (0, 0.17, 1, 1))): save(pg.evaluate(SHOT, y), "still-" + pose, box, 1280)
-        save(page(390, 844, 2).evaluate(SHOT, 0), "first-tall", None, 640, 46)
     else:
         for k, pg in (("wide", page(1440, 900, 1.5)), ("tall", page(390, 844, 2))):
             pg.wait_for_function("document.querySelector('.study-report').boards"); pg.evaluate("document.querySelector('.study-report').boards.finish()"); pg.wait_for_function("document.querySelector('.study-report').boards.ready()"); pg.wait_for_timeout(1500)

@@ -1,8 +1,10 @@
 /** Draws the switchboard. It is told where the eye is, how light it is, who sits where and how brightly each lamp burns. */
-import { attributes, camera, onScreen, program, type Prog, type V3 } from "../gl";
+import { ahead, attributes, bitmap, camera, onScreen, program, type Prog, type V3 } from "../gl";
+import { BRAID_F, FLAT_V, WOOD_F } from "./bake";
 import { place, plan, PLUG as PLUG_SHAPE, PLUG_FAR, PEG, type Plan } from "./build";
-import { TURN, body } from "./phone";
-import { CASE, CASE_V, CELL, CELL_V, CORD, CORD_V, DIAL, DIAL_V, PLUG, PLUG_V } from "./glsl";
+import { TURN } from "./set";
+import type { Telephone } from "./telephone";
+import { CASE, CASE_V, CELL, CELL_V, CORD, CORD_V, PLUG, PLUG_V } from "./glsl";
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const mixed = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -15,15 +17,19 @@ export interface Eye { at: V3; far: number; yaw: number; pitch: number; ox: numb
 export interface Light { top: V3; side: V3; sun: V3; pane: [number, number, number]; tree: number; wall: V3; exposure: number; lamps: number }
 /** a cord from its seat on the shelf to its plug: where the plug's end is, which way the plug points */
 export interface Cord { seat: V3; end: V3; dir: V3; slack: number; pull: V3; colour: V3; mark: number; shell: V3; r?: number; /** the plug only, standing in the shelf */ idle?: boolean; /** the cord only */ bare?: boolean; /** a course given outright: four points, its length, where the braid begins */ raw?: [V3, V3, V3, V3, number, number] }
-const PATH = "/switchboard/", FOV = 0.42;
+const PATH = "/switchboard/";
+const PARTS: Record<string, [string, string, string[]]> = {
+  cell: [CELL_V, CELL, ["p", "i0", "i1", "i2"]], case: [CASE_V, CASE, ["p", "n", "uv", "m"]], plug: [PLUG_V, PLUG, ["p", "n", "i0", "i1", "i2"]], cord: [CORD_V, CORD, ["t", "c0", "c1", "c2", "c3", "w"]],
+  wood: [FLAT_V, WOOD_F, []], braid: [FLAT_V, BRAID_F, []],
+};
 
-type Buf = { vao: WebGLVertexArrayObject; n: number; insts: WebGLBuffer[] };
+export type Buf = { vao: WebGLVertexArrayObject; n: number; insts: WebGLBuffer[] };
 
 export class View {
   gl: WebGL2RenderingContext;
-  private cell: Prog; private case_: Prog; private plug: Prog; private cord: Prog; private dial: Prog;
-  private near!: Buf; private wood!: Buf; private plugs!: Buf; private plugsFar!: Buf; private tube!: Buf; private tubeFar!: Buf; private ribbon!: Buf; private desk: Buf | null = null; private set_: Buf | null = null; private pegs_!: Buf;
-  private laid = new Map<Plan, { wood: Buf; desk: Buf | null }>(); private disc!: Buf; private face: WebGLTexture;
+  private cell: Prog; private case_: Prog; private plug: Prog; private cord: Prog;
+  private near!: Buf; private wood!: Buf; private plugs!: Buf; private plugsFar!: Buf; private tube!: Buf; private tubeFar!: Buf; private ribbon!: Buf; private desk: Buf | null = null; private pegs_!: Buf;
+  private laid = new Map<Plan, { wood: Buf; desk: Buf | null }>();
   private tex: Record<string, { t: WebGLTexture; w: number }> = {};
   private shade: { f: WebGLFramebuffer; t: WebGLTexture }; private glowT: WebGLTexture; private noise: WebGLTexture;
   private glow = new Uint8Array(96 * 48 * 4); private acc = new Float32Array(96 * 48 * 3); private tmp = new Float32Array(96 * 48 * 3);
@@ -44,23 +50,25 @@ export class View {
   cords: Cord[] = [];
   /** the telephone in front: where it stands (nothing if it is away), how far the wheel is turned */
   phone: { at: V3; turn: number } | null = null;
+  /** the telephone itself, once it has come */
+  set3: Telephone | null = null;
   onload = () => {};
 
   /** `clear`: nothing behind the boards but the page */
-  static make(canvas: HTMLCanvasElement, clear = false) {
+  static async make(canvas: HTMLCanvasElement, clear = false) {
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: clear, powerPreference: "high-performance" });
+    if (gl) await ahead(gl, Object.values(PARTS));
     return gl ? new View(gl, canvas, clear) : null;
   }
   private constructor(gl: WebGL2RenderingContext, private canvas: HTMLCanvasElement, private clear: boolean) {
     this.gl = gl;
-    this.cell = program(gl, CELL_V, CELL, ["p", "i0", "i1", "i2"]);
-    this.case_ = program(gl, CASE_V, CASE, ["p", "n", "uv", "m"]);
-    this.plug = program(gl, PLUG_V, PLUG, ["p", "n", "i0", "i1", "i2"]);
-    this.cord = program(gl, CORD_V, CORD, ["t", "c0", "c1", "c2", "c3", "w"]);
-    this.dial = program(gl, DIAL_V, DIAL, ["p"]);
+    this.cell = program(gl, ...PARTS.cell);
+    this.case_ = program(gl, ...PARTS.case);
+    this.plug = program(gl, ...PARTS.plug);
+    this.cord = program(gl, ...PARTS.cord);
+    this.tex.wood = { t: this.bake("wood", 2048, 2048), w: 0 };
+    this.tex.braid = { t: this.bake("braid", 512, 512), w: 0 };
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    this.disc = this.shape(this.dial, { v: new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), i: new Uint16Array([0, 1, 2, 0, 2, 3]) }, [["p", 2]], []);
-    this.face = this.enamel();
     this.near = this.shape(this.cell, place(20), [["p", 3]], [[["i0", 4]], [["i1", 4]], [["i2", 4]]]);
     this.plugs = this.shape(this.plug, PLUG_SHAPE, [["p", 3], ["n", 3]], [[["i0", 4], ["i1", 4], ["i2", 4]]]);
     this.plugsFar = this.shape(this.plug, PLUG_FAR, [["p", 3], ["n", 3]], [[["i0", 4], ["i1", 4], ["i2", 4]]], this.plugs.insts);
@@ -84,22 +92,22 @@ export class View {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     this.shade = { f, t: st };
   }
-  /** the plate under the wheel: ten figures on white enamel, and the card in the middle */
-  enamel() {
-    const gl = this.gl, n = 512, c = document.createElement("canvas"), x = c.getContext("2d")!, k = n / 88;
-    c.width = c.height = n;
-    x.fillStyle = "#efeadd"; x.fillRect(0, 0, n, n);
-    x.translate(n / 2, n / 2); x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#15120f";
-    x.font = `600 ${7.6 * k}px "Hanken Grotesk Variable", "Hanken Grotesk", Arial, sans-serif`;
-    for (let i = 0; i < 10; i++) { const a = 1.0472 + i * 0.46542; x.fillText(String((i + 1) % 10), Math.cos(a) * 27.6 * k, -Math.sin(a) * 27.6 * k + 0.4 * k); }
-    x.fillStyle = "#e9dfc6"; x.beginPath(); x.arc(0, 0, 13.4 * k, 0, 7); x.fill();
-    x.strokeStyle = "#8c2f1f"; x.lineWidth = 0.5 * k; x.beginPath(); x.arc(0, 0, 11.4 * k, 0, 7); x.stroke();
-    const t = gl.createTexture()!;
+  /** a tile that the card works out for itself */
+  private bake(name: string, w: number, h: number) {
+    const gl = this.gl, p = program(gl, ...PARTS[name]), t = gl.createTexture()!, f = gl.createFramebuffer()!, an = gl.getExtension("EXT_texture_filter_anisotropic");
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(p.p);
+    gl.uniform2f(p.u.uSize, w, h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(f); gl.deleteProgram(p.p);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
+    if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     return t;
   }
   private blank(filter: number) {
@@ -111,7 +119,7 @@ export class View {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
   }
-  private shape(p: Prog, m: { v: Float32Array; i: Uint16Array | Uint32Array }, per: [string, number][], inst: [string, number][][], share?: WebGLBuffer[]): Buf {
+  shape(p: Prog, m: { v: Float32Array; i: Uint16Array | Uint32Array }, per: [string, number][], inst: [string, number][][], share?: WebGLBuffer[]): Buf {
     const gl = this.gl, vao = gl.createVertexArray()!;
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -154,31 +162,40 @@ export class View {
     return t;
   }
   private async fetch(slot: string, name: string) {
-    const r = await fetch(PATH + name);
-    if (!r.ok) throw new Error(`${name}: ${r.status}`);
-    const im = await createImageBitmap(await r.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-    const gl = this.gl, old = this.tex[slot], w = im.width;
+    const im = await bitmap(PATH + name), gl = this.gl, old = this.tex[slot], w = im.width;
     if (old && old.w >= w) return;
-    const t = gl.createTexture()!, tile = slot === "wood" || slot === "braid", an = gl.getExtension("EXT_texture_filter_anisotropic");
+    const t = gl.createTexture()!, an = gl.getExtension("EXT_texture_filter_anisotropic");
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
     im.close();
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, tile ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     if (old) gl.deleteTexture(old.t);
     this.tex[slot] = { t, w };
     this.onload();
   }
   async load(told = () => {}) {
-    const five = ["top", "side", "sun", "own", "near"], all = (n: number) => Promise.all(five.map((k) => this.fetch(k, `cell-${k}-${n}.avif`)));
-    await Promise.all([all(256), this.fetch("wood", "wood.avif"), this.fetch("braid", "braid.avif")]);
+    // by lamplight first; then what the window adds; then all of it larger, for screens with fine pixels
+    const some = (list: string[], n: number) => Promise.all(list.map((k) => this.fetch(k, `cell-${k}-${n}.avif`)));
+    await some(["top", "own", "near"], 128);
     told();
-    await all(512);
+    await some(["side", "sun"], 128);
+    this.day = true;
+    this.onload();
+    if (this.fine()) await some(["top", "own", "near", "side", "sun"], 256);
   }
+  /** the window's light has come */
+  day = false;
+  /** a place on the board is wider on this screen than its smaller picture */
+  private fine = () => this.widest * this.px > 130;
+  /** somebody is waiting for what is being made */
+  hurry = false;
+  /** how wide a place gets, in CSS px */
+  widest = 0;
   get ready() {
-    return ["top", "side", "sun", "own", "near", "wood", "braid"].every((k) => this.tex[k]);
+    return ["top", "own", "near"].every((k) => this.tex[k]);
   }
   lay(tall: boolean, counts: number[]) {
     this.use(plan(tall, counts));
@@ -204,11 +221,11 @@ export class View {
     this.canvas.height = Math.round(H * dpr);
   }
   /** px a millimetre at the board, straight on */
-  static scale(far: number, H: number) {
-    return H / (2 * Math.tan(FOV / 2) * far);
+  scale(far: number) {
+    return this.focal / far;
   }
-  static away(scale: number, H: number) {
-    return H / (2 * Math.tan(FOV / 2) * scale);
+  away(scale: number) {
+    return this.focal / scale;
   }
   at(p: V3) {
     return onScreen(this.M, p, this.W, this.H);
@@ -237,7 +254,7 @@ export class View {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.glow);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
-  private set(p: Prog) {
+  set(p: Prog) {
     const gl = this.gl, L = this.light, T = this.tex, u = p.u, b = this.P.box;
     gl.useProgram(p.p);
     gl.uniformMatrix4fv(u.uView, false, this.M as Float32Array);
@@ -251,7 +268,7 @@ export class View {
     if (u.uWall) gl.uniform3fv(u.uWall, L.wall);
     if (u.uCast) gl.uniform4f(u.uCast, 0, 0, 0, 0);
     if (u.uMove) gl.uniform3f(u.uMove, 0, 0, 0), gl.uniform3f(u.uFoot, 0, 0, 0);
-    ([["uShade", this.shade.t], ["uGlow", this.glowT], ["uNoise", this.noise], ["uWood", T.wood?.t], ["uBraid", T.braid?.t], ["uC0", T.top?.t], ["uC1", T.side?.t], ["uC2", T.sun?.t], ["uC3", T.own?.t], ["uC4", T.near?.t], ["uFace", this.face]] as const).forEach(([name, t], i) => {
+    ([["uShade", this.shade.t], ["uGlow", this.glowT], ["uNoise", this.noise], ["uWood", T.wood?.t], ["uBraid", T.braid?.t], ["uC0", T.top?.t], ["uC1", (T.side ?? T.top)?.t], ["uC2", (T.sun ?? T.top)?.t], ["uC3", T.own?.t], ["uC4", T.near?.t]] as const).forEach(([name, t], i) => {
       if (!u[name]) return;
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, t ?? this.noise);
@@ -259,13 +276,13 @@ export class View {
     });
     gl.activeTexture(gl.TEXTURE0 + 15);
   }
-  /** how wide the lens is, in radians */
-  lens = FOV;
+  /** the length of the lens, in px: things keep their shape when the stage grows taller or lower */
+  focal = 1970;
   pos: V3 = [0, 0, 1];
   aim() {
     const e = this.eye, c = Math.cos(e.pitch);
     this.pos = [e.at[0] + e.far * Math.sin(e.yaw) * c, e.at[1] + e.far * Math.sin(e.pitch), e.at[2] + e.far * Math.cos(e.yaw) * c];
-    this.M = camera(this.pos, e.at, this.lens, this.W / this.H, e.ox, e.oy, Math.max(4, e.far * 0.05), e.far * 6 + 1500);
+    this.M = camera(this.pos, e.at, 2 * Math.atan(this.H / 2 / this.focal), this.W / this.H, e.ox, e.oy, Math.max(4, e.far * 0.05), e.far * 6 + 1500);
   }
   render() {
     const gl = this.gl, P = this.P;
@@ -282,7 +299,7 @@ export class View {
     let sum = this.light.lamps;
     for (let i = 0; i < live.length; i += 4) sum += (live[i] * 1.7 + live[i + 1] + live[i + 2] * 0.7 + this.fixed[i + 2] * 0.013 + this.fixed[i + 3] * 0.017) * (1 + (i % 509) * 0.013);
     // close to, a place is a shape with a thousand faces: only those in view are drawn
-    const close = (this.H / (2 * Math.tan(this.lens / 2) * this.eye.far)) * this.px > 3.2;
+    const close = this.scale(this.eye.far) * this.px > 3.2;
     let many = live.length / 4, put = [this.fixed, live, side];
     if (sum !== this.told) this.shine();
     if (close) {
@@ -313,7 +330,7 @@ export class View {
     const stops: number[] = [];
     P.seats.forEach((s) => {
       const p = s.n < 0 ? 0 : this.peg[s.n];
-      if (p > 0.001) stops.push(s.x, s.y + 5.05, 0.4 + 46 * (1 - p) ** 2, smooth(0, 0.3, p) + 1e-3, 0.02, 0.05, 1, 0, 0.19, 0.03, 0.018, 1);
+      if (p > 0.001) stops.push(s.x, s.y + 5.05, 0.2 + 46 * (1 - p) ** 2, smooth(0, 0.3, p) + 1e-3, 0.02, 0.05, 1, 0, 0.046, 0.069, 0.079, 0.6 + ((s.n * 0.618) % 1) * 0.9);
     });
     if (stops.length) gl.bindBuffer(gl.ARRAY_BUFFER, this.pegs_.insts[0]), gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(stops), gl.DYNAMIC_DRAW);
     // their shade on the board, for the room's lamps and for the window
@@ -358,18 +375,14 @@ export class View {
       gl.bindVertexArray(tube.vao);
       gl.drawElementsInstanced(gl.TRIANGLES, tube.n, gl.UNSIGNED_SHORT, 0, cs.length);
     }
-    if (this.phone) {
-      const { at, turn } = this.phone, D = P.dial;
+    if (this.phone && this.set3) {
+      const { at, turn } = this.phone, desk = this.desk!;
       this.set(this.case_);
       gl.uniform3fv(this.case_.u.uMove, at);
       gl.uniform3f(this.case_.u.uFoot, at[0] - 26 * Math.sin(TURN), at[2] - 26, 1);
-      this.set_ ??= this.shape(this.case_, body(2), [["p", 3], ["n", 3], ["uv", 2], ["m", 2]], []);
-      for (const b of [this.set_, this.desk!]) gl.bindVertexArray(b.vao), gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_INT, 0);
-      this.set(this.dial);
-      const u = this.dial.u;
-      gl.uniform3f(u.uC, at[0] + D.c[0], at[1] + D.c[1], at[2] + D.c[2]); gl.uniform3fv(u.uR, D.r); gl.uniform3fv(u.uU, D.u); gl.uniform3fv(u.uN, D.n); gl.uniform1f(u.uTurn, turn);
-      gl.bindVertexArray(this.disc.vao);
-      gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+      gl.bindVertexArray(desk.vao);
+      gl.drawElements(gl.TRIANGLES, desk.n, gl.UNSIGNED_INT, 0);
+      this.set3.draw(at, turn);
     }
     // the wall last: most of it is hidden
     this.set(this.case_);

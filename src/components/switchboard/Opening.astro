@@ -5,6 +5,7 @@
  * where the people went, and what the reader is handed instead is a dial. scripts/switchboard/view.ts draws it, opening.ts
  * moves it. Without them the words follow one another, each with a picture (public/switchboard/still-*.avif).
  */
+import Waiting from "../Waiting.astro";
 import { formatDate, phrases, words } from "../../lib/text";
 import { arrow } from "../../lib/icons";
 import type { Lang } from "../../i18n/ui";
@@ -18,6 +19,7 @@ interface Props {
 }
 const { lang, study: s } = Astro.props;
 const zh = lang === "zh";
+const cut = s.title[lang].search(/[：:]/), head = s.title[lang].slice(0, cut), rest = s.title[lang].slice(cut + 1).trim().replace(/^[a-z]/, (c) => c.toUpperCase());
 const B = D.board, O = B.by_outcome, others = B.temporary + B.occasional, gone = O.laid_off.temporary + O.laid_off.occasional;
 type Say = { pose: string; run: number; h: string; body: string; aside?: string; more?: string };
 const says: Say[] = zh
@@ -52,25 +54,25 @@ const label = zh
 ---
 
 <section class="sb" data-sb data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "交换台" : "The switchboard"}>
-  <script is:inline>
-    document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");
-  </script>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
   <script type="application/json" data-sb-json set:html={JSON.stringify(data)} />
   <div class="stage" data-stage>
     <picture>
       <source media="(max-width: 759.98px)" srcset="/switchboard/first-tall.avif" />
-      <img class="first" src="/switchboard/first.avif" width="1280" height="746" alt="" aria-hidden="true" fetchpriority="high" />
+      <source media="(max-aspect-ratio: 6/5)" srcset="/switchboard/first-mid.avif" />
+      <img class="first" src="/switchboard/first.avif" width="1280" height="1024" alt="" aria-hidden="true" fetchpriority="high" />
     </picture>
     <script is:inline>
-      // once the first picture is in, the board's own set out, without waiting for the script that will ask for them
       {
-        const first = document.currentScript.parentNode.querySelector(".first");
-        const next = () => window.WebGL2RenderingContext && ["cell-top-256", "cell-side-256", "cell-sun-256", "cell-own-256", "cell-near-256", "wood", "braid"].forEach((n) => document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "fetch", crossOrigin: "anonymous", href: `/switchboard/${n}.avif` })));
-        if (first.complete) next();
-        else first.onload = first.onerror = next;
+        const all = document.currentScript.previousElementSibling.children, img = all[all.length - 1];
+        if (document.documentElement.dataset.mode === "dark") for (const i of all) i[i.srcset ? "srcset" : "src"] = i[i.srcset ? "srcset" : "src"].replace(".avif", "-night.avif");
+        if (!img.complete) img.setAttribute("data-far", ""), (img.onload = img.onerror = () => img.removeAttribute("data-far"));
       }
     </script>
     <canvas role="img" aria-label={label}></canvas>
+    <Waiting lang={lang} until="[data-sb][data-drawn],[data-sb]:not([data-live])" kb={150} needs={["top", "own", "near"].map((k) => `fetch:/switchboard/cell-${k}-128.avif`)} say={zh ? "正在接线" : "Putting you through"}>
+      <svg class="call-in" width="104" height="24" viewBox="0 0 104 24"><svg width="104" height="24"><g><path class="cord" d="M-60 12H13" /><path class="thread" d="M-60 12H13" /><rect x="12" y="7" width="20" height="10" rx="2" fill="currentColor" /><path class="tip" d="M32 9.500H46Q49 9.500 49 12T46 14.500H32Z" /></g></svg><rect class="panel" x="87" y="0" width="17" height="24" rx="2" /><circle class="lamp" cx="95.500" cy="12" r="4.500" /></svg>
+    </Waiting>
     <div class="rails" aria-hidden="true">
       {names.map((n, i) => <span class="rail" data-rail={i}><span>{n}</span> <b data-n={PANELS[i].all} data-r={PANELS[i].regular}>{PANELS[i].all}</b></span>)}
     </div>
@@ -84,10 +86,13 @@ const label = zh
           {i === 0 ? (
             <>
               <p class="date">{formatDate(new Date(s.date), lang)}</p>
-              <h1>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</h1>
+              <h1>
+                <span class="lead">{head}</span>
+                <span class="rest">{zh ? phrases(rest).map((q) => <span class="ph" set:html={words(q)} />) : rest}</span>
+              </h1>
             </>
           ) : <h2>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</h2>}
-          <p class="body" data-body>{p.body}</p>
+          <p class="body" data-body data-title={i === 0 ? "" : undefined}>{p.body}</p>
           {p.pose === "call" && (
             <p class="do"><button type="button" data-connect>{zh ? "拿起绳子，接通" : "Pick up a cord and connect"}</button> <span data-told aria-live="polite"></span></p>
           )}
@@ -113,13 +118,18 @@ const label = zh
   {says.map((p, i) => <span class="step" id={`sb-${p.pose}`} style={`--at:${at[i]};--span:${p.run}`} />)}
 </section>
 
+<!--soon-->
 <script>
   import { initSwitchboard } from "../../scripts/switchboard/opening";
   document.querySelectorAll<HTMLElement>("[data-sb]").forEach(initSwitchboard);
 </script>
 
 <style>
+  :global(html[data-mode="dark"]) .sb {
+    --behind: #5e583e;
+  }
   .sb {
+    --shelf: 45vw;
     position: relative;
     color: var(--ink);
     --edge: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
@@ -144,7 +154,8 @@ const label = zh
     padding: 0;
     overflow: hidden;
     isolation: isolate;
-    background: #b9b795;
+    /* the colour of the wall in the first picture, which comes up out of it */
+    background: var(--behind, #dddbc2);
   }
   .sb[data-live] :is(canvas, .first, .rails, .holes) {
     display: block;
@@ -153,12 +164,16 @@ const label = zh
     width: 100%;
     height: 100%;
   }
-  .first {
-    object-fit: cover;
-    object-position: 0 50%;
+  /* the first picture lies where the board will be drawn over it: its shelf at the height of the board's shelf */
+  .sb[data-live] .first {
+    inset: auto 0 auto 0;
+    top: 83%;
+    height: auto;
+    translate: 0 -83%;
+    transition: opacity 500ms var(--ease-out), visibility 0s 950ms;
   }
-  :global(html[data-mode="dark"]) .first {
-    filter: brightness(0.62);
+  .first[data-far] {
+    opacity: 0;
   }
   .sb[data-drawn] .first {
     visibility: hidden;
@@ -168,6 +183,9 @@ const label = zh
   }
   .sb[data-drawn] canvas {
     opacity: 1;
+  }
+  .sb[data-clear] :is(canvas, .first) {
+    transition: none;
   }
   .step {
     position: absolute;
@@ -206,10 +224,23 @@ const label = zh
     display: none;
   }
   h1 {
-    font-size: clamp(34px, 3.35vw, 60px);
-    line-height: 1.12;
-    font-weight: 720;
-    letter-spacing: -0.03em;
+    display: grid;
+    gap: 14px;
+    font-size: 16px;
+    font-weight: 400;
+  }
+  .lead {
+    font-size: clamp(38px, 4.5vw, 84px);
+    line-height: 1.08;
+    font-weight: 740;
+    letter-spacing: -0.035em;
+  }
+  .rest {
+    font-size: clamp(21px, 2vw, 36px);
+    line-height: 1.32;
+    font-weight: 480;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
   }
   h2 {
     font-size: clamp(24px, 2.4vw, 36px);
@@ -260,7 +291,7 @@ const label = zh
     outline: 2px solid currentColor;
     outline-offset: 4px;
   }
-  .do span {
+  .do button:not([hidden]) + span {
     margin-left: 12px;
   }
   .year {
@@ -292,7 +323,7 @@ const label = zh
     max-width: min(50em, 100vw - 2 * var(--edge));
     opacity: 0;
     visibility: hidden;
-    transition: opacity 240ms, visibility 240ms;
+    transition: opacity 130ms, visibility 130ms;
     color: #1b1d14;
   }
   .sb[data-live] .say .aside {
@@ -301,13 +332,71 @@ const label = zh
   .sb[data-live] .say[data-on] {
     opacity: 1;
     visibility: visible;
-    transition: opacity 340ms 120ms, visibility 0s;
+    transition: opacity 340ms 80ms, visibility 0s;
   }
-  .sb[data-ink="light"] .say {
+  .sb[data-ink="light"] .say,
+  :global(html[data-mode="dark"]) .sb[data-live]:not([data-view]) .say {
     color: #f5efe0;
   }
   .sb[data-ink="light"] .say .aside {
     color: #d9d2c0;
+  }
+
+  /* ───────── while the board is on its way ───────── */
+  .sb :global(.waiting) {
+    left: var(--edge);
+    top: calc(var(--title, 60%) + 26px);
+    grid-auto-flow: column;
+    align-items: center;
+    translate: none;
+    color: #1b1d14;
+  }
+  .sb[data-ink="light"] :global(.waiting),
+  :global(html[data-mode="dark"]) .sb :global(.waiting) {
+    color: #f5efe0;
+  }
+  /* later on, over what the reader has come to */
+  .sb[data-view]:not([data-view="call"]) :global(.waiting) {
+    left: auto;
+    right: var(--edge);
+    top: 30px;
+  }
+  .call-in svg {
+    overflow: hidden;
+  }
+  .call-in g {
+    translate: calc(var(--p) * 40px) 0;
+  }
+  .cord {
+    fill: none;
+    stroke: #b5371f;
+    stroke-width: 5;
+  }
+  .thread {
+    fill: none;
+    stroke: #f3e6c8;
+    stroke-width: 5;
+    stroke-dasharray: 2.5 4.5;
+  }
+  .tip {
+    fill: #c79a4b;
+  }
+  .panel {
+    fill: #1c1a15;
+  }
+  .lamp {
+    fill: #6b6353;
+  }
+  /* put through */
+  :global(.waiting[data-done]) .lamp {
+    fill: #ffc24a;
+  }
+  .sb[data-live] .call .do {
+    transition: opacity 400ms 500ms;
+  }
+  .sb[data-live]:not([data-drawn]) .call .do {
+    opacity: 0;
+    visibility: hidden;
   }
 
   /* ───────── painted on the rails over the four panels ───────── */
@@ -359,7 +448,7 @@ const label = zh
   @media (min-width: 900px) {
     .sb[data-live] .say.call {
       top: clamp(26px, 7vh, 84px);
-      max-width: min(36vw, 640px);
+      max-width: min(42vw - var(--edge) - 36px, 660px);
       gap: 16px;
     }
     .sb[data-live] .say.call .body {
@@ -383,13 +472,26 @@ const label = zh
     .sb[data-live] .say:not(.call) .go {
       display: none;
     }
+    /* the words begin under the plugs that stand in front; where the screen is low they are pushed up over them */
     .sb[data-live] .say.call {
-      top: auto;
-      bottom: 86px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
       gap: 9px;
+      top: 0;
+      bottom: 78px;
     }
-    h1 {
-      font-size: clamp(29px, 8vw, 40px);
+    .sb[data-live] .say.call::before {
+      content: "";
+      flex: 0 1 calc(var(--shelf) + 19vw);
+    }
+    .sb[data-live] .say.call > :global(*) {
+      flex-shrink: 0;
+    }
+    .sb[data-view]:not([data-view="call"]) :global(.waiting) {
+      left: var(--edge);
+      right: auto;
+      top: 128px;
     }
     .do button {
       font-size: 16px;
@@ -399,6 +501,26 @@ const label = zh
     }
     .rail b {
       font-size: 16px;
+    }
+  }
+  @media (max-width: 759.98px) {
+    .sb {
+      --shelf: min(67vw, 0.3 * max(540px, 100svh - 60px));
+      --behind: #4d2313;
+    }
+    :global(html[data-mode="dark"]) .sb {
+      --behind: #3d1c0f;
+    }
+    .sb[data-live] .first {
+      top: var(--shelf);
+      translate: 0 -29%;
+    }
+    .sb :global(.waiting) {
+      top: calc(var(--title, 60%) + 16px);
+    }
+    .sb[data-live]:not([data-view]) .say.call,
+    .sb[data-live]:not([data-view]) :global(.waiting) {
+      color: #f5efe0;
     }
   }
   @media (prefers-reduced-motion: reduce) {
