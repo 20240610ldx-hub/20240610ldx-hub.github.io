@@ -49,7 +49,7 @@ const n0 = (x: number) => x.toLocaleString("en-US");
 const s1 = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(1);
 const m1 = (x: number) => Math.abs(x).toFixed(1);
 type Est = { pp: number; lo?: number; hi?: number };
-const est = (e: Est, zh: boolean) => (e.lo === undefined ? `${s1(e.pp)}${zh ? "（余数）" : " (remainder)"}` : zh ? `${s1(e.pp)}（${s1(e.lo)} 到 ${s1(e.hi!)}）` : `${s1(e.pp)} (${s1(e.lo)} to ${s1(e.hi!)})`);
+const est = (e: Est, zh: boolean) => (e.lo === undefined ? `${s1(e.pp)}${zh ? "（余数）" : " (remainder)"}` : zh ? `${s1(e.pp)}<br>(${s1(e.lo)} 到 ${s1(e.hi!)})` : `${s1(e.pp)}<br>(${s1(e.lo)} to ${s1(e.hi!)})`);
 const drop = (k: keyof typeof D.changes_within_segment) => String(Math.abs(D.changes_within_segment[k]));
 type Row = [number, number, string, string, string];
 const at = (o: keyof typeof D.series, y: number, seg: string) => (D.series[o] as Row[]).find((r) => r[0] === y && r[2] === seg)![1];
@@ -217,7 +217,7 @@ const zh: Analysis = {
     `1966 年，美国劳工部出了一份讲电话业技术与人力的报告，说接线员减少，几乎没有靠裁员，主要是因为流动大，每年约四分之一的人离开。它举了一个例子：某地 312 名正式接线员，只有 4 人因为割接被裁[^2]。报告没有写出处，但两个数与 1933 年那张表完全相同，应当就是同一座城市。`,
     `两个数都没有错。报告也提到公司会用临时工填空缺，只是没有说临时工裁了多少。表上另外 ${others} 个人，和其中被裁的 112 人，在转述里不见了。`,
     `工会数出来的又是另一个样子。1955 年，美国通信工人工会主席在国会作证，列出 1949 年底到 1954 年两个州的割接：密歇根有关的局原有 1,414 人，改完剩 273 人，裁了 761 人；俄亥俄原有 612 人，剩 278 人，裁了 189 人[^3]。把他念出的去向加起来，两州分别比总数少 ${D.union_1955.Michigan.unexplained} 人和 ${D.union_1955.Ohio.unexplained} 人，证词没有解释。这是工会的数，也没有分正式和临时。`,
-    { note: "妇女局的名单是一座城市的观察，没有对照。它能说明减人是怎样安排的，不能说明各地都是这个比例。同一份公报里的第二座城市只改了约三分之一，61 名被裁的人同样全是半年内招来的临时工。", title: "这一节能说到哪一步" },
+    "妇女局的名单是一座城市的观察，没有对照。它能说明减人是怎样安排的，不能说明各地都是这个比例。同一份公报里的第二座城市只改了约三分之一，61 名被裁的人同样全是半年内招来的临时工。",
 
     { h: "十年后", id: "decade" },
     "要知道在岗的人后来怎样，得找到同一个人。美国的普查留下了姓名，可是女性结婚以后多半改姓，过去的办法接不上。Feigenbaum 与 Gross 借用公开的家谱资料，把 1920 年和 1930 年的女接线员接到十年后的普查，再拿住在同一片街区、年龄和家庭情况相近的其他职业妇女作对照。比较的是两类城市：十年里改了自动的，和没有改的[^4]。",
@@ -227,10 +227,7 @@ const zh: Analysis = {
     `少掉的 ${m1(I.all.still_operator.pp)} 个百分点里，约有一半对应着不工作的增加。年长的更明显：26 岁以上的人原本最可能一直做下去，改自动以后，仍做接线员的少了 ${m1(I["26+"].still_operator.pp)}，不工作的多了 ${m1(I["26+"].not_working.pp)}。年轻的方向相同，但区间宽，21—25 岁一组跨过零。`,
     "转到电话公司别的岗位，或者去别的行业继续接线，都只接住了很小一部分。",
     `还在工作的人，工作也变差了一些。没有改的城市里，老接线员十年后所在的职业，通常的收入比对照妇女的职业高约 8%；改了以后，这个差距缩小了约 6 个百分点。落到更低收入档的比例，高出 ${D.incumbents_pay.lower_decile_pp.est} 个百分点（${D.incumbents_pay.lower_decile_pp.lo} 到 ${D.incumbents_pay.lower_decile_pp.hi}）。这里量的是职业通常的收入，不是她们各自挣了多少。`,
-    {
-      side: "“不工作”不等于“失业”。当时很多妇女婚后离开工作，改没改自动都一样；研究比的是两类城市之差。作者也看了结婚和生育，没有找到能解释这个差别的明显变化。",
-      title: "边注 · 不工作是什么意思",
-    },
+    "“不工作”不等于“失业”。当时很多妇女婚后离开工作，改没改自动都一样；研究比的是两类城市之差。作者也看了结婚和生育，没有找到能解释这个差别的明显变化。",
 
     { h: "后来的人", id: "cohort" },
     "一座城市改了自动，十六到二十五岁的年轻女性里做接线员的，马上少了 50% 到 80%，以后也没有回来。这里说的是在美国出生的白人女性，当时的接线员绝大多数从她们当中招。接线员流动很大，有的公司内部文件说一年要走四成，所以一个岗位背后是好几个人的机会[^4]。",
@@ -255,7 +252,7 @@ const zh: Analysis = {
     { slot: "boards" },
     `电话公司里的接线员 1953 年到顶，29 万人，十年后剩 18.9 万人[^2]。全国的总数又撑了近二十年，然后也垮下来。普查按同一套分类重算，1990 年 23.9 万人，2000 年 16.6 万人[^8]。雇主调查里，2012 年 13.6 万人，2025 年 ${n0(P.y2025)} 人[^9]，约为 1970 年的 ${P.y2025_pct_of_peak}%。这几个数口径不同，只能看大概。`,
     `贝尔系统 1919 年装上第一处自动局，1978 年改完最后一处，前后 ${D.timeline.years} 年。从第一处自动局算起，职业人数减到最多时的一半，用了七十多年。在一座城市里，同样的事只要一夜，或者按招工算，三年。`,
-    { note: "普查、人口调查和雇主调查的口径不同，所以图上分段画，段与段之间不连。1999 年雇主调查数出 29.9 万名接线员，比同期人口调查多出一倍上下，断口就有这么大。", title: "人数怎样接" },
+    "普查、人口调查和雇主调查的口径不同，所以图上用木条隔开。1999 年雇主调查数出 29.9 万名接线员，比同期人口调查多出一倍上下，断口就有这么大。",
 
     { h: "另外三种工作", id: "others" },
     "接线员是一种走法。查数据以前，我们先定下另外三种一起看：打字员、银行柜员、排字工。",
@@ -377,7 +374,7 @@ const en: Analysis = {
     "In 1966 the Labor Department published a report on technology and staffing in the telephone industry. Operators had been reduced with hardly any layoffs, it said, chiefly because about a quarter of them left every year. It gave an example: in one community, out of 312 regular operators, only 4 had to be laid off because of the change to dial[^2]. No source is given, but both numbers are exactly those of the table published in 1933, and the city is almost certainly the same.",
     `Neither number is wrong. The report does mention that companies filled vacancies with temporary workers; it does not say how many of them were laid off. The other ${others} people in the table, and the 112 of them who lost their jobs, dropped out in the retelling.`,
     `The union counted differently again. In 1955 the president of the Communications Workers of America gave Congress figures for exchanges converted in two states between late 1949 and 1954. In Michigan 1,414 employees became 273, with 761 laid off; in Ohio 612 became 278, with 189 laid off[^3]. The outcomes he listed fall short of the totals by ${D.union_1955.Michigan.unexplained} and ${D.union_1955.Ohio.unexplained}, which the testimony does not explain. These are a union’s figures, and they do not separate regular from temporary staff.`,
-    { note: "The Women’s Bureau list describes one city, with nothing to compare it to. It shows how the cuts were arranged, not that the proportions were the same everywhere. In the bulletin’s second city, where about a third of the telephones changed over, all 61 of those laid off were again temporary staff hired in the previous six months.", title: "How far this section goes" },
+    "The Women’s Bureau list describes one city, with nothing to compare it to. It shows how the cuts were arranged, not that the proportions were the same everywhere. In the bulletin’s second city, where about a third of the telephones changed over, all 61 of those laid off were again temporary staff hired in the previous six months.",
 
     { h: "Ten years on", id: "decade" },
     "To learn what became of the women at the board, one has to find the same women again. The census recorded names, but most women changed theirs on marriage and older methods lost them. Feigenbaum and Gross used public family trees to link women who were operators in 1920 and 1930 to the census ten years later, and matched them with women in other jobs who lived in the same few streets and were alike in age and family. They then compared cities that went over to dial in the decade with cities that did not[^4].",
@@ -387,10 +384,7 @@ const en: Analysis = {
     `About half of those ${m1(I.all.still_operator.pp)} points is matched by a rise in not working. It shows most among the older women, who had been the likeliest to stay for good: at 26 and over, the share still operating fell by ${m1(I["26+"].still_operator.pp)} points and the share not working rose by ${m1(I["26+"].not_working.pp)}. For the younger ones the direction is the same but the intervals are wide, and at 21–25 the interval includes zero.`,
     "Other jobs in the telephone company, or a switchboard in another industry, took in very few.",
     `Those who still worked had also slipped a little. Where nothing changed, former operators were in occupations that usually paid about 8% more than those of the matched women; the dial took about 6 points off that lead. The share who had moved to a lower-paying group of occupations was ${D.incumbents_pay.lower_decile_pp.est} points higher (${D.incumbents_pay.lower_decile_pp.lo} to ${D.incumbents_pay.lower_decile_pp.hi}). This measures what an occupation usually paid, not what each woman earned.`,
-    {
-      side: "Not working is not the same as unemployed. Many women left work on marriage in those years, dial or no dial; what the study measures is the difference between the two kinds of city. The authors also looked at marriage and children and found no clear change that would explain it.",
-      title: "Note · What “not working” means",
-    },
+    "Not working is not the same as unemployed. Many women left work on marriage in those years, dial or no dial; what the study measures is the difference between the two kinds of city. The authors also looked at marriage and children and found no clear change that would explain it.",
 
     { h: "Those who came after", id: "cohort" },
     "When a city went over to dial, the number of women aged 16 to 25 working as operators fell at once by 50 to 80% and did not recover. This refers to white women born in the United States, from whom most operators were hired. Turnover was heavy, as high as 40% a year in one internal company memorandum, so each post stood for the chances of several women[^4].",
@@ -415,7 +409,7 @@ const en: Analysis = {
     { slot: "boards" },
     `Inside the telephone companies operators peaked at 290,000 in 1953 and were down to 189,000 ten years later[^2]. The national total held for almost two decades more and then gave way too. On a single classification, the census has 239,000 in 1990 and 166,000 in 2000[^8]. The survey of employers has 136,000 in 2012 and ${n0(P.y2025)} in 2025[^9], about ${P.y2025_pct_of_peak}% of the 1970 figure. These counts are made on different bases and give only the broad picture.`,
     `The Bell System opened its first dial office in 1919 and converted its last manual one in 1978, ${D.timeline.years} years in all. Counting from that first office, the occupation took more than seventy years to fall to half its peak. In a single city the same thing took one night or, going by the hiring, three years.`,
-    { note: "The census, the household survey and the survey of employers count differently, so the chart draws them as separate lines with gaps between. In 1999 the employers’ survey counted 299,000 operators, roughly twice what the household survey showed at about that time. That is how wide the gaps are.", title: "Joining the counts" },
+    "The census, the household survey and the survey of employers count differently, so the figure keeps them apart with bars of wood. In 1999 the employers’ survey counted 299,000 operators, roughly twice what the household survey showed at about that time. That is how wide the gaps are.",
 
     { h: "Three other jobs", id: "others" },
     "Operators went one way. Before looking at any data we chose three more occupations to set beside them: typists, bank tellers and typesetters.",
@@ -518,68 +512,52 @@ export const switchboard: Record<Lang, Analysis> = { zh, en };
 export const switchboardLayout: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
-    leadSub: "从 1930 年一座城市的 534 人名单说起，再用把同一批人接到十年后的研究、一百多年的职业人数，和 2025 年以来的 AI 研究，分开回答三个常被混在一起的问题。",
-    stats: [
-      { num: `${O.laid_off.regular} / ${B.regular}`, lbl: "正式工被裁", sub: `临时和替班的是 112 / ${others}` },
-      { num: `${s1(I["26+"].not_working.pp)}`, lbl: "26 岁以上十年后不工作，百分点", sub: `95% 区间 ${s1(I["26+"].not_working.lo)} 到 ${s1(I["26+"].not_working.hi)}` },
-      { num: "42.1 万", lbl: "1970 年的接线员，查到的普查里最多", sub: "那时贝尔的电话几乎全是拨号" },
-      { num: `${(P.y2025 / 1e4).toFixed(1)} 万`, lbl: "2025 年还在做的人", sub: `约为 1970 年的 ${P.y2025_pct_of_peak}%，口径不同` },
-    ],
     patterns: [],
     setupPlacement: "back",
-    setupKicker: "研究档案",
     setupTitle: "三本账怎样分开记",
     setup: [
       "在岗者、后来者和整个职业，各用各的材料：逐人的名单和连接两次普查的研究，按城市比较的研究，以及普查和劳工统计的人数。哪一本账也不替另一本作证。",
       "规则写在下载文件之前。去向表的每一行每一列都加过总数，加不到的写出差额。",
-      { note: "“割接”指一座城市或一个电话局从人工交换改成拨号；“在岗者”指割接时已经在做接线员的人；“后来者”指割接以后才到工作年龄的人；“接触 AI 多”指一种职业里 AI 能碰到的任务多，不等于会被替代。", title: "几个说法" },
+      "“割接”指一座城市或一个电话局从人工交换改成拨号；“在岗者”指割接时已经在做接线员的人；“后来者”指割接以后才到工作年龄的人；“接触 AI 多”指一种职业里 AI 能碰到的任务多，不等于会被替代。",
     ],
     findings: [
-      { id: "list", kicker: "1930 年的名单", h: "裁员几乎全落在临时工身上，后来的转述只提正式工" },
-      { id: "decade", kicker: "同一批人", h: "十年后，在岗的人更少留在这一行，年长的更多不再工作" },
-      { id: "cohort", kicker: "后来的人", h: "接线的岗位少了，年轻女性的就业没有少" },
-      { id: "occupation", kicker: "这份工作", h: "自动化五十年，人数才到顶；再过五十年，几乎没有了" },
-      { id: "others", kicker: "另外三种工作", h: "打字员、柜员、排字工，各有各的走法" },
-      { id: "today", kicker: "今天的 AI", h: "减人的办法相像，结局还不能比" },
+      { id: "list", h: "裁员几乎全落在临时工身上" },
+      { id: "decade", h: "当时在岗的人更难留在这一行" },
+      { id: "cohort", h: "年轻女性的就业没有跟着减少" },
+      { id: "occupation", h: "自动化五十年后人数才到顶" },
+      { id: "others", h: "打字员、柜员和排字工各走各的路" },
+      { id: "today", h: "拿接线员来想今天的 AI" },
     ],
     after: ["china", "limits"],
     afterMeta: {
-      china: { kicker: "对照", h: "中国：市话改得早，人工台收得晚" },
-      limits: { kicker: "边界", h: "这篇研究能说到哪一步" },
+      china: { h: "中国的市话改得早、人工台收得晚" },
+      limits: { h: "这篇研究能说到哪一步" },
     },
     appendix: ["rule", "sources"],
     authors: ["选题：Dongxu Lee。文献查找、计算与初稿借助了 AI 助手，文中的判断由作者负责。"],
   },
   en: {
     intro: "why",
-    leadSub: "Starting from a list of 534 people in one city in 1930, and going on to a study that finds the same women ten years later, a century of headcounts and the research on AI since 2025, this report keeps apart three questions that are often run together.",
-    stats: [
-      { num: `${O.laid_off.regular} of ${B.regular}`, lbl: "Regular operators laid off", sub: `Temporary and occasional: 112 of ${others}` },
-      { num: s1(I["26+"].not_working.pp), lbl: "Points more not working ten years on, aged 26 and over", sub: `95% interval ${s1(I["26+"].not_working.lo)} to ${s1(I["26+"].not_working.hi)}` },
-      { num: "421,000", lbl: "Operators in 1970, the most in any census found", sub: "Almost every Bell telephone had a dial by then" },
-      { num: n0(P.y2025), lbl: "Still doing the job in 2025", sub: `About ${P.y2025_pct_of_peak}% of 1970, on a different count` },
-    ],
     patterns: [],
     setupPlacement: "back",
-    setupKicker: "Study file",
     setupTitle: "Keeping three ledgers apart",
     setup: [
       "The people at the board, those who came after and the occupation each have their own material: a list of individuals and a study linking two censuses; comparisons across cities; and the headcounts of the census and labour statistics. None is used as evidence for another.",
       "The rule was written before the files were downloaded. Every row and column of the tables of destinations was added up, and where one falls short the gap is printed.",
-      { note: "“The change” or “going to dial” means a city or exchange moving from manual switching to the dial. “Those at the board” were already operators when it came; “those who came after” reached working age later. An occupation “exposed” to AI has many tasks AI can touch, which is not the same as being replaced.", title: "Terms" },
+      "“The change” or “going to dial” means a city or exchange moving from manual switching to the dial. “Those at the board” were already operators when it came; “those who came after” reached working age later. An occupation “exposed” to AI has many tasks AI can touch, which is not the same as being replaced.",
     ],
     findings: [
-      { id: "list", kicker: "The list of 1930", h: "Nearly all the layoffs fell on temporary staff, and the retelling mentioned only the regulars" },
-      { id: "decade", kicker: "The same women", h: "Ten years on, fewer were still operators and more of the older ones were not working" },
-      { id: "cohort", kicker: "Those who came after", h: "The switchboard jobs went; young women’s employment did not" },
-      { id: "occupation", kicker: "The job", h: "Fifty years into automation it was at its peak; fifty years later it was all but gone" },
-      { id: "others", kicker: "Three other jobs", h: "Typists, tellers and typesetters each went their own way" },
-      { id: "today", kicker: "AI today", h: "The way jobs are cut looks alike; the ending cannot yet be compared" },
+      { id: "list", h: "Nearly all the layoffs fell on temporary staff" },
+      { id: "decade", h: "Those already at the board found it harder to stay" },
+      { id: "cohort", h: "Young women’s employment did not fall with the jobs" },
+      { id: "occupation", h: "The job was at its peak fifty years into automation" },
+      { id: "others", h: "Three other jobs went three other ways" },
+      { id: "today", h: "Using the operators to think about AI" },
     ],
     after: ["china", "limits"],
     afterMeta: {
-      china: { kicker: "A comparison", h: "China: local calls automated early, the last manual desks closed late" },
-      limits: { kicker: "Limits", h: "How far this study goes" },
+      china: { h: "China automated local calls early and closed its manual desks late" },
+      limits: { h: "How far this study goes" },
     },
     appendix: ["rule", "sources"],
     authors: ["Topic: Dongxu Lee. An AI assistant helped with the literature search, the calculations and the first draft; the judgements are the author’s own."],
