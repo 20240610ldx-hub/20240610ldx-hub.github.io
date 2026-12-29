@@ -5,7 +5,7 @@
  * One lamp is always the same number of people within a figure, and the figure says how many.
  */
 import D from "../studies/switchboard-operators-data.json";
-import { PX, PY } from "./switchboard";
+import { PX, PY } from "./switchboard-size";
 
 type Rect = [number, number, number, number];
 type Says = { zh: string; en: string };

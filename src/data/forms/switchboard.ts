@@ -1,15 +1,11 @@
 /** Who sits where on the switchboard of the opening (scripts/switchboard, components/switchboard): one jack, one lamp and one blank
- *  name slip to a person. All counts are read from the study's checked data. Lengths are millimetres. */
+ *  name slip to a person. All counts are read from the study's checked data; the measures are in switchboard-size.ts. */
 import D from "../studies/switchboard-operators-data.json";
 
-export const PX = 12.7, PY = 21, GAP = 16;
 const O = D.board.by_outcome;
 /** the four panels after the change, in the order of the table */
 export const PANELS = (["retained", "transferred", "resigned", "laid_off"] as const).map((id) => ({ id, ...O[id] }));
 export const TOTAL = D.board.total;
-/** columns of each panel: on a wide screen side by side, on a phone one above another */
-export const WIDE = { rows: 11, cols: [24, 12, 3, 11] };
-export const TALL = { cols: 28 };
 /** opal, amber, amber with a bar */
 export type Kind = 0 | 1 | 2;
 

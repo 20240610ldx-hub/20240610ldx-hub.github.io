@@ -105,6 +105,13 @@ export function initSwitchboard(root: HTMLElement) {
       eyes.dial = { at: [0, by1 - high / 2, 0], far: View.away(s, H), yaw: 0, pitch: 0.05, ox: 0, oy: 1 - (2 * (top + (s * high) / 2)) / H };
     } else eyes.dial = { ...eyes.dial, ox: 0.31, oy: 0.0, at: [0, -8, 0], yaw: -0.1 };
     V.size(W, H, Math.min(W < 768 ? 2 : 1.75, devicePixelRatio || 1) * sharp);
+    if (tall) {
+      // the plugs in front stand clear of the title, however many lines it takes
+      V.eye = eyes.call;
+      V.aim();
+      const foot0 = V.at([P.calls[1].x + 40, P.shelf, 122]), lamp = V.at([P.calls[1].x, c0.y, 0]);
+      if (foot0 && lamp) eyes.call.oy += (2 * clamp(foot0.y - (says[K.call].offsetTop - 6), -90, lamp.y - 74)) / H;
+    }
     jump = true;
     wake();
   }

@@ -2,7 +2,7 @@
  *  when a board first comes into view its lamps come on, and after that nothing runs. */
 import type { V3 } from "../gl";
 import { CALL, FIGURES, type FigureId, type Form } from "../../data/forms/switchboard-figures";
-import { PX, PY } from "../../data/forms/switchboard";
+import { PX, PY } from "../../data/forms/switchboard-size";
 import { Mesh, type Plan } from "./build";
 import { COLOURS, reach } from "./cords";
 import { View, clamp, smooth, type Cord, type Light } from "./view";

@@ -49,7 +49,7 @@ const n0 = (x: number) => x.toLocaleString("en-US");
 const s1 = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(1);
 const m1 = (x: number) => Math.abs(x).toFixed(1);
 type Est = { pp: number; lo?: number; hi?: number };
-const est = (e: Est, zh: boolean) => (e.lo === undefined ? `${s1(e.pp)}${zh ? "（余数）" : " (remainder)"}` : zh ? `${s1(e.pp)}（${s1(e.lo)} 到 ${s1(e.hi!)}）` : `${s1(e.pp)} (${s1(e.lo)} to ${s1(e.hi!)})`);
+const est = (e: Est, zh: boolean) => (e.lo === undefined ? `${s1(e.pp)}${zh ? "（余数）" : " (remainder)"}` : zh ? `${s1(e.pp)}<br>(${s1(e.lo)} 到 ${s1(e.hi!)})` : `${s1(e.pp)}<br>(${s1(e.lo)} to ${s1(e.hi!)})`);
 const drop = (k: keyof typeof D.changes_within_segment) => String(Math.abs(D.changes_within_segment[k]));
 type Row = [number, number, string, string, string];
 const at = (o: keyof typeof D.series, y: number, seg: string) => (D.series[o] as Row[]).find((r) => r[0] === y && r[2] === seg)![1];

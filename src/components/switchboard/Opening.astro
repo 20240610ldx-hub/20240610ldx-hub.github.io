@@ -52,13 +52,24 @@ const label = zh
 ---
 
 <section class="sb" data-sb data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "交换台" : "The switchboard"}>
-  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
+  <script is:inline>
+    document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");
+  </script>
   <script type="application/json" data-sb-json set:html={JSON.stringify(data)} />
   <div class="stage" data-stage>
     <picture>
       <source media="(max-width: 759.98px)" srcset="/switchboard/first-tall.avif" />
       <img class="first" src="/switchboard/first.avif" width="1280" height="746" alt="" aria-hidden="true" fetchpriority="high" />
     </picture>
+    <script is:inline>
+      // once the first picture is in, the board's own set out, without waiting for the script that will ask for them
+      {
+        const first = document.currentScript.parentNode.querySelector(".first");
+        const next = () => window.WebGL2RenderingContext && ["cell-top-256", "cell-side-256", "cell-sun-256", "cell-own-256", "cell-near-256", "wood", "braid"].forEach((n) => document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "fetch", crossOrigin: "anonymous", href: `/switchboard/${n}.avif` })));
+        if (first.complete) next();
+        else first.onload = first.onerror = next;
+      }
+    </script>
     <canvas role="img" aria-label={label}></canvas>
     <div class="rails" aria-hidden="true">
       {names.map((n, i) => <span class="rail" data-rail={i}><span>{n}</span> <b data-n={PANELS[i].all} data-r={PANELS[i].regular}>{PANELS[i].all}</b></span>)}
@@ -87,7 +98,10 @@ const label = zh
             </>
           )}
           {p.pose === "dial" && (
-            <p class="year" aria-live="polite"><b data-year></b> <span data-count></span><small data-by></small></p>
+            <>
+              <p class="year" aria-live="polite"><b data-year></b> <span data-count></span><small data-by></small></p>
+              <p class="body plain">{YEARS.map((y) => (zh ? `${y.year} 年 ${count(y.n)}` : `${y.year}: ${count(y.n)}`)).join(zh ? "，" : "; ")}{zh ? "。1983 年和 2025 年是另外两种统计。" : ". The figures for 1983 and 2025 come from two other counts."}</p>
+            </>
           )}
           {p.aside && <p class="aside">{p.aside}</p>}
           {i === 0 && <p class="go"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>}
@@ -186,6 +200,7 @@ const label = zh
     height: auto;
     margin-bottom: 12px;
   }
+  .sb[data-live] .plain,
   .sb:not([data-live]) .do,
   .sb:not([data-live]) .year {
     display: none;

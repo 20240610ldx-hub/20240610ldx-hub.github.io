@@ -61,7 +61,7 @@ export class View {
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     this.disc = this.shape(this.dial, { v: new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), i: new Uint16Array([0, 1, 2, 0, 2, 3]) }, [["p", 2]], []);
     this.face = this.enamel();
-    this.near = this.shape(this.cell, place(26), [["p", 3]], [[["i0", 4]], [["i1", 4]], [["i2", 4]]]);
+    this.near = this.shape(this.cell, place(20), [["p", 3]], [[["i0", 4]], [["i1", 4]], [["i2", 4]]]);
     this.plugs = this.shape(this.plug, PLUG_SHAPE, [["p", 3], ["n", 3]], [[["i0", 4], ["i1", 4], ["i2", 4]]]);
     this.plugsFar = this.shape(this.plug, PLUG_FAR, [["p", 3], ["n", 3]], [[["i0", 4], ["i1", 4], ["i2", 4]]], this.plugs.insts);
     this.pegs_ = this.shape(this.plug, PEG, [["p", 3], ["n", 3]], [[["i0", 4], ["i1", 4], ["i2", 4]]]);

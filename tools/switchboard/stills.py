@@ -29,6 +29,6 @@ with sync_playwright() as p:
         save(page(390, 844, 2).evaluate(SHOT, 0), "first-tall", None, 640, 46)
     else:
         for k, pg in (("wide", page(1440, 900, 1.5)), ("tall", page(390, 844, 2))):
-            pg.evaluate("document.querySelector('.study-report').boards.finish()"); pg.wait_for_function("document.querySelector('.study-report').boards.ready()"); pg.wait_for_timeout(1500)
+            pg.wait_for_function("document.querySelector('.study-report').boards"); pg.evaluate("document.querySelector('.study-report').boards.finish()"); pg.wait_for_function("document.querySelector('.study-report').boards.ready()"); pg.wait_for_timeout(1500)
             for i in ("call", "list", "decade", "cohort", "occupation", "boards", "others", "today"): save(pg.evaluate(BOARD, [i, k]), f"fig-{i}-{k}", None, None, 48)
     b.close()
