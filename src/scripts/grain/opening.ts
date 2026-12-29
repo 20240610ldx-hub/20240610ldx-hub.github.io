@@ -1,38 +1,40 @@
 /** Moves the pole with the page. How far the page has been scrolled (in screens) says where the eye is and what year it
  *  is; the dealing-out of the grain, the walk of the pad and the painting of the wall run on their own clock. */
 import { Heap, type Data } from "./heap";
-import { View, WALL, clamp, mixed, smooth, type Eye, type Sign } from "./view";
+import { View, WALL, breath, clamp, mixed, smooth, type Eye, type Sign } from "./view";
 
-interface Say { el: HTMLElement; pose: string; at: number; run: number; head: HTMLElement; sign: Sign | null; on: number; off: number; room: boolean }
+interface Say { el: HTMLElement; pose: string; at: number; run: number; head: HTMLElement; sign: Sign | null; on: number; off: number; room: boolean; keep: number[] }
 
 export async function initGrain(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("canvas"), still = matchMedia("(prefers-reduced-motion: reduce)");
   const zh = root.dataset.lang === "zh", D: Data = JSON.parse($("[data-grain-json]").textContent!), [Y0, Y1] = D.years;
+  await breath();
   const heap = new Heap(D);
+  await breath();
   let made: View | null = null;
   try {
+    // this type is in the page itself
+    await document.fonts.load(`900 40px "Grain Title"`, zh ? "粮" : "g").catch(() => []);
     made = await View.make(canvas, heap, zh ? ["南", "北"] : ["S", "N"]);
   } catch (e) {
     console.warn(e);
   }
-  const ready = () => document.documentElement.removeAttribute("data-wait");
   if (!made) {
     root.removeAttribute("data-live");
-    ready();
     all("[data-still]").forEach((s) => s.prepend(Object.assign(new Image(), { loading: "lazy", alt: "", src: `/grain/still-${s.dataset.still}.avif`, className: "alone" })));
     return;
   }
   const V = made;
-  const steps = all(".step"), says: Say[] = all("[data-say]").map((el, i) => ({ el, pose: el.dataset.pose!, at: Number(steps[i].style.getPropertyValue("--at")), run: Number(steps[i].style.getPropertyValue("--span")), head: el.querySelector<HTMLElement>("h1, h2")!, sign: null, on: 0, off: 0, room: true }));
+  const steps = all(".step"), says: Say[] = all("[data-say]").map((el, i) => ({ el, pose: el.dataset.pose!, at: Number(steps[i].style.getPropertyValue("--at")), run: Number(steps[i].style.getPropertyValue("--span")), head: el.querySelector<HTMLElement>("h1, h2")!, sign: null, on: 0, off: 0, room: true, keep: [] }));
   const K = Object.fromEntries(says.map((s, i) => [s.pose, i])) as Record<string, number>, at = (k: string) => says[K[k]].at;
   const range = $<HTMLInputElement>("[data-pad]"), told = $("[data-told]"), whens = all("[data-when]"), tags = all("[data-tag]").map((el) => ({ el, i: D.p.findIndex((p) => p.en === el.dataset.tag), pose: el.dataset.in!, n: el.querySelector("b")! }));
   const marks = all("[data-mark]").map((el) => ({ el, y: Number(el.dataset.mark), who: el.dataset.who })), grip = $("[data-grip]"), tip = $("[data-tip]"), tipB = tip.querySelector("b")!, tipS = tip.querySelector("small")!;
   const pick = $<HTMLInputElement>("[data-year]"), said = $("[data-said]"), out = $<HTMLOutputElement>("[data-out]"), lift = $<HTMLButtonElement>("[data-lift]"), deal = $<HTMLButtonElement>("[data-deal]"), back = $<HTMLButtonElement>("[data-back]");
   const num = (x: number) => Math.round(x).toLocaleString("en-US"), deg = (x: number) => (zh ? `北纬 ${x.toFixed(2)} 度` : `${x.toFixed(2)}°N`);
 
-  let W = 1, H = 1, want = 0, now = -1, seen = false, raf = 0, before = 0, sharp = 1, slow = 0, clock = 0, pose = -1;
+  let W = 1, H = 1, want = 0, now = -1, seen = false, raf = 0, before = 0, clock = 0, pose = -1;
   let year = Y0, share = 0, pour = 0, speed = 0, spin = 0, held: number | null = null, hop = 0, from = 0, last = "";
   const free = { year: Y1, on: D.p.map(() => 1), deal: false }, shown = D.p.map(() => 1);
   /** the first year's stroke on the wall, how much higher each following one is, and how long and thick they are */
@@ -54,9 +56,9 @@ export async function initGrain(root: HTMLElement) {
     const e0 = V.aim(main), foot = (k: string) => { const el = says[K[k]].el; return V.onWall(W / 2, el.offsetTop + el.offsetHeight + 26, main)[1]; };
     if (!wide) {
       const all = Math.min(...["still", "even", "now", "deal", "hand"].map(foot)), few = Math.min(...["still", "now"].map(foot));
-      RISE = clamp(((all - TOP) / 78 > 0.1 ? all - TOP : few - TOP) / 78, 0.07, 0.32);
+      RISE = clamp(((all - TOP) / 78 > 0.08 ? all - TOP : few - TOP) / 78, 0.07, 0.32);
     }
-    for (const s of says) s.room = wide || foot(s.pose) > TOP + 78 * RISE - 0.6;
+    for (const s of says) s.room = wide || foot(s.pose) > TOP + 78 * RISE - 0.05;
     V.shade = wide ? [90, 100] : [8, 26];
     const near = (x: number, yaw: number, drop: number): Eye => (wide ? { x, y: 1.25, w: Math.max(12.8, 7.3 * a), pitch: 0.37, yaw } : { x, y: drop, w: 9, pitch: 0.42, yaw: yaw * 1.15 });
     eyes = { main, south: near(wide ? 26 : 27.2, 0.28, 4.1), north: near(wide ? 42.5 : 43.4, -0.28, 4.1) };
@@ -76,11 +78,33 @@ export async function initGrain(root: HTMLElement) {
       red.push([put(l) - 0.36 * LONG + r() * 0.05, up(y) + r() * 0.03, put(l) + 0.36 * LONG + r() * 0.05, up(y) + r() * 0.03, 0.045 * LONG, y]);
     });
     chalk = V.strokes(red, [0.62, 0.15, 0.09], [0.96, 0.46, 0.34]);
-    if (lettered) says.forEach(letter);
+    const first = says[lettered ? Math.max(pose, 0) : 0];
+    letter(first);
+    says.forEach(clear);
+    if (lettered) letters(first);
     // the hand's own handle lies along the pole
     const p = V.screen([18, -0.2, 1.6], e0.M), q = V.screen([47, -0.2, 1.6], e0.M);
     range.style.cssText = `left:${p.x}px;width:${q.x - p.x}px;top:${p.y - 34}px;`;
     wake();
+  }
+  /** the headings but the one being read, one to a frame so that nothing stutters */
+  let round = 0;
+  async function letters(done: Say) {
+    const n = ++round;
+    for (const q of says) {
+      if (q === done) continue;
+      await breath();
+      if (n !== round) return;
+      letter(q);
+      clear(q);
+    }
+    root.setAttribute("data-lettered", "");
+    wake();
+  }
+  /** where the words of a step stand on the page: no grain comes down behind them */
+  function clear(s: Say) {
+    const st = stage.getBoundingClientRect(), all = [...s.el.querySelectorAll(".body, .aside, .play, .told, .go")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+    s.keep = [Math.min(...all.map((r) => r.left)) - st.left - 6, Math.min(...all.map((r) => r.top)) - st.top - 2, Math.max(...all.map((r) => r.right)) - st.left + 6, Math.max(...all.map((r) => r.bottom)) - st.top + 4];
   }
   /** take the heading as the page has set it and make a picture of it for the wall */
   function letter(s: Say) {
@@ -91,7 +115,7 @@ export async function initGrain(root: HTMLElement) {
     g.scale(dpr, dpr);
     g.fillStyle = "#fff";
     g.textBaseline = "alphabetic";
-    const walk = document.createTreeWalker(s.head, NodeFilter.SHOW_TEXT), rg = document.createRange();
+    const walk = document.createTreeWalker(s.head, NodeFilter.SHOW_TEXT), rg = document.createRange(), lines = new Map<number, [number, number, number]>();
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const f = getComputedStyle(n.parentElement!), t = n.textContent!;
       g.font = `${f.fontWeight} ${f.fontSize} ${f.fontFamily}`;
@@ -107,6 +131,9 @@ export async function initGrain(root: HTMLElement) {
         const base = r.top - box.top + pad + (r.height - tall) / 2 + rise;
         if (Math.abs(base - y) > 4) flush(), (x = r.left - box.left + pad), (y = base);
         run += t[i];
+        // how far down each line reaches, tails and all
+        const l = lines.get(Math.round(y)) ?? [1e9, 0, y + parseFloat(f.fontSize) * 0.2];
+        lines.set(Math.round(y), [Math.min(l[0], r.left - box.left + pad), Math.max(l[1], r.right - box.left + pad), l[2]]);
       }
       flush();
     }
@@ -116,6 +143,16 @@ export async function initGrain(root: HTMLElement) {
     // seen from the side it runs along the wall; seen from the front it stands exactly where the page has it
     const at = E.yaw ? [l, b, q, b, l, t, q, t] : [V.onWall(x0, y1, E), V.onWall(x1, y1, E), V.onWall(x0, y0, E), V.onWall(x1, y0, E)].flat();
     s.sign = { t: V.picture(c, false), at, on: s.on, off: s.off };
+    if (!E.yaw) return;
+    // what follows on the page starts below the letters as they stand on the wall, where they run askew
+    const M = V.aim(E).M, seen = (x: number, y: number) => V.screen([mixed(l, q, x / (x1 - x0)), mixed(t, b, y / (y1 - y0)), WALL], M);
+    const feet = [...lines.values()].map(([a, z, y]) => [seen(a, y), seen(z, y)]);
+    for (const el of [s.el.querySelector<HTMLElement>("[data-when]")!, s.el.querySelector<HTMLElement>(".body")!]) {
+      el.style.marginTop = "";
+      const r = el.getBoundingClientRect(), left = r.left - st.left, right = left + (el.matches(".body") ? r.width : parseFloat(getComputedStyle(el).fontSize) * 2.4);
+      const low = Math.max(...feet.flatMap(([a, z]) => [left, right, a.x, z.x].filter((x) => x >= Math.max(left, a.x) && x <= Math.min(right, z.x)).map((x) => mixed(a.y, z.y, (x - a.x) / (z.x - a.x)))));
+      if (low + 4 > r.top - st.top) el.style.marginTop = `${Math.ceil(low + 4 - r.top + st.top)}px`;
+    }
   }
   const go = (a: Eye, b: Eye, t: number): Eye => ({ x: mixed(a.x, b.x, t), y: mixed(a.y, b.y, t), w: Math.exp(mixed(Math.log(a.w), Math.log(b.w), t)), pitch: mixed(a.pitch, b.pitch, t), yaw: mixed(a.yaw, b.yaw, t) });
   function eye(y: number): Eye {
@@ -160,11 +197,19 @@ export async function initGrain(root: HTMLElement) {
       shown[k] = calm ? w : w > shown[k] ? Math.min(w, shown[k] + s * 1.6) : Math.max(w, shown[k] - s * 1.6);
       heap.on[k] = shown[k] * pour * pour * (3 - 2 * pour);
     });
-    const id = `${year.toFixed(3)} ${share.toFixed(4)} ${pour.toFixed(3)} ${shown.map((v) => v.toFixed(2)).join()}`;
-    if (id !== last || busy) {
-      busy = heap.set(year, share, clock, calm) && !calm;
+    // only the heaps in the picture are laid out
+    V.eye = eye(y);
+    const [west, east] = V.span();
+    heap.from = Math.floor(west);
+    heap.to = Math.ceil(east);
+    heap.drop = W < 900 ? 26 : 15; // on a phone, the picture is that much higher
+    const id = `${heap.from} ${heap.to} ${year.toFixed(3)} ${share.toFixed(4)} ${pour.toFixed(3)} ${shown.map((v) => v.toFixed(2)).join()}`;
+    if (id !== last || busy || half) {
+      // the heaps themselves are laid in every other picture
+      half = !half && !calm;
+      busy = heap.set(year, share, clock, calm, !half) && !calm;
       last = id;
-      V.fresh();
+      V.fresh(!half);
     }
 
     // the pad looks for the place where the pole lies level
@@ -203,16 +248,16 @@ export async function initGrain(root: HTMLElement) {
     coal.upto = says[i].room ? drawn : 0;
     chalk.upto = says[i].room && y >= at("deal") - 0.1 ? (goal || hand ? 1980 + 46 * smooth(0.55, 1, hand ? 1 : share) : 0) : 0;
 
-    V.eye = eye(y);
     // the words on the page wait until the eye has come to rest; those on the wall go with the wall
-    const rest = eye(says[i].at + says[i].run * 0.5);
-    root.toggleAttribute("data-going", Math.abs(V.eye.x - rest.x) + Math.abs(V.eye.w - rest.w) > 0.03 * rest.w);
+    const rest = eye(says[i].at + says[i].run * 0.5), going = Math.abs(V.eye.x - rest.x) + Math.abs(V.eye.w - rest.w) > 0.03 * rest.w;
+    root.toggleAttribute("data-going", going);
+    V.keep = going ? [0, 0, 0, 0] : says[i].keep;
     V.hour = clamp(y / (at("hand") + 0.5)) * 0.9 + 0.03;
     if (!calm) V.time += s;
     V.M = V.aim().M;
     label(p);
   }
-  let busy = true;
+  let busy = true, half = true;
 
   function take(i: number) {
     pose = i;
@@ -236,10 +281,10 @@ export async function initGrain(root: HTMLElement) {
       write(t.n, zh ? `${num(n)} 万吨` : `${(n / 100).toFixed(1)} Mt`);
       place(t.el, q.x, q.y);
     }
-    const upto = coal.upto, main = V.eye.w > eyes.main.w * 0.9;
+    const upto = coal.upto, main = V.eye.w > eyes.main.w * 0.9, tall = (RISE * W) / eyes.main.w; // px from one stroke to the next
     for (const m of marks) {
       const line = m.who === "people" ? chalk : coal, moving = m.y === 0, yy = moving ? upto : m.y;
-      const on = main && !(RISE < 0.09 && m.y === 1960) && line.upto >= yy - 0.5 && line.upto > 0 && (moving ? p === "still" || p === "now" : !(moving || (Math.abs(yy - upto) < 5 && (p === "still" || p === "now"))));
+      const on = main && !(tall * 11 < 17 && m.y === 1960) && line.upto >= yy - 0.5 && line.upto > 0 && (moving ? p === "still" || p === "now" : !(moving || (Math.abs(yy - upto) * tall < 22 && (p === "still" || p === "now"))));
       m.el.toggleAttribute("data-on", on);
       if (!on) continue;
       const k = clamp(Math.round(yy) - Y0, 0, D.balance.length - 1), lat = m.who === "people" ? D.people["2025"] : D.balance[k], e = eyes.main, far = e.w / (W / H) / 2 / Math.tan(0.22);
@@ -325,11 +370,21 @@ export async function initGrain(root: HTMLElement) {
     now = calm || now < 0 ? want : Math.abs(want - now) < 0.0005 ? want : now + (want - now) * (1 - Math.exp(-dt / 95));
     step(dt, calm);
     V.render();
-    slow = dt > 24 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 14 && sharp > 0.5) (sharp *= 0.82), (slow = 0), size();
+    keepUp(dt);
     if (!calm || now !== want) raf = requestAnimationFrame(frame);
     else before = 0;
   };
+  /** Sixty pictures a second come before how fine they are. A coarser picture that is no quicker was not what held it up
+   *  (a screen or a battery that allows no more), and is taken back. */
+  let sharp = 1, sum = 0, many = -60, tried = 0, settled = false;
+  function keepUp(dt: number) {
+    if (settled || (many++ >= 0 && (sum += Math.min(dt, 40)), many < 45)) return;
+    const mean = sum / many;
+    sum = many = 0;
+    if (tried && mean > tried * 0.95) (sharp /= 0.84), (settled = true), size();
+    else if (mean > 18.4 && sharp > 0.56) (sharp *= 0.84), (tried = mean), size();
+    else tried = 0;
+  }
   const wake = () => {
     if (!raf && seen) raf = requestAnimationFrame(frame);
   };
@@ -346,36 +401,39 @@ export async function initGrain(root: HTMLElement) {
   new IntersectionObserver(([e]) => ((seen = e.isIntersecting), wake())).observe(stage);
   document.addEventListener("visibilitychange", wake);
   new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
-  canvas.addEventListener("webglcontextlost", () => root.removeAttribute("data-drawn"));
+  canvas.addEventListener("webglcontextlost", () => (root.removeAttribute("data-drawn"), root.removeAttribute("data-lettered")));
 
   root.setAttribute("data-live", "");
   paint();
   measure();
+  await breath();
   new ResizeObserver(() => (stage.clientWidth !== W || stage.clientHeight !== H) && measure()).observe(stage);
   read();
   now = want;
-  step(16, still.matches);
+  // the first heading has been on the page all along; now it is on the wall
+  if (now < at("guess")) says[0].on = 1.1;
+  step(0, still.matches);
   V.render();
   root.setAttribute("data-drawn", "");
-  // the letters are painted once their own type has come
+  document.documentElement.removeAttribute("data-wait"); // from here on the page may have the rest of its type
+  // the other headings are painted once their type has come; and what stands where is worked out again whenever more type
+  // comes and the words run longer or shorter in it
+  const tall = () => says.flatMap((q) => [...q.el.children].map((e) => (e as HTMLElement).offsetHeight)).join();
+  let was = "";
   const paintWords = () => {
     lettered = true;
-    V.rebrand(zh ? ["南", "北"] : ["S", "N"]);
     measure();
-    // what the page has been showing in type is on the wall already
-    says[pose].on = 1.1;
-    step(0, still.matches);
-    V.render();
-    root.setAttribute("data-lettered", "");
-    ready();
+    was = tall();
   };
   document.fonts.load(`900 40px "Grain Wall"`, "粮").then(paintWords, paintWords);
+  document.fonts.addEventListener("loadingdone", () => lettered && tall() !== was && paintWords());
   // for the pictures and timings taken of this page
   (root as HTMLElement & { grain?: unknown }).grain = {
     V, heap,
     finish: (secs = 8) => {
       now = want;
       for (let i = 0; i < secs * 30; i++) step(33, still.matches);
+      if (half) step(0, still.matches);
       V.render();
       return [year, share, heap.mean, V.pad];
     },

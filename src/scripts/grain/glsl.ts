@@ -34,6 +34,7 @@ vec3 sky(vec3 n) {
 }
 /** a paper lantern to the left, lit after dark */
 vec3 lamp(vec3 p, vec3 n) {
+  if (uNight < .01) return vec3(0.);
   vec3 d = vec3(27., 3.5, 7.) - p; float r = dot(d, d);
   return vec3(1.0, .60, .27) * (uNight * 21. * max(dot(n, d) / sqrt(r), 0.) / (r + 18.));
 }
@@ -42,6 +43,9 @@ vec3 film(vec3 c) {
   return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
 }
 vec3 turn(vec3 p) { vec2 d = p.xy - uPole.xy; return vec3(uPole.xy + vec2(d.x * uPole.z - d.y * uPole.w, d.x * uPole.w + d.y * uPole.z), p.z); }
+/** 0 where the words of the page stand, 1 a little way off: no grain comes down behind them */
+uniform vec4 uKeep; // left, bottom, right, top, in the picture from −1 to 1
+float kept(vec3 p) { vec4 c = uM * vec4(p, 1.); vec2 d = max(uKeep.xy - c.xy / c.w, c.xy / c.w - uKeep.zw); return smoothstep(.0, .05, max(d.x, d.y)); }
 vec3 turnN(vec3 n) { return vec3(n.x * uPole.z - n.y * uPole.w, n.x * uPole.w + n.y * uPole.z, n.z); }
 `;
 
@@ -120,7 +124,7 @@ in vec3 d; out vec4 o;
 uniform sampler2D uWall, uShade;
 uniform vec4 uBox, uWin; // the plaster picture; the part of the wall the shadows were drawn for
 uniform vec2 uStaff[2];
-float dark(vec2 w) { vec2 q = (w - uWin.xy) / uWin.zw; return textureLod(uShade, q, 0.).r * step(0., q.x) * step(q.x, 1.) * step(0., q.y) * step(q.y, 1.); }
+float dark(vec2 w) { vec2 q = (w - uWin.xy) / uWin.zw; return textureLod(uShade, q, 0.).r * step(0., q.x) * step(q.x, 1.) * step(0., q.y) * smoothstep(1., .86, q.y); }
 void main() {
   float t = (WALL - uEye.z) / d.z; vec3 p = uEye + d * t;
   float fl = (FLOOR - uEye.y) / d.y, lod = max(0., log2(length(vec2(dFdx(p.x), dFdy(p.y))) * 93.)); vec3 c;
@@ -182,8 +186,8 @@ export const CAST_V = `${HEAD}${LIGHT}
 in vec3 q; uniform vec4 uWin; uniform float uFixed;
 void main() { vec3 p = uFixed > .5 ? q : turn(q); vec2 w = (flung(p) - uWin.xy) / uWin.zw; gl_Position = vec4(w * 2. - 1., 0., 1.); gl_PointSize = 1.; }`;
 export const DOTS_V = `${HEAD}${LIGHT}
-in vec3 aP; uniform vec4 uWin; uniform float uDot;
-void main() { vec2 w = (flung(turn(aP)) - uWin.xy) / uWin.zw; gl_Position = vec4(w * 2. - 1., 0., 1.); gl_PointSize = uDot; }`;
+in vec3 aP; in vec3 aQ; uniform vec4 uWin; uniform float uDot;
+void main() { vec2 f = flung(turn(aP)), w = (f - uWin.xy) / uWin.zw; gl_Position = vec4(aQ.z < 0. && kept(vec3(f, WALL)) < 1. ? vec2(3.) : w * 2. - 1., 0., 1.); gl_PointSize = uDot; }`;
 export const BLACK = `#version 300 es
 precision mediump float; out vec4 o; void main() { o = vec4(1.); }`;
 export const BLUR = `#version 300 es
@@ -286,13 +290,13 @@ in float vX; in vec2 vG; out vec4 o; void main() {
 export const GRAIN_V = `${HEAD}${LIGHT}
 in vec3 q;              // a point of a ball
 in vec3 aP; in vec3 aQ; // where; seed, kind, how deep
-uniform sampler2D uTop; uniform float uGrow;
-out vec3 vP, vN, vL, vO; flat out vec3 vQ;
+uniform sampler2D uTop;
+out vec3 vP, vN, vL, vO; out float vLit; flat out vec4 vQ;
 void main() {
   float s = aQ.x, h1 = hash(s * 91.7), h2 = hash(s * 37.3 + 4.), h3 = hash(s * 71.1 + 9.);
   int k = int(aQ.y + .5);
   if (k > 3) k -= 4; vec3 r = k == 0 ? vec3(.104, .036, .030) : k == 1 ? vec3(.076, .040, .036) : k == 2 ? vec3(.066, .055, .031) : vec3(.045, .042, .040);
-  r *= (.99 + .28 * h2) * uGrow;
+  r *= (.99 + .28 * h2) * (aQ.z < 0. ? kept(turn(aP)) : 1.);
   vec3 p = q;
   if (k == 0) p.yz *= 1. - .34 * abs(p.x * p.x * p.x);
   if (k == 1) { p.yz *= 1. - .16 * p.x * p.x; p.z -= .34 * exp(-p.y * p.y * 26.) * max(p.z, 0.); }
@@ -301,20 +305,20 @@ void main() {
   if (k == 1) n = normalize(n + vec3(0., sign(q.y) * -1.3 * exp(-q.y * q.y * 14.) * step(.0, q.z), 0.));
   p *= r;
   // it lies on the slope of the heap, turned as it fell
-  float X = (aP.x - 16.2) / 33.2, t = texture(uTop, vec2(X, .5)).r, dx = (texture(uTop, vec2(X + .003, .5)).r - texture(uTop, vec2(X - .003, .5)).r) / .2;
-  vec3 up = normalize(vec3(-dx, 1., max(t, 0.) * 2. * aP.z / 2.25 - min(aP.z, 0.) * .0)), e1 = normalize(cross(vec3(0., 0., 1.), up)) , e2 = cross(e1, up);
+  vec2 t = textureLod(uTop, vec2((aP.x - 16.2) / 33.2, .5), 0.).rg; // how high the heap stands here, how steep
+  vec3 up = normalize(vec3(-t.g, 1., max(t.r, 0.) * 2. * aP.z / 2.25)), e1 = normalize(cross(vec3(0., 0., 1.), up)) , e2 = cross(e1, up);
   float a = h1 * 6.283 + s * 3., b = (h3 - .5) * 1.0, c = h2 * 6.283;
   mat3 A = mat3(cos(a), 0., sin(a), 0., 1., 0., -sin(a), 0., cos(a)), B = mat3(cos(b), sin(b), 0., -sin(b), cos(b), 0., 0., 0., 1.), C = mat3(1., 0., 0., 0., cos(c), sin(c), 0., -sin(c), cos(c));
   mat3 R = mat3(e1, up, e2) * A * B * C;
   if (aQ.y > 3.5) R = A * B * C; vO = aP + R * p; vec3 w = aQ.y > 3.5 ? vO : turn(vO); if (aQ.y > 3.5) vO.y = 9.;
-  vP = w; vN = aQ.y > 3.5 ? R * n : turnN(R * n); vL = q; vQ = vec3(s, float(k), aQ.z);
+  vP = w; vN = aQ.y > 3.5 ? R * n : turnN(R * n); vL = q; vQ = vec4(hash(s * 53.1), float(k), max(aQ.z, 0.), hash(s * 17.7 + 2.));
+  vLit = leaves(flung(w)); // soft, and a kernel is small: once for each corner will do
   gl_Position = uM * vec4(w, 1.);
 }`;
 export const GRAIN = `${HEAD}${LIGHT}
-in vec3 vP, vN, vL, vO; flat in vec3 vQ; out vec4 o;
+in vec3 vP, vN, vL, vO; in float vLit; flat in vec4 vQ; out vec4 o;
 void main() {
-  vec3 N = normalize(vN), V = normalize(uEye - vP), a; float s = vQ.x, k = vQ.y, shine = .3, through = .0;
-  float h = hash(s * 53.1), h2 = hash(s * 17.7 + 2.);
+  vec3 N = normalize(vN), V = normalize(uEye - vP), a; float h = vQ.x, k = vQ.y, h2 = vQ.w, shine = .3, through = .0;
   if (k < .5) {        // paddy rice in its husk
     float rib = abs(fract(atan(vL.z, vL.y) * 1.1 + .1) - .5);
     a = mix(vec3(.60, .385, .125), vec3(.80, .575, .245), h); a *= .80 + .30 * smoothstep(.0, .22, rib);
@@ -329,11 +333,11 @@ void main() {
     a = h2 < .45 ? mix(vec3(.66, .50, .27), vec3(.74, .60, .36), h) : mix(vec3(.25, .075, .038), vec3(.40, .155, .07), h); shine = .40;
   }
   float ao = mix(1., .16, vQ.z * .92) , open = mix(.46, 1., smoothstep(-.80, .15, vO.y));
-  float lit = leaves(flung(vP)) * mix(1., .30, vQ.z); lit *= smoothstep(-.16, .06, vO.y + (1.5 - vO.z) * .969);
+  float lit = vLit * mix(1., .30, vQ.z); lit *= smoothstep(-.16, .06, vO.y + (1.5 - vO.z) * .969);
   float nl = dot(N, SUN), wrap = max((nl + .22) / 1.22, 0.);
-  vec3 H = normalize(SUN + V), E = sun() * lit;
+  vec3 H = normalize(SUN + V), E = sun() * lit; float rim = 1. - max(dot(N, V), 0.); rim *= rim;
   vec3 c = a * (E * mix(max(nl, 0.), wrap, .5) + sky(N) * ao * open + lamp(vP, N) * ao) + a * a * E * through * max(-nl, 0.);
   c += a * vec3(.60, .42, .20) * .20 * (1. - uNight) * ao;                         // light handed on by the grain around it
-  c += E * pow(max(dot(N, H), 0.), 46.) * shine * .40 + sky(reflect(-V, N)) * (.03 + .25 * pow(1. - max(dot(N, V), 0.), 4.)) * shine * ao;
+  c += E * pow(max(dot(N, H), 0.), 46.) * shine * .40 + sky(reflect(-V, N)) * (.03 + .25 * rim * rim) * shine * ao;
   o = vec4(film(c), 1.);
 }`;

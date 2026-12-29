@@ -9,7 +9,7 @@ export interface Data { years: [number, number]; p: Province[]; balance: number[
 export const ROOM = 0.00095, WIDE = 1.5, DEEP = 0.82;
 const FULL = (4 / 3) * WIDE * DEEP;
 export const X0 = 16.2, STEP = 0.05, NX = 664;
-export const SIZE = 6; // floats to a kernel: x, y, z, seed, kind, how deep it lies
+export const SIZE = 6; // floats to a kernel: x, y, z, seed, kind, how deep it lies (−1: it is still coming down)
 const FALL = 0.95, LATE = 0.4; // seconds from above to the heap; the share of it by which some set out after the others
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
@@ -45,13 +45,23 @@ export class Heap {
   top = new Float32Array(NX);
   /** in each cross-section, how far up a kernel must lie to be seen */
   private seen = new Float32Array(NX);
+  /** the kernels at rest come first, `rest` of them; then those in the air */
   out: Float32Array;
   count = 0;
+  rest = 0;
+  /** how many of each heap were laid at rest, and how many had arrived on their way to another heap */
+  private down: number[];
+  private come = 0;
   /** kernels in each heap now, and the middle of each heap */
   n: number[];
   at: number[];
   mean = 32.7;
   sum = 1;
+  /** the stretch of the pole that is in the picture: heaps that lie outside it are weighed but not laid out */
+  from = 0;
+  to = 99;
+  /** about how far above the heaps a kernel starts to fall */
+  drop = 15;
   /** provinces lifted off by hand: 1 on, 0 off */
   on: number[];
   private want: number[];
@@ -79,6 +89,7 @@ export class Heap {
     const k = data.p.length;
     this.n = Array(k).fill(0);
     this.want = Array(k).fill(0);
+    this.down = Array(k).fill(0);
     this.at = data.p.map((p) => p.lat);
     this.wide = Array(k).fill(1);
     this.on = Array(k).fill(1);
@@ -134,9 +145,10 @@ export class Heap {
 
   /**
    * Set the heaps for a year. `share` 0…1: how far the grain has been dealt out equally per head (1980 or 2025 only).
-   * `now` in seconds drives what is in the air. Returns whether anything is still moving.
+   * `now` in seconds drives what is in the air. Not `whole`: the heaps stay as they were laid last, and only what is in
+   * the air goes on; a heap grows slowly enough to be laid in every other picture. Returns whether anything is still moving.
    */
-  set(year: number, share: number, now: number, calm = false) {
+  set(year: number, share: number, now: number, calm = false, whole = true) {
     const D = this.data, y = year - D.years[0], last = D.years[1] - D.years[0], K = this.piles.length;
     const key = year < 2000 ? "e80" : "e25", road = share > 0 ? this.roads[key] : null;
     for (let i = 0; i < K; i++) {
@@ -151,11 +163,17 @@ export class Heap {
     while (past.length > 2 && past[1].t < now - FALL) past.shift();
     const old = past[0], still = past.every((q) => q.n.every((v, i) => Math.abs(v - this.want[i]) < 0.5));
 
+    if (whole) this.heapUp(y, last, old.n, road && share > 0.3 ? Math.ceil(((share - 0.3) / 0.7) * road.from.length) : 0);
+    this.fly(y, last, now, road ? share : 0, road, old, past);
+    return !still || (!!road && share < 1);
+  }
+  private heapUp(y: number, last: number, old: number[], come: number) {
+    const D = this.data, K = this.piles.length;
     let m = 0, w = 0;
     this.area.fill(0);
     for (let i = 0; i < K; i++) {
       // the heap grows as its kernels land
-      const n = Math.min(this.want[i], old.n[i]);
+      const n = Math.min(this.want[i], old[i]);
       this.n[i] = n;
       this.at[i] = this.place(D.p[i], y);
       const r = (this.wide[i] = 1.45 * Math.cbrt(Math.max(n, 40) / 3000)), c = this.at[i], a = Math.max(0, Math.ceil((c - r - X0) / STEP)), b = Math.min(NX - 1, Math.floor((c + r - X0) / STEP)), h = ((n * ROOM) / r) * (15 / 16);
@@ -175,8 +193,8 @@ export class Heap {
       this.top[k] = a > 0.002 ? level(a) : -DEEP;
       this.seen[k] = a > 0.002 ? 1 - (0.46 * half(a) + 0.03) / a : 0;
     }
-    this.lay(y, last, now, road ? share : 0, road, old, past);
-    return !still || (!!road && share < 1);
+    this.come = come;
+    this.lay(y, last, old);
   }
   private areaAt(x: number) {
     const f = clamp((x - X0) / STEP, 0, NX - 1.001), k = Math.floor(f);
@@ -185,18 +203,18 @@ export class Heap {
   topAt(x: number) {
     return level(Math.max(this.areaAt(x), 1e-5));
   }
-  private lay(y: number, last: number, now: number, share: number, road: Heap["roads"][string] | null, old: { t: number; n: number[] }, past: { t: number; n: number[] }[]) {
+  private kinds(p: Province, i0: number) {
+    const a = p.mix[i0 * 3] / 100, b = a + p.mix[i0 * 3 + 1] / 100, d = b + p.mix[i0 * 3 + 2] / 100;
+    return (v: number) => (v < a ? 0 : v < b ? 1 : v < d ? 2 : 3);
+  }
+  private lay(y: number, last: number, old: number[]) {
     const o = this.out, cap = o.length / SIZE - 8;
     let c = 0;
     const i0 = Math.min(Math.floor(y + 0.5), last);
-    let air = 0;
-    for (let i = 0; i < this.piles.length; i++) air += Math.abs(this.want[i] - old.n[i]);
-    const thin = Math.max(1, air / 9000);
     for (const q of this.piles) {
-      const { p, i, xi, u, s, r } = q, w = this.wide[i], X = this.at[i], here = this.want[i], was = old.n[i];
-      const a = p.mix[i0 * 3] / 100, b = a + p.mix[i0 * 3 + 1] / 100, d = b + p.mix[i0 * 3 + 2] / 100;
-      const kind = (v: number) => (v < a ? 0 : v < b ? 1 : v < d ? 2 : 3);
-      const landed = Math.min(q.most, Math.round(Math.min(was, here)));
+      const { p, i, xi, u, s, r } = q, w = this.wide[i], X = this.at[i], landed = (this.down[i] = Math.max(0, Math.min(q.most, Math.round(Math.min(old[i], this.want[i])))));
+      if (X + w < this.from || X - w > this.to) continue;
+      const kind = this.kinds(p, i0);
       for (let k = 0; k < landed; k++) {
         const x = X + xi[k] * w;
         if (u[k] < this.seen[((x - X0) / STEP + 0.5) | 0]) continue;
@@ -207,23 +225,34 @@ export class Heap {
         const e = c++ * SIZE;
         o[e] = x; o[e + 1] = f; o[e + 2] = z; o[e + 3] = r[k]; o[e + 4] = kind(r[k]); o[e + 5] = under;
       }
-      // coming down
-      if (was < here - 0.5 && !road)
-        for (let k = Math.round(was); k < Math.min(q.most, Math.round(here)); k++) {
+    }
+    this.rest = c;
+  }
+  private fly(y: number, last: number, now: number, share: number, road: Heap["roads"][string] | null, old: { t: number; n: number[] }, past: { t: number; n: number[] }[]) {
+    const o = this.out, cap = o.length / SIZE - 8, i0 = Math.min(Math.floor(y + 0.5), last);
+    let c = this.rest, air = 0;
+    for (let i = 0; i < this.piles.length; i++) air += Math.abs(this.want[i] - old.n[i]);
+    const thin = Math.max(1, air / 9000);
+    for (const q of this.piles) {
+      const { p, i, xi, s, r } = q, w = this.wide[i], X = this.at[i], here = this.want[i], kind = this.kinds(p, i0);
+      if (X + w < this.from || X - w > this.to) continue;
+      // coming down; one that has landed waits there until the heap is laid again
+      if (this.down[i] < here - 0.5 && !road)
+        for (let k = this.down[i]; k < Math.min(q.most, Math.round(here)); k++) {
           if (thin > 1 && (k * 0.61803) % 1 > 1 / thin) continue;
           if (c >= cap) break;
           let j = past.length - 1;
           while (j > 0 && past[j - 1].n[i] > k) j--;
-          const g = clamp((now - past[j].t) / FALL - LATE * ((k * 0.7548777) % 1)) / (1 - LATE), x = X + xi[k] * w * (0.5 + 0.5 * g), H = 12.5 * (1 - Math.min(g, 1) ** 2);
+          const g = clamp(((now - past[j].t) / FALL - LATE * ((k * 0.7548777) % 1)) / (1 - LATE)), x = X + xi[k] * w * (0.5 + 0.5 * g), H = this.drop * (0.8 + 0.4 * ((k * 0.5698403) % 1)) * (1 - g * g);
           if (g <= 0) continue;
           const A = this.areaAt(x), t = A > FULL ? level(A) * (1 - s[k] * s[k]) : level(Math.max(A, 1e-4));
           const e = c++ * SIZE;
-          o[e] = x; o[e + 1] = t + H; o[e + 2] = s[k] * half(Math.max(A, 0.05)) * (0.4 + 0.6 * g); o[e + 3] = r[k] + H * 0.7; o[e + 4] = kind(r[k]) ; o[e + 5] = 0;
+          o[e] = x; o[e + 1] = t + H; o[e + 2] = s[k] * half(Math.max(A, 0.05)) * (0.4 + 0.6 * g); o[e + 3] = r[k] + H * 0.7; o[e + 4] = kind(r[k]); o[e + 5] = -1;
         }
     }
     // on its way from one heap to another
     if (road && share < 1) {
-      const T = road.from.length, a = Math.max(0, Math.ceil(((share - 0.3) / 0.7) * T)), b = Math.min(T, Math.floor((share / 0.7) * T));
+      const T = road.from.length, a = this.come, b = Math.min(T, Math.floor((share / 0.7) * T));
       for (let k = a; k < b && c < cap; k++) {
         const g = clamp((share - (k / T) * 0.7) / 0.3), h1 = (k * 0.7548777) % 1, h2 = (k * 0.5698403) % 1;
         const f = road.from[k], t = road.to[k], x0 = this.at[f] + (h1 - 0.5) * this.wide[f], x1 = this.at[t] + (h2 - 0.5) * this.wide[t], far = Math.abs(x1 - x0);
