@@ -1,9 +1,9 @@
 /**
- * The granary study: where China's grain output and its people balance on a rod whose scale is
- * latitude, 1949–2026, how the two points came apart, and what is on the bill. The numbers are in
+ * The granary study: where China's grain output and its people balance on a carrying pole marked
+ * in latitude, 1949–2026, how the two points came apart, and what is on the bill. The numbers are in
  * grain-moves-north-data.json (written by a script, not by hand) and in
- * public/data/research/grain-moves-north/; the yearly table a steelyard can be drawn from is
- * grain-moves-north-rod.json. The balance point is an average, not a place where grain grows, and
+ * public/data/research/grain-moves-north/; the yearly table the pole can be drawn from is
+ * grain-moves-north-pole.json. The balance point is an average, not a place where grain grows, and
  * a surplus worked out per head is not a shipment. Nothing is drawn on an administrative map.
  */
 import type { DotGroup, Study, Tone } from "../research";
@@ -28,8 +28,8 @@ export const grainMovesNorth: Study = {
   crowd: "folk",
   title: { zh: "粮仓往北搬：四十五年，三百多公里", en: "The granary moves north: 45 years, more than 300 kilometres" },
   dek: {
-    zh: "把各省的粮食挂上一杆以纬度为刻度的秤，平衡点从河南南部移到了河南北部。人没有跟着走，还往南偏了一点。同一段时间里，水、土和种粮的人各有一本账。",
-    en: "Hang each province’s grain on a rod marked in latitude, and the balance point has moved from the south of Henan to its north. People did not follow; they drifted slightly south. Over the same years water, soil and the people who farm have each run up an account of their own.",
+    zh: "把各省的粮食挂上一根刻着纬度的扁担，平衡点从河南南部移到了河南北部。人没有跟着走，还往南偏了一点。同一段时间里，水、土和种粮的人各有一本账。",
+    en: "Hang each province’s grain on a carrying pole marked in latitude, and the balance point has moved from the south of Henan to its north. People did not follow; they drifted slightly south. Over the same years water, soil and the people who farm have each run up an account of their own.",
   },
   period: { zh: "1949—2026 年", en: "1949–2026" },
   hero: [
@@ -58,10 +58,10 @@ export const grainMovesNorth: Study = {
     before: { zh: "这项研究整理了", en: "This study put together" },
     count: D.province_years.toLocaleString("en-US"),
     after: {
-      zh: "条分省粮食产量，一省一年算一条，从 1949 年到 2026 年。每年挂一次秤，看粮食在哪个纬度上平衡，再拿同样的办法称人口。",
-      en: "yearly figures for provincial grain output, from 1949 to 2026, and weighed them once a year to find the latitude at which the grain balances. Population was weighed the same way.",
+      zh: "条分省粮食产量，一省一年算一条，从 1949 年到 2026 年。每年把它们挂上同一根扁担，看肩膀放在哪个纬度才挑得平，再换成人口挑一遍。",
+      en: "yearly figures for provincial grain output, from 1949 to 2026, and hung them on one carrying pole, year by year, to find the latitude at which it balances. Population was put on the same pole.",
     },
-    tail: { zh: "下面是秤上读出来的结果，和它读不出来的部分。", en: "Here is what the rod reads, and what it cannot." },
+    tail: { zh: "下面是扁担上读得出来的，和读不出来的。", en: "Here is what the pole shows, and what it cannot." },
   },
   dots: {
     caption: {
@@ -82,8 +82,8 @@ export const grainMovesNorth: Study = {
   },
   findings: [
     {
-      id: "rod",
-      more: "rod",
+      id: "balance",
+      more: "balance",
       title: { zh: "平衡点停了三十年，然后往北走了三百多公里", en: "The balance point stood still for thirty years, then moved more than 300 km north" },
       deck: [
         {
@@ -188,7 +188,7 @@ export const grainMovesNorth: Study = {
         },
         {
           zh: "推动平衡点最多的是黑龙江，0.82 度；第二是广东和海南，0.37 度，靠的是自己变轻。去掉黑龙江再算，北移还有 2.18 度。这是账目上的拆分，说明变化出在哪里，不说明为什么会变。",
-          en: "Heilongjiang tipped the rod most, by 0.82°. Second came Guangdong with Hainan, 0.37°, by getting lighter. Leave Heilongjiang out and the shift is still 2.18°. This is bookkeeping: it shows where the change happened, not why.",
+          en: "Heilongjiang moved the balance point most, by 0.82°. Second came Guangdong with Hainan, 0.37°, by getting lighter. Leave Heilongjiang out and the shift is still 2.18°. This is bookkeeping: it shows where the change happened, not why.",
         },
       ],
     },
@@ -314,11 +314,11 @@ export const grainMovesNorth: Study = {
     },
     steps: [
       {
-        title: { zh: "一杆以纬度为刻度的秤", en: "A rod marked in latitude" },
+        title: { zh: "一根刻着纬度的扁担", en: "A pole marked in latitude" },
         body: [
           {
-            zh: "每个省在省会的纬度上挂一只袋子，袋子的重量是当年的粮食产量。让秤杆不偏的那个点，就是产量加权的平均纬度。人口照同样的办法称。替代算法把袋子挪到各省的几何中心。首尾比较用三年平均，免得一年的天气左右结果。",
-            en: "Each province hangs a bag at the latitude of its capital, as heavy as that year’s grain. The point at which the rod stays level is the output-weighted mean latitude. Population is weighed the same way. The alternative hangs each bag at the province’s geometric centre. Ends are compared as three-year means, so that one year’s weather does not decide them.",
+            zh: "每个省在省会的纬度上挂一只袋子，袋子的重量是当年的粮食产量。肩膀放在哪里才挑得平，哪里就是产量加权的平均纬度。人口照同样的办法算。替代算法把袋子挪到各省的几何中心。首尾比较用三年平均，免得一年的天气左右结果。",
+            en: "Each province hangs a bag at the latitude of its capital, as heavy as that year’s grain. The point at which the pole stays level is the output-weighted mean latitude. Population is handled the same way. The alternative hangs each bag at the province’s geometric centre. Ends are compared as three-year means, so that one year’s weather does not decide them.",
           },
         ],
       },

@@ -55,8 +55,8 @@ export const grainMovesNorthDownload: DownloadInfo = {
       ],
     },
     {
-      path: `${base}/who_tipped_the_rod.csv`,
-      title: { zh: "各省让平衡点移动了多少", en: "How far each province tipped the rod" },
+      path: `${base}/who_moved_the_balance_point.csv`,
+      title: { zh: "各省让平衡点移动了多少", en: "How far each province moved the balance point" },
       format: "CSV",
       about: { zh: "粮食和人口各 29 个单位，四川与重庆、广东与海南合并。各行相加等于总位移。看到结果以后加做。", en: "Twenty-nine units each for grain and population, with Sichuan–Chongqing and Guangdong–Hainan merged. The rows add up to the whole shift. Added after seeing the results." },
       fields: [
@@ -119,8 +119,8 @@ export const grainMovesNorthDownload: DownloadInfo = {
       en: "The grain point for 1978 rests on the borders of that year, when eastern Inner Mongolia belonged to its neighbours. Do not start a comparison there.",
     },
     {
-      zh: "平衡点是平均数。想知道是谁让它移动的，看 who_tipped_the_rod.csv；想知道是地还是单产，看 decomposition.csv。",
-      en: "The balance point is an average. For who moved it, see who_tipped_the_rod.csv; for whether it was land or yield, see decomposition.csv.",
+      zh: "平衡点是平均数。想知道是谁让它移动的，看 who_moved_the_balance_point.csv；想知道是地还是单产，看 decomposition.csv。",
+      en: "The balance point is an average. For who moved it, see who_moved_the_balance_point.csv; for whether it was land or yield, see decomposition.csv.",
     },
     {
       zh: "equal_share.csv 没有算饲料、加工、库存和进出口，引用时请写明它不是调运量。",

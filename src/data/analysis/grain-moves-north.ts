@@ -1,7 +1,7 @@
 /**
  * The granary study's long report. Numbers that this study worked out are read from
  * grain-moves-north-data.json; figures from other people's work are written in the text with a
- * footnote. Figure places: rod, gap, factors, push, crops, transfers.
+ * footnote. Figure places: pole, gap, factors, push, crops, transfers.
  */
 import type { Lang } from "../../i18n/ui";
 import type { Analysis, Block } from "./types";
@@ -118,15 +118,15 @@ const waterTable = (zh: boolean): Block => ({
 /* ---- Chinese ---- */
 const zh: Analysis = {
   title: "粮仓往北搬：四十五年，三百多公里",
-  dek: "把每个省的粮食挂上一杆以纬度为刻度的秤。1980 年，粮食和人几乎在同一个纬度上平衡。到 2025 年，两个平衡点隔着将近 400 公里。",
+  dek: "把每个省的粮食挂上一根刻着纬度的扁担。1980 年，粮食和人几乎在同一个纬度上平衡。到 2025 年，两个平衡点隔着将近 400 公里。",
   date: "2026 年 12 月",
   minutes: 15,
   blocks: [
     { h: "问题", id: "why" },
-    `先设想一杆很长的秤。秤杆上刻的是纬度，从海口的 20 度到哈尔滨的 45 度。每个省在自己省会的纬度上挂一只袋子，袋子里装着这一年打下的粮食。提绳放在哪里，秤杆才不偏？那个位置就是全国粮食的<b>平衡点</b>。`,
-    `1980 年，提绳要放在北纬 ${f2(G("1980")[0])} 度。同一年把袋子里的粮食换成人，提绳只需要挪 ${f2(D.gap["1980"][0])} 度。那时候，粮食和人大致在同一个地方平衡。`,
+    `先设想一根很长的扁担。上面刻着纬度，从海口的 20 度到哈尔滨的 45 度。每个省在自己省会的纬度上挂一只袋子，袋子里装着这一年打下的粮食。肩膀放在哪里，才挑得平？那个位置就是全国粮食的<b>平衡点</b>。`,
+    `1980 年，肩膀要放在北纬 ${f2(G("1980")[0])} 度。同一年把袋子里的粮食换成人，肩膀只需要挪 ${f2(D.gap["1980"][0])} 度。那时候，粮食和人大致在同一个地方平衡。`,
     `2025 年，粮食的平衡点在 ${f2(G("2025")[0])} 度，人的在 ${f2(D.pop.pop_res["2025"][0])} 度，差了 ${f2(D.gap["2025"][0])} 度，约 395 公里。`,
-    "这篇报告回答三件事：粮食往北走了多少，人往哪里走，两者拉开的这些年里，水、土和种粮的人各自怎样了。前两件可以算出来；第三件只能列出查得到的事实，不能从秤上推出来。",
+    "这篇报告回答三件事：粮食往北走了多少，人往哪里走，两者拉开的这些年里，水、土和种粮的人各自怎样了。前两件可以算出来；第三件只能列出查得到的事实，不能从扁担上推出来。",
     { eq: "\\varphi(t)=\\frac{\\sum_i w_i(t)\\,\\varphi_i}{\\sum_i w_i(t)}", n: "1" },
     "式中 $\\varphi_i$ 是第 $i$ 个省的省会纬度，$w_i(t)$ 是它在 $t$ 年的产量或人口。纬度 1 度折合 111 公里。",
     {
@@ -134,8 +134,8 @@ const zh: Analysis = {
       title: "两个约定",
     },
 
-    { h: "平衡点停了三十年，又走了三百多公里", id: "rod" },
-    { slot: "rod" },
+    { h: "平衡点停了三十年，又走了三百多公里", id: "balance" },
+    { slot: "pole" },
     `1949—1951 年三年平均，平衡点在北纬 ${f2(cap["1949"][0])} 度。1979—1981 年是 ${f2(cap["1979"][0])} 度。中间三十年，它随着年成在 32.3 度到 33.1 度之间来回摆，首尾相比几乎没有动。`,
     `后来的四十五年不一样。2001—2003 年到了 ${f2(cap["2001"][0])} 度，2024—2026 年到了 ${f2(cap["2024"][0])} 度。从 1979—1981 年算起，一共北移 <b>${f2(capShift)} 度，约 ${capKm} 公里</b>。放到地面上，起点在河南南部的确山附近，终点在河南北部的浚县附近。`,
     "这段路走得不匀。最快的是 2003 年到 2013 年，十年走了 1.6 度。2010 年，平衡点越过了郑州的纬度。2015 年以后明显慢下来，到 2026 年的十一年里只走了 0.28 度。",
@@ -146,7 +146,7 @@ const zh: Analysis = {
 
     { h: "人没有跟着粮食走", id: "people" },
     { slot: "gap" },
-    `人口用同一杆秤来称。口径最一致的是 1990 年以后的四次普查[^4]：平衡点从北纬 ${f2(D.pop.pop_census["1990"][0])} 度到 ${f2(D.pop.pop_census["2020"][0])} 度，三十年<b>南移 0.43 度，约 48 公里</b>（按未取整的数算）。换成几何中心，是 ${f2(Math.abs(D.pop_shift[1]))} 度。常住人口的数还在往南，2025 年是 ${f2(D.pop.pop_res["2025"][0])} 度[^5]。`,
+    `人口挂上同一根扁担。口径最一致的是 1990 年以后的四次普查[^4]：平衡点从北纬 ${f2(D.pop.pop_census["1990"][0])} 度到 ${f2(D.pop.pop_census["2020"][0])} 度，三十年<b>南移 0.43 度，约 48 公里</b>（按未取整的数算）。换成几何中心，是 ${f2(Math.abs(D.pop_shift[1]))} 度。常住人口的数还在往南，2025 年是 ${f2(D.pop.pop_res["2025"][0])} 度[^5]。`,
     "南移的四分之三左右来自广东和海南。1990 年到 2020 年，广东的人口占比从 5.6% 升到 8.9%，东北三省合计从 8.8% 降到 7.0%。往北拉的也有，主要是新疆和北京，力量小得多。",
     "所以两个点分开，大部分是粮食走出来的。人只往反方向挪了一小段。",
     `1980 年两点几乎重合，那时各省的人均产量差得还不算远。那一年黑龙江人均产粮 456 千克，广东 346 千克，全国平均 ${eq["1980-pop_iss"].per_head} 千克，江苏、湖南、浙江都高出平均。2025 年，黑龙江人均 2733 千克，广东 103 千克，浙江 99 千克，全国平均 ${eq["2025-pop_res"].per_head} 千克。`,
@@ -163,8 +163,8 @@ const zh: Analysis = {
     periodTable(true),
     "分段看，1980 年代是单产和面积各占一半，1990 年代以后以面积为主。北移最快的 2002—2004 年到 2013—2015 年，面积占了 88%。",
     { slot: "push" },
-    `再问是哪些省推动的。黑龙江一省推了 ${f2(by.Heilongjiang)} 度，占四分之一强。第二位是广东和海南，${f2(by.Guangdong)} 度：它们在南端，自己变轻，秤就往北偏。接下来是吉林 ${f2(by.Jilin)} 度、内蒙古 ${f2(by.InnerMongolia)} 度、新疆 ${f2(by.Xinjiang)} 度。合起来，北方变重占 ${f2(D.push.north)} 度，南方变轻占 ${f2(D.push.south)} 度。`,
-    `这也不只是黑龙江的事。把它从秤上拿掉，北移仍有 ${f2(D.push.without_heilongjiang)} 度；把东北三省和内蒙古都拿掉，还有 ${f2(D.push.without_northeast4)} 度。`,
+    `再问是哪些省推动的。黑龙江一省推了 ${f2(by.Heilongjiang)} 度，占四分之一强。第二位是广东和海南，${f2(by.Guangdong)} 度：它们在南端，自己变轻，平衡点就往北移。接下来是吉林 ${f2(by.Jilin)} 度、内蒙古 ${f2(by.InnerMongolia)} 度、新疆 ${f2(by.Xinjiang)} 度。合起来，北方变重占 ${f2(D.push.north)} 度，南方变轻占 ${f2(D.push.south)} 度。`,
+    `这也不只是黑龙江的事。把它从扁担上拿掉，北移仍有 ${f2(D.push.without_heilongjiang)} 度；把东北三省和内蒙古都拿掉，还有 ${f2(D.push.without_northeast4)} 度。`,
     {
       derive: "三项是怎样分开的",
       steps: [
@@ -229,7 +229,7 @@ const zh: Analysis = {
         "<b>可以确定的。</b>粮食的平衡点往北走了约三度，两种算法和两篇论文方向一致；起点另有一份资料核对过。人口的平衡点同期略往南。北方产量 2005 年过半。",
         "<b>推断。</b>北移以面积为主，来自本研究的拆分；换用北方占比或只算三大主粮，面积仍排第一，比例在 48% 到 67% 之间。",
         "<b>不清楚的。</b>1988 年以后各省之间到底运了多少粮；虚拟水该取哪个数；南方少种的粮，有多少是因为收益，有多少是因为城市占地，有多少是因为人走了。",
-        "<b>没有做的。</b>省内的位置没有细分。粮食在一个省里面怎样移动，这杆秤看不见，由此带来的偏差有多大也没有估计。",
+        "<b>没有做的。</b>省内的位置没有细分。粮食在一个省里面怎样移动，这根扁担看不见，由此带来的偏差有多大也没有估计。",
       ],
     },
     "早年的数字也要打折扣。1949 年到 1970 年代的分省产量是后来补编的，加总与全国数有出入。它们足够说明“那三十年没有明显移动”，不够说明某一年偏了零点几度。",
@@ -252,7 +252,7 @@ const zh: Analysis = {
     { h: "附录：怎么核对的", id: "checks" },
     {
       list: [
-        "<b>秤真的平。</b>每一年各省对平衡点的力矩相加，都小于百万分之一；用四舍五入以后的数重算，平衡点差不到 0.01 度。",
+        "<b>真的挑得平。</b>每一年各省对平衡点的力矩相加，都小于百万分之一；用四舍五入以后的数重算，平衡点差不到 0.01 度。",
         "<b>加总。</b>分省产量相加，再与公布的全国数比。1978 年以后，除 1982 年和 1987 年差 0.3% 和 0.5%，核对过的年份都一致；1963—1977 年，差别在 −4.0% 到 +1.5% 之间。",
         "<b>第二个来源。</b>用美国农业部 1992 年公报转录的分省产量重算[^25]，1979、1980、1981 年是 32.88、32.78、32.76 度，这里是 32.85、32.74、32.71 度。",
         "<b>错印。</b>《数据集》里有三处明显的印刷错误：海南 2006 年的粮食、辽宁 1981 年和湖南 1962 年的人口。都改过，并留了记录。",
@@ -295,15 +295,15 @@ const zh: Analysis = {
 /* ---- English ---- */
 const en: Analysis = {
   title: "The granary moves north: 45 years, more than 300 kilometres",
-  dek: "Hang every Chinese province’s grain on a rod marked in latitude. In 1980 grain and people balanced at almost the same point. By 2025 the two points were nearly 400 kilometres apart.",
+  dek: "Hang every Chinese province’s grain on a carrying pole marked in latitude. In 1980 grain and people balanced at almost the same point. By 2025 the two points were nearly 400 kilometres apart.",
   date: "December 2026",
   minutes: 16,
   blocks: [
     { h: "The question", id: "why" },
-    "Picture a very long steelyard, the hand-held balance once used in every Chinese market. Its rod is marked in latitude, from Haikou at 20° to Harbin at 45°. Each province hangs a bag at the latitude of its capital, filled with the grain it harvested that year. Where must the cord be tied for the rod to stay level? That place is the country’s <b>balance point</b> for grain.",
-    `In 1980 the cord went at ${f2(G("1980")[0])}° north. Swap the grain in the bags for people, and it had to move by only ${f2(D.gap["1980"][0])}°. Grain and people balanced in roughly the same place.`,
+    "Picture a very long carrying pole, the kind laid across one shoulder with a load at each end. It is marked in latitude, from Haikou at 20° to Harbin at 45°. Each province hangs a bag at the latitude of its capital, filled with the grain it harvested that year. Where must the shoulder go for the pole to stay level? That place is the country’s <b>balance point</b> for grain.",
+    `In 1980 the shoulder went at ${f2(G("1980")[0])}° north. Swap the grain in the bags for people, and it had to move by only ${f2(D.gap["1980"][0])}°. Grain and people balanced in roughly the same place.`,
     `In 2025 grain balanced at ${f2(G("2025")[0])}° and people at ${f2(D.pop.pop_res["2025"][0])}°. The difference, ${f2(D.gap["2025"][0])}°, is about 395 km.`,
-    "This report asks three things: how far north the grain has gone, which way people went, and what happened to water, soil and grain farmers while the two drew apart. The first two can be calculated. For the third there are only facts to set side by side; the rod does not explain them.",
+    "This report asks three things: how far north the grain has gone, which way people went, and what happened to water, soil and grain farmers while the two drew apart. The first two can be calculated. For the third there are only facts to set side by side; the pole does not explain them.",
     { eq: "\\varphi(t)=\\frac{\\sum_i w_i(t)\\,\\varphi_i}{\\sum_i w_i(t)}", n: "1" },
     "Here $\\varphi_i$ is the latitude of province $i$’s capital and $w_i(t)$ its output, or population, in year $t$. One degree of latitude is taken as 111 km.",
     {
@@ -311,8 +311,8 @@ const en: Analysis = {
       title: "Two conventions",
     },
 
-    { h: "Thirty years of standing still, then more than 300 km", id: "rod" },
-    { slot: "rod" },
+    { h: "Thirty years of standing still, then more than 300 km", id: "balance" },
+    { slot: "pole" },
     `Averaged over 1949–51, the balance point was at ${f2(cap["1949"][0])}°N. Over 1979–81 it was at ${f2(cap["1979"][0])}°N. In between it swung with the harvests, from about 32.3° to 33.1°, and ended almost where it began.`,
     `The next forty-five years were different. By 2001–03 it had reached ${f2(cap["2001"][0])}°, and by 2024–26, ${f2(cap["2024"][0])}°. Counted from 1979–81 that is <b>${f2(capShift)}° north, about ${capKm} km</b>. On the ground, it runs from near Queshan in southern Henan to near Xunxian in the north of the same province.`,
     "The pace was uneven. The quickest stretch was 2003 to 2013, 1.6° in ten years. In 2010 the point passed the latitude of Zhengzhou. After 2015 it slowed sharply: 0.28° in the eleven years to 2026.",
@@ -323,7 +323,7 @@ const en: Analysis = {
 
     { h: "People did not follow the grain", id: "people" },
     { slot: "gap" },
-    `Population goes on the same rod. The most consistent counts are the four censuses since 1990[^4]. Their balance point went from ${f2(D.pop.pop_census["1990"][0])}°N to ${f2(D.pop.pop_census["2020"][0])}°N, <b>0.43° south, about 48 km</b>, in thirty years (worked from unrounded figures). By geometric centres it is ${f2(Math.abs(D.pop_shift[1]))}°. Figures for residents show the drift continuing, to ${f2(D.pop.pop_res["2025"][0])}° in 2025[^5].`,
+    `Population goes on the same pole. The most consistent counts are the four censuses since 1990[^4]. Their balance point went from ${f2(D.pop.pop_census["1990"][0])}°N to ${f2(D.pop.pop_census["2020"][0])}°N, <b>0.43° south, about 48 km</b>, in thirty years (worked from unrounded figures). By geometric centres it is ${f2(Math.abs(D.pop_shift[1]))}°. Figures for residents show the drift continuing, to ${f2(D.pop.pop_res["2025"][0])}° in 2025[^5].`,
     "About three-quarters of it comes from Guangdong and Hainan. Between 1990 and 2020 Guangdong went from 5.6% of the population to 8.9%, while the three northeastern provinces together went from 8.8% to 7.0%. Some places pulled north, chiefly Xinjiang and Beijing, but with much less force.",
     "So the gap was opened mostly by grain. People moved a short way in the other direction.",
     `When the two points all but coincided in 1980, output per head did not yet differ so widely between provinces. Heilongjiang grew 456 kg a head that year, Guangdong 346 kg, and the country ${eq["1980-pop_iss"].per_head} kg; Jiangsu, Hunan and Zhejiang were all above that average. In 2025 Heilongjiang grew 2,733 kg a head, Guangdong 103, Zhejiang 99, and the country ${eq["2025-pop_res"].per_head}.`,
@@ -340,8 +340,8 @@ const en: Analysis = {
     periodTable(false),
     "Period by period, the 1980s were half yield and half area; from the 1990s on, area led. In the fastest stretch, 2002–04 to 2013–15, it accounted for 88%.",
     { slot: "push" },
-    `Which provinces did it? Heilongjiang alone moved the point ${f2(by.Heilongjiang)}°, more than a quarter of the total. Next came Guangdong with Hainan, ${f2(by.Guangdong)}°: they sit at the southern end, and as they grew lighter the rod tipped north. Then Jilin (${f2(by.Jilin)}°), Inner Mongolia (${f2(by.InnerMongolia)}°) and Xinjiang (${f2(by.Xinjiang)}°). In all, the north getting heavier accounts for ${f2(D.push.north)}° and the south getting lighter for ${f2(D.push.south)}°.`,
-    `It is not only Heilongjiang’s doing. Take that province off the rod and the shift is still ${f2(D.push.without_heilongjiang)}°. Take off all three northeastern provinces and Inner Mongolia, and ${f2(D.push.without_northeast4)}° remains.`,
+    `Which provinces did it? Heilongjiang alone moved the point ${f2(by.Heilongjiang)}°, more than a quarter of the total. Next came Guangdong with Hainan, ${f2(by.Guangdong)}°: they sit at the southern end, and as they grew lighter the balance point moved north. Then Jilin (${f2(by.Jilin)}°), Inner Mongolia (${f2(by.InnerMongolia)}°) and Xinjiang (${f2(by.Xinjiang)}°). In all, the north getting heavier accounts for ${f2(D.push.north)}° and the south getting lighter for ${f2(D.push.south)}°.`,
+    `It is not only Heilongjiang’s doing. Take that province off the pole and the shift is still ${f2(D.push.without_heilongjiang)}°. Take off all three northeastern provinces and Inner Mongolia, and ${f2(D.push.without_northeast4)}° remains.`,
     {
       derive: "How the three were separated",
       steps: [
@@ -406,7 +406,7 @@ const en: Analysis = {
         "<b>Established.</b> Grain’s balance point moved about three degrees north. Two methods and two published papers agree on the direction, and a second source confirms the starting point. Population’s moved slightly south. The north passed half of output in 2005.",
         "<b>Inferred.</b> That the shift is mainly a matter of area rests on this study’s own breakdown. Using the northern share, or the three staples alone, area still comes first, at between 48% and 67%.",
         "<b>Unclear.</b> How much grain has really moved between provinces since 1988; which figure for virtual water to use; and how much of the south’s lost grain is due to low returns, how much to building, and how much to people leaving.",
-        "<b>Not done.</b> Nothing was resolved within provinces. How grain has moved inside each one is invisible to this rod, and the error that brings was not estimated.",
+        "<b>Not done.</b> Nothing was resolved within provinces. How grain has moved inside each one is invisible to this pole, and the error that brings was not estimated.",
       ],
     },
     "The early figures need a discount as well. Provincial output from 1949 to the 1970s was compiled afterwards, and does not add up exactly to the national total. It is good enough to say that nothing much moved in those thirty years. It is not good enough to say that one year was off by a few tenths of a degree.",
@@ -422,14 +422,14 @@ const en: Analysis = {
     { h3: "End points" },
     "Each end is a three-year mean: 1949–51, 1979–81 and 2024–26. The breakdown needs figures by crop, and for 2026 these have not yet been published by province, so it ends at 2023–25. That is why its total is 2.89° and not 2.93°.",
     { h3: "Added after seeing the results" },
-    "How far each province tipped the rod was worked out afterwards: the change in its share, times the distance between its latitude and the midpoint of the two balance points. The provinces add up to the whole shift. The 1980 population point was also added later, and only shows how close the two points then were.",
+    "How far each province moved the balance point was worked out afterwards: the change in its share, times the distance between its latitude and the midpoint of the two balance points. The provinces add up to the whole shift. The 1980 population point was also added later, and only shows how close the two points then were.",
     { h3: "Planned but not done" },
     "The plan included a third method, placing Heilongjiang, Inner Mongolia and Xinjiang at centres worked out from prefecture-level output. The prefecture figures that can be read openly do not match in years or definitions, and it was dropped.",
 
     { h: "Appendix: how it was checked", id: "checks" },
     {
       list: [
-        "<b>The rod does balance.</b> In every year the provinces’ moments about the balance point add up to less than one millionth. Reworked from rounded figures, the point moves by less than 0.01°.",
+        "<b>The pole does balance.</b> In every year the provinces’ moments about the balance point add up to less than one millionth. Reworked from rounded figures, the point moves by less than 0.01°.",
         "<b>Sums.</b> The provinces were added up and compared with published national output. From 1978 on they agree in every year checked but 1982 and 1987, which are off by 0.3% and 0.5%. In 1963–1977 they are between 4.0% below and 1.5% above it.",
         "<b>A second source.</b> Provincial output transcribed in a US Department of Agriculture bulletin of 1992[^25] gives 32.88°, 32.78° and 32.76° for 1979, 1980 and 1981, against 32.85°, 32.74° and 32.71° here.",
         "<b>Misprints.</b> The China Grain Data Assembly has three plain misprints: Hainan’s grain in 2006, and the populations of Liaoning in 1981 and Hunan in 1962. All three were corrected and logged.",
@@ -490,7 +490,7 @@ export const grainMovesNorthLayout: Record<Lang, AnalysisLayout> = {
       "分省余缺是按人均算出来的，不是调运量。水、土和收益的数字只与北移并列，不写成它的结果。",
     ],
     findings: [
-      { id: "rod", kicker: "平衡点", h: "平衡点停了三十年，又走了三百多公里" },
+      { id: "balance", kicker: "平衡点", h: "平衡点停了三十年，又走了三百多公里" },
       { id: "people", kicker: "人口", h: "人没有跟着粮食走" },
       { id: "land", kicker: "面积、结构、单产", h: "种粮的地换了位置" },
       { id: "crops", kicker: "三种主粮", h: "水稻和玉米往北，小麦没有动" },
@@ -520,7 +520,7 @@ export const grainMovesNorthLayout: Record<Lang, AnalysisLayout> = {
       "Provincial surpluses are worked out per head and are not shipments. Figures on water, soil and returns are set beside the move north, not presented as its result.",
     ],
     findings: [
-      { id: "rod", kicker: "The balance point", h: "Thirty years of standing still, then more than 300 km" },
+      { id: "balance", kicker: "The balance point", h: "Thirty years of standing still, then more than 300 km" },
       { id: "people", kicker: "Population", h: "People did not follow the grain" },
       { id: "land", kicker: "Area, crops, yield", h: "The land changed places" },
       { id: "crops", kicker: "Three staples", h: "Rice and maize went north; wheat did not" },
