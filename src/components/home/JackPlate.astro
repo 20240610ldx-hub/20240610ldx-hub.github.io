@@ -1,0 +1,39 @@
+---
+/**
+ * The plate of the switchboard study: the telephone that did the operators' work, before their board
+ * (a still of the study's opening: tools/stills/openings.py).
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+---
+
+<div class="room" data-plate="jack" role="img" aria-label={zh ? "一部拨号电话，后面是一座木制电话交换台，每盏灯代表一千名接线员。" : "A dial telephone, and behind it a wooden switchboard on which each lamp stands for a thousand operators."}>
+  {["day", "night"].map((m) => <img class={m} src={`/stills/switchboard-${m}.avif`} width="1320" height="840" alt="" loading="lazy" decoding="async" />)}
+</div>
+
+<style>
+  .room {
+    overflow: hidden;
+    border-radius: var(--radius-media);
+    background: #cfd6d4;
+  }
+  :global(html[data-mode="dark"]) .room {
+    background: #232a30;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+  }
+</style>

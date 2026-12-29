@@ -3,8 +3,9 @@
  * Research on the home page: every study in its own form, so that no two pieces are drawn alike.
  * The cooling study leads across the page, the city's edge under a scan line; then an ink gorge
  * beside a stippled tree; then a desk of catalogue cards; a cloth of 142
- * countries, hung across the page; a net in the river beside a lacquer board; a block of mountains with
- * the river's bend in it; three of sixteen voices; last, a copier's
+ * countries, hung across the page; a net in the river beside a lacquer board; a limewashed wall with a
+ * year's harvest on it; a block of mountains with the river's bend in it; a trench; the feet of two glasses
+ * beside a telephone; three of sixteen voices; last, a copier's
  * sheet, an arrivals board and a ledger strip side by side. Stills
  * and dots taken from the studies' own openings, no WebGL here. Titles and summaries come from data/research.ts.
  */
@@ -23,6 +24,9 @@ import NetPlate from "./NetPlate.astro";
 import ShipanPlate from "./ShipanPlate.astro";
 import BendPlate from "./BendPlate.astro";
 import TrenchPlate from "./TrenchPlate.astro";
+import WallPlate from "./WallPlate.astro";
+import SiltPlate from "./SiltPlate.astro";
+import JackPlate from "./JackPlate.astro";
 import { posts } from "../../lib/posts";
 import { phrases, words } from "../../lib/text";
 import { localize, t, type Lang } from "../../i18n/ui";
@@ -34,7 +38,7 @@ const { lang } = Astro.props;
 const zh = lang === "zh";
 const all = (await posts(lang)).filter((p) => p.kind === "study");
 const by = (slug: string) => all.find((p) => p.slug === slug)!;
-const [lead, gorge, tree, desk, rooms, copy, board, ledger, cloth, net, terms, bend, trench] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response", "dormitory-life", "spinach-decimal-point", "promised-years", "us-china-export-controls", "necessity-and-chance", "yangtze-ban", "solar-terms", "first-bend", "kaifeng"].map(by);
+const [lead, gorge, tree, desk, rooms, copy, board, ledger, cloth, net, terms, bend, trench, grain, silt, jack] = ["urban-agriculture-cooling", "local-governance", "liaoning-school-age", "smallholder-response", "dormitory-life", "spinach-decimal-point", "promised-years", "us-china-export-controls", "necessity-and-chance", "yangtze-ban", "solar-terms", "first-bend", "kaifeng", "grain-moves-north", "yellow-river-silt", "switchboard-operators"].map(by);
 const meta = (p: typeof lead) => ({ rel: p.key, title: p.title, category: p.category, date: p.date, lang });
 const read = zh ? "阅读研究" : "Read the study";
 ---
@@ -111,6 +115,14 @@ const read = zh ? "阅读研究" : "Read the study";
     </article>
   </div>
 
+  <article class="wall-a">
+    <WallPlate lang={lang} href={grain.href}>
+      <TopicMeta {...meta(grain)} />
+      <h3 class="ti wide"><a href={grain.href}>{zh ? phrases(grain.title).map((p) => <span class="ph" set:html={words(p)} />) : grain.title}</a></h3>
+      <p class="dk">{grain.dek}</p>
+    </WallPlate>
+  </article>
+
   <article class="lead bend-a">
     <div class="lead-text grid">
       <div class="lead-title">
@@ -132,6 +144,21 @@ const read = zh ? "阅读研究" : "Read the study";
     </div>
     <a class="art" href={trench.href} tabindex="-1" aria-hidden="true"><TrenchPlate lang={lang} /></a>
   </article>
+
+  <div class="pair grid">
+    <article class="half silt-c">
+      <TopicMeta {...meta(silt)} />
+      <a class="art" href={silt.href} tabindex="-1" aria-hidden="true"><SiltPlate lang={lang} /></a>
+      <h3 class="ti"><a href={silt.href}>{silt.title}</a></h3>
+      <p class="dk">{silt.dek}</p>
+    </article>
+    <article class="half jack-c">
+      <TopicMeta {...meta(jack)} />
+      <a class="art" href={jack.href} tabindex="-1" aria-hidden="true"><JackPlate lang={lang} /></a>
+      <h3 class="ti"><a href={jack.href}>{jack.title}</a></h3>
+      <p class="dk">{jack.dek}</p>
+    </article>
+  </div>
 
   <article class="rooms">
     <div class="rooms-text">
@@ -304,6 +331,21 @@ const read = zh ? "阅读研究" : "Read the study";
     margin-top: 0;
   }
 
+  /* ───────── the wall ───────── */
+  .wall-a {
+    margin-top: var(--section-lg);
+  }
+  .ti.wide {
+    margin-top: var(--space-8);
+    font-size: clamp(24px, calc(24px + 10 * (100vw - 390px) / 1050), 34px);
+    line-height: 1.24;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+  }
+  .wall-a .dk {
+    margin-top: 0;
+  }
+
   /* ───────── the voices ───────── */
   .rooms {
     display: grid;
@@ -335,10 +377,12 @@ const read = zh ? "阅读研究" : "Read the study";
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .gorge-c,
+    .silt-c,
     .net-c {
       grid-column: 1 / span 7;
     }
     .tree-c,
+    .jack-c,
     .terms-c {
       grid-column: 8 / -1;
     }

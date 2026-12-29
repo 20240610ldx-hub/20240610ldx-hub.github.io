@@ -1,0 +1,128 @@
+---
+/**
+ * The grain study on the home page: the limewashed wall itself, with this year's harvest in its bamboo and a stroke
+ * for every year above it (a still of the study's opening: tools/stills/openings.py). What is said of the study stands
+ * on the wall, where there is room for it; the slot takes it.
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  href: string;
+}
+const { lang, href } = Astro.props;
+const zh = lang === "zh";
+/** beside the strokes, in hundredths of the picture: on a wide page, and on a phone's */
+const tags = [
+  { k: "", t: "1949", at: [53.2, 47], sm: [55, 76.4] },
+  { k: "", t: "2026", at: [59.8, 9.4], sm: [62, 43.2] },
+  { k: "people", t: zh ? "人" : "People", at: [47, 9.9], sm: [45, 43.4] },
+];
+---
+
+<div class="wall" data-plate="wall">
+  <a class="pic" href={href} tabindex="-1" aria-hidden="true">
+    {["day", "night"].map((m) => (
+      <picture class={m}>
+        <source media="(max-width: 767px)" srcset={`/stills/grain-sm-${m}.avif`} width="780" height="1240" />
+        <img src={`/stills/grain-${m}.avif`} width="1820" height="910" alt="" loading="lazy" decoding="async" />
+      </picture>
+    ))}
+    {tags.map((t) => <span class:list={["tag", t.k]} style={`--x:${t.at[0]}%;--y:${t.at[1]}%;--xs:${t.sm[0]}%;--ys:${t.sm[1]}%`}>{t.t}</span>)}
+  </a>
+  <div class="on"><slot /></div>
+</div>
+
+<style>
+  .wall {
+    position: relative;
+    /* what is written on it: the study's own indigo by day, lime after dark */
+    --ink: #1f2f57;
+    --fg-1: #23262c;
+    --fg-3: #4a4b4a;
+    --bg-3: #dcd9ce;
+    --pill-line-active: #cbc7ba;
+  }
+  :global(html[data-mode="dark"]) .wall {
+    --ink: #e6ddc6;
+    --fg-1: #efeadd;
+    --fg-3: #c3c4cb;
+    --bg-3: #4a536b;
+    --pill-line-active: #5b6580;
+  }
+  .pic {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+    background: #e9e6de;
+  }
+  :global(html[data-mode="dark"]) .pic {
+    background: #40465a;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+  }
+  .tag {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    translate: 0 -50%;
+    color: var(--fg-1);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 700ms 500ms;
+  }
+  .tag.people {
+    translate: -100% -50%;
+    color: #a4352b;
+  }
+  :global(html[data-mode="dark"]) .tag.people {
+    color: #f08d7e;
+  }
+  .wall[data-wait] .tag {
+    opacity: 0;
+    transition: none;
+  }
+  .on {
+    position: absolute;
+    left: var(--space-48);
+    top: var(--space-40, 40px);
+    width: min(36%, 460px);
+    display: grid;
+    gap: var(--space-12);
+  }
+  @media (max-width: 1023px) {
+    .on {
+      left: var(--space-24);
+      top: var(--space-24);
+      width: 40%;
+    }
+  }
+  @media (max-width: 767px) {
+    .pic {
+      border-radius: 0;
+      margin-inline: calc(-1 * var(--grid-margin));
+    }
+    .on {
+      left: 0;
+      width: 100%;
+    }
+    .tag {
+      left: var(--xs);
+      top: var(--ys);
+      font-size: 13px;
+    }
+  }
+</style>

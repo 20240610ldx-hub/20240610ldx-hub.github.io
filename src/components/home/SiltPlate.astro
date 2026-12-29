@@ -1,0 +1,90 @@
+---
+/**
+ * The plate of the Yellow River study: the feet of its two glasses, the river's water of the fifties and sixties and of
+ * the last ten years, each a metre of it left to settle, and beside each as many bank cards as its silt is high
+ * (a still of the study's opening: tools/stills/openings.py).
+ */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const zh = Astro.props.lang === "zh";
+const glasses = [
+  { x: 35.5, b: zh ? "27.2 毫米" : "27.2 mm", s: zh ? "1956—1969 年的平均" : "1956–1969 average" },
+  { x: 81.4, b: zh ? "4.4 毫米" : "4.4 mm", s: zh ? "最近十年的平均" : "last ten years" },
+];
+---
+
+<div class="feet" data-plate="silt" role="img" aria-label={zh ? "两只玻璃筒的底部，水已经澄清。左边一筒沉下 27.2 毫米厚的沙，和三十六张银行卡一样高；右边 4.4 毫米，六张卡。" : "The feet of two glass cylinders whose water has cleared. In the left one 27.2 mm of silt have settled, as high as thirty-six bank cards; in the right one 4.4 mm, six cards."}>
+  {["day", "night"].map((m) => <img class={m} src={`/stills/silt-${m}.avif`} width="1500" height="800" alt="" loading="lazy" decoding="async" />)}
+  {glasses.map((g) => <span class="cap" style={`left:${g.x}%`}><b>{g.b}</b><small>{g.s}</small></span>)}
+</div>
+<p class="key">
+  <span>{zh ? "一米深的潼关河水，沙压实以后的厚度" : "From a metre of river water at Tongguan, the silt packed as it would lie"}</span>
+  <span>{zh ? "卡片一样比例，每张 0.76 毫米" : "Cards to the same scale, 0.76 mm each"}</span>
+</p>
+
+<style>
+  .feet {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-media);
+    background: #c9b993;
+    container-type: inline-size;
+  }
+  :global(html[data-mode="dark"]) .feet {
+    background: #28303c;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .night,
+  :global(html[data-mode="dark"]) .day {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .night {
+    display: block;
+    filter: brightness(1.3);
+  }
+  /* written on the stone at each glass's foot */
+  .cap {
+    position: absolute;
+    top: 74.5%;
+    display: grid;
+    gap: 3px;
+    justify-items: center;
+    translate: -50% 0;
+    color: #2a2112;
+    white-space: nowrap;
+    line-height: 1.2;
+    transition: opacity 700ms 300ms;
+  }
+  :global(html[data-mode="dark"]) .cap {
+    color: #ece5d2;
+  }
+  .cap b {
+    font-size: clamp(17px, 3.1cqi, 24px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .cap small {
+    font-size: clamp(11.5px, 1.75cqi, 14px);
+  }
+  .feet[data-wait] .cap {
+    opacity: 0;
+    transition: none;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-24);
+    margin-top: var(--space-12);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+    color: var(--fg-3);
+  }
+</style>
