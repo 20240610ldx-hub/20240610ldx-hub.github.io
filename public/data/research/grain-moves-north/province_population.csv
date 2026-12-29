@@ -1,0 +1,368 @@
+year,province_zh,province_en,side,population_10k,basis,source
+1953,北京,Beijing,north,276.6,"year-end total, as compiled",iss16
+1953,天津,Tianjin,north,462,"year-end total, as compiled",iss16
+1953,河北,Hebei,north,3343,"year-end total, as compiled",iss16
+1953,山西,Shanxi,north,1426.8,"year-end total, as compiled",iss16
+1953,内蒙古,Inner Mongolia,north,758,"year-end total, as compiled",iss16
+1953,辽宁,Liaoning,north,2039,"year-end total, as compiled",iss16
+1953,吉林,Jilin,north,1133.2,"year-end total, as compiled",iss16
+1953,黑龙江,Heilongjiang,north,1189.7,"year-end total, as compiled",iss16
+1953,上海,Shanghai,south,615.2,"year-end total, as compiled",iss16
+1953,江苏,Jiangsu,south,3817,"year-end total, as compiled",iss16
+1953,浙江,Zhejiang,south,2269,"year-end total, as compiled",iss16
+1953,安徽,Anhui,south,3066,"year-end total, as compiled",iss16
+1953,福建,Fujian,south,1302.5,"year-end total, as compiled",iss16
+1953,江西,Jiangxi,south,1695,"year-end total, as compiled",iss16
+1953,山东,Shandong,north,4924,"year-end total, as compiled",iss16
+1953,河南,Henan,north,4425,"year-end total, as compiled",iss16
+1953,湖北,Hubei,south,2807,"year-end total, as compiled",iss16
+1953,湖南,Hunan,south,3349.7,"year-end total, as compiled",iss16
+1953,广东,Guangdong,south,2982.7,"year-end total, as compiled",iss16
+1953,广西,Guangxi,south,1976,"year-end total, as compiled",iss16
+1953,海南,Hainan,south,266,"year-end total, as compiled",iss16
+1953,四川,Sichuan,south,6508,"year-end total, as compiled",iss16
+1953,贵州,Guizhou,south,1522,"year-end total, as compiled",iss16
+1953,云南,Yunnan,south,1731,"year-end total, as compiled",iss16
+1953,陕西,Shaanxi,north,1615,"year-end total, as compiled",iss16
+1953,甘肃,Gansu,north,1100,"year-end total, as compiled",iss16
+1953,青海,Qinghai,north,164,"year-end total, as compiled",iss16
+1953,宁夏,Ningxia,north,151,"year-end total, as compiled",iss16
+1953,新疆,Xinjiang,north,478,"year-end total, as compiled",iss16
+1964,北京,Beijing,north,293,"year-end total, as compiled",iss16
+1964,天津,Tianjin,north,221,"year-end total, as compiled",iss16
+1964,河北,Hebei,north,3997,"year-end total, as compiled",iss16
+1964,山西,Shanxi,north,1824.4,"year-end total, as compiled",iss16
+1964,内蒙古,Inner Mongolia,north,1254,"year-end total, as compiled",iss16
+1964,辽宁,Liaoning,north,2734,"year-end total, as compiled",iss16
+1964,吉林,Jilin,north,1595.1,"year-end total, as compiled",iss16
+1964,黑龙江,Heilongjiang,north,2053.3,"year-end total, as compiled",iss16
+1964,上海,Shanghai,south,1086.2,"year-end total, as compiled",iss16
+1964,江苏,Jiangsu,south,4512,"year-end total, as compiled",iss16
+1964,浙江,Zhejiang,south,2875,"year-end total, as compiled",iss16
+1964,安徽,Anhui,south,3181,"year-end total, as compiled",iss16
+1964,福建,Fujian,south,1703.5,"year-end total, as compiled",iss16
+1964,江西,Jiangxi,south,2144,"year-end total, as compiled",iss16
+1964,山东,Shandong,north,5606,"year-end total, as compiled",iss16
+1964,河南,Henan,north,5099,"year-end total, as compiled",iss16
+1964,湖北,Hubei,south,3418,"year-end total, as compiled",iss16
+1964,湖南,Hunan,south,3785.1,"year-end total, as compiled",iss16
+1964,广东,Guangdong,south,3754.8,"year-end total, as compiled",iss16
+1964,广西,Guangxi,south,2362,"year-end total, as compiled",iss16
+1964,海南,Hainan,south,353,"year-end total, as compiled",iss16
+1964,四川,Sichuan,south,6898,"year-end total, as compiled",iss16
+1964,贵州,Guizhou,south,1752,"year-end total, as compiled",iss16
+1964,云南,Yunnan,south,2088,"year-end total, as compiled",iss16
+1964,西藏,Tibet,south,135,"year-end total, as compiled",iss16
+1964,陕西,Shaanxi,north,2100,"year-end total, as compiled",iss16
+1964,甘肃,Gansu,north,1290,"year-end total, as compiled",iss16
+1964,青海,Qinghai,north,219,"year-end total, as compiled",iss16
+1964,宁夏,Ningxia,north,215,"year-end total, as compiled",iss16
+1964,新疆,Xinjiang,north,744,"year-end total, as compiled",iss16
+1980,北京,Beijing,north,885.7,"year-end total, as compiled",iss16
+1980,天津,Tianjin,north,749,"year-end total, as compiled",iss16
+1980,河北,Hebei,north,5168,"year-end total, as compiled",iss16
+1980,山西,Shanxi,north,2476.5,"year-end total, as compiled",iss16
+1980,内蒙古,Inner Mongolia,north,1876,"year-end total, as compiled",iss16
+1980,辽宁,Liaoning,north,3487,"year-end total, as compiled",iss16
+1980,吉林,Jilin,north,2210.7,"year-end total, as compiled",iss16
+1980,黑龙江,Heilongjiang,north,3203.8,"year-end total, as compiled",iss16
+1980,上海,Shanghai,south,1146.5,"year-end total, as compiled",iss16
+1980,江苏,Jiangsu,south,5938,"year-end total, as compiled",iss16
+1980,浙江,Zhejiang,south,3827,"year-end total, as compiled",iss16
+1980,安徽,Anhui,south,4893,"year-end total, as compiled",iss16
+1980,福建,Fujian,south,2517.8,"year-end total, as compiled",iss16
+1980,江西,Jiangxi,south,3270,"year-end total, as compiled",iss16
+1980,山东,Shandong,north,7296,"year-end total, as compiled",iss16
+1980,河南,Henan,north,7285,"year-end total, as compiled",iss16
+1980,湖北,Hubei,south,4684.5,"year-end total, as compiled",iss16
+1980,湖南,Hunan,south,5281,"year-end total, as compiled",iss16
+1980,广东,Guangdong,south,5227.7,"year-end total, as compiled",iss16
+1980,广西,Guangxi,south,3538,"year-end total, as compiled",iss16
+1980,海南,Hainan,south,552,"year-end total, as compiled",iss16
+1980,四川,Sichuan,south,9820,"year-end total, as compiled",iss16
+1980,贵州,Guizhou,south,2777,"year-end total, as compiled",iss16
+1980,云南,Yunnan,south,3173,"year-end total, as compiled",iss16
+1980,西藏,Tibet,south,185,"year-end total, as compiled",iss16
+1980,陕西,Shaanxi,north,2831,"year-end total, as compiled",iss16
+1980,甘肃,Gansu,north,1918,"year-end total, as compiled",iss16
+1980,青海,Qinghai,north,377,"year-end total, as compiled",iss16
+1980,宁夏,Ningxia,north,374,"year-end total, as compiled",iss16
+1980,新疆,Xinjiang,north,1286,"year-end total, as compiled",iss16
+1982,北京,Beijing,north,917.8,"year-end total, as compiled",iss16
+1982,天津,Tianjin,north,775,"year-end total, as compiled",iss16
+1982,河北,Hebei,north,5356,"year-end total, as compiled",iss16
+1982,山西,Shanxi,north,2546,"year-end total, as compiled",iss16
+1982,内蒙古,Inner Mongolia,north,1942,"year-end total, as compiled",iss16
+1982,辽宁,Liaoning,north,3592,"year-end total, as compiled",iss16
+1982,吉林,Jilin,north,2257.6,"year-end total, as compiled",iss16
+1982,黑龙江,Heilongjiang,north,3281.1,"year-end total, as compiled",iss16
+1982,上海,Shanghai,south,1180.5,"year-end total, as compiled",iss16
+1982,江苏,Jiangsu,south,6089,"year-end total, as compiled",iss16
+1982,浙江,Zhejiang,south,3924,"year-end total, as compiled",iss16
+1982,安徽,Anhui,south,5016,"year-end total, as compiled",iss16
+1982,福建,Fujian,south,2604,"year-end total, as compiled",iss16
+1982,江西,Jiangxi,south,3348,"year-end total, as compiled",iss16
+1982,山东,Shandong,north,7494,"year-end total, as compiled",iss16
+1982,河南,Henan,north,7519,"year-end total, as compiled",iss16
+1982,湖北,Hubei,south,4800.9,"year-end total, as compiled",iss16
+1982,湖南,Hunan,south,5452.1,"year-end total, as compiled",iss16
+1982,广东,Guangdong,south,5415.3,"year-end total, as compiled",iss16
+1982,广西,Guangxi,south,3684,"year-end total, as compiled",iss16
+1982,海南,Hainan,south,571,"year-end total, as compiled",iss16
+1982,四川,Sichuan,south,10022,"year-end total, as compiled",iss16
+1982,贵州,Guizhou,south,2875,"year-end total, as compiled",iss16
+1982,云南,Yunnan,south,3283,"year-end total, as compiled",iss16
+1982,西藏,Tibet,south,189,"year-end total, as compiled",iss16
+1982,陕西,Shaanxi,north,2904,"year-end total, as compiled",iss16
+1982,甘肃,Gansu,north,1975,"year-end total, as compiled",iss16
+1982,青海,Qinghai,north,393,"year-end total, as compiled",iss16
+1982,宁夏,Ningxia,north,393,"year-end total, as compiled",iss16
+1982,新疆,Xinjiang,north,1316,"year-end total, as compiled",iss16
+1990,北京,Beijing,north,1082,census,census7
+1990,天津,Tianjin,north,879,census,census7
+1990,河北,Hebei,north,6108,census,census7
+1990,山西,Shanxi,north,2876,census,census7
+1990,内蒙古,Inner Mongolia,north,2146,census,census7
+1990,辽宁,Liaoning,north,3946,census,census7
+1990,吉林,Jilin,north,2466,census,census7
+1990,黑龙江,Heilongjiang,north,3521,census,census7
+1990,上海,Shanghai,south,1334,census,census7
+1990,江苏,Jiangsu,south,6706,census,census7
+1990,浙江,Zhejiang,south,4145,census,census7
+1990,安徽,Anhui,south,5618,census,census7
+1990,福建,Fujian,south,3005,census,census7
+1990,江西,Jiangxi,south,3771,census,census7
+1990,山东,Shandong,north,8439,census,census7
+1990,河南,Henan,north,8551,census,census7
+1990,湖北,Hubei,south,5397,census,census7
+1990,湖南,Hunan,south,6066,census,census7
+1990,广东,Guangdong,south,6283,census,census7
+1990,广西,Guangxi,south,4225,census,census7
+1990,海南,Hainan,south,656,census,census7
+1990,重庆,Chongqing,south,2886,census,census7
+1990,四川,Sichuan,south,7836,census,census7
+1990,贵州,Guizhou,south,3239,census,census7
+1990,云南,Yunnan,south,3697,census,census7
+1990,西藏,Tibet,south,220,census,census7
+1990,陕西,Shaanxi,north,3288,census,census7
+1990,甘肃,Gansu,north,2237,census,census7
+1990,青海,Qinghai,north,446,census,census7
+1990,宁夏,Ningxia,north,466,census,census7
+1990,新疆,Xinjiang,north,1516,census,census7
+2000,北京,Beijing,north,1382,census,census7
+2000,天津,Tianjin,north,1001,census,census7
+2000,河北,Hebei,north,6744,census,census7
+2000,山西,Shanxi,north,3297,census,census7
+2000,内蒙古,Inner Mongolia,north,2376,census,census7
+2000,辽宁,Liaoning,north,4238,census,census7
+2000,吉林,Jilin,north,2728,census,census7
+2000,黑龙江,Heilongjiang,north,3689,census,census7
+2000,上海,Shanghai,south,1674,census,census7
+2000,江苏,Jiangsu,south,7438,census,census7
+2000,浙江,Zhejiang,south,4677,census,census7
+2000,安徽,Anhui,south,5986,census,census7
+2000,福建,Fujian,south,3471,census,census7
+2000,江西,Jiangxi,south,4140,census,census7
+2000,山东,Shandong,north,9079,census,census7
+2000,河南,Henan,north,9256,census,census7
+2000,湖北,Hubei,south,6028,census,census7
+2000,湖南,Hunan,south,6440,census,census7
+2000,广东,Guangdong,south,8642,census,census7
+2000,广西,Guangxi,south,4489,census,census7
+2000,海南,Hainan,south,787,census,census7
+2000,重庆,Chongqing,south,3090,census,census7
+2000,四川,Sichuan,south,8329,census,census7
+2000,贵州,Guizhou,south,3525,census,census7
+2000,云南,Yunnan,south,4288,census,census7
+2000,西藏,Tibet,south,262,census,census7
+2000,陕西,Shaanxi,north,3605,census,census7
+2000,甘肃,Gansu,north,2562,census,census7
+2000,青海,Qinghai,north,518,census,census7
+2000,宁夏,Ningxia,north,562,census,census7
+2000,新疆,Xinjiang,north,1925,census,census7
+2010,北京,Beijing,north,1961,census,census7
+2010,天津,Tianjin,north,1294,census,census7
+2010,河北,Hebei,north,7185,census,census7
+2010,山西,Shanxi,north,3571,census,census7
+2010,内蒙古,Inner Mongolia,north,2471,census,census7
+2010,辽宁,Liaoning,north,4375,census,census7
+2010,吉林,Jilin,north,2746,census,census7
+2010,黑龙江,Heilongjiang,north,3831,census,census7
+2010,上海,Shanghai,south,2302,census,census7
+2010,江苏,Jiangsu,south,7866,census,census7
+2010,浙江,Zhejiang,south,5443,census,census7
+2010,安徽,Anhui,south,5950,census,census7
+2010,福建,Fujian,south,3689,census,census7
+2010,江西,Jiangxi,south,4457,census,census7
+2010,山东,Shandong,north,9579,census,census7
+2010,河南,Henan,north,9402,census,census7
+2010,湖北,Hubei,south,5724,census,census7
+2010,湖南,Hunan,south,6568,census,census7
+2010,广东,Guangdong,south,10430,census,census7
+2010,广西,Guangxi,south,4603,census,census7
+2010,海南,Hainan,south,867,census,census7
+2010,重庆,Chongqing,south,2885,census,census7
+2010,四川,Sichuan,south,8042,census,census7
+2010,贵州,Guizhou,south,3475,census,census7
+2010,云南,Yunnan,south,4597,census,census7
+2010,西藏,Tibet,south,300,census,census7
+2010,陕西,Shaanxi,north,3733,census,census7
+2010,甘肃,Gansu,north,2558,census,census7
+2010,青海,Qinghai,north,563,census,census7
+2010,宁夏,Ningxia,north,630,census,census7
+2010,新疆,Xinjiang,north,2181,census,census7
+2020,北京,Beijing,north,2189,census,census7
+2020,天津,Tianjin,north,1387,census,census7
+2020,河北,Hebei,north,7461,census,census7
+2020,山西,Shanxi,north,3492,census,census7
+2020,内蒙古,Inner Mongolia,north,2405,census,census7
+2020,辽宁,Liaoning,north,4259,census,census7
+2020,吉林,Jilin,north,2407,census,census7
+2020,黑龙江,Heilongjiang,north,3185,census,census7
+2020,上海,Shanghai,south,2487,census,census7
+2020,江苏,Jiangsu,south,8475,census,census7
+2020,浙江,Zhejiang,south,6457,census,census7
+2020,安徽,Anhui,south,6103,census,census7
+2020,福建,Fujian,south,4154,census,census7
+2020,江西,Jiangxi,south,4519,census,census7
+2020,山东,Shandong,north,10153,census,census7
+2020,河南,Henan,north,9937,census,census7
+2020,湖北,Hubei,south,5775,census,census7
+2020,湖南,Hunan,south,6644,census,census7
+2020,广东,Guangdong,south,12601,census,census7
+2020,广西,Guangxi,south,5013,census,census7
+2020,海南,Hainan,south,1008,census,census7
+2020,重庆,Chongqing,south,3205,census,census7
+2020,四川,Sichuan,south,8367,census,census7
+2020,贵州,Guizhou,south,3856,census,census7
+2020,云南,Yunnan,south,4721,census,census7
+2020,西藏,Tibet,south,365,census,census7
+2020,陕西,Shaanxi,north,3953,census,census7
+2020,甘肃,Gansu,north,2502,census,census7
+2020,青海,Qinghai,north,592,census,census7
+2020,宁夏,Ningxia,north,720,census,census7
+2020,新疆,Xinjiang,north,2585,census,census7
+2016,北京,Beijing,north,2195,"resident population, year-end",nbs-data
+2016,天津,Tianjin,north,1443,"resident population, year-end",nbs-data
+2016,河北,Hebei,north,7375,"resident population, year-end",nbs-data
+2016,山西,Shanxi,north,3514,"resident population, year-end",nbs-data
+2016,内蒙古,Inner Mongolia,north,2436,"resident population, year-end",nbs-data
+2016,辽宁,Liaoning,north,4327,"resident population, year-end",nbs-data
+2016,吉林,Jilin,north,2567,"resident population, year-end",nbs-data
+2016,黑龙江,Heilongjiang,north,3463,"resident population, year-end",nbs-data
+2016,上海,Shanghai,south,2467,"resident population, year-end",nbs-data
+2016,江苏,Jiangsu,south,8381,"resident population, year-end",nbs-data
+2016,浙江,Zhejiang,south,6072,"resident population, year-end",nbs-data
+2016,安徽,Anhui,south,6033,"resident population, year-end",nbs-data
+2016,福建,Fujian,south,4016,"resident population, year-end",nbs-data
+2016,江西,Jiangxi,south,4496,"resident population, year-end",nbs-data
+2016,山东,Shandong,north,9973,"resident population, year-end",nbs-data
+2016,河南,Henan,north,9778,"resident population, year-end",nbs-data
+2016,湖北,Hubei,south,5885,"resident population, year-end",nbs-data
+2016,湖南,Hunan,south,6625,"resident population, year-end",nbs-data
+2016,广东,Guangdong,south,11908,"resident population, year-end",nbs-data
+2016,广西,Guangxi,south,4857,"resident population, year-end",nbs-data
+2016,海南,Hainan,south,957,"resident population, year-end",yearbook2026
+2016,重庆,Chongqing,south,3110,"resident population, year-end",yearbook2026
+2016,四川,Sichuan,south,8251,"resident population, year-end",yearbook2026
+2016,贵州,Guizhou,south,3758,"resident population, year-end",yearbook2026
+2016,云南,Yunnan,south,4677,"resident population, year-end",yearbook2026
+2016,西藏,Tibet,south,340,"resident population, year-end",yearbook2026
+2016,陕西,Shaanxi,north,3874,"resident population, year-end",yearbook2026
+2016,甘肃,Gansu,north,2520,"resident population, year-end",yearbook2026
+2016,青海,Qinghai,north,582,"resident population, year-end",yearbook2026
+2016,宁夏,Ningxia,north,695,"resident population, year-end",yearbook2026
+2016,新疆,Xinjiang,north,2428,"resident population, year-end",yearbook2026
+2020,北京,Beijing,north,2189,"resident population, year-end",nbs-data
+2020,天津,Tianjin,north,1387,"resident population, year-end",nbs-data
+2020,河北,Hebei,north,7464,"resident population, year-end",nbs-data
+2020,山西,Shanxi,north,3490,"resident population, year-end",nbs-data
+2020,内蒙古,Inner Mongolia,north,2403,"resident population, year-end",nbs-data
+2020,辽宁,Liaoning,north,4255,"resident population, year-end",nbs-data
+2020,吉林,Jilin,north,2399,"resident population, year-end",nbs-data
+2020,黑龙江,Heilongjiang,north,3171,"resident population, year-end",nbs-data
+2020,上海,Shanghai,south,2488,"resident population, year-end",nbs-data
+2020,江苏,Jiangsu,south,8477,"resident population, year-end",nbs-data
+2020,浙江,Zhejiang,south,6468,"resident population, year-end",nbs-data
+2020,安徽,Anhui,south,6105,"resident population, year-end",nbs-data
+2020,福建,Fujian,south,4161,"resident population, year-end",nbs-data
+2020,江西,Jiangxi,south,4519,"resident population, year-end",nbs-data
+2020,山东,Shandong,north,10165,"resident population, year-end",nbs-data
+2020,河南,Henan,north,9941,"resident population, year-end",nbs-data
+2020,湖北,Hubei,south,5745,"resident population, year-end",nbs-data
+2020,湖南,Hunan,south,6645,"resident population, year-end",nbs-data
+2020,广东,Guangdong,south,12624,"resident population, year-end",nbs-data
+2020,广西,Guangxi,south,5019,"resident population, year-end",nbs-data
+2020,海南,Hainan,south,1012,"resident population, year-end",yearbook2026
+2020,重庆,Chongqing,south,3209,"resident population, year-end",yearbook2026
+2020,四川,Sichuan,south,8371,"resident population, year-end",yearbook2026
+2020,贵州,Guizhou,south,3858,"resident population, year-end",yearbook2026
+2020,云南,Yunnan,south,4722,"resident population, year-end",yearbook2026
+2020,西藏,Tibet,south,366,"resident population, year-end",yearbook2026
+2020,陕西,Shaanxi,north,3955,"resident population, year-end",yearbook2026
+2020,甘肃,Gansu,north,2501,"resident population, year-end",yearbook2026
+2020,青海,Qinghai,north,593,"resident population, year-end",yearbook2026
+2020,宁夏,Ningxia,north,721,"resident population, year-end",yearbook2026
+2020,新疆,Xinjiang,north,2590,"resident population, year-end",yearbook2026
+2024,北京,Beijing,north,2183,"resident population, year-end",nbs-data
+2024,天津,Tianjin,north,1364,"resident population, year-end",nbs-data
+2024,河北,Hebei,north,7378,"resident population, year-end",nbs-data
+2024,山西,Shanxi,north,3446,"resident population, year-end",nbs-data
+2024,内蒙古,Inner Mongolia,north,2388,"resident population, year-end",nbs-data
+2024,辽宁,Liaoning,north,4155,"resident population, year-end",nbs-data
+2024,吉林,Jilin,north,2317,"resident population, year-end",nbs-data
+2024,黑龙江,Heilongjiang,north,3029,"resident population, year-end",nbs-data
+2024,上海,Shanghai,south,2480,"resident population, year-end",nbs-data
+2024,江苏,Jiangsu,south,8526,"resident population, year-end",nbs-data
+2024,浙江,Zhejiang,south,6670,"resident population, year-end",nbs-data
+2024,安徽,Anhui,south,6123,"resident population, year-end",nbs-data
+2024,福建,Fujian,south,4193,"resident population, year-end",nbs-data
+2024,江西,Jiangxi,south,4502,"resident population, year-end",nbs-data
+2024,山东,Shandong,north,10080,"resident population, year-end",nbs-data
+2024,河南,Henan,north,9785,"resident population, year-end",nbs-data
+2024,湖北,Hubei,south,5834,"resident population, year-end",nbs-data
+2024,湖南,Hunan,south,6539,"resident population, year-end",nbs-data
+2024,广东,Guangdong,south,12780,"resident population, year-end",nbs-data
+2024,广西,Guangxi,south,5013,"resident population, year-end",nbs-data
+2024,海南,Hainan,south,1048,"resident population, year-end",yearbook2026
+2024,重庆,Chongqing,south,3190,"resident population, year-end",yearbook2026
+2024,四川,Sichuan,south,8364,"resident population, year-end",yearbook2026
+2024,贵州,Guizhou,south,3860,"resident population, year-end",yearbook2026
+2024,云南,Yunnan,south,4655,"resident population, year-end",yearbook2026
+2024,西藏,Tibet,south,370,"resident population, year-end",yearbook2026
+2024,陕西,Shaanxi,north,3953,"resident population, year-end",yearbook2026
+2024,甘肃,Gansu,north,2458,"resident population, year-end",yearbook2026
+2024,青海,Qinghai,north,593,"resident population, year-end",yearbook2026
+2024,宁夏,Ningxia,north,729,"resident population, year-end",yearbook2026
+2024,新疆,Xinjiang,north,2623,"resident population, year-end",yearbook2026
+2025,北京,Beijing,north,2180,"resident population, year-end",nbs-data
+2025,天津,Tianjin,north,1363,"resident population, year-end",nbs-data
+2025,河北,Hebei,north,7354,"resident population, year-end",nbs-data
+2025,山西,Shanxi,north,3424,"resident population, year-end",nbs-data
+2025,内蒙古,Inner Mongolia,north,2374,"resident population, year-end",nbs-data
+2025,辽宁,Liaoning,north,4131,"resident population, year-end",nbs-data
+2025,吉林,Jilin,north,2297,"resident population, year-end",nbs-data
+2025,黑龙江,Heilongjiang,north,3001,"resident population, year-end",nbs-data
+2025,上海,Shanghai,south,2485,"resident population, year-end",nbs-data
+2025,江苏,Jiangsu,south,8518,"resident population, year-end",nbs-data
+2025,浙江,Zhejiang,south,6701,"resident population, year-end",nbs-data
+2025,安徽,Anhui,south,6082,"resident population, year-end",nbs-data
+2025,福建,Fujian,south,4190,"resident population, year-end",nbs-data
+2025,江西,Jiangxi,south,4474,"resident population, year-end",nbs-data
+2025,山东,Shandong,north,10043,"resident population, year-end",nbs-data
+2025,河南,Henan,north,9744,"resident population, year-end",nbs-data
+2025,湖北,Hubei,south,5811,"resident population, year-end",nbs-data
+2025,湖南,Hunan,south,6492,"resident population, year-end",nbs-data
+2025,广东,Guangdong,south,12859,"resident population, year-end",nbs-data
+2025,广西,Guangxi,south,4989,"resident population, year-end",nbs-data
+2025,海南,Hainan,south,1055,"resident population, year-end",yearbook2026
+2025,重庆,Chongqing,south,3187,"resident population, year-end",yearbook2026
+2025,四川,Sichuan,south,8318,"resident population, year-end",yearbook2026
+2025,贵州,Guizhou,south,3857,"resident population, year-end",yearbook2026
+2025,云南,Yunnan,south,4644,"resident population, year-end",yearbook2026
+2025,西藏,Tibet,south,374,"resident population, year-end",yearbook2026
+2025,陕西,Shaanxi,north,3936,"resident population, year-end",yearbook2026
+2025,甘肃,Gansu,north,2443,"resident population, year-end",yearbook2026
+2025,青海,Qinghai,north,592,"resident population, year-end",yearbook2026
+2025,宁夏,Ningxia,north,732,"resident population, year-end",yearbook2026
+2025,新疆,Xinjiang,north,2639,"resident population, year-end",yearbook2026
