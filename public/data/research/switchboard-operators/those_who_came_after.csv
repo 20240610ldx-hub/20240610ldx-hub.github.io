@@ -1,0 +1,28 @@
+﻿age,base,job,difference_pp,standard_error
+16-18,share_of_those_working,telephone operator,-2.2,0.3
+16-18,share_of_those_working,office machines,0,0
+16-18,share_of_those_working,typist or secretary,0.7,0.4
+16-18,share_of_those_working,office clerk,-0.1,0.3
+16-18,share_of_those_working,sales clerk,0.2,0.4
+16-18,share_of_those_working,beautician,0.2,0.1
+16-18,share_of_those_working,restaurant,1.4,0.4
+16-18,share_of_those_working,jobs not listed (remainder),-0.2,
+16-18,share_of_age_group,working,-0.1,0.9
+19-22,share_of_those_working,telephone operator,-1.7,0.2
+19-22,share_of_those_working,office machines,0,0
+19-22,share_of_those_working,typist or secretary,0.9,0.3
+19-22,share_of_those_working,office clerk,-0.3,0.3
+19-22,share_of_those_working,sales clerk,0.3,0.3
+19-22,share_of_those_working,beautician,0.1,0.1
+19-22,share_of_those_working,restaurant,0.6,0.2
+19-22,share_of_those_working,jobs not listed (remainder),0.1,
+19-22,share_of_age_group,working,-0.2,0.6
+23-25,share_of_those_working,telephone operator,-1.0,0.1
+23-25,share_of_those_working,office machines,0,0
+23-25,share_of_those_working,typist or secretary,0.3,0.4
+23-25,share_of_those_working,office clerk,-0.4,0.3
+23-25,share_of_those_working,sales clerk,0,0.3
+23-25,share_of_those_working,beautician,0.2,0.1
+23-25,share_of_those_working,restaurant,0.4,0.2
+23-25,share_of_those_working,jobs not listed (remainder),0.5,
+23-25,share_of_age_group,working,0,0.6

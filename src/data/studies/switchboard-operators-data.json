@@ -1,0 +1,1142 @@
+{
+ "board": {
+  "date": "1930-07-14",
+  "total": 534,
+  "regular": 312,
+  "temporary": 179,
+  "occasional": 43,
+  "by_outcome": {
+   "retained": {
+    "regular": 253,
+    "temporary": 5,
+    "occasional": 2,
+    "all": 260
+   },
+   "transferred": {
+    "regular": 37,
+    "temporary": 94,
+    "occasional": 0,
+    "all": 131
+   },
+   "resigned": {
+    "regular": 18,
+    "temporary": 4,
+    "occasional": 5,
+    "all": 27
+   },
+   "laid_off": {
+    "regular": 4,
+    "temporary": 76,
+    "occasional": 36,
+    "all": 116
+   }
+  },
+  "payroll": [
+   [
+    "1930-01",
+    547,
+    323,
+    192,
+    32
+   ],
+   [
+    "1930-06",
+    534,
+    312,
+    179,
+    43
+   ],
+   [
+    "1931-01",
+    249,
+    249,
+    0,
+    0
+   ]
+  ],
+  "share_laid_off": {
+   "regular": 1.3,
+   "others": 50.5
+  },
+  "share_laid_off_of_all": 21.7
+ },
+ "one_year_later": {
+  "laid_off": 116,
+  "visited": 78,
+  "back_at_once": 39,
+  "still_there": 18,
+  "under_1_month": 15,
+  "one_to_4_months": 5,
+  "resigned": 1,
+  "other39": {
+   "offered_elsewhere": 24,
+   "accepted": 7,
+   "refused": 17,
+   "offered_both": 6,
+   "both_accepted": 4,
+   "both_refused": 2,
+   "own_efforts": 9
+  },
+  "lost_time_reported": 77,
+  "lost_3m_plus": 43,
+  "lost_10m_plus": 21,
+  "full_year": 21,
+  "outside_pay": {
+   "n": 29,
+   "same": 2,
+   "less": 25,
+   "more": 2
+  },
+  "telephone_pay": {
+   "n": 48,
+   "same": 31,
+   "less": 11,
+   "more": 6
+  },
+  "outside_jobs": {
+   "sales": 10,
+   "clerical": 8,
+   "private_board": 7,
+   "factory": 4,
+   "beauty": 1,
+   "waitress": 1,
+   "nurse_training": 1,
+   "hospital_pharmacy": 1
+  }
+ },
+ "second_city": {
+  "date": "1930-05-03",
+  "before": 435,
+  "after": 287,
+  "after_nov": 128,
+  "laid_off": 61,
+  "laid_off_from_converted": 6,
+  "at_10_months": {
+   "rehired": 26,
+   "transferred": 10,
+   "other_employers": 8,
+   "declined": 4,
+   "ineligible": 10,
+   "not_located": 3
+  }
+ },
+ "union_1955": {
+  "Michigan": {
+   "before": 1414,
+   "after": 273,
+   "laid_off": 761,
+   "other_departments": 48,
+   "transferred": 309,
+   "pensioned": 5,
+   "unexplained": 18,
+   "laid_off_pct": 53.8
+  },
+  "Ohio": {
+   "before": 612,
+   "after": 278,
+   "laid_off": 189,
+   "other_departments": 127,
+   "transferred": 0,
+   "pensioned": 8,
+   "unexplained": 10,
+   "laid_off_pct": 30.9
+  }
+ },
+ "exchanges": {
+  "n": 20,
+  "before": 7075,
+  "after": 3867,
+  "nearly_all_dial": 15,
+  "nad_before": 3379,
+  "nad_after": 1291,
+  "nad_median_change": -55,
+  "rows": [
+   {
+    "no": 1,
+    "dial_pct_after": 84.4,
+    "calls_change_pct": -14.7,
+    "before": 33,
+    "after": 15,
+    "if_grown_with_calls": 28,
+    "loss": 13
+   },
+   {
+    "no": 2,
+    "dial_pct_after": 96.7,
+    "calls_change_pct": 10.9,
+    "before": 60,
+    "after": 27,
+    "if_grown_with_calls": 67,
+    "loss": 40
+   },
+   {
+    "no": 3,
+    "dial_pct_after": 100,
+    "calls_change_pct": 53.1,
+    "before": 33,
+    "after": 16,
+    "if_grown_with_calls": 51,
+    "loss": 35
+   },
+   {
+    "no": 4,
+    "dial_pct_after": 100,
+    "calls_change_pct": 134.2,
+    "before": 42,
+    "after": 24,
+    "if_grown_with_calls": 98,
+    "loss": 74
+   },
+   {
+    "no": 5,
+    "dial_pct_after": 11.3,
+    "calls_change_pct": 171.4,
+    "before": 119,
+    "after": 270,
+    "if_grown_with_calls": 323,
+    "loss": 53
+   },
+   {
+    "no": 6,
+    "dial_pct_after": 100,
+    "calls_change_pct": 13.8,
+    "before": 166,
+    "after": 63,
+    "if_grown_with_calls": 189,
+    "loss": 126
+   },
+   {
+    "no": 7,
+    "dial_pct_after": 72.5,
+    "calls_change_pct": 26.2,
+    "before": 99,
+    "after": 75,
+    "if_grown_with_calls": 125,
+    "loss": 50
+   },
+   {
+    "no": 8,
+    "dial_pct_after": 100,
+    "calls_change_pct": 48.0,
+    "before": 169,
+    "after": 80,
+    "if_grown_with_calls": 250,
+    "loss": 170
+   },
+   {
+    "no": 9,
+    "dial_pct_after": 100,
+    "calls_change_pct": 60.6,
+    "before": 154,
+    "after": 94,
+    "if_grown_with_calls": 247,
+    "loss": 153
+   },
+   {
+    "no": 10,
+    "dial_pct_after": 100,
+    "calls_change_pct": 36.7,
+    "before": 228,
+    "after": 114,
+    "if_grown_with_calls": 312,
+    "loss": 198
+   },
+   {
+    "no": 11,
+    "dial_pct_after": 100,
+    "calls_change_pct": 24.0,
+    "before": 165,
+    "after": 15,
+    "if_grown_with_calls": 205,
+    "loss": 190
+   },
+   {
+    "no": 12,
+    "dial_pct_after": 100,
+    "calls_change_pct": 114.0,
+    "before": 127,
+    "after": 19,
+    "if_grown_with_calls": 272,
+    "loss": 253
+   },
+   {
+    "no": 13,
+    "dial_pct_after": 100,
+    "calls_change_pct": 33.8,
+    "before": 213,
+    "after": 95,
+    "if_grown_with_calls": 285,
+    "loss": 190
+   },
+   {
+    "no": 14,
+    "dial_pct_after": 98.0,
+    "calls_change_pct": 19.9,
+    "before": 288,
+    "after": 124,
+    "if_grown_with_calls": 345,
+    "loss": 221
+   },
+   {
+    "no": 15,
+    "dial_pct_after": 95.6,
+    "calls_change_pct": 34.6,
+    "before": 455,
+    "after": 111,
+    "if_grown_with_calls": 612,
+    "loss": 501
+   },
+   {
+    "no": 16,
+    "dial_pct_after": 100,
+    "calls_change_pct": 46.4,
+    "before": 232,
+    "after": 17,
+    "if_grown_with_calls": 340,
+    "loss": 323
+   },
+   {
+    "no": 17,
+    "dial_pct_after": 100,
+    "calls_change_pct": 23.0,
+    "before": 456,
+    "after": 182,
+    "if_grown_with_calls": 561,
+    "loss": 379
+   },
+   {
+    "no": 18,
+    "dial_pct_after": 100,
+    "calls_change_pct": 12.1,
+    "before": 591,
+    "after": 310,
+    "if_grown_with_calls": 663,
+    "loss": 353
+   },
+   {
+    "no": 19,
+    "dial_pct_after": 70.0,
+    "calls_change_pct": 50.5,
+    "before": 740,
+    "after": 560,
+    "if_grown_with_calls": 1114,
+    "loss": 554
+   },
+   {
+    "no": 20,
+    "dial_pct_after": 48.0,
+    "calls_change_pct": 18.3,
+    "before": 2705,
+    "after": 1656,
+    "if_grown_with_calls": 3200,
+    "loss": 1546
+   }
+  ]
+ },
+ "incumbents": {
+  "all": {
+   "still_operator": {
+    "pp": -8.7,
+    "lo": -11.2,
+    "hi": -6.2
+   },
+   "other_telephone_job": {
+    "pp": 1.0,
+    "lo": 0.4,
+    "hi": 1.6
+   },
+   "operator_elsewhere": {
+    "pp": 0.4,
+    "lo": -0.4,
+    "hi": 1.2
+   },
+   "working": {
+    "pp": -4.2,
+    "lo": -6.6,
+    "hi": -1.8
+   },
+   "not_working": {
+    "pp": 4.2,
+    "lo": 1.8,
+    "hi": 6.6
+   },
+   "other_work_residual": {
+    "pp": 3.1
+   },
+   "base_still_operator_over_controls": 24.6,
+   "share_of_base": 35
+  },
+  "16-20": {
+   "still_operator": {
+    "pp": -5.0,
+    "lo": -7.4,
+    "hi": -2.6
+   },
+   "other_telephone_job": {
+    "pp": 1.0,
+    "lo": 0.2,
+    "hi": 1.8
+   },
+   "operator_elsewhere": {
+    "pp": 0.3,
+    "lo": -0.9,
+    "hi": 1.5
+   },
+   "working": {
+    "pp": -4.1,
+    "lo": -8.0,
+    "hi": -0.2
+   },
+   "not_working": {
+    "pp": 4.1,
+    "lo": 0.2,
+    "hi": 8.0
+   },
+   "other_work_residual": {
+    "pp": -0.4
+   },
+   "base_still_operator_over_controls": 17.2,
+   "share_of_base": 29
+  },
+  "21-25": {
+   "still_operator": {
+    "pp": -7.4,
+    "lo": -10.7,
+    "hi": -4.1
+   },
+   "other_telephone_job": {
+    "pp": 0.5,
+    "lo": -0.5,
+    "hi": 1.5
+   },
+   "operator_elsewhere": {
+    "pp": 0.9,
+    "lo": -0.1,
+    "hi": 1.9
+   },
+   "working": {
+    "pp": -2.6,
+    "lo": -5.9,
+    "hi": 0.7
+   },
+   "not_working": {
+    "pp": 2.6,
+    "lo": -0.7,
+    "hi": 5.9
+   },
+   "other_work_residual": {
+    "pp": 3.4
+   },
+   "base_still_operator_over_controls": 24.6,
+   "share_of_base": 30
+  },
+  "26+": {
+   "still_operator": {
+    "pp": -13.9,
+    "lo": -18.0,
+    "hi": -9.8
+   },
+   "other_telephone_job": {
+    "pp": 1.7,
+    "lo": -0.3,
+    "hi": 3.7
+   },
+   "operator_elsewhere": {
+    "pp": 0.8,
+    "lo": -1.0,
+    "hi": 2.6
+   },
+   "working": {
+    "pp": -6.6,
+    "lo": -10.7,
+    "hi": -2.5
+   },
+   "not_working": {
+    "pp": 6.6,
+    "lo": 2.5,
+    "hi": 10.7
+   },
+   "other_work_residual": {
+    "pp": 4.8
+   },
+   "base_still_operator_over_controls": 39.5,
+   "share_of_base": 35
+  }
+ },
+ "incumbents_pay": {
+  "log_score": {
+   "est": -0.056,
+   "se": 0.01
+  },
+  "untreated": 0.076,
+  "lower_decile_pp": {
+   "est": 10.5,
+   "lo": 7.0,
+   "hi": 14.0
+  },
+  "changed_job_pp": {
+   "est": 10.9,
+   "lo": 7.0,
+   "hi": 14.8
+  }
+ },
+ "cohorts": {
+  "16-18": {
+   "jobs": {
+    "telephone operator": {
+     "pp": -2.2,
+     "se": 0.3
+    },
+    "office machines": {
+     "pp": 0,
+     "se": 0
+    },
+    "typist or secretary": {
+     "pp": 0.7,
+     "se": 0.4
+    },
+    "office clerk": {
+     "pp": -0.1,
+     "se": 0.3
+    },
+    "sales clerk": {
+     "pp": 0.2,
+     "se": 0.4
+    },
+    "beautician": {
+     "pp": 0.2,
+     "se": 0.1
+    },
+    "restaurant": {
+     "pp": 1.4,
+     "se": 0.4
+    }
+   },
+   "listed_sum_without_operator": 2.4,
+   "unlisted": -0.2,
+   "working": {
+    "pp": -0.1,
+    "lo": -1.9,
+    "hi": 1.7
+   }
+  },
+  "19-22": {
+   "jobs": {
+    "telephone operator": {
+     "pp": -1.7,
+     "se": 0.2
+    },
+    "office machines": {
+     "pp": 0,
+     "se": 0
+    },
+    "typist or secretary": {
+     "pp": 0.9,
+     "se": 0.3
+    },
+    "office clerk": {
+     "pp": -0.3,
+     "se": 0.3
+    },
+    "sales clerk": {
+     "pp": 0.3,
+     "se": 0.3
+    },
+    "beautician": {
+     "pp": 0.1,
+     "se": 0.1
+    },
+    "restaurant": {
+     "pp": 0.6,
+     "se": 0.2
+    }
+   },
+   "listed_sum_without_operator": 1.6,
+   "unlisted": 0.1,
+   "working": {
+    "pp": -0.2,
+    "lo": -1.4,
+    "hi": 1.0
+   }
+  },
+  "23-25": {
+   "jobs": {
+    "telephone operator": {
+     "pp": -1.0,
+     "se": 0.1
+    },
+    "office machines": {
+     "pp": 0,
+     "se": 0
+    },
+    "typist or secretary": {
+     "pp": 0.3,
+     "se": 0.4
+    },
+    "office clerk": {
+     "pp": -0.4,
+     "se": 0.3
+    },
+    "sales clerk": {
+     "pp": 0,
+     "se": 0.3
+    },
+    "beautician": {
+     "pp": 0.2,
+     "se": 0.1
+    },
+    "restaurant": {
+     "pp": 0.4,
+     "se": 0.2
+    }
+   },
+   "listed_sum_without_operator": 0.5,
+   "unlisted": 0.5,
+   "working": {
+    "pp": 0,
+    "lo": -1.2,
+    "hi": 1.2
+   }
+  }
+ },
+ "series": {
+  "operators": [
+   [
+    1900,
+    19158,
+    "A",
+    "gainful workers 10+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1910,
+    97893,
+    "A",
+    "gainful workers 10+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1920,
+    190160,
+    "A",
+    "gainful workers 10+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1930,
+    248884,
+    "A",
+    "gainful workers 10+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1940,
+    213624,
+    "A",
+    "civilian labor force 14+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1950,
+    374663,
+    "A",
+    "civilian labor force 14+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1950,
+    367000,
+    "B",
+    "labor force 14+, 1960 classification",
+    "HSUS D351 p141"
+   ],
+   [
+    1960,
+    372000,
+    "B",
+    "labor force 14+, 1960 and 1970 classification",
+    "HSUS D351 p141"
+   ],
+   [
+    1970,
+    421000,
+    "B",
+    "labor force 14+, 1970 classification",
+    "HSUS D351 p141"
+   ],
+   [
+    1983,
+    244000,
+    "C",
+    "CPS annual average, employed 16+",
+    "Statistical Abstract 1998 T672"
+   ],
+   [
+    1997,
+    173000,
+    "C",
+    "CPS annual average, employed 16+",
+    "Statistical Abstract 1998 T672"
+   ],
+   [
+    2002,
+    119000,
+    "C",
+    "CPS annual average, employed 16+",
+    "BLS cpsa2002 T11"
+   ],
+   [
+    1999,
+    299390,
+    "D",
+    "OES jobs, 43-2011 + 43-2021 (248,570 + 50,820)",
+    "OES 1999 T1"
+   ],
+   [
+    2012,
+    136200,
+    "D",
+    "OES jobs (125,490 + 10,710)",
+    "OES May 2012"
+   ],
+   [
+    2014,
+    119110,
+    "D",
+    "OES jobs (108,890 + 10,220)",
+    "OES May 2014"
+   ],
+   [
+    2016,
+    99770,
+    "D",
+    "OES jobs (90,910 + 8,860)",
+    "OES May 2016"
+   ],
+   [
+    2019,
+    72790,
+    "D",
+    "OES jobs (68,050 + 4,740)",
+    "OES May 2019 occupation pages"
+   ],
+   [
+    2021,
+    52060,
+    "D",
+    "OEWS jobs (48,190 + 3,870)",
+    "OEWS May 2021"
+   ],
+   [
+    2025,
+    37710,
+    "D",
+    "OEWS jobs (34,280 + 3,430)",
+    "OEWS May 2025 T1"
+   ],
+   [
+    1990,
+    239252,
+    "check",
+    "1990 census labor force, recoded to 2000 categories (99,878 + 139,374)",
+    "Census technical paper 2003 T9"
+   ],
+   [
+    2000,
+    165905,
+    "check",
+    "2000 census labor force (80,150 + 85,755)",
+    "Census technical paper 2003 T9"
+   ]
+  ],
+  "typists": [
+   [
+    1983,
+    906000,
+    "C",
+    "CPS annual average, employed 16+",
+    "Statistical Abstract 1998 T672"
+   ],
+   [
+    1997,
+    555000,
+    "C",
+    "CPS annual average, employed 16+",
+    "Statistical Abstract 1998 T672"
+   ],
+   [
+    2002,
+    571000,
+    "C",
+    "CPS annual average, employed 16+",
+    "BLS cpsa2002 T11"
+   ],
+   [
+    1999,
+    271310,
+    "D",
+    "OES jobs, word processors and typists 43-9022",
+    "OES 1999 T1"
+   ],
+   [
+    2012,
+    96560,
+    "D",
+    "OES jobs",
+    "OES May 2012"
+   ],
+   [
+    2014,
+    81300,
+    "D",
+    "OES jobs",
+    "OES May 2014"
+   ],
+   [
+    2016,
+    67230,
+    "D",
+    "OES jobs",
+    "OES May 2016"
+   ],
+   [
+    2025,
+    35010,
+    "D",
+    "OEWS jobs",
+    "OEWS May 2025 T1"
+   ]
+  ],
+  "tellers": [
+   [
+    1950,
+    65000,
+    "B",
+    "labor force 14+, 1960 classification",
+    "HSUS D355 p141"
+   ],
+   [
+    1960,
+    135000,
+    "B",
+    "labor force 14+, 1970 classification (131 on the 1960 one)",
+    "HSUS D355 p141"
+   ],
+   [
+    1970,
+    254000,
+    "B",
+    "labor force 14+, 1970 classification",
+    "HSUS D355 p141"
+   ],
+   [
+    1983,
+    480000,
+    "C",
+    "CPS annual average, employed 16+",
+    "Statistical Abstract 1998 T672"
+   ],
+   [
+    1997,
+    446000,
+    "C",
+    "CPS annual average, employed 16+",
+    "Statistical Abstract 1998 T672"
+   ],
+   [
+    2002,
+    477000,
+    "C",
+    "CPS annual average, employed 16+",
+    "BLS cpsa2002 T11"
+   ],
+   [
+    1999,
+    453140,
+    "D",
+    "OES jobs 43-3071",
+    "OES 1999 T1"
+   ],
+   [
+    2012,
+    541770,
+    "D",
+    "OES jobs",
+    "OES May 2012"
+   ],
+   [
+    2014,
+    514520,
+    "D",
+    "OES jobs",
+    "OES May 2014"
+   ],
+   [
+    2016,
+    496760,
+    "D",
+    "OES jobs",
+    "OES May 2016"
+   ],
+   [
+    2025,
+    329480,
+    "D",
+    "OEWS jobs",
+    "OEWS May 2025 T1"
+   ]
+  ],
+  "typesetters": [
+   [
+    1910,
+    127589,
+    "A",
+    "gainful workers 10+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1920,
+    140165,
+    "A",
+    "gainful workers 10+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1930,
+    183632,
+    "A",
+    "gainful workers 10+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1940,
+    180605,
+    "A",
+    "civilian labor force 14+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1950,
+    181700,
+    "A",
+    "civilian labor force 14+, 1950 classification",
+    "occ1950 T6 p11"
+   ],
+   [
+    1950,
+    179000,
+    "B",
+    "labor force 14+, 1960 classification",
+    "HSUS D382 p142"
+   ],
+   [
+    1960,
+    193000,
+    "B",
+    "labor force 14+, 1970 classification (183 on the 1960 one)",
+    "HSUS D382 p142"
+   ],
+   [
+    1970,
+    163000,
+    "B",
+    "labor force 14+, 1970 classification",
+    "HSUS D382 p142"
+   ],
+   [
+    1990,
+    72353,
+    "check",
+    "1990 census labor force, typesetters and compositors",
+    "Census technical paper 2003 T2"
+   ],
+   [
+    1999,
+    109350,
+    "D",
+    "OES jobs, prepress technicians and workers (wider than typesetters)",
+    "OES 1999 T1"
+   ],
+   [
+    2012,
+    41420,
+    "D",
+    "OES jobs, prepress 51-5111",
+    "OES May 2012"
+   ],
+   [
+    2014,
+    36180,
+    "D",
+    "OES jobs, prepress",
+    "OES May 2014"
+   ],
+   [
+    2016,
+    33340,
+    "D",
+    "OES jobs, prepress",
+    "OES May 2016"
+   ],
+   [
+    2025,
+    23840,
+    "D",
+    "OEWS jobs, prepress",
+    "OEWS May 2025 T1"
+   ]
+  ]
+ },
+ "share_of_labour_force": {
+  "1900": 0.066,
+  "1910": 0.263,
+  "1920": 0.451,
+  "1930": 0.511,
+  "1940": 0.413,
+  "1950": 0.635,
+  "1960": 0.547,
+  "1970": 0.522,
+  "2025": 0.024
+ },
+ "changes_within_segment": {
+  "operators A 1920-1950": 97,
+  "operators B 1950-1970": 15,
+  "operators C 1983-2002": -51,
+  "operators D 1999-2025": -87,
+  "operators D 2012-2025": -72,
+  "operators check 1990-2000": -31,
+  "typists C 1983-2002": -37,
+  "typists D 1999-2025": -87,
+  "typists D 2012-2025": -64,
+  "tellers B 1950-1970": 291,
+  "tellers C 1983-2002": -1,
+  "tellers D 1999-2012": 20,
+  "tellers D 2012-2025": -39,
+  "typesetters A 1930-1950": -1,
+  "typesetters B 1950-1970": -9,
+  "typesetters D 1999-2025": -78,
+  "typesetters D 2012-2025": -42
+ },
+ "where_the_boards_were": {
+  "1910": {
+   "telephone_companies": 73.03,
+   "elsewhere": 2.4,
+   "elsewhere_pct": 3
+  },
+  "1920": {
+   "telephone_companies": 134.63,
+   "elsewhere": 5.74,
+   "elsewhere_pct": 4
+  },
+  "1930": {
+   "telephone_companies": 182.04,
+   "elsewhere": 22.83,
+   "elsewhere_pct": 11
+  },
+  "1940": {
+   "telephone_companies": 152.7,
+   "elsewhere": 41.17,
+   "elsewhere_pct": 21
+  }
+ },
+ "telephone_industry": {
+  "1950": 268900,
+  "1953": 290000,
+  "1957": 263600,
+  "1958": 236700,
+  "1959": 223800,
+  "1960": 216300,
+  "1961": 199200,
+  "1962": 190400,
+  "1963": 189200,
+  "1964": 193600,
+  "1965": 203600
+ },
+ "outside_by_difference": {
+  "1950": 27,
+  "1960": 42
+ },
+ "dial_share": {
+  "1913": 1,
+  "1914": 1,
+  "1915": 1,
+  "1916": 1,
+  "1917": 2,
+  "1918": 2,
+  "1919": 2,
+  "1920": 3,
+  "1921": 4,
+  "1922": 4,
+  "1923": 6,
+  "1924": 10,
+  "1925": 13,
+  "1926": 16,
+  "1927": 20,
+  "1928": 23,
+  "1929": 27,
+  "1930": 32,
+  "1931": 38,
+  "1932": 43,
+  "1933": 46,
+  "1934": 48,
+  "1935": 48,
+  "1936": 49,
+  "1937": 50,
+  "1938": 53,
+  "1939": 56,
+  "1940": 60,
+  "1941": 64,
+  "1942": 66,
+  "1943": 65,
+  "1944": 65,
+  "1945": 65,
+  "1946": 65,
+  "1947": 66,
+  "1948": 68,
+  "1949": 73,
+  "1950": 76,
+  "1951": 78,
+  "1952": 80,
+  "1953": 82,
+  "1954": 84,
+  "1955": 87,
+  "1956": 90,
+  "1957": 92,
+  "1958": 94,
+  "1959": 96,
+  "1960": 97,
+  "1961": 98,
+  "1962": 99,
+  "1963": 100,
+  "1964": 100,
+  "1965": 100,
+  "1966": 100,
+  "1967": 100,
+  "1968": 100,
+  "1969": 100,
+  "1970": 100,
+  "1971": 100,
+  "1972": 100
+ },
+ "timeline": {
+  "first_bell": 1919,
+  "last_bell": 1978,
+  "years": 59
+ },
+ "peak": {
+  "year": 1970,
+  "value": 421000,
+  "half": 210500.0,
+  "tenth": 42100.0,
+  "census_1990": 239252,
+  "census_2000": 165905,
+  "y2025": 37710,
+  "y2025_pct_of_peak": 9.0
+ },
+ "canaries_check": {
+  "exposed": -11,
+  "less_exposed": 10,
+  "gap": -19
+ },
+ "bessen_check": 0.93
+}
