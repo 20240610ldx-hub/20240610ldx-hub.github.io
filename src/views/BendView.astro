@@ -15,7 +15,7 @@ import Pebbles from "../components/bend/Pebbles.astro";
 import Valleys from "../components/bend/Valleys.astro";
 import Dates from "../components/bend/Dates.astro";
 import Caves from "../components/bend/Caves.astro";
-import Tribunal from "../components/bend/Tribunal.astro";
+import Basins from "../components/bend/Basins.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -28,7 +28,7 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/bend/first-day.avif">
   <article class="bend-study" data-bend-study>
     <StudyBar name={zh ? "长江第一湾" : "The First Bend"} slug={slug} lang={lang} current="overview" />
     <Relief lang={lang} study={s} />
@@ -40,7 +40,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
       <Valleys lang={lang} slot="valleys" />
       <Dates lang={lang} slot="dates" />
       <Caves lang={lang} slot="caves" />
-      <Tribunal lang={lang} slot="tribunal" />
+      <Basins lang={lang} slot="basins" />
     </StudyReport>
   </article>
 </Base>
@@ -60,6 +60,13 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     --rust: #b4482a;
     --plaster: #f7f4ee;
     --water-ink: #1d625c;
+  }
+  /* two fonts that nothing on the first screen needs (180 kB) stay out of the way until the land is drawn */
+  html[data-wait]:has(.bend-study) {
+    --font-mono: ui-monospace, monospace;
+  }
+  html[data-wait] .bend-study :is(.study-report *, .tag.water b) {
+    font-style: normal !important;
   }
   html[data-mode="dark"]:has(.bend-study) {
     --ground: #14161b;

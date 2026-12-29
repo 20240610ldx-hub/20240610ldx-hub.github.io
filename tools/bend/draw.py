@@ -1,5 +1,5 @@
 """Draws the First Bend report's landscapes and pebbles, by day and by night, for a wide page and for a phone:
-public/figures/first-bend/*.webp, and where things stand on them (src/data/forms/bend-land.json).
+public/figures/first-bend/*.avif, and where things stand on them (src/data/forms/bend-land.json).
 
     python tools/bend/draw.py <folder for the large pictures, empty the first time> [names to draw again]
 
@@ -48,6 +48,9 @@ JOBS = {
     "lens": ["relief.py", "260", "3", "-1.75", "2.05", "-1.75", "2.05", "lens"],
     "dates": ["strata.py", "956", "2", "14.5"],
     "dates-sm": ["strata.py", "326", "3", "15.5"],
+    # flow.py first: it works out where each cell drains (BEND_WORK/../basins/flow.npz)
+    "basins": ["basins.py", "620", "2", "-84", "88", "-203", "64"],
+    "basins-sm": ["basins.py", "326", "3", "-78", "86", "-203", "60"],
     "caves": ["caves.py", "956", "2", "-9.4", "8.2", "3.8", "1610", "3850"],
     "caves-sm": ["caves.py", "326", "3", "-7.9", "8.2", "6.2", "1580", "3850"],
 }
@@ -75,12 +78,7 @@ def run(a):
 
 
 def write(im, name, mode, script):
-    im.save(
-        f"{OUT}/{name}-{mode}.webp",
-        quality={"stones.py": 68, "strata.py": 66, "relief.py": 70}.get(script, 74),
-        alpha_quality=80,
-        method=6,
-    )
+    im.save(f"{OUT}/{name}-{mode}.avif", quality=54 if script == "stones.py" else 50, speed=2)
     print(name, mode, flush=True)
 
 
@@ -107,7 +105,7 @@ for k, s in (("wide", ""), ("tall", "-sm")):
         land[v][k] = {x: d[x] for x in ("w", "h", "floor", "px", "py")} | {
             "line": [q for q in d["line"] if abs(q[0]) * d["px"] < d["w"] / 2]
         }
-for v in ("answers", "turn", "dates", "caves"):
+for v in ("answers", "turn", "dates", "caves", "basins"):
     land[v] = {k: g(v + s) for k, s in (("wide", ""), ("tall", "-sm"))}
 for k, n in (("wide", "turn"), ("tall", "turn-sm")):
     x, y, r, more = LENS[n]

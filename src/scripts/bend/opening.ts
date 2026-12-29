@@ -23,6 +23,8 @@ export function initRelief(root: HTMLElement) {
   }
   if (!pic) {
     // no WebGL: the picture and the text, as without script
+    root.removeAttribute("data-live");
+    document.documentElement.removeAttribute("data-wait");
     const n = root.querySelector("noscript");
     if (n) n.outerHTML = n.textContent ?? "";
     return;
@@ -100,7 +102,7 @@ export function initRelief(root: HTMLElement) {
     root.dataset.view = poses[i];
     steps.forEach((s, j) => s.toggleAttribute("data-on", j === i));
     says.forEach((s, j) => s.toggleAttribute("data-on", j === i));
-    if (poses[i] !== "hand") (turn = 0), (tip = 0), look("hand", false);
+    if (poses[i] !== "hand") (turn = 0), (tip = 0), look("hand", false), dry();
     // the southern country is on its way by the time it is asked for
     if (i >= poses.indexOf("field")) R.far().then(wake);
     travel(1700);
@@ -180,7 +182,7 @@ export function initRelief(root: HTMLElement) {
   }
 
   // ---- frames
-  let odd = 0;
+  let odd = 0, named = "";
   const frame = (now: number) => {
     raf = 0;
     if (!seen || document.hidden) return void (last = 0);
@@ -194,9 +196,12 @@ export function initRelief(root: HTMLElement) {
       if (k >= 1) moves = moves.filter((q) => q !== m);
     }
     const rising = flood(dt), busy = moves.length > 0 || rising;
+    ring();
     // at rest only the water glints, at half the rate
     if (still.matches || busy || odd++ % 2 === 0) R.render();
-    name();
+    // the names only move when the land does: they are found by sending rays across it
+    const now9 = [R.look.az, R.look.pitch, R.look.dist, R.look.e, R.look.n, R.look.south, R.look.wall, R.level, W, H, pose, settled, R.main?.w].join();
+    if (now9 !== named) (named = now9), name();
     slow = dt > 27 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 14 && sharp > 0.5) {
       sharp *= 0.78;
@@ -224,21 +229,65 @@ export function initRelief(root: HTMLElement) {
   const paint = () => R.recolour(getComputedStyle(stage).getPropertyValue("--ground"), document.documentElement.dataset.mode === "dark");
 
   // ---- the reader's hand
-  let held: { x: number; y: number; a: number; b: number } | null = null;
+  let held: { x: number; y: number; a: number; b: number; far: boolean } | null = null;
   canvas.addEventListener("pointerdown", (e) => {
     if (poses[pose] !== "hand") return;
-    held = { x: e.clientX, y: e.clientY, a: turn, b: tip };
+    held = { x: e.clientX, y: e.clientY, a: turn, b: tip, far: false };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!held) return;
+    held.far ||= Math.hypot(e.clientX - held.x, e.clientY - held.y) > 6;
+    if (!held.far) return;
     turn = held.a - ((e.clientX - held.x) / W) * 200;
     if (e.pointerType === "mouse") tip = clamp(held.b + ((e.clientY - held.y) / H) * 60, -20, 36);
     const l = goal(), from = R.look;
     play("view", 0, 1, () => { from.az = l.az; from.pitch = l.pitch; from.dist = l.dist; settled = true; });
     wake();
   });
-  for (const k of ["pointerup", "pointercancel"]) canvas.addEventListener(k, () => (held = null));
+  canvas.addEventListener("pointercancel", () => (held = null));
+  canvas.addEventListener("pointerup", (e) => {
+    // a touch that did not drag lets a drop fall
+    if (held && !held.far) {
+      const r = canvas.getBoundingClientRect(), p = R.under(e.clientX - r.left, e.clientY - r.top);
+      if (p) rain(p[0], p[1]);
+    }
+    held = null;
+  });
+
+  // ---- one drop of water, and where today's ground sends it
+  const drip = $("[data-drip]")!, fate = $("[data-fate]")!, drops = all("[data-drop]"), FATE = JSON.parse(fate.dataset.fates!) as Record<string, string>;
+  let far = 0;
+  function dry() {
+    R.drop = 0;
+    drip.toggleAttribute("data-show", false);
+    drops.forEach((b) => b.setAttribute("aria-pressed", "false"));
+    fate.textContent = FATE.none;
+  }
+  function rain(e: number, n: number, from?: HTMLElement) {
+    if (!R.main) return;
+    // the drop falls on the land as it is, with no dam in the way
+    if (Number(slide.value) > RIVER) (slide.value = slide.min), slide.dispatchEvent(new Event("input"));
+    const way = R.let(e, n);
+    if (!way) return;
+    drops.forEach((b) => b.setAttribute("aria-pressed", String(b === from)));
+    far = way.long;
+    fate.textContent = "";
+    play("drop", 0, clamp(700 + far * 46, 900, 4200), (k) => {
+      R.drop = Math.max(0.0001, k);
+      if (k === 1) fate.textContent = FATE[way.end].replace("{km}", far < 10 ? far.toFixed(1) : String(Math.round(far)));
+    }, (t) => t);
+    wake();
+  }
+  /** the drop itself rides at the head of its line */
+  function ring() {
+    const F = R.fell, on = R.drop > 0 && F.length > 1 && poses[pose] === "hand";
+    drip.toggleAttribute("data-show", on);
+    if (!on) return;
+    const i = Math.min(F.length - 1, Math.round(R.drop * (F.length - 1))), s = R.screen(R.put(F[i][0], F[i][1], R.ground(F[i][0], F[i][1]) + 16));
+    if (s) drip.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
+  }
+  drops.forEach((b) => b.addEventListener("click", () => rain(Number(b.dataset.e), Number(b.dataset.n), b)));
   const looks = all("[data-look]");
   function look(k: string, go = true) {
     near = k;
@@ -283,10 +332,15 @@ export function initRelief(root: HTMLElement) {
   measure();
   new ResizeObserver(() => (measure(), wake())).observe(stage);
   read();
-  R.load(innerWidth < 768 ? 2 : 1).then(() => {
+  // what the report alone needs (its italics, its figures' lettering) waits until the ground is here, or the reader is
+  const ready = () => document.documentElement.removeAttribute("data-wait");
+  const report = document.querySelector(".study-report");
+  if (report) new IntersectionObserver(([e], o) => e.isIntersecting && (ready(), o.disconnect()), { rootMargin: "1200px 0px" }).observe(report);
+  R.load(innerWidth < 768 ? 2 : 1, () => {
     root.setAttribute("data-drawn", "");
+    ready();
     wake();
-  });
+  }).catch((e) => (ready(), console.warn(e)));
   canvas.addEventListener("webglcontextlost", () => root.removeAttribute("data-drawn"));
   // for the pictures taken of this page: every move at its end
   (root as HTMLElement & { relief?: unknown }).relief = {

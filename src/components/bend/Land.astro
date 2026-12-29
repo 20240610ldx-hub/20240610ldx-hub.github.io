@@ -14,8 +14,8 @@ const { name, wide, tall } = Astro.props;
 <div class="land" style={`--w:${wide.w}/${wide.h};--t:${tall.w}/${tall.h}`}>
   {["day", "night"].map((m) => (
     <picture class={m}>
-      <source media="(width < 960px)" srcset={`/figures/first-bend/${name}-sm-${m}.webp`} />
-      <img src={`/figures/first-bend/${name}-${m}.webp`} alt="" loading="lazy" decoding="async" />
+      <source media="(width < 960px)" srcset={`/figures/first-bend/${name}-sm-${m}.avif`} />
+      <img src={`/figures/first-bend/${name}-${m}.avif`} alt="" loading="lazy" decoding="async" />
     </picture>
   ))}
   <slot />

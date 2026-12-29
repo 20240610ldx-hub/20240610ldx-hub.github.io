@@ -47,7 +47,7 @@ const asides: Record<string, string> = zh
       stones: "从 1 号钻孔把地切开。谷里浅黄的一层是钻孔见到的沉积，深 97 米，形状是推测。下面的岩层纹理是示意，横线每 500 米一道。",
       sand: "红线是 Kong 等人 2012 年的走法，从论文的图上量下来。蓝线是 Clark 等人 2004 年的，石鼓到剑川一段定不下来，空着。两条线都搭在今天的山上，不是当年的河床。",
       water: "坝是假想的，约 600 米高，没有实例。湖面只算到数据的北缘，是下限。流量按每秒 1640 立方米，不扣蒸发和渗漏。",
-      hand: "左右拖动，可以绕着它看。拉动水位，看水先淹到哪里。",
+      hand: "左右拖动，可以绕着它看。",
     }
   : {
       all: "A block built from measured heights, stretched 1.8 times upward. The colours come from satellite land cover; the snow is as in winter. The river enters at the back left, turns at Shigu, and leaves for Tiger Leaping Gorge at the back right.",
@@ -56,9 +56,21 @@ const asides: Record<string, string> = zh
       stones: "Cut through borehole 1. The pale layer in the valley is the sediment the borehole met, 97 m deep, its shape a guess. The beds below are an illustration; a line is ruled every 500 m.",
       sand: "The red line is the course of Kong and colleagues, 2012, read off their figure. The blue one is Clark and colleagues, 2004; from Shigu to Jianchuan theirs cannot be placed, and is left out. Both are laid on today's mountains, not on an old river bed.",
       water: "The dam is imaginary, about 600 m high, with no counterpart anywhere. The lake is counted only to the northern edge of the data, so its area is a minimum. Flow 1,640 m³ a second, nothing taken off for evaporation or seepage.",
-      hand: "Drag sideways to walk round it. Move the water to see what floods first.",
+      hand: "Drag sideways to walk round it.",
     };
-const hand = zh ? { h: "转过来看看" } : { h: "Turn it round" };
+const hand = zh ? { h: "放下一滴水" } : { h: "Let a drop fall" };
+/** two places a kilometre and a half apart, either side of the sill, and what becomes of a drop */
+const drip = zh
+  ? {
+      ask: "点一下地面，看水往哪里流。分水处两边各有一滴：",
+      two: [{ e: 3.6, n: -8.9, t: "北边一滴" }, { e: 3.7, n: -10.6, t: "南边一滴" }],
+      fates: { none: "按今天的地形算，不算下渗和水库。", river: "流了 {km} 公里，进金沙江，归长江。", south: "流了 {km} 公里，过剑湖往南出图，归澜沧江。", out: "流了 {km} 公里，从别的谷口出了这块地。" },
+    }
+  : {
+      ask: "Click the ground to see where water runs. Or try one drop on either side of the sill:",
+      two: [{ e: 3.6, n: -8.9, t: "North of it" }, { e: 3.7, n: -10.6, t: "South of it" }],
+      fates: { none: "Worked out on today’s ground, leaving out seepage and reservoirs.", river: "{km} km, into the Jinsha, and so to the Yangtze.", south: "{km} km, past Jianhu Lake and off the block to the south, and so to the Mekong.", out: "{km} km, and off the block by some other valley." },
+    };
 
 /** what is written on the land: km east and north of Shigu, metres; `up` the height of the leader in px */
 type Tag = { k: "water" | "peak" | "place" | "note" | "scale" | "region"; zh: string; en: string; sub?: { zh: string; en: string }; e: number; n: number; z?: number; to?: [number, number]; up?: number; dn?: boolean; side?: "l" | "r"; in: string; small?: boolean; roomy?: boolean; dam?: 1 | -1 };
@@ -73,9 +85,9 @@ const tags: Tag[] = [
   { k: "place", zh: "石鼓", en: "Shigu", e: 0, n: 0, up: 66, side: "l", in: "all sand water hand" },
   { k: "place", zh: "石鼓", en: "Shigu", e: 0, n: 0, up: 0, side: "l", in: "map" },
   { k: "place", zh: "丽江", en: "Lijiang", e: 26.27, n: 1.17, up: 34, side: "r", in: "all hand" },
-  { k: "place", zh: "剑川", en: "Jianchuan", e: -5.16, n: -37.4, up: 0, side: "l", in: "map" },
-  { k: "note", zh: "入澜沧江？", en: "To the Mekong?", sub: { zh: "丁文江", en: "Ding Wenjiang" }, e: -13, n: -47, up: 0, side: "l", in: "map" },
-  { k: "note", zh: "入红河？", en: "To the Red River?", sub: { zh: "李春昱、巴尔博", en: "Li Chunyu, Barbour" }, e: 7, n: -47, up: 0, side: "r", in: "map" },
+  { k: "place", zh: "剑川", en: "Jianchuan", e: -5.16, n: -37.4, up: 0, side: "r", in: "map" },
+  { k: "note", zh: "入澜沧江？", en: "To the Mekong?", sub: { zh: "丁文江", en: "Ding Wenjiang" }, e: -8, n: -42, up: 0, side: "l", in: "map" },
+  { k: "note", zh: "入红河？", en: "To the Red River?", sub: { zh: "李春昱、巴尔博", en: "Li Chunyu, Barbour" }, e: 11, n: -42, up: 0, side: "r", in: "map" },
   { k: "note", zh: "三股水", en: "Sangushui", sub: { zh: "1959 年说的改道处", en: "where the river turned, said the party of 1959" }, e: 7.34, n: 2.97, up: 22, side: "l", in: "field" },
   { k: "note", zh: "分水处", en: "The sill", sub: { zh: "2398 米", en: "2,398 m" }, e: 3.72, n: -9.85, z: 2400, up: 58, side: "r", in: "field water hand" },
   { k: "scale", zh: "581 米", en: "581 m", sub: { zh: "江面 1817 米", en: "river 1,817 m" }, e: 0, n: 0, z: 2110, side: "r", in: "field" },
@@ -102,7 +114,11 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
 ---
 
 <section class="relief" data-relief data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "地形块" : "The relief block"}>
+  {/* the stage takes its shape before anything is painted; opening.ts gives it back if nothing can be drawn */}
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
   <div class="stage" data-stage>
+    <img class="first lt" src="/bend/first-day.avif" width="1280" height="1000" alt="" aria-hidden="true" fetchpriority="high" />
+    <img class="first dk" src="/bend/first-night.avif" width="1280" height="1000" alt="" aria-hidden="true" loading="lazy" />
     <canvas role="img" aria-label={alt}></canvas>
     <div class="tags" aria-hidden="true">
       {
@@ -113,6 +129,7 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
         ))
       }
       <span class="ruler" data-ruler><b></b></span>
+      <span class="drip" data-drip></span>
     </div>
 
     <div class="gauge" data-gauge aria-hidden="true">
@@ -122,7 +139,7 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
     </div>
 
     <div class="says">
-      <div class="say" data-say="0">
+      <div class="say" data-say="0" data-on>
         <p class="date">{formatDate(new Date(s.date), lang)}</p>
         <h1>
           <span class="lead">{zh ? phrases(head).map((p) => <span class="ph" set:html={words(p)} />) : head}</span>
@@ -149,10 +166,17 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
         <h2>{hand.h}</h2>
         <p>{asides.hand}</p>
         <label class="water">
-          <span>{zh ? "水位" : "Water"} <output data-out>{zh ? "不堵江" : "River running free"}</output></span>
+          <span>{zh ? "把江堵上，水位" : "Dam the river. Water at"} <output data-out>{zh ? "不堵江" : "River running free"}</output></span>
           <input type="range" min="1800" max="2398" step="2" value="1800" data-water />
         </label>
-        <div class="looks" role="group" aria-label={zh ? "看哪里" : "Look at"}>
+        <div class="rain">
+          <p>{drip.ask}</p>
+          <div class="looks" role="group" aria-label={drip.ask}>
+            {drip.two.map((d) => <button type="button" data-drop data-e={d.e} data-n={d.n} aria-pressed="false">{d.t}</button>)}
+          </div>
+          <p class="fate" data-fate data-fates={JSON.stringify(drip.fates)} aria-live="polite">{drip.fates.none}</p>
+        </div>
+        <div class="looks near" role="group" aria-label={zh ? "看哪里" : "Look at"}>
           {([["hand", "全景", "The whole block"], ["bend", "石鼓", "Shigu"], ["sill", "分水处", "The sill"], ["gorge", "虎跳峡", "The gorge"]] as const).map(([k, a, b], i) => <button type="button" data-look={k} aria-pressed={i === 0 ? "true" : "false"}>{zh ? a : b}</button>)}
         </div>
       </div>
@@ -219,6 +243,40 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
   }
   .relief[data-live] .tags {
     pointer-events: none;
+  }
+  /* the block as it will be drawn, standing where it will stand, until the ground itself has come */
+  .first {
+    display: none;
+  }
+  .relief[data-live] .first {
+    /* on a stage less wide than 1.76 times its height the eye stands back (opening.ts, goal): so does the picture */
+    --high: min(100%, 100vw / 1.76);
+    position: absolute;
+    height: var(--high);
+    width: auto;
+    max-width: none;
+    aspect-ratio: 1280 / 1000;
+    left: 65.5%;
+    top: calc(0.465 * (100% - var(--high)));
+    translate: -50% 0;
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
+  :global(html:not([data-mode="dark"])) .relief[data-live] .first.lt,
+  :global(html[data-mode="dark"]) .relief[data-live] .first.dk {
+    display: block;
+  }
+  @media (min-width: 1024px) and (max-width: 1199.98px) {
+    .relief[data-live] .first {
+      left: 67.25%;
+    }
+  }
+  @media (max-width: 1023.98px) {
+    /* the tall frame stands farther off and lower down (LOOKS.all in relief.ts) */
+    .relief[data-live] .first {
+      --high: clamp(47.5%, 106.5vw, 67.4%);
+      left: 49.2%;
+      top: calc(69% - 0.4787 * var(--high));
+    }
   }
   .relief canvas {
     opacity: 0;
@@ -403,6 +461,31 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
     background: var(--jade);
     box-shadow: 0 0 0 1.5px var(--jade);
   }
+  .rain {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+  }
+  .rain .fate {
+    min-height: 3.4em;
+    color: var(--ink);
+    font-weight: 560;
+  }
+  .drip {
+    position: absolute;
+    left: -7px;
+    top: -7px;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #fffdf6;
+    border-radius: 50%;
+    background: var(--water-ink);
+    box-shadow: 0 0 0 1px rgb(10 40 44 / 0.5), 0 2px 7px rgb(10 30 34 / 0.45);
+    opacity: 0;
+  }
+  .drip[data-show] {
+    opacity: 1;
+  }
   .looks {
     display: flex;
     flex-wrap: wrap;
@@ -419,6 +502,19 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
   }
   .looks button:hover {
     color: var(--ink);
+  }
+  /* the two drops, each with the ring it falls from */
+  .looks [data-drop]::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 7px;
+    border: 1.5px solid var(--jade);
+    border-radius: 50%;
+  }
+  .looks [data-drop][aria-pressed="true"]::before {
+    background: var(--jade);
   }
   .looks button[aria-pressed="true"] {
     color: var(--ink);
@@ -690,6 +786,25 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
     }
     .relief[data-live] .say .aside {
       display: none;
+    }
+    /* the hand's own controls keep to the top and the foot of the screen, and leave the land between them */
+    .relief[data-live] .hand {
+      bottom: 22px;
+      grid-template-rows: auto auto auto auto 1fr;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .relief[data-live] .hand :is(.water, .looks) {
+      pointer-events: auto;
+    }
+    .relief[data-live] .hand > p {
+      display: none;
+    }
+    .relief[data-live] .hand .near {
+      align-self: end;
+    }
+    .rain .fate {
+      min-height: 1.7em;
     }
     .tag {
       font-size: 13px;

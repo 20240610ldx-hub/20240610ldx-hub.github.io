@@ -14,7 +14,7 @@ import * as G from "./glsl";
 
 type Pt = [number, number, number];
 const { meta: META, lines: LINES } = DATA as unknown as {
-  meta: Record<"main" | "south" | "lake", { w: number; h: number; step: number; base: number; cell: number; nw: [number, number] }> & { lakes: [number, number, number][] };
+  meta: Record<"first" | "main" | "south" | "lake", { w: number; h: number; step: number; base: number; cell: number; nw: [number, number] }> & { lakes: [number, number, number][] };
   lines: { river: Pt[]; valley: Pt[]; kong: Pt[]; clark: Pt[]; wall: Pt[]; sill: number };
 };
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -48,7 +48,7 @@ export interface Look {
   ren: number; kong: number; clark: number; post: number; drill: number; asks: number;
   haze: number;
 }
-const REST: Look = { e: 4, n: 14, z: 2200, az: 8, pitch: 33, dist: 17, ox: 0.2, oy: 0, fov: 18, cw: -24, ce: 39.8, cs: -49.8, cn: 60.8, map: 0, flat: 0, south: 0, wall: 0, ren: 0, kong: 0, clark: 0, post: 0, drill: 0, asks: 0, haze: 1 };
+const REST: Look = { e: 4, n: 14, z: 2200, az: 8, pitch: 33, dist: 17, ox: 0.2, oy: 0, fov: 18, cw: -24, ce: 39.8, cs: -49.8, cn: 60.8, map: 0, flat: 0, south: 0, wall: 0, ren: 0, kong: 0, clark: 0, post: 0, drill: 0, asks: 0, haze: 0.78 };
 /** [on a wide stage, what a tall one changes] */
 export const LOOKS: Record<string, [Partial<Look>, Partial<Look>]> = {
   all: [{ e: 5.5, n: 14, z: 2100, az: 14, pitch: 28, dist: 21.8, ox: 0.31, oy: -0.07, cs: -20, ce: 33, cw: -22 }, { e: 5.5, n: 12, dist: 42, ox: 0, oy: 0.38 }],
@@ -57,7 +57,7 @@ export const LOOKS: Record<string, [Partial<Look>, Partial<Look>]> = {
   stones: [{ e: 0.6, n: -18, z: 1990, az: 13, pitch: 20, dist: 3.4, ox: 0.32, oy: 0, cw: -3.6, ce: 4.4, cs: -21.99, cn: 3, drill: 1, haze: 0.4 }, { dist: 6.8, ox: 0.13, oy: 0.36 }],
   sand: [{ e: 14, n: -77, z: 1600, az: 24, pitch: 46, dist: 86, ox: 0.31, oy: 0, south: 1, kong: 1, clark: 1, haze: 0.5 }, { e: 10, n: -76, dist: 128, ox: 0, oy: 0.38 }],
   water: [{ e: 4, n: 8, z: 2050, az: 14, pitch: 30, dist: 19.4, ox: 0.31, oy: 0, wall: 1, cs: -28, cn: 46, ce: 25, cw: -19 }, { dist: 36, ox: 0.02, oy: 0.2 }],
-  hand: [{ e: 6, n: 7, z: 2100, az: 24, pitch: 32, dist: 25, ox: 0.31, oy: 0, wall: 1, cs: -36, cw: -22, ce: 30 }, { dist: 43, ox: 0, oy: 0.3 }],
+  hand: [{ e: 5, n: 2, z: 2100, az: 28, pitch: 34, dist: 28, ox: 0.31, oy: 0, wall: 1, cs: -49.8, cw: -22, ce: 30 }, { dist: 47, ox: 0, oy: 0.3 }],
 };
 
 const DAY = {
@@ -68,7 +68,7 @@ const DAY = {
 const NIGHT: typeof DAY = {
   warm: [0.62, 0.72, 0.98], cool: [0.085, 0.115, 0.2], back: [0.16, 0.2, 0.3], haze: "#1c2430", jade: "#4c9aa0", valley: 0.3,
   earth: "#5f5a56", deep: "#33302f", soil: "#241f1a", rule: "#cdbfa8", fill: "#a3915f", shoal: "#4f9ba0", deepW: "#0f3440",
-  paper: "#262a31", line: "#b98a5c", lineW: "#5d8ea3", plaster: "#a9a8ac", floor: [0, 0, 0, 0.6],
+  paper: "#262a31", line: "#80664f", lineW: "#5d8ea3", plaster: "#a9a8ac", floor: [0, 0, 0, 0.6],
 };
 const lin = (c: string): V3 => rgb(c).map((x) => x ** 2.2) as V3;
 
@@ -111,7 +111,7 @@ export class Relief {
   }
 
   // ---------------------------------------------------------------- loading
-  private async heights(name: "main" | "south" | "lake") {
+  private async heights(name: "first" | "main" | "south" | "lake") {
     const m = META[name], q = await inflate(`${this.base}${name}.gz`), n = m.w * m.h, col = new Int32Array(m.w), H = new Float32Array(n);
     for (let j = 0, k = 0; j < m.h; j++)
       for (let i = 0, run = 0; i < m.w; i++, k++) {
@@ -131,7 +131,7 @@ export class Relief {
     return t;
   }
   private async picture(name: string, rgba = false) {
-    const gl = this.gl, r = await fetch(`${this.base}${name}.webp`), im = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    const gl = this.gl, r = await fetch(`${this.base}${name}.${name.startsWith("first") ? "avif" : "webp"}`), im = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
     const t = gl.createTexture()!, any = gl.getExtension("EXT_texture_filter_anisotropic");
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -143,7 +143,7 @@ export class Relief {
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     return t;
   }
-  private async block(name: "main" | "south", thin: number): Promise<Block> {
+  private async block(name: "first" | "main" | "south", thin: number): Promise<Block> {
     const m = META[name], [H, land, sun, sky, back] = await Promise.all([this.heights(name), this.picture(`${name}-land`, true), this.picture(`${name}-sun`), this.picture(`${name}-sky`), this.picture(`${name}-back`)]);
     const gl = this.gl, cell = m.cell / 10000, x0 = m.nw[0] / 10000, z0 = -m.nw[1] / 10000;
     // the grid as it is, and every other point of it for the far views
@@ -160,13 +160,25 @@ export class Relief {
     });
     return { w: m.w, h: m.h, H, x0, z0, cell, tex: { h: this.field(H, m.w, m.h), land, sun, sky, back }, ix, box: [x0, z0, x0 + m.w * cell, z0 + m.h * cell] };
   }
-  async load(thin = 1) {
+  /** a small copy of the block first, so that a slow line soon has something true to show; then the full one */
+  async load(thin: number, step: () => void) {
+    const rough = (this.main = await this.block("first", 1));
+    this.drape();
+    step();
     const lev = await this.heights("lake");
     this.lake = { tex: this.field(lev, META.lake.w, META.lake.h), H: lev };
     this.main = await this.block("main", thin);
+    this.drape();
+    Object.values(rough.tex).forEach((t) => this.gl.deleteTexture(t));
+    rough.ix.forEach((x) => this.gl.deleteBuffer(x.b));
+    step();
+  }
+  /** everything that is laid on the ground, laid on the ground there is now */
+  private drape() {
     const on = (p: Pt, up = 12): V3 => [p[0] / 10, yOf(Math.max(this.ground(p[0], p[1]), p[2] > 1000 ? p[2] : 0) + up), -p[1] / 10];
     const shigu = LINES.river.reduce((b, p, i) => (Math.hypot(p[0], p[1]) < Math.hypot(LINES.river[b][0], LINES.river[b][1]) ? i : b), 0);
-    this.line("river", LINES.river.map((p) => on(p, 6)));
+    if (this.south) this.drapeFar();
+    else this.line("river", LINES.river.map((p) => on(p, 6)));
     this.shiguAt = this.along(LINES.river, shigu);
     const v = LINES.valley.map((p) => on(p, 14));
     this.line("ren", v);
@@ -176,8 +188,8 @@ export class Relief {
     this.line("sight", [top, this.at(sill[0], sill[1], SILL + 8)]);
     this.line("drill", [this.at(-0.286, -21.99, 2275), this.at(-0.286, -21.99, 2265 - 97)], 2.203);
     // the two ways the maps of the 1930s sent it, from Shigu to the edge of the sheet and a question
-    this.line("askA", this.arc([[0.6, -1.2], [2.2, -16], [-3, -32], [-13, -47]]));
-    this.line("askB", this.arc([[0.6, -1.2], [2.6, -16], [1.5, -32], [7, -47]]));
+    this.line("askA", this.arc([[0.6, -1.2], [2.4, -15], [-1.6, -29], [-8, -42]]));
+    this.line("askB", this.arc([[0.6, -1.2], [3, -15], [4.4, -29], [11, -42]]));
     const W = LINES.wall, d: number[] = [];
     W.forEach((p, i) => { const u = i * 0.03; d.push(p[0] / 10, -p[1] / 10, p[2], 2397, 0, u, p[0] / 10, -p[1] / 10, p[2], 2397, 1, u); });
     const gl = this.gl, a = gl.createVertexArray()!;
@@ -194,11 +206,14 @@ export class Relief {
   far() {
     return (this.going ??= this.block("south", 2).then((b) => {
       this.south = b;
-      const on = (p: Pt): V3 => this.at(p[0], p[1], this.ground(p[0], p[1]) + 40);
-      this.line("kong", LINES.kong.filter((p) => p[1] > -201).map(on));
-      this.line("clark", LINES.clark.filter((p) => p[1] > -201).map(on));
-      this.line("river", LINES.river.map((p) => this.at(p[0], p[1], Math.max(this.ground(p[0], p[1]), p[2]) + 6)));
+      this.drapeFar();
     }));
+  }
+  private drapeFar() {
+    const on = (p: Pt): V3 => this.at(p[0], p[1], this.ground(p[0], p[1]) + 40);
+    this.line("kong", LINES.kong.filter((p) => p[1] > -201).map(on));
+    this.line("clark", LINES.clark.filter((p) => p[1] > -201).map(on));
+    this.line("river", LINES.river.map((p) => this.at(p[0], p[1], Math.max(this.ground(p[0], p[1]), p[2]) + 6)));
   }
   shiguAt = 0;
   private along(P: Pt[], to: number) {
@@ -232,6 +247,7 @@ export class Relief {
     gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW);
     for (const k of [0, 1]) gl.enableVertexAttribArray(k), gl.vertexAttribPointer(k, 4, gl.FLOAT, false, 32, k * 16), gl.vertexAttribDivisor(k, 1);
     gl.bindVertexArray(null);
+    if (this.lines[name]) gl.deleteVertexArray(this.lines[name].v);
     this.lines[name] = { v, n: P.length - 1, long: s };
   }
 
@@ -274,6 +290,99 @@ export class Relief {
     return false;
   }
 
+  // ---------------------------------------------------------------- one drop of water
+  drop = 0;
+  private down?: { w: number; h: number; k: number; b: Block; to: Int32Array };
+  /** for every cell, the next one its water goes to: hollows are filled from the block's edge inward, lowest first */
+  private falls() {
+    const b = this.main!;
+    if (this.down?.b === b) return this.down;
+    const k = Math.max(1, Math.round(0.024 / b.cell)), w = Math.floor(b.w / k), h = Math.floor(b.h / k), n = w * h, z = new Float32Array(n), to = new Int32Array(n).fill(-2);
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        let m = 1e9;
+        for (let q = 0; q < k; q++) for (let p = 0; p < k; p++) m = Math.min(m, b.H[(j * k + q) * b.w + i * k + p]);
+        z[j * w + i] = m;
+      }
+    // a heap of cells by height, and by turn where the height is the same, so that flats drain the short way
+    const at = new Int32Array(n), key = new Float64Array(n);
+    let size = 0, turn = 0;
+    const push = (c: number, v: number) => {
+      let i = size++;
+      const q = v * 1e6 + turn++;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (key[p] <= q) break;
+        (key[i] = key[p]), (at[i] = at[p]), (i = p);
+      }
+      (key[i] = q), (at[i] = c);
+    };
+    const pop = () => {
+      const c = at[0], q = key[--size], l = at[size];
+      let i = 0;
+      for (;;) {
+        let s = 2 * i + 1;
+        if (s >= size) break;
+        if (s + 1 < size && key[s + 1] < key[s]) s++;
+        if (key[s] >= q) break;
+        (key[i] = key[s]), (at[i] = at[s]), (i = s);
+      }
+      (key[i] = q), (at[i] = l);
+      return c;
+    };
+    const full = z.slice();
+    for (let c = 0; c < n; c++) if (c < w || c >= n - w || c % w === 0 || c % w === w - 1) (to[c] = -1), push(c, z[c]);
+    while (size) {
+      const c = pop(), i = c % w, j = (c / w) | 0;
+      for (let q = -1; q < 2; q++)
+        for (let p = -1; p < 2; p++) {
+          const x = i + p, y = j + q, d = y * w + x;
+          if (x < 0 || y < 0 || x >= w || y >= h || to[d] !== -2) continue;
+          to[d] = c;
+          push(d, (full[d] = Math.max(z[d], full[c])));
+        }
+    }
+    return (this.down = { w, h, k, b, to });
+  }
+  /** lets a drop fall at a place (km) and lays its way on the land; says where it ends */
+  let(e: number, n: number): { long: number; end: "river" | "south" | "out" } | null {
+    const D = this.falls(), b = D.b, cell = b.cell * D.k, x = Math.floor((e / 10 - b.x0) / cell), y = Math.floor((-n / 10 - b.z0) / cell);
+    if (x < 0 || y < 0 || x >= D.w || y >= D.h) return null;
+    const way: [number, number][] = [[e, n]], near = (p: [number, number]) => LINES.river.some((r) => Math.hypot(r[0] - p[0], r[1] - p[1]) < 0.75);
+    let c = D.to[y * D.w + x], end: "river" | "south" | "out" = "out";
+    for (let i = 0; c >= 0 && i < 4000; i++, c = D.to[c]) {
+      const p: [number, number] = [((c % D.w) + 0.5) * cell * 10 + b.x0 * 10, -(((c / D.w) | 0) + 0.5) * cell * 10 - b.z0 * 10];
+      way.push(p);
+      if (near(p)) { end = "river"; break; }
+    }
+    const last = way[way.length - 1];
+    if (end !== "river" && last[1] < -48.5 && Math.abs(last[0] + 3) < 9) end = "south";
+    // the steps of the grid are smoothed out of it
+    const P = way.map((_, i) => {
+      let a = 0, q = 0, s = 0;
+      for (let k = Math.max(0, i - 3); k <= Math.min(way.length - 1, i + 3); k++) (a += way[k][0]), (q += way[k][1]), s++;
+      return i === 0 ? way[0] : ([a / s, q / s] as [number, number]);
+    });
+    if (P.length < 3) P.push([last[0] + 0.02, last[1]], [last[0] + 0.04, last[1]]);
+    this.line("drop", P.map((p) => this.at(p[0], p[1], this.ground(p[0], p[1]) + 16)));
+    this.fell = P;
+    return { long: P.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), 0), end };
+  }
+  fell: [number, number][] = [];
+  /** where on the land a point of the picture is, km */
+  under(x: number, y: number): [number, number] | null {
+    const L = this.look, t = Math.tan((L.fov * Math.PI) / 360), a = (L.az * Math.PI) / 180, q = (L.pitch * Math.PI) / 180, c = Math.cos(q), s = Math.sin(q);
+    const u = ((x / this.W) * 2 - 1 - L.ox) * t * (this.W / this.HH), v = (1 - (y / this.HH) * 2 + L.oy) * t;
+    const d: V3 = [Math.sin(a) * c + Math.cos(a) * u + Math.sin(a) * s * v, -s + c * v, -Math.cos(a) * c + Math.sin(a) * u - Math.cos(a) * s * v];
+    if (d[1] > -0.02) return null;
+    const b = this.crop;
+    for (let k = Math.max(0, (this.eye[1] - 0.85) / -d[1]), end = this.eye[1] / -d[1]; k < end; k += 0.012) {
+      const X = this.eye[0] + d[0] * k, Z = this.eye[2] + d[2] * k;
+      if (X > b[0] && X < b[2] && Z > b[1] && Z < b[3] && yOf(this.ground(X * 10, -Z * 10)) >= this.eye[1] + d[1] * k) return [X * 10, -Z * 10];
+    }
+    return null;
+  }
+
   /** the foot of the block at a place on its edge */
   foot = (e: number, n: number): V3 => [e / 10, 0, -n / 10];
   /** the whole country's edges, km: west, east, south, north */
@@ -309,6 +418,7 @@ export class Relief {
     this.ink.sand = lin(night ? "#f0c777" : "#e0a02c");
     this.ink.clark = lin(night ? "#9dbdf0" : "#24508f");
     this.ink.case = lin(night ? "#14161b" : "#fdf9ef");
+    this.ink.drop = lin(night ? "#b9f3ea" : P.deepW);
     this.ink.mark = lin(night ? "#f2ece0" : "#1f2023");
   }
   size(w: number, h: number, dpr: number) {
@@ -370,9 +480,9 @@ export class Relief {
   /** the four sides, west to north; the sun stands in the west-south-west */
   private edges(b: Block) {
     const gl = this.gl, u = this.use("side"), n = 1400, first = b === this.main;
-    this.hang(u, [["uH", b.tex.h], ["uL", this.lake!.tex]]);
+    this.hang(u, [["uH", b.tex.h], ["uL", this.lake?.tex ?? b.tex.h]]);
     gl.uniform1f(u.uRise, 1);
-    gl.uniform1f(u.uWet, first && this.look.wall > 0.5 ? 1 : 0);
+    gl.uniform1f(u.uWet, first && this.lake && this.look.wall > 0.5 ? 1 : 0);
     gl.uniform3f(u.uAt, b.x0, b.z0, b.cell);
     gl.uniform1i(u.uN, n);
     // what the boreholes found in the valley at the cut: as deep as they say, its shape a guess
@@ -433,8 +543,8 @@ export class Relief {
     if (S) this.land(S), this.edges(S);
     else this.edges(m);
     const dam = (this.shiguAt + 44) / (this.lines.river?.long ?? 1), held = L.wall * smooth(1835, 1880, this.level), flat = L.map;
-    this.draw1("river", flat > 0.5 ? "lineW" : "jade", mixed(2.6, 2.2, L.south), { to: dam, a: 1 - held, behind: 0.32 });
-    this.draw1("river", flat > 0.5 ? "lineW" : "jade", mixed(2.2, 2, L.south), { from: dam, behind: 0.32 });
+    this.draw1("river", flat > 0.5 ? "lineW" : "jade", mixed(3.1, 2.5, L.south), { to: dam, a: 1 - held, behind: 0.32 });
+    this.draw1("river", flat > 0.5 ? "lineW" : "jade", mixed(2.7, 2.2, L.south), { from: dam, behind: 0.32 });
     if (L.wall > 0.01 && this.wall) {
       const u = this.use("wall");
       gl.uniform1f(u.uUp, L.wall);
@@ -455,6 +565,7 @@ export class Relief {
     this.cased("ren", "rust", 3.2, { to: L.ren, a: smooth(0, 0.04, L.ren), behind: 0.28, lift: 0.0008 });
     this.cased("askA", "rust", 3, { to: L.asks, a: smooth(0, 0.04, L.asks), dash: [2.4, 0.6, 0], lift: 0.002 });
     this.cased("askB", "rust", 3, { to: L.asks, a: smooth(0, 0.04, L.asks), dash: [2.4, 0.6, 0], lift: 0.002 });
+    this.cased("drop", "drop", 3.6, { to: this.drop, a: this.drop > 0 ? 1 : 0, behind: 0.4, lift: 0.001 });
     this.draw1("post", "mark", 2, { to: L.post, a: smooth(0, 0.05, L.post), behind: 0.5 });
     this.draw1("sight", "mark", 1.5, { to: smooth(0.4, 1, L.post), a: smooth(0.4, 0.5, L.post), dash: [0.5, 0.55, 0], behind: 0.35 });
     this.draw1("drill", "mark", 3, { to: L.drill, a: smooth(0, 0.05, L.drill), lift: 0.002 });

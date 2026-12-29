@@ -44,14 +44,16 @@ void main(){
   }
   vec3 c = a*(s*uWarm + k*uCool + b*uBack);
   c *= mix(vec3(.90, .97, 1.13), vec3(1.05, 1.015, .92), smoothstep(.08, .55, s));
-  // by day the lit side of a high slope is lifted towards yellow and white; the low ground keeps its contrast to itself
+  // Keep the relief legible at the first glance: the river plain is quiet,
+  // while high slopes retain the mineral contrast that makes the bend readable.
   float high = smoothstep(1900., 4300., vZ); vec3 grey = vec3(dot(c, vec3(.3, .59, .11)));
-  c = mix(mix(c, grey, .16), c*(1. + .10*high), high);
+  c = mix(mix(c, grey, .08), c*(1. + .13*high), high);
+  c = mix(c, c * vec3(1.04, .98, .90), smoothstep(1760., 2100., vZ) * .18);
   c = mix(c, uHaze, smoothstep(3100., 1750., vZ)*uValley);
   if (wet > 0.) {
     vec3 v = normalize(uEye - vP); vec2 q = vP.xz*90.; float w = vn(q + vec2(uTime*.35, uTime*.2)) + vn(q*2.1 - uTime*.3) - 1.;
     vec3 n = normalize(vec3(w*.09, 1., w*.07)), r = normalize(uSun + v); float g = pow(max(0., dot(n, r)), 90.), f = pow(1. - max(0., v.y), 4.);
-    vec3 j = uJade*(.62 + .5*k) + uHaze*f*.55 + uWarm*g*.5; c = mix(c, j, wet);
+    vec3 j = uJade*(.70 + .58*k) + uHaze*f*.42 + uWarm*g*.62; c = mix(c, j, wet);
   }
   if (uMap > 0.) {
     vec3 m = uPaper; float sh = clamp(s*.9 + k*.35, 0., 1.);

@@ -34,6 +34,7 @@ export const LAND = A as unknown as {
   answers: Cut<{ stones: [x: number, y: number][]; strands: Record<Strand, [x: number, y: number][]> }>;
   /** `x0`, `y0`: kilometres east and north of Shigu at the drawing's corner; `km` pixels to a kilometre */
   turn: Cut<{ km: number; x0: number; y0: number; lens: [x: number, y: number, r: number] }>;
+  basins: Cut<{ km: number; x0: number; y0: number }>;
   dates: Cut<{ top: number; my: number }>;
   caves: Cut<{ river: number; sill: [number, number]; caves: [metres: number, x: number, y: number][]; cave: [length: number, height: number] }>;
 };

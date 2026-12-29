@@ -1,0 +1,182 @@
+---
+/**
+ * Which river the rain runs to today, from above Shigu to the head of the Red River: worked out cell by cell on the
+ * terrain (tools/bend/flow.py, basins.py), with the two old courses that can be drawn laid over it.
+ */
+import Plate from "./Plate.astro";
+import Land from "./Land.astro";
+import type { Lang } from "../../i18n/ui";
+import { LAND } from "../../data/forms/bend";
+import SCENE from "../../data/forms/bend-scene.json";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const { kong, clark, valley } = SCENE.lines as unknown as Record<"kong" | "clark" | "valley", number[][]>;
+const views = (["wide", "tall"] as const).map((k) => {
+  const L = LAND.basins[k], small = k === "tall";
+  const X = (e: number) => +((e - L.x0) * L.km).toFixed(1), Y = (n: number) => +((L.y0 - n) * L.km).toFixed(1);
+  const path = (p: number[][]) => "M" + p.filter((_, i) => i % 3 === 0 || i === p.length - 1).map(([e, n]) => `${X(e)} ${Y(n)}`).join("L");
+  return { k, L, small, X, Y, kong: path(kong), clark: path(clark), valley: path(valley) };
+});
+type P = [zh: string, en: string, e: number, n: number, side: "l" | "r", roomy?: boolean];
+const places: P[] = [
+  ["石鼓", "Shigu", 0, 0, "r"],
+  ["分水处", "The sill", 3.72, -9.85, "r"],
+  ["剑湖", "Jianhu Lake", -2.7, -42.3, "l"],
+  ["漾濞", "Yangbi", 0.48, -133.7, "l", true],
+  ["山口，约 1994 米", "Pass, about 1,994 m", 20.31, -166.93, "l"],
+  ["巍山", "Weishan", 36.08, -181.02, "r", true],
+];
+/** the three systems: where the name stands on the map, wide and tall */
+const rivers = [
+  { zh: "长江", en: "Yangtze", to: ["往东，入东海", "east to the East China Sea"], c: "yz", at: [[27, -34], [55, -76]] },
+  { zh: "澜沧江", en: "Mekong", to: ["往南，入南海", "here called the Lancang"], c: "mk", at: [[-42, -92], [-43, -92]] },
+  { zh: "红河", en: "Red River", to: ["往东南，入北部湾", "to the Gulf of Tonkin"], c: "rd", at: [[56, -157], [56, -160]] },
+];
+const notes = zh
+  ? [
+      ["第一道岭", "石鼓往南约十公里就是分水处。北边的雨进金沙江，归长江；南边的雨过剑湖、漾濞江，归澜沧江，出了国境叫湄公河。"],
+      ["第二道岭", "从漾濞江再往红河，中间还隔着一道岭。今天最低的山口在海拔约 1994 米，比漾濞江边的谷底高约 480 米。"],
+      ["两条虚线", "Clark 等人和 Kong 等人画的旧江，都要先穿过今天的澜沧江水系，再翻进红河。Cao 等人认为，江只接过澜沧江。"],
+    ]
+  : [
+      ["The first divide", "The sill lies about ten kilometres south of Shigu. Rain to the north of it joins the Jinsha and so the Yangtze. Rain to the south runs by Jianhu Lake and the Yangbi into the Lancang, which abroad is called the Mekong."],
+      ["The second divide", "Between the Yangbi and the Red River stands another ridge. Its lowest pass today is at about 1,994 m, some 480 m above the valley floor at Yangbi."],
+      ["The two dashed lines", "The old courses drawn by Clark and by Kong and their colleagues both cross what is now the Lancang’s country before they climb over into the Red River’s. Cao and colleagues hold that the river only ever joined the Lancang."],
+    ];
+---
+
+<Plate
+  id="fig-basins"
+  title={zh ? "沿宽谷往南十公里，雨水就归了澜沧江" : "Ten kilometres down the wide valley, the rain belongs to the Mekong"}
+  sub={zh ? "按今天的地形，推算每一处的雨水最后归哪条江。三种颜色是三条江的地盘，颜色之间的白线是分水岭。" : "Worked out on today’s ground: which river the rain ends up in, place by place. Each of the three rivers has its own colour, and the white line between them is the watershed."}
+>
+  <div class="bas">
+    <Land name="basins" wide={LAND.basins.wide} tall={LAND.basins.tall}>
+      {views.map((v) => (
+        <svg class={v.k} viewBox={`0 0 ${v.L.w} ${v.L.h}`} aria-hidden="true">
+          {[v.clark, v.kong].map((d, i) => <><path class="case" d={d} /><path class:list={["old", i ? "kong" : "clark"]} d={d} /></>)}
+          {rivers.map((r) => { const [e, n] = r.at[v.small ? 1 : 0]; return (
+            <g class={r.c} transform={`translate(${v.X(e)} ${v.Y(n)})`} text-anchor="middle">
+              <text class="river on">{zh ? r.zh : r.en}</text>
+              {!v.small && <text class="small on" y="19">{r.to[zh ? 0 : 1]}</text>}
+            </g>
+          ); })}
+          {places.filter((p) => !v.small || !p[5]).map(([a, b, e, n, side]) => (
+            <>
+              <circle class="ring" cx={v.X(e)} cy={v.Y(n)} r={v.small ? 2.4 : 3} />
+              <text class="on place" x={v.X(e) + (side === "l" ? -8 : 8)} y={v.Y(n) + 4} text-anchor={side === "l" ? "end" : "start"}>{zh ? a : b}</text>
+            </>
+          ))}
+          <text class="on small who" x={v.X(v.small ? -33 : -29.5)} y={v.Y(v.small ? 12 : 11)} text-anchor="end">{zh ? "Kong 等，2012" : "Kong et al., 2012"}</text>
+          <text class="on small who" x={v.X(-7.5)} y={v.Y(-60)} text-anchor="start">{zh ? "Clark 等，2004" : "Clark et al., 2004"}</text>
+          <path class="hair" d={`M${v.L.w - 26} ${v.L.h - 20}v-4M${v.L.w - 26} ${v.L.h - 20}h${-50 * v.L.km}v-4`} />
+          <text class="small on" x={v.L.w - 33 - 50 * v.L.km} y={v.L.h - 17} text-anchor="end">{zh ? "50 公里" : "50 km"}</text>
+        </svg>
+      ))}
+    </Land>
+    <dl>
+      {notes.map(([h, t]) => <div><dt>{h}</dt><dd>{t}</dd></div>)}
+    </dl>
+  </div>
+  <Fragment slot="note">{zh
+    ? "水系由本研究在 Copernicus DEM GLO-30 上推算：每格 120 米，洼地按漫过最低缺口处理，不算地下暗河、引水和水库调度。河道只画集水面积较大的，粗细大致随集水面积变。左下角灰色一小片归怒江。Kong 等的线从论文图 1 量下来，误差约 2.5 公里；Clark 等的线照论文图 8a 的走向贴着今天的谷底画，石鼓到剑川一段定不下来，没有画。地名位置 © OpenStreetMap contributors。"
+    : "Drainage worked out for this study on Copernicus DEM GLO-30, in cells of 120 m. Hollows spill over their lowest lip; underground streams, diversions and reservoirs are left out. Only the larger streams are drawn, wider as more land drains to them. The small grey corner at the lower left belongs to the Salween. The line of Kong et al. is read off their figure 1, good to about 2.5 km. That of Clark et al. follows their figure 8a along today’s valley floors; from Shigu to Jianchuan it cannot be placed and is left out. Place positions © OpenStreetMap contributors."}</Fragment>
+</Plate>
+
+<style>
+  .bas {
+    display: grid;
+    gap: var(--space-24);
+  }
+  dl {
+    display: grid;
+    gap: 18px;
+  }
+  dt {
+    font-size: 15px;
+    line-height: 1.5;
+    font-weight: 660;
+    color: var(--ink);
+  }
+  dd {
+    margin: 2px 0 0;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  @media (min-width: 960px) {
+    .bas {
+      grid-template-columns: minmax(0, 620fr) minmax(0, 296fr);
+      gap: 40px;
+    }
+    dl {
+      align-content: center;
+      gap: 30px;
+    }
+  }
+  svg .river {
+    font-family: var(--font-serif);
+    font-size: 27px;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: 0.04em;
+  }
+  svg .river:lang(zh) {
+    font-style: normal;
+    letter-spacing: 0.2em;
+  }
+  .tall .river {
+    font-size: 18px;
+  }
+  svg .on {
+    stroke: rgb(255 252 242 / 0.72);
+    stroke-width: 3px;
+  }
+  svg :is(.place, .who) {
+    font-weight: 620;
+  }
+  svg :is(.place, .who, .small) {
+    fill: #23262b;
+  }
+  .yz .river { fill: #0c4b47; }
+  .mk .river { fill: #6b3f08; }
+  .rd .river { fill: #7b2314; }
+  .case,
+  .old {
+    fill: none;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .case {
+    stroke: rgb(255 252 242 / 0.8);
+    stroke-width: 4.6;
+  }
+  .old {
+    stroke: #23262b;
+    stroke-width: 1.9;
+    stroke-dasharray: 7 5;
+  }
+  .clark {
+    stroke-dasharray: 1 4.6;
+    stroke-width: 2.6;
+  }
+  .tall .case { stroke-width: 3.2; }
+  .tall .old { stroke-width: 1.4; stroke-dasharray: 5 3.6; }
+  .tall .clark { stroke-dasharray: 0.8 3.4; stroke-width: 1.9; }
+  :global(html[data-mode="dark"]) svg .on {
+    stroke: rgb(18 20 24 / 0.75);
+  }
+  :global(html[data-mode="dark"]) svg :is(.place, .who, .small) {
+    fill: #f3efe4;
+  }
+  :global(html[data-mode="dark"]) .yz .river { fill: #a9e9de; }
+  :global(html[data-mode="dark"]) .mk .river { fill: #f7d79a; }
+  :global(html[data-mode="dark"]) .rd .river { fill: #ffb7a3; }
+  :global(html[data-mode="dark"]) .case { stroke: rgb(18 20 24 / 0.7); }
+  :global(html[data-mode="dark"]) .old { stroke: #f7f3e8; }
+</style>
