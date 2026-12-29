@@ -1,8 +1,12 @@
 ---
-/** The study told with a carrying pole marked in latitude. For now only the report; the opening is still to be made. */
+/**
+ * The study of where China's grain comes from: a year's harvest heaped kernel by kernel on a carrying pole
+ * (components/grain/Opening.astro), then the report on the long-form page, its figures drawn on the same wall.
+ */
 import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
 import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/grain/Opening.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -15,9 +19,57 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
-  <article class="grain-study">
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/grain/first.avif">
+  <article class="grain-study" data-grain-study>
     <StudyBar name={zh ? "粮仓往北搬" : "The granary"} slug={slug} lang={lang} current="overview" />
-    <StudyReport lang={lang} study={s} />
+    <Opening lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "78 年分省产量；统计公报、普查与 30 多篇论文" : "78 years of provincial harvests; bulletins, censuses and papers" }]} />
   </article>
 </Base>
+
+<style is:global>
+  html:has(.grain-study) {
+    --ground: #edebe5;
+    --ink: #26231f;
+    --ink-2: #4f4a43;
+    --ink-3: #726b61;
+    --hair: #cfcbc1;
+    --indigo: #22335c;
+    --rice: #c9a14e;
+    --wheat: #a9662b;
+    --maize: #e2991a;
+    --bean: #7b3f2a;
+    --bamboo: #a67c2d;
+    --red: #9c2f1f;
+  }
+  html[data-mode="dark"]:has(.grain-study) {
+    --ground: #1d1b1f;
+    --ink: #efe8dc;
+    --ink-2: #c9c1b4;
+    --ink-3: #9b9388;
+    --hair: #403c42;
+    --indigo: #a9bbe6;
+    --rice: #d8b670;
+    --wheat: #c98a4f;
+    --maize: #eeb03c;
+    --bean: #b9745a;
+    --bamboo: #c9a052;
+    --red: #ff9c82;
+  }
+</style>
+<style>
+  .grain-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .grain-study :global(.studybar),
+  :global(body:has([data-grain-study]) .site-header) {
+    background: var(--ground);
+  }
+  .grain-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
+  }
+  .grain-study :global(.study-report) {
+    border-top-color: var(--hair);
+  }
+</style>
