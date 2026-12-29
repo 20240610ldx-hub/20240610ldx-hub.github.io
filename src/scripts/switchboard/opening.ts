@@ -1,6 +1,7 @@
 /** Moves the switchboard with the page. How far the page has been scrolled, in screens, says where the eye is, what time
  *  it is and whose lamps are lit. Two things are done by hand: putting in a cord, and dialling. */
 import type { V3 } from "../gl";
+import { FOOT } from "./phone";
 import { View, clamp, mixed, smooth, type Cord, type Eye, type Light } from "./view";
 
 interface Data { after: [number, number][]; before: number[]; order: number[]; panels: number[]; years: { d: number; y: number; n: number; t: string; by: string }[] }
@@ -9,13 +10,13 @@ const reach = (k: number) => FIRST + k * STEP - STOP - 0.24;
 const lerp3 = (a: V3, b: V3, t: number): V3 => [mixed(a[0], b[0], t), mixed(a[1], b[1], t), mixed(a[2], b[2], t)];
 const ease = (t: number) => t * t * (3 - 2 * t);
 
-const ROOM: Light = { top: [0.66, 0.5, 0.32], side: [0.05, 0.06, 0.08], sun: [0, 0, 0], pane: [-420, 60, 8], wall: [0.37, 0.4, 0.32], exposure: 1.15, lamps: 1.75 };
-const DARK: Light = { top: [0.02, 0.017, 0.014], side: [0.075, 0.095, 0.14], sun: [0, 0, 0], pane: [-420, 60, 8], wall: [0.37, 0.4, 0.34], exposure: 1.15, lamps: 1.75 };
-const MORNING: Light = { top: [0.1, 0.09, 0.075], side: [0.58, 0.66, 0.76], sun: [3.0, 2.55, 1.86], pane: [40, 40, 7], wall: [0.55, 0.57, 0.48], exposure: 1.0, lamps: 1.35 };
-const EVENING: Light = { top: [0.05, 0.045, 0.04], side: [0.3, 0.33, 0.42], sun: [2.7, 1.45, 0.66], pane: [330, -30, 9], wall: [0.55, 0.55, 0.46], exposure: 1.05, lamps: 1.7 };
-const blend = (a: Light, b: Light, t: number): Light => ({ top: lerp3(a.top, b.top, t), side: lerp3(a.side, b.side, t), sun: lerp3(a.sun, b.sun, t), pane: lerp3(a.pane, b.pane, t), wall: lerp3(a.wall, b.wall, t), exposure: mixed(a.exposure, b.exposure, t), lamps: mixed(a.lamps, b.lamps, t) });
+const ROOM: Light = { top: [0.74, 0.60, 0.42], side: [0.06, 0.07, 0.09], sun: [0, 0, 0], pane: [-420, 60, 8], tree: 0, wall: [0.44, 0.47, 0.38], exposure: 1.15, lamps: 1.75 };
+const DARK: Light = { top: [0.02, 0.017, 0.014], side: [0.075, 0.095, 0.14], sun: [0, 0, 0], pane: [-420, 60, 8], tree: 0, wall: [0.44, 0.47, 0.40], exposure: 1.15, lamps: 1.75 };
+const MORNING: Light = { top: [0.1, 0.09, 0.075], side: [0.58, 0.66, 0.76], sun: [3.1, 2.62, 1.88], pane: [150, 170, 6], tree: 0.8, wall: [0.55, 0.57, 0.48], exposure: 1.0, lamps: 1.9 };
+const EVENING: Light = { top: [0.05, 0.045, 0.04], side: [0.3, 0.33, 0.42], sun: [2.9, 1.5, 0.64], pane: [420, 60, 9], tree: 0.8, wall: [0.55, 0.55, 0.46], exposure: 1.05, lamps: 1.7 };
+const blend = (a: Light, b: Light, t: number): Light => ({ top: lerp3(a.top, b.top, t), side: lerp3(a.side, b.side, t), sun: lerp3(a.sun, b.sun, t), pane: lerp3(a.pane, b.pane, t), tree: mixed(a.tree, b.tree, t), wall: lerp3(a.wall, b.wall, t), exposure: mixed(a.exposure, b.exposure, t), lamps: mixed(a.lamps, b.lamps, t) });
 
-const COLOURS: [V3, number, V3][] = [[[0.78, 0.7, 0.52], 0, [0.16, 0.022, 0.014]], [[0.46, 0.075, 0.05], 1, [0.016, 0.014, 0.012]], [[0.13, 0.18, 0.105], 2, [0.022, 0.042, 0.03]]];
+const COLOURS: [V3, number, V3][] = [[[0.78, 0.7, 0.52], 0, [0.115, 0.022, 0.014]], [[0.46, 0.075, 0.05], 1, [0.018, 0.015, 0.012]], [[0.13, 0.18, 0.105], 2, [0.024, 0.036, 0.024]]];
 
 export function initSwitchboard(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
@@ -50,7 +51,7 @@ export function initSwitchboard(root: HTMLElement) {
   let W = 1, H = 1, want = 0, now = -1, pose = -1, seen = false, raf = 0, last = 0, sharp = 1, slow = 0, tall = false, was: boolean | null = null, jump = true;
   let eyes: Record<string, Eye> = {}, only = 0, onlyTo = 0, night = 0;
   /** cords: which hole each stands in, what it goes to, how far in it is */
-  type Line = { hole: number; to: V3 | null; p: number; goal: number; next: number; call: number };
+  type Line = { hole: number; to: V3 | null; p: number; goal: number; next: number; call: number; busy?: boolean };
   let lines: Line[] = [];
   let answered = 0;
   /** the dial */
@@ -69,6 +70,12 @@ export function initSwitchboard(root: HTMLElement) {
       near.to = [c.x, c.y + 5.05, 39];
       if (k < answered) near.goal = near.p = 1;
     });
+    // some are at work already when the reader comes in: which cord, to which place of the first panel
+    const row = P.holes.length / 2;
+    for (const [h, col, line] of tall ? [[row + 1, 6, -2], [6, 17, -3]] : [[4, 7, 6], [row + 4, 10, 3], [6, 4, 4], [row + 7, 12, 8]]) {
+      const l = lines[h], w = tall ? 28 : 24, rows = Math.ceil(D.panels[0] / w), s = P.seats[(line < 0 ? rows + line : line) * w + col];
+      if (l.call < 0) (l.to = [s.x, s.y + 5.05, 39]), (l.goal = l.p = 1), (l.busy = true), (l.next = 9 + h * 0.4);
+    }
   }
 
   function measure() {
@@ -105,7 +112,7 @@ export function initSwitchboard(root: HTMLElement) {
   function plug(l: Line): Cord {
     const P = V.P, [hx, hz] = P.holes[l.hole], A: V3 = [hx, P.shelf + 1.2, hz], [c, mark, shell] = COLOURS[l.hole % 3], seat: V3 = [hx, P.shelf, hz];
     const base = { seat, colour: c, mark, shell };
-    if (!l.to || l.p <= 0.001) return { ...base, end: A, dir: [0, 1, 0], slack: 0, pull: [0, 0, 0] };
+    if (!l.to || l.p <= 0.001) return { ...base, end: A, dir: [0, 1, 0], slack: 0, pull: [0, 0, 0], idle: true };
     const B = l.to, F: V3 = [B[0], B[1], B[2] + 46], a = clamp(l.p / 0.2), b = ease(clamp((l.p - 0.14) / 0.64)), d = clamp((l.p - 0.76) / 0.24);
     const up: V3 = [A[0], A[1] + 44 * ease(a), A[2] + 10 * a], arc = Math.sin(b * Math.PI) * 34;
     let end = lerp3(up, F, b);
@@ -195,13 +202,14 @@ export function initSwitchboard(root: HTMLElement) {
     calls.forEach((_, c) => y > 0.42 + c * 0.17 && c >= answered && answer());
     for (const l of lines) {
       if (l.call >= 0) l.goal = l.call < answered && mid < 0.05 + l.call * 0.03 ? 1 : 0;
+      else if (l.busy && back <= 0.35) l.goal = mid > 0.04 ? 0 : 1;
       else if (!work) l.goal = 0;
       else if (l.hole % 3 !== 1 || !tall) {
         if (V.time > l.next || jump) {
           if (l.goal) (l.goal = 0), (l.next = V.time + 1.4 + (l.hole % 5) * 0.5);
-          else if (l.p < 0.01 && lines.filter((q) => q.goal && q.call < 0).length < (tall ? 3 : 11)) {
+          else if (l.p < 0.01 && lines.filter((q) => q.goal && q.call < 0).length < (tall ? 3 : 10) && !lines.some((q) => q !== l && q.goal && Math.abs(V.P.holes[q.hole][0] - V.P.holes[l.hole][0]) < 26)) {
             // somebody within an arm's length
-            const hx = V.P.holes[l.hole][0], near = V.P.seats.filter((s) => s.n >= 0 && Math.abs(s.x - hx) < 130), s = near[(Math.floor(V.time * 7.3) + l.hole * 53 + 11) % near.length];
+            const hx = V.P.holes[l.hole][0], near = V.P.seats.filter((s) => s.n >= 0 && Math.abs(s.x - hx) < 95), s = near[(Math.floor(V.time * 7.3) + l.hole * 53 + 11) % near.length];
             l.to = [s.x, s.y + 5.05, 39]; l.goal = 1; l.next = V.time + 7 + (l.hole % 7) * 1.7;
           } else l.next = V.time + 1 + (l.hole % 4) * 0.6;
         }
@@ -210,6 +218,7 @@ export function initSwitchboard(root: HTMLElement) {
       l.p = jump || still.matches ? l.goal : clamp(l.p + (l.goal ? 1 : -1) * (dt / (l.goal ? 900 : pull ? 420 : 760)) * late);
     }
     V.cords = lines.map(plug);
+    // midnight is over: the cords just stand there
     V.pilots = calls.map((_, c) => (c < answered || mid > 0 ? 0 : still.matches ? 1 : c === answered ? 0.5 + 0.5 * Math.sign(Math.sin(V.time * 5.2)) : c === answered + 1 ? 0.5 + 0.5 * Math.sign(Math.sin(V.time * 5.2 + 2)) : 0));
     V.pilots = V.pilots.map((v, i) => (glow[i] += (v - glow[i]) * (jump ? 1 : 1 - Math.exp(-dt / 45))));
 
@@ -218,7 +227,10 @@ export function initSwitchboard(root: HTMLElement) {
     V.phone = null;
     if (dial > 0) {
       const size = tall ? Math.min(W * 0.62, 250) : clamp(H * 0.33, 200, 330), z = e.far * (1 - 92 / size * View.scale(e.far, H) * 1), at = zAt(z, tall ? 0.5 : 0.215, tall ? 0.79 : 0.72);
-      V.phone = { at: [at[0], at[1] - (1 - smooth(0.25, 1, dial)) * 260, at[2]], turn };
+      const p: V3 = [at[0], at[1] - (1 - smooth(0.25, 1, dial)) * 260, at[2]];
+      V.phone = { at: p, turn };
+      // the receiver is off, in the reader's hand
+      V.cords.push({ seat: [p[0] - 58, p[1] + FOOT + 9, p[2] + 4], end: [p[0] - 210, p[1] - 40, p[2] + 170], dir: [-0.5, 0.75, 0.45], slack: 60, pull: [-70, -95, 60], colour: [0.16, 0.085, 0.045], mark: 2, shell: [0, 0, 0], r: 3, bare: true });
     }
 
     const i = y >= d0 + 0.05 ? K.dial : mid > 0.62 ? K.list : y >= m0 - 0.02 ? K.midnight : back > 0.5 ? K.all : K.call;

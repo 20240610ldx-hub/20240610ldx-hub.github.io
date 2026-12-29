@@ -1,6 +1,7 @@
 /** The shapes the switchboard is made of, in millimetres. */
 import type { V3 } from "../gl";
 import { GAP, PX, PY, TALL, WIDE } from "../../data/forms/switchboard";
+import { FOOT, TILT, TURN } from "./phone";
 
 const { PI, sin, cos, hypot, min, max } = Math;
 /** p3 n3 uv2 m2 */
@@ -35,7 +36,7 @@ export class Mesh {
   }
   /** a profile of [radius, height] turned about an axis */
   ring(o: V3, d: V3, prof: [number, number][], m: number, n: number, ao = 1) {
-    const a: V3 = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [1, 0, 0], b: V3 = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]], base = this.v.length / 10;
+    const f = hypot(d[1], d[2]), b: V3 = [0, d[2] / f, -d[1] / f], a: V3 = [b[1] * d[2] - b[2] * d[1], b[2] * d[0] - b[0] * d[2], b[0] * d[1] - b[1] * d[0]], base = this.v.length / 10;
     prof.forEach(([r, h], k) => {
       const p = prof[max(0, k - 1)], q = prof[min(prof.length - 1, k + 1)], tr = q[0] - p[0], th = q[1] - p[1], l = hypot(tr, th) || 1;
       for (let j = 0; j <= n; j++) {
@@ -71,7 +72,10 @@ export function lathe(prof: [number, number][], n: number) {
   return { v: new Float32Array(v), i: new Uint16Array(i) };
 }
 /** sharp corners in a profile: the point twice */
-export const PLUG = lathe([[2.6, 0], [3.1, 0], [3.3, 5], [3.3, 5.01], [5.5, 5.4], [5.9, 6.6], [5.9, 9.5], [5.6, 10], [5.6, 30], [5.4, 32.6], [4.6, 34], [4.6, 34.1], [4.7, 34.6], [4.7, 36], [4.4, 36.4], [2.72, 36.5], [2.72, 36.6], [2.7, 51.5], [2.62, 51.7], [2.62, 53.1], [2.7, 53.3], [2.6, 57.5], [1.75, 59.2], [1.7, 60.2], [2.3, 61.6], [2.35, 62.8], [1.9, 64.8], [1.0, 65.8], [0, 66]], 28);
+const SHAPE: [number, number][] = [[2.6, 0], [3.1, 0], [3.3, 5], [3.3, 5.01], [5.5, 5.4], [5.9, 6.6], [5.9, 9.5], [5.6, 10], [5.6, 30], [5.4, 32.6], [4.6, 34], [4.6, 34.1], [4.7, 34.6], [4.7, 36], [4.4, 36.4], [2.72, 36.5], [2.72, 36.6], [2.7, 51.5], [2.62, 51.7], [2.62, 53.1], [2.7, 53.3], [2.6, 57.5], [1.75, 59.2], [1.7, 60.2], [2.3, 61.6], [2.35, 62.8], [1.9, 64.8], [1.0, 65.8], [0, 66]];
+export const PLUG = lathe(SHAPE, 26);
+/** seen from across the room */
+export const PLUG_FAR = lathe([[3.2, 0], [3.3, 5], [5.9, 6.4], [5.6, 30], [4.6, 34.1], [4.6, 36.4], [2.72, 36.6], [2.65, 57.5], [1.75, 59.6], [2.35, 62], [0, 66]], 9);
 
 /** the raised parts of a place: base, jack, lamp. The picture is laid on from the front. */
 export function place(n: number) {
@@ -179,13 +183,13 @@ export function plan(tall: boolean, counts: number[]): Plan {
   const holes: Plan["holes"] = [], many = tall ? 9 : 20, step = (2 * X - 30) / (many - 1);
   for (const z of [62, 112]) for (let k = 0; k < many; k++) holes.push([-X + 15 + k * step, z]);
   for (const [x, z] of holes) m.ring([x, shelf, z], [0, 1, 0], [[9.2, 0], [9, 0.9], [8, 1.5], [6.9, 1.1], [6.6, -6]], 1, 20);
-  // a desk in front with a telephone on it, for the last scene
-  const desk = new Mesh(), n: V3 = [0, sin(0.72), cos(0.72)], u: V3 = [0, cos(0.72), -sin(0.72)], c: V3 = [0, 0, 0];
-  desk.block([-900, -150, -170], [900, -86, 420], 7, 0, 0);
-  desk.ring([0, -86, -20], [0, 1, 0], [[74, 0], [74.5, 5], [72, 9], [58, 14], [43, 26], [34, 42], [29, 62], [26, 68]], 2, 72);
-  desk.ring([c[0] - n[0] * 34, c[1] - n[1] * 34, c[2] - n[2] * 34], n, [[30, 0], [40, 12], [45, 26], [46.5, 31], [46.2, 34.5], [44.6, 35.6], [43.4, 34.2], [43, 30], [0, 30]], 2, 72);
+  // a desk in front for the last scene; the telephone on it is in phone.ts
+  const desk = new Mesh(), away = (x: number, y: number, z: number): V3 => [x * cos(TURN) + z * sin(TURN), y, z * cos(TURN) - x * sin(TURN)], n = away(0, sin(TILT), cos(TILT)), u = away(0, cos(TILT), -sin(TILT)), c: V3 = [0, 0, 0];
+  desk.block([-900, FOOT - 64, -190], [900, FOOT, 420], 7, 0, 0);
+  // the steel ring that holds the plate
+  desk.ring(c, n, [[45.6, -5], [45.8, 3], [45.3, 5.2], [44.3, 6], [43.2, 5.4], [42.8, 4], [42.7, 0]], 5, 96);
   const box: Plan["box"] = [L - side, shelf - 200, R + side, T + top + 14];
   const F = 6000, z = -24;
   m.quad([-F, -F, z], [F, -F, z], [F, F, z], [-F, F, z], [0, 0, 1], (p) => [p[0], p[1]], 4);
-  return { tall, seats, calls, panels, field: [-X, -Y, X, Y], shelf, deep, box, mesh: m, holes, desk, dial: { c, r: [1, 0, 0], u, n } };
+  return { tall, seats, calls, panels, field: [-X, -Y, X, Y], shelf, deep, box, mesh: m, holes, desk, dial: { c, r: away(1, 0, 0), u, n } };
 }
