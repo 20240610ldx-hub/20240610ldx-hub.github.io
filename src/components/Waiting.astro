@@ -1,0 +1,244 @@
+---
+/**
+ * While a study's scene is on its way: a small thing of the study's own (the default slot) that comes into being as the
+ * bytes come in, and a line saying what is being made. It works before any bundle has arrived, since its script is in
+ * the page; the scene takes over when `until` is found in the document, and the mark runs to its end and dissolves.
+ * It comes back whenever the opening ([data-stage]'s parent) carries [data-busy="what is being done|kB"]: something for the
+ * place the reader has scrolled to has not come yet.
+ *
+ * What is drawn in the slot reads --p, from 0 to 1: the share of `kb` that has come. Between two files it goes on at
+ * the pace measured so far, never past four fifths of what is still to come, and it only reaches 1 when the scene is there.
+ *
+ * html[data-wait] is on for as long (set in the head, by `wait` of layouts/Base.astro) and keeps the fonts out of the
+ * scene's way (styles/base.css). `veil`: the stage is empty until then, so what is drawn on it comes up out of the
+ * paper when it is ready instead of springing on to it.
+ */
+import type { Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  /** found once the scene can be seen, or once it is known that there will be none */
+  until: string;
+  /** what the page fetches until then, page and all, in kB */
+  kb: number;
+  say: string;
+  veil?: boolean;
+  /** files the scene will ask for first, fetched beside its script and not after it; `fetch:` before a picture that is
+      read with fetch() and not by an <img> */
+  needs?: string[];
+  /** what can be read while the line is slow: the id of the place, and the words that lead there */
+  read?: [string, string];
+  class?: string;
+}
+const { lang, until, kb, say, veil = false, needs = [], class: cls, read } = Astro.props;
+const zh = lang === "zh";
+const [place, words] = read ?? ["report", zh ? "先看报告" : "Read the report first"];
+---
+
+{needs.map((f) => (/\.(avif|webp)$/.test(f) && !f.startsWith("fetch:") ? <link rel="preload" as="image" href={f} /> : <link rel="preload" as="fetch" href={f.replace("fetch:", "")} crossorigin="anonymous" />))}
+<div class:list={["waiting", cls]} data-waiting data-until={until} data-kb={kb} data-veiled={veil || undefined} role="progressbar" aria-label={say} aria-valuemin="0" aria-valuemax="100">
+  <div class="mark" aria-hidden="true"><slot /></div>
+  <p class="line">
+    <span data-first>{say}</span>
+    <span data-late hidden>{zh ? "网速有点慢，还在加载。" : "A slow connection; still loading."}<a href={`#${place}`}>{words}</a></span>
+  </p>
+  <script is:inline>
+    (() => {
+      const el = document.currentScript.parentNode, d = el.dataset, html = document.documentElement;
+      const stage = el.closest("[data-stage]"), home = stage.parentNode, line = el.querySelector("[data-first]"), late = el.querySelector("[data-late]");
+      let all = d.kb * 1024, got = 0, was = 0, seen = performance.now(), from = seen, last = seen, p = 0, n = 0, on = true;
+      let done = () => document.querySelector(d.until);
+      if ("veiled" in d) stage.setAttribute("data-veil", "");
+      try {
+        new PerformanceObserver((l) => {
+          for (const e of l.getEntries()) got += e.encodedBodySize || 0;
+          seen = performance.now();
+        }).observe({ type: "resource", buffered: true });
+      } catch (e) {}
+      const clear = () => html.removeAttribute("data-wait");
+      const reading = () => {
+        const r = document.getElementById(late.querySelector("a").hash.slice(1));
+        return "focus" in html.dataset || (r && r.getBoundingClientRect().top < innerHeight * 2);
+      };
+      const step = () => {
+        const t = performance.now(), dt = Math.min(200, t - last), end = done();
+        last = t;
+        const have = got - was, pace = (1.5 * got) / Math.max(400, seen); // what is half-way down the line counts for something too
+        const goal = end ? 1 : Math.max(p, Math.min(0.96, (have + Math.min(Math.max(0, all - have) * 0.8, pace * (t - Math.max(seen, from)))) / all));
+        p += (goal - p) * (1 - Math.exp(-dt / (end ? 90 : 420)));
+        el.style.setProperty("--p", p.toFixed(4));
+        if (n % 4 === 0) {
+          const s = stage.getBoundingClientRect(), title = stage.querySelector("[data-title]");
+          el.style.setProperty("--under", `${Math.max(0, Math.round(s.bottom - innerHeight))}px`);
+          if (title) el.style.setProperty("--title", `${Math.round(title.getBoundingClientRect().bottom - s.top)}px`);
+        }
+        el.setAttribute("aria-valuenow", Math.round(p * 100));
+        if (end) {
+          clear();
+          stage.removeAttribute("data-veil");
+          if (p > 0.985 || t - from < 700) return stop();
+        } else if (n % 10 === 9 && reading()) clear();
+        else if (t - from > 12000) {
+          line.hidden = true;
+          late.hidden = false;
+          if (t - from > 25000) clear();
+        }
+        n++;
+        setTimeout(step, 50);
+      };
+      const stop = () => {
+        on = false;
+        el.style.setProperty("--p", 1);
+        el.setAttribute("data-done", "");
+        el.setAttribute("aria-hidden", "true");
+        again();
+      };
+      const again = () => {
+        const more = home.getAttribute("data-busy");
+        if (on || !more) return;
+        const [say, kb] = more.split("|");
+        on = true;
+        late.hidden = !(line.hidden = false);
+        line.textContent = say;
+        el.setAttribute("aria-label", say);
+        el.removeAttribute("data-done");
+        el.removeAttribute("aria-hidden");
+        all = (kb || 100) * 1024;
+        was = got;
+        p = 0;
+        from = last = performance.now();
+        done = () => !home.hasAttribute("data-busy");
+        step();
+      };
+      new MutationObserver(again).observe(home, { attributes: true, attributeFilter: ["data-busy"] });
+      step();
+    })();
+  </script>
+</div>
+
+<style is:global>
+  /* Global, since each study draws its own mark inside it. By itself it stands in the middle of the place its scene will
+     take (--wait-x, --wait-y). `full`: the mark is as large as the stage, and the line stands where --wait-x and -y say.
+     `beside`: small, over the opening's controls. `small`: small, in the lower right corner of a picture. */
+  .waiting {
+    --p: 0;
+    --edge: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+    position: absolute;
+    left: var(--wait-x, 50%);
+    top: var(--wait-y, 50%);
+    z-index: 3;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    translate: -50% -50%;
+    color: var(--wait-ink, var(--ink-2, var(--fg-2)));
+    pointer-events: none;
+  }
+  .waiting > :is(.mark, .line) {
+    /* a wait of half a second needs no telling */
+    animation: waiting-in 500ms 350ms var(--ease-out) backwards;
+    transition: opacity 800ms var(--ease-out), visibility 0s;
+  }
+  .waiting[data-done] > :is(.mark, .line) {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 800ms var(--ease-out), visibility 0s 800ms;
+  }
+  .waiting[data-done] > .line {
+    transition-duration: 300ms;
+  }
+  @keyframes waiting-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .waiting svg {
+    display: block;
+    overflow: visible;
+  }
+  .waiting > .line {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .waiting > .line a {
+    margin-left: 0.6em;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    pointer-events: auto;
+  }
+  .waiting > .line [hidden] {
+    display: none;
+  }
+  .waiting:is(.beside, .small) {
+    left: var(--edge);
+    top: auto;
+    bottom: calc(var(--wait-b, 92px) + var(--under, 0px));
+    grid-auto-flow: column;
+    align-items: center;
+    translate: none;
+  }
+  .waiting.small {
+    left: auto;
+    right: var(--edge);
+    /* the stage's foot may still lie below the first screen */
+    bottom: calc(var(--wait-b, 28px) + var(--under, 0px));
+  }
+  .waiting.full {
+    inset: 0;
+    z-index: auto;
+    display: block;
+    translate: none;
+  }
+  .waiting.full > .mark {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .waiting.full > .line {
+    position: absolute;
+    left: var(--wait-x, 50%);
+    top: var(--wait-y, 50%);
+    z-index: 4;
+    translate: -50% 0;
+  }
+  .waiting.full.beside > .line {
+    left: var(--edge);
+    top: auto;
+    bottom: var(--wait-b, 88px);
+    translate: none;
+    /* set into the drawing as a name is set into a map */
+    padding: 3px 12px 3px 0;
+    background: var(--ground-paper);
+  }
+  /* on a phone the opening's words are at its head and its picture below them: the mark stands between the two */
+  @media (max-width: 767.98px) {
+    [data-opening] .waiting.beside:not(.full),
+    [data-opening] .waiting.full.beside > .line {
+      top: calc(var(--title, 32%) + 9px);
+      bottom: auto;
+    }
+  }
+  /* what is drawn comes up out of the paper */
+  [data-stage] > :is(canvas, .tags, .hairs, .over, .desk, .hang) {
+    transition: opacity 900ms var(--ease-out);
+  }
+  [data-stage][data-veil] > :is(canvas, .tags, .hairs, .over, .desk, .hang, .pin) {
+    opacity: 0 !important;
+  }
+  /* without scripts the pictures and text are in the page as they are */
+  .waiting:not([style]) {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .waiting,
+    .waiting * {
+      animation: none !important;
+    }
+  }
+</style>

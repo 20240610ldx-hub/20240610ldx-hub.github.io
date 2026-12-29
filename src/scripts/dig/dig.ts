@@ -7,7 +7,7 @@ interface Core { crop: [number, number] | null; song: number | null; parts: Part
 /** metres of the face in each piece of cores.avif, and how many pieces lie side by side */
 const PIECE = 4.8, PIECES = 8, DEEP = 14.5;
 
-export function initDig(root: HTMLElement) {
+export async function initDig(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q);
   const all = (q: string) => [...root.querySelectorAll<HTMLElement>(q)];
   const stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("canvas");
@@ -15,7 +15,7 @@ export function initDig(root: HTMLElement) {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let made: Picture | null = null;
   try {
-    made = Picture.make(canvas);
+    made = await Picture.make(canvas);
   } catch (e) {
     console.warn(e);
   }
@@ -68,8 +68,14 @@ export function initDig(root: HTMLElement) {
     says.forEach((s, j) => s.toggleAttribute("data-on", j === i));
   }
 
+  /** How far down the page may go: to the last city whose picture is here. When more of them come the page runs down
+      through them to where the reader is, instead of springing there; until then it says that it is waiting. */
+  let cap = 0, earth = false;
   const show = (y: number) => {
     const t = told(y);
+    const busy = !P.ready ? "" : t.over > 0.3 ? (earth ? "" : zh ? "土柱还在路上|70" : "The cores are on their way|70") : t.at > cap + 0.06 && cap >= P.reach ? (zh ? "下面几层还在路上|150" : "The layers below are on their way|150") : "";
+    if (busy !== (root.getAttribute("data-busy") ?? "")) busy ? root.setAttribute("data-busy", busy) : root.removeAttribute("data-busy");
+    t.at = Math.min(t.at, cap);
     P.state = { at: t.at, flood: t.flood, dust: t.back > 0 ? 0.45 : 1, paper: smooth(0.04, 0.5, t.over) };
     // the words change over when the ground is half way between two cities
     const city = poses.indexOf("ming"), stack = poses.indexOf("stack"), apart = poses.indexOf("apart");
@@ -147,6 +153,7 @@ export function initDig(root: HTMLElement) {
     const from = now;
     now = still.matches || now < 0 ? want : Math.abs(want - now) < 0.0006 ? want : now + (want - now) * (1 - Math.exp(-dt / 85));
     if (level !== levelWant) (level = still.matches ? levelWant : Math.abs(levelWant - level) < 0.004 ? levelWant : level + (levelWant - level) * (1 - Math.exp(-dt / 170))), (dirty = true);
+    if (cap < P.reach) (cap = still.matches ? P.reach : Math.min(P.reach, cap + dt / 380)), (dirty = true);
     const moved = now !== from || dirty, q = moved ? show(now) : told(now);
     if (q.over < 0.5 || moved) {
       P.time += still.matches ? 0 : dt / 1000;
@@ -246,9 +253,18 @@ export function initDig(root: HTMLElement) {
   read();
   now = want;
   show(now);
-  P.load(() => dispatchEvent(new Event("dig:told"))).catch((e) => {
-    console.warn(e);
+  // the six cities are here: the pieces of earth may come (KaifengView.astro)
+  const next = () => {
+    root.setAttribute("data-told", "");
     dispatchEvent(new Event("dig:told"));
+    const im = new Image();
+    im.src = "/kaifeng/deep/cores.avif";
+    im.decode().catch(() => {}).then(() => ((earth = dirty = true), wake()));
+  };
+  P.load(next).catch((e) => {
+    console.warn(e);
+    if (!P.ready) root.setAttribute("data-lost", "");
+    next();
   });
   // for the pictures and timings taken of this page
   (root as HTMLElement & { dig?: unknown }).dig = {

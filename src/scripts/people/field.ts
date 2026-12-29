@@ -13,7 +13,7 @@
  * WebGL2 points, one draw call; nothing runs while nothing moves. Without WebGL2 the same states
  * are drawn on a 2D canvas, without the flights.
  */
-import { program, type Prog } from "../gl";
+import { ahead, program, type Prog } from "../gl";
 import type { DotCloud } from "./morph";
 import type { Solved } from "./solve";
 
@@ -104,6 +104,8 @@ interface Flight {
   fade: Float32Array;
   keep: Int32Array;
 }
+const PLACES = ["aFrom", "aTo", "aWho", "aFade"];
+const KIND: WebGLContextAttributes = { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" };
 const PAD = 48; // room round the map for dots in flight
 const quart = (t: number) => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2);
 const seedOf = (j: number) => {
@@ -143,9 +145,14 @@ export class Field {
   private grow: RGB = [0.47, 0.55, 0.36];
   private ghost = 0.2;
 
+  /** to be waited for before the field is made: its program, built while the page goes on */
+  static async prepare(cv: HTMLCanvasElement) {
+    const gl = cv.getContext("webgl2", KIND);
+    if (gl) await ahead(gl, [[VERT, FRAG, PLACES]]);
+  }
   constructor(private cv: HTMLCanvasElement, still: boolean) {
     this.still = still;
-    this.gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
+    this.gl = cv.getContext("webgl2", KIND);
     if (this.gl) this.setup();
     else this.c2 = cv.getContext("2d");
     cv.style.inset = `-${PAD}px`;
@@ -161,7 +168,7 @@ export class Field {
   }
   private setup() {
     const gl = this.gl!;
-    const names = ["aFrom", "aTo", "aWho", "aFade"];
+    const names = PLACES;
     this.prog = program(gl, VERT, FRAG, names);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);

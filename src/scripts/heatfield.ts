@@ -9,7 +9,7 @@
  * library; the shaders are in heat.glsl.ts.
  */
 import META from "../data/heat.json";
-import { BOX, HOUSE, attributes, ball, camera, flesh, inflate, onScreen, program, rgb, sunView, type Faces, type Prog, type V2, type V3 } from "./gl";
+import { BOX, HOUSE, ahead, attributes, ball, camera, flesh, inflate, onScreen, program, rgb, sunView, whole, type Faces, type Prog, type Shaders, type V2, type V3 } from "./gl";
 import * as GL from "./heat.glsl";
 
 const { sx: SX, sz: SZ, nx: NX, nz: NZ, cell: CELL, farms: FARMS } = META;
@@ -38,6 +38,9 @@ export interface View {
   /** farmland given up for farms, 0..1 */
   convert: number;
 }
+
+const PLACES = ["v", "nor", "at", "up", "a", "who"];
+const SHADERS: Shaders[] = [[GL.TILE_V, GL.TILE_F], [GL.TOWN_V, GL.TOWN_F], [GL.TOWN_V, GL.SUN_F], [GL.TREE_V, GL.TREE_F], [GL.TREE_V, GL.BARE_F], [GL.DOT_V, GL.DOT_F], [GL.ARC_V, GL.ARC_F], [GL.BEAM_V, GL.BEAM_F]].map(([v, f]) => [v, f, PLACES]);
 
 export class HeatField {
   ready: Promise<void>;
@@ -74,15 +77,16 @@ export class HeatField {
   private lastState = "";
   private seed = 7;
 
-  static make(canvas: HTMLCanvasElement, colours: () => Record<string, string>) {
+  static async make(canvas: HTMLCanvasElement, colours: () => Record<string, string>) {
     if (typeof DecompressionStream === "undefined") return null;
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "low-power" });
+    if (gl) await ahead(gl, SHADERS);
     return gl ? new HeatField(gl, colours, innerWidth < 768) : null;
   }
   private constructor(gl: WebGL2RenderingContext, private colours: () => Record<string, string>, private small: boolean) {
     this.gl = gl;
     this.recolour();
-    const mk = (v: string, f: string) => program(gl, v, f, ["v", "nor", "at", "up", "a", "who"]);
+    const mk = (v: string, f: string) => program(gl, v, f, PLACES);
     this.pg = { tile: mk(GL.TILE_V, GL.TILE_F), town: mk(GL.TOWN_V, GL.TOWN_F), sun: mk(GL.TOWN_V, GL.SUN_F), tree: mk(GL.TREE_V, GL.TREE_F), bare: mk(GL.TREE_V, GL.BARE_F), dot: mk(GL.DOT_V, GL.DOT_F), arc: mk(GL.ARC_V, GL.ARC_F), beam: mk(GL.BEAM_V, GL.BEAM_F) };
     this.ready = this.load();
   }
@@ -112,8 +116,8 @@ export class HeatField {
       await i.decode();
       return i;
     };
-    const ints = (f: string) => fetch(base + f).then((r) => r.arrayBuffer()).then((b) => new Int16Array(b));
-    const [cells, town, trees, land, shade] = await Promise.all([inflate(base + "cells.gz"), ints("town.bin"), ints("trees.bin"), pic("land.webp"), pic("shade.webp")]);
+    const ints = (f: string) => whole(base + f).then((b) => new Int16Array(b));
+    const [cells, town, trees, land, shade] = await Promise.all([inflate(base + "cells.gz"), inflate(base + "town.gz").then((b) => new Int16Array(b.buffer, b.byteOffset, b.byteLength >> 1)), ints("trees.bin"), pic("land.avif"), pic("shade.avif")]);
     const n = NX * NZ;
     for (let i = 0; i < n; i++) this.base[i] = (cells[i] / 255) * 20 - 8;
     this.kind = cells.slice(n, 2 * n);

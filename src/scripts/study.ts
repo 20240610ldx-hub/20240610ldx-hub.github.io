@@ -125,6 +125,8 @@ function initHero(root: HTMLElement) {
   };
   const setFuse = () => fuse?.style.setProperty("stroke-dashoffset", String(-Math.min(clock / turn, 1)));
 
+  /** the first sentence has been on the page since it was painted: typed again two seconds later it would only vanish */
+  let read = performance.now() > 1400;
   const show = (n: number) => {
     window.clearTimeout(typing);
     slides[i].hidden = true;
@@ -143,8 +145,9 @@ function initHero(root: HTMLElement) {
     setFuse();
     // the particle field sets its wall round the sentence on show
     root.dispatchEvent(new Event("slide"));
-    if (reduced() || root.dataset.zoom !== undefined) finish();
+    if (reduced() || root.dataset.zoom !== undefined || read) finish();
     else type();
+    read = false;
     run();
   };
 
@@ -270,6 +273,10 @@ export function initStudy() {
   document.querySelectorAll<HTMLElement>("[data-studybar]").forEach(initBar);
   const study = document.querySelector<HTMLElement>(".study");
   const flying = study ? initField(study) : false;
-  if (study && !flying) paintStill(study);
+  if (study && flying) study.dataset.flying = "";
+  else if (study) {
+    study.removeAttribute("data-dust");
+    paintStill(study);
+  }
   initReveal(flying);
 }

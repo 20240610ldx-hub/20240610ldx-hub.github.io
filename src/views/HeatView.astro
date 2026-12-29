@@ -7,6 +7,8 @@
  * The derivations stay on the analysis page.
  */
 import Base from "../layouts/Base.astro";
+import Waiting from "../components/Waiting.astro";
+import Outline from "../components/Outline.astro";
 import Opening from "../components/Opening.astro";
 import StudyBar from "../components/StudyBar.astro";
 import type { Lang } from "../i18n/ui";
@@ -70,10 +72,11 @@ const FACTS = [
 const N = ["一", "二", "三", "四"];
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="">
   <Opening lang={lang} study={s} kind="heat" lines={STEPS.map((k) => k.text)}>
     <Fragment slot="art">
       <canvas aria-hidden="true"></canvas>
+      <Waiting lang={lang} until="[data-opening=heat][data-ready],[data-opening=heat][data-flat]" kb={330} needs={["cells.gz", "town.gz", "trees.bin", "land.avif", "shade.avif"].map((f) => `/heat/${f}`)} say={zh ? "正在把城市一排排立起来" : "Putting up the city, row by row"} class="full beside"><Outline of="city" at={["67%", "50%"]} /></Waiting>
       {
         PINS.map((p, i) => (
           <div class:list={["pin", p.tone]} data-pin={i} aria-hidden="true">
@@ -93,6 +96,14 @@ const N = ["一", "二", "三", "四"];
       <li class="k-note">{zh ? "城市为想象，数字来自 103 座城市" : "An imagined city; the numbers come from 103 real ones"}</li>
     </ul>
   </Opening>
+  <div hidden>
+    <!--soon-->
+    <script>
+      import { initHeat } from "../scripts/heat";
+      const el = document.querySelector<HTMLElement>('[data-opening="heat"]');
+      if (el) initHeat(el);
+    </script>
+  </div>
   <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="overview" />
   <article class="heat" id="report">
     <p class="rtitle container">{s.title[lang]}</p>
@@ -193,12 +204,10 @@ const N = ["一", "二", "三", "四"];
 </Base>
 
 <script>
-  import { initHeat } from "../scripts/heat";
   import { initCharts } from "../scripts/charts";
   initCharts();
-  const el = document.querySelector<HTMLElement>('[data-opening="heat"]');
-  if (el) initHeat(el);
 </script>
+
 
 <style>
   :global([data-opening="heat"]) {

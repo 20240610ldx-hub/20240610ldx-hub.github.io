@@ -7,7 +7,7 @@
  */
 import { SHEETS, SLOTS, trace, type Slot } from "../../data/forms/copies";
 import type { Lang } from "../../i18n/ui";
-import { program, type Prog } from "../gl";
+import { ahead, program, type Prog } from "../gl";
 
 /** a sheet's own units: A4, a thousand wide */
 export const W = 1000, H = 1414;
@@ -125,6 +125,11 @@ export class Press {
   private marks = new Map<string, WebGLTexture>();
   private family = "serif";
 
+  /** has its shaders built while the page goes on; then it can be made at once */
+  static warm(canvas: HTMLCanvasElement) {
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true });
+    return gl ? ahead(gl, [[VERT, COPY, ["p"]], [SHEET_V, SHEET_F, ["p"]], [SHEET_V, LAMP_F, ["p"]]]) : undefined;
+  }
   constructor(private canvas: HTMLCanvasElement, private lang: Lang) {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true });
     if (!gl) throw new Error("no webgl2");

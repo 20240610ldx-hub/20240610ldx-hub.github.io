@@ -7,7 +7,7 @@
  * The windows are links (drawn over the canvas by the view), so the picture can be used with a
  * keyboard; the text over it is ordinary page text and does not depend on any of this.
  */
-import { program, type Prog } from "../gl";
+import { ahead, program, type Prog } from "../gl";
 import { Plate, Screen, hex, type Look } from "../ascii/screen";
 import { BAYS, FLOORS, SCENE, WALKERS, WIN } from "./scene";
 
@@ -53,12 +53,12 @@ const LEGS = [
 /** when, on the way through the last step, the first light goes out, and how far apart the others follow */
 const LEAVE = 0.2, APART = 0.022;
 
-export function initNight(root: HTMLElement) {
+export async function initNight(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>("[data-night]");
   const stage = root.querySelector<HTMLElement>("[data-stage]");
   if (!canvas || !stage) return;
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
-  if (!gl) return;
+  if (!gl) return void (root.dataset.lost = "");
   const wins = JSON.parse(root.querySelector("[data-wins]")!.textContent!) as Win[];
   const steps = JSON.parse(root.querySelector("[data-steps]")!.textContent!) as Step[];
   const links = Array.from(root.querySelectorAll<HTMLElement>("[data-win]"));
@@ -67,6 +67,7 @@ export function initNight(root: HTMLElement) {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const family = getComputedStyle(root.querySelector("[data-face]") ?? root).fontFamily;
 
+  await ahead(gl, [[QUAD, SCENE], ...Screen.shaders]);
   let scene: Prog, screen: Screen, plate: Plate;
   const every = wins.map((w) => w.flow + w.line).join("") + steps.flatMap((s) => s.panes.flatMap((p) => [p.say ?? "", ...(p.sign ?? [])])).join("");
   try {
@@ -75,6 +76,7 @@ export function initNight(root: HTMLElement) {
     plate = new Plate(gl);
   } catch (e) {
     console.warn(e);
+    root.dataset.lost = "";
     return;
   }
   root.dataset.live = "";

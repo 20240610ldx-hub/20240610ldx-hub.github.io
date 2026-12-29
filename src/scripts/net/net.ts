@@ -98,6 +98,7 @@ export function initNet(root: HTMLElement) {
   const steps = Array.from(root.querySelectorAll<HTMLElement>("[data-pose]"));
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
   const plain = () => {
+    root.removeAttribute("data-live");
     const n = stage.querySelector("noscript");
     const html = n?.textContent ?? "";
     if (n) n.outerHTML = document.documentElement.dataset.mode === "dark" ? html.replaceAll("net-day", "net-night") : html;
@@ -119,7 +120,6 @@ export function initNet(root: HTMLElement) {
     requestAnimationFrame(() => requestAnimationFrame(() => root.setAttribute("data-drawn", "")));
   }, (e) => {
     console.warn(e);
-    root.removeAttribute("data-live");
     plain();
   });
 }

@@ -5,6 +5,7 @@
  * while the hills behind are terraced and planted, and comes to the days of the flood. scripts/silt/view.ts draws it,
  * opening.ts moves it. Without them the words follow one another, each with a picture (public/silt/still-*.avif).
  */
+import Waiting from "../Waiting.astro";
 import { formatDate, phrases, words } from "../../lib/text";
 import { arrow } from "../../lib/icons";
 import type { Lang } from "../../i18n/ui";
@@ -57,11 +58,14 @@ const picked = [1969, 2023];
 ---
 
 <section class="silt" data-silt data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "一排玻璃筒" : "The row of cylinders"}>
-  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
   <script type="application/json" data-silt-json set:html={JSON.stringify(data)} />
   <div class="stage" data-stage>
     <img class="first" src="/silt/first.avif" width="1280" height="720" alt="" aria-hidden="true" fetchpriority="high" />
     <canvas role="img" aria-label={label}></canvas>
+    <Waiting lang={lang} until="[data-silt][data-full],[data-silt]:not([data-live])" kb={360} needs={["hills-bare-1536", "ledge-1536", "hills-key"].map((f) => `fetch:/silt/${f}.avif`)} say={zh ? "正在把水舀进玻璃筒" : "Filling the glass cylinders"} class="small">
+      <svg class="glass" width="22" height="46" viewBox="0 0 22 46"><rect class="water" x="3" y="6" width="16" height="37" /><rect class="mud" x="3" y="6" width="16" height="37" /><path d="M2 2V43.500H20V2" /><ellipse cx="11" cy="2.500" rx="9" ry="1.600" /></svg>
+    </Waiting>
 
     <div class="cut" aria-hidden="true">
       {[THEN, NOW].map((q, i) => <span class="tag pair" data-tag="pair" data-i={i} data-x={AT.pair[i]}><b></b><small>{(zh ? ["1956—1969 年", "2016—2025 年"] : ["1956–1969", "2016–2025"])[i]}</small></span>)}
@@ -75,6 +79,7 @@ const picked = [1969, 2023];
     <div class="says">
       {says.map((p, i) => (
         <div class:list={["say", p.pose]} data-say={i} data-pose={p.pose} data-on={i === 0 ? "" : undefined} data-still={p.still}>
+          {p.still && <noscript><img class="alone" src={`/silt/still-${p.still}.avif`} width="1440" height="810" alt="" loading="lazy" /></noscript>}
           {i === 0 ? (
             <>
               <p class="date">{formatDate(new Date(s.date), lang)}</p>
@@ -104,6 +109,7 @@ const picked = [1969, 2023];
   {says.map((p, i) => <span class="step" id={`silt-${p.pose}`} style={`--at:${at[i]};--span:${p.run}`} />)}
 </section>
 
+<!--soon-->
 <script>
   import { initSilt } from "../../scripts/silt/opening";
   document.querySelectorAll<HTMLElement>("[data-silt]").forEach(initSilt);
@@ -135,6 +141,34 @@ const picked = [1969, 2023];
     overflow: hidden;
     isolation: isolate;
     background: #bb8d50;
+  }
+  .stage {
+    --wait-ink: var(--ink);
+  }
+  .glass :is(path, ellipse) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+  /* once the glasses stand at the right it keeps to the left */
+  .silt:not(:has([data-say="0"][data-on])) :global(.waiting.small) {
+    left: var(--edge);
+    right: auto;
+  }
+  @media (max-width: 767.98px) {
+    .silt:has([data-say="0"][data-on]) :global(.waiting.small) {
+      top: 14px;
+      bottom: auto;
+    }
+  }
+  .glass rect {
+    transform-origin: 50% 43px;
+    fill: color-mix(in srgb, #f4e6c6 70%, transparent);
+    scale: 1 var(--p);
+  }
+  .glass .mud {
+    fill: var(--silt-deep);
+    scale: 1 calc(var(--p) * 0.34);
   }
   .silt[data-live] :is(canvas, .first, .cut) {
     display: block;

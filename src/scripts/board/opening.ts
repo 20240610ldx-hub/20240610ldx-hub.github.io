@@ -22,4 +22,5 @@ export function initBoard(root: HTMLElement) {
       if (root.getBoundingClientRect().bottom > 0) board.show(yearAt(at));
     },
   });
+  root.dataset.ready = "";
 }

@@ -576,6 +576,11 @@ const json = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c");
     color: var(--fg-3);
     white-space: nowrap;
   }
+  @media (max-width: 599.98px) {
+    .dc-hint {
+      display: none; /* no room beside the kicker, and the dial says as much itself */
+    }
+  }
   .dc-title {
     margin: 0 !important;
     font-family: var(--font-serif);

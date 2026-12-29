@@ -2,11 +2,11 @@
 
 An imagined city, 6 km by 3.8, with its fields round it: no real place, and none of its numbers are
 measurements. Three things come out of one plan of it:
-  land.webp   the ground drawn from above: parcels with their crop rows, lanes, roads, a river
+  land.avif   the ground drawn from above: parcels with their crop rows, lanes, roads, a river
   cells.gz    the same ground as 30 m cells: surface temperature against farmland, what each cell
               is, and which farm it belongs to
-  town.bin    the buildings (and the farms' greenhouses) that stand on it
-  shade.webp  the shade they lay round their feet
+  town.gz     the buildings (and the farms' greenhouses) that stand on it
+  shade.avif  the shade they lay round their feet
 
     python tools/heat/bake.py [--preview]
 """
@@ -383,12 +383,12 @@ out = ROOT / "public" / "heat"
 out.mkdir(parents=True, exist_ok=True)
 for f in out.iterdir():
     f.unlink()
-im.resize((int(SX * PX), int(SZ * PX)), Image.LANCZOS).save(out / "land.webp", quality=80, method=6)
-Image.fromarray((np.clip(ao, 0, 1) * 255).astype("uint8")).save(out / "shade.webp", quality=80, method=6)
+im.resize((int(SX * PX), int(SZ * PX)), Image.LANCZOS).save(out / "land.avif", quality=50, speed=4)
+Image.fromarray((np.clip(ao, 0, 1) * 255).astype("uint8")).convert("L").save(out / "shade.avif", quality=60, speed=4)
 planes = [((T + 8) / 20 * 255).round().clip(0, 255).astype("u1"), kind.astype("u1"), farm.astype("u1")]
 (out / "cells.gz").write_bytes(gzip.compress(b"".join(p.tobytes() for p in planes), 9, mtime=0))
 scale = [2000, 2000, 20000, 20000, 20000, 10000, 1]
-np.round(B * scale).clip(-32768, 32767).astype("<i2").tofile(out / "town.bin")
+(out / "town.gz").write_bytes(gzip.compress(np.round(B * scale).clip(-32768, 32767).astype("<i2").tobytes(), 9, mtime=0))
 TR = np.array(trees)
 np.round(TR * [2000, 2000, 20000]).clip(-32768, 32767).astype("<i2").tofile(out / "trees.bin")
 meta = {"sx": SX, "sz": SZ, "cell": CELL, "nx": NX, "nz": NZ, "town": scale, "trees": [2000, 2000, 20000], "farms": [{"at": list(p), "r": r, "kind": k, "to": list(t) if t else None} for p, r, k, t in FARMS]}

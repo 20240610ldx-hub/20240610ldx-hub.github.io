@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
+import soon from "./tools/soon.mjs";
 
 /** Self-hosted OFL files from the installed @fontsource-variable packages (latin subset). */
 const fs = (/** @type {string} */ pkg, /** @type {string} */ file) => `@fontsource-variable/${pkg}/files/${file}`;
@@ -24,7 +25,7 @@ export default defineConfig({
     locales: ["zh", "en"],
     routing: { prefixDefaultLocale: false },
   },
-  integrations: [sitemap({ i18n: { defaultLocale: "zh", locales: { zh: "zh-CN", en: "en" } }, filter: (page) => !page.includes("/styleguide") && !page.includes("/lab") })],
+  integrations: [soon(), sitemap({ i18n: { defaultLocale: "zh", locales: { zh: "zh-CN", en: "en" } }, filter: (page) => !page.includes("/styleguide") && !page.includes("/lab") })],
   // studies whose overview and analysis have become one page (views/JourneyView.astro and kin)
   redirects: {
     "/research/local-governance/analysis": "/research/local-governance",

@@ -6,7 +6,7 @@
  * the Sun's path. The camera is held to the page by CSS: each pose has a frame in the stage, and the
  * board, or the part of it the pose is about, is fitted to that frame.
  */
-import { program, attributes, cross, unit, type Prog, type V3 } from "../gl";
+import { ahead, program, attributes, cross, unit, type Prog, type V3 } from "../gl";
 import { ELEVEN, MARKS, PLACES, SHIFTS, TERMS, at, bearing, placeOf, tagDay, termOn, type MarkId, type Place } from "../../data/forms/shipan";
 import { CAP, CHANNEL, CHANNEL_W, COVER, E, R, paintCap, paintDisc, paintEarth } from "./paint";
 import type { Lang } from "../../i18n/ui";
@@ -66,7 +66,7 @@ const LIGHT = {
   dark: { sky: [0.05, 0.066, 0.095], low: [0.008, 0.01, 0.014], lamp: [2.5, 2.2, 1.85], box: [0.07, 0.5, 0, 0], night: 1, pool: 0.22 },
 };
 
-export function initBoard(root: HTMLElement) {
+export async function initBoard(root: HTMLElement) {
   const stage = root.querySelector<HTMLElement>("[data-stage]")!;
   const canvas = stage.querySelector<HTMLCanvasElement>("canvas")!;
   const steps = Array.from(root.querySelectorAll<HTMLElement>("[data-pose]"));
@@ -77,11 +77,13 @@ export function initBoard(root: HTMLElement) {
   const lang = root.dataset.lang as Lang, zh = lang === "zh";
   /** without WebGL the picture meant for a page without scripts takes its place */
   const plain = () => {
+    root.removeAttribute("data-live");
     const n = stage.querySelector("noscript");
     if (n) n.outerHTML = n.textContent ?? "";
   };
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" });
   if (!gl) return plain();
+  await ahead(gl, [[BAKE_VS, NOISE_FS, ["aAt"]], [BAKE_VS, BAKE_FS, ["aAt"]], [BAKE_VS, SLOPE_FS, ["aAt"]], [PLATE_VS, PLATE_FS, ["aPos", "aNor"]], [SLIP_VS, SLIP_FS, ["aAt"]], [TABLE_VS, TABLE_FS, ["aAt"]]]);
   let chance: Prog, bake: Prog, slope: Prog, plate: Prog, slip: Prog, table: Prog;
   try {
     chance = program(gl, BAKE_VS, NOISE_FS, ["aAt"]);
@@ -164,11 +166,17 @@ export function initBoard(root: HTMLElement) {
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, grit);
   gl.activeTexture(gl.TEXTURE0);
-  const wear = [paintDisc, paintEarth, paintCap].map((paint, k) => {
-    const size = sizes[k], src = gl.createTexture();
+  const wear: WebGLTexture[] = [];
+  for (const [k, paint] of [paintDisc, paintEarth, paintCap].entries()) {
+    // a breath before each plate, so that the mark on the stage goes on moving
+    await new Promise((go) => setTimeout(go, 24));
+    const size = sizes[k], sheet = paint(size), src = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, src);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, paint(size));
+    // all four channels, though two are used: the sheet then goes over within the graphics card. Asked for two, the
+    // browser fetches it back and sorts it out by hand, a second and more.
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+    sheet.width = 0;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     const list = k === 0 ? nicks.disc : k === 1 ? nicks.earth : [];
     const high = onto(bake, size, 1, () => {
@@ -189,8 +197,8 @@ export function initBoard(root: HTMLElement) {
     for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
     if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     for (const x of [src, high]) gl.deleteTexture(x);
-    return t;
-  });
+    wear.push(t);
+  }
   gl.activeTexture(gl.TEXTURE0);
 
   // ---- today, and the marks at the eleven stations
@@ -699,6 +707,7 @@ export function initBoard(root: HTMLElement) {
   if (still.matches) root.setAttribute("data-open", "");
   measure();
   read();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.setAttribute("data-drawn", "")));
   // for the pictures taken of this page: every move at its end
   (root as HTMLElement & { board?: unknown }).board = {
     take,

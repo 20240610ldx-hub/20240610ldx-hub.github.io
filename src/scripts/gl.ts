@@ -41,18 +41,51 @@ export function sunView(sun: V3, lo: V3, hi: V3) {
 
 // ---------------------------------------------------------------- programs, buffers, files
 export type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null>; a: Record<string, number> };
+/** What `program` is called with: the two sources and the attributes with fixed places. */
+export type Shaders = readonly [vertex: string, fragment: string, bind?: string[]];
+const built = new WeakMap<WebGL2RenderingContext, Map<string, WebGLProgram>>();
+const nameOf = (v: string, f: string, bind: string[]) => [v, f, ...bind].join("\0");
+/**
+ * Has the driver build these programs while the page goes on: a large shader takes it one to six seconds on Windows, and
+ * asking for the result any earlier stops everything until it is there, the scroll and the waiting mark with it.
+ * `program` then finds them made. Where a browser cannot say when they are done, nothing is made ahead.
+ */
+export async function ahead(gl: WebGL2RenderingContext, list: readonly Shaders[]) {
+  const done = gl.getExtension("KHR_parallel_shader_compile");
+  if (!done) return;
+  const store = built.get(gl) ?? new Map<string, WebGLProgram>();
+  built.set(gl, store);
+  const made = list.map(([v, f, bind = []]) => {
+    const p = gl.createProgram() as WebGLProgram;
+    for (const [t, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) {
+      const s = gl.createShader(t) as WebGLShader;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      gl.attachShader(p, s);
+    }
+    bind.forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    gl.linkProgram(p);
+    store.set(nameOf(v, f, bind), p);
+    return p;
+  });
+  gl.flush();
+  for (const p of made) while (!gl.isContextLost() && !gl.getProgramParameter(p, done.COMPLETION_STATUS_KHR)) await new Promise((go) => setTimeout(go, 12));
+}
 /** `bind`: attributes that must keep the same places in every program that shares their buffers */
 export function program(gl: WebGL2RenderingContext, v: string, f: string, bind: string[] = []): Prog {
-  const p = gl.createProgram() as WebGLProgram;
-  for (const [t, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) {
+  const name = nameOf(v, f, bind), here = built.get(gl)?.get(name), p = here ?? (gl.createProgram() as WebGLProgram);
+  built.get(gl)?.delete(name);
+  if (!here) for (const [t, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) {
     const s = gl.createShader(t) as WebGLShader;
     gl.shaderSource(s, src);
     gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
     gl.attachShader(p, s);
   }
-  bind.forEach((n, i) => gl.bindAttribLocation(p, i, n));
-  gl.linkProgram(p);
+  if (!here) {
+    bind.forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    gl.linkProgram(p);
+  }
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? "program");
   const u: Prog["u"] = {}, a: Prog["a"] = {};
   for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
@@ -86,12 +119,23 @@ export function rgb(c: string): V3 {
   const h = m.startsWith("#") ? [1, 3, 5].map((i) => parseInt(m.slice(i, i + 2), 16)) : (m.match(/[\d.]+/g) ?? ["128", "128", "128"]).slice(0, 3).map(Number);
   return [h[0] / 255, h[1] / 255, h[2] / 255];
 }
+/** A file, asked for once more if the line drops it. Read whole: a preload still coming down fails in Chrome when it is
+ *  read as a blob. */
+export async function whole(url: string): Promise<ArrayBuffer> {
+  const get = async () => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return r.arrayBuffer();
+  };
+  return get().catch(() => new Promise<void>((go) => setTimeout(go, 400)).then(get));
+}
+/** A picture for a texture, its colours as they are in the file. */
+export const bitmap = async (url: string, alpha: PremultiplyAlpha = "none") => createImageBitmap(new Blob([await whole(url)], { type: `image/${url.split(".").pop()}` }), { colorSpaceConversion: "none", premultiplyAlpha: alpha });
 /** A .gz asset may already be transparently decoded by a dev server or CDN. */
 export const inflate = async (url: string) => {
-  const r = await fetch(url);
-  if (!r.ok || !r.body) throw Error(`Unable to load terrain asset: ${r.status}`);
-  const body = r.headers.get("content-encoding")?.includes("gzip") ? r.arrayBuffer() : new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-  return new Uint8Array(await body);
+  const b = new Uint8Array(await whole(url));
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return b;
+  return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 };
 /** a point of the world on screen, in CSS pixels; null if it is behind the eye */
 export function onScreen(M: ArrayLike<number>, p: V3, w: number, h: number) {

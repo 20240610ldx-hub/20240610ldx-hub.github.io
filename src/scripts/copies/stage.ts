@@ -12,13 +12,14 @@ import { H, Press, W, wob } from "./press";
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const NS = "http://www.w3.org/2000/svg";
 
-export function initStage(root: HTMLElement) {
+export async function initStage(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>("canvas");
   const glass = root.querySelector<SVGSVGElement>("[data-glass]");
   const tabs = Array.from(root.querySelectorAll<HTMLElement>("[data-tab]"));
   if (!canvas || !glass) return;
   let press: Press;
   try {
+    await Press.warm(canvas);
     press = new Press(canvas, root.dataset.lang === "en" ? "en" : "zh");
   } catch {
     root.dataset.flat = "";

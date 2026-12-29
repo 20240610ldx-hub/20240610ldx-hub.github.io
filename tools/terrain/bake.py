@@ -364,22 +364,22 @@ def main():
     zmin, zmax = float(z.min()), float(z.max())
     hh = nd.gaussian_filter(z, 0.7)[::2, ::2]
     hh = np.concatenate([hh, z[-1:, ::2]], 0)[: h2 // 2]
-    q = np.round((hh - zmin) / (zmax - zmin) * 65535).clip(0, 65535).astype(np.int64)
+    q = np.round((hh - zmin) / (zmax - zmin) * 8191).clip(0, 8191).astype(np.int64)   # thirteen bits
     # each height as its step from a guess (left + up - corner), the two bytes apart, gzipped
     g = np.pad(q, ((1, 0), (1, 0)))
     dlt = (g[1:, 1:] - g[1:, :-1] - g[:-1, 1:] + g[:-1, :-1]).astype(np.int64)
     dlt = (dlt + 32768) % 65536 - 32768                       # sixteen bits, wrapping round
     zz = (((dlt << 1) ^ (dlt >> 63)) & 0xFFFF).astype("<u2")
     raw = zz.ravel().view("u1").reshape(-1, 2)
-    (out / "height.gz").write_bytes(gzip.compress(raw[:, 0].tobytes() + raw[:, 1].tobytes(), 9, mtime=0))
-    Image.fromarray(((1 - ink) * 255).astype("uint8")).save(out / "ink.webp", quality=80, method=6)
+    (out / "land.gz").write_bytes(gzip.compress(raw[:, 0].tobytes() + raw[:, 1].tobytes(), 9, mtime=0))
+    Image.fromarray(((1 - ink) * 255).astype("uint8")).save(out / "ink.avif", quality=52, speed=4)
     # distance from the nearest bank (water above the middle grey), and the city's shade, in one sheet
     shore = np.clip(wet / 0.25 * 0.5 + 0.5, 0, 1)
-    Image.fromarray((shore * 255).round().astype("uint8")).save(out / "shore.webp", lossless=True, method=6)
-    Image.fromarray((ao * 255).round().astype("uint8")).save(out / "shade.webp", quality=82, method=6)
+    Image.fromarray((shore * 255).round().astype("uint8")).save(out / "shore.avif", quality=82, speed=4)
+    Image.fromarray((ao * 255).round().astype("uint8")).save(out / "shade.avif", quality=60, speed=4)
     B = np.array(rows)
     scale = [1600, 1600, 20000, 20000, 20000, 10000, 1]
-    np.round(np.stack([B[:, i] * scale[i] for i in range(7)], 1)).clip(-32768, 32767).astype("<i2").tofile(out / "city.bin")
+    (out / "city.gz").write_bytes(gzip.compress(np.round(np.stack([B[:, i] * scale[i] for i in range(7)], 1)).clip(-32768, 32767).astype("<i2").tobytes(), 9, mtime=0))
 
     # the county's roads: from the seat on the north bank to its villages, each by the way that
     # climbs least, so they share trunks and switch back up the slopes as mountain roads do

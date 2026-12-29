@@ -9,7 +9,7 @@
 import CollageArt from "./CollageArt.astro";
 import GridArt from "./GridArt.astro";
 import { artFor } from "../lib/art";
-import { tiles } from "../lib/tiles";
+import { tileUrl, tiles } from "../lib/tiles";
 import type { Post } from "../lib/posts";
 
 interface Props {
@@ -18,8 +18,10 @@ interface Props {
   eager?: boolean;
   /** Describe the picture (when no title sits next to it). */
   described?: boolean;
+  /** The picture is out of sight at first (the menu): fetch it when it shows, a drawing too (10 kB each). */
+  later?: boolean;
 }
-const { post, sizes, eager = false, described = false } = Astro.props;
+const { post, sizes, eager = false, described = false, later = false } = Astro.props;
 const c = post.cover;
 const alt = described ? post.coverLabel : "";
 const wide = c.kind === "grid" ? artFor(c.stage, c.slug, "16/9", c.variant) : undefined;
@@ -32,7 +34,7 @@ const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : u
   {
     c.kind === "tile" && (
       <div class="ink" role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : "true"}>
-        <Fragment set:html={tiles[c.name]} />
+        {later ? <img src={tileUrl(c.name)} alt="" loading="lazy" width="1000" height="1000" /> : <Fragment set:html={tiles[c.name]} />}
       </div>
     )
   }
@@ -51,8 +53,8 @@ const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : u
 </div>
 
 <script>
-  import { initArt } from "../scripts/art";
-  initArt();
+  // the drawn covers are heavy (56 kB); most pages with a card on them have none
+  if (document.querySelector("[data-art]")) import("../scripts/art").then((m) => m.initArt());
 </script>
 
 <style>
@@ -108,6 +110,7 @@ const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : u
     aspect-ratio: 1;
     max-width: 82%;
   }
+  .ink img,
   .ink :global(svg) {
     width: 100%;
     height: 100%;

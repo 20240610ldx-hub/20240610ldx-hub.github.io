@@ -1,5 +1,5 @@
 /** The renderer behind the dig: one rectangle, the pictures of the six cities, and the cut face below them. */
-import { program, rgb, type Prog, type V3 } from "../gl";
+import { ahead, bitmap, program, rgb, type Prog, type V3 } from "../gl";
 import { FRAG, VERT } from "./glsl";
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -52,8 +52,9 @@ export class Picture {
   paper: V3 = [0.97, 0.96, 0.92];
   onload = () => {};
 
-  static make(canvas: HTMLCanvasElement) {
+  static async make(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+    if (gl) await ahead(gl, [[VERT, FRAG]]);
     return gl ? new Picture(gl, canvas) : null;
   }
   private constructor(gl: WebGL2RenderingContext, private canvas: HTMLCanvasElement) {
@@ -101,10 +102,8 @@ export class Picture {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     return t;
   }
-  private async fetch(name: string, alpha: PremultiplyAlpha = "none") {
-    const r = await fetch(PATH + name);
-    if (!r.ok) throw new Error(`${name}: ${r.status}`);
-    return createImageBitmap(await r.blob(), { colorSpaceConversion: "none", premultiplyAlpha: alpha });
+  private fetch(name: string, alpha: PremultiplyAlpha = "none") {
+    return bitmap(PATH + name, alpha);
   }
   private texture(im: ImageBitmap, grey: boolean) {
     const gl = this.gl, t = gl.createTexture()!;

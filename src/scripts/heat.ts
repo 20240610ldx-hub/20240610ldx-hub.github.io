@@ -26,14 +26,14 @@ function between(a: HeatKey, b: HeatKey, q: number): View {
   return v;
 }
 
-export function initHeat(root: HTMLElement) {
+export async function initHeat(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>("canvas");
   const pins = Array.from(root.querySelectorAll<HTMLElement>("[data-pin]"));
   if (!canvas) return;
   const colours = () => Object.fromEntries(["paper", "ink", "sky", "leaf", "straw"].map((n) => [n, cssVar(root, `--ground-${n}`)]));
   let field: HeatField | null = null;
   try {
-    field = HeatField.make(canvas, colours);
+    field = await HeatField.make(canvas, colours);
   } catch (e) {
     console.error(e);
   }

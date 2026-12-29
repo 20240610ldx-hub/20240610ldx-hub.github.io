@@ -13,7 +13,7 @@
  */
 import META from "../data/terrain.json";
 import { adults } from "./figures";
-import { BOX, HOUSE, attributes, camera, flesh, inflate, onScreen, program, rgb, sunView, type Faces, type Prog, type V2, type V3 } from "./gl";
+import { BOX, HOUSE, ahead, attributes, camera, flesh, inflate, onScreen, program, rgb, sunView, type Faces, type Prog, type Shaders, type V2, type V3 } from "./gl";
 import * as GL from "./terrain.glsl";
 
 export type Key = {
@@ -36,6 +36,9 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const QUAD = [[-1, 0], [1, 0], [-1, 1], [-1, 1], [1, 0], [1, 1]];
 
 const TEXTURES = ["light", "tall", "shore", "ao", "sun"];
+
+const PLACES = ["v", "nor", "at", "up", "kind"];
+const SHADERS: Shaders[] = [[GL.GROUND_V, GL.GROUND_F, PLACES], [GL.LINE_V, GL.LINE_F, PLACES], [GL.BUILT_V, GL.BUILT_F, PLACES], [GL.BUILT_V, GL.SUN_F, PLACES], [GL.CRANE_V, GL.CRANE_F, PLACES], [GL.DOT_V, GL.DOT_F, PLACES]];
 
 export class Terrain {
   ready: Promise<void>;
@@ -61,9 +64,10 @@ export class Terrain {
   private tone: Record<string, V3> = {};
   private seed = 5;
 
-  static make(canvas: HTMLCanvasElement, colours: () => Record<string, string>) {
+  static async make(canvas: HTMLCanvasElement, colours: () => Record<string, string>) {
     if (typeof DecompressionStream === "undefined") return null;
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "low-power" });
+    if (gl) await ahead(gl, SHADERS);
     return gl ? new Terrain(gl, colours, innerWidth < 768 ? 2 : 1) : null;
   }
 
@@ -71,7 +75,7 @@ export class Terrain {
   private constructor(gl: WebGL2RenderingContext, private colours: () => Record<string, string>, private stride: number) {
     this.gl = gl;
     this.recolour();
-    const mk = (v: string, f: string) => program(gl, v, f, ["v", "nor", "at", "up", "kind"]);
+    const mk = (v: string, f: string) => program(gl, v, f, PLACES);
     this.pg = {
       ground: mk(GL.GROUND_V, GL.GROUND_F),
       line: mk(GL.LINE_V, GL.LINE_F),
@@ -122,20 +126,20 @@ export class Terrain {
       return i;
     };
     const [raw, city, ink, shore, ao] = await Promise.all([
-      inflate(base + "height.gz"),
-      fetch(base + "city.bin").then((r) => r.arrayBuffer()),
-      pic("ink.webp"),
-      pic("shore.webp"),
-      pic("shade.webp"),
+      inflate(base + "land.gz"),
+      inflate(base + "city.gz"),
+      pic("ink.avif"),
+      pic("shore.avif"),
+      pic("shade.avif"),
     ]);
-    // each height was stored as its step from left + up - corner, all low bytes first, then high
+    // each height, in thirteen bits, was stored as its step from left + up - corner, all low bytes first, then high
     const q = raw, n = GW * GH, col = new Int32Array(GW);
     for (let j = 0, k = 0; j < GH; j++)
       for (let i = 0, run = 0; i < GW; i++, k++) {
         const z = q[k] | (q[k + n] << 8);
         run += (z >>> 1) ^ -(z & 1);
         col[i] += run;
-        this.hgt[k] = zmin + ((col[i] & 65535) / 65535) * (zmax - zmin);
+        this.hgt[k] = zmin + (col[i] / 8191) * (zmax - zmin);
       }
     const texture = (name: string, fill: () => void, min: number = gl.LINEAR) => {
       gl.bindTexture(gl.TEXTURE_2D, (this.tex[name] = gl.createTexture() as WebGLTexture));
@@ -166,7 +170,7 @@ export class Terrain {
     this.roads();
     this.metro();
     this.flow();
-    this.built(new Int16Array(city));
+    this.built(new Int16Array(city.buffer, city.byteOffset, city.byteLength >> 1));
     this.homes();
     this.trees(); // the last: draw() waits for it
   }

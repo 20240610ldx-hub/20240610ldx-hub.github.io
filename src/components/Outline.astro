@@ -1,0 +1,56 @@
+---
+/**
+ * The land of an opening in outline, drawn a row at a time while the land itself is on its way (components/Waiting.astro).
+ * From the same data and the same camera (tools/stills/outlines.py), so that the scene comes up behind its own drawing.
+ * `at`: where across the stage the camera's middle lies, on wide screens and on phones.
+ */
+import OUT from "../data/forms/outlines.json";
+
+interface Props {
+  of: "hills" | "city";
+  at: [string, string];
+}
+const { of, at } = Astro.props;
+const shapes = OUT[of] as Record<"wide" | "tall", (string | string[])[]>;
+const HALF = { wide: 1150, tall: 260 };
+---
+
+{
+  (["wide", "tall"] as const).map((k, j) => (
+    <svg class={`outline ${of} ${k}`} viewBox={`${-HALF[k]} 0 ${2 * HALF[k]} 900`} style={`left:${at[j]};--n:${shapes[k].length}`}>
+      {shapes[k].map((row, i) => <g style={`--i:${i}`}>{typeof row === "string" ? <path d={row} /> : row.map((d) => <path d={d} />)}</g>)}
+    </svg>
+  ))
+}
+
+<style>
+  .outline {
+    position: absolute;
+    top: 0;
+    width: auto;
+    max-width: none;
+    height: 100%;
+    transform: translateX(-50%);
+    fill: none;
+    stroke: color-mix(in srgb, currentColor 80%, transparent);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+  /* a building hides those behind it */
+  .city path {
+    fill: var(--ground-paper);
+  }
+  g {
+    opacity: clamp(0, calc((var(--p) * (var(--n) + 3) - var(--i)) / 3), 1);
+  }
+  @media (min-aspect-ratio: 105/100) {
+    .tall {
+      display: none;
+    }
+  }
+  @media (max-aspect-ratio: 105/100) {
+    .wide {
+      display: none;
+    }
+  }
+</style>

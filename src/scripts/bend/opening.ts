@@ -9,7 +9,7 @@ const NEAR: Record<string, Partial<Look>> = {
   gorge: { e: 17, n: 38, z: 2700, az: 42, pitch: 20, dist: 12.4, ox: 0.34, cw: 4, ce: 31, cs: 22, cn: 57 },
 };
 
-export function initRelief(root: HTMLElement) {
+export async function initRelief(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q);
   const all = (q: string) => [...root.querySelectorAll<HTMLElement>(q)];
   const stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("canvas");
@@ -17,14 +17,13 @@ export function initRelief(root: HTMLElement) {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let pic: Relief | null = null;
   try {
-    pic = Relief.make(canvas);
+    pic = await Relief.make(canvas);
   } catch (e) {
     console.warn(e);
   }
   if (!pic) {
     // no WebGL: the picture and the text, as without script
     root.removeAttribute("data-live");
-    document.documentElement.removeAttribute("data-wait");
     const n = root.querySelector("noscript");
     if (n) n.outerHTML = n.textContent ?? "";
     return;
@@ -96,6 +95,14 @@ export function initRelief(root: HTMLElement) {
       else play(w, 0, 320, (k) => (R.look[w] = mixed(a, b, k)));
     }
   }
+  /** what the picture still lacks for this pose, for the mark that says so (components/Waiting.astro) */
+  let fine = false;
+  function late() {
+    const zh = root.dataset.lang === "zh", south = !R.south && lookOf(poses[Math.max(0, pose)], wide).south;
+    const say = !root.hasAttribute("data-drawn") ? "" : south ? (zh ? "南边的地形还在路上|440" : "The south is on its way|440") : fine ? "" : zh ? "更细的地形还在路上|1060" : "Finer ground is on its way|1060";
+    if (say) root.setAttribute("data-busy", say);
+    else root.removeAttribute("data-busy");
+  }
   function take(i: number) {
     if (i === pose) return;
     pose = i;
@@ -104,7 +111,8 @@ export function initRelief(root: HTMLElement) {
     says.forEach((s, j) => s.toggleAttribute("data-on", j === i));
     if (poses[i] !== "hand") (turn = 0), (tip = 0), look("hand", false), dry();
     // the southern country is on its way by the time it is asked for
-    if (i >= poses.indexOf("field")) R.far().then(wake);
+    if (i >= poses.indexOf("field")) R.far().then(() => (late(), wake()));
+    late();
     travel(1700);
     wake();
   }
@@ -332,15 +340,21 @@ export function initRelief(root: HTMLElement) {
   measure();
   new ResizeObserver(() => (measure(), wake())).observe(stage);
   read();
-  // what the report alone needs (its italics, its figures' lettering) waits until the ground is here, or the reader is
-  const ready = () => document.documentElement.removeAttribute("data-wait");
-  const report = document.querySelector(".study-report");
-  if (report) new IntersectionObserver(([e], o) => e.isIntersecting && (ready(), o.disconnect()), { rootMargin: "1200px 0px" }).observe(report);
   R.load(innerWidth < 768 ? 2 : 1, () => {
+    // the ground comes twice: roughly at first, then with every ridge
+    fine = root.hasAttribute("data-drawn");
+    if (!fine && pose) {
+      // a reader who has already gone on: the block sets out from where its picture stands
+      const to = pose;
+      pose = 0;
+      Object.assign(R.look, goal());
+      pose = to;
+      travel(1700);
+    }
     root.setAttribute("data-drawn", "");
-    ready();
+    late();
     wake();
-  }).catch((e) => (ready(), console.warn(e)));
+  }).catch((e) => ((fine = true), late(), root.setAttribute("data-lost", ""), console.warn(e)));
   canvas.addEventListener("webglcontextlost", () => root.removeAttribute("data-drawn"));
   // for the pictures taken of this page: every move at its end
   (root as HTMLElement & { relief?: unknown }).relief = {

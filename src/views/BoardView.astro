@@ -6,6 +6,7 @@
  * the head of the report, which is set on the long-form page.
  */
 import Base from "../layouts/Base.astro";
+import Waiting from "../components/Waiting.astro";
 import Opening from "../components/Opening.astro";
 import StudyReport from "../components/StudyReport.astro";
 import Board from "../components/board/Board.astro";
@@ -28,11 +29,20 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable wait="">
   <article class="platform">
     <Opening lang={lang} study={s} kind="board" lines={STEPS.map((k) => k.text)}>
+      <Waiting slot="art" lang={lang} until="[data-opening=board][data-ready],[data-opening=board][data-flat]" kb={170} say={zh ? "正在翻牌" : "Turning the flaps"} class="beside">
+        <span class="flaps">{["2", "0", "2", "6"].map((d, i) => <i style={`--i:${i}`}><b>{d}</b></i>)}</span>
+      </Waiting>
       <div class="hang" slot="art"><Board lang={lang} /></div>
     </Opening>
+    <!--soon-->
+    <script>
+      import { initBoard } from "../scripts/board/opening";
+      const el = document.querySelector<HTMLElement>('[data-opening="board"]');
+      if (el) initBoard(el);
+    </script>
     <StudyReport
       lang={lang}
       study={s}
@@ -51,11 +61,6 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
   </article>
 </Base>
 
-<script>
-  import { initBoard } from "../scripts/board/opening";
-  const el = document.querySelector<HTMLElement>('[data-opening="board"]');
-  if (el) initBoard(el);
-</script>
 
 <style>
   /* ---------- outcomes: green has come, clay has not ---------- */
@@ -74,6 +79,33 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
   }
 
   /* ---------- the board on the stage ---------- */
+  .flaps {
+    display: flex;
+    gap: 3px;
+  }
+  .flaps i {
+    position: relative;
+    width: 19px;
+    height: 27px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: #23211e;
+    color: #f4efe3;
+    font: 600 19px / 27px var(--font-sans);
+    text-align: center;
+  }
+  .flaps b {
+    display: block;
+    font-weight: inherit;
+    clip-path: inset(0 0 calc(100% - clamp(0, var(--p) * 4.4 - var(--i), 1) * 100%) 0);
+  }
+  .flaps i::after {
+    content: "";
+    position: absolute;
+    inset: 13px 0 auto;
+    height: 1px;
+    background: #0d0c0b;
+  }
   .hang {
     position: absolute;
     z-index: 2;

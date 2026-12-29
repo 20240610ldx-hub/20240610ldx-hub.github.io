@@ -7,6 +7,8 @@
  * pictures.
  */
 import Base from "../layouts/Base.astro";
+import Waiting from "../components/Waiting.astro";
+import Outline from "../components/Outline.astro";
 import Opening from "../components/Opening.astro";
 import StudyReport from "../components/StudyReport.astro";
 import type { Lang } from "../i18n/ui";
@@ -31,12 +33,13 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable wait="">
   <article class="journey">
     <Opening lang={lang} study={s} kind="journey" lines={STEPS.map((k) => k.text)}>
       <Fragment slot="art">
         <canvas aria-hidden="true"></canvas>
         <svg class="over" data-over aria-hidden="true"></svg>
+        <Waiting lang={lang} until="[data-opening=journey][data-ready],[data-opening=journey][data-flat]" kb={440} needs={["land.gz", "city.gz", "ink.avif", "shore.avif", "shade.avif"].map((f) => `/terrain/${f}`)} say={zh ? "正在把山一层层画出来" : "Drawing the hills, line by line"} class="full beside"><Outline of="hills" at={["63%", "50%"]} /></Waiting>
         {
           PINS.map((p, i) => (
             <div class:list={["pin", p.tone]} data-pin={i} aria-hidden="true">
@@ -56,6 +59,12 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
         <li class="k-note">{zh ? "地形为想象，不是地图" : "An imagined landscape, not a map"}</li>
       </ul>
     </Opening>
+    <!--soon-->
+    <script>
+      import { initJourney } from "../scripts/journey";
+      const el = document.querySelector<HTMLElement>('[data-opening="journey"]');
+      if (el) initJourney(el);
+    </script>
     <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Material", value: zh ? "两份人物档案，55 件事" : "Two dossiers, 55 events" }]}>
       <TwoTerms lang={lang} slot="lead" />
       <ThreeBends lang={lang} slot="bends" />
@@ -70,11 +79,6 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
   </article>
 </Base>
 
-<script>
-  import { initJourney } from "../scripts/journey";
-  const el = document.querySelector<HTMLElement>('[data-opening="journey"]');
-  if (el) initJourney(el);
-</script>
 
 <style>
   /* ---------- the report's figures: ink, the river, the county, the later work ---------- */

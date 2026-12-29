@@ -12,6 +12,7 @@
 import Base from "../layouts/Base.astro";
 import { localize, type Lang } from "../i18n/ui";
 import { icon } from "../lib/icons";
+import Waiting from "../components/Waiting.astro";
 import StudyBar from "../components/StudyBar.astro";
 import { FIELDS, STUDIES, fieldPath, figureSrc, hasPage, studyPagePath, type Study } from "../data/research";
 import { site } from "../site.config";
@@ -71,6 +72,8 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
   <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="overview" />
 
   <article class="study" lang={zh ? "zh-CN" : "en"} data-coda={s.field === "social" ? "crowd" : "plots"} data-crowd={s.crowd ?? "kids"}>
+    {/* the opening takes its height before anything is painted; study.ts gives it back if nothing can fly */}
+    <script is:inline>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.currentScript.parentNode.setAttribute("data-dust", "");</script>
     <h1 class="visually-hidden">{s.title[lang]}</h1>
 
     <!-- The opening, after the reference's: with the particle field running, the hero is pinned
@@ -78,7 +81,10 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
          canvas, in the hero's type), which then turn into word strokes and flow on into the dot
          field. Without it, this is just the hero. -->
     <div class="opening" data-opening>
-      <div class="pin" data-pin>
+      <div class="pin" data-pin data-stage>
+        <Waiting lang={lang} until=".study[data-flying],.study:not([data-dust])" kb={230} say={zh ? "人群正在集合" : "People are gathering"} read={["findings", zh ? "先看结论" : "Read the findings first"]} class="beside">
+          <svg class="crowd" width="78" height="36" viewBox="0 0 78 36"><g style="--i:3"><circle cx="6" cy="7" r="2.6" /><path d="M6 11V24M6 24L3 34M6 24L9 34M2 20L6 12L10 20" /></g><g style="--i:1"><circle cx="20" cy="16" r="2.2" /><path d="M20 20V28M20 28L17 34M20 28L23 34M16 25L20 21L24 25" /></g><g style="--i:0"><circle cx="33" cy="6" r="2.6" /><path d="M33 10V24M33 24L30 34M33 24L36 34M29 20L33 11L37 20" /></g><g style="--i:4"><circle cx="46" cy="19" r="2.2" /><path d="M46 23V29M46 29L43 34M46 29L49 34M42 26L46 24L50 26" /></g><g style="--i:2"><circle cx="58" cy="8" r="2.6" /><path d="M58 12V25M58 25L55 34M58 25L61 34M54 21L58 13L62 21" /></g><g style="--i:5"><circle cx="71" cy="17" r="2.2" /><path d="M71 21V28M71 28L68 34M71 28L74 34M67 26L71 22L75 26" /></g></svg>
+        </Waiting>
         <!-- Hero: the key sentences, typed in one at a time -->
         <section class="hero" id="overview" data-hero aria-roledescription={zh ? "轮播" : "carousel"} aria-label={zh ? "主要结论" : "Key findings"}>
           <!-- the slides' live region: silent while they turn on their own, polite once paused -->
@@ -349,6 +355,23 @@ const phrases = (text: string) => (zh ? text.split(/(?<=[，；：。、])/) : [
 
   /* ---------- the opening: with the field running, the hero is pinned under the study bar for
      a zoom of its own (scripts/field.ts), then lets go ---------- */
+  .crowd {
+    fill: var(--fg-2);
+    stroke: var(--fg-2);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .crowd path {
+    fill: none;
+  }
+  .crowd g {
+    opacity: clamp(0, calc(var(--p) * 6.6 - var(--i)), 1);
+    translate: calc((1 - clamp(0, var(--p) * 6.6 - var(--i), 1)) * -10px) 0;
+  }
+  .pin {
+    --wait-b: 34px;
+  }
   .study[data-dust] .opening {
     height: calc(100svh - 60px + var(--zoom, 1800px));
   }

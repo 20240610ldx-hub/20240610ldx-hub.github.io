@@ -28,7 +28,7 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/bend/first-day.avif">
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/bend/first-day.avif" night="/bend/first-night.avif" wait="">
   <article class="bend-study" data-bend-study>
     <StudyBar name={zh ? "长江第一湾" : "The First Bend"} slug={slug} lang={lang} current="overview" />
     <Relief lang={lang} study={s} />
@@ -60,13 +60,6 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     --rust: #b4482a;
     --plaster: #f7f4ee;
     --water-ink: #1d625c;
-  }
-  /* two fonts that nothing on the first screen needs (180 kB) stay out of the way until the land is drawn */
-  html[data-wait]:has(.bend-study) {
-    --font-mono: ui-monospace, monospace;
-  }
-  html[data-wait] .bend-study :is(.study-report *, .tag.water b) {
-    font-style: normal !important;
   }
   html[data-mode="dark"]:has(.bend-study) {
     --ground: #14161b;

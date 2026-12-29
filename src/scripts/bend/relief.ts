@@ -9,7 +9,7 @@
  * Heights are 1.8 times too tall throughout. The world is in tens of kilometres, x east and z south of Shigu.
  */
 import DATA from "../../data/forms/bend-scene.json";
-import { camera, inflate, onScreen, program, rgb, unit, type Prog, type V3 } from "../gl";
+import { ahead, bitmap, camera, inflate, onScreen, program, rgb, unit, type Prog, type V3 } from "../gl";
 import * as G from "./glsl";
 
 type Pt = [number, number, number];
@@ -76,6 +76,8 @@ interface Block { w: number; h: number; H: Float32Array; x0: number; z0: number;
 type Box = [number, number, number, number];
 interface Line { v: WebGLVertexArrayObject; n: number; long: number }
 
+const PARTS = [["ground", G.GROUND_V, G.GROUND_F], ["side", G.SIDE_V, G.SIDE_F], ["lake", G.LAKE_V, G.LAKE_F], ["line", G.LINE_V, G.LINE_F], ["floor", G.FLOOR_V, G.FLOOR_F], ["wall", G.WALL_V, G.WALL_F]] as const;
+
 export class Relief {
   look: Look = { ...REST };
   level = 0;
@@ -100,14 +102,15 @@ export class Relief {
   private ink: Record<string, V3> = {};
   private base = import.meta.env.BASE_URL.replace(/\/$/, "") + "/bend/";
 
-  static make(canvas: HTMLCanvasElement) {
+  static async make(canvas: HTMLCanvasElement) {
     if (typeof DecompressionStream === "undefined") return null;
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
+    if (gl) await ahead(gl, PARTS.map(([, v, f]) => [v, f]));
     return gl ? new Relief(gl, canvas) : null;
   }
   private constructor(private gl: WebGL2RenderingContext, private canvas: HTMLCanvasElement) {
     this.none = gl.createVertexArray()!;
-    for (const [n, v, f] of [["ground", G.GROUND_V, G.GROUND_F], ["side", G.SIDE_V, G.SIDE_F], ["lake", G.LAKE_V, G.LAKE_F], ["line", G.LINE_V, G.LINE_F], ["floor", G.FLOOR_V, G.FLOOR_F], ["wall", G.WALL_V, G.WALL_F]] as const) this.p[n] = program(gl, v, f);
+    for (const [n, v, f] of PARTS) this.p[n] = program(gl, v, f);
   }
 
   // ---------------------------------------------------------------- loading
@@ -131,7 +134,7 @@ export class Relief {
     return t;
   }
   private async picture(name: string, rgba = false) {
-    const gl = this.gl, r = await fetch(`${this.base}${name}.${name.startsWith("first") ? "avif" : "webp"}`), im = await createImageBitmap(await r.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    const gl = this.gl, im = await bitmap(`${this.base}${name}.${name.startsWith("first") ? "avif" : "webp"}`);
     const t = gl.createTexture()!, any = gl.getExtension("EXT_texture_filter_anisotropic");
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);

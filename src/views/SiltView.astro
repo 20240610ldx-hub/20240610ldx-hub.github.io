@@ -26,7 +26,7 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/silt/first.avif">
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/silt/first.avif" wait="">
   <article class="silt-study" data-silt-study>
     <StudyBar name={zh ? "黄河还黄吗" : "Yellow River"} slug={slug} lang={lang} current="overview" />
     <Opening lang={lang} study={s} />

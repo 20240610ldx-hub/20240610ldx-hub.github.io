@@ -6,6 +6,7 @@
  * places where something was measured. scripts/dig/picture.ts draws, dig.ts moves; tools/kaifeng/deep/ made
  * the pictures. Without script the finished section stands in, and the texts follow.
  */
+import Waiting from "../Waiting.astro";
 import { formatDate, phrases, words } from "../../lib/text";
 import { arrow } from "../../lib/icons";
 import type { Lang } from "../../i18n/ui";
@@ -40,6 +41,9 @@ const staff = Array.from({ length: 15 }, (_, i) => i);
   <div class="stage" data-stage>
     <img class="first" src="/kaifeng/deep/first.avif" width="1280" height="672" alt="" aria-hidden="true" fetchpriority="high" />
     <canvas role="img" aria-label={T.alt}></canvas>
+    <Waiting lang={lang} until="[data-dig][data-drawn],[data-dig][data-lost],[data-dig]:not([data-live])" kb={245} needs={["qing-1600", "qing-key", "cut-1600"].map((f) => `fetch:/kaifeng/deep/${f}.avif`)} say={zh ? "正在一层层铺土" : "Laying down the earth, layer by layer"} class="small">
+      <svg class="beds" width="60" height="44" viewBox="0 0 60 44"><path style="--i:0" fill="#8a6a48" d="M0 36.5L10 37.3 20 35.7 30 36.5 40 37.3 50 35.7 60 36.5 60 43.5 50 43.5 40 43.5 30 43.5 20 43.5 10 43.5 0 43.5Z" /><path style="--i:1" fill="#c9a878" d="M0 30.9L10 29.4 20 29.7 30 30.9 40 29.4 50 29.7 60 30.9 60 38.0 50 37.2 40 38.8 30 38.0 20 37.2 10 38.8 0 38.0Z" /><path style="--i:2" fill="#7b7f7c" d="M0 23.3L10 22.9 20 24.4 30 23.3 40 22.9 50 24.4 60 23.2 60 31.4 50 30.2 40 29.9 30 31.4 20 30.2 10 29.9 0 31.4Z" /><path style="--i:3" fill="#d2b48a" d="M0 16.2L10 17.7 20 17.1 30 16.2 40 17.7 50 17.1 60 16.2 60 24.7 50 25.9 40 24.4 30 24.8 20 25.9 10 24.4 0 24.8Z" /><path style="--i:4" fill="#9a7350" d="M0 10.9L10 11.0 20 9.6 30 11.0 40 10.9 50 9.6 60 11.0 60 16.7 50 17.6 40 18.2 30 16.7 20 17.6 10 18.2 0 16.7Z" /><path style="--i:5" fill="#e2cda4" d="M0 5.7L10 4.2 20 5.1 30 5.7 40 4.2 50 5.1 60 5.7 60 11.5 50 10.1 40 11.4 30 11.5 20 10.1 10 11.5 0 11.4Z" /></svg>
+    </Waiting>
 
     <div class="staff" data-staff aria-hidden="true">
       {staff.map((i) => <i style={`--d:${i}`}>{i % 5 === 0 && i > 0 && <b>{i}{zh ? " 米" : " m"}</b>}</i>)}
@@ -97,6 +101,7 @@ const staff = Array.from({ length: 15 }, (_, i) => i);
   <script type="application/json" data-cores-json set:html={JSON.stringify(CORES.map((c) => ({ crop: c.crop, song: c.song, parts: c.parts.map((p) => ({ from: p.from, to: p.to, open: p.open ?? 0, t: p.t[lang] })), under: c.under?.[lang] ?? "", never: c.never?.[lang] ?? "" })))} />
 </section>
 
+<!--soon-->
 <script>
   import { initDig } from "../../scripts/dig/dig";
   document.querySelectorAll<HTMLElement>("[data-dig]").forEach(initDig);
@@ -160,6 +165,29 @@ const staff = Array.from({ length: 15 }, (_, i) => i);
     object-fit: cover;
     object-position: 50% 100%;
     transition: opacity 500ms var(--ease-out);
+  }
+  .stage :global(.waiting) {
+    left: 0;
+    right: 0;
+    width: max-content;
+    margin-inline: auto;
+    color: #1d130a;
+    font-weight: 600;
+    text-shadow: 0 0 6px rgb(236 205 165 / 0.9), 0 0 14px rgb(236 205 165 / 0.8);
+  }
+  :global(html[data-mode="dark"]) .stage :global(.waiting) {
+    color: #f3e6d2;
+    text-shadow: 0 0 6px rgb(20 12 6 / 0.9), 0 0 14px rgb(20 12 6 / 0.8);
+  }
+  .beds path {
+    stroke: #1d130a;
+    stroke-width: 0.9;
+    opacity: clamp(0, calc(var(--p) * 6.6 - var(--i)), 1);
+    translate: 0 calc((1 - clamp(0, var(--p) * 6.6 - var(--i), 1)) * -9px);
+  }
+  /* by night the first picture is dimmed until the lamps are lit */
+  :global(html[data-mode="dark"]) .dig[data-live] .first {
+    filter: brightness(0.42) saturate(0.8);
   }
   .dig[data-drawn] .first {
     opacity: 0;
@@ -296,6 +324,9 @@ const staff = Array.from({ length: 15 }, (_, i) => i);
   }
 
   /* ───────── the surveyor's staff, on the scale of the cut ───────── */
+  .dig[data-live]:not([data-drawn]) .staff {
+    visibility: hidden;
+  }
   .dig[data-live] .staff {
     position: absolute;
     z-index: 2;

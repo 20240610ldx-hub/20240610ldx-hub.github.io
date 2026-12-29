@@ -7,7 +7,7 @@ import { PINS, START, STEPS, WALKS } from "../data/forms/journey";
 import { clamp01, cssVar, hang, runOpening, type Stage } from "./opening";
 import { Terrain, between, figurePath, type Key } from "./terrain";
 
-export function initJourney(root: HTMLElement) {
+export async function initJourney(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>("canvas");
   const over = root.querySelector<SVGSVGElement>("[data-over]");
   const pins = Array.from(root.querySelectorAll<HTMLElement>("[data-pin]"));
@@ -15,7 +15,7 @@ export function initJourney(root: HTMLElement) {
   const colours = () => Object.fromEntries(["paper", "ink", "sky", "clay"].map((n) => [n, cssVar(root, `--ground-${n}`)]));
   let land: Terrain | null = null;
   try {
-    land = Terrain.make(canvas, colours);
+    land = await Terrain.make(canvas, colours);
   } catch {
     land = null;
   }
@@ -88,11 +88,15 @@ export function initJourney(root: HTMLElement) {
       L.size(vw, vh, Math.min(devicePixelRatio || 1, 1.75) * fine);
       over.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
     },
-    recolour: () => L.recolour(),
+    recolour: () => {
+      L.recolour();
+      lastAt = -1;
+    },
     draw,
   });
   void L.ready.then(() => {
     root.dataset.ready = "";
+    lastAt = -1; // what was drawn before the land came was empty paper
     S?.kick();
   });
 }

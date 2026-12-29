@@ -7,6 +7,7 @@
  * draws it, and fits it to the frames laid out here ([data-frame], one to a pose). Without it a picture
  * of the board stands in its place and the findings follow as text.
  */
+import Waiting from "../Waiting.astro";
 import { formatDate, phrases, words } from "../../lib/text";
 import { arrow } from "../../lib/icons";
 import type { Lang } from "../../i18n/ui";
@@ -84,8 +85,16 @@ const still = `<span class="still">${pic("day", "lt")}${pic("night", "dk")}</spa
 ---
 
 <section class="board" data-shipan data-lang={lang} data-read-hide style={`--n:${poses.length}`} aria-label={zh ? "式盘" : "The board"}>
+  {/* the stage takes its shape before anything is painted; the script gives it back if nothing can be drawn */}
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
   <div class="stage" data-stage>
     <canvas role="img" aria-label={alt}></canvas>
+    <Waiting lang={lang} until="[data-shipan][data-drawn],[data-shipan]:not([data-live])" kb={175} say={zh ? "正在写上二十四个名字" : "Lettering the twenty-four names"} veil>
+      <svg class="ring" viewBox="-150 -150 300 300">
+        <circle r="148" pathLength="1" /><circle r="100" pathLength="1" />
+        {TERMS.map((t, i) => <g transform={`rotate(${i * 15 + 7.5})`} style={`--i:${i}`}><path d="M0 0V-48" transform="rotate(-7.5) translate(0 -100)" />{[...t.zh].map((c, k) => <text y={-126 + k * 18}>{c}</text>)}</g>)}
+      </svg>
+    </Waiting>
     {poses.map((p) => <span class={`frame f-${p.pose}`} data-frame={p.pose} />)}
     <svg class="hairs" data-hairs aria-hidden="true"></svg>
 
@@ -131,7 +140,7 @@ const still = `<span class="still">${pic("day", "lt")}${pic("night", "dk")}</spa
     </div>
 
     <div class="says">
-      <div class="say" data-say="0">
+      <div class="say" data-say="0" data-on>
         <p class="date">{formatDate(new Date(s.date), lang)}</p>
         <h1>
           <span class="lead">{zh ? phrases(head).map((p) => <span class="ph" set:html={words(p)} />) : head}</span>
@@ -171,6 +180,7 @@ const still = `<span class="still">${pic("day", "lt")}${pic("night", "dk")}</spa
   {poses.map((p, i) => <span class="step" id={`shipan-${p.id}`} data-pose={p.pose} style={`--i:${i}`} />)}
 </section>
 
+<!--soon-->
 <script>
   import { initBoard } from "../../scripts/shipan/board";
   document.querySelectorAll<HTMLElement>("[data-shipan]").forEach(initBoard);
@@ -239,6 +249,32 @@ const still = `<span class="still">${pic("day", "lt")}${pic("night", "dk")}</spa
     height: 64px;
     background: linear-gradient(var(--ground), transparent);
     pointer-events: none;
+  }
+  .stage {
+    --wait-x: 68%;
+    --wait-y: calc(50% - 24px);
+    --wait-ink: var(--ink-3);
+  }
+  .ring {
+    width: min(40vw, 54svh, 480px);
+    height: auto;
+    fill: none;
+    stroke: color-mix(in srgb, var(--cinnabar) 55%, transparent);
+    stroke-width: 0.9;
+  }
+  .ring circle {
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--p) * 1.04);
+    rotate: -90deg;
+  }
+  .ring g {
+    opacity: clamp(0, calc(var(--p) * 25 - var(--i)), 1);
+  }
+  .ring text {
+    font: 600 16.5px / 1 "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif;
+    text-anchor: middle;
+    fill: var(--cinnabar);
+    stroke: none;
   }
   .board[data-live] .frame {
     display: block;
@@ -333,6 +369,7 @@ const still = `<span class="still">${pic("day", "lt")}${pic("night", "dk")}</spa
     line-height: 1.16;
     font-weight: 700;
     letter-spacing: -0.01em;
+    text-wrap: balance;
   }
   .rest {
     font-family: var(--font-serif);
@@ -695,6 +732,10 @@ const still = `<span class="still">${pic("day", "lt")}${pic("night", "dk")}</spa
     }
   }
   @media (min-width: 768px) and (max-width: 1023.98px) {
+    .stage {
+      --wait-x: 50%;
+      --wait-y: 66%;
+    }
     .f-all,
     .f-seasons,
     .f-pick {
@@ -724,6 +765,13 @@ const still = `<span class="still">${pic("day", "lt")}${pic("night", "dk")}</spa
     }
   }
   @media (max-width: 767.98px) {
+    .stage {
+      --wait-x: 52%;
+      --wait-y: 72%;
+    }
+    .stage:lang(en) {
+      --wait-y: 78%;
+    }
     .f-all,
     .f-seasons,
     .f-pick {

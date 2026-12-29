@@ -7,7 +7,7 @@
  * another order, or cut into seven strips and each laid in an order of its own. JS keeps where every
  * length lies; the shaders give it weave, folds and light. Below the last row the warp hangs bare.
  */
-import { program, attributes, type Prog } from "../gl";
+import { ahead, program, attributes, type Prog } from "../gl";
 import { DECADES, FROM, N, ROWS, decade, growth, logInc, nameOf, order, said, third, thread } from "../../data/forms/cloth";
 import { DYES, dyes } from "./dye";
 import type { PickerElement } from "./picker";
@@ -127,7 +127,7 @@ export interface Pose {
   note?: string;
 }
 
-export function initLoom(root: HTMLElement) {
+export async function initLoom(root: HTMLElement) {
   const lang = root.dataset.lang as Lang, zh = lang === "zh";
   const stage = root.querySelector<HTMLElement>("[data-stage]")!;
   const canvas = stage.querySelector<HTMLCanvasElement>("canvas")!;
@@ -136,10 +136,12 @@ export function initLoom(root: HTMLElement) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "high-performance" });
   /** without WebGL the picture meant for a page without scripts takes its place */
   const plain = () => {
+    root.removeAttribute("data-live");
     const n = stage.querySelector("noscript");
     if (n) n.outerHTML = n.textContent ?? "";
   };
   if (!gl) return plain();
+  await ahead(gl, [[VS, FS, ["aAt", "aId", "aNow"]], [WVS, WFS, ["aAt", "aLine"]]]);
   let P: Prog, Q: Prog;
   try {
     P = program(gl, VS, FS, ["aAt", "aId", "aNow"]);
@@ -487,6 +489,7 @@ export function initLoom(root: HTMLElement) {
   measure();
   read();
   if (still.matches) root.setAttribute("data-woven", "");
+  requestAnimationFrame(() => requestAnimationFrame(() => root.setAttribute("data-drawn", "")));
   // for the pictures taken of this page (tools/cloth): stand still in a given pose
   (root as HTMLElement & { loom?: unknown }).loom = { take, finish: () => ((woven = ROWS + 1), wake()) };
 }

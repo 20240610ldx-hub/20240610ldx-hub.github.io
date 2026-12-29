@@ -10,13 +10,14 @@
  */
 import { ESTIMATES } from "../../data/explore/heat";
 import { WARM } from "../../lib/heat-scale";
-import { attributes, cross, look, mul, onScreen, program, sunView, type Prog, type V3 } from "../gl";
+import { ahead, attributes, cross, look, mul, onScreen, program, sunView, type Prog, type V3 } from "../gl";
 import { SUN } from "../heat.glsl";
 import { F, N, SHADE_F, SHADE_V, V } from "./glsl";
 import { RISE, halfOf, heightOf, type Layout } from "./layout";
 
 /** corners of the head and its cut edges, without the walls */
 const HEAD = 30;
+const PLACES = ["v", "nor", "at", "as", "on"];
 const B = ESTIMATES.length, WORDS = 12, FOV = 0.05;
 const H = ESTIMATES.map((_, i) => heightOf(i)), HALF = ESTIMATES.map((_, i) => halfOf(i));
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -105,15 +106,15 @@ export class Field {
   private basis: [V3, V3, V3] = [[1, 0, 0], [0, 1, 0], [0, 0, -1]];
   private moving = true;
 
-  static make(canvas: HTMLCanvasElement, look: () => Look) {
+  static async make(canvas: HTMLCanvasElement, look: () => Look) {
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "low-power" });
+    if (gl) await ahead(gl, [[V, F, PLACES], [SHADE_V, SHADE_F, PLACES]]);
     return gl ? new Field(gl, look) : null;
   }
   private constructor(gl: WebGL2RenderingContext, private look: () => Look) {
     this.gl = gl;
-    const bind = ["v", "nor", "at", "as", "on"];
-    this.P = program(gl, V, F, bind);
-    this.Q = program(gl, SHADE_V, SHADE_F, bind);
+    this.P = program(gl, V, F, PLACES);
+    this.Q = program(gl, SHADE_V, SHADE_F, PLACES);
     const box = solid();
     this.verts = box.length / 7;
     this.vao = gl.createVertexArray()!;

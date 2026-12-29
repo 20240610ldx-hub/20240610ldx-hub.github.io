@@ -108,21 +108,8 @@ vec2 map(vec3 p) {
   }
   return r;
 }
-vec3 normal(vec3 p) {
-  vec2 e = vec2(0.012, 0);
-  float d = map(p).x;
-  return normalize(vec3(map(p + e.xyy).x, map(p + e.yxy).x, map(p + e.yyx).x) - d);
-}
-float shade(vec3 p, vec3 l) {
-  float t = 0.12, k = 1.0;
-  for (int i = 0; i < 22; i++) {
-    float d = map(p + l * t).x;
-    k = min(k, 9.0 * d / t);
-    t += clamp(d, 0.1, 1.6);
-    if (k < 0.02 || t > 26.0) break;
-  }
-  return clamp(k, 0.0, 1.0);
-}
+/** the four corners round a point from which its slope is felt */
+vec3 corner(int i) { return vec3(((i + 3) >> 1) & 1, (i >> 1) & 1, i & 1) * 2.0 - 1.0; }
 void main() {
   vec2 frag = vec2(gl_FragCoord.x, gl_FragCoord.y / squash);
   vec2 uv = (frag * 2.0 - size) / size.y - at;
@@ -136,14 +123,43 @@ void main() {
   float t = 0.0, m = -1.0;
   // nothing stands more than ten metres before the front
   t = max(0.0, (eye.z - 9.5) / -rd.z * 1.0);
-  for (int i = 0; i < 84; i++) {
-    vec2 d = map(eye + rd * t);
-    if (d.x < 0.002 * t) { m = d.y; break; }
-    t += d.x;
-    if (t > 90.0) break;
+  vec3 sun = normalize(vec3(0.75, 0.42, 0.55)), luna = normalize(vec3(-0.45, 0.72, 0.6));
+  // One loop for the way to the thing, its slope (1 to 4) and the way on to the light (5): each place in the program that
+  // asks for map() carries a copy of it, and the graphics driver took three seconds over the seven there used to be.
+  int part = 0;
+  float u = 0.12, open = 1.0;
+  vec3 at3 = eye + rd * t, p = at3, n = vec3(0), s = p, from = here > 0.5 ? sun : luna;
+  for (int i = 0; i < 112; i++) {
+    vec2 d = map(at3);
+    if (part == 0) {
+      if (d.x < 0.002 * t) {
+        m = d.y;
+        p = at3;
+        at3 = p + corner(0) * 0.007;
+        part = 1;
+      } else {
+        t += d.x;
+        if (t > 90.0 || i > 83) break;
+        at3 = eye + rd * t;
+      }
+    } else if (part < 5) {
+      n += corner(part - 1) * d.x;
+      part++;
+      at3 = p + corner(part - 1) * 0.007;
+      if (part == 5) {
+        n = normalize(n);
+        if (dot(n, from) <= 0.0) break;
+        s = p + n * 0.03;
+        at3 = s + from * u;
+      }
+    } else {
+      open = min(open, 9.0 * d.x / u);
+      u += clamp(d.x, 0.1, 1.6);
+      if (open < 0.02 || u > 26.0) break;
+      at3 = s + from * u;
+    }
   }
   float v = 0.0, warm = 0.0, cool = 0.0;
-  vec3 sun = normalize(vec3(0.75, 0.42, 0.55)), luna = normalize(vec3(-0.45, 0.72, 0.6));
   if (m < -0.5) {
     // the sky: a moon with its seas, thin cloud drifting, a few stars
     vec2 q = rd.xy / -rd.z;
@@ -162,7 +178,6 @@ void main() {
     v = mix(v, dv, here);
     warm = mix(0.0, smoothstep(0.35, 0.0, q.y) * 0.5, here);
   } else {
-    vec3 p = eye + rd * t, n = normal(p);
     float a = 0.5;
     if (m == WALL) a = 0.44 + 0.08 * noise(p.xy * vec2(1.2, 5.0)); 
     if (m == TRIM) a = 0.74;
@@ -173,8 +188,7 @@ void main() {
       float path = smoothstep(1.35, 1.1, abs(p.z - 7.0)) + smoothstep(1.5, 1.2, abs(p.x - 9.2)) * step(p.z, 7.2) * step(0.0, p.z);
       a = mix(0.25 + 0.14 * noise(p.xz * 3.0), 0.62, clamp(path, 0.0, 1.0));
     }
-    vec3 s = p + n * 0.03;
-    float ml = max(dot(n, luna), 0.0) * shade(s, luna);
+    float ml = max(dot(n, from), 0.0) * clamp(open, 0.0, 1.0);
     float e = a * (0.1 + (m == WALL ? 0.5 : m == METAL ? 1.15 : 0.62) * ml + 0.05 * max(n.y, 0.0));
     float lamp = 0.0;
     for (int i = 0; i < 2; i++) {
@@ -211,14 +225,13 @@ void main() {
     if (m == DOOR) { v = 0.75; warm = 1.0; }
     if (m == STAIR) { v = 0.42; warm = 0.8; }
     if (here > 0.5) {
-      float sl = max(dot(n, sun), 0.0) * shade(s, sun);
-      float dv = (0.35 + a * 0.75) * (0.42 + 0.72 * sl + 0.12 * n.y);
+      float dv = (0.35 + a * 0.75) * (0.42 + 0.72 * ml + 0.12 * n.y);
       if (m == GLASS) dv = 0.3;
       if (m == LEAF) dv *= 0.72;
       if (m == DOOR || m == STAIR) dv = 0.2;
       if (m == LAMP) dv = 0.5;
       v = dv;
-      warm = sl * 0.35;
+      warm = ml * 0.35;
       cool = 0.0;
     }
     // haze takes what is far

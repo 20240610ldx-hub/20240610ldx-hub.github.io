@@ -17,7 +17,7 @@
  * The picture's channels: r brightness, g warm light, b cool light, a day (0 light ink on a dark
  * page, 1 dark ink on paper), so night can turn to day cell by cell.
  */
-import { program, type Prog } from "../gl";
+import { program, type Prog, type Shaders } from "../gl";
 import { chooser, measure } from "./glyphs";
 
 export const LEVELS = 6;
@@ -147,6 +147,8 @@ export class Screen {
   private more = "";
   private made = "";
 
+  /** what it is drawn with, for `ahead` */
+  static readonly shaders: Shaders[] = [[QUAD, CELLS], [QUAD, PAGE]];
   /** `text`: everything that will ever be written into cells, so its characters can be drawn beforehand */
   constructor(readonly gl: WebGL2RenderingContext, font: Font, text = "") {
     this.font = font;

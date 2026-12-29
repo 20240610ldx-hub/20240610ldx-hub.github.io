@@ -356,6 +356,46 @@ html[data-mode="dark"] .prose figure img { filter: brightness(0.93); }
   --lh-headline-2: 1.14;
   --lh-headline-3: 1.16;
 }
+/* While a study's scene is on its way (components/Waiting.astro) the page asks for one font only, the sans of its
+   header and titles; the rest, up to 400 kB, would go ahead of the scene. What a scene letters its own pictures with
+   is named in the attribute. */
+html[data-wait]:not([data-wait~="serif"]) {
+  --font-newsreader: Georgia, "Songti SC", STSong, "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+}
+html[data-wait]:not([data-wait~="mono"]) {
+  --font-jetbrains: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+html[data-wait] :lang(zh) {
+  --font-sans: var(--font-hanken);
+}
+html[data-wait]:not([data-wait~="serif"]) :lang(zh) {
+  --font-serif: var(--font-newsreader);
+}
+html[data-wait] body :is(*, ::before, ::after) {
+  font-style: normal !important;
+}
+/* a heading cut into words (lib/text.ts) breaks at its cuts and nowhere else */
+.ph:has(wbr) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* a picture on its way, and its arrival (layouts/Base.astro) */
+img[data-late=""] {
+  background: color-mix(in srgb, currentcolor 5%, transparent);
+}
+img[data-late="here"] {
+  animation: picture-in 700ms var(--ease-out) backwards;
+}
+@keyframes picture-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  img[data-late="here"] {
+    animation: none;
+  }
+}
 .prose:lang(zh) {
   letter-spacing: 0.02em;
   text-align: justify;

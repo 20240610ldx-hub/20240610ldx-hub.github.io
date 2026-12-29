@@ -26,7 +26,7 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/kaifeng/deep/first.avif">
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable first="/kaifeng/deep/first.avif" wait="">
   <article class="dig-study" data-dig-study>
     <noscript><style is:inline>html{--cores:url("/kaifeng/deep/cores.avif");--model:url("/kaifeng/deep/platform-956.avif")}</style></noscript>
     <StudyBar name={zh ? "开封城下" : "Kaifeng"} slug={slug} lang={lang} current="overview" />
@@ -47,7 +47,8 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
 <script>
   // the pieces of earth come once the six cities are here (dig.ts says so), or when the report is near
   const root = document.documentElement, need = () => root.setAttribute("data-earth", "");
-  addEventListener("dig:told", need, { once: true });
+  if (document.querySelector("[data-dig][data-told]")) need();
+  else addEventListener("dig:told", need, { once: true });
   const report = document.querySelector(".study-report");
   if (report) {
     const near = new IntersectionObserver(([e]) => e.isIntersecting && (need(), near.disconnect()), { rootMargin: "1200px 0px" });

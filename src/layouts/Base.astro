@@ -30,8 +30,13 @@ interface Props {
   focusable?: boolean;
   /** the picture a page opens on, fetched ahead of the fonts */
   first?: string;
+  /** the same by night, where it is another picture */
+  night?: string;
+  /** a study's scene is on its way (components/Waiting.astro, which ends this): no fonts until then but the sans, and
+      the one named here if the scene letters its pictures with it */
+  wait?: "" | "mono" | "serif";
 }
-const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true, focusable = false, first } = Astro.props;
+const { title, description = "", headerTheme = "ivory", type = "website", noindex = false, headerPinned = true, focusable = false, first, night, wait } = Astro.props;
 const lang = langFromUrl(Astro.url);
 const tr = t(lang);
 const alt = alternate(Astro.url);
@@ -58,17 +63,26 @@ const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003
     {description && <meta name="description" content={description} />}
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#faf9f5" />
-    <script is:inline data-focusable={focusable || undefined}>
+    <script is:inline data-focusable={focusable || undefined} data-wait={wait}>
       // Light unless the reader chose dark (header toggle, scripts/mode.ts); applied before first paint.
       try {
         if (localStorage.getItem("mode") === "dark") document.documentElement.dataset.mode = "dark";
         if (document.currentScript.dataset.focusable && new URLSearchParams(location.search).get("focus") === "true") document.documentElement.dataset.focus = "";
       } catch (e) {}
+      if ("wait" in document.currentScript.dataset) document.documentElement.setAttribute("data-wait", document.currentScript.dataset.wait);
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    {first && <link rel="preload" as="image" href={first} fetchpriority="high" />}
+    {first && !night && <link rel="preload" as="image" href={first} fetchpriority="high" />}
+    {
+      first && night && (
+        <script is:inline define:vars={{ first, night }}>
+          document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: document.documentElement.dataset.mode === "dark" ? night : first, fetchPriority: "high" }));
+        </script>
+      )
+    }
     <Font cssVariable="--font-hanken" preload={[{ style: "normal" }]} />
-    <Font cssVariable="--font-newsreader" preload={[{ style: "normal" }]} />
+    {/* where a scene or an opening picture is on its way, 129 kB of serif must not go ahead of it */}
+    <Font cssVariable="--font-newsreader" preload={first || (wait !== undefined && wait !== "serif") ? false : [{ style: "normal" }]} />
     <Font cssVariable="--font-jetbrains" />
     <link rel="canonical" href={self} />
     {
@@ -106,6 +120,15 @@ const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003
     <main id="main">
       <slot />
     </main>
+    <script is:inline>
+      // A picture further down that has not come yet leaves a faint ground in its place and comes up out of it (base.css).
+      for (const i of document.querySelectorAll('main img[loading="lazy"]')) {
+        if (i.complete || i.closest("[data-stage]")?.querySelector("[data-waiting]")) continue;
+        i.dataset.late = "";
+        i.addEventListener("load", () => (i.dataset.late = "here"), { once: true });
+        i.addEventListener("error", () => delete i.dataset.late, { once: true });
+      }
+    </script>
     <SiteFooter />
     <RelatedPopover lang={lang} />
     {back && <script type="application/json" id="back-ref-labels" set:html={refMap} />}

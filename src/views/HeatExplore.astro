@@ -11,6 +11,7 @@
  * written here, so all of it reads without the script or WebGL.
  */
 import Base from "../layouts/Base.astro";
+import Waiting from "../components/Waiting.astro";
 import StudyBar from "../components/StudyBar.astro";
 import BlockKey from "../components/heat/explore/BlockKey.astro";
 import Plate from "../components/heat/explore/Plate.astro";
@@ -38,9 +39,11 @@ const zero = ((HEAT_STOPS[HEAT_STOPS.length - 1].k / span) * 100).toFixed(1);
 <Base title={`${zh ? "探索" : "Explore"} · ${s.title[lang]} · Dongxu Lee`} description={m.h1} headerPinned={false}>
   <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="explore" />
   <div class="hx" data-hx lang={zh ? "zh-CN" : "en"} style={`--hx-ramp:${ramp}`}>
+    {/* the stage takes its shape before anything is painted; the script gives it back if nothing can be drawn */}
+    <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
     <header class="head container">
       <h1>{m.h1}</h1>
-      <div class="ways" role="group" aria-label={zh ? "看法" : "Views"} data-ways hidden>
+      <div class="ways" role="group" aria-label={zh ? "看法" : "Views"} data-ways>
         <i class="knob" data-knob aria-hidden="true"></i>
         <button type="button" data-way="field" aria-pressed="true">{zh ? "立体" : "Field"}</button>
         <button type="button" data-way="plan" aria-pressed="false">{zh ? "俯视" : "Plan"}</button>
@@ -49,6 +52,9 @@ const zero = ((HEAT_STOPS[HEAT_STOPS.length - 1].k / span) * 100).toFixed(1);
 
     <section class="stage" data-stage aria-label={zh ? "525 个估计" : "525 estimates"}>
       <canvas data-canvas aria-hidden="true"></canvas>
+      <Waiting lang={lang} until="[data-hx][data-ready],[data-hx]:not([data-live])" kb={290} say={zh ? "正在把 525 个估计立成方块" : "Standing up 525 estimates as blocks"} read={["plates", zh ? "先看数字" : "Read the numbers first"]} veil>
+        <svg class="blocks" width="150" height="110" viewBox="0 -12 120 88"><g style="--i:0"><path class="l" d="M45 44L60 52V42L45 34Z" /><path class="r" d="M75 44L60 52V42L75 34Z" /><path class="t" d="M60 26L75 34L60 42L45 34Z" /></g><g style="--i:1"><path class="l" d="M62 53L77 61V43L62 35Z" /><path class="r" d="M92 53L77 61V43L92 35Z" /><path class="t" d="M77 27L92 35L77 43L62 35Z" /></g><g style="--i:3"><path class="l" d="M28 53L43 61V39L28 31Z" /><path class="r" d="M58 53L43 61V39L58 31Z" /><path class="t" d="M43 23L58 31L43 39L28 31Z" /></g><g style="--i:2"><path class="l" d="M79 62L94 70V62L79 54Z" /><path class="r" d="M109 62L94 70V62L109 54Z" /><path class="t" d="M94 46L109 54L94 62L79 54Z" /></g><g style="--i:4"><path class="l" d="M45 62L60 70V36L45 28Z" /><path class="r" d="M75 62L60 70V36L75 28Z" /><path class="t" d="M60 20L75 28L60 36L45 28Z" /></g><g style="--i:6"><path class="l" d="M11 62L26 70V58L11 50Z" /><path class="r" d="M41 62L26 70V58L41 50Z" /><path class="t" d="M26 42L41 50L26 58L11 50Z" /></g><g style="--i:5"><path class="l" d="M62 71L77 79V63L62 55Z" /><path class="r" d="M92 71L77 79V63L92 55Z" /><path class="t" d="M77 47L92 55L77 63L62 55Z" /></g><g style="--i:7"><path class="l" d="M28 71L43 79V53L28 45Z" /><path class="r" d="M58 71L43 79V53L58 45Z" /><path class="t" d="M43 37L58 45L43 53L28 45Z" /></g><g style="--i:8"><path class="l" d="M45 80L60 88V79L45 71Z" /><path class="r" d="M75 80L60 88V79L75 71Z" /><path class="t" d="M60 63L75 71L60 79L45 71Z" /></g></svg>
+      </Waiting>
       <div class="veil" aria-hidden="true"></div>
       <div class="in container">
         <div class="panel" data-panel>
@@ -143,13 +149,15 @@ const zero = ((HEAT_STOPS[HEAT_STOPS.length - 1].k / span) * 100).toFixed(1);
       </div>
     </section>
   </div>
+  <div hidden>
+    <!--soon-->
+    <script>
+      import { initHeatExplore } from "../scripts/heat-explore/main";
+      const root = document.querySelector<HTMLElement>("[data-hx]");
+      if (root) initHeatExplore(root);
+    </script>
+  </div>
 </Base>
-
-<script>
-  import { initHeatExplore } from "../scripts/heat-explore/main";
-  const root = document.querySelector<HTMLElement>("[data-hx]");
-  if (root) initHeatExplore(root);
-</script>
 
 <style>
   .hx {
@@ -221,12 +229,36 @@ const zero = ((HEAT_STOPS[HEAT_STOPS.length - 1].k / span) * 100).toFixed(1);
   .ways button[aria-pressed="true"] {
     color: var(--bg-1);
   }
+  /* until the dark knob lies under it */
+  .hx:not([data-ready]) .ways button[aria-pressed="true"] {
+    color: var(--fg-1);
+  }
 
   /* ---------- the field, from edge to edge, the questions laid on its paper ---------- */
   .stage {
     position: relative;
     display: none;
     overflow: hidden;
+  }
+  .stage {
+    --wait-x: 64%;
+    --wait-y: 44%;
+  }
+  .blocks g {
+    opacity: clamp(0, calc(var(--p) * 9.5 - var(--i)), 1);
+    translate: 0 calc((1 - clamp(0, var(--p) * 9.5 - var(--i), 1)) * 9px);
+  }
+  .blocks .l {
+    fill: #c4694a;
+  }
+  .blocks .r {
+    fill: #a14c33;
+  }
+  .blocks .t {
+    fill: #e29a7a;
+  }
+  .hx:not([data-live]) .ways {
+    display: none;
   }
   .hx[data-live] .stage {
     display: block;

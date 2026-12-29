@@ -4,19 +4,18 @@ import { View, clamp, mixed, smooth, type Eye, type Glass } from "./view";
 
 interface Data { years: [number, number, number][]; then: number[]; now: number[]; flood: number[][]; at: { pair: number[]; row: number; pitch: number; flood: number[]; hand: number[] }; card: number }
 
-export function initSilt(root: HTMLElement) {
+export async function initSilt(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const all = <T extends HTMLElement = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("canvas"), still = matchMedia("(prefers-reduced-motion: reduce)");
   let made: View | null = null;
   try {
-    made = View.make(canvas);
+    made = await View.make(canvas);
   } catch (e) {
     console.warn(e);
   }
   if (!made) {
     root.removeAttribute("data-live");
-    document.documentElement.removeAttribute("data-wait");
     all("[data-still]").forEach((s) => s.prepend(Object.assign(new Image(), { loading: "lazy", alt: "", src: `/silt/still-${s.dataset.still}.avif`, className: "alone" })));
     return;
   }
@@ -217,8 +216,12 @@ export function initSilt(root: HTMLElement) {
   });
   stage.addEventListener("pointerleave", () => tip.removeAttribute("data-on"));
 
-  let due = 0;
-  addEventListener("scroll", () => (tip.removeAttribute("data-on"), (due ||= requestAnimationFrame(() => ((due = 0), read())))), { passive: true });
+  let due = 0, moved = 0;
+  V.quiet = async () => {
+    do await new Promise((r) => setTimeout(r, 180));
+    while (performance.now() - moved < 420);
+  };
+  addEventListener("scroll", () => ((moved = performance.now()), tip.removeAttribute("data-on"), (due ||= requestAnimationFrame(() => ((due = 0), read())))), { passive: true });
   new IntersectionObserver(([e]) => ((seen = e.isIntersecting), wake())).observe(stage);
   document.addEventListener("visibilitychange", wake);
   new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
@@ -237,7 +240,7 @@ export function initSilt(root: HTMLElement) {
   V.render();
   // the water needs no pictures; the hills must be there before the eye draws back
   root.setAttribute("data-drawn", "");
-  const ready = () => document.documentElement.removeAttribute("data-wait");
+  const ready = () => root.setAttribute("data-full", "");
   V.load(ready).catch((e) => (console.warn(e), ready()));
   // for the pictures and timings taken of this page
   (root as HTMLElement & { silt?: unknown }).silt = {

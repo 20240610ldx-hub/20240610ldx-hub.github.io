@@ -8,6 +8,7 @@
  * The names follow the mapmaker's habit: water in slanted serif along its course, peaks with their
  * height, places by a small ring.
  */
+import Waiting from "../Waiting.astro";
 import { formatDate, phrases, words } from "../../lib/text";
 import { arrow } from "../../lib/icons";
 import type { Lang } from "../../i18n/ui";
@@ -115,11 +116,14 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
 
 <section class="relief" data-relief data-lang={lang} data-read-hide style={`--run:${top}`} aria-label={zh ? "地形块" : "The relief block"}>
   {/* the stage takes its shape before anything is painted; opening.ts gives it back if nothing can be drawn */}
-  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", ""); document.documentElement.setAttribute("data-wait", "");</script>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
   <div class="stage" data-stage>
     <img class="first lt" src="/bend/first-day.avif" width="1280" height="1000" alt="" aria-hidden="true" fetchpriority="high" />
     <img class="first dk" src="/bend/first-night.avif" width="1280" height="1000" alt="" aria-hidden="true" loading="lazy" />
     <canvas role="img" aria-label={alt}></canvas>
+    <Waiting lang={lang} until="[data-relief][data-drawn],[data-relief][data-lost],[data-relief]:not([data-live])" kb={235} say={zh ? "江水正拐过石鼓" : "The river is rounding Shigu"} class="small">
+      <svg class="bend" width="46" height="46" viewBox="0 0 46 46"><path pathLength="1" d="M9 1C10 9 6 13 9 20S13 30 17 37 23 45 27 38 29 27 33 21 38 9 43 2" /></svg>
+    </Waiting>
     <div class="tags" aria-hidden="true">
       {
         tags.map((t) => (
@@ -185,6 +189,7 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
   {poses.map((p, i) => <span class="step" id={`bend-${p.id}`} data-pose={p.pose} style={`--at:${at[i]};--span:${p.run}`} />)}
 </section>
 
+<!--soon-->
 <script>
   import { initRelief } from "../../scripts/bend/opening";
   document.querySelectorAll<HTMLElement>("[data-relief]").forEach(initRelief);
@@ -233,6 +238,14 @@ const read = zh ? { level: "水位", area: "湖面", years: "灌到这里", m: "
     touch-action: pan-y;
     isolation: isolate;
     background: var(--ground);
+  }
+  .bend path {
+    fill: none;
+    stroke: var(--jade);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 1 1.2;
+    stroke-dashoffset: calc(1 - var(--p));
   }
   .relief[data-live] :is(canvas, .tags) {
     display: block;

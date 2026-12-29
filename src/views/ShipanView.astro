@@ -27,7 +27,7 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="">
   <article class="shipan-study" data-shipan-study>
     <StudyBar name={zh ? "二十四节气" : "Solar terms"} slug={slug} lang={lang} current="overview" />
     <Board lang={lang} study={s} />

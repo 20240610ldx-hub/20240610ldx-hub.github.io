@@ -113,6 +113,10 @@ html[data-mode="dark"] [data-people] {
 [data-people] .ways button[aria-selected="true"] {
   color: var(--bg-1);
 }
+/* until the dark knob lies under it */
+[data-people]:not([data-ready]) .ways button[aria-selected="true"] {
+  color: var(--fg-1);
+}
 
 /* ---------- the stage: the column at the left (measured on the reference: a 1px box with 12px
    corners and 12px inside; rows 34px high on 8px corners, 44px from one question to the next and 35px

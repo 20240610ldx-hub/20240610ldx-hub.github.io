@@ -6,6 +6,7 @@
  * cloth to show each finding; past 2022 the warp hangs bare. scripts/cloth/loom.ts draws it. Without
  * it a picture of the cloth stands in its place and the findings follow as text.
  */
+import Waiting from "../Waiting.astro";
 import { formatDate, phrases, words } from "../../lib/text";
 import { arrow } from "../../lib/icons";
 import CountryPicker from "./CountryPicker.astro";
@@ -81,6 +82,8 @@ const asides: Record<string, string> = zh
 ---
 
 <section class="loom" data-loom data-lang={lang} data-show="years" data-read-hide style={`--n:${poses.length}`}>
+  {/* the stage takes its shape before anything is painted; the script gives it back if nothing can be drawn */}
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
   <header class="head container">
     <div class="ttl">
       <p class="date">{formatDate(new Date(s.date), lang)}</p>
@@ -115,6 +118,7 @@ const asides: Record<string, string> = zh
         <span class="rod" aria-hidden="true"></span>
         <div class="cloth" data-cloth>
           <noscript set:html={still} />
+          <Waiting lang={lang} until="[data-loom][data-drawn],[data-loom]:not([data-live])" kb={190} say={zh ? "正在牵上 142 根经线" : "Laying 142 warp threads"} veil class="full laying"><i class="warp"></i></Waiting>
         </div>
         <ol class="years" role="list" aria-hidden="true">{Array.from({ length: DECADES + 1 }, (_, d) => <li style={`--d:${d}`}>{1950 + d * 10}</li>)}</ol>
         <p class="share" aria-hidden="true">{share.map((v, k) => <span><b>{v}%</b>{thirds[k]}</span>)}</p>
@@ -150,6 +154,7 @@ const asides: Record<string, string> = zh
   </div>
 </section>
 
+<!--soon-->
 <script>
   import { initLoom } from "../../scripts/cloth/loom";
   document.querySelectorAll<HTMLElement>("[data-loom]").forEach(initLoom);
@@ -181,6 +186,7 @@ const asides: Record<string, string> = zh
     line-height: 1.16;
     font-weight: 700;
     letter-spacing: -0.01em;
+    text-wrap: balance;
   }
   .rest {
     font-family: var(--font-serif);
@@ -256,6 +262,26 @@ const asides: Record<string, string> = zh
     width: 100%;
     height: 100%;
     pointer-events: none;
+  }
+  /* while the loom is on its way its threads are hung, from the poorest to the richest */
+  .stage[data-veil] .years {
+    opacity: 0;
+  }
+  .stage :global(.laying > .mark) {
+    overflow: visible;
+  }
+  .warp {
+    position: absolute;
+    inset: -14px 0 0;
+    background: repeating-linear-gradient(90deg, var(--warp) 0 1px, transparent 1px calc(100% / 142));
+    clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0);
+    mask: linear-gradient(#000 70%, transparent);
+    opacity: 0.8;
+  }
+  .stage :global(.laying > .line) {
+    top: 120px;
+    padding: 5px 14px;
+    background: var(--ground);
   }
   .step {
     position: absolute;

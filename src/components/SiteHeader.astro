@@ -367,6 +367,13 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
       gap: 6px;
     }
   }
+  /* beside a way back the whole name has some 140px on a phone */
+  @media (max-width: 459.98px) {
+    :global(body:not(:has([data-studybar]))) .brand:has(:global(.hd-back-sm)) .wordmark {
+      font-size: clamp(13px, 4.6vw, 21px);
+      letter-spacing: 0.1em;
+    }
+  }
   .wing {
     display: none;
     align-items: center;

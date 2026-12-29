@@ -42,10 +42,10 @@ interface Scene {
 const ROUND = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000];
 const SIZES = [24, 20, 16, 14, 12];
 
-export function initPeople() {
+export async function initPeople() {
   const root = document.querySelector<HTMLElement>("[data-people]");
   const json = document.getElementById("people-data");
-  if (!root || !json) return;
+  if (!root || !json) return void root?.removeAttribute("data-live");
   const M = JSON.parse(json.textContent!) as Book & { questions: Question[]; note: string };
   const zh = M.lang === "zh";
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -72,7 +72,9 @@ export function initPeople() {
   const wayBtns = $$<HTMLButtonElement>("[data-way]"), panes = $$("[data-pane]"), knob = $("[data-knob]");
   root.dataset.live = "";
 
-  const field = new Field($<HTMLCanvasElement>("[data-cv]"), still);
+  const cv = $<HTMLCanvasElement>("[data-cv]");
+  await Field.prepare(cv);
+  const field = new Field(cv, still);
   // ---------------------------------------------------------------- small motions
   // the reference's spring (20 rad/s, damping .78), as an easing the browser can run
   const SPRING = "linear(0, 0.055, 0.182, 0.337, 0.491, 0.63, 0.745, 0.837, 0.904, 0.953, 0.984, 1.004, 1.015, 1.019, 1.02, 1.018, 1.015, 1.012, 1.009, 1.007, 1.004, 1.003, 1.002, 1.001, 1)";
@@ -885,6 +887,7 @@ export function initPeople() {
     kept.clear();
     field.size(W, H);
     void show("jump").then(() => {
+      root.dataset.ready = "";
       floatSoon();
       // have the neighbours ready once the page is quiet
       const idle = (window as Window & { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 400));

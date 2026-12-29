@@ -6,6 +6,7 @@
  * How worn a word looks is not drawn, it is copied: once for every telling it has been through.
  */
 import Base from "../layouts/Base.astro";
+import Waiting from "../components/Waiting.astro";
 import Opening from "../components/Opening.astro";
 import StudyReport from "../components/StudyReport.astro";
 import LightTable from "../components/copies/LightTable.astro";
@@ -28,7 +29,7 @@ const zh = lang === "zh";
 const s = STUDIES.find((x) => x.slug === slug) as Study;
 ---
 
-<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable>
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" focusable wait="serif">
   <article class="copies">
     <div data-theme="slate" class="glasshouse">
       <Opening lang={lang} study={s} kind="copies" lines={LINES.map((l) => l.text)}>
@@ -58,6 +59,9 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
             <g filter="url(#toner)"><text x="500" y="610">3.5</text><text x="500" y="1200">35</text></g>
           </svg>
           <canvas aria-hidden="true"></canvas>
+          <Waiting lang={lang} until="[data-opening=copies][data-ready],[data-opening=copies][data-flat]" kb={260} say={zh ? "复印机正在预热" : "The copier is warming up"} class="beside">
+            <svg class="point" width="58" height="30" viewBox="0 0 58 30"><ellipse cx="0" cy="22" rx="8" ry="7" /><text x="8" y="25">3</text><text x="31" y="25">5</text><circle cx="0" cy="23" r="2" /></svg>
+          </Waiting>
           {SHEETS.map((k) => <p class="tab" data-tab aria-hidden="true"><b>{k.year}</b><span>{k.who[lang]}</span></p>)}
         </Fragment>
         <ul class="legend" role="list" slot="legend">
@@ -65,6 +69,12 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
           <li><i class="k-old">{zh ? "字" : "a"}</i>{zh ? "字越糊，抄过的次数越多" : "The rougher a word, the more often it has been copied"}</li>
         </ul>
       </Opening>
+      <!--soon-->
+      <script>
+        import { initStage } from "../scripts/copies/stage";
+        const el = document.querySelector<HTMLElement>('[data-opening="copies"]');
+        if (el) initStage(el);
+      </script>
     </div>
     <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Material", value: zh ? "十种讲法" : "Ten tellings" }, { label: zh ? "年代" : "Years", value: "1972–2026" }]}>
       <LightTable lang={lang} slot="lead" />
@@ -78,11 +88,6 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
   </article>
 </Base>
 
-<script>
-  import { initStage } from "../scripts/copies/stage";
-  const el = document.querySelector<HTMLElement>('[data-opening="copies"]');
-  if (el) initStage(el);
-</script>
 
 <style>
   /* the report's colours; on the root, since reading mode opens a figure outside the article */
@@ -206,6 +211,23 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     translate: -50% 0;
     rotate: -0.5deg;
     transition: opacity 500ms var(--ease-out);
+  }
+  /* the decimal point on its way out of 3.5 */
+  .point {
+    fill: var(--fg-1);
+  }
+  .point text {
+    font: 600 28px / 1 var(--font-serif);
+  }
+  .point :is(ellipse, circle) {
+    transform: translateX(calc(27px + var(--p) * 26px));
+  }
+  .point ellipse {
+    fill: var(--pen);
+    opacity: 0.85;
+  }
+  .point circle {
+    fill: var(--ground-paper);
   }
   .print .sheet {
     fill: var(--sheet);

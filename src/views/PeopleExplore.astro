@@ -13,6 +13,7 @@
  * table of every question's groups; the reading pages are made by scripts/people/reader.ts.
  */
 import Base from "../layouts/Base.astro";
+import Waiting from "../components/Waiting.astro";
 import StudyBar from "../components/StudyBar.astro";
 import type { Lang } from "../i18n/ui";
 import { icon } from "../lib/icons";
@@ -96,6 +97,8 @@ const deepest = Math.max(...ranked.map(({ u }) => -rowOf(u).lo));
 <Base title={`${zh ? "探索" : "Explore"} · ${s.title[lang]} · Dongxu Lee`} description={m.h1} headerPinned={false}>
   <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="explore" />
   <div class="px" data-people lang={zh ? "zh-CN" : "en"}>
+    {/* the page takes its shape before anything is painted; without a script the tables stand in for it */}
+    <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
     <div data-main>
       <header class="head">
         <div class="lead">
@@ -134,8 +137,11 @@ const deepest = Math.max(...ranked.map(({ u }) => -rowOf(u).lo));
             <div class="reading" data-reading></div>
           </div>
           <div class="field">
-            <div class="map" data-map>
+            <div class="map" data-map data-stage>
               <canvas class="cv" data-cv aria-hidden="true"></canvas>
+              <Waiting lang={lang} until="[data-people][data-ready],[data-people]:not([data-live])" kb={330} say={zh ? "正在摆开十四个市" : "Setting out fourteen cities"} read={["cards", zh ? "先看卡片" : "Read the cards first"]} veil>
+                <svg class="pebbles" width="170" height="104" viewBox="0 0 170 104"><circle style="--i:0" cx="85" cy="52" r="24" /><circle style="--i:1" cx="132" cy="43" r="22" /><circle style="--i:2" cx="83" cy="15" r="11" /><circle style="--i:3" cx="112" cy="77" r="11" /><circle style="--i:4" cx="85" cy="88" r="10" /><circle style="--i:5" cx="64" cy="81" r="9.5" /><circle style="--i:6" cx="51" cy="39" r="9.5" /><circle style="--i:7" cx="104" cy="22" r="9" /><circle style="--i:8" cx="51" cy="61" r="8.5" /><circle style="--i:9" cx="61" cy="21" r="8" /><circle style="--i:10" cx="42" cy="77" r="8" /><circle style="--i:11" cx="104" cy="96" r="7.5" /><circle style="--i:12" cx="36" cy="52" r="7" /><circle style="--i:13" cx="43" cy="21" r="6.5" /></svg>
+              </Waiting>
               <div class="labels" data-labels></div>
             </div>
             <div class="years" data-years>
@@ -347,13 +353,25 @@ const deepest = Math.max(...ranked.map(({ u }) => -rowOf(u).lo));
     <article class="read" data-read tabindex="-1" hidden></article>
   </div>
   <script type="application/json" id="people-data" set:html={JSON.stringify(data)} />
+  <div hidden>
+    <!--soon-->
+    <script>
+      import { initPeople } from "../scripts/people/explore";
+      initPeople();
+    </script>
+  </div>
 </Base>
-
-<script>
-  import { initPeople } from "../scripts/people/explore";
-  initPeople();
-</script>
 
 <style is:global>
   @import "../styles/people.css";
+</style>
+
+<style>
+  .pebbles circle {
+    fill: var(--fg-3);
+    opacity: calc(clamp(0, var(--p) * 14.6 - var(--i), 1) * 0.6);
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    scale: calc(0.6 + clamp(0, var(--p) * 14.6 - var(--i), 1) * 0.4);
+  }
 </style>

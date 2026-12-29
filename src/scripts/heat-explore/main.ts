@@ -28,7 +28,7 @@ const ICON = (d: string) => `<svg width="16" height="16" viewBox="0 0 16 16" fil
 const SPRING = "linear(0, 0.055, 0.182, 0.337, 0.491, 0.63, 0.745, 0.837, 0.904, 0.953, 0.984, 1.004, 1.015, 1.019, 1.02, 1.018, 1.015, 1.012, 1.009, 1.007, 1.004, 1.003, 1.002, 1.001, 1)";
 const BACK = ICON("M13 8H3M7 4 3 8l4 4"), CLOSE = ICON("m4.5 4.5 7 7m0-7-7 7"), PREV = ICON("M10 3.5 5.5 8l4.5 4.5"), NEXT = ICON("M6 3.5 10.5 8 6 12.5");
 
-export function initHeatExplore(root: HTMLElement) {
+export async function initHeatExplore(root: HTMLElement) {
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("[data-canvas]"), tags = $("[data-tags]"), tip = $("[data-tip]");
   const panel = $("[data-panel]"), qs = $("[data-qs]"), inside = $("[data-inside]"), key = $("[data-key]"), read = $("[data-read]"), live = $("[data-live]"), ways = $("[data-ways]"), knob = $("[data-knob]"), glow = $("[data-glow]"), float = $("[data-float]");
@@ -64,14 +64,14 @@ export function initHeatExplore(root: HTMLElement) {
   };
   let look = colours();
   try {
-    F = Field.make(canvas, () => look);
+    F = await Field.make(canvas, () => look);
   } catch (e) {
     console.error(e);
   }
-  if (!F) return;
+  if (!F) return void delete root.dataset.live;
   const field = F;
   root.dataset.live = "";
-  ways.hidden = read.hidden = false;
+  read.hidden = false;
 
   const S: State = { plan: false, q: 0, g: null, p: null, b: null };
   let L: Layout, narrow = innerWidth < 900, hoverG = -1, hoverP = -1, hoverB = -1;
@@ -592,7 +592,7 @@ export function initHeatExplore(root: HTMLElement) {
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
   canvas.addEventListener("webglcontextlost", () => {
     delete root.dataset.live;
-    ways.hidden = read.hidden = true;
+    read.hidden = true;
     for (const x of root.querySelectorAll<HTMLElement>("[data-set], [data-plate]")) x.hidden = false;
   });
 
@@ -723,4 +723,5 @@ export function initHeatExplore(root: HTMLElement) {
 
   fromHash();
   show(true);
+  requestAnimationFrame(() => requestAnimationFrame(() => (root.dataset.ready = "")));
 }

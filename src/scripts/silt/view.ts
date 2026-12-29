@@ -1,5 +1,5 @@
 /** The renderer behind the row of cylinders. It is told where the eye is and what is in each glass, and draws that. */
-import { program, type Prog } from "../gl";
+import { ahead, bitmap, program, type Prog } from "../gl";
 import { BACK, CARDS, CARDS_V, GLASS, GLASS_V, QUAD, RAIN } from "./glsl";
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -45,9 +45,12 @@ export class View {
   /** 0 at the first cylinder, 1 at the last: how far along the picture of the hills */
   along = 0;
   onload = () => {};
+  /** sharp pictures go to the card only when nothing is moving: each takes a frame or two to hand over */
+  quiet = () => Promise.resolve();
 
-  static make(canvas: HTMLCanvasElement) {
+  static async make(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+    if (gl) await ahead(gl, [[QUAD, BACK, ["p"]], [GLASS_V, GLASS, ["q", "a"]], [CARDS_V, CARDS, ["q", "a"]]]);
     return gl ? new View(gl, canvas) : null;
   }
   private constructor(gl: WebGL2RenderingContext, private canvas: HTMLCanvasElement) {
@@ -120,9 +123,8 @@ export class View {
     return t;
   }
   private async fetch(slot: string, name: string) {
-    const r = await fetch(PATH + name);
-    if (!r.ok) throw new Error(`${name}: ${r.status}`);
-    const im = await createImageBitmap(await r.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+    const im = await bitmap(PATH + name);
+    if (im.width > 2000) await this.quiet();
     const gl = this.gl, old = this.pics[slot], w = im.width;
     if (old && old.w >= w) return;
     const t = gl.createTexture()!;
@@ -145,6 +147,7 @@ export class View {
     await Promise.all([this.fetch("key", "hills-key.avif"), this.fetch("built", "hills-built-1536.avif")]);
     await this.fetch("green", "hills-green-1536.avif");
     told();
+    void ahead(this.gl, [[QUAD, RAIN, ["p"]]]);
     if (this.canvas.height > 900) for (const [s, n] of [["bare", "hills-bare"], ["ledge", "ledge"], ["built", "hills-built"], ["green", "hills-green"]]) await this.fetch(s, `${n}-3072.avif`);
   }
   get ready() {
