@@ -179,6 +179,7 @@ const alsoWins = PEOPLE.map((p) => ({
               <b data-day-clock>12:00</b>
             </span>
             <input type="range" min="0" max="1439" step="5" value="720" data-day-slider aria-label={zh ? "拖动看武汉一天二十四小时的天色与日月" : "Scrub across twenty-four hours of Wuhan sky"} />
+            <span class="day-rail-ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span>
           </label>
           <p class="hint">{zh ? "光标移到画上，放大镜就跟过去。点一下河面，放一盏河灯。" : "Move over the picture and the lens follows. Click the river to set a lantern on it."}</p>
           <p class="by">{zh ? "题目、取舍和每一轮的挑剔是我的，代码大半是 Claude 写的。" : "The subject, the choices and the fault-finding in every round are mine; most of the code is Claude's."}</p>
@@ -495,9 +496,13 @@ const alsoWins = PEOPLE.map((p) => ({
   }
   .day-rail {
     display: grid;
-    gap: 5px;
-    max-width: 292px;
-    margin-top: 14px;
+    gap: 6px;
+    max-width: 296px;
+    margin-top: 10px;
+    padding: 8px 13px 9px;
+    border: 1px solid color-mix(in srgb, currentColor 38%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, currentColor 4%, transparent);
     font-size: 13px;
     color: var(--ink);
   }
@@ -505,18 +510,62 @@ const alsoWins = PEOPLE.map((p) => ({
     display: flex;
     align-items: center;
     justify-content: space-between;
-    opacity: 0.78;
+    opacity: 0.86;
   }
   .day-rail-head b {
     font: 600 12.5px/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
   .day-rail input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
     width: 100%;
-    height: 18px;
+    height: 20px;
     margin: 0;
-    accent-color: var(--ink);
+    background: transparent;
     cursor: pointer;
+  }
+  .day-rail input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+  .day-rail input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  .day-rail input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+  .day-rail input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--ink);
+    box-sizing: border-box;
+  }
+  .day-rail input[type="range"]:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .day-rail-ticks {
+    display: flex;
+    justify-content: space-between;
+    font: 400 10.5px/1 var(--font-mono);
+    opacity: 0.58;
+    font-variant-numeric: tabular-nums;
   }
   .beside .hint {
     margin-top: 22px;
