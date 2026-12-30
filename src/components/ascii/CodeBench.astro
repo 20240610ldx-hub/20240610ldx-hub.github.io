@@ -15,10 +15,15 @@ import {
   BENCH_FILES,
   BENCH_HUNKS,
   BENCH_PRESETS,
+  CARD_TO_MODULE,
   DEFAULT_CLOUD_CHARS,
   DEFAULT_RAMP,
   DEFAULT_SHAPES,
+  SOURCE_MODULES,
+  type FileId,
+  type SourceModuleId,
 } from "../../scripts/ascii/bench-files";
+import { RAW_SOURCES } from "../../scripts/ascii/bench-sources";
 
 interface Props {
   lang: Lang;
@@ -33,6 +38,17 @@ const shapePresets = BENCH_PRESETS.filter((p) => p.target === "shapes");
 const cloudPresets = BENCH_PRESETS.filter((p) => p.target === "cloudChars");
 const fishSample = samples[6] ?? samples[0];
 const armillarySample = samples[2] ?? samples[0];
+
+const LINE_COUNTS = Object.fromEntries(
+  SOURCE_MODULES.map((m) => [m.id, RAW_SOURCES[m.id].split("\n").length]),
+) as Record<SourceModuleId, number>;
+const TOTAL_SOURCE_LINES = Object.values(LINE_COUNTS).reduce((s, n) => s + n, 0);
+const modMeta = (cardId: FileId) => SOURCE_MODULES.find((m) => m.id === CARD_TO_MODULE[cardId].moduleId)!;
+const cardLineCount = (cardId: FileId) => LINE_COUNTS[CARD_TO_MODULE[cardId].moduleId];
+const cardFullLabel = (cardId: FileId) => {
+  const n = cardLineCount(cardId).toLocaleString("en");
+  return zh ? `完整源码 (${n} 行)` : `Full file (${n}L)`;
+};
 
 const CHEV_DOWN = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 7.5L6 4.5L9 7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -59,6 +75,7 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
           <Fragment set:html={CHEV_DOWN} />
         </span>
         <span class="cb-path">src/scripts/ascii</span>
+        <span class="cb-total">{SOURCE_MODULES.length} files · {TOTAL_SOURCE_LINES.toLocaleString("en")} lines</span>
         <span class="cb-stat" aria-label={zh ? "增删行数" : "Lines changed"}>
           <em class="add">+225</em>
           <em class="del">−34</em>
@@ -94,6 +111,12 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
           <i class="cb-dot" data-dirty-dot={f.id} aria-hidden="true"></i>
         </button>
       ))}
+      <select class="cb-mod-select" data-module-select aria-label={zh ? "浏览全部 14 个源码文件" : "Browse all 14 source files"}>
+        <option value="">{zh ? `全部源码 (${SOURCE_MODULES.length})…` : `All ${SOURCE_MODULES.length} files…`}</option>
+        {SOURCE_MODULES.map((m) => (
+          <option value={m.id}>{m.filename} ({LINE_COUNTS[m.id]}L)</option>
+        ))}
+      </select>
     </nav>
 
     {/* ---- Main 3-column workbench: Diff Cards | File Tree | Sticky Live Stage ---- */}
@@ -110,8 +133,10 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
             <strong>glyphs.ts</strong>
             <span class="cb-file-path">src/scripts/ascii</span>
             <span class="cb-file-stat"><span class="st-a">A</span> <em class="add">+81</em></span>
+            <button type="button" class="cb-full-btn" data-full-toggle="glyphs" aria-pressed="false">↗ {cardFullLabel("glyphs")}</button>
           </div>
           <div class="cb-file-body" data-file-body="glyphs">
+            <div class="cb-diff-pane" data-diff-pane="glyphs">
             <div class="cb-code">
               <div class="cb-line ctx">
                 <span class="ln">1</span><span class="ln">1</span>
@@ -192,6 +217,22 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
                 ))}
               </div>
             </div>
+            </div>
+            <div class="cb-full-pane" data-full-pane="glyphs" hidden>
+              <div class="cb-full-bar">
+                <div class="cb-full-chapters">
+                  {modMeta("glyphs").chapters?.map((ch) => (
+                    <button type="button" class="cb-pill" data-jump-card="glyphs" data-jump-line={ch.line}>{pickText(ch.label)}</button>
+                  ))}
+                  <span class="cb-full-note">{zh ? "橙色左栏 = 上方可改码区间" : "Amber bar = editable live lines"}</span>
+                </div>
+                <div class="cb-full-actions">
+                  <button type="button" class="cb-pill" data-copy-source="glyphs">{zh ? "复制源码" : "Copy"}</button>
+                  <button type="button" class="cb-pill" data-close-full="glyphs">{zh ? "← 核心可改 Diff" : "← Editable diff"}</button>
+                </div>
+              </div>
+              <div class="cb-full-scroll" data-full-scroll="glyphs"></div>
+            </div>
           </div>
         </article>
 
@@ -205,8 +246,10 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
             <strong>machine.ts</strong>
             <span class="cb-file-path">src/scripts/ascii</span>
             <span class="cb-file-stat"><em class="add">+18</em> <em class="del">−6</em></span>
+            <button type="button" class="cb-full-btn" data-full-toggle="machine" aria-pressed="false">↗ {cardFullLabel("machine")}</button>
           </div>
           <div class="cb-file-body" data-file-body="machine">
+            <div class="cb-diff-pane" data-diff-pane="machine">
             <div class="cb-code">
               <div class="cb-line ctx"><span class="ln">1</span><span class="ln">1</span><code><span class="cm">// {pickText(BENCH_FILES[1].summary)}</span></code></div>
               <div class="cb-line ctx"><span class="ln">10</span><span class="ln">10</span><code><span class="kw">const</span> FILL = <span class="num">1</span> / <span class="cb-scrub" data-scrub="cellWidth" data-min="0.42" data-max="0.90" data-step="0.02" data-value="0.60" tabindex="0" role="slider" aria-label={zh ? "字宽占比" : "Glyph width ratio"} aria-valuemin="0.42" aria-valuemax="0.90" aria-valuenow="0.60">0.60</span>; <span class="cm">// {zh ? "越小字越大、越像拓片" : "smaller = heavier, like a rubbing"}</span></code></div>
@@ -231,6 +274,22 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
               <div class="cb-line ctx"><span class="ln">53</span><span class="ln">53</span><code><span class="kw">const</span> y = Math.<span class="fn">max</span>(<span class="num">0</span>, Math.<span class="fn">min</span>(<span class="num">1</span>, (x - <span class="num">0.5</span>) * k + <span class="num">0.5</span>));</code></div>
               <div class="cb-line ctx"><span class="ln">54</span><span class="ln">54</span><code>L[i] = ink === <span class="st">&quot;paper&quot;</span> ? <span class="num">1</span> - y : y; <span class="cm">// {zh ? "白纸与夜里正好反相" : "paper and night invert each other"}</span></code></div>
             </div>
+            </div>
+            <div class="cb-full-pane" data-full-pane="machine" hidden>
+              <div class="cb-full-bar">
+                <div class="cb-full-chapters">
+                  {modMeta("machine").chapters?.map((ch) => (
+                    <button type="button" class="cb-pill" data-jump-card="machine" data-jump-line={ch.line}>{pickText(ch.label)}</button>
+                  ))}
+                  <span class="cb-full-note">{zh ? "橙色左栏 = 上方可改码区间" : "Amber bar = editable live lines"}</span>
+                </div>
+                <div class="cb-full-actions">
+                  <button type="button" class="cb-pill" data-copy-source="machine">{zh ? "复制源码" : "Copy"}</button>
+                  <button type="button" class="cb-pill" data-close-full="machine">{zh ? "← 核心可改 Diff" : "← Editable diff"}</button>
+                </div>
+              </div>
+              <div class="cb-full-scroll" data-full-scroll="machine"></div>
+            </div>
           </div>
         </article>
 
@@ -244,8 +303,10 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
             <strong>shanhai.js · decide()</strong>
             <span class="cb-file-path">src/scripts/ascii</span>
             <span class="cb-file-stat"><span class="st-a">A</span> <em class="add">+92</em></span>
+            <button type="button" class="cb-full-btn" data-full-toggle="decide" aria-pressed="false">↗ {cardFullLabel("decide")}</button>
           </div>
           <div class="cb-file-body" data-file-body="decide">
+            <div class="cb-diff-pane" data-diff-pane="decide">
             <div class="cb-code" data-decide-code>
               <div class="cb-line ctx"><span class="ln">130</span><span class="ln">130</span><code><span class="cm">// {pickText(BENCH_FILES[2].summary)}</span></code></div>
               <div class="cb-line ctx"><span class="ln">131</span><span class="ln">131</span><code><span class="cm">// {zh ? "固定骰子：同一格永远掷出同一个数" : "Fixed die: the same cell always throws the same number"}</span></code></div>
@@ -318,6 +379,22 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
                   : "Hover the Landscape Stage on the right to highlight the hit branch and its values."}
               </span>
             </div>
+            </div>
+            <div class="cb-full-pane" data-full-pane="decide" hidden>
+              <div class="cb-full-bar">
+                <div class="cb-full-chapters">
+                  {modMeta("decide").chapters?.map((ch) => (
+                    <button type="button" class="cb-pill" data-jump-card="decide" data-jump-line={ch.line}>{pickText(ch.label)}</button>
+                  ))}
+                  <span class="cb-full-note">{zh ? "橙色左栏 = 上方可改码区间" : "Amber bar = editable live lines"}</span>
+                </div>
+                <div class="cb-full-actions">
+                  <button type="button" class="cb-pill" data-copy-source="shanhai">{zh ? "复制源码" : "Copy"}</button>
+                  <button type="button" class="cb-pill" data-close-full="decide">{zh ? "← 核心可改 Diff" : "← Editable diff"}</button>
+                </div>
+              </div>
+              <div class="cb-full-scroll" data-full-scroll="decide"></div>
+            </div>
           </div>
         </article>
 
@@ -331,8 +408,10 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
             <strong>{zh ? "shanhai.js · 改过的四处" : "shanhai.js · 4 revisions"}</strong>
             <span class="cb-file-path">src/scripts/ascii</span>
             <span class="cb-file-stat"><em class="add">+34</em> <em class="del">−28</em></span>
+            <button type="button" class="cb-full-btn" data-full-toggle="redone" aria-pressed="false">↗ {cardFullLabel("redone")}</button>
           </div>
           <div class="cb-file-body" data-file-body="redone">
+            <div class="cb-diff-pane" data-diff-pane="redone">
             <div class="cb-code">
               {/* Hunk 1: cloud */}
               <div class="cb-hunk" data-hunk="cloud">
@@ -433,12 +512,49 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
                 <div class="cb-line add"><span class="ln"></span><span class="ln">622</span><code><span class="cm">// {zh ? "over = true 时用纸色从黑块里反刻出几笔草" : "over = true cuts grass back out in paper colour"}</span></code></div>
               </div>
             </div>
+            </div>
+            <div class="cb-full-pane" data-full-pane="redone" hidden>
+              <div class="cb-full-bar">
+                <div class="cb-full-chapters">
+                  {modMeta("redone").chapters?.map((ch) => (
+                    <button type="button" class="cb-pill" data-jump-card="redone" data-jump-line={ch.line}>{pickText(ch.label)}</button>
+                  ))}
+                  <span class="cb-full-note">{zh ? "橙色左栏 = 上方可改码区间" : "Amber bar = editable live lines"}</span>
+                </div>
+                <div class="cb-full-actions">
+                  <button type="button" class="cb-pill" data-copy-source="shanhai">{zh ? "复制源码" : "Copy"}</button>
+                  <button type="button" class="cb-pill" data-close-full="redone">{zh ? "← 核心可改 Diff" : "← Editable diff"}</button>
+                </div>
+              </div>
+              <div class="cb-full-scroll" data-full-scroll="redone"></div>
+            </div>
           </div>
+        </article>
+
+        {/* ---------- READER CARD: Any of the 14 real source modules ---------- */}
+        <article class="cb-file cb-reader" id="code-reader" data-reader-card hidden>
+          <div class="cb-file-head">
+            <span class="cb-ext" data-ext="ts" data-reader-ext>TS</span>
+            <strong data-reader-name></strong>
+            <span class="cb-file-path" data-reader-lines></span>
+            <select class="cb-reader-select" data-reader-select aria-label={zh ? "切换完整源码文件" : "Switch full source file"}>
+              {SOURCE_MODULES.map((m) => (
+                <option value={m.id}>{m.filename} ({LINE_COUNTS[m.id]}L)</option>
+              ))}
+            </select>
+            <button type="button" class="cb-full-btn" data-reader-copy>{zh ? "复制源码" : "Copy"}</button>
+            <button type="button" class="cb-full-btn" data-reader-close>{zh ? "收起 ×" : "Close ×"}</button>
+          </div>
+          <div class="cb-full-bar">
+            <div class="cb-full-chapters" data-reader-chapters></div>
+          </div>
+          <div class="cb-full-scroll" data-reader-scroll></div>
         </article>
       </div>
 
-      {/* === Column 2: File Tree sidebar (matching Claude Code Changes UI) === */}
+      {/* === Column 2: File Tree sidebar (matching Claude Code Changes UI + full 14 files) === */}
       <aside class="cb-tree" aria-label={zh ? "文件列表" : "Changed files"}>
+        <div class="cb-tree-head">{zh ? "核心改稿 · DIFF" : "DIFF · EDITABLE"}</div>
         {BENCH_FILES.map((f) => (
           <div class="cb-tree-group">
             <button
@@ -464,6 +580,23 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
               </div>
             )}
           </div>
+        ))}
+        <div class="cb-tree-head cb-tree-head-all">
+          <span>{zh ? "全部模块源码" : "ALL MODULES"}</span>
+          <em>{SOURCE_MODULES.length}</em>
+        </div>
+        {SOURCE_MODULES.map((m) => (
+          <button
+            type="button"
+            class="cb-tree-item cb-tree-mod"
+            data-read-module={m.id}
+            aria-pressed="false"
+            title={pickText(m.summary)}
+          >
+            <span class="cb-ext" data-ext={m.ext}>{m.ext.toUpperCase()}</span>
+            <span class="cb-tree-name">{m.filename}</span>
+            <span class="cb-tree-count">{LINE_COUNTS[m.id]}</span>
+          </button>
         ))}
       </aside>
 
@@ -849,7 +982,7 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
       overflow-y: auto;
     }
     .cb-grid {
-      grid-template-columns: minmax(0, 1.32fr) 186px minmax(305px, 0.86fr);
+      grid-template-columns: minmax(0, 1.32fr) 204px minmax(305px, 0.86fr);
     }
   }
   @media (min-width: 960px) and (max-width: 1019.98px) {
@@ -972,6 +1105,206 @@ const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" ari
   }
   .cb-dot[data-on] {
     display: inline-block;
+  }
+  .cb-total {
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--sol-pill-idle);
+    font-family: var(--cb-mono);
+    font-size: 11px;
+    color: var(--sol-fg-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .cb-tree-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px 3px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--sol-fg-dim);
+    text-transform: uppercase;
+  }
+  .cb-tree-head em {
+    font-style: normal;
+    font-family: var(--cb-mono);
+    font-weight: 500;
+    opacity: 0.8;
+  }
+  .cb-tree-head-all {
+    margin-top: 8px;
+    padding-top: 9px;
+    border-top: 1px solid var(--sol-line-soft);
+  }
+  .cb .cb-tree-mod {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .cb-tree-count {
+    margin-left: auto;
+    font-family: var(--cb-mono);
+    font-size: 10.5px;
+    color: var(--sol-fg-dim);
+    font-variant-numeric: tabular-nums;
+    flex: 0 0 auto;
+  }
+  .cb-mod-select,
+  .cb-reader-select {
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 5px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    color: var(--sol-fg);
+    font-family: var(--cb-ui);
+    font-size: 11.5px;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .cb-mod-select {
+    height: 28px;
+  }
+  .cb .cb-full-btn {
+    flex: 0 0 auto;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 5px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    color: var(--sol-fg);
+    font-family: var(--cb-ui);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  .cb .cb-full-btn:hover {
+    background: var(--sol-pill-active);
+    color: var(--sol-fg-strong);
+  }
+  .cb .cb-full-btn[aria-pressed="true"] {
+    background: var(--sol-blue);
+    border-color: var(--sol-blue);
+    color: #ffffff;
+  }
+  .cb-full-pane {
+    display: grid;
+  }
+  .cb-full-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--sol-line-soft);
+    background: var(--sol-chrome);
+    font-family: var(--cb-ui);
+  }
+  .cb-full-chapters,
+  .cb-full-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .cb-full-note {
+    font-size: 11px;
+    color: var(--sol-orange);
+    margin-left: 2px;
+  }
+  .cb-full-bar :global(.cb-full-summary) {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--sol-fg-dim);
+    margin-right: 4px;
+  }
+  .cb-full-bar :global(.cb-pill) {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 5px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    color: var(--sol-fg);
+    font-family: var(--cb-ui);
+    font-size: 11.5px;
+    white-space: nowrap;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .cb-full-bar :global(.cb-pill:hover) {
+    background: var(--sol-hover);
+    color: var(--sol-fg-strong);
+  }
+  .cb-full-scroll {
+    max-height: min(68svh, 620px);
+    overflow: auto;
+    padding-block: 4px;
+    background: var(--sol-card);
+    font-family: var(--cb-mono);
+    font-size: 12px;
+    line-height: 19px;
+    font-variant-ligatures: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--sol-line) transparent;
+  }
+  .cb-full-scroll::-webkit-scrollbar,
+  .cb-tree::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .cb-full-scroll::-webkit-scrollbar-track,
+  .cb-tree::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .cb-full-scroll::-webkit-scrollbar-thumb,
+  .cb-tree::-webkit-scrollbar-thumb {
+    background: var(--sol-line);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  .cb-reader .cb-full-scroll {
+    max-height: min(70svh, 640px);
+  }
+  .cb-full-scroll :global(.cb-fline) {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: baseline;
+    min-width: max-content;
+    padding-right: 14px;
+    border-left: 2.5px solid transparent;
+    transition: background-color 260ms ease;
+  }
+  .cb-full-scroll :global(.cb-fline .ln) {
+    padding-right: 10px;
+    text-align: right;
+    color: var(--sol-ln);
+    user-select: none;
+    font-size: 11px;
+  }
+  .cb-full-scroll :global(.cb-fline code) {
+    white-space: pre;
+    font-family: inherit;
+    color: var(--sol-fg);
+  }
+  .cb-full-scroll :global(.kw) { color: var(--syn-kw); }
+  .cb-full-scroll :global(.fn) { color: var(--syn-fn); }
+  .cb-full-scroll :global(.st) { color: var(--syn-str); }
+  .cb-full-scroll :global(.num) { color: var(--syn-num); }
+  .cb-full-scroll :global(.cm) { color: var(--syn-cm); font-style: normal; }
+  .cb-full-scroll :global(.cb-fline[data-editable-line]) {
+    border-left-color: var(--sol-orange);
+    background: color-mix(in srgb, var(--sol-orange) 5.5%, transparent);
+  }
+  .cb-full-scroll :global(.cb-fline[data-flash]) {
+    background: var(--diff-trace-bg) !important;
+  }
+  .cb-full-scroll :global(.cb-full-loading) {
+    padding: 20px 14px;
+    font-family: var(--cb-ui);
+    font-size: 12.5px;
+    color: var(--sol-fg-dim);
   }
 
   /* ---- Stacked rounded file cards ---- */

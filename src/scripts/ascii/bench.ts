@@ -9,12 +9,15 @@ import {
   BENCH_CAMERAS,
   BENCH_FILES,
   BENCH_HUNKS,
+  CARD_TO_MODULE,
   DEFAULT_CLOUD_CHARS,
   DEFAULT_RAMP,
   DEFAULT_SHAPES,
+  SOURCE_MODULES,
   type CameraId,
   type FileId,
   type HunkId,
+  type SourceModuleId,
   type StageMode,
 } from "./bench-files";
 import { DEFAULT_ENGINE, type MachineHandle } from "./machine";
@@ -961,10 +964,186 @@ export function initBench(root: HTMLElement, opts: BenchOptions): BenchHandle {
   );
   tourObs.observe(cb);
 
+  // ---------------------------------------------------------------- FULL SOURCE VIEWER (Scheme A + B)
+  let sourcesPromise: Promise<Record<SourceModuleId, string>> | null = null;
+  const loadSources = () => {
+    if (!sourcesPromise) sourcesPromise = import("./bench-sources").then((m) => m.RAW_SOURCES);
+    return sourcesPromise;
+  };
+  const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const TOKEN_RE = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:import|export|from|const|let|var|function|return|if|else|for|of|in|while|new|try|catch|finally|async|await|type|interface|class|extends|true|false|null|undefined|void|typeof|as)\b|\b\d+(?:\.\d+)?\b|\b[a-zA-Z_$][\w$]*(?=\s*\())/g;
+  const highlightLine = (line: string): string => {
+    let out = "";
+    let last = 0;
+    TOKEN_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = TOKEN_RE.exec(line)) !== null) {
+      if (m.index > last) out += escHtml(line.slice(last, m.index));
+      const tok = m[0];
+      const safe = escHtml(tok);
+      if (tok.startsWith("//") || tok.startsWith("/*")) out += `<span class="cm">${safe}</span>`;
+      else if (tok.startsWith('"') || tok.startsWith("'") || tok.startsWith("`")) out += `<span class="st">${safe}</span>`;
+      else if (/^\d/.test(tok)) out += `<span class="num">${safe}</span>`;
+      else if (/^(?:import|export|from|const|let|var|function|return|if|else|for|of|in|while|new|try|catch|finally|async|await|type|interface|class|extends|true|false|null|undefined|void|typeof|as)$/.test(tok)) out += `<span class="kw">${safe}</span>`;
+      else out += `<span class="fn">${safe}</span>`;
+      last = m.index + tok.length;
+    }
+    if (last < line.length) out += escHtml(line.slice(last));
+    return out;
+  };
+  const isEditableLine = (modId: SourceModuleId, ln: number) => {
+    const ranges = SOURCE_MODULES.find((m) => m.id === modId)?.interactiveRanges;
+    return !!ranges?.some(([a, b]) => ln >= a && ln <= b);
+  };
+  const renderedIn = new WeakMap<HTMLElement, SourceModuleId>();
+  const scrollToLine = (container: HTMLElement, ln: number) => {
+    const row = container.querySelector<HTMLElement>(`[data-ln="${ln}"]`);
+    if (!row) return;
+    const top = Math.max(0, row.offsetTop - Math.round(container.clientHeight * 0.22));
+    container.scrollTo({ top, behavior: still.matches ? "auto" : "smooth" });
+    row.setAttribute("data-flash", "");
+    window.setTimeout(() => row.removeAttribute("data-flash"), 1400);
+  };
+  const renderFullCode = async (container: HTMLElement, modId: SourceModuleId, targetLine?: number) => {
+    if (renderedIn.get(container) !== modId) {
+      container.innerHTML = `<p class="cb-full-loading">${zh ? "正在载入完整源码…" : "Loading full source…"}</p>`;
+      const rawAll = await loadSources();
+      const lines = rawAll[modId].split("\n");
+      const html = new Array<string>(lines.length);
+      for (let i = 0; i < lines.length; i++) {
+        const ln = i + 1;
+        const editAttr = isEditableLine(modId, ln) ? " data-editable-line" : "";
+        html[i] = `<div class="cb-fline" data-ln="${ln}"${editAttr}><span class="ln">${ln}</span><code>${highlightLine(lines[i])}</code></div>`;
+      }
+      container.innerHTML = html.join("");
+      renderedIn.set(container, modId);
+    }
+    if (targetLine) requestAnimationFrame(() => scrollToLine(container, targetLine));
+  };
+  const copySource = async (modId: SourceModuleId, btn?: HTMLElement | null) => {
+    try {
+      const rawAll = await loadSources();
+      await navigator.clipboard.writeText(rawAll[modId]);
+      say(zh ? `已复制 ${modId} 源码` : `Copied ${modId}`);
+      if (btn) {
+        const prev = btn.textContent;
+        btn.textContent = zh ? "已复制" : "Copied";
+        window.setTimeout(() => (btn.textContent = prev), 1400);
+      }
+    } catch {
+      say(zh ? "浏览器未允许复制" : "Clipboard blocked");
+    }
+  };
+
+  // Scheme A: inline card full-source toggle
+  const setCardFullMode = async (cardId: FileId, openFull: boolean, jumpLine?: number) => {
+    const diffPane = root.querySelector<HTMLElement>(`[data-diff-pane="${cardId}"]`);
+    const fullPane = root.querySelector<HTMLElement>(`[data-full-pane="${cardId}"]`);
+    const toggleBtn = root.querySelector<HTMLButtonElement>(`[data-full-toggle="${cardId}"]`);
+    if (!diffPane || !fullPane) return;
+    setFileExpanded(cardId, true);
+    diffPane.hidden = openFull;
+    fullPane.hidden = !openFull;
+    toggleBtn?.setAttribute("aria-pressed", String(openFull));
+    if (openFull) {
+      const map = CARD_TO_MODULE[cardId];
+      const scroller = root.querySelector<HTMLElement>(`[data-full-scroll="${cardId}"]`)!;
+      await renderFullCode(scroller, map.moduleId, jumpLine ?? map.defaultLine);
+    }
+  };
+  $$<HTMLButtonElement>("[data-full-toggle]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const cardId = b.dataset.fullToggle as FileId;
+      const isOpen = b.getAttribute("aria-pressed") === "true";
+      setCardFullMode(cardId, !isOpen);
+    }),
+  );
+  $$<HTMLButtonElement>("[data-close-full]").forEach((b) =>
+    b.addEventListener("click", () => setCardFullMode(b.dataset.closeFull as FileId, false)),
+  );
+  $$<HTMLButtonElement>("[data-jump-card][data-jump-line]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const cardId = b.dataset.jumpCard as FileId;
+      const ln = Number(b.dataset.jumpLine);
+      const scroller = root.querySelector<HTMLElement>(`[data-full-scroll="${cardId}"]`);
+      if (scroller) scrollToLine(scroller, ln);
+    }),
+  );
+  $$<HTMLButtonElement>("[data-copy-source]").forEach((b) =>
+    b.addEventListener("click", () => copySource(b.dataset.copySource as SourceModuleId, b)),
+  );
+
+  // Scheme B: full 14-module reader card
+  const readerCard = root.querySelector<HTMLElement>("[data-reader-card]");
+  const readerExt = root.querySelector<HTMLElement>("[data-reader-ext]");
+  const readerName = root.querySelector<HTMLElement>("[data-reader-name]");
+  const readerLines = root.querySelector<HTMLElement>("[data-reader-lines]");
+  const readerSelect = root.querySelector<HTMLSelectElement>("[data-reader-select]");
+  const readerChapters = root.querySelector<HTMLElement>("[data-reader-chapters]");
+  const readerScroll = root.querySelector<HTMLElement>("[data-reader-scroll]");
+  const mobileModSelect = root.querySelector<HTMLSelectElement>("[data-module-select]");
+  let activeModule: SourceModuleId | null = null;
+
+  const openModuleReader = async (modId: SourceModuleId, targetLine?: number) => {
+    const meta = SOURCE_MODULES.find((m) => m.id === modId);
+    if (!meta || !readerCard || !readerScroll) return;
+    activeModule = modId;
+    spyLockedUntil = performance.now() + 950;
+    readerCard.hidden = false;
+    if (readerExt) {
+      readerExt.textContent = meta.ext.toUpperCase();
+      readerExt.dataset.ext = meta.ext;
+    }
+    if (readerName) readerName.textContent = meta.filename;
+    if (readerSelect) readerSelect.value = modId;
+    if (mobileModSelect) mobileModSelect.value = modId;
+    $$<HTMLButtonElement>("[data-read-module]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.readModule === modId)));
+    setStageMode(meta.stageMode);
+
+    if (readerChapters) {
+      const sum = `<span class="cb-full-summary">${escHtml(zh ? meta.summary.zh : meta.summary.en)}</span>`;
+      const pills = (meta.chapters ?? [])
+        .map((ch) => `<button type="button" class="cb-pill" data-reader-jump="${ch.line}">${escHtml(zh ? ch.label.zh : ch.label.en)}</button>`)
+        .join("");
+      readerChapters.innerHTML = sum + pills;
+      readerChapters.querySelectorAll<HTMLButtonElement>("[data-reader-jump]").forEach((btn) =>
+        btn.addEventListener("click", () => scrollToLine(readerScroll, Number(btn.dataset.readerJump))),
+      );
+    }
+
+    await renderFullCode(readerScroll, modId, targetLine ?? 1);
+    const rawAll = await loadSources();
+    if (readerLines) {
+      const count = rawAll[modId].split("\n").length;
+      readerLines.textContent = zh ? `src/scripts/ascii · ${count} 行` : `src/scripts/ascii · ${count} lines`;
+    }
+    readerCard.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
+  };
+
+  $$<HTMLButtonElement>("[data-read-module]").forEach((b) =>
+    b.addEventListener("click", () => openModuleReader(b.dataset.readModule as SourceModuleId)),
+  );
+  mobileModSelect?.addEventListener("change", () => {
+    if (mobileModSelect.value) openModuleReader(mobileModSelect.value as SourceModuleId);
+  });
+  readerSelect?.addEventListener("change", () => {
+    if (readerSelect.value) openModuleReader(readerSelect.value as SourceModuleId);
+  });
+  root.querySelector<HTMLButtonElement>("[data-reader-copy]")?.addEventListener("click", (e) => {
+    if (activeModule) copySource(activeModule, e.currentTarget as HTMLElement);
+  });
+  root.querySelector<HTMLButtonElement>("[data-reader-close]")?.addEventListener("click", () => {
+    if (readerCard) readerCard.hidden = true;
+    activeModule = null;
+    if (mobileModSelect) mobileModSelect.value = "";
+    $$<HTMLButtonElement>("[data-read-module]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  });
+
   // ---------------------------------------------------------------- LAZY START
   const start = async () => {
     if (started) return;
     started = true;
+    loadSources().catch(() => {});
     await document.fonts.load(`600 16px ${family}`).catch(() => {});
     benchArt = shanhai(offLand, { family, strokes: mainArt.strokes(), scene: sceneForBench, size: 1 });
     await benchArt.ready;

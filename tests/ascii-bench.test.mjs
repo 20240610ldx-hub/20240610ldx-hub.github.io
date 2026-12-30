@@ -111,3 +111,37 @@ test("sky.ts exports 24 solar terms, pentads, and continuous Wuhan sky helpers",
   for (let d = 0; d < 365; d++) seen.add(termAt(start + d * DAY).zh);
   assert.equal(seen.size, 24, "must cover all 24 solar terms in a year");
 });
+
+test("bench-sources.ts and SOURCE_MODULES cover all 14 runtime ascii files", () => {
+  const benchSourcesSrc = readFileSync(join(root, "src/scripts/ascii/bench-sources.ts"), "utf8");
+  const expectedFiles = [
+    "glyphs.ts",
+    "machine.ts",
+    "shanhai.js",
+    "sky.ts",
+    "leaves.ts",
+    "glass.ts",
+    "made.ts",
+    "lesson.ts",
+    "screen.ts",
+    "also-dorm.ts",
+    "page.ts",
+    "words.ts",
+    "sixteen.ts",
+    "tones.ts",
+  ];
+  for (const file of expectedFiles) {
+    assert.ok(benchSourcesSrc.includes(`./${file}?raw`), `bench-sources.ts must import ./${file}?raw`);
+    assert.ok(benchFilesSrc.includes(`filename: "${file}"`), `SOURCE_MODULES must list ${file}`);
+  }
+});
+
+test("SiteHeader.astro isolates .fold-track and .gap so wordmark always expands cleanly", () => {
+  const headerAstro = readFileSync(join(root, "src/components/SiteHeader.astro"), "utf8");
+  const headerTs = readFileSync(join(root, "src/scripts/header-theme.ts"), "utf8");
+  assert.match(headerAstro, /class="fold-track"/);
+  assert.match(headerAstro, /flex:\s*0\s+0\s+auto;/);
+  assert.match(headerAstro, /--wm-track:\s*0\.14em;/);
+  assert.match(headerTs, /querySelector<HTMLElement>\("\.fold-track"\)/);
+  assert.match(headerTs, /getBoundingClientRect\(\)\.width/);
+});

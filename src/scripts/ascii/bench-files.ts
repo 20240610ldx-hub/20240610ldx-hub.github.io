@@ -4,9 +4,35 @@
  */
 
 export type FileId = "glyphs" | "machine" | "decide" | "redone";
+export type SourceModuleId =
+  | "glyphs"
+  | "machine"
+  | "shanhai"
+  | "sky"
+  | "leaves"
+  | "glass"
+  | "made"
+  | "lesson"
+  | "screen"
+  | "also-dorm"
+  | "page"
+  | "words"
+  | "sixteen"
+  | "tones";
 export type StageMode = "machine" | "landscape";
 export type CameraId = "cloud" | "peak" | "boat" | "bank" | "full";
 export type HunkId = "shape-match" | "clip" | "cloud" | "hill" | "sail" | "bank";
+
+export interface SourceModuleMeta {
+  id: SourceModuleId;
+  filename: string;
+  ext: "ts" | "js";
+  group: "core" | "module";
+  stageMode: StageMode;
+  summary: BiText;
+  interactiveRanges?: [number, number][];
+  chapters?: { label: BiText; line: number }[];
+}
 
 export interface BiText {
   zh: string;
@@ -263,3 +289,167 @@ export const BENCH_PRESETS: BenchPreset[] = [
 export const DEFAULT_RAMP = " .:-=+*#%@";
 export const DEFAULT_SHAPES = " .,:;'`\"^~-_=+*<>/\\|()[]{}lcvxoszjtfrLJTYVXAHNMWZ7#%&@$";
 export const DEFAULT_CLOUD_CHARS = ".-~_:";
+
+export const CARD_TO_MODULE: Record<FileId, { moduleId: SourceModuleId; defaultLine?: number }> = {
+  glyphs: { moduleId: "glyphs", defaultLine: 1 },
+  machine: { moduleId: "machine", defaultLine: 1 },
+  decide: { moduleId: "shanhai", defaultLine: 597 },
+  redone: { moduleId: "shanhai", defaultLine: 771 },
+};
+
+export const SOURCE_MODULES: SourceModuleMeta[] = [
+  {
+    id: "glyphs",
+    filename: "glyphs.ts",
+    ext: "ts",
+    group: "core",
+    stageMode: "machine",
+    summary: { zh: "字符 2×3 笔画测量与欧氏距离选字引擎", en: "2×3 glyph measurement and shape-matching chooser" },
+    interactiveRanges: [[6, 12], [52, 82]],
+    chapters: [
+      { label: { zh: "字表", en: "Glyph sets" }, line: 1 },
+      { label: { zh: "measure()", en: "measure()" }, line: 18 },
+      { label: { zh: "chooser()", en: "chooser()" }, line: 45 },
+    ],
+  },
+  {
+    id: "machine",
+    filename: "machine.ts",
+    ext: "ts",
+    group: "core",
+    stageMode: "machine",
+    summary: { zh: "字符机核心管线：分位裁切、五态剖开与宣纸落款导出", en: "Character machine pipeline, 5-stage cutaway, and folio PNG export" },
+    interactiveRanges: [[10, 35], [76, 145]],
+    chapters: [
+      { label: { zh: "默认参数", en: "Defaults" }, line: 12 },
+      { label: { zh: "排字管线", en: "Pipeline" }, line: 76 },
+      { label: { zh: "动画展示", en: "Render" }, line: 148 },
+      { label: { zh: "图片/文字输入", en: "Inputs" }, line: 315 },
+      { label: { zh: "纸边落款印", en: "Folio PNG" }, line: 417 },
+    ],
+  },
+  {
+    id: "shanhai",
+    filename: "shanhai.js",
+    ext: "js",
+    group: "core",
+    stageMode: "landscape",
+    summary: { zh: "整幅《山海寻讯》渲染器：山形、河道、decide() 与四时风物", en: "Full landscape renderer: terrain, river, decide(), and seasonal life" },
+    interactiveRanges: [[157, 165], [597, 676], [771, 799]],
+    chapters: [
+      { label: { zh: "固定骰子", en: "Fixed dice" }, line: 157 },
+      { label: { zh: "村舍", en: "Farmhouse" }, line: 288 },
+      { label: { zh: "日月霞光", en: "Sky & glow" }, line: 532 },
+      { label: { zh: "decide() 掷骰子", en: "decide()" }, line: 597 },
+      { label: { zh: "地形构建", en: "buildTerrain()" }, line: 680 },
+      { label: { zh: "船/牛/河灯/四季", en: "Life & seasons" }, line: 814 },
+    ],
+  },
+  {
+    id: "sky",
+    filename: "sky.ts",
+    ext: "ts",
+    group: "core",
+    stageMode: "landscape",
+    summary: { zh: "武汉太阳高度角、月相、24 节气与候次计算", en: "Wuhan sun elevation, moon phase, 24 solar terms and pentads" },
+    chapters: [
+      { label: { zh: "sunAt()", en: "sunAt()" }, line: 27 },
+      { label: { zh: "skyAt()", en: "skyAt()" }, line: 41 },
+      { label: { zh: "节气与 24h 轨", en: "Terms & 24h" }, line: 94 },
+    ],
+  },
+  {
+    id: "leaves",
+    filename: "leaves.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "3D 八层拆分透视与悬停抽层平展交互", en: "3D 8-layer explosion and hover flat pull-out interaction" },
+  },
+  {
+    id: "glass",
+    filename: "glass.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "首屏放大镜巡游、方向键微调与格点跳转", en: "Hero magnifying lens, keyboard nudge, and cell tracing" },
+  },
+  {
+    id: "made",
+    filename: "made.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "「怎么排出来的」滚动七步推演演示", en: "Scroll-driven 7-step landscape construction showcase" },
+    chapters: [
+      { label: { zh: "步骤定义", en: "Steps" }, line: 84 },
+      { label: { zh: "绘制函数", en: "Drawing" }, line: 197 },
+    ],
+  },
+  {
+    id: "lesson",
+    filename: "lesson.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "machine",
+    summary: { zh: "单格六宫格教学对比（画 / 明暗 / 形状）", en: "2×3 cell teaching widget (picture / tone / shape)" },
+  },
+  {
+    id: "screen",
+    filename: "screen.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "WebGL2 字符屏着床引擎（复用给《论宅》十六扇窗）", en: "WebGL2 character screen renderer used by Sixteen Windows" },
+    chapters: [
+      { label: { zh: "Screen 类", en: "Screen" }, line: 131 },
+      { label: { zh: "draw() 合成", en: "draw()" }, line: 276 },
+      { label: { zh: "Plate 帧缓冲", en: "Plate" }, line: 337 },
+    ],
+  },
+  {
+    id: "also-dorm",
+    filename: "also-dorm.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "文末「十六扇窗」交互宿舍楼、开关灯与天亮消融", en: "Interactive Sixteen Windows dorm, light toggle, and dawn dissolve" },
+    chapters: [
+      { label: { zh: "引用与灯泡", en: "Quote & bulb" }, line: 135 },
+      { label: { zh: "窗户文字流", en: "speak()" }, line: 214 },
+      { label: { zh: "天亮动画", en: "frame()" }, line: 298 },
+    ],
+  },
+  {
+    id: "page",
+    filename: "page.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "整页总控：时辰、24h 时间轴、河灯与模块串联", en: "Page orchestrator tying sky, rail, lanterns, and workbench" },
+  },
+  {
+    id: "words",
+    filename: "words.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "放大镜各类元素的文案解释", en: "Copy explanations for each cell part under the lens" },
+  },
+  {
+    id: "sixteen",
+    filename: "sixteen.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "四季乘四时辰（16 种天色）缩略矩阵渲染", en: "4×4 seasonal and hourly thumbnail matrix renderer" },
+  },
+  {
+    id: "tones",
+    filename: "tones.ts",
+    ext: "ts",
+    group: "module",
+    stageMode: "landscape",
+    summary: { zh: "画卷纸墨颜色与霞光曲线同步工具", en: "Paper, ink, and horizon glow helpers for the surrounding band" },
+  },
+];

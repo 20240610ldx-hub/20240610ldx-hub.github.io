@@ -58,14 +58,17 @@ export function initHeader(): void {
   // The folding letters need their natural widths to animate to and from.
   const measure = () =>
     header.querySelectorAll<HTMLElement>(".wordmark .fold").forEach((el) => {
-      el.style.removeProperty("--w");
-      el.style.setProperty("--w", `${el.scrollWidth}px`);
+      const track = el.querySelector<HTMLElement>(".fold-track");
+      const w = track ? track.getBoundingClientRect().width : el.scrollWidth;
+      if (w > 0) el.style.setProperty("--w", `${Math.ceil(w * 100) / 100}px`);
     });
   measure();
   // fonts.ready can settle before the wordmark's web font arrives; re-measure whenever a font
   // finishes loading (the fallback is ~2px narrower) and after resizes.
   document.fonts?.ready.then(measure);
   document.fonts?.addEventListener("loadingdone", measure);
+  const wmEl = header.querySelector<HTMLElement>(".wordmark");
+  if (wmEl && typeof ResizeObserver !== "undefined") new ResizeObserver(() => measure()).observe(wmEl);
   let resizeQueued = false;
   window.addEventListener("resize", () => {
     if (resizeQueued) return;
@@ -88,8 +91,13 @@ export function initHeader(): void {
     const next = resolveHeaderTheme(bands, h, current);
     if (next !== current) header.dataset.theme = next;
 
-    if (window.scrollY > 40) header.dataset.collapsed = "";
-    else delete header.dataset.collapsed;
+    const sticky = !header.classList.contains("unpinned") || document.documentElement.hasAttribute("data-focus");
+    const wasCollapsed = header.hasAttribute("data-collapsed");
+    const shouldCollapse = sticky && (wasCollapsed ? window.scrollY > 16 : window.scrollY > 44);
+    if (shouldCollapse !== wasCollapsed) {
+      if (shouldCollapse) header.dataset.collapsed = "";
+      else delete header.dataset.collapsed;
+    }
   };
 
   window.addEventListener(
