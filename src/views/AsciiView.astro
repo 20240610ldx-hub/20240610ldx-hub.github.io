@@ -12,6 +12,14 @@ import { localize, type Lang } from "../i18n/ui";
 import { HOURS, SEASONS, skyAt } from "../scripts/ascii/sky";
 import { DORM } from "../data/studies/dorm";
 import base from "../assets/ascii/shanhai.webp";
+import cloudWas from "../assets/ascii/cloud-before.webp";
+import cloudNow from "../assets/ascii/cloud-after.webp";
+import peakWas from "../assets/ascii/peak-before.webp";
+import peakNow from "../assets/ascii/peak-after.webp";
+import sailWas from "../assets/ascii/sail-before.webp";
+import sailNow from "../assets/ascii/sail-after.webp";
+import bankWas from "../assets/ascii/bank-before.webp";
+import bankNow from "../assets/ascii/bank-after.webp";
 import dorm from "../data/studies/dorm-still.txt?raw";
 import abacus from "../assets/collage/procurement-intelligence.jpg";
 import sphere from "../assets/collage/novalab.jpg";
@@ -19,13 +27,16 @@ import stars from "../assets/collage/stellarview.jpg";
 import chairs from "../assets/collage/study-liaoning-school-age.jpg";
 import windows from "../assets/collage/study-dormitory-life.jpg";
 import earth from "../assets/collage/study-smallholder-response.jpg";
+import fish from "../assets/collage/study-yangtze-ban.jpg";
+import jacks from "../assets/collage/study-switchboard-operators.jpg";
+import clock from "../assets/collage/study-promised-years.jpg";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const zh = lang === "zh";
-const title = zh ? "字符画" : "Drawn in characters";
+const title = zh ? "字山水" : "Landscape in Type";
 const lead = zh
   ? "拿键盘上的字作画。墨的浓淡靠字的疏密，山的走势靠笔画的方向。"
   : "Pictures made of the characters on a keyboard. How dark the ink is depends on how thickly they stand, how a mountain runs on which way their strokes lean.";
@@ -39,18 +50,89 @@ const SAMPLES = [
   { src: stars, name: zh ? "星图" : "Star chart" },
   { src: chairs, name: zh ? "课椅" : "Chairs" },
   { src: earth, name: zh ? "黑土" : "Furrows" },
+  { src: fish, name: zh ? "鳜鱼" : "Mandarin fish" },
+  { src: jacks, name: zh ? "接线孔" : "Jacks" },
+  { src: clock, name: zh ? "站台的钟" : "Station clock" },
 ];
+/** the five states of a picture on its way to being characters */
+const STATES = zh ? ["原图", "去色，缩小", "拉开反差", "一格六处", "选字"] : ["Picture", "Grey", "Contrast", "Sixths", "Type"];
+/** advice, and what to set the machine to in order to see it */
+const TIPS: { say: string; more: string; act: string; set: object }[] = zh
+  ? [
+      { say: "挑主体大、背景空的图。", more: "字符画没有细节，靠的是大块的形。细碎的照片排出来只剩一片灰。", act: "换上鳜鱼", set: { sample: 6, cols: 132, way: "shape", contrast: 1.25 } },
+      { say: "先拉反差，再加列数。", more: "亮暗没有分开，列数再多也是糊的。", act: "反差 1.8，96 列", set: { contrast: 1.8, cols: 96 } },
+      { say: "有轮廓的图用形状，满是光影的用明暗。", more: "形状认得出边在哪里，明暗的过渡更匀。", act: "用明暗排黑土", set: { sample: 5, way: "tone", ink: "night", cols: 160 } },
+      { say: "贴在浅底上用白纸，深底上用夜里。", more: "两种是反着排的：白纸上字多的地方暗，夜里字多的地方亮。贴错了就成了底片。", act: "换成白纸", set: { ink: "paper" } },
+      { say: "贴进代码块，不要超过一百列。", more: "再宽就要折行，画就散了。", act: "收到 100 列", set: { cols: 100 } },
+      { say: "复制出去要用等宽字体，行距 1.2 倍。", more: "这里一个字宽 0.6，一行高 1.2，格子正好一比二。行距不对，圆会变扁。", act: "复制文字", set: { copy: true } },
+    ]
+  : [
+      { say: "Choose a large subject on an empty ground.", more: "There is no detail in characters, only big shapes. A busy photograph comes out as grey.", act: "Put in the fish", set: { sample: 6, cols: 132, way: "shape", contrast: 1.25 } },
+      { say: "Contrast first, then columns.", more: "If light and dark have not parted, more columns will not help.", act: "Contrast 1.8, 96 columns", set: { contrast: 1.8, cols: 96 } },
+      { say: "Shape for outlines, tone for light and shade.", more: "Shape knows where an edge runs; tone goes more evenly from light to dark.", act: "Furrows by tone", set: { sample: 5, way: "tone", ink: "night", cols: 160 } },
+      { say: "Paper for a light ground, night for a dark one.", more: "They are set the other way round: on paper many characters make a dark place, at night a bright one. Mixed up, you get a negative.", act: "Change to paper", set: { ink: "paper" } },
+      { say: "In a code block, no more than a hundred columns.", more: "Any wider and the lines break, and the picture with them.", act: "Down to 100", set: { cols: 100 } },
+      { say: "Paste it in a monospaced face, line height 1.2.", more: "A character here is 0.6 wide and a line 1.2 high, so that a cell is one by two. With other spacing a circle goes flat.", act: "Copy the text", set: { copy: true } },
+    ];
 const samples = await Promise.all(
   SAMPLES.map(async (s) => ({ ...s, big: (await getImage({ src: s.src, width: 900, format: "webp", quality: 72 })).src, thumb: (await getImage({ src: s.src, width: 160, height: 120, fit: "cover", format: "webp", quality: 65 })).src })),
 );
+const STEPS: [string, string][] = zh
+  ? [
+      ["先有格子和骨架", "整幅横 192 格，竖 202 格，每格 5 乘 6。山是十一圈折线，河是左右两岸各五段贝塞尔曲线。这时候纸上还没有一个字。"],
+      ["远山：淡，而且稀", "三重远山的墨是主峰的 26%、43% 和 56%，字也一重比一重多。到山脚再减一层，像隐在雾里。云另外算，越靠云心，横笔越密。"],
+      ["主峰：一面亮，一面暗", "光定在左上。亮的一面只放 : . / 这些轻笔，暗的一面多用竖笔，掺进 #。边缘不勾线，靠边的字自己稀下去，山形就出来了。"],
+      ["河：不画", "两条曲线只在算的时候有，画面上没有它们。两岸的草排到水边就停，剩下的空白就是水。"],
+      ["近岸：压住", "先铺 +，再铺 #，最黑的地方把整格涂满，再用纸色刻出几笔草。全画的字有四成多堆在这里。前面越重，后面的山越远。"],
+      ["船和牛：一行一行打", "小东西不掷骰子。船是十二行字，牛和骑牛的人是十行，照着打出来的。牛走路，只是把最后两行换着写。"],
+      ["一层墨，十六种天色", "存下来的只有每个字的位置和深浅，没有颜色。纸和墨的颜色最后才给，再按太阳的高度垫一层霞光，按节气添一种点缀。四季乘四个时辰，用的是同一层墨。点一张，上面的画就换过去。"],
+    ]
+  : [
+      ["First the grid and the bones", "The picture is 192 cells across and 202 down, each five by six. The hills are eleven outlines of straight pieces, the river two banks of five Bézier curves each. There is not a character on the paper yet."],
+      ["Far hills: pale, and sparse", "The three ranges have 26, 43 and 56 per cent of the main peak's ink, and each has more characters than the one behind it. They thin again at the foot, as if into mist. Clouds are worked out apart: level strokes, closest at the middle."],
+      ["The main peak: one side lit", "The light is fixed at the upper left. The lit side gets only light strokes, : . and /; the shaded side mostly upright ones, with # among them. The edge is never drawn. Characters thin out towards it, and there is the hill."],
+      ["The river: not drawn", "The two curves exist only in the arithmetic. The grass on either side stops when it reaches the water, and the blank that is left is the river."],
+      ["The near bank: weight", "First +, then #, then the darkest cells filled in, and a few blades of grass cut back out in the colour of the paper. More than four tenths of all the characters are here. The heavier the front, the farther the hills."],
+      ["Boat and ox: typed, line by line", "Nothing is thrown for the small things. The boat is twelve lines of type, the ox and its rider ten, typed as they stand. The ox walks because its last two lines keep being written differently."],
+      ["One layer of ink, sixteen skies", "What is kept is where each character stands and how dark it is, with no colour. Paper and ink are coloured last, then a glow laid under them by the height of the sun, and one ornament for the season. Four seasons by four hours, all from the same ink. Choose one and the picture above turns to it."],
+    ];
+const REDONE = [
+  { name: zh ? "云" : "Clouds", was: cloudWas, now: cloudNow, text: zh ? "第一稿用斜杠排，看着像下雨。换成横着的 - 和 ~，云才平下来。" : "The first draft used slashes, and it looked like rain. Level strokes, - and ~, let the clouds lie flat." },
+  { name: zh ? "山" : "Hills", was: peakWas, now: peakNow, text: zh ? "原来拿 H 和 # 把山填满，哪里都一样重。改成左边亮、右边暗，山才立起来。" : "They had been packed with H and #, as heavy everywhere. With the left side lit and the right in shade they stand up." },
+  { name: zh ? "帆" : "Sail", was: sailWas, now: sailNow, text: zh ? "方帆像一扇门。两边改成斜杠鼓出去，才像吃着风。" : "A square sail looked like a door. Slashes at both sides swell it out, and it has wind in it." },
+  { name: zh ? "近岸" : "Near bank", was: bankWas, now: bankNow, text: zh ? "也试过把涂黑的格子全换成 #。匀是匀了，压不住，最后又换了回来。" : "The filled cells were once all changed to #. It was even, and had no weight, so they were changed back." },
+];
 const shot = dorm.split("\n").slice(4, 62).join("\n");
 ---
 
 <Base title={`${title} · Dongxu Lee`} description={lead} headerPinned={false}>
   <div class="ascii" data-ascii>
     <span class="face" data-face aria-hidden="true"></span>
-    <section class="scroll" data-scroll data-theme={now.phase === "night" ? "slate" : "ivory"}>
-      <div class="container hang">
+    <section class="scroll" data-scroll data-theme="ivory">
+      {/* before anything is painted: the paper of this hour in Wuhan, or the one the way in has just shown (scripts/land/enter.ts). The sun as in scripts/ascii/sky.ts */}
+      <script is:inline>
+        (() => {
+          const band = document.currentScript.parentElement, header = document.querySelector("[data-site-header]");
+          let t = null;
+          try {
+            t = JSON.parse(sessionStorage.getItem("ascii-paper"));
+            sessionStorage.removeItem("ascii-paper");
+          } catch {}
+          if (!t || Date.now() - t.at > 60000) {
+            const { sin, cos, asin, atan2, PI } = Math, r = PI / 180, n = (Date.now() - 946728000000) / 864e5, m = (357.528 + 0.9856003 * n) * r;
+            const l = (280.46 + 0.9856474 * n + 1.915 * sin(m) + 0.02 * sin(2 * m)) * r, e = 23.437 * r, d = asin(sin(e) * sin(l)), a = atan2(cos(e) * sin(l), cos(l));
+            const h = ((18.697374558 + 24.06570982441908 * n) * 15 + 114.31) * r - a, up = asin(sin(30.59 * r) * sin(d) + cos(30.59 * r) * cos(d) * cos(h)) / r;
+            t = up < -6 ? { paper: "rgb(20 24 27)", ink: "rgb(198 203 188)", night: true } : {};
+          }
+          if (t.paper) {
+            band.style.setProperty("--paper", t.paper);
+            band.style.setProperty("--ink", t.ink);
+          }
+          band.dataset.theme = t.night ? "slate" : "ivory";
+          if (header) header.dataset.theme = band.dataset.theme;
+        })();
+      </script>
+      <div class="container hang" data-hang>
         <div class="beside">
           <h1>{title}</h1>
           <p class="lead">{lead}</p>
@@ -67,16 +149,72 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
             <div class="set">
               <button type="button" data-here aria-pressed="true">{zh ? "此刻的武汉" : "Wuhan, now"}</button>
               <button type="button" data-hold aria-pressed="false">{zh ? "暂停" : "Pause"}</button>
+              <button type="button" class="apart" data-apart aria-pressed="false">{zh ? "拆开" : "Take apart"}</button>
             </div>
           </div>
-          <p class="hint">{zh ? "点一下河面，放一盏河灯。" : "Click the river to set a lantern on it."}</p>
-          <p class="by">{zh ? "题目、取舍和每一轮的挑剔是我的，代码大半是 Claude Fable 写的。" : "The subject, the choices and the fault-finding in every round are mine; most of the code is Claude Fable's."}</p>
+          <p class="hint">{zh ? "光标移到画上，放大镜就跟过去。点一下河面，放一盏河灯。" : "Move over the picture and the lens follows. Click the river to set a lantern on it."}</p>
+          <p class="by">{zh ? "题目、取舍和每一轮的挑剔是我的，代码大半是 Claude 写的。" : "The subject, the choices and the fault-finding in every round are mine; most of the code is Claude's."}</p>
         </div>
-        <figure>
+        <figure id="picture">
           <i class="glow" data-glow aria-hidden="true"></i>
           <img src={base.src} width={960} height={1212} alt={zh ? "用字符画成的山水：远山、村舍、田地，一条留白的河，近岸是浓墨" : "A landscape in characters: far hills, a hamlet and fields, a river left blank, dark ink on the near bank"} data-base />
           <canvas width="960" height="1212" data-art aria-hidden="true"></canvas>
+          <button type="button" class="ring" data-ring aria-label={zh ? "放大镜的位置，用方向键移动" : "Where the lens points; move it with the arrow keys"}></button>
+          <div class="leaves" data-leaves aria-hidden="true"></div>
         </figure>
+        <aside class="glass" data-glass>
+          <canvas data-lens aria-hidden="true"></canvas>
+          <div class="told">
+            <p class="kind"><span data-kind></span><b data-sign data-none aria-hidden="true"></b></p>
+            <p data-why></p>
+            <i class="odds" data-odds data-none aria-hidden="true"></i>
+            <p class="throw" data-told></p>
+          </div>
+        </aside>
+        <p class="leafnote" data-leafnote aria-live="polite"></p>
+        <svg class="rays" data-rays aria-hidden="true"><line /><line /></svg>
+      </div>
+      <div class="container made" data-made aria-labelledby="made">
+        <header>
+          <h2 id="made">{zh ? "这幅山水怎么排出来的" : "How the landscape is set"}</h2>
+          <p>{zh ? "它不是照片转出来的。山、河和岸先是几条线，然后每一格看自己站在哪里，算出落字的机会、用哪个字、墨多重，再掷一次骰子。骰子是固定的，所以每次打开都是同一幅。" : "It is not a photograph converted. Hills, river and banks begin as a few lines; then each cell works out, from where it stands, how likely it is to hold a character, which one and how dark, and throws a die. The die is fixed, so it is the same picture every time."}</p>
+        </header>
+        <div class="steps">
+          <ol role="list">
+            {STEPS.map(([name, text]) => (
+              <li data-step>
+                <h3>{name}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+          <div class="stage">
+            <canvas data-stage role="img" aria-label={zh ? "山水一层一层排出来的过程" : "The landscape being set, layer by layer"}></canvas>
+            <div class="sixteen" data-sixteen-of>
+              <span></span>
+              {HOURS.map((h) => <span>{HOUR[h]}</span>)}
+              {SEASONS.map((s) => (
+                <>
+                  <span>{SEASON[s]}</span>
+                  {HOURS.map((h) => <button type="button" data-scene={`${s} ${h}`} aria-label={zh ? `${SEASON[s]}，${HOUR[h]}` : `${SEASON[s]}, ${HOUR[h].toLowerCase()}`}><canvas></canvas></button>)}
+                </>
+              ))}
+            </div>
+          </div>
+        </div>
+        <h3 class="redo">{zh ? "改过的四处" : "Four things done over"}</h3>
+        <div class="redone">
+          {REDONE.map((r) => (
+            <div>
+              <div class="pair">
+                <p><i style={`--of: url('${r.was.src}')`} role="img" aria-label={r.name}></i><small>{zh ? "改之前" : "Before"}</small></p>
+                <p><i style={`--of: url('${r.now.src}')`} role="img" aria-label={r.name}></i><small>{zh ? "改之后" : "After"}</small></p>
+              </div>
+              <h4>{r.name}</h4>
+              <p>{r.text}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
 
@@ -147,8 +285,27 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
             <button type="button" data-png>{zh ? "存图片" : "Save picture"}</button>
           </div>
           <p class="said"><span data-size></span><span data-say role="status"></span></p>
+          <h3 class="tips">{zh ? "用的时候" : "In use"}</h3>
+          <ul role="list" class="tips">
+            {TIPS.map((t) => (
+              <li>
+                <h4>{t.say}</h4>
+                <p>{t.more}</p>
+                <button type="button" data-try={JSON.stringify(t.set)}>{t.act}</button>
+              </li>
+            ))}
+          </ul>
         </div>
-        <div class="plate"><canvas data-out role="img" aria-label={zh ? "排成字符的图" : "The picture in characters"}></canvas></div>
+        <div class="plate" data-plate>
+          <div class="shown">
+            <canvas data-out role="img" aria-label={zh ? "排成字符的图" : "The picture in characters"}></canvas>
+            <div class="under">
+              <p class="states" aria-hidden="true">{STATES.map((s) => <span data-stage-name>{s}</span>)}</p>
+              <p class="look">{zh ? "光标移上去，看底下的原图。" : "Move over it to see the picture underneath."}</p>
+              <button type="button" data-cut aria-pressed="false">{zh ? "剖开看" : "Cut it open"}</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -261,7 +418,7 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
   .set button {
     min-width: 38px;
     height: 32px;
-    padding: 0 12px;
+    padding: 0 min(12px, 2.8vw);
     border-radius: 999px;
     font-size: 15px;
     line-height: 32px;
@@ -289,19 +446,20 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
     font-size: 13.5px;
     opacity: 0.72;
   }
-  .scroll figure {
+  /* as tall as the window is, and no wider than its place */
+  .hang > figure {
     position: relative;
-    width: min(100%, 960px);
+    width: var(--wide);
     aspect-ratio: 960 / 1212;
     margin: 0;
   }
-  .scroll figure :is(img, canvas) {
+  .hang > figure > :is(img, canvas) {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
   }
-  .scroll canvas {
+  .hang > figure > canvas {
     opacity: 0;
   }
   .glow {
@@ -311,32 +469,493 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
     transition: opacity 900ms ease-in-out;
     pointer-events: none;
   }
-  .ascii[data-ready] .scroll canvas {
+  .ascii[data-ready] .hang > figure > canvas {
     opacity: 1;
+  }
+  .scroll[data-theme="slate"] img {
+    filter: invert(1) hue-rotate(180deg) brightness(0.86);
   }
   .ascii[data-ready] .scroll img {
     visibility: hidden;
   }
-  .scroll[data-over] canvas {
+  .scroll[data-over] .hang > figure > canvas {
     cursor: pointer;
   }
+  .hang > figure > canvas {
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+  /* ---- the lens ---- */
+  .ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--ink);
+    pointer-events: none;
+  }
+  .ring:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
+  .rays {
+    position: absolute;
+    inset: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .rays line {
+    stroke: var(--ink);
+    stroke-opacity: 0.34;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .glass canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px var(--ink);
+  }
+  .ascii:not([data-ready]) :is(.glass, .ring, .rays) {
+    opacity: 0;
+  }
+  .glass,
+  .ring,
+  .rays {
+    transition: opacity 500ms ease-in-out;
+  }
+  .kind {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 34px;
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  .kind b {
+    flex: none;
+    min-width: 28px;
+    height: 34px;
+    background: var(--ink);
+    color: var(--paper);
+    font: 600 24px/34px var(--font-mono);
+    text-align: center;
+  }
+  .kind b[data-none] {
+    background: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 38%, transparent);
+  }
+  .told [data-why] {
+    min-height: 5.1em;
+    margin-top: 8px;
+    font-size: 15.5px;
+    line-height: 1.7;
+  }
+  .odds {
+    position: relative;
+    display: block;
+    height: 12px;
+    margin-top: 12px;
+    background: linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 1px no-repeat;
+    transition: opacity 200ms ease-in-out;
+  }
+  .odds::before,
+  .odds::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    background: var(--ink);
+    transition:
+      scale 260ms var(--ease-out),
+      left 260ms var(--ease-out);
+  }
+  .odds::before {
+    inset: 3px 0;
+    transform-origin: 0 50%;
+    scale: min(1, var(--chance, 0)) 1;
+  }
+  .odds::after {
+    top: -3px;
+    bottom: -3px;
+    left: calc(var(--roll, 0) * 100%);
+    width: 3px;
+    margin-left: -1.5px;
+    background: #c6613f;
+    box-shadow: 0 0 0 1.5px var(--paper);
+  }
+  .odds[data-none] {
+    opacity: 0;
+  }
+  .told .throw {
+    min-height: 3.3em;
+    margin-top: 8px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+  }
+  /* ---- taken apart: the sheets lie on the picture until they slide ---- */
+  .leaves {
+    position: absolute;
+    inset: 0;
+    display: none;
+    transform-style: preserve-3d;
+    transform: perspective(5200px);
+    transition: transform 1100ms cubic-bezier(0.5, 0, 0.12, 1);
+  }
+  .ascii[data-apart] .leaves {
+    display: block;
+  }
+  .ascii[data-apart] .hang > figure > canvas,
+  .ascii[data-apart] :is(.ring, .rays, .glass) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ascii[data-apart] .hang > figure > canvas {
+    transition: none;
+  }
+  .ascii[data-apart="open"] .leaves {
+    transform: perspective(5200px) translate(var(--over), 0) rotateY(calc(var(--turn) + var(--lean, 0deg))) scale3d(var(--size), var(--size), 1);
+  }
+  .leaves :global(.leaf) {
+    position: absolute;
+    inset: 0;
+    transition:
+      transform 1100ms cubic-bezier(0.5, 0, 0.12, 1),
+      opacity 260ms ease-in-out,
+      background-color 700ms ease-in-out,
+      box-shadow 700ms ease-in-out;
+  }
+  .leaves :global(.leaf canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: translate 420ms var(--ease-out);
+  }
+  .leaves :global(.leaf p) {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    opacity: 0;
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 600;
+    white-space: nowrap;
+    /* the sheet stands at an angle; its label is widened to be read as if it did not */
+    transform: scaleX(1.62);
+    transform-origin: 0 100%;
+    transition: opacity 400ms ease-in-out 500ms;
+  }
+  .leaves :global(.leaf small) {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  .ascii[data-apart="open"] .leaves :global(.leaf) {
+    transform: translateZ(calc((var(--i) - var(--half)) * var(--gap)));
+    background: color-mix(in srgb, var(--paper) 20%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
+  }
+  .ascii[data-apart="open"] .leaves :global(.leaf p) {
+    opacity: 1;
+  }
+  .leaves[data-picked] :global(.leaf:not([data-on])) {
+    opacity: 0.3;
+  }
+  .leaves[data-picked] :global(.leaf[data-on]) {
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    box-shadow: 0 0 0 1.5px var(--ink);
+  }
+  .leafnote {
+    opacity: 0;
+    font-size: 15.5px;
+    line-height: 1.7;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 400ms ease-in-out;
+  }
+  .leafnote :global(b) {
+    margin-right: 1em;
+    font-weight: 600;
+  }
+  .ascii[data-apart="open"] .leafnote {
+    opacity: 1;
+    transition-delay: 600ms;
+  }
   @media (max-width: 999.98px) {
-    .scroll figure {
+    .hang > figure {
       width: auto;
       margin-inline: calc(-1 * var(--grid-margin));
     }
   }
+  .hang {
+    --tall: clamp(520px, calc(100svh - var(--header-h)), 1212px);
+    --inner: calc(min(100vw, var(--grid-max)) - 2 * var(--grid-margin));
+    --apart: clamp(28px, 3vw, 64px);
+    position: relative;
+  }
   @media (min-width: 1000px) {
     .hang {
-      grid-template-columns: minmax(270px, 340px) minmax(0, 960px);
+      --wide: min(calc(var(--tall) * 960 / 1212), calc(var(--inner) - 270px - var(--apart)));
+      grid-template-columns: minmax(270px, 340px) var(--wide);
       justify-content: space-between;
-      gap: clamp(32px, 4vw, 72px);
+      gap: 0 var(--apart);
     }
     .beside {
-      position: sticky;
-      top: 0;
-      align-self: start;
-      padding-block: clamp(20px, 5vh, 56px) 32px;
+      padding-block: clamp(12px, 4vh, 48px) 24px;
+    }
+    .hang > figure {
+      justify-self: end;
+    }
+  }
+  /* room for the lens at the right of the picture */
+  @media (min-width: 1180px) {
+    .hang {
+      --wide: min(calc(var(--tall) * 960 / 1212), calc(var(--inner) - 490px - 2 * var(--apart)));
+      grid-template-columns: minmax(250px, 340px) var(--wide) minmax(240px, 400px);
+    }
+    .glass {
+      align-self: center;
+      padding-block: 16px;
+    }
+    .told {
+      margin-top: 24px;
+    }
+    .rays {
+      display: block;
+    }
+    .leafnote {
+      position: absolute;
+      right: var(--grid-margin);
+      bottom: 20px;
+      width: calc(var(--inner) - 340px - var(--apart));
+    }
+  }
+  /* no room there: the lens lies under the picture, with its words beside it */
+  @media (max-width: 1179.98px) {
+    .glass {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(130px, 34%) minmax(0, 1fr);
+      gap: 20px;
+      align-items: center;
+      padding-block: 8px 40px;
+    }
+    .glass,
+    .leafnote {
+      grid-row: 3;
+    }
+    .leafnote {
+      grid-column: 1 / -1;
+    }
+    /* the strips are too narrow for their names: only the one drawn out has it */
+    .ascii[data-apart="open"] .leaves :global(.leaf:not([data-on]) p) {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 1000px) and (max-width: 1179.98px) {
+    .glass,
+    .leafnote {
+      grid-row: 2;
+    }
+  }
+  /* ---- how it is made: the words go by, the picture stays ---- */
+  .made {
+    padding-block: var(--space-96) var(--space-96);
+  }
+  .made header {
+    max-width: 44em;
+  }
+  .made h2 {
+    font-size: clamp(28px, 2.7vw, 40px);
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  .made header p {
+    margin-top: 14px;
+    font-family: var(--font-serif);
+    font-size: 18.5px;
+    line-height: 1.75;
+  }
+  .steps ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps li {
+    display: grid;
+    align-content: center;
+    min-height: 74svh;
+    opacity: 0.32;
+    transition: opacity 500ms ease-in-out;
+  }
+  .steps li[data-on] {
+    opacity: 1;
+  }
+  .steps h3 {
+    font-size: clamp(21px, 1.7vw, 26px);
+    line-height: 1.35;
+    font-weight: 600;
+  }
+  .steps li p {
+    max-width: 26em;
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+  .stage > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transition: opacity 600ms ease-in-out;
+  }
+  .sixteen {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    /* four by four of the picture's own shape, and a strip for the words */
+    grid-template-columns: 28px repeat(4, calc((100svh - 150px) / 4 * 0.792));
+    grid-template-rows: 24px repeat(4, calc((100svh - 150px) / 4));
+    gap: 10px;
+    place-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    font-size: 14.5px;
+    text-align: center;
+    transition:
+      opacity 700ms ease-in-out,
+      visibility 700ms;
+  }
+  .sixteen:lang(en) {
+    grid-template-columns: 62px repeat(4, calc((100svh - 150px) / 4 * 0.792));
+  }
+  .sixteen button {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    transition: scale 400ms var(--ease-out);
+  }
+  .sixteen button:hover {
+    z-index: 1;
+    scale: 1.06;
+  }
+  .sixteen button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .sixteen canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .made[data-sixteen] .sixteen {
+    opacity: 1;
+    visibility: visible;
+  }
+  .made[data-sixteen] .stage > canvas {
+    opacity: 0;
+  }
+  .redo {
+    margin-top: var(--space-64);
+    font-size: clamp(21px, 1.7vw, 26px);
+    font-weight: 600;
+  }
+  .redone {
+    display: grid;
+    gap: 48px 40px;
+    margin-top: 28px;
+  }
+  @media (min-width: 700px) {
+    .redone {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: end;
+  }
+  .pair p {
+    margin: 0;
+  }
+  .pair i {
+    display: block;
+    height: clamp(150px, 17vw, 260px);
+    background: var(--ink);
+    -webkit-mask: var(--of) 50% 100% / contain no-repeat;
+    mask: var(--of) 50% 100% / contain no-repeat;
+  }
+  .pair small {
+    display: block;
+    margin-top: 10px;
+    font-size: 13.5px;
+    opacity: 0.7;
+  }
+  .redone h4 {
+    margin-top: 18px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .redone p {
+    margin-top: 6px;
+    font-size: 15.5px;
+    line-height: 1.75;
+  }
+  @media (min-width: 1000px) {
+    .steps {
+      display: grid;
+      grid-template-columns: minmax(270px, 340px) minmax(0, 1fr);
+      gap: 0 var(--space-64);
+    }
+    /* the first step and the last are read with the picture at rest */
+    .steps ol {
+      padding-block: 13svh;
+    }
+  }
+  @media (max-width: 999.98px) {
+    .steps {
+      display: flex;
+      flex-direction: column;
+      margin-top: 28px;
+    }
+    .stage {
+      z-index: 1;
+      order: -1;
+      height: 52svh;
+      margin-inline: calc(-1 * var(--grid-margin));
+      background: var(--paper);
+      transition: background-color 900ms ease-in-out;
+    }
+    .steps li {
+      align-content: start;
+      min-height: 52svh;
+      padding-top: 32px;
+    }
+    .sixteen,
+    .sixteen:lang(en) {
+      grid-template-columns: 24px repeat(4, calc((52svh - 78px) / 4 * 0.792));
+      grid-template-rows: 18px repeat(4, calc((52svh - 78px) / 4));
+      gap: 7px;
+      font-size: 12.5px;
+    }
+    .sixteen:lang(en) {
+      grid-template-columns: 52px repeat(4, calc((52svh - 78px) / 4 * 0.792));
     }
   }
   /* ---- the parts below ---- */
@@ -453,7 +1072,7 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
   }
   @media (min-width: 1000px) {
     .machine {
-      grid-template-columns: 300px minmax(0, 1fr);
+      grid-template-columns: 320px minmax(0, 1fr);
       gap: 48px;
     }
     .plate {
@@ -608,19 +1227,121 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
     line-height: 22px;
     font-variant-numeric: tabular-nums;
   }
+  /* the picture stays in the window while the settings beside it are gone through */
   .plate {
+    --most: 0.82;
     min-width: 0;
+    position: sticky;
+    top: 24px;
+    align-self: start;
+  }
+  .shown {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
   }
   .plate canvas {
     display: block;
-    width: 100%;
     border-radius: 4px;
+    cursor: crosshair;
+    touch-action: pan-y;
   }
   .machine[data-ink="paper"] .plate canvas {
     border-radius: 0;
   }
-  :global(html[data-mode="dark"]) .machine[data-ink="paper"] .plate {
+  :global(html[data-mode="dark"]) .machine[data-ink="paper"] .plate canvas {
     background: #faf9f5;
+  }
+  .under {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+    min-height: 36px;
+    margin-top: 12px;
+  }
+  .under > p {
+    grid-area: 1 / 1;
+    color: var(--fg-3);
+    font-size: 14px;
+    transition: opacity 300ms ease-in-out;
+  }
+  .states {
+    display: flex;
+    opacity: 0;
+  }
+  .states span {
+    flex: 1 1 0;
+    overflow: hidden;
+    padding-right: 6px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .plate[data-open] .states {
+    grid-area: 1 / 1 / 2 / 3;
+    opacity: 1;
+  }
+  .plate[data-open] .look {
+    opacity: 0;
+  }
+  .plate[data-open] .under {
+    grid-template-rows: auto auto;
+  }
+  .plate[data-open] .under button {
+    grid-area: 2 / 2;
+  }
+  .under button,
+  .tips button {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: var(--bg-2);
+    font-size: 14px;
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+  .under button:hover,
+  .tips button:hover {
+    background: var(--bg-3);
+  }
+  .under button[aria-pressed="true"] {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  h3.tips {
+    margin-top: 44px;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  ul.tips {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tips li {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .tips h4 {
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: 600;
+  }
+  .tips p {
+    margin: 5px 0 12px;
+    color: var(--fg-2);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  @media (max-width: 999.98px) {
+    .plate {
+      --most: 0.36;
+      z-index: 2;
+      top: 0;
+      margin-inline: calc(-1 * var(--grid-margin));
+      padding: 12px var(--grid-margin) 10px;
+      background: var(--bg-1);
+      border-bottom: 1px solid var(--line-soft);
+    }
   }
   /* ---- elsewhere ---- */
   .also {

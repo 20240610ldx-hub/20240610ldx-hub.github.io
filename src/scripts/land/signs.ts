@@ -9,6 +9,8 @@ export const COLS = 16;
 export const ROWS = Math.ceil((DOTS.length + CHARS.length) / COLS);
 /** a character's number in the atlas; the dots are 1 … 5, nothing is 0 */
 export const at = (c: string) => DOTS.length + CHARS.indexOf(c);
+/** the character a number stands for; a dot is written as the dot nearest to it in size */
+export const signOf = (n: number) => (n < DOTS.length ? " ..:oo"[n] : CHARS[n - DOTS.length]);
 
 export function atlas(q: number, family: string, weight: number): HTMLCanvasElement {
   const c = document.createElement("canvas"), x = c.getContext("2d")!;

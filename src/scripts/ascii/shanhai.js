@@ -6,20 +6,70 @@
  * Asked for, steered and picked over by Dongxu Lee; the drawing code is mostly Claude Fable's work. It
  * began as the first screen of something else and is kept here nearly as it was written, comments and
  * all, with the site's own seal and typeface. The still part (mountains, banks, title) takes seconds to
- * work out, so it is drawn once and kept (src/assets/ascii); without that file it is worked out here.
+ * work out, so it is worked out once and every character of it kept (src/assets/ascii/shanhai.gz); without
+ * that file it is worked out here. Because it is kept as characters and not as a picture, any piece of it can
+ * be drawn at any size: the whole at the screen's own resolution, a few cells in the lens (glass.ts), or
+ * one layer by itself (leaves.ts).
  */
-export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
+/** the characters the still part is made of: two solid ones, then signs */
+export const CHARS = ['█', '▪', '#', '+', '|', '/', '\\', '-', '~', '_', ':', ';', '.', ',', "'"];
+/** weights and sizes they are set in */
+const FACES = [[500, 8], [650, 8], [550, 9], [600, 5], [700, 4]];
+/** what a character belongs to */
+export const PART = { sky: 0, cloud: 1, title: 2, seal: 3, far3: 4, far2: 5, far1: 6, middle: 7, left: 8, right: 9, water: 10, shore: 11, flood: 12, field: 13, ground: 14, dark: 15, black: 16, stone: 17, path: 18, house: 19 };
+const BAND = 24; // the strokes are looked up by strips this high
+function index(list) {
+  list.bands = [];
+  for (let i = 0; i < list.n; i++) (list.bands[Math.floor(list.y[i] / BAND)] ??= []).push(i);
+  for (let b = 0; b < list.bands.length; b++) list.bands[b] ??= [];
+  return list;
+}
+/** every stroke as bytes, one property after another, each as its difference from the stroke before; then which cells are water */
+export function pack(list, water) {
+  const n = list.n, out = [n & 255, n >> 8 & 255];
+  for (const key of ['x', 'y']) {
+    const step = Array.from({ length: n }, (_, i) => (list[key][i] - (i ? list[key][i - 1] : 0) + 65536) & 65535);
+    step.forEach(v => out.push(v & 255)); step.forEach(v => out.push(v >> 8));
+  }
+  for (const key of ['char', 'depth', 'face', 'part']) for (let i = 0; i < n; i++) out.push(list[key][i]);
+  for (let i = 0; i < water.length; i += 8) { let b = 0; for (let k = 0; k < 8; k++) b |= (water[i + k] || 0) << k; out.push(b); }
+  return new Uint8Array(out);
+}
+export function unpack(bytes) {
+  const n = bytes[0] | bytes[1] << 8, list = { n };
+  let at = 2;
+  for (const key of ['x', 'y']) {
+    const to = list[key] = new Uint16Array(n);
+    for (let i = 0; i < n; i++) to[i] = ((bytes[at + i] | bytes[at + n + i] << 8) + (i ? to[i - 1] : 0)) & 65535;
+    at += 2 * n;
+  }
+  for (const key of ['char', 'depth', 'face', 'part']) { list[key] = bytes.subarray(at, at + n); at += n; }
+  list.water = Uint8Array.from({ length: (bytes.length - at) * 8 }, (_, i) => bytes[at + (i >> 3)] >> (i & 7) & 1);
+  return index(list);
+}
+export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size = 1 }) {
+  // The scene is 960 by 1212 whatever the canvas is: everything below is drawn in those units, `scale` times as large.
+  const W = 960, H = 1212;
+  let scale = size;
+  const measured = c => { c.width = Math.round(W * scale); c.height = Math.round(H * scale); return c; };
+  measured(canvas);
   const context = canvas.getContext('2d');
   const face = (weight, px) => `${weight} ${px}px ${family}`;
   const cellWidth = 5, cellHeight = 6;
-  const cols = canvas.width / cellWidth, rows = canvas.height / cellHeight;
-  const sceneHeight = 720, sceneTop = (canvas.height - sceneHeight) / 2;
-  const unitX = canvas.width / 110, unitY = sceneHeight / 104;
+  const cols = W / cellWidth, rows = H / cellHeight;
+  const sceneHeight = 720, sceneTop = (H - sceneHeight) / 2;
+  const unitX = W / 110, unitY = sceneHeight / 104;
   const paper = '#e7e8dc', ink = '#242522', signal = '#aa8c61';
-  const terrain = document.createElement('canvas');
-  terrain.width = canvas.width; terrain.height = canvas.height;
-  const land = terrain.getContext('2d');
-  const riverCells = new Uint8Array(cols * rows);
+  // Every character set down in the still part, in order: where, which, how dark, how large, and what it belongs to.
+  let list = strokes; // as unpack() gives them
+  const notes = [];
+  let part = 0;
+  function set(char, x, y, color, weight = 500, size = 8, over = false) {
+    const tone = color[0] === '#' ? [1,3,5].map(i => parseInt(color.slice(i, i+2), 16)) : color.match(/\d+/g).map(Number);
+    const depth = Math.max(0, Math.min(1, (paperLight - light(tone)) / inkSpan));
+    if (over || depth >= .01) notes.push({ char, x: Math.round(x), y: Math.round(y), depth: over ? 1 : depth, face: FACES.findIndex(f => f[0] === weight && f[1] === size), part, over });
+  }
+  const riverCells = list ? list.water : new Uint8Array(cols * rows);
   // 墨层只存深浅,纸色与墨色在这里给:换一套配色不必重新烘焙。默认值就是作画时用的那一套。
   const paperTone = [231,232,220], inkTone = [36,37,34];
   const rgb = (color, alpha = 1) => `rgba(${color[0]},${color[1]},${color[2]},${alpha})`;
@@ -41,10 +91,9 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
   const horizon = 392;
   let scene = {phase: 'day', elevation: 50, day: .4, night: 0, moon: .5};
   let palette = {paper: paperTone, ink: inkTone, seal: '#a34335', signal: '#aa8c61', low: 0};
-  let inkSource = null;
   const tints = new Map();
-  function applyScene() {
-    scene = sceneNow();
+  function applyScene(at = sceneNow()) {
+    scene = at;
     tints.clear();
     const season = seasons[scene.season], power = season ? scene.strength || 0 : 0;
     const tag = {season: scene.season, power, accent: season && (scene.phase === 'night' && season.nightAccent || season.accent)};
@@ -70,15 +119,15 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     }
     return value;
   }
-  const sealX = canvas.width-40, sealY = 142;
+  const sealX = W-40, sealY = 142;
   const backdrop = document.createElement('canvas');
-  backdrop.width = canvas.width; backdrop.height = canvas.height;
+  measured(backdrop);
   const stage = backdrop.getContext('2d');
   let paused = true, elapsed = 0, previousTime = null, frame = null;
   let lastPaint = -100, sceneChecked = performance.now();
   // 换景时旧画面淡出:先把当时的画面存一张。
   const before = document.createElement('canvas');
-  before.width = canvas.width; before.height = canvas.height;
+  measured(before);
   let turned = -1e9, lanterns = [];
   function noise(x, y) {
     const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -217,13 +266,11 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
       const [ax,ay]=project(a),[bx,by]=project(b),dx=bx-ax,dy=by-ay;
       const steps=Math.ceil(Math.max(Math.abs(dx)/3,Math.abs(dy)/4));
       const char=mark || (Math.abs(dx)<2 ? '|' : Math.abs(dy)<2 ? '_' : dx*dy>0 ? '\\' : '/');
-      for(let i=0;i<=steps;i++) land.fillText(char,Math.round((ax+dx*i/steps)/3)*3,Math.round((ay+dy*i/steps)/4)*4);
+      for(let i=0;i<=steps;i++) set(char,Math.round((ax+dx*i/steps)/3)*3,Math.round((ay+dy*i/steps)/4)*4,color,600,5);
     };
-    land.save();land.font=face(600, 5);
-    const silhouette=[[-1,-.04,9],[-1,.135,14],[9,.135,14],[9,.3,9],[8,.25,4],[8,0,4],[0,0,4]];
-    land.fillStyle=paper;land.beginPath();
-    silhouette.forEach((point,i)=>{const [px,py]=project(point);if(i) land.lineTo(px,py);else land.moveTo(px,py);});
-    land.closePath();land.fill();land.fillStyle=color;
+    const silhouette=[[-1,-.04,9],[-1,.135,14],[9,.135,14],[9,.3,9],[8,.25,4],[8,0,4],[0,0,4]].map(project);
+    // the house hides the ground behind it
+    for(let i=notes.length-1;i>=0;i--) if(insidePeak(notes[i].x+2.5,notes[i].y+4,silhouette)) notes.splice(i,1);
     line([-1,-.04,9],[-1,.135,14]);line([-1,.135,14],[9,.135,14]);
     line([9,.135,14],[9,.3,9]);line([9,.3,9],[9,-.04,9]);
     line([9,-.04,9],[-1,-.04,9]);line([9,.135,14],[9,-.04,9]);
@@ -237,7 +284,6 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     [0,3,8].forEach(u=>line([u,0,4],[u,0,0],'|'));
     line([8,.25,4],[8,.25,0],'|');line([0,0,0],[3,0,4],'/');
     for(let step=0;step<3;step++) line([3,-.06-step*.03,3-step],[5,-.06-step*.03,3-step],'_');
-    land.restore();
   }
   const oxRider = [
     '          /\\             ',
@@ -283,10 +329,8 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     if (insidePeak(x, y, distantRanges[0])) return .65;
     return insidePeak(x, y, distantRanges[1]) ? .3 : 0;
   }
-  function glyph(ctx, char, x, y, color) {
-    ctx.fillStyle = color;
-    ctx.fillText(char, Math.round(x * cellWidth), Math.round(y * cellHeight));
-  }
+  /** a character on the grid; x and y in cells */
+  const glyph = (char, x, y, color, weight, size, over) => set(char, x * cellWidth, y * cellHeight, color, weight, size, over);
   function drawGridLetter(ctx, pattern, x, y, step, color) {
     ctx.font = face(700, step*2);
     ctx.fillStyle = color;
@@ -305,60 +349,77 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     drawGridLetter(ctx,sealLetters.L,33,6,3,color);
     ctx.restore();
   }
-  // 把画在纸色上的山水换算成透明底的墨层:透明度是墨的深浅,颜色反推到叠回纸上与原画一致。
-  function toInkLayer() {
-    const image = land.getImageData(0, 0, terrain.width, terrain.height), data = image.data;
-    for (let p = 0; p < data.length; p += 4) {
-      const depth = Math.max(0, Math.min(1, (paperLight - light([data[p],data[p+1],data[p+2]])) / inkSpan));
-      if (depth < .01) { data[p+3] = 0; continue; }
-      for (let k = 0; k < 3; k++) data[p+k] = Math.max(0, Math.min(255, Math.round((data[p+k] - paperTone[k]*(1-depth)) / depth)));
-      data[p+3] = Math.round(depth*255);
-    }
-    land.putImageData(image, 0, 0);
-  }
-  // 墨层叠到纸色上,得到每帧要先铺的底图。配色不是默认那套时,墨迹统一染成新墨色,印章单独重盖。
-  function composeBackdrop(inkLayer) {
-    const width = backdrop.width, height = backdrop.height;
-    inkSource = inkLayer;
-    stage.globalCompositeOperation = 'source-over';
-    stage.clearRect(0, 0, width, height);
-    stage.drawImage(inkLayer, 0, 0);
-    if (palette.ink !== inkTone) {
-      stage.globalCompositeOperation = 'source-in';
-      stage.fillStyle = rgb(palette.ink); stage.fillRect(0, 0, width, height);
-      stage.globalCompositeOperation = 'source-over';
-      stage.clearRect(sealX-1, sealY-1, 28, 28);
-      drawSeal(stage, palette.seal);
-    }
-    drawSeason(stage);
+  // 把静止的部分画到任何一张画布上:整幅、放大镜里的一小块、拆开后的某一层,都走这里。
+  // 墨只记深浅,这里才染上当前的墨色;ctx 已经带好缩放和平移,并且是透明的。
+  // box 是只画哪一块 [x0, y0, x1, y1],want(part) 是只画哪几样。
+  function scenery(ctx, { box = null, want = null, season = true, sky = true, sheet = true, made = null, plain = false } = {}) {
+    ctx.globalCompositeOperation = 'source-over';
+    if (plain) return lay(ctx, box, want);
+    if (made) {
+      // 已经有一张现成的墨(小图用),只要染成当前的墨色
+      ctx.drawImage(made, 0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = rgb(palette.ink); ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'source-over';
+    } else lay(ctx, box, want);
+    if (!want || want(PART.seal)) drawSeal(ctx, palette.seal);
+    if (season) drawSeason(ctx, box);
     if (palette.night) {
       // 夜里墨是亮的,近岸那片浓墨会反成一大块亮面压过山和渔火:越靠下越压暗。
-      const fade = stage.createLinearGradient(0, 840, 0, 1060);
+      const fade = ctx.createLinearGradient(0, 840, 0, 1060);
       fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,.72)');
-      stage.globalCompositeOperation = 'destination-out';
-      stage.fillStyle = fade; stage.fillRect(0, 840, width, height - 840);
-      stage.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = fade; ctx.fillRect(0, 840, W, H - 840);
+      ctx.globalCompositeOperation = 'source-over';
     }
     if (palette.dawn) {
       // 晨雾:山脚再淡一层。
-      const mist = stage.createLinearGradient(0, 520, 0, 660);
+      const mist = ctx.createLinearGradient(0, 520, 0, 660);
       mist.addColorStop(0, rgb(palette.paper, 0)); mist.addColorStop(.5, rgb(palette.paper, .6 * palette.low)); mist.addColorStop(1, rgb(palette.paper, 0));
-      stage.fillStyle = mist; stage.fillRect(0, 520, width, 140);
+      if (!sheet) ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = mist; ctx.fillRect(0, 520, W, 140);
     }
     // 以下都垫在墨层之下,后画的在更底下:日月星 → 光晕 → 霞光 → 纸。山和云会挡住日月。
-    stage.globalCompositeOperation = 'destination-over';
-    drawSky(stage);
-    if (palette.low) {
-      // 钟形过渡:直线升降会在最亮处折出一道硬边。
-      const glow = stage.createLinearGradient(0, 120, 0, 560);
-      for (let k = 0; k <= 24; k++) {
-        const u = k / 24;
-        glow.addColorStop(u, rgb(palette.tone.glow, .62 * palette.low * Math.exp(-Math.pow((u - .6) / .23, 2)) * Math.min(1, u / .12, (1 - u) / .1)));
+    ctx.globalCompositeOperation = 'destination-over';
+    if (sky) {
+      drawSky(ctx);
+      if (palette.low) {
+        // 钟形过渡:直线升降会在最亮处折出一道硬边。
+        const glow = ctx.createLinearGradient(0, 120, 0, 560);
+        for (let k = 0; k <= 24; k++) {
+          const u = k / 24;
+          glow.addColorStop(u, rgb(palette.tone.glow, .62 * palette.low * Math.exp(-Math.pow((u - .6) / .23, 2)) * Math.min(1, u / .12, (1 - u) / .1)));
+        }
+        ctx.fillStyle = glow; ctx.fillRect(0, 120, W, 440);
       }
-      stage.fillStyle = glow; stage.fillRect(0, 120, width, 440);
     }
-    stage.fillStyle = rgb(palette.paper); stage.fillRect(0, 0, width, height);
-    stage.globalCompositeOperation = 'source-over';
+    if (sheet) { ctx.fillStyle = rgb(palette.paper); ctx.fillRect(0, 0, W, H); }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  function lay(ctx, box, want, which = null, dim = false) {
+    ctx.textBaseline = 'top'; ctx.fillStyle = rgb(palette.ink);
+    const { x, y, char, depth, face: kind, part: of, bands } = list;
+    let font = -1;
+    const one = i => {
+      if (want && !want(of[i] & 31)) return;
+      if (box && (x[i] < box[0] - 10 || x[i] > box[2] || y[i] < box[1] - 10 || y[i] > box[3])) return;
+      if (kind[i] !== font) ctx.font = face(...FACES[font = kind[i]]);
+      ctx.globalAlpha = Math.pow(depth[i] / 255, .9) * (dim && y[i] > 840 ? 1 - .72 * Math.min(1, (y[i] - 840) / 220) : 1); // 淡字按透明度画出来会偏轻,补回一点
+      const c = CHARS[char[i]];
+      if (c === '█') ctx.fillRect(x[i], y[i], cellWidth, cellHeight);
+      else if (c === '▪') ctx.fillRect(x[i], y[i], 3, 4);
+      else if (of[i] & 128) { ctx.globalCompositeOperation = 'destination-out'; ctx.fillText(c, x[i], y[i]); ctx.globalCompositeOperation = 'source-over'; }
+      else ctx.fillText(c, x[i], y[i]);
+    };
+    if (which) which.forEach(one);
+    else if (box) for (let b = Math.max(0, Math.floor((box[1] - 10) / BAND)); b <= Math.min(bands.length - 1, Math.floor(box[3] / BAND)); b++) bands[b].forEach(one);
+    else for (let i = 0; i < list.n; i++) one(i);
+    ctx.globalAlpha = 1;
+  }
+  function composeBackdrop() {
+    stage.setTransform(1, 0, 0, 1, 0, 0);
+    stage.clearRect(0, 0, backdrop.width, backdrop.height);
+    stage.setTransform(scale, 0, 0, scale, 0, 0);
+    scenery(stage);
   }
   // 当季点缀落在哪:只按山形和河岸取点,每季算一次。每项是 [x, y, 两个 0..1 的随机数],冬天的 x、y 是字符格。
   const spotCache = {};
@@ -397,11 +458,15 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     }
     return spots;
   }
-  function drawSeason(ctx) {
+  function drawSeason(ctx, box) {
     const name = palette.season, power = palette.power;
     if (!power) return;
     ctx.font = face(700, 8); ctx.textBaseline = 'top';
     for (const [x, y, a, b] of seasonSpots(name)) {
+      if (box) {
+        const px = name === 'winter' ? x * cellWidth : x, py = name === 'winter' ? y * cellHeight : y;
+        if (px < box[0] - 10 || px > box[2] || py < box[1] - 10 || py > box[3]) continue;
+      }
       if (name === 'winter') {
         if (b > power * a) continue;
         ctx.fillStyle = rgb(palette.accent, palette.night ? .34 : .92);
@@ -449,7 +514,7 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
       drawHalo(ctx, mx, my, 120, cream, .08 + .18 * bright);
       ctx.font = face(700, 9);
       for (let i = 0; i < 130 - 70 * bright; i++) {
-        const x = Math.round(noise(i, 3) * canvas.width / cellWidth) * cellWidth, y = Math.round(noise(i, 5) * 356 / cellHeight) * cellHeight;
+        const x = Math.round(noise(i, 3) * W / cellWidth) * cellWidth, y = Math.round(noise(i, 5) * 356 / cellHeight) * cellHeight;
         if (!clearSky(x, y) || Math.hypot(x - mx, y - my) < 76) continue;
         const kind = noise(i, 9);
         ctx.fillStyle = rgb(palette.ink, .28 + noise(i, 13) * .6);
@@ -479,126 +544,116 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     D: ['11111100','11111110','11000111',...Array(10).fill('11000011'),'11000111','11111110','11111100'],
     L: [...Array(14).fill('11000000'),'11111111','11111111']
   };
-  function buildTerrain() {
-    land.fillStyle = paper; land.fillRect(0, 0, terrain.width, terrain.height);
-    land.font = face(500, 8); land.textBaseline = 'top';
-    // 先把每格属于哪层山算好:勾山脊轮廓要看邻格,现算会多出几倍的多边形判断。
-    // Float64:下面用 layer === .3 这类比较,单精度存不准 .3 和 .65。
-    const layers = new Float64Array(cols * rows);
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) layers[y * cols + x] = mountainLayer(x * cellWidth / unitX, (y * cellHeight - sceneTop) / unitY);
+  // 先把每格属于哪层山算好:勾山脊轮廓要看邻格,现算会多出几倍的多边形判断。
+  // Float64:下面用 layer === .3 这类比较,单精度存不准 .3 和 .65。
+  const rowCache = [];
+  function rowAt(y) {
+    if (rowCache[y]) return rowCache[y];
+    const layers = new Float64Array(cols), across = new Float32Array(cols);
+    for (let x = 0; x < cols; x++) layers[x] = mountainLayer(x * cellWidth / unitX, (y * cellHeight - sceneTop) / unitY);
     // 每格在所属山体这一行里的横向位置(0 靠左缘,1 靠右缘),用来分受光面与背光面。
-    const across = new Float32Array(cols * rows);
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols;) {
+    for (let x = 0; x < cols;) {
       let end = x;
-      while (end + 1 < cols && layers[y * cols + end + 1] === layers[y * cols + x]) end++;
-      for (let k = x; k <= end; k++) across[y * cols + k] = end > x ? (k - x) / (end - x) : .5;
+      while (end + 1 < cols && layers[end + 1] === layers[x]) end++;
+      for (let k = x; k <= end; k++) across[k] = end > x ? (k - x) / (end - x) : .5;
       x = end + 1;
     }
-    const reliefAt = (sx, sy) => reliefNoise(sx * .14, sy * .18) * .68 + reliefNoise(sx * .39 + 21, sy * .43) * .32;
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const sx = x * cellWidth / unitX, sy = (y * cellHeight - sceneTop) / unitY;
-        const random = noise(x, y), layer = layers[y * cols + x];
-        const near = Math.max(0, Math.min(1, (sy - 24) / 120));
-        const relief = reliefAt(sx, sy);
-        // 光从左上来:山体右半背光,笔触更密更重;再叠一点起伏,免得明暗交界是一条直线。
-        const turn = Math.max(0, Math.min(1, (across[y * cols + x] - .15) / .7));
-        const shadeSide = Math.max(0, Math.min(1, turn * turn * (3 - 2 * turn) * .85 + .1 - (reliefAt(sx + 1.2, sy + .6) - reliefAt(sx - 1.2, sy - .6)) * 2.2));
-        const depth = layer === .3 ? .26 : layer === .65 ? .43 : layer === 1 ? .56 : layer === 1.5 ? .67 : layer === 2 ? .83 : 1;
-        const baseY = layer === .3 ? 32 : layer === .65 ? 43 : layer === 1 ? 53 : layer === 1.5 ? 47 : layer === 2 ? 56 : 68;
-        const mistHeight = (reliefNoise(sx*.06+layer*7,sy*.025)-.5)*(layer <= 1 ? 8 : 4);
-        const footHeight = layer >= 2 ? 22 : layer === 1.5 ? 15 : layer === 1 ? 16 : 11;
-        const footPosition = Math.max(0, Math.min(1, (baseY-sy+mistHeight)/footHeight));
-        const foot = footPosition*footPosition*(3-2*footPosition);
-        const valleyMist = layer <= 1 ? Math.max(0, 1-Math.abs(sy-31-reliefNoise(sx*.055,7)*10)/7)*.6 : 0;
-        const footGround = layer < 2 && sy > 45 && sy < 85 ? Math.max(...[4,8,12,16].map(offset => mountainLayer(sx,sy-offset) >= 2 ? 1-offset/20 : 0)) : 0;
-        const tone = Math.min(1, depth * (.82 + relief*.18) * foot * (1-valleyMist*.4) * (layer > 1 ? .7 + .4*shadeSide : .82 + .3*shadeSide));
-        const mountainColor = `rgb(${Math.round(231-207*tone)},${Math.round(232-205*tone)},${Math.round(220-193*tone)})`;
-        const river = riverAt(sx, sy);
-        const shore = .8;
-        const edge = (reliefNoise(sx * .5, sy * .35) - .5) * .8;
-        const distance = edge - river.distance;
-        const water = layer > 1 || sy <= 45 ? 0 : Math.max(0, Math.min(1, (distance + shore) / (2 * shore)));
-        const floodWidth = 3 + near * 4 + (river.side > 0 && river.progress > .55 ? 4 : 1.5);
-        const bankFade = layer > 1 ? 1 : Math.max(0, Math.min(1, -distance / (floodWidth + 10)));
-        const flood = layer > 1 || sy <= 51 ? 0 : Math.max(0, Math.min(1, (distance + floodWidth) / floodWidth)) * (1 - water);
-        const isWater = noise(x + 137, y + 67) < water;
-        const isFlood = !isWater && noise(x + 79, y + 191) < flood;
-        riverCells[y * cols + x] = isWater ? 1 : 0;
-        if (isWater) {
-          const rippleX = sx + (reliefNoise(sx * .8, sy * .6) - .5) * 1.8;
-          const reflectedPeak = sy > 67 && sy < 103 && insidePeak(rippleX, 134 - sy, rightPeak) || sy > 57 && sy < 80 && leftPeaks.some(points => insidePeak(rippleX, 114 - sy, points));
-          const cluster = reliefNoise(sx * .45, sy * .22);
-          const density = (.025 + near * .025 + (reflectedPeak ? .04 : 0)) * (.3 + cluster);
-          const boatSpace = Math.pow((sx - 44) / 8, 2) + Math.pow((sy - 88) / 10, 2) < 1;
-          if (!boatSpace && noise(y + 41, x + 23) < density) {
-            const mark = noise(y,x) < .8 ? '.:,\''[Math.floor(noise(x+9,y+11)*4)] : '|/\\'[Math.floor(noise(x+23,y+7)*3)];
-            glyph(land, reflectedPeak && noise(x+5,y+3) < .6 ? '|' : mark, x, y, reflectedPeak ? '#7d8672' : '#a0a68f');
-          }
-          continue;
-        }
-        if (layer < 2 && sy > 55 && river.distance >= 0 && river.distance < 2.3) {
-          if (noise(y + 41, x + 23) < .6) glyph(land, ':/\\,'[Math.floor(noise(y, x)*4)], x, y, '#8d9a82');
-          continue;
-        }
-        if (isFlood) {
-          if (noise(y + 41, x + 23) < .18 + bankFade * .3) glyph(land, ':.,/\\'[Math.floor(noise(y, x) * 5)], x, y, bankFade > .65 ? '#858e78' : '#a1a890');
-          continue;
-        }
-        if (farmPlots.some(points => insidePeak(sx,sy,points))) {
-          if (random < .1) glyph(land, ',', x, y, '#a4ab95');
-          continue;
-        }
-        if (!layer && sy < 54 && !water) continue;
-        let char;
-        const texture = reliefNoise(sx*.52 + sy*.09,sy*.16);
-        if (layer && layer <= 1) {
-          char = random < .2 ? ':' : layer === 1 && shadeSide > .72 ? '|' : texture > .5 ? '/' : '\\';
-        }
-        else if (layer > 1) {
-          const seam = reliefNoise(sx*.8 + sy*.08,sy*.08);
-          char = shadeSide > .7 ? (layer > 1.5 && noise(x+3,y+11) < .22 ? '#' : seam < .55 ? '|' : '\\')
-            : shadeSide > .38 ? (seam < .4 ? '|' : texture > .5 ? '/' : '\\')
-            : noise(x+3,y+11) < .3 ? ':' : texture > .45 ? '/' : '.';
-        }
-        else char = random < .18 ? ':' : texture > .58 ? '/' : texture < .38 ? '\\' : '|';
-        const darkness = (layer && layer <= 1) || sy <= 47 ? 0 : Math.max(0, Math.min(1, (near*.85 + .18 - relief)*1.7)) * bankFade * bankFade * (layer > 1 ? foot*foot : 1-footGround*.9);
-        const density = layer ? (layer === .3 ? .28 : layer === .65 ? .42 : layer === 1 ? .58 : .68 + depth*.3) * (.65 + texture*.35) * (.08 + foot*.92) * (1-valleyMist) : (.3 + near * .68 + (relief - .5) * .18) * (.35 + bankFade * .65) * (1-footGround*.3);
-        const gx = x + (noise(y, x) - .5) * .2, gy = y + (random - .5) * .12;
-        if (layer) {
-          land.font = layer >= 2 ? face(650, 8) : face(500, 8);
-          // 不勾边线:山靠笔触疏密立起来,边界自然淡出。
-          const rim = Math.min(1, Math.min(across[y * cols + x], 1 - across[y * cols + x]) / .16);
-          if (random < density * (layer > 1 ? (.68 + .42*shadeSide) * (.3 + .7*rim) : 1)) glyph(land, char, gx, gy, mountainColor);
-          land.font = face(500, 8);
-          continue;
-        }
-        if (darkness > .1) {
-          const shade = Math.max(0, Math.min(1, (darkness-.35)/.65));
-          const pixel = noise(x+31,y+73) < shade*shade*(3-2*shade);
-          if (pixel) {
-            land.fillStyle = ink;
-            land.fillRect(x * cellWidth, y * cellHeight, cellWidth, cellHeight);
-          } else if (random < .55 + darkness*.4) {
-            const gray = Math.round(159-darkness*118);
-            const mark = darkness > .4 ? '#' : darkness > .22 ? '+' : char;
-            glyph(land, mark, gx, gy, `rgb(${gray},${gray+2},${gray-7})`);
-          }
-          if (pixel && texture > .38 && random > .58) glyph(land, char, gx, gy, paper);
-        } else if (random < density) {
-          const groundTone = bankFade < .8 ? .38 : relief > .55 ? .92 : .7;
-          const tone = groundTone*(1-footGround*.75);
-          glyph(land, footGround > .25 ? ':;/.'[Math.floor(random*4)] : char, gx, gy, `rgb(${Math.round(231-207*tone)},${Math.round(232-205*tone)},${Math.round(220-193*tone)})`);
-        }
-      }
+    return rowCache[y] = { layers, across };
+  }
+  const reliefAt = (sx, sy) => reliefNoise(sx * .14, sy * .18) * .68 + reliefNoise(sx * .39 + 21, sy * .43) * .32;
+  /**
+   * 一格里放什么。chance 是落字的机会,roll 是这一格固定的骰子:roll 小于 chance 就落字。
+   * 画整幅和放大镜里讲解某一格,问的是同一个函数。
+   */
+  function decide(x, y) {
+    const { layers, across } = rowAt(y);
+    const sx = x * cellWidth / unitX, sy = (y * cellHeight - sceneTop) / unitY;
+    const random = noise(x, y), layer = layers[x];
+    const near = Math.max(0, Math.min(1, (sy - 24) / 120));
+    const relief = reliefAt(sx, sy);
+    // 光从左上来:山体右半背光,笔触更密更重;再叠一点起伏,免得明暗交界是一条直线。
+    const turn = Math.max(0, Math.min(1, (across[x] - .15) / .7));
+    const shadeSide = Math.max(0, Math.min(1, turn * turn * (3 - 2 * turn) * .85 + .1 - (reliefAt(sx + 1.2, sy + .6) - reliefAt(sx - 1.2, sy - .6)) * 2.2));
+    const depth = layer === .3 ? .26 : layer === .65 ? .43 : layer === 1 ? .56 : layer === 1.5 ? .67 : layer === 2 ? .83 : 1;
+    const baseY = layer === .3 ? 32 : layer === .65 ? 43 : layer === 1 ? 53 : layer === 1.5 ? 47 : layer === 2 ? 56 : 68;
+    const mistHeight = (reliefNoise(sx*.06+layer*7,sy*.025)-.5)*(layer <= 1 ? 8 : 4);
+    const footHeight = layer >= 2 ? 22 : layer === 1.5 ? 15 : layer === 1 ? 16 : 11;
+    const footPosition = Math.max(0, Math.min(1, (baseY-sy+mistHeight)/footHeight));
+    const foot = footPosition*footPosition*(3-2*footPosition);
+    const valleyMist = layer <= 1 ? Math.max(0, 1-Math.abs(sy-31-reliefNoise(sx*.055,7)*10)/7)*.6 : 0;
+    const footGround = layer < 2 && sy > 45 && sy < 85 ? Math.max(...[4,8,12,16].map(offset => mountainLayer(sx,sy-offset) >= 2 ? 1-offset/20 : 0)) : 0;
+    const tone = Math.min(1, depth * (.82 + relief*.18) * foot * (1-valleyMist*.4) * (layer > 1 ? .7 + .4*shadeSide : .82 + .3*shadeSide));
+    const river = riverAt(sx, sy);
+    const shore = .8;
+    const edge = (reliefNoise(sx * .5, sy * .35) - .5) * .8;
+    const distance = edge - river.distance;
+    const water = layer > 1 || sy <= 45 ? 0 : Math.max(0, Math.min(1, (distance + shore) / (2 * shore)));
+    const floodWidth = 3 + near * 4 + (river.side > 0 && river.progress > .55 ? 4 : 1.5);
+    const bankFade = layer > 1 ? 1 : Math.max(0, Math.min(1, -distance / (floodWidth + 10)));
+    const flood = layer > 1 || sy <= 51 ? 0 : Math.max(0, Math.min(1, (distance + floodWidth) / floodWidth)) * (1 - water);
+    const isWater = noise(x + 137, y + 67) < water;
+    const isFlood = !isWater && noise(x + 79, y + 191) < flood;
+    const cell = { x, y, layer, depth, shade: shadeSide, foot, mist: valleyMist, part: PART.sky, chance: 0, roll: random, char: '' };
+    const place = (kind, chance, roll, char, color, more) => Object.assign(cell, { part: kind, chance, roll, char: roll < chance ? char : '', color, gx: x, gy: y }, more);
+    if (isWater) {
+      const rippleX = sx + (reliefNoise(sx * .8, sy * .6) - .5) * 1.8;
+      const reflectedPeak = sy > 67 && sy < 103 && insidePeak(rippleX, 134 - sy, rightPeak) || sy > 57 && sy < 80 && leftPeaks.some(points => insidePeak(rippleX, 114 - sy, points));
+      const cluster = reliefNoise(sx * .45, sy * .22);
+      const density = (.025 + near * .025 + (reflectedPeak ? .04 : 0)) * (.3 + cluster);
+      const boatSpace = Math.pow((sx - 44) / 8, 2) + Math.pow((sy - 88) / 10, 2) < 1;
+      const mark = noise(y,x) < .8 ? '.:,\''[Math.floor(noise(x+9,y+11)*4)] : '|/\\'[Math.floor(noise(x+23,y+7)*3)];
+      return place(PART.water, boatSpace ? 0 : density, noise(y+41, x+23), reflectedPeak && noise(x+5,y+3) < .6 ? '|' : mark, reflectedPeak ? '#7d8672' : '#a0a68f', { reflected: !!reflectedPeak });
     }
-    land.font = face(550, 9);
-    for (const cloud of clouds) {
-      for (const [col,row,char,soft] of cloudMarks(cloud)) {
-        glyph(land, char, cloud.x*unitX/cellWidth+col, (sceneTop+cloud.y*unitY)/cellHeight+row, soft ? '#a9ad9e' : '#7f8674');
-      }
+    if (layer < 2 && sy > 55 && river.distance >= 0 && river.distance < 2.3) return place(PART.shore, .6, noise(y + 41, x + 23), ':/\\,'[Math.floor(noise(y, x)*4)], '#8d9a82');
+    if (isFlood) return place(PART.flood, .18 + bankFade * .3, noise(y + 41, x + 23), ':.,/\\'[Math.floor(noise(y, x) * 5)], bankFade > .65 ? '#858e78' : '#a1a890');
+    if (farmPlots.some(points => insidePeak(sx,sy,points))) return place(PART.field, .1, random, ',', '#a4ab95');
+    if (!layer && sy < 54 && !water) return cell;
+    let char;
+    const texture = reliefNoise(sx*.52 + sy*.09,sy*.16);
+    if (layer && layer <= 1) {
+      char = random < .2 ? ':' : layer === 1 && shadeSide > .72 ? '|' : texture > .5 ? '/' : '\\';
     }
-    land.font = face(500, 8);
+    else if (layer > 1) {
+      const seam = reliefNoise(sx*.8 + sy*.08,sy*.08);
+      char = shadeSide > .7 ? (layer > 1.5 && noise(x+3,y+11) < .22 ? '#' : seam < .55 ? '|' : '\\')
+        : shadeSide > .38 ? (seam < .4 ? '|' : texture > .5 ? '/' : '\\')
+        : noise(x+3,y+11) < .3 ? ':' : texture > .45 ? '/' : '.';
+    }
+    else char = random < .18 ? ':' : texture > .58 ? '/' : texture < .38 ? '\\' : '|';
+    const darkness = (layer && layer <= 1) || sy <= 47 ? 0 : Math.max(0, Math.min(1, (near*.85 + .18 - relief)*1.7)) * bankFade * bankFade * (layer > 1 ? foot*foot : 1-footGround*.9);
+    const density = layer ? (layer === .3 ? .28 : layer === .65 ? .42 : layer === 1 ? .58 : .68 + depth*.3) * (.65 + texture*.35) * (.08 + foot*.92) * (1-valleyMist) : (.3 + near * .68 + (relief - .5) * .18) * (.35 + bankFade * .65) * (1-footGround*.3);
+    const gx = x + (noise(y, x) - .5) * .2, gy = y + (random - .5) * .12;
+    if (layer) {
+      // 不勾边线:山靠笔触疏密立起来,边界自然淡出。
+      const rim = Math.min(1, Math.min(across[x], 1 - across[x]) / .16);
+      const kind = layer === .3 ? PART.far3 : layer === .65 ? PART.far2 : layer === 1 ? PART.far1 : layer === 1.5 ? PART.middle : layer === 2 ? PART.left : PART.right;
+      return place(kind, density * (layer > 1 ? (.68 + .42*shadeSide) * (.3 + .7*rim) : 1), random, char, `rgb(${Math.round(231-207*tone)},${Math.round(232-205*tone)},${Math.round(220-193*tone)})`, { gx, gy, weight: layer >= 2 ? 650 : 500, rim });
+    }
+    if (darkness > .1) {
+      const shade = Math.max(0, Math.min(1, (darkness-.35)/.65)), black = shade*shade*(3-2*shade), blot = noise(x+31,y+73);
+      if (blot < black) return Object.assign(cell, { part: PART.black, chance: black, roll: blot, char: '█', darkness, over: texture > .38 && random > .58 ? char : '', gx, gy });
+      const gray = Math.round(159-darkness*118);
+      return place(PART.dark, .55 + darkness*.4, random, darkness > .4 ? '#' : darkness > .22 ? '+' : char, `rgb(${gray},${gray+2},${gray-7})`, { gx, gy, darkness });
+    }
+    const groundTone = (bankFade < .8 ? .38 : relief > .55 ? .92 : .7)*(1-footGround*.75);
+    return place(PART.ground, density, random, footGround > .25 ? ':;/.'[Math.floor(random*4)] : char, `rgb(${Math.round(231-207*groundTone)},${Math.round(232-205*groundTone)},${Math.round(220-193*groundTone)})`, { gx, gy });
+  }
+  /** 把静止的部分从头排一遍,记下每一个字(tools/ascii/bake.py 存成文件;没有那份文件时在页面里现排,要几秒) */
+  function buildTerrain() {
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      const cell = decide(x, y);
+      part = cell.part;
+      riverCells[y * cols + x] = part === PART.water ? 1 : 0;
+      if (part === PART.black) {
+        glyph('█', x, y, ink);
+        if (cell.over) glyph(cell.over, cell.gx, cell.gy, ink, 500, 8, true);
+      } else if (cell.char) glyph(cell.char, cell.gx, cell.gy, cell.color, cell.weight);
+    }
+    part = PART.cloud;
+    for (const cloud of clouds) for (const [col,row,char,soft] of cloudMarks(cloud)) {
+      glyph(char, cloud.x*unitX/cellWidth+col, (sceneTop+cloud.y*unitY)/cellHeight+row, soft ? '#a9ad9e' : '#7f8674', 550, 9);
+    }
+    part = PART.stone;
     const stones = [['1'],['11'],['01','11'],['011','111','110'],['0110','1111','1110']];
     for (let i = 0; i < 150; i++) {
       const sx = noise(i,83)*110, sy = 58+noise(i,117)*58;
@@ -615,10 +670,8 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
         if (riverAt(px*cellWidth/unitX,(py*cellHeight-sceneTop)/unitY).distance < 1) return;
         const neighbors = [stone[y-1]?.[x],stone[y+1]?.[x],stone[y][x-1],stone[y][x+1]].filter(value => value === '1').length;
         const core = stone.length === 1 ? noise(i,167) > .7 : neighbors >= 3 && noise(i+x,y+173) > .3;
-        if (core) {
-          land.fillStyle = ink;
-          land.fillRect(px*cellWidth+1,py*cellHeight+1,3,4);
-        } else glyph(land,neighbors > 1 ? '#' : ':',px,py,neighbors > 1 ? '#747c69' : '#979e8b');
+        if (core) set('▪', px*cellWidth+1, py*cellHeight+1, ink);
+        else glyph(neighbors > 1 ? '#' : ':',px,py,neighbors > 1 ? '#747c69' : '#979e8b');
       }));
     }
     const fieldPaths = [
@@ -634,6 +687,7 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     ];
     for (const [pathIndex,points] of fieldPaths.entries()) {
       const villageField = pathIndex < farmPlots.length+fieldBeds.length*2;
+      part = villageField ? PART.field : PART.path;
       for (let i = 1; i < points.length; i++) {
         const [ax, ay] = points[i - 1], [bx, by] = points[i];
         const steps = Math.ceil(Math.max(Math.abs(bx - ax) * unitX / cellWidth, Math.abs(by - ay) * unitY / cellHeight));
@@ -645,17 +699,19 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
             const gx=x*unitX/cellWidth,gy=(sceneTop+y*unitY)/cellHeight;
             if (villageField && (step === 0 && i > 1 || (Math.round(gx)+Math.round(gy))%3 === 0)) continue;
             const mark = villageField && Math.abs(slope)<.35 ? '_' : slope>0 ? '\\' : '/';
-            glyph(land, step % 4 === 0 ? ':' : mark, gx, gy, villageField ? '#929d83' : y < 93 ? '#879479' : '#c7c9b9');
+            glyph(step % 4 === 0 ? ':' : mark, gx, gy, villageField ? '#929d83' : y < 93 ? '#879479' : '#c7c9b9');
           }
         }
       }
     }
+    part = PART.house;
     drawFarmhouse(-78,2.4,'#87917a');
     drawFarmhouse(-32,1.2,'#65715b');
-    const inscriptionRight = canvas.width-14;
-    [...'山海寻讯'].forEach((char,i) => drawGridLetter(land,titleLetters[char],inscriptionRight-26,14+i*30,2,'#59634f'));
-    drawSeal(land,'#a34335');
-    toInkLayer();
+    part = PART.title;
+    [...'山海寻讯'].forEach((char,i) => titleLetters[char].forEach((row,iy) => [...row].forEach((bit,ix) => {
+      if (bit === '1') set('#', W-14-26+ix*2, 14+i*30+iy*2, '#59634f', 700, 4);
+    })));
+    list = index({ n: notes.length, water: riverCells, x: notes.map(n => n.x), y: notes.map(n => n.y), char: notes.map(n => CHARS.indexOf(n.char)), depth: notes.map(n => Math.round(n.depth * 255)), face: notes.map(n => n.face), part: notes.map(n => n.part | (n.over ? 128 : 0)) });
   }
   const boat = [
     '        |                ',
@@ -672,9 +728,30 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     '  \\__________________/   '
   ];
   function paint(time) {
-    const seconds = time / 1000;
+    context.setTransform(1, 0, 0, 1, 0, 0);
     context.drawImage(backdrop, 0, 0);
-    context.font = face(550, 9); context.textBaseline = 'top';
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    moving(context, time / 1000);
+    const since = (performance.now() - turned) / 900;
+    if (since < 1) {
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.globalAlpha = 1 - since * since * (3 - 2 * since); context.drawImage(before, 0, 0); context.globalAlpha = 1;
+    }
+  }
+  const riderAt = seconds => { const x = 16+9*Math.sin(seconds/36); return { x, y: sceneTop+(90-x*.2)*unitY-30, right: Math.cos(seconds/36) > 0 }; };
+  const boatAt = seconds => ({ x: 44 * unitX + Math.sin(seconds * Math.PI / 14) * 4, y: sceneTop + 92 * unitY - 11 * 4 + Math.sin(seconds * 1.4) });
+  // 会动的几样:水纹、星、牛和船(life)、当季飘的。only 只要其中一样,拆层时用。
+  function moving(context, seconds, only = null) {
+    const has = what => !only || only === what;
+    context.textBaseline = 'top';
+    if (has('water')) ripples(context, seconds);
+    if (has('life')) life(context, seconds);
+    if (has('sky') && palette.night) twinkle(context, seconds);
+    if (has('season') && palette.power) paintSeason(context, seconds);
+    if (has('life')) paintLanterns(context, seconds);
+  }
+  function ripples(context, seconds) {
+    context.font = face(550, 9);
     for (let i = 0; i < 120; i++) {
       const distance = (noise(i, 17) * flowLength + seconds * (3 + noise(i, 29) * 2)) % flowLength;
       let index = 1;
@@ -704,8 +781,28 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
         context.fillText(isLine ? line : '.:,\''[Math.floor(noise(i,step+13)*4)],px,py);
       }
     }
-    const riderX = 16+9*Math.sin(seconds/36), headingRight = Math.cos(seconds/36) > 0;
-    const riderY = sceneTop+(90-riderX*.2)*unitY-30;
+    const cycle = seconds % 14;
+    const pulse = cycle > 9 && cycle < 12 ? Math.sin((cycle - 9) * Math.PI / 3) : 0;
+    if (pulse > 0) {
+      context.globalAlpha = pulse;
+      const point = riverPath[12];
+      const x = point.x * unitX, y = sceneTop + point.y * unitY;
+      context.fillStyle = palette.signal;
+      context.fillText('*', Math.round(x - 2), Math.round(y - 2));
+      context.globalAlpha = 1;
+    }
+  }
+  function twinkle(context, seconds) {
+    context.font = face(700, 9);
+    for (let i = 0; i < 26; i++) {
+      const x = Math.round(noise(i, 203) * W / cellWidth) * cellWidth, y = Math.round(noise(i, 207) * 356 / cellHeight) * cellHeight;
+      if (!clearSky(x, y)) continue;
+      context.fillStyle = rgb(palette.ink, .5 + .5 * Math.sin(seconds * (.5 + noise(i, 211)) + i));
+      context.fillText(noise(i, 213) < .6 ? '+' : '*', x, y);
+    }
+  }
+  function life(context, seconds) {
+    const { x: riderX, y: riderY, right: headingRight } = riderAt(seconds);
     context.save();
     context.translate(riderX*unitX+(headingRight ? 30 : -30),Math.round(riderY));
     context.scale(headingRight ? -1 : 1,1);
@@ -725,18 +822,10 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     rider[8][tail > .3 ? 22 : tail < -.3 ? 20 : 21] = tail > .3 ? "'" : tail < -.3 ? ',' : '|';
     drawVillageFigure(context,rider.map(row=>row.join('')),0,Math.sin(seconds*2.8)*.4,.6,tint('#515d47'));
     context.restore();
-    const boatX = 44 * unitX + Math.sin(seconds * Math.PI / 14) * 4;
-    const boatY = sceneTop + 92 * unitY - 11 * 4 + Math.sin(seconds * 1.4);
+    const { x: boatX, y: boatY } = boatAt(seconds);
     if (palette.night) {
-      // 入夜:几颗星明灭,农舍一格窗灯,船头渔火带一道水面倒影。都垫在船的下面。
+      // 入夜:农舍一格窗灯,船头渔火带一道水面倒影。都垫在船的下面。
       const warm = [244,191,116];
-      context.font = face(700, 9);
-      for (let i = 0; i < 26; i++) {
-        const x = Math.round(noise(i, 203) * canvas.width / cellWidth) * cellWidth, y = Math.round(noise(i, 207) * 356 / cellHeight) * cellHeight;
-        if (!clearSky(x, y)) continue;
-        context.fillStyle = rgb(palette.ink, .5 + .5 * Math.sin(seconds * (.5 + noise(i, 211)) + i));
-        context.fillText(noise(i, 213) < .6 ? '+' : '*', x, y);
-      }
       drawHalo(context, 109, 716, 22, warm, .5);
       context.font = face(700, 7);
       context.fillStyle = rgb(warm); context.fillText('#', 106, 712);
@@ -758,23 +847,9 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     }));
     context.fillStyle = palette.signal;
     context.fillText('*', Math.round(boatX - 13), Math.round(boatY + 35));
-    const cycle = seconds % 14;
-    const pulse = cycle > 9 && cycle < 12 ? Math.sin((cycle - 9) * Math.PI / 3) : 0;
-    if (pulse > 0) {
-      context.globalAlpha = pulse;
-      const point = riverPath[12];
-      const x = point.x * unitX, y = sceneTop + point.y * unitY;
-      context.fillStyle = palette.signal;
-      context.fillText('*', Math.round(x - 2), Math.round(y - 2));
-      context.globalAlpha = 1;
-    }
-    if (palette.power) paintSeason(seconds);
-    paintLanterns(seconds);
-    const since = (performance.now() - turned) / 900;
-    if (since < 1) { context.globalAlpha = 1 - since * since * (3 - 2 * since); context.drawImage(before, 0, 0); context.globalAlpha = 1; }
   }
   // 河灯:落在水上,顺着河往下漂,越近越大,漂到近岸就灭了。
-  function paintLanterns(seconds) {
+  function paintLanterns(context, seconds) {
     const warm = palette.night ? [255,196,112] : palette.low > .5 ? [214,96,42] : [196,92,46];
     lanterns = lanterns.filter(l => l.at + (seconds - l.since) * 26 < flowLength * .93);
     for (const l of lanterns) {
@@ -794,8 +869,8 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     }
   }
   // 飘落的东西(花瓣、落叶、雪):各自匀速下落,带一点横风和左右摆。
-  function drift(seconds, count, chars, color, fall, wind, sway) {
-    const span = canvas.height + 40, wide = canvas.width + 40;
+  function drift(context, seconds, count, chars, color, fall, wind, sway) {
+    const span = H + 40, wide = W + 40;
     for (let i = 0; i < count; i++) {
       const y = (noise(i, 401) * span + seconds * fall * (.6 + noise(i, 403) * .8)) % span - 20;
       const x = (((noise(i, 407) * wide + seconds * wind * (.5 + noise(i, 411)) + Math.sin(seconds * (.3 + noise(i, 409) * .5) + i) * sway) % wide) + wide) % wide - 20;
@@ -804,19 +879,19 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
       context.fillText(chars[i % chars.length], Math.round(x), Math.round(y));
     }
   }
-  function paintSeason(seconds) {
+  function paintSeason(context, seconds) {
     const name = palette.season, power = palette.power, accent = palette.accent;
     context.font = face(700, 8);
-    if (name === 'spring') drift(seconds, Math.round(16 * power), "'.,*", rgb(accent, .9), 14, 9, 9);
+    if (name === 'spring') drift(context, seconds, Math.round(16 * power), "'.,*", rgb(accent, .9), 14, 9, 9);
     else if (name === 'winter') {
       // 白天的雪在浅纸上要靠灰度显出来,落到近岸浓墨上才是白的。
       const gray = rgb(mix(palette.paper, palette.ink, .42)), white = rgb(palette.paper);
-      drift(seconds, Math.round(90 * power), ".*.'", palette.night ? rgb(accent, .8) : y => y > 880 ? white : gray, 22, 6, 6);
+      drift(context, seconds, Math.round(90 * power), ".*.'", palette.night ? rgb(accent, .8) : y => y > 880 ? white : gray, 22, 6, 6);
     } else if (name === 'autumn') {
-      drift(seconds, Math.round(14 * power), ",'~.", rgb(accent, .9), 18, -13, 12);
+      drift(context, seconds, Math.round(14 * power), ",'~.", rgb(accent, .9), 18, -13, 12);
       if (!palette.night && power > .4) {
         // 一行雁,慢慢横过山前的天空。
-        const lead = (seconds * 5) % (canvas.width + 320) - 160, height = 268 + Math.sin(seconds / 9) * 8;
+        const lead = (seconds * 5) % (W + 320) - 160, height = 268 + Math.sin(seconds / 9) * 8;
         context.fillStyle = tint('#6f7765');
         for (let k = -3; k <= 4; k++) context.fillText(Math.floor(seconds * 1.6 + k * .7) % 3 ? 'v' : '-', Math.round(lead - Math.abs(k) * 11), Math.round(height + k * 6));
       }
@@ -835,7 +910,7 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     if (previousTime !== null) elapsed += Math.min(now - previousTime, 100);
     previousTime = now;
     // 每分钟看一次太阳走到哪了:日月挪位置,到了晨昏或入夜就换配色。
-    if (now - sceneChecked > 60000) { sceneChecked = now; applyScene(); if (inkSource) composeBackdrop(inkSource); }
+    if (now - sceneChecked > 60000) { sceneChecked = now; applyScene(); composeBackdrop(); }
     if (elapsed - lastPaint >= 100) { paint(elapsed); lastPaint = elapsed; }
     frame = requestAnimationFrame(tick);
   }
@@ -845,34 +920,89 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
     frame = null; previousTime = null;
     if (run) frame = requestAnimationFrame(tick);
   }
-  function useBaked() {
-    if (!base || !river || river.cols !== cols || river.rows !== rows) return Promise.reject();
-    // 不用 decode():标签页在后台时它迟迟不兑现,动画层就一直起不来。
-    const loaded = base.complete && base.naturalWidth ? Promise.resolve() : new Promise((resolve, reject) => {
-      base.addEventListener('load', resolve, {once: true});
-      base.addEventListener('error', reject, {once: true});
-    });
-    return loaded.then(() => {
-      if (base.naturalWidth !== canvas.width || base.naturalHeight !== canvas.height) throw new Error('size');
-      const bits = atob(river.bits);
-      for (let i = 0; i < riverCells.length; i++) riverCells[i] = bits.charCodeAt(i >> 3) >> (i & 7) & 1;
-      composeBackdrop(base);
-    });
-  }
   // 只等动画层要用的等宽字体,不等整页所有字体。
-  const fontReady = document.fonts.load(face(500, 8)).catch(() => {});
+  const fontReady = Promise.all(FACES.map(([weight, px]) => document.fonts.load(face(weight, px)))).catch(() => {});
   applyScene();
-  const ready = useBaked().catch(() => fontReady.then(() => { buildTerrain(); composeBackdrop(terrain); })).then(() => fontReady).then(() => paint(0));
+  const ready = fontReady.then(() => { if (!list) buildTerrain(); composeBackdrop(); paint(0); });
+  /** 这一点上最后落的那个字,在哪一格,属于哪一样,为什么是它 */
+  function probe(px, py) {
+    const col = Math.max(0, Math.min(cols - 1, Math.floor(px / cellWidth))), row = Math.max(0, Math.min(rows - 1, Math.floor(py / cellHeight)));
+    const seconds = elapsed / 1000, cell = decide(col, row), spot = { col, row, cell, kind: cell.part, char: '' };
+    const middle = [(col + .5) * cellWidth, (row + .5) * cellHeight], near = (x, y) => Math.abs(x - middle[0] + 0) <= cellWidth / 2 && Math.abs(y - middle[1]) <= cellHeight / 2;
+    for (let b = Math.max(0, Math.floor((middle[1] - 10) / BAND)); b <= Math.min(list.bands.length - 1, Math.floor(middle[1] / BAND)); b++) for (const i of list.bands[b]) {
+      if (list.part[i] & 128 || !near(list.x[i] + 2.4, list.y[i] + 3)) continue;
+      spot.kind = list.part[i]; spot.char = CHARS[list.char[i]]; spot.depth = list.depth[i] / 255;
+    }
+    if (px > sealX - 1 && px < sealX + 27 && py > sealY - 1 && py < sealY + 27) spot.kind = PART.seal;
+    if (!spot.char && cell.part === PART.sky) {
+      const sun = palette.night ? { x: 150 + 640 * scene.night, y: horizon - 24 - Math.sin(Math.PI * scene.night) * 230, r: 31 } : { x: 150 + 640 * scene.day, y: horizon - Math.sin(Math.PI * scene.day) * 250, r: 30 + 16 * palette.low };
+      if (Math.hypot(px - sun.x, py - sun.y) < sun.r) spot.live = palette.night ? 'moon' : 'sun';
+    }
+    if (palette.power) for (const [x, y, a, b] of seasonSpots(palette.season)) {
+      if (palette.season === 'winter' ? b > palette.power * a || x !== col || y !== row : b > palette.power * (palette.season === 'summer' ? .5 : .8) || Math.round(x / cellWidth) !== col || Math.round(y / cellHeight) !== row) continue;
+      spot.live = palette.season;
+    }
+    const ox = riderAt(seconds), sail = boatAt(seconds);
+    if (Math.abs(px - ox.x * unitX) < 30 && py > ox.y - 2 && py < ox.y + 32) spot.live = 'ox';
+    if (Math.abs(px - sail.x) < 38 && py > sail.y - 2 && py < sail.y + 48) spot.live = 'boat';
+    return spot;
+  }
   return {
-    ready,
+    ready, W, H, cols, rows, probe,
+    /** 某一处、放大几倍,画到 ctx 上(已经带好屏幕的像素比) */
+    look(ctx, x, y, zoom, width, height, seconds = elapsed / 1000) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.setTransform(zoom, 0, 0, zoom, width / 2 - x * zoom, height / 2 - y * zoom);
+      const box = [x - width / 2 / zoom, y - height / 2 / zoom, x + width / 2 / zoom, y + height / 2 / zoom];
+      scenery(ctx, { box });
+      moving(ctx, seconds);
+    },
+    /** 只画某几样:拆层和做法演示用 */
+    some(ctx, k, options, only) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      scenery(ctx, { sheet: false, ...options });
+      if (only) moving(ctx, elapsed / 1000, only);
+    },
+    alone(ctx, k, only) { ctx.setTransform(k, 0, 0, k, 0, 0); moving(ctx, elapsed / 1000, only); },
+    /** 下面几个不清画布,接着往上画:一部分字、点名的几个字、会动的几样 */
+    part(ctx, { box, want }) { lay(ctx, box, want, null, palette.night); },
+    set(ctx, which) { lay(ctx, null, null, which, palette.night); },
+    moving(ctx, only) { moving(ctx, elapsed / 1000, only); },
+    /** 同一层墨换一种天色,画成小图。made 是一张透明底的墨 */
+    under(ctx, k, sky, made) {
+      const now = scene;
+      applyScene(sky);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.imageSmoothingQuality = 'high';
+      scenery(ctx, { made });
+      moving(ctx, 12, 'life');
+      applyScene(now);
+    },
+    strokes: () => list,
+    bones: () => ({ banks: bankCurves, middle: riverCurves, far: [...distantRanges, distantPeaks], peaks: [...middlePeaks, ...leftPeaks, rightPeak], unitX, unitY, sceneTop }),
+    type: { boat, rider: oxRider },
+    places: () => ({ ox: riderAt(elapsed / 1000), boat: boatAt(elapsed / 1000), unitX }),
     /** 纸色与墨色,给四周的页面用 */
     tones: () => ({ paper: palette.paper, ink: palette.ink, night: !!palette.night, low: palette.low || 0, glow: palette.tone && palette.tone.glow }),
     /** 换时辰或季节之后重铺底图,旧画面淡出 */
     turn(fade = true) {
-      before.getContext('2d').drawImage(canvas, 0, 0);
+      const old = before.getContext('2d');
+      old.drawImage(canvas, 0, 0);
       turned = fade ? performance.now() : -1e9;
       applyScene();
-      if (inkSource) { composeBackdrop(inkSource); paint(elapsed); }
+      composeBackdrop(); paint(elapsed);
+    },
+    /** 画布换成每个单位几个像素 */
+    fit(k) {
+      if (Math.abs(k - scale) < .004) return;
+      scale = k; turned = -1e9;
+      [canvas, backdrop, before].forEach(measured);
+      composeBackdrop(); paint(elapsed);
     },
     run: sync,
     water: (px, py) => { const sy = (py - sceneTop) / unitY; return sy >= 50 && riverAt(px / unitX, sy).distance <= 1; },
@@ -887,6 +1017,6 @@ export function shanhai(canvas, { family, base, river, scene: sceneNow }) {
       lanterns.push({at: best.length, lane: Math.max(-.8, Math.min(.8, side)), since: elapsed/1000});
       return true;
     },
-    baked: () => ({ terrain, riverCells, cols, rows })
+    baked: () => pack(list, riverCells)
   };
 }

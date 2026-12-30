@@ -7,7 +7,7 @@ import SiteMenu from "./SiteMenu.astro";
 import BackButton from "./BackButton.astro";
 import { icon } from "../lib/icons";
 import type { BackTarget } from "../lib/back-nav";
-import { STAGES, featured, stagePath } from "../data/works";
+import { STAGES, featured, stagePath, workPath } from "../data/works";
 import { articles, slugOf } from "../lib/writing";
 import { FIELDS, fieldPath } from "../data/research";
 
@@ -46,7 +46,7 @@ const menus = {
     },
     {
       heading: zh ? "精选" : "Featured",
-      items: [...featured.map((w) => ({ label: w.title[lang], href: localize(`/work/${w.slug}`, lang) })), { label: zh ? "字符画" : "Drawn in characters", href: localize("/ascii", lang) }],
+      items: featured.map((w) => ({ label: w.title[lang], href: localize(workPath(w), lang) })),
     },
   ],
   research: [

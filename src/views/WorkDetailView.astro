@@ -12,7 +12,7 @@ import ReportPage from "../components/ReportPage.astro";
 import RelatedPanel from "../components/RelatedPanel.astro";
 import Button from "../components/Button.astro";
 import { icon } from "../lib/icons";
-import { STAGES, featured, stagePath, type Block, type Section, type Work, type WorkFigure } from "../data/works";
+import { STAGES, featured, stagePath, workPath, type Block, type Section, type Work, type WorkFigure } from "../data/works";
 import { localize, t, type Lang } from "../i18n/ui";
 
 interface Props {
@@ -117,7 +117,7 @@ const sep = lang === "zh" ? " · " : " · ";
   </article>
 
   <nav class="container next" data-read-hide aria-label={tr("work.next")}>
-    <a class="next-link" href={localize(`/work/${next.slug}`, lang)}>
+    <a class="next-link" href={localize(workPath(next), lang)}>
       <span class="t-label">{tr("work.next")}</span>
       <span class="next-title t-subhead-2">{next.title[lang]}<Fragment set:html={icon("arrow-right", { size: 28, cls: "arrow" })} /></span>
       <span class="t-body-4 secondary">{next.summary[lang]}</span>

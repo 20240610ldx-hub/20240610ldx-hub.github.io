@@ -1,13 +1,17 @@
 /** The page of pictures in characters (views/AsciiView.astro): the landscape and its hours, then the two workings below it. */
-import river from "../../assets/ascii/river.json";
-import { shanhai } from "./shanhai.js";
+import drawn from "../../assets/ascii/shanhai.gz?url";
+import { inflate } from "../gl";
+import { shanhai, unpack } from "./shanhai.js";
+import { initGlass } from "./glass";
+import { initLeaves } from "./leaves";
+import { initMade } from "./made";
+import { initSixteen } from "./sixteen";
 import { FIXED, HOURS, SEASONS, skyAt, type Hour, type Season, type Sky } from "./sky";
+import { glowOf, rgb } from "./tones";
 import { initLesson } from "./lesson";
 import { initMachine } from "./machine";
 
-const rgb = (c: number[]) => `rgb(${c.join(" ")})`;
-
-export function initAscii(root: HTMLElement) {
+export async function initAscii(root: HTMLElement) {
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
   const zh = document.documentElement.lang.startsWith("zh");
   const family = getComputedStyle($("[data-face]")).fontFamily;
@@ -15,7 +19,13 @@ export function initAscii(root: HTMLElement) {
   const band = $("[data-scroll]"), canvas = $<HTMLCanvasElement>("[data-art]");
   const asked: { hour?: Hour; season?: Season } = {};
   const sky = (): Sky => ({ ...skyAt(Date.now()), ...(asked.hour && FIXED[asked.hour]), ...(asked.season && { season: asked.season, strength: 1 }) });
-  const art = shanhai(canvas, { family, base: $<HTMLImageElement>("[data-base]"), river, scene: sky });
+  initLesson($("[data-lesson]"), family);
+  initMachine($("[data-machine]"), family);
+  // the strokes are kept in a small file; without it they are worked out here, which takes some seconds
+  const strokes = await inflate(drawn).then(unpack).catch(() => null);
+  /** as many pixels to a unit of the picture as the screen shows */
+  const fine = () => Math.max(0.5, Math.min(2, ((canvas.clientWidth || 960) / 960) * Math.min(2.5, devicePixelRatio || 1)));
+  const art = shanhai(canvas, { family, strokes, scene: sky, size: fine() });
 
   // ---- the page round the picture takes its colours, and says what hour it shows
   const NAME = zh
@@ -27,13 +37,7 @@ export function initAscii(root: HTMLElement) {
     const t = art.tones(), s = sky();
     band.style.setProperty("--paper", rgb(t.paper));
     band.style.setProperty("--ink", rgb(t.ink));
-    // the glow at the horizon goes on past the picture's edges: the same curve as in composeBackdrop()
-    const glow = t.low
-      ? `linear-gradient(180deg, ${Array.from({ length: 25 }, (_, k) => {
-          const u = k / 24, a = 0.62 * t.low * Math.exp(-(((u - 0.6) / 0.23) ** 2)) * Math.min(1, u / 0.12, (1 - u) / 0.1);
-          return `rgb(${t.glow.join(" ")} / ${a.toFixed(4)}) ${(((120 + u * 440) / 1212) * 100).toFixed(2)}%`;
-        }).join(", ")})`
-      : "none";
+    const glow = glowOf(t);
     const past = $("[data-glow]");
     if (glow !== "none") past.style.backgroundImage = glow;
     past.style.opacity = glow === "none" ? "0" : "1";
@@ -55,6 +59,8 @@ export function initAscii(root: HTMLElement) {
   const turn = () => {
     art.turn(!still.matches);
     dress();
+    leaves?.repaint();
+    made?.repaint();
   };
   hours.forEach((b) =>
     b.addEventListener("click", () => {
@@ -94,7 +100,7 @@ export function initAscii(root: HTMLElement) {
   document.addEventListener("visibilitychange", run);
   const spot = (e: MouseEvent) => {
     const r = canvas.getBoundingClientRect();
-    return [((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height] as const;
+    return [((e.clientX - r.left) / r.width) * art.W, ((e.clientY - r.top) / r.height) * art.H] as const;
   };
   canvas.addEventListener("click", (e) => {
     if (art.lantern(...spot(e)) && held) {
@@ -103,15 +109,25 @@ export function initAscii(root: HTMLElement) {
     }
   });
   canvas.addEventListener("pointermove", (e) => band.toggleAttribute("data-over", art.water(...spot(e))));
-  art.ready.then(() => {
-    dress();
-    root.dataset.ready = "";
-    new IntersectionObserver(([e]) => {
-      shown = e.isIntersecting;
-      run();
-    }).observe(canvas);
+  let leaves: ReturnType<typeof initLeaves> | null = null, made: ReturnType<typeof initMade> | null = null, resized = 0;
+  await art.ready;
+  dress();
+  root.dataset.ready = "";
+  const glass = initGlass(root, art, canvas, still);
+  leaves = initLeaves(root, art, canvas, still, (open) => glass.rest(open));
+  made = initMade($("[data-made]"), art, still, family);
+  initSixteen($("[data-made]"), art, (season, hour) => {
+    [asked.season, asked.hour] = [season, hour];
+    leaves!.close();
+    turn();
+    scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
   });
-
-  initLesson($("[data-lesson]").closest<HTMLElement>("[data-lesson]")!, family);
-  initMachine($("[data-machine]"), family);
+  new ResizeObserver(() => {
+    clearTimeout(resized);
+    resized = window.setTimeout(() => art.fit(fine()), 160);
+  }).observe(canvas);
+  new IntersectionObserver(([e]) => {
+    shown = e.isIntersecting;
+    run();
+  }).observe(canvas);
 }

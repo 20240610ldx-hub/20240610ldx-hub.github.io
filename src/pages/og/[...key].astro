@@ -11,14 +11,12 @@ import "../../styles/base.css";
 import WorkArt from "../../components/WorkArt.astro";
 import GridArt from "../../components/GridArt.astro";
 import Tile from "../../components/Tile.astro";
-import { STAGES, featured, type Work } from "../../data/works";
+import { STAGES, featured, hasWriteUp, type Work } from "../../data/works";
 import { artFor } from "../../lib/art";
 import { tiles } from "../../lib/tiles";
 import { articles, slugOf } from "../../lib/writing";
 import { collages } from "../../lib/collage";
 import { STUDIES } from "../../data/research";
-// the dormitory cover as the ASCII page's own machine sets it, 74 characters wide
-import drawn from "../../assets/ascii/card.webp?url";
 import { phrases } from "../../lib/text";
 import type { Lang } from "../../i18n/ui";
 
@@ -46,7 +44,7 @@ export async function getStaticPaths() {
       sub: zh ? "按情报周期排列：采集、核验、判断、呈现。" : "Arranged along the intelligence cycle: collect, verify, judge, present.",
       art: { kind: "cycle" },
     });
-    for (const w of featured) cards.push({ key: p(`work-${w.slug}`), lang, title: w.title[lang], sub: w.summary[lang], art: { kind: "work", work: w } });
+    for (const w of featured.filter(hasWriteUp)) cards.push({ key: p(`work-${w.slug}`), lang, title: w.title[lang], sub: w.summary[lang], art: { kind: "work", work: w } });
     cards.push({
       key: p("writing"),
       lang,
@@ -67,9 +65,9 @@ export async function getStaticPaths() {
     cards.push({
       key: p("ascii"),
       lang,
-      title: zh ? "字符画" : "Drawn in characters",
+      title: zh ? "字山水" : "Landscape in Type",
       sub: zh ? "拿键盘上的字作画。墨的浓淡靠字的疏密，山的走势靠笔画的方向。" : "Pictures made of the characters on a keyboard.",
-      art: { kind: "cover", src: drawn },
+      art: { kind: "cover", src: collages["type-landscape"].src },
     });
     cards.push({
       key: p("about"),
@@ -213,6 +211,12 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
   }
   .full .words p {
     font-size: 24px;
+    /* the sun stands to the right of it */
+    max-width: 470px;
+  }
+  :global(html[lang="en"]) .full .words p {
+    max-width: 500px;
+    font-size: 23px;
   }
   .ground {
     position: absolute;

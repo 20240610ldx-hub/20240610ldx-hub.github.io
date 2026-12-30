@@ -1,9 +1,9 @@
 ---
 import WorkDetailView from "../../../views/WorkDetailView.astro";
-import { WORKS, hasPage, type Work } from "../../../data/works";
+import { WORKS, hasWriteUp, type Work } from "../../../data/works";
 
 export function getStaticPaths() {
-  return WORKS.filter(hasPage).map((work) => ({ params: { slug: work.slug }, props: { work } }));
+  return WORKS.filter(hasWriteUp).map((work) => ({ params: { slug: work.slug }, props: { work } }));
 }
 const { work } = Astro.props as { work: Work };
 ---

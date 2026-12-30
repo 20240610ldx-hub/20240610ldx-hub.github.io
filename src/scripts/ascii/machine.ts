@@ -1,6 +1,8 @@
 /**
  * The character machine: a picture, or a few words, set in characters. Everything happens in the
- * page; a picture opened here is never sent anywhere.
+ * page; a picture opened here is never sent anywhere. The picture keeps its own proportions and is made
+ * as large as its place and the window allow. It can be cut open, and then shows from left to right the
+ * five states it goes through; and a glass over it shows the picture underneath.
  */
 import { chooser, crisp, measure } from "./glyphs";
 
@@ -19,24 +21,41 @@ export function initMachine(root: HTMLElement, family: string) {
   let ink: Ink = "colour", way: "shape" | "tone" = "shape", src: CanvasImageSource | null = null, sw = 1, sh = 1;
   let pick = chooser(measure(family, 600, 2, FILL)), text: string[] = [], name = "characters";
 
+  const plate = canvas.closest<HTMLElement>("[data-plate]")!, cutter = $<HTMLButtonElement>("[data-cut]"), names = $$("[data-stage-name]");
+  /** as wide as its place, but never taller than the window has room for */
+  const room = () => {
+    const css = getComputedStyle(plate), most = parseFloat(css.getPropertyValue("--most")) * innerHeight, wide_ = plate.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    return Math.round(Math.min(wide_, (most * sw) / sh));
+  };
+
   // ---------------------------------------------------------------- picture → characters
   const small = document.createElement("canvas"), sg = small.getContext("2d", { willReadFrequently: true })!;
   const full = document.createElement("canvas"), fg = full.getContext("2d")!;
+  /** the states before it is characters, each a small picture: without colour, with its contrast, in sixths of a cell */
+  const steps = [0, 1, 2].map(() => document.createElement("canvas"));
   let grid = { cols: 0, rows: 0, cw: 0, ch: 0 };
+  const keep = (to: number, w: number, h: number, of: (i: number) => number) => {
+    const c = steps[to], k = c.getContext("2d")!;
+    [c.width, c.height] = [w, h];
+    const im = k.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) {
+      im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = of(i) * 255;
+      im.data[i * 4 + 3] = 255;
+    }
+    k.putImageData(im, 0, 0);
+  };
   const set = () => {
     if (!src) return;
-    const cols = Number(wide.value), most = 1.25; // nothing taller than this, to its width
-    const rows = Math.max(4, Math.round((cols * Math.min(most, sh / sw)) / 2)), K = 2;
+    const cols = Number(wide.value), rows = Math.max(3, Math.round((cols * sh) / sw / 2)), K = 2;
     [small.width, small.height] = [cols * 2 * K, rows * 3 * K];
     sg.imageSmoothingQuality = "high";
-    // cover: what does not fit is left out evenly on both sides
-    const cut = Math.min(sh, sw * most);
     sg.fillStyle = "#fff";
     sg.fillRect(0, 0, small.width, small.height);
-    sg.drawImage(src, 0, (sh - cut) / 2, sw, cut, 0, 0, small.width, small.height);
+    sg.drawImage(src, 0, 0, sw, sh, 0, 0, small.width, small.height);
     const d = sg.getImageData(0, 0, small.width, small.height).data, n = small.width * small.height;
-    const L = new Float32Array(n);
+    const L = new Float32Array(n), sixth = new Float32Array(cols * 2 * rows * 3);
     for (let i = 0; i < n; i++) L[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
+    keep(0, small.width, small.height, (i) => L[i]);
     // the darkest and lightest hundredths become nothing and everything
     const order = Float32Array.from(L).sort(), lo = order[Math.floor(n * 0.015)], hi = order[Math.floor(n * 0.985)], span = Math.max(0.12, hi - lo), k = Number(sharp.value);
     for (let i = 0; i < n; i++) {
@@ -44,7 +63,9 @@ export function initMachine(root: HTMLElement, family: string) {
       const y = Math.max(0, Math.min(1, (x - 0.5) * k + 0.5));
       L[i] = ink === "paper" ? 1 - y : y;
     }
-    const dpr = Math.min(3, devicePixelRatio || 1), W = Math.round(canvas.parentElement!.clientWidth * dpr);
+    keep(1, small.width, small.height, (i) => (ink === "paper" ? 1 - L[i] : L[i]));
+    const dpr = Math.min(3, devicePixelRatio || 1), css = room(), W = Math.round(css * dpr);
+    canvas.style.width = `${css}px`;
     const cw = W / cols, ch = cw * 2;
     grid = { cols, rows, cw, ch };
     [full.width, full.height] = [W, Math.round(ch * rows)];
@@ -71,6 +92,7 @@ export function initMachine(root: HTMLElement, family: string) {
           }
         }
         const mean = (v[0] + v[1] + v[2] + v[3] + v[4] + v[5]) / 6;
+        for (let i = 0; i < 6; i++) sixth[(r * 3 + (i >> 1)) * cols * 2 + c * 2 + (i & 1)] = v[i];
         const s = way === "shape" ? pick.shape(crisp(v)) : pick.tone(v);
         line += s;
         if (s === " ") continue;
@@ -85,6 +107,7 @@ export function initMachine(root: HTMLElement, family: string) {
       text.push(line.replace(/\s+$/, ""));
     }
     fg.globalAlpha = 1;
+    keep(2, cols * 2, rows * 3, (i) => (ink === "paper" ? 1 - sixth[i] : sixth[i]));
     size.textContent = zh ? `${cols} 列 × ${rows} 行` : `${cols} columns × ${rows} rows`;
     root.dataset.ink = ink;
   };
@@ -94,7 +117,8 @@ export function initMachine(root: HTMLElement, family: string) {
   const show = (fresh: boolean) => {
     cancelAnimationFrame(raf);
     [canvas.width, canvas.height] = [full.width, full.height];
-    if (!fresh || still.matches) return void g.drawImage(full, 0, 0);
+    busy = fresh && !still.matches && !open_;
+    if (!busy) return void draw();
     // set in type a few cells at a time, more or less from the top
     const { cols, rows, cw, ch } = grid;
     const order = Array.from({ length: cols * rows }, (_, i) => [i, Math.floor(i / cols) / rows + Math.random() * 0.55] as const).sort((a, b) => a[1] - b[1]);
@@ -112,10 +136,115 @@ export function initMachine(root: HTMLElement, family: string) {
         if (w > 0 && h > 0) g.drawImage(full, x, y, w, h, x, y, w, h);
       }
       if (p < 1) raf = requestAnimationFrame(step);
-      else g.drawImage(full, 0, 0);
+      else {
+        busy = false;
+        draw();
+      }
     };
     raf = requestAnimationFrame(step);
   };
+  // ---------------------------------------------------------------- cut open, and looked into
+  const N = 5, PAPER = () => (ink === "paper" ? "#faf9f5" : "#161614");
+  let busy = false, open_ = false, at = -1, glass: [number, number] | null = null, run = 0;
+  /** where the five strips end, as parts of the width: from nothing but characters to a fifth each, or more for the one pointed at */
+  const ends = [0, 0, 0, 0, 1];
+  const goal = () => {
+    if (!open_) return [0, 0, 0, 0, 1];
+    const w: number[] = Array.from({ length: N }, (_, i) => (at < 0 ? 1 : i === at ? 3.2 : 0.7)), all = w.reduce((a, b) => a + b);
+    let sum = 0;
+    return w.map((x) => (sum += x / all));
+  };
+  const state = (i: number, x0: number, x1: number) => {
+    const { width: W, height: H } = canvas, from = i === 0 ? src! : steps[i - 1], fw = i === 0 ? sw : steps[i - 1].width, fh = i === 0 ? sh : steps[i - 1].height;
+    g.save();
+    g.beginPath();
+    g.rect(x0, 0, x1 - x0, H);
+    g.clip();
+    g.imageSmoothingEnabled = i === 0;
+    g.drawImage(from, 0, 0, fw, fh, 0, 0, W, H);
+    if (i === 3) lines(x0, x1, 0.22);
+    g.restore();
+  };
+  const lines = (x0: number, x1: number, a: number) => {
+    const { cw, ch } = grid;
+    g.strokeStyle = ink === "paper" ? `rgb(0 0 0 / ${a})` : `rgb(255 255 255 / ${a})`;
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let c = Math.floor(x0 / cw); c * cw <= x1; c++) g.moveTo(Math.round(c * cw) + 0.5, 0), g.lineTo(Math.round(c * cw) + 0.5, canvas.height);
+    for (let y = 0; y <= canvas.height; y += ch) g.moveTo(x0, Math.round(y) + 0.5), g.lineTo(x1, Math.round(y) + 0.5);
+    g.stroke();
+  };
+  const draw = () => {
+    if (!src || busy) return;
+    const { width: W, height: H } = canvas;
+    g.clearRect(0, 0, W, H);
+    g.drawImage(full, 0, 0);
+    if (ends[3] > 0.001) {
+      for (let i = 0; i < N - 1; i++) {
+        const a = Math.round((i ? ends[i - 1] : 0) * W), b = Math.round(ends[i] * W);
+        if (b <= a) continue;
+        state(i, a, b);
+        g.fillStyle = PAPER();
+        g.fillRect(b - 1.5 * (devicePixelRatio || 1), 0, 3 * (devicePixelRatio || 1), H);
+      }
+    }
+    names.forEach((n, i) => (n.style.flexGrow = String(Math.max(0.0001, ends[i] - (i ? ends[i - 1] : 0)))));
+    if (glass && !open_) {
+      const [x, y] = glass, r = Math.min(110 * (devicePixelRatio || 1), W * 0.2);
+      g.save();
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.fillStyle = PAPER();
+      g.fill();
+      g.clip();
+      g.imageSmoothingEnabled = true;
+      g.drawImage(src, 0, 0, sw, sh, 0, 0, W, H);
+      lines(x - r, x + r, 0.16);
+      g.restore();
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.strokeStyle = ink === "paper" ? "#1f1e1b" : "#f4f2ea";
+      g.lineWidth = 1.5 * (devicePixelRatio || 1);
+      g.stroke();
+    }
+  };
+  const slide = () => {
+    const to = goal();
+    let off = 0;
+    ends.forEach((e, i) => {
+      ends[i] = still.matches ? to[i] : e + (to[i] - e) * 0.13;
+      off = Math.max(off, Math.abs(to[i] - ends[i]));
+    });
+    if (off < 0.0008) to.forEach((t, i) => (ends[i] = t));
+    draw();
+    run = off < 0.0008 ? 0 : requestAnimationFrame(slide);
+  };
+  const settle = () => void (run ||= requestAnimationFrame(slide));
+  const cut = (on: boolean) => {
+    open_ = on;
+    at = -1;
+    cutter.setAttribute("aria-pressed", String(on));
+    cutter.textContent = on ? (zh ? "合上" : "Close") : zh ? "剖开看" : "Cut it open";
+    plate.toggleAttribute("data-open", on);
+    settle();
+  };
+  cutter.addEventListener("click", () => cut(!open_));
+  const over = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    if (open_) {
+      at = Math.max(0, ends.findIndex((v) => x <= v));
+      return settle();
+    }
+    glass = [x * canvas.width, y * canvas.height];
+    settle();
+  };
+  canvas.addEventListener("pointermove", over);
+  canvas.addEventListener("pointerdown", over);
+  canvas.addEventListener("pointerleave", () => {
+    [glass, at] = [null, -1];
+    settle();
+  });
+
   let queued = false;
   const again = (fresh = false) => {
     if (fresh) {
@@ -211,6 +340,22 @@ export function initMachine(root: HTMLElement, family: string) {
     );
   choose("ink-as", (v) => (ink = v as Ink));
   choose("way", (v) => (way = v as typeof way));
+  // what to do with it: each piece of advice can be tried where it stands
+  $$<HTMLButtonElement>("[data-try]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const t = JSON.parse(b.dataset.try!) as { sample?: number; cols?: number; contrast?: number; way?: string; ink?: string; copy?: boolean };
+      if (t.cols) wide.value = String(t.cols);
+      if (t.contrast) sharp.value = String(t.contrast);
+      if (t.way) $(`[data-way="${t.way}"]`).click();
+      if (t.ink) $(`[data-ink-as="${t.ink}"]`).click();
+      if (t.sample !== undefined) samples[t.sample].click();
+      else again();
+      if (t.copy) $("[data-copy]").click();
+      // on a narrow screen the picture stays at the top of the window; it is only out of sight past the machine's end
+      const r = canvas.getBoundingClientRect();
+      if (r.bottom < 80 || r.top > innerHeight - 80) plate.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
+    }),
+  );
   [wide, sharp].forEach((i) => i.addEventListener("input", () => again()));
 
   // ---------------------------------------------------------------- taking it away
@@ -246,11 +391,13 @@ export function initMachine(root: HTMLElement, family: string) {
   });
 
   let lastW = 0;
-  new ResizeObserver(() => {
-    const w = canvas.parentElement!.clientWidth;
-    if (w !== lastW && src) again();
+  const refit = () => {
+    const w = src ? room() : 0;
+    if (src && Math.abs(w - lastW) > 1) again();
     lastW = w;
-  }).observe(canvas.parentElement!);
+  };
+  new ResizeObserver(refit).observe(plate);
+  addEventListener("resize", refit);
   // nothing is worked out until the machine is about to be seen
   new IntersectionObserver(
     ([e], o) => {

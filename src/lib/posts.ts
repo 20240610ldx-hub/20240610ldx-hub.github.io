@@ -5,7 +5,7 @@
 import type { ImageMetadata } from "astro";
 import { getImage } from "astro:assets";
 import { articles, slugOf, minutes } from "./writing";
-import { WORKS, STAGES, hasPage, byStage, type Block, type Stage } from "../data/works";
+import { WORKS, STAGES, hasPage, workPath, byStage, type Block, type Stage } from "../data/works";
 import { collages } from "./collage";
 import { STUDIES, FIELDS, studyPath } from "../data/research";
 import { formatDate } from "./text";
@@ -133,7 +133,7 @@ async function build(lang: Lang): Promise<Post[]> {
 
   const works: Post[] = WORKS.map((w) => {
     const pub = w.visibility === "public" ? w.links?.[0] : undefined;
-    const href = hasPage(w) ? localize(`/work/${w.slug}`, lang) : pub?.href;
+    const href = hasPage(w) ? localize(workPath(w), lang) : pub?.href;
     const collage = collages[w.slug];
     return {
       key: `w:${w.slug}`,

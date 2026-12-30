@@ -66,6 +66,8 @@ const eggs: Record<string, string> = zh
       light: "拨动日头，时辰就往前走",
       window: "十六扇窗，十六个人，开灯听他说一句",
       boat: "从河里钓上来一篇文献",
+      glass: "碑旁边落了一只放大镜",
+      keys: "敲键盘，字会落进画里",
     }
   : {
       crane: "The cranes take fright, and come back in line",
@@ -77,6 +79,8 @@ const eggs: Record<string, string> = zh
       light: "Touch the sun and the hours move on",
       window: "Sixteen windows, sixteen people: light one to hear it",
       boat: "A paper fished out of the river",
+      glass: "Someone left a magnifying glass by the stones",
+      keys: "What you type comes down into the picture",
     };
 const data = {
   places: places.map(({ id, from }) => ({ id, titles: from.map((f) => f.title), pages: from.map((f) => f.path) })),
@@ -88,6 +92,27 @@ const data = {
   hear: zh ? "听完这一场访谈" : "Hear the whole interview",
   shelf: zh ? "去看引用它的研究" : "See the study that cites it",
   interview: zh ? "什么叫“宅”" : "What is “staying in”?",
+  year: zh
+    ? {
+        now: "今天",
+        seasons: [["春", "油菜花开满田"], ["夏", "满山都绿了"], ["秋", "稻子熟了，雁往南飞"], ["冬", "雪落在桥上"]],
+        skies: { rain: "下雨了", shower: "东边日出西边雨", bow: "雨过去，出彩虹了", storm: "打雷了", mist: "山里起雾了", wind: "起风了", snow: "雪下大了" },
+        feasts: { newyear: ["元旦", "放一晚烟花"], spring: ["春节", "桥上挂满灯笼"], lantern: ["元宵", "把灯放到天上去"], dragon: ["端午", "两条龙舟过江"], qixi: ["七夕", "喜鹊在月亮上面搭桥"], moon: ["中秋", "月亮比平时大，桂子在落"] },
+      }
+    : {
+        now: "Today",
+        seasons: [["Spring", "Rape in flower on the terraces"], ["Summer", "Everything is green"], ["Autumn", "The rice is ripe, and geese go south"], ["Winter", "Snow on the bridge"]],
+        skies: { rain: "It is raining", shower: "Sun in the east, rain in the west", bow: "The rain is over, and there is a rainbow", storm: "Thunder", mist: "Mist in the hills", wind: "The wind is up", snow: "It is snowing harder" },
+        feasts: { newyear: ["New Year", "A night of fireworks"], spring: ["Spring Festival", "Lanterns under every arch"], lantern: ["Lantern Festival", "Lamps let go into the sky"], dragon: ["Dragon Boat Festival", "Two dragons race down the river"], qixi: ["Qixi", "Magpies make a bridge over the moon"], moon: ["Mid-Autumn", "The moon is larger tonight, and osmanthus falls"] },
+      },
+  type: {
+    href: localize("/ascii", lang),
+    name: zh ? ["字山水"] : ["Landscape", "in Type"],
+    go: zh ? "点一下，进去看" : "Click to go in",
+    tap: zh ? "点一下，进去看" : "Tap to go in",
+    seek: zh ? "拿它照一照河面。按 Esc 放下" : "Hold it over the river. Esc puts it down",
+    drag: zh ? "拖着它四处看，点旁边就放下" : "Drag it about; tap beside it to put it down",
+  },
 };
 const say = zh
   ? { name: "用符号画的山水。每处代表一项研究或作品：", back: "回到原文这一句", hold: "停住画面", play: "让画面动起来", scroll: "往下走，天会黑", tabs: "栏目", count: "{name} {n} / {all}", hoursLabel: "切换时辰", hours: ["晨", "昼", "暮", "夜"], hourNames: ["清晨", "白昼", "黄昏", "夜晚"] }
@@ -129,6 +154,11 @@ const steps = (() => {
       <div class="controls">
         <p class="tally" data-tally aria-live="polite"></p>
         <div class="bar">
+          <div class="year" data-year>
+            {data.year.seasons.map(([name], i) => <span data-season={i} style={`--of:${(i + 0.5) / 4}`} aria-hidden="true">{name}</span>)}
+            <b aria-hidden="true"></b>
+            <input type="range" min="0" max="364" value="0" aria-label={zh ? "一年里的哪一天" : "The time of the year"} />
+          </div>
           <div class="hours" role="group" aria-label={say.hoursLabel} data-hours>
             {say.hours.map((label, i) => (
               <button type="button" class="hour" data-hour={i} aria-pressed={i === 0 ? "true" : "false"} aria-label={say.hourNames[i]}>
@@ -201,6 +231,25 @@ const steps = (() => {
   }
   .land[data-live] canvas {
     opacity: 1;
+  }
+  /* the magnifying glass, in the hand */
+  .pin :global(.loupe) {
+    position: absolute;
+    z-index: 2;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    transition: none;
+    opacity: 1;
+  }
+  .pin :global(.loupe[hidden]) {
+    display: none;
+  }
+  .pin :global(.loupe[data-finger]) {
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .pin[data-held] > canvas:first-child {
+    cursor: none !important;
   }
   .words {
     position: relative;
@@ -407,6 +456,7 @@ const steps = (() => {
   }
   .cue {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 6px;
     margin: 0;
@@ -465,6 +515,92 @@ const steps = (() => {
     backdrop-filter: blur(6px);
     pointer-events: auto;
   }
+  /* the year, from 立春 to 立春: a line with the seasons over it, the days that are kept on it as dots, and today as a notch */
+  .year {
+    position: relative;
+    width: 176px;
+    height: 30px;
+    border-radius: 999px;
+    background:
+      linear-gradient(currentColor, currentColor) 12px 22px / calc(100% - 24px) 1px no-repeat,
+      color-mix(in srgb, var(--ground, #faf9f5) 86%, transparent);
+    backdrop-filter: blur(6px);
+    font-size: 12px;
+    line-height: 1;
+    pointer-events: auto;
+    visibility: hidden;
+  }
+  .year:lang(en) {
+    width: 226px;
+  }
+  .year[data-ready] {
+    visibility: inherit;
+  }
+  .year span {
+    position: absolute;
+    top: 5px;
+    left: calc(12px + (100% - 24px) * var(--of));
+    translate: -50% 0;
+    opacity: 0.62;
+    transition: opacity 220ms var(--ease-out);
+  }
+  .year span[data-on] {
+    opacity: 1;
+    font-weight: var(--weight-semibold);
+  }
+  .year :global(i) {
+    position: absolute;
+    top: 20px;
+    left: calc(12px + (100% - 24px) * var(--of));
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--seal, #c8412c);
+    translate: -50% 0;
+    transition: scale 220ms var(--ease-out);
+  }
+  .year :global(i[data-on]),
+  .year:hover :global(i) {
+    scale: 1.35;
+  }
+  .year::before {
+    content: "";
+    position: absolute;
+    top: 19px;
+    left: calc(12px + (100% - 24px) * var(--now, 0));
+    width: 1px;
+    height: 7px;
+    background: currentColor;
+  }
+  .year b {
+    position: absolute;
+    top: 17.5px;
+    left: calc(12px + (100% - 24px) * var(--at, 0));
+    width: 10px;
+    height: 10px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ground, #faf9f5) 92%, transparent);
+    translate: -50% 0;
+    transition: left 320ms var(--ease-out);
+  }
+  .year:active b {
+    transition: none;
+  }
+  .year input {
+    position: absolute;
+    inset: 0 6px;
+    width: calc(100% - 12px);
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .year:has(input:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
   .hour {
     position: relative;
     height: 24px;
@@ -501,6 +637,7 @@ const steps = (() => {
   }
   .land[data-theme="slate"] .cue,
   .land[data-theme="slate"] .hours,
+  .land[data-theme="slate"] .year,
   .land[data-theme="slate"] .tally {
     --ground: #141413;
   }
@@ -525,6 +662,16 @@ const steps = (() => {
   .pause[aria-pressed="false"] .i-play {
     display: none;
   }
+  /* where it does not fit on one line, what is said goes above */
+  @media (max-width: 1000px) {
+    .controls {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .tally {
+      white-space: nowrap;
+    }
+  }
   @media (max-width: 720px) {
     .foot {
       flex-direction: column;
@@ -540,8 +687,18 @@ const steps = (() => {
       justify-content: flex-end;
       gap: 6px;
     }
+    /* the year on one line, the hours and the pause on the next */
     .bar {
+      flex: 0 1 236px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 6px;
+    }
+    .year {
+      width: 180px;
+    }
+    .year:lang(en) {
+      width: 230px;
     }
     .hour {
       height: 22px;

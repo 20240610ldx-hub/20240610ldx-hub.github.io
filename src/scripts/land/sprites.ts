@@ -5,7 +5,7 @@
  */
 
 /** the inks, in the order of the colours each hour has for them (stage.ts) */
-export const INKS = ["ground", "disc", "halo", "far", "mid", "rock", "field", "stroke", "crop", "ink", "paper", "lamp", "seal", "glint", "wave", "wall", "pane", "star", "town", "crater", "bridge", "deep", "lit", "glow", "ember", "shade", "spark", "fleck"] as const;
+export const INKS = ["ground", "disc", "halo", "far", "mid", "rock", "field", "stroke", "crop", "ink", "paper", "lamp", "seal", "glint", "wave", "wall", "pane", "star", "town", "crater", "bridge", "deep", "lit", "glow", "ember", "shade", "spark", "fleck", "bloom", "petal", "gold", "rust", "russet", "snow", "ice", "young", "shoot", "moss", "loam", "slate"] as const;
 export const INK = Object.fromEntries(INKS.map((n, i) => [n, i])) as Record<(typeof INKS)[number], number>;
 export const LETTER: Record<string, number> = { i: INK.ink, p: INK.paper, l: INK.lamp, r: INK.seal, w: INK.wall, k: INK.rock, n: INK.pane, t: INK.town, b: INK.bridge, s: INK.stroke, f: INK.field, d: INK.deep, g: INK.lit, h: INK.shade };
 
@@ -55,6 +55,20 @@ export const BOAT_SMALL = art(`
   ipppppppppppppkkki
    ippppppppppkkkki
     iiiiiiiiiiiiii`);
+/** a magnifying glass, put down */
+export const LOUPE = art(`
+   iiiii
+  ipppppi
+ ippppppfi
+ ipppppffi
+ ippppffpi
+ ipppffppi
+  ippppppi
+   iiiiiii
+        iii
+         iii
+          iii
+           ii`);
 export const CRANE = [
   art(`
 i           i

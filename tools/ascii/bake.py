@@ -1,12 +1,12 @@
-"""Draws the still part of the landscape in characters once, and keeps it.
+"""Works out the still part of the landscape in characters once, and keeps it.
 
 python tools/ascii/bake.py
-  → src/assets/ascii/shanhai.webp   the ink of the mountains, banks and title, on nothing
-  → src/assets/ascii/river.json     which cells are water, as bits
+  → src/assets/ascii/shanhai.gz     every character of it, where it stands and how dark it is; which cells are water
+  → src/assets/ascii/shanhai.webp   the same as a picture, ink on nothing: what is there before the script is, and without it
 
-Run it again after changing anything in buildTerrain() of src/scripts/ascii/shanhai.js.
+Run it again after changing anything in decide() or buildTerrain() of src/scripts/ascii/shanhai.js.
 """
-import base64, io, json
+import base64, gzip, io
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -18,10 +18,13 @@ import { shanhai } from "/shanhai.js";
 await document.fonts.load('500 8px JBM');
 const art = shanhai(document.querySelector("canvas"), { family: "JBM, monospace", scene: () => ({ phase: "day", elevation: 50, day: .4, night: 0, moon: .5 }) });
 await art.ready;
-const { terrain, riverCells, cols, rows } = art.baked();
-const bits = new Uint8Array(Math.ceil(riverCells.length / 8));
-riverCells.forEach((v, i) => (bits[i >> 3] |= v << (i & 7)));
-window.done = { png: terrain.toDataURL("image/png"), cols, rows, bits: btoa(String.fromCharCode(...bits)) };
+const c = document.createElement("canvas"), g = c.getContext("2d");
+[c.width, c.height] = [960, 1212];
+art.some(g, 1, { sky: false, season: false });
+const bytes = art.baked();
+let text = "";
+for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+window.done = { png: c.toDataURL("image/png"), bytes: btoa(text), n: art.strokes().n };
 </script>"""
 FILES = {"/": (PAGE.encode(), "text/html"), "/shanhai.js": (ROOT / "src/scripts/ascii/shanhai.js", "text/javascript"), "/f.woff2": (ROOT / "node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2", "font/woff2")}
 
@@ -39,8 +42,9 @@ with sync_playwright() as p:
     page.goto("http://bake.test/")
     page.wait_for_function("window.done", timeout=120000)
     out = page.evaluate("window.done")
-art = Image.open(io.BytesIO(base64.b64decode(out.pop("png").split(",")[1])))
-(ROOT / "src/assets/ascii").mkdir(exist_ok=True)
-art.save(ROOT / "src/assets/ascii/shanhai.webp", quality=82, alpha_quality=90, method=6)
-(ROOT / "src/assets/ascii/river.json").write_text(json.dumps(out), "utf8", newline="\n")
-print(art.size, (ROOT / "src/assets/ascii/shanhai.webp").stat().st_size // 1024, "KB")
+OUT = ROOT / "src/assets/ascii"
+art = Image.open(io.BytesIO(base64.b64decode(out["png"].split(",")[1])))
+art.save(OUT / "shanhai.webp", quality=60, alpha_quality=70, method=6)
+packed = gzip.compress(base64.b64decode(out["bytes"]), 9, mtime=0)
+(OUT / "shanhai.gz").write_bytes(packed)
+print(out["n"], "characters,", len(packed) // 1024, "KB; the picture", (OUT / "shanhai.webp").stat().st_size // 1024, "KB")

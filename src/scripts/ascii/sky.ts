@@ -20,6 +20,8 @@ export interface Sky {
   /** how far through the day, and through the night */
   day: number;
   night: number;
+  /** how far through the year from 立春 */
+  year: number;
 }
 
 function sunAt(ms: number) {
@@ -48,6 +50,7 @@ export function skyAt(ms: number): Sky {
     strength: clamp(Math.min(part / 0.33, (1 - part) / 0.16)),
     day: clamp((hour + half) / (2 * half)),
     night: clamp(((hour - half + 360) % 360) / (360 - 2 * half)),
+    year: turn / 4,
   };
 }
 /** the four hours as set pieces */

@@ -2,10 +2,11 @@
 
 python tools/land/cells.py   → src/assets/land/sheets.webp, src/data/land-sheets.json
 
-Of every point the picture keeps two things. Red: its ink, 0 nothing, 1 … 4 from dark to light, fifty steps
+Of every point the picture keeps three things. Red: its ink, 0 nothing, 1 … 4 from dark to light, fifty steps
 apart; between two inks the points of one are strewn among the other in an even pattern. Green: which way
 the brush went there, thirty steps apart: 1 like /, 2 like \\, 3 level, 4 upright, 5 no way in particular;
-stage.ts turns the signs by it.
+the signs are turned by it. Blue: how light it is there, without any strewing, 0 … 24 by tens and 10 more, with the
+inks beginning at 6, 12 and 19: the signs of the land are chosen by it (src/scripts/land/strokes.ts).
 """
 import json
 from pathlib import Path
@@ -74,7 +75,8 @@ for name, (file, rows, box, turned, levels) in SHEETS.items():
     tone = np.where(cover > 0.01, fit(a[..., 0] * a[..., 3]) / np.maximum(cover, 0.01), 0)
     there = crumbs(cover > 0.5)
     # a little sharper than it was painted, so that the strokes stay strokes
-    t = np.clip(tone + 0.55 * (tone - soft(tone, 2.2)), 0, 1) + np.tile(EVEN, (h // 4 + 1, w // 4 + 1))[:h, :w] * MIX
+    clean = np.clip(tone + 0.55 * (tone - soft(tone, 2.2)), 0, 1)
+    t = clean + np.tile(EVEN, (h // 4 + 1, w // 4 + 1))[:h, :w] * MIX
     ink = np.where(there, 1 + sum((t > l).astype(np.uint8) for l in levels), 0)
     # the way of the brush: across the steepest change of tone, taken over some twelve points
     gy, gx = np.gradient(soft(tone, 0.8))
@@ -82,7 +84,8 @@ for name, (file, rows, box, turned, levels) in SHEETS.items():
     deg = np.degrees((0.5 * np.arctan2(2 * xy, xx - yy) + np.pi / 2) % np.pi)
     clear = np.sqrt((xx - yy) ** 2 + 4 * xy**2) / (xx + yy + 1e-7) >= 0.35
     way = np.select([~there, ~clear, (deg < 18) | (deg > 162), deg < 72, deg < 108], [0, 5, 3, 2, 4], 1)
-    parts.append(np.stack([ink * 50, way * 30, ink * 0], -1).astype(np.uint8))
+    fine = np.where(there, 10 + 10 * np.round(np.interp(clean, [0, *levels, 1], [0, 6, 12, 19, 24])).astype(int), 0)
+    parts.append(np.stack([ink * 50, way * 30, fine], -1).astype(np.uint8))
     at[name] = [y, w, h]
     y += h
 

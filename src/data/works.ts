@@ -44,6 +44,8 @@ export interface Work {
   links?: { label: L; href: string }[];
   lede?: L;
   sections?: Section[];
+  /** A work that is itself a page of this site: where it lives, instead of a write-up at /work/<slug>. */
+  page?: string;
   /** What the collage cover shows (alt text where the cover stands alone). */
   coverLabel?: L;
 }
@@ -108,6 +110,27 @@ const SOURCE: L = { zh: "源代码", en: "Source code" };
 
 export const WORKS: Work[] = [
   // ───────────────────────────── Featured ─────────────────────────────
+  {
+    // its page is the work itself (views/AsciiView.astro)
+    slug: "type-landscape",
+    page: "/ascii",
+    stage: "present",
+    featured: 7,
+    coverLabel: { zh: "放大镜压着一座黑白的山，镜里的山由一根根斜杠和竖线排成", en: "A magnifying glass over a black-and-white mountain; inside it the mountain is rows of slashes and upright strokes" },
+    period: "2026.12",
+    visibility: "public",
+    title: { zh: "字山水", en: "Landscape in Type" },
+    summary: {
+      zh: "用键盘上的字排成的一幅山水，跟着武汉的太阳和节气变。可以拿放大镜看每个字怎么来的，也可以把自己的图放进去排。",
+      en: "A landscape set in the characters of a keyboard, keeping the hours and seasons of Wuhan. Look at any of them through a lens to see how it got there, or have a picture of your own set.",
+    },
+    role: { zh: "题目与取舍", en: "Subject and choices" },
+    stack: ["Canvas", "TypeScript", "ASCII"],
+    lede: {
+      zh: "拿键盘上的字作画。墨的浓淡靠字的疏密，山的走势靠笔画的方向，河面几乎不着一字。",
+      en: "Pictures made of the characters on a keyboard. How dark the ink is depends on how thickly they stand, how a mountain runs on which way their strokes lean. The river is left blank.",
+    },
+  },
   {
     slug: "mind-distill-factory",
     stage: "judge",
@@ -1060,4 +1083,8 @@ export const byStage = (stage: Stage) => WORKS.filter((w) => w.stage === stage).
 export const stageOf = (id: Stage) => STAGES.find((s) => s.id === id)!;
 /** A stage's own page (unlocalised): /work/stage/collect */
 export const stagePath = (id: Stage) => `/work/stage/${id}`;
-export const hasPage = (w: Work) => Boolean(w.featured && w.sections?.length);
+/** has a write-up of its own at /work/<slug> */
+export const hasWriteUp = (w: Work) => Boolean(w.featured && w.sections?.length && !w.page);
+export const hasPage = (w: Work) => Boolean(w.page || hasWriteUp(w));
+/** where a work with a page is (unlocalised) */
+export const workPath = (w: Work) => w.page ?? `/work/${w.slug}`;

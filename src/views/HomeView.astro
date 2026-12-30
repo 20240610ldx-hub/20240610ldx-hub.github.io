@@ -12,7 +12,7 @@ import GridArt from "../components/GridArt.astro";
 import PostGallery from "../components/PostGallery.astro";
 import ResearchHome from "../components/home/ResearchHome.astro";
 import { posts as allPosts } from "../lib/posts";
-import { STAGES, WORKS, featured, byStage, hasPage, stagePath } from "../data/works";
+import { STAGES, WORKS, featured, byStage, hasPage, stagePath, workPath } from "../data/works";
 import { artFor } from "../lib/art";
 import { phrases } from "../lib/text";
 import Kaleidoscope from "../components/Kaleidoscope.astro";
@@ -29,14 +29,14 @@ interface Props {
 }
 const { lang } = Astro.props;
 const tr = t(lang);
-const href = (slug: string) => localize(`/work/${slug}`, lang);
+const href = (slug: string) => localize(workPath(WORKS.find((w) => w.slug === slug)!), lang);
 const stageName = (id: string) => STAGES.find((s) => s.id === id)!.name[lang];
 const featuredPosts = (await allPosts(lang)).filter((p) => p.kind === "work" && p.rank < 99).sort((a, b) => a.rank - b.rank);
 const archiveCount = WORKS.length - featured.length;
 const LEAD_POST = "mind-distill-factory-retrospective";
 const posts = await articles(lang);
 const ordered = [...posts.filter((a) => slugOf(a) === LEAD_POST), ...posts.filter((a) => slugOf(a) !== LEAD_POST)];
-const newestWork = [...featured].sort((a, b) => b.period.localeCompare(a.period))[0];
+const newestWork = [...featured].sort((a, b) => b.period.localeCompare(a.period) || b.featured! - a.featured!)[0];
 
 const copy = {
   zh: {
