@@ -16,11 +16,12 @@ export interface Shape {
 }
 /** `ratio`: the cell's height to its width; `fill`: type size to the cell's width */
 export function measure(family: string, weight: number, ratio: number, fill: number, chars = SHAPES): Shape[] {
+  const safeChars = chars.length ? chars : " ";
   const M = 24, H = Math.round(M * ratio), probe = document.createElement("canvas");
   [probe.width, probe.height] = [M, H];
   const p = probe.getContext("2d", { willReadFrequently: true })!, px = fill * M;
   p.fillStyle = "#fff";
-  const shapes = [...new Set([" ", ...chars])].map((c) => {
+  const shapes = [...new Set([" ", ...safeChars])].map((c) => {
     p.clearRect(0, 0, M, H);
     p.font = `${weight} ${px}px ${family}`;
     p.fillText(c, (M - p.measureText(c).width) / 2, H * 0.5 + px * 0.36);
@@ -40,12 +41,13 @@ export const apart = (a: ArrayLike<number>, b: ArrayLike<number>, stop = Infinit
 };
 const LEVELS = 6;
 /** chooses a character for six tones; an even cell goes by the ramp, any other by its shape */
-export function chooser(shapes: Shape[], ramp = RAMP) {
+export function chooser(shapes: Shape[], ramp = RAMP, flatSpan = 1.5) {
+  const safeRamp = ramp.length ? ramp : " ";
   const known = new Map<number, string>(), q = new Float32Array(6);
   const tone = (v: ArrayLike<number>) => {
     let m = 0;
     for (let i = 0; i < 6; i++) m += v[i] / 6;
-    return ramp[Math.round(Math.max(0, Math.min(1, m)) * (ramp.length - 1))];
+    return safeRamp[Math.round(Math.max(0, Math.min(1, m)) * (safeRamp.length - 1))];
   };
   const shape = (v: ArrayLike<number>) => {
     let key = 0, p = 1, lo = 1, hi = 0;
@@ -59,13 +61,14 @@ export function chooser(shapes: Shape[], ramp = RAMP) {
     }
     let c = known.get(key);
     if (c) return c;
-    if (hi - lo < 1.5 / (LEVELS - 1)) c = tone(q);
+    if (hi - lo < flatSpan / (LEVELS - 1)) c = tone(q);
     else {
       let best = Infinity;
       for (const s of shapes) {
         const e = apart(s.v, q, best);
         if (e < best) [best, c] = [e, s.c];
       }
+      if (!c) c = tone(q);
     }
     known.set(key, c!);
     return c!;

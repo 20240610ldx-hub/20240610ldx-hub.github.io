@@ -7,10 +7,11 @@
  */
 import Base from "../layouts/Base.astro";
 import { getImage } from "astro:assets";
-import { arrow } from "../lib/icons";
 import { localize, type Lang } from "../i18n/ui";
 import { HOURS, SEASONS, skyAt } from "../scripts/ascii/sky";
 import { DORM } from "../data/studies/dorm";
+import { PEOPLE, plain } from "../data/studies/dorm-interviews";
+import CodeBench from "../components/ascii/CodeBench.astro";
 import base from "../assets/ascii/shanhai.webp";
 import cloudWas from "../assets/ascii/cloud-before.webp";
 import cloudNow from "../assets/ascii/cloud-after.webp";
@@ -97,12 +98,32 @@ const STEPS: [string, string][] = zh
       ["One layer of ink, sixteen skies", "What is kept is where each character stands and how dark it is, with no colour. Paper and ink are coloured last, then a glow laid under them by the height of the sun, and one ornament for the season. Four seasons by four hours, all from the same ink. Choose one and the picture above turns to it."],
     ];
 const REDONE = [
-  { name: zh ? "云" : "Clouds", was: cloudWas, now: cloudNow, text: zh ? "第一稿用斜杠排，看着像下雨。换成横着的 - 和 ~，云才平下来。" : "The first draft used slashes, and it looked like rain. Level strokes, - and ~, let the clouds lie flat." },
-  { name: zh ? "山" : "Hills", was: peakWas, now: peakNow, text: zh ? "原来拿 H 和 # 把山填满，哪里都一样重。改成左边亮、右边暗，山才立起来。" : "They had been packed with H and #, as heavy everywhere. With the left side lit and the right in shade they stand up." },
-  { name: zh ? "帆" : "Sail", was: sailWas, now: sailNow, text: zh ? "方帆像一扇门。两边改成斜杠鼓出去，才像吃着风。" : "A square sail looked like a door. Slashes at both sides swell it out, and it has wind in it." },
-  { name: zh ? "近岸" : "Near bank", was: bankWas, now: bankNow, text: zh ? "也试过把涂黑的格子全换成 #。匀是匀了，压不住，最后又换了回来。" : "The filled cells were once all changed to #. It was even, and had no weight, so they were changed back." },
+  { id: "cloud", name: zh ? "云" : "Clouds", was: cloudWas, now: cloudNow, text: zh ? "第一稿用斜杠排，看着像下雨。换成横着的 - 和 ~，云才平下来。" : "The first draft used slashes, and it looked like rain. Level strokes, - and ~, let the clouds lie flat." },
+  { id: "hill", name: zh ? "山" : "Hills", was: peakWas, now: peakNow, text: zh ? "原来拿 H 和 # 把山填满，哪里都一样重。改成左边亮、右边暗，山才立起来。" : "They had been packed with H and #, as heavy everywhere. With the left side lit and the right in shade they stand up." },
+  { id: "sail", name: zh ? "帆" : "Sail", was: sailWas, now: sailNow, text: zh ? "方帆像一扇门。两边改成斜杠鼓出去，才像吃着风。" : "A square sail looked like a door. Slashes at both sides swell it out, and it has wind in it." },
+  { id: "bank", name: zh ? "近岸" : "Near bank", was: bankWas, now: bankNow, text: zh ? "也试过把涂黑的格子全换成 #。匀是匀了，压不住，最后又换了回来。" : "The filled cells were once all changed to #. It was even, and had no weight, so they were changed back." },
 ];
 const shot = dorm.split("\n").slice(4, 62).join("\n");
+const LIKE_TAG: Record<string, [string, string]> = {
+  shelter: ["避难所", "shelter"],
+  charge: ["充电区", "charger"],
+  home: ["像家", "like home"],
+  nest: ["舒适圈", "comfort zone"],
+  sponge: ["啃老族", "sponging"],
+};
+const alsoWins = PEOPLE.map((p) => ({
+  n: p.n,
+  cold: p.self === "no",
+  change: p.next === "change",
+  tag: zh
+    ? `${String(p.n).padStart(2, "0")} 号窗 · ${p.self === "no" ? "自认不宅" : "自认宅"}${p.like ? ` · ${LIKE_TAG[p.like][0]}` : ""}`
+    : `Window ${String(p.n).padStart(2, "0")} · ${p.self === "no" ? "does not stay in" : "stays in"}${p.like ? ` · ${LIKE_TAG[p.like][1]}` : ""}`,
+  line: p.line[lang],
+  flow: p.a
+    .map((x) => plain(x[lang]))
+    .join(zh ? "　" : "  ")
+    .slice(0, 360),
+}));
 ---
 
 <Base title={`${title} · Dongxu Lee`} description={lead} headerPinned={false}>
@@ -152,6 +173,13 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
               <button type="button" class="apart" data-apart aria-pressed="false">{zh ? "拆开" : "Take apart"}</button>
             </div>
           </div>
+          <label class="day-rail">
+            <span class="day-rail-head">
+              <span>{zh ? "一日天色" : "Sun across the day"}</span>
+              <b data-day-clock>12:00</b>
+            </span>
+            <input type="range" min="0" max="1439" step="5" value="720" data-day-slider aria-label={zh ? "拖动看武汉一天二十四小时的天色与日月" : "Scrub across twenty-four hours of Wuhan sky"} />
+          </label>
           <p class="hint">{zh ? "光标移到画上，放大镜就跟过去。点一下河面，放一盏河灯。" : "Move over the picture and the lens follows. Click the river to set a lantern on it."}</p>
           <p class="by">{zh ? "题目、取舍和每一轮的挑剔是我的，代码大半是 Claude 写的。" : "The subject, the choices and the fault-finding in every round are mine; most of the code is Claude's."}</p>
         </div>
@@ -169,6 +197,7 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
             <p data-why></p>
             <i class="odds" data-odds data-none aria-hidden="true"></i>
             <p class="throw" data-told></p>
+            <button type="button" class="glass-code" data-glass-code>{zh ? "在 decide() 里看这一格 ↓" : "Trace this cell in decide() ↓"}</button>
           </div>
         </aside>
         <p class="leafnote" data-leafnote aria-live="polite"></p>
@@ -202,7 +231,10 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
             </div>
           </div>
         </div>
-        <h3 class="redo">{zh ? "改过的四处" : "Four things done over"}</h3>
+        <div class="redo-head">
+          <h3 class="redo">{zh ? "改过的四处" : "Four things done over"}</h3>
+          <a class="redo-jump" href="#code-redone">{zh ? "去源码里试着退回旧稿 ↓" : "Try undoing them in the code ↓"}</a>
+        </div>
         <div class="redone">
           {REDONE.map((r) => (
             <div>
@@ -212,6 +244,7 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
               </div>
               <h4>{r.name}</h4>
               <p>{r.text}</p>
+              <button type="button" class="redo-try" data-jump-hunk={r.id}>{zh ? "在源码里试 →" : "Try in code →"}</button>
             </div>
           ))}
         </div>
@@ -284,6 +317,10 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
             <button type="button" data-txt>{zh ? "存文本" : "Save text"}</button>
             <button type="button" data-png>{zh ? "存图片" : "Save picture"}</button>
           </div>
+          <label class="folio">
+            <input type="checkbox" data-folio checked />
+            <span>{zh ? "存图片时加纸边与落款印" : "Add paper margin & seal when saving PNG"}</span>
+          </label>
           <p class="said"><span data-size></span><span data-say role="status"></span></p>
           <h3 class="tips">{zh ? "用的时候" : "In use"}</h3>
           <ul role="list" class="tips">
@@ -309,15 +346,33 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
       </div>
     </section>
 
+    <CodeBench lang={lang} samples={samples} />
+
     <section class="also" data-theme="slate" aria-labelledby="also">
-      <a class="container" href={localize(`/research/${DORM}`, lang)}>
-        <div>
+      <div class="also-grid" data-also-dorm>
+        <div class="also-copy">
           <h2 id="also">{zh ? "十六扇窗" : "Sixteen windows"}</h2>
           <p>{zh ? "另一幅画在一项研究里：夜里的宿舍楼，每扇亮着的窗填满了住在里面的人说过的话。往下读，天会亮。" : "The other picture belongs to a study: a dormitory at night, each lit window filled with what the person in it said. Read on and it gets light."}</p>
-          <span class="go">{zh ? "去看《论宅》" : "Go to Staying in"} <Fragment set:html={arrow({ bold: true })} /></span>
+          <div class="also-quote" data-also-quote aria-live="polite">
+            <span class="also-hint">{zh ? "移到右边任意一扇窗上读原话；点窗户或灯泡图标开关灯。" : "Move over any window on the right to read its line; click the window or bulb icon to switch its light."}</span>
+          </div>
+          <div class="also-bar">
+            <a class="also-go" href={localize(`/research/${DORM}`, lang)}>{zh ? "去看论宅" : "Go to Staying in"}</a>
+            <div class="also-phase" role="group" aria-label={zh ? "切换昼夜" : "Night or dawn"}>
+              <button type="button" data-also-phase="night" aria-pressed="true">{zh ? "夜深" : "Night"}</button>
+              <button type="button" data-also-phase="dawn" aria-pressed="false">{zh ? "天亮" : "Dawn"}</button>
+            </div>
+          </div>
         </div>
-        <pre aria-hidden="true">{shot}</pre>
-      </a>
+        <div class="also-stage" data-also-stage>
+          <pre aria-hidden="true" data-also-pre>{shot}</pre>
+          <canvas data-also-canvas role="img" aria-label={zh ? "用字符实时排出的夜里宿舍楼，十六扇窗各自流淌着访谈原话" : "A live character-rendered dormitory at night with sixteen windows speaking interview lines"}></canvas>
+          {alsoWins.map((w, i) => (
+            <button type="button" class="also-win" data-also-win={i} aria-pressed="true" aria-label={`${w.tag}：${w.line}`}></button>
+          ))}
+          <script type="application/json" data-also-wins set:html={JSON.stringify(alsoWins).replace(/</g, "\\u003c")} />
+        </div>
+      </div>
     </section>
   </div>
 </Base>
@@ -437,6 +492,31 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
   .machine :global(button):focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+  .day-rail {
+    display: grid;
+    gap: 5px;
+    max-width: 292px;
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .day-rail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    opacity: 0.78;
+  }
+  .day-rail-head b {
+    font: 600 12.5px/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .day-rail input[type="range"] {
+    width: 100%;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--ink);
+    cursor: pointer;
   }
   .beside .hint {
     margin-top: 22px;
@@ -598,6 +678,26 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
     line-height: 1.65;
     font-variant-numeric: tabular-nums;
     opacity: 0.8;
+  }
+  .ascii .glass .glass-code {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 10px;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: inherit;
+    opacity: 0.72;
+    border-bottom: 1px dashed currentColor;
+    transition: opacity 160ms ease;
+  }
+  .ascii .glass .glass-code:hover {
+    opacity: 1;
+  }
+  .ascii .glass .glass-code:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
   }
   /* ---- taken apart: the sheets lie on the picture until they slide ---- */
   .leaves {
@@ -870,10 +970,37 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
   .made[data-sixteen] .stage > canvas {
     opacity: 0;
   }
-  .redo {
+  .redo-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    align-items: baseline;
     margin-top: var(--space-64);
+  }
+  .redo {
     font-size: clamp(21px, 1.7vw, 26px);
     font-weight: 600;
+  }
+  .redo-jump {
+    font-size: 14px;
+    color: inherit;
+    opacity: 0.72;
+    border-bottom: 1px solid currentColor;
+    transition: opacity 200ms ease;
+  }
+  .redo-jump:hover {
+    opacity: 1;
+  }
+  .redo-try {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 13.5px;
+    opacity: 0.72;
+    border-bottom: 1px dashed currentColor;
+    transition: opacity 200ms ease;
+  }
+  .redo-try:hover {
+    opacity: 1;
   }
   .redone {
     display: grid;
@@ -1216,6 +1343,23 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
   .take button:not(:first-child):hover {
     background: var(--bg-3);
   }
+  .folio {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 13.5px;
+    color: var(--fg-2);
+    cursor: pointer;
+    user-select: none;
+  }
+  .folio input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--fg-1);
+    cursor: pointer;
+  }
   .said {
     display: flex;
     flex-wrap: wrap;
@@ -1343,55 +1487,232 @@ const shot = dorm.split("\n").slice(4, 62).join("\n");
       border-bottom: 1px solid var(--line-soft);
     }
   }
-  /* ---- elsewhere ---- */
+  /* ---- elsewhere: live interactive《十六扇窗》dormitory ---- */
   .also {
     margin-top: var(--space-128);
     overflow: hidden;
-    background: #161614;
+    background: #262724;
+    border-top: 1px solid rgb(255 255 255 / 0.07);
+    border-bottom: 1px solid rgb(0 0 0 / 0.5);
   }
-  .also a {
+  .also-grid {
+    --edge: max(var(--grid-margin), calc((100% - var(--grid-max)) / 2 + var(--grid-margin)));
     display: grid;
-    gap: 32px;
-    align-items: center;
-    padding-block: var(--space-64);
+    gap: 0;
     color: #f4f2ea;
-    text-decoration: none;
+  }
+  .also-copy {
+    padding: var(--space-48) var(--grid-margin) var(--space-32);
+  }
+  @media (min-width: 960px) {
+    .also-grid {
+      grid-template-columns: calc(var(--edge) + 360px) minmax(0, 1fr);
+      align-items: stretch;
+      min-height: clamp(440px, 44vw, 560px);
+    }
+    .also-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: var(--space-64) clamp(28px, 3vw, 44px) var(--space-64) var(--edge);
+    }
   }
   .also h2 {
     font-size: clamp(28px, 2.7vw, 40px);
     font-weight: 600;
   }
-  .also p {
+  .also-copy > p {
     max-width: 24em;
-    margin: 14px 0 22px;
+    margin: 14px 0 0;
     font-family: var(--font-serif);
     font-size: 18px;
     line-height: 1.7;
-    color: #cbc8bd;
+    color: #d2cfc4;
   }
-  .go {
+  .also-quote {
+    min-height: 82px;
+    margin-top: 18px;
+    padding: 11px 13px;
+    border-radius: 7px;
+    background: rgb(255 255 255 / 0.06);
+    border: 1px solid rgb(255 255 255 / 0.11);
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #dcd9ce;
+    display: grid;
+    gap: 5px;
+    align-content: center;
+  }
+  .also-quote :global(.also-q-head) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .also-quote :global(b) {
+    font-size: 12px;
+    font-weight: 600;
+    color: #f0b46a;
+  }
+  .also-quote[data-cold] :global(b) {
+    color: #8fb8d6;
+  }
+  .also-quote :global(span) {
+    color: #f4f2ea;
+  }
+  .ascii .also .also-quote :global(.also-bulb) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, filter 180ms ease;
+  }
+  .ascii .also .also-quote :global(.also-bulb[data-lit="true"]) {
+    color: #f6c16e;
+    background: rgb(246 193 110 / 0.14);
+    border-color: rgb(246 193 110 / 0.34);
+    filter: drop-shadow(0 0 5px rgb(246 193 110 / 0.55));
+  }
+  .ascii .also .also-quote :global(.also-bulb[data-lit="true"] .bulb-glass) {
+    fill: rgb(246 193 110 / 0.35);
+  }
+  .ascii .also .also-quote[data-cold] :global(.also-bulb[data-lit="true"]) {
+    color: #96c3e6;
+    background: rgb(150 195 230 / 0.14);
+    border-color: rgb(150 195 230 / 0.34);
+    filter: drop-shadow(0 0 5px rgb(150 195 230 / 0.52));
+  }
+  .ascii .also .also-quote[data-cold] :global(.also-bulb[data-lit="true"] .bulb-glass) {
+    fill: rgb(150 195 230 / 0.32);
+  }
+  .ascii .also .also-quote :global(.also-bulb[data-lit="false"]) {
+    color: #78756d;
+    background: rgb(255 255 255 / 0.04);
+    border-color: rgb(255 255 255 / 0.1);
+    filter: none;
+  }
+  .ascii .also .also-quote :global(.also-bulb[data-lit="false"] .bulb-rays) {
+    opacity: 0;
+  }
+  .ascii .also .also-quote :global(.also-bulb:hover) {
+    border-color: rgb(255 255 255 / 0.32);
+  }
+  .ascii .also .also-quote :global(.also-bulb:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .also-hint {
+    color: #b4b0a4 !important;
+  }
+  .also-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    align-items: center;
+    margin-top: 20px;
+  }
+  /* Navigation trigger strictly scoped to this compact rounded white-bg black-text button */
+  .also-go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #141413;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 140ms ease, transform 120ms ease;
+  }
+  .also-go:hover {
+    background: #e8e5da;
+  }
+  .also-go:active {
+    transform: translateY(0.5px);
+  }
+  .also-phase {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.08);
+    border: 1px solid rgb(255 255 255 / 0.12);
+  }
+  .ascii .also .also-phase button {
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 4px;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    color: #b3afa4;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .ascii .also .also-phase button:hover {
+    color: #f4f2ea;
+  }
+  .ascii .also .also-phase button[aria-pressed="true"] {
+    background: rgb(255 255 255 / 0.18);
+    color: #f4f2ea;
     font-weight: 600;
   }
-  .also :global(.arw) {
-    transition: translate var(--dur-base) var(--ease-out);
+  .also-stage {
+    position: relative;
+    min-width: 0;
+    height: clamp(300px, 64vw, 420px);
+    overflow: hidden;
+    border-top: 1px solid rgb(255 255 255 / 0.07);
+    background: #262724;
   }
-  .also a:hover :global(.arw) {
-    translate: 4px 0;
+  @media (min-width: 960px) {
+    .also-stage {
+      height: 100%;
+      min-height: 440px;
+      border-top: 0;
+      border-left: 1px solid rgb(255 255 255 / 0.06);
+    }
   }
   .also pre {
     margin: 0;
+    padding: 12px;
     overflow: hidden;
     font: 500 clamp(4.6px, 0.72vw, 10px) / 1.2 var(--font-mono);
     font-variant-ligatures: none;
-    color: #a5a196;
-    transition: color 500ms var(--ease-out);
+    color: #b0aca0;
   }
-  .also a:hover pre {
-    color: #f0b46a;
+  .also-stage canvas,
+  .ascii .also .also-win {
+    display: none;
   }
-  @media (min-width: 900px) {
-    .also a {
-      grid-template-columns: minmax(280px, 1fr) auto;
-    }
+  [data-also-dorm][data-live] pre {
+    display: none;
+  }
+  [data-also-dorm][data-live] .also-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ascii .also [data-live] .also-win {
+    display: block;
+    position: absolute;
+    border-radius: 2px;
+    cursor: pointer;
+    background: transparent;
+    transition: box-shadow 140ms ease;
+  }
+  .ascii .also [data-live] .also-win:hover,
+  .ascii .also [data-live] .also-win:focus-visible {
+    box-shadow: 0 0 0 1.5px rgb(240 180 106 / 0.9);
+    outline: none;
+  }
+  .ascii .also [data-live] .also-win[aria-pressed="false"] {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
   }
 </style>

@@ -11,8 +11,30 @@
  * be drawn at any size: the whole at the screen's own resolution, a few cells in the lens (glass.ts), or
  * one layer by itself (leaves.ts).
  */
-/** the characters the still part is made of: two solid ones, then signs */
-export const CHARS = ['█', '▪', '#', '+', '|', '/', '\\', '-', '~', '_', ':', ';', '.', ',', "'"];
+/** the characters the still part is made of: indices 0..14 match baked shanhai.gz; extras follow */
+export const CHARS = ['█', '▪', '#', '+', '|', '/', '\\', '-', '~', '_', ':', ';', '.', ',', "'", 'H', '=', '*', 'o', '@'];
+function charSlot(c) {
+  let idx = CHARS.indexOf(c);
+  if (idx >= 0) return idx;
+  if (c && CHARS.length < 250) {
+    CHARS.push(c);
+    return CHARS.length - 1;
+  }
+  return 2; // fallback '#'
+}
+export const DEFAULT_MODS = {
+  seed: 43758.5453,
+  mist: 1,
+  shade: 1,
+  waterDensity: 1,
+  draftCloud: false,
+  cloudChars: '.-~_:',
+  draftHill: false,
+  draftSail: false,
+  draftBank: false,
+  boatLines: null,
+  oxLines: null,
+};
 /** weights and sizes they are set in */
 const FACES = [[500, 8], [650, 8], [550, 9], [600, 5], [700, 4]];
 /** what a character belongs to */
@@ -47,10 +69,12 @@ export function unpack(bytes) {
   list.water = Uint8Array.from({ length: (bytes.length - at) * 8 }, (_, i) => bytes[at + (i >> 3)] >> (i & 7) & 1);
   return index(list);
 }
-export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size = 1 }) {
+export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size = 1, mods: initMods = null }) {
   // The scene is 960 by 1212 whatever the canvas is: everything below is drawn in those units, `scale` times as large.
   const W = 960, H = 1212;
   let scale = size;
+  let mods = { ...DEFAULT_MODS, ...(initMods || {}) };
+  const initialStrokes = strokes;
   const measured = c => { c.width = Math.round(W * scale); c.height = Math.round(H * scale); return c; };
   measured(canvas);
   const context = canvas.getContext('2d');
@@ -69,7 +93,8 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
     const depth = Math.max(0, Math.min(1, (paperLight - light(tone)) / inkSpan));
     if (over || depth >= .01) notes.push({ char, x: Math.round(x), y: Math.round(y), depth: over ? 1 : depth, face: FACES.findIndex(f => f[0] === weight && f[1] === size), part, over });
   }
-  const riverCells = list ? list.water : new Uint8Array(cols * rows);
+  const riverCells = new Uint8Array(cols * rows);
+  if (list?.water) riverCells.set(list.water.subarray(0, cols * rows));
   // 墨层只存深浅,纸色与墨色在这里给:换一套配色不必重新烘焙。默认值就是作画时用的那一套。
   const paperTone = [231,232,220], inkTone = [36,37,34];
   const rgb = (color, alpha = 1) => `rgba(${color[0]},${color[1]},${color[2]},${alpha})`;
@@ -130,7 +155,7 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
   measured(before);
   let turned = -1e9, lanterns = [];
   function noise(x, y) {
-    const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    const value = Math.sin(x * 127.1 + y * 311.7) * mods.seed;
     return value - Math.floor(value);
   }
   function reliefNoise(x, y) {
@@ -217,13 +242,17 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
   function cloudMarks(cloud) {
     // 不勾轮廓:越靠云心横向笔触越密,往外散成点,边界淡出。
     const width = Math.max(...cloud.puffs.map(([cx,,rx]) => cx+rx))+3, marks = [];
+    const cc = ((mods.cloudChars && mods.cloudChars.length) ? mods.cloudChars : '.-~_:').padEnd(5, '-');
     for (let row = -2; row <= cloud.base; row++) for (let col = -3; col < width; col++) {
       const core = Math.max(...cloud.puffs.map(([cx,cy,rx,ry]) => 1 - Math.pow((col-cx)/(rx+1.5),2) - Math.pow((row-cy)/(ry+1),2)));
       if (core <= 0) continue;
       const body = core * (.55 + .45*(row+2)/(cloud.base+2));
       if (noise(col+cloud.x,row+cloud.y+50) > body * .62) continue;
       const pick = noise(col+7,row+cloud.x);
-      marks.push([col,row,body < .28 ? '.' : pick < .5 ? '-' : pick < .72 ? '~' : pick < .88 ? '_' : ':',body < .45]);
+      const ch = mods.draftCloud
+        ? (body < .25 ? "'" : pick < .52 ? '/' : '\\')
+        : (body < .28 ? cc[0] : pick < .5 ? cc[1] : pick < .72 ? cc[2] : pick < .88 ? cc[3] : cc[4]);
+      marks.push([col,row,ch,body < .45]);
     }
     return marks;
   }
@@ -573,14 +602,15 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
     const relief = reliefAt(sx, sy);
     // 光从左上来:山体右半背光,笔触更密更重;再叠一点起伏,免得明暗交界是一条直线。
     const turn = Math.max(0, Math.min(1, (across[x] - .15) / .7));
-    const shadeSide = Math.max(0, Math.min(1, turn * turn * (3 - 2 * turn) * .85 + .1 - (reliefAt(sx + 1.2, sy + .6) - reliefAt(sx - 1.2, sy - .6)) * 2.2));
+    const rawShade = Math.max(0, Math.min(1, turn * turn * (3 - 2 * turn) * .85 + .1 - (reliefAt(sx + 1.2, sy + .6) - reliefAt(sx - 1.2, sy - .6)) * 2.2));
+    const shadeSide = Math.max(0, Math.min(1, rawShade * mods.shade));
     const depth = layer === .3 ? .26 : layer === .65 ? .43 : layer === 1 ? .56 : layer === 1.5 ? .67 : layer === 2 ? .83 : 1;
     const baseY = layer === .3 ? 32 : layer === .65 ? 43 : layer === 1 ? 53 : layer === 1.5 ? 47 : layer === 2 ? 56 : 68;
     const mistHeight = (reliefNoise(sx*.06+layer*7,sy*.025)-.5)*(layer <= 1 ? 8 : 4);
     const footHeight = layer >= 2 ? 22 : layer === 1.5 ? 15 : layer === 1 ? 16 : 11;
     const footPosition = Math.max(0, Math.min(1, (baseY-sy+mistHeight)/footHeight));
     const foot = footPosition*footPosition*(3-2*footPosition);
-    const valleyMist = layer <= 1 ? Math.max(0, 1-Math.abs(sy-31-reliefNoise(sx*.055,7)*10)/7)*.6 : 0;
+    const valleyMist = layer <= 1 ? Math.min(.95, Math.max(0, 1-Math.abs(sy-31-reliefNoise(sx*.055,7)*10)/7)*.6*mods.mist) : 0;
     const footGround = layer < 2 && sy > 45 && sy < 85 ? Math.max(...[4,8,12,16].map(offset => mountainLayer(sx,sy-offset) >= 2 ? 1-offset/20 : 0)) : 0;
     const tone = Math.min(1, depth * (.82 + relief*.18) * foot * (1-valleyMist*.4) * (layer > 1 ? .7 + .4*shadeSide : .82 + .3*shadeSide));
     const river = riverAt(sx, sy);
@@ -593,20 +623,20 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
     const flood = layer > 1 || sy <= 51 ? 0 : Math.max(0, Math.min(1, (distance + floodWidth) / floodWidth)) * (1 - water);
     const isWater = noise(x + 137, y + 67) < water;
     const isFlood = !isWater && noise(x + 79, y + 191) < flood;
-    const cell = { x, y, layer, depth, shade: shadeSide, foot, mist: valleyMist, part: PART.sky, chance: 0, roll: random, char: '' };
+    const cell = { x, y, layer, depth, shade: shadeSide, foot, mist: valleyMist, part: PART.sky, chance: 0, roll: random, char: '', branch: 'sky' };
     const place = (kind, chance, roll, char, color, more) => Object.assign(cell, { part: kind, chance, roll, char: roll < chance ? char : '', color, gx: x, gy: y }, more);
     if (isWater) {
       const rippleX = sx + (reliefNoise(sx * .8, sy * .6) - .5) * 1.8;
       const reflectedPeak = sy > 67 && sy < 103 && insidePeak(rippleX, 134 - sy, rightPeak) || sy > 57 && sy < 80 && leftPeaks.some(points => insidePeak(rippleX, 114 - sy, points));
       const cluster = reliefNoise(sx * .45, sy * .22);
-      const density = (.025 + near * .025 + (reflectedPeak ? .04 : 0)) * (.3 + cluster);
+      const density = (.025 + near * .025 + (reflectedPeak ? .04 : 0)) * (.3 + cluster) * mods.waterDensity;
       const boatSpace = Math.pow((sx - 44) / 8, 2) + Math.pow((sy - 88) / 10, 2) < 1;
       const mark = noise(y,x) < .8 ? '.:,\''[Math.floor(noise(x+9,y+11)*4)] : '|/\\'[Math.floor(noise(x+23,y+7)*3)];
-      return place(PART.water, boatSpace ? 0 : density, noise(y+41, x+23), reflectedPeak && noise(x+5,y+3) < .6 ? '|' : mark, reflectedPeak ? '#7d8672' : '#a0a68f', { reflected: !!reflectedPeak });
+      return place(PART.water, boatSpace ? 0 : density, noise(y+41, x+23), reflectedPeak && noise(x+5,y+3) < .6 ? '|' : mark, reflectedPeak ? '#7d8672' : '#a0a68f', { reflected: !!reflectedPeak, branch: 'water' });
     }
-    if (layer < 2 && sy > 55 && river.distance >= 0 && river.distance < 2.3) return place(PART.shore, .6, noise(y + 41, x + 23), ':/\\,'[Math.floor(noise(y, x)*4)], '#8d9a82');
-    if (isFlood) return place(PART.flood, .18 + bankFade * .3, noise(y + 41, x + 23), ':.,/\\'[Math.floor(noise(y, x) * 5)], bankFade > .65 ? '#858e78' : '#a1a890');
-    if (farmPlots.some(points => insidePeak(sx,sy,points))) return place(PART.field, .1, random, ',', '#a4ab95');
+    if (layer < 2 && sy > 55 && river.distance >= 0 && river.distance < 2.3) return place(PART.shore, .6, noise(y + 41, x + 23), ':/\\,'[Math.floor(noise(y, x)*4)], '#8d9a82', { branch: 'shore' });
+    if (isFlood) return place(PART.flood, .18 + bankFade * .3, noise(y + 41, x + 23), ':.,/\\'[Math.floor(noise(y, x) * 5)], bankFade > .65 ? '#858e78' : '#a1a890', { branch: 'flood' });
+    if (farmPlots.some(points => insidePeak(sx,sy,points))) return place(PART.field, .1, random, ',', '#a4ab95', { branch: 'field' });
     if (!layer && sy < 54 && !water) return cell;
     let char;
     const texture = reliefNoise(sx*.52 + sy*.09,sy*.16);
@@ -615,9 +645,13 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
     }
     else if (layer > 1) {
       const seam = reliefNoise(sx*.8 + sy*.08,sy*.08);
-      char = shadeSide > .7 ? (layer > 1.5 && noise(x+3,y+11) < .22 ? '#' : seam < .55 ? '|' : '\\')
-        : shadeSide > .38 ? (seam < .4 ? '|' : texture > .5 ? '/' : '\\')
-        : noise(x+3,y+11) < .3 ? ':' : texture > .45 ? '/' : '.';
+      if (mods.draftHill) {
+        char = noise(x+3,y+11) < .5 ? 'H' : '#';
+      } else {
+        char = shadeSide > .7 ? (layer > 1.5 && noise(x+3,y+11) < .22 ? '#' : seam < .55 ? '|' : '\\')
+          : shadeSide > .38 ? (seam < .4 ? '|' : texture > .5 ? '/' : '\\')
+          : noise(x+3,y+11) < .3 ? ':' : texture > .45 ? '/' : '.';
+      }
     }
     else char = random < .18 ? ':' : texture > .58 ? '/' : texture < .38 ? '\\' : '|';
     const darkness = (layer && layer <= 1) || sy <= 47 ? 0 : Math.max(0, Math.min(1, (near*.85 + .18 - relief)*1.7)) * bankFade * bankFade * (layer > 1 ? foot*foot : 1-footGround*.9);
@@ -627,20 +661,30 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
       // 不勾边线:山靠笔触疏密立起来,边界自然淡出。
       const rim = Math.min(1, Math.min(across[x], 1 - across[x]) / .16);
       const kind = layer === .3 ? PART.far3 : layer === .65 ? PART.far2 : layer === 1 ? PART.far1 : layer === 1.5 ? PART.middle : layer === 2 ? PART.left : PART.right;
-      return place(kind, density * (layer > 1 ? (.68 + .42*shadeSide) * (.3 + .7*rim) : 1), random, char, `rgb(${Math.round(231-207*tone)},${Math.round(232-205*tone)},${Math.round(220-193*tone)})`, { gx, gy, weight: layer >= 2 ? 650 : 500, rim });
+      if (mods.draftHill && layer > 1) {
+        const flatTone = Math.min(1, depth * .92);
+        return place(kind, .92, random, char, `rgb(${Math.round(231-207*flatTone)},${Math.round(232-205*flatTone)},${Math.round(220-193*flatTone)})`, { gx, gy, weight: 650, rim: 1, branch: 'hill' });
+      }
+      return place(kind, density * (layer > 1 ? (.68 + .42*shadeSide) * (.3 + .7*rim) : 1), random, char, `rgb(${Math.round(231-207*tone)},${Math.round(232-205*tone)},${Math.round(220-193*tone)})`, { gx, gy, weight: layer >= 2 ? 650 : 500, rim, branch: 'hill' });
     }
     if (darkness > .1) {
       const shade = Math.max(0, Math.min(1, (darkness-.35)/.65)), black = shade*shade*(3-2*shade), blot = noise(x+31,y+73);
-      if (blot < black) return Object.assign(cell, { part: PART.black, chance: black, roll: blot, char: '█', darkness, over: texture > .38 && random > .58 ? char : '', gx, gy });
+      if (!mods.draftBank && blot < black) return Object.assign(cell, { part: PART.black, chance: black, roll: blot, char: '█', darkness, over: texture > .38 && random > .58 ? char : '', gx, gy, branch: 'black' });
       const gray = Math.round(159-darkness*118);
-      return place(PART.dark, .55 + darkness*.4, random, darkness > .4 ? '#' : darkness > .22 ? '+' : char, `rgb(${gray},${gray+2},${gray-7})`, { gx, gy, darkness });
+      return place(PART.dark, .55 + darkness*.4, random, mods.draftBank ? '#' : darkness > .4 ? '#' : darkness > .22 ? '+' : char, `rgb(${gray},${gray+2},${gray-7})`, { gx, gy, darkness, branch: 'dark' });
     }
     const groundTone = (bankFade < .8 ? .38 : relief > .55 ? .92 : .7)*(1-footGround*.75);
-    return place(PART.ground, density, random, footGround > .25 ? ':;/.'[Math.floor(random*4)] : char, `rgb(${Math.round(231-207*groundTone)},${Math.round(232-205*groundTone)},${Math.round(220-193*groundTone)})`, { gx, gy });
+    return place(PART.ground, density, random, footGround > .25 ? ':;/.'[Math.floor(random*4)] : char, `rgb(${Math.round(231-207*groundTone)},${Math.round(232-205*groundTone)},${Math.round(220-193*groundTone)})`, { gx, gy, branch: 'ground' });
   }
   /** 把静止的部分从头排一遍,记下每一个字(tools/ascii/bake.py 存成文件;没有那份文件时在页面里现排,要几秒) */
-  function buildTerrain() {
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+  function buildTerrain(crop = null) {
+    const c0 = crop ? Math.max(0, Math.floor(crop[0])) : 0;
+    const r0 = crop ? Math.max(0, Math.floor(crop[1])) : 0;
+    const c1 = crop ? Math.min(cols - 1, Math.ceil(crop[2])) : cols - 1;
+    const r1 = crop ? Math.min(rows - 1, Math.ceil(crop[3])) : rows - 1;
+    const inCropPx = (x, y) => !crop || (x >= c0 * cellWidth - 10 && x <= (c1 + 1) * cellWidth + 10 && y >= r0 * cellHeight - 10 && y <= (r1 + 1) * cellHeight + 10);
+    notes.length = 0;
+    for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) {
       const cell = decide(x, y);
       part = cell.part;
       riverCells[y * cols + x] = part === PART.water ? 1 : 0;
@@ -651,69 +695,80 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
     }
     part = PART.cloud;
     for (const cloud of clouds) for (const [col,row,char,soft] of cloudMarks(cloud)) {
-      glyph(char, cloud.x*unitX/cellWidth+col, (sceneTop+cloud.y*unitY)/cellHeight+row, soft ? '#a9ad9e' : '#7f8674', 550, 9);
+      const cx = cloud.x*unitX/cellWidth+col, cy = (sceneTop+cloud.y*unitY)/cellHeight+row;
+      if (!crop || (cx >= c0 - 2 && cx <= c1 + 2 && cy >= r0 - 2 && cy <= r1 + 2)) {
+        glyph(char, cx, cy, soft ? '#a9ad9e' : '#7f8674', 550, 9);
+      }
     }
-    part = PART.stone;
-    const stones = [['1'],['11'],['01','11'],['011','111','110'],['0110','1111','1110']];
-    for (let i = 0; i < 150; i++) {
-      const sx = noise(i,83)*110, sy = 58+noise(i,117)*58;
-      const river = riverAt(sx,sy);
-      const near = Math.max(0, Math.min(1, (sy-24)/120));
-      const floodWidth = 3+near*4+(river.side > 0 && river.progress > .55 ? 4 : 1.5);
-      if (river.distance < 2 || river.distance > floodWidth+5 || mountainLayer(sx,sy) > 1) continue;
-      const stone = stones[Math.floor(Math.pow(noise(i,139),1.7)*stones.length)];
-      const gx = Math.round(sx*unitX/cellWidth), gy = Math.round((sceneTop+sy*unitY)/cellHeight);
-      stone.forEach((row,y) => [...row].forEach((char,x) => {
-        if (char !== '1') return;
-        const px = gx+x, py = gy+y;
-        if (px < 0 || px >= cols || py < 0 || py >= rows || riverCells[py*cols+px]) return;
-        if (riverAt(px*cellWidth/unitX,(py*cellHeight-sceneTop)/unitY).distance < 1) return;
-        const neighbors = [stone[y-1]?.[x],stone[y+1]?.[x],stone[y][x-1],stone[y][x+1]].filter(value => value === '1').length;
-        const core = stone.length === 1 ? noise(i,167) > .7 : neighbors >= 3 && noise(i+x,y+173) > .3;
-        if (core) set('▪', px*cellWidth+1, py*cellHeight+1, ink);
-        else glyph(neighbors > 1 ? '#' : ':',px,py,neighbors > 1 ? '#747c69' : '#979e8b');
-      }));
-    }
-    const fieldPaths = [
-      ...farmPlots.map(points => [...points,points[0]]),
-      ...fieldBeds.flatMap(({u0,u1,d0,d1}) => [.33,.67].map(t => fieldRow(u0+.025,u1-.025,d0+(d1-d0)*t))),
-      [[0,91],[7,88.6],[16,86.8],[29,84.2]],
-      [[92,99],[82,111],[64,124],[36,138]],
-      [[111,113],[84,115],[70,108]],
-      [[108,134],[89,127],[64,124],[51,116]],
-      [[36,138],[53,130],[74,136],[95,145]],
-      [[5,147],[30,132],[47,133]],
-      [[72,142],[80,132],[86,116],[99,108]]
-    ];
-    for (const [pathIndex,points] of fieldPaths.entries()) {
-      const villageField = pathIndex < farmPlots.length+fieldBeds.length*2;
-      part = villageField ? PART.field : PART.path;
-      for (let i = 1; i < points.length; i++) {
-        const [ax, ay] = points[i - 1], [bx, by] = points[i];
-        const steps = Math.ceil(Math.max(Math.abs(bx - ax) * unitX / cellWidth, Math.abs(by - ay) * unitY / cellHeight));
-        for (let step = 0; step <= steps; step++) {
-          const t = step / steps, x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
-          const river = riverAt(x, y);
-          if ((y > 103 || y > 71 && y < 93) && river.distance > 2) {
-            const slope=(by-ay)/(bx-ax || .01);
-            const gx=x*unitX/cellWidth,gy=(sceneTop+y*unitY)/cellHeight;
-            if (villageField && (step === 0 && i > 1 || (Math.round(gx)+Math.round(gy))%3 === 0)) continue;
-            const mark = villageField && Math.abs(slope)<.35 ? '_' : slope>0 ? '\\' : '/';
-            glyph(step % 4 === 0 ? ':' : mark, gx, gy, villageField ? '#929d83' : y < 93 ? '#879479' : '#c7c9b9');
+    if (!crop || r1 >= 90) {
+      part = PART.stone;
+      const stones = [['1'],['11'],['01','11'],['011','111','110'],['0110','1111','1110']];
+      for (let i = 0; i < 150; i++) {
+        const sx = noise(i,83)*110, sy = 58+noise(i,117)*58;
+        const river = riverAt(sx,sy);
+        const near = Math.max(0, Math.min(1, (sy-24)/120));
+        const floodWidth = 3+near*4+(river.side > 0 && river.progress > .55 ? 4 : 1.5);
+        if (river.distance < 2 || river.distance > floodWidth+5 || mountainLayer(sx,sy) > 1) continue;
+        const stone = stones[Math.floor(Math.pow(noise(i,139),1.7)*stones.length)];
+        const gx = Math.round(sx*unitX/cellWidth), gy = Math.round((sceneTop+sy*unitY)/cellHeight);
+        if (crop && (gx + 4 < c0 || gx > c1 || gy + 3 < r0 || gy > r1)) continue;
+        stone.forEach((row,y) => [...row].forEach((char,x) => {
+          if (char !== '1') return;
+          const px = gx+x, py = gy+y;
+          if (px < 0 || px >= cols || py < 0 || py >= rows || riverCells[py*cols+px]) return;
+          if (riverAt(px*cellWidth/unitX,(py*cellHeight-sceneTop)/unitY).distance < 1) return;
+          const neighbors = [stone[y-1]?.[x],stone[y+1]?.[x],stone[y][x-1],stone[y][x+1]].filter(value => value === '1').length;
+          const core = stone.length === 1 ? noise(i,167) > .7 : neighbors >= 3 && noise(i+x,y+173) > .3;
+          if (core) set('▪', px*cellWidth+1, py*cellHeight+1, ink);
+          else glyph(neighbors > 1 ? '#' : ':',px,py,neighbors > 1 ? '#747c69' : '#979e8b');
+        }));
+      }
+      const fieldPaths = [
+        ...farmPlots.map(points => [...points,points[0]]),
+        ...fieldBeds.flatMap(({u0,u1,d0,d1}) => [.33,.67].map(t => fieldRow(u0+.025,u1-.025,d0+(d1-d0)*t))),
+        [[0,91],[7,88.6],[16,86.8],[29,84.2]],
+        [[92,99],[82,111],[64,124],[36,138]],
+        [[111,113],[84,115],[70,108]],
+        [[108,134],[89,127],[64,124],[51,116]],
+        [[36,138],[53,130],[74,136],[95,145]],
+        [[5,147],[30,132],[47,133]],
+        [[72,142],[80,132],[86,116],[99,108]]
+      ];
+      for (const [pathIndex,points] of fieldPaths.entries()) {
+        const villageField = pathIndex < farmPlots.length+fieldBeds.length*2;
+        part = villageField ? PART.field : PART.path;
+        for (let i = 1; i < points.length; i++) {
+          const [ax, ay] = points[i - 1], [bx, by] = points[i];
+          const steps = Math.ceil(Math.max(Math.abs(bx - ax) * unitX / cellWidth, Math.abs(by - ay) * unitY / cellHeight));
+          for (let step = 0; step <= steps; step++) {
+            const t = step / steps, x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
+            const river = riverAt(x, y);
+            if ((y > 103 || y > 71 && y < 93) && river.distance > 2) {
+              const slope=(by-ay)/(bx-ax || .01);
+              const gx=x*unitX/cellWidth,gy=(sceneTop+y*unitY)/cellHeight;
+              if (crop && (gx < c0 - 1 || gx > c1 + 1 || gy < r0 - 1 || gy > r1 + 1)) continue;
+              if (villageField && (step === 0 && i > 1 || (Math.round(gx)+Math.round(gy))%3 === 0)) continue;
+              const mark = villageField && Math.abs(slope)<.35 ? '_' : slope>0 ? '\\' : '/';
+              glyph(step % 4 === 0 ? ':' : mark, gx, gy, villageField ? '#929d83' : y < 93 ? '#879479' : '#c7c9b9');
+            }
           }
         }
       }
+      part = PART.house;
+      if (inCropPx(110, 710)) {
+        drawFarmhouse(-78,2.4,'#87917a');
+        drawFarmhouse(-32,1.2,'#65715b');
+      }
     }
-    part = PART.house;
-    drawFarmhouse(-78,2.4,'#87917a');
-    drawFarmhouse(-32,1.2,'#65715b');
-    part = PART.title;
-    [...'山海寻讯'].forEach((char,i) => titleLetters[char].forEach((row,iy) => [...row].forEach((bit,ix) => {
-      if (bit === '1') set('#', W-14-26+ix*2, 14+i*30+iy*2, '#59634f', 700, 4);
-    })));
-    list = index({ n: notes.length, water: riverCells, x: notes.map(n => n.x), y: notes.map(n => n.y), char: notes.map(n => CHARS.indexOf(n.char)), depth: notes.map(n => Math.round(n.depth * 255)), face: notes.map(n => n.face), part: notes.map(n => n.part | (n.over ? 128 : 0)) });
+    if (!crop || (c1 >= 175 && r0 <= 30)) {
+      part = PART.title;
+      [...'山海寻讯'].forEach((char,i) => titleLetters[char].forEach((row,iy) => [...row].forEach((bit,ix) => {
+        if (bit === '1') set('#', W-14-26+ix*2, 14+i*30+iy*2, '#59634f', 700, 4);
+      })));
+    }
+    list = index({ n: notes.length, water: riverCells, x: notes.map(n => n.x), y: notes.map(n => n.y), char: notes.map(n => charSlot(n.char)), depth: notes.map(n => Math.round(n.depth * 255)), face: notes.map(n => n.face), part: notes.map(n => n.part | (n.over ? 128 : 0)) });
   }
-  const boat = [
+  const FINAL_BOAT = [
     '        |                ',
     '     ___|____            ',
     '    /---|-----\\          ',
@@ -727,6 +782,21 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
     '  /____\\|_____________/  ',
     '  \\__________________/   '
   ];
+  const DRAFT_BOAT = [
+    '        |                ',
+    '    ____|____            ',
+    '    |---|----|           ',
+    '    |---|----|           ',
+    '    |---|----|           ',
+    '    |---|----|           ',
+    '    |---|----|           ',
+    '    |___|____|           ',
+    '        |         \\      ',
+    '   ____ |          \\__   ',
+    '  /____\\|_____________/  ',
+    '  \\__________________/   '
+  ];
+  const DEFAULT_OX = oxRider;
   function paint(time) {
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.drawImage(backdrop, 0, 0);
@@ -813,7 +883,9 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
       ['        ||     \\/        ', '        ||     /\\        '],
       ['        \\/     ||        ', '        ||    /  \\       ']
     ];
-    const rider = oxRider.map(line => line.padEnd(27,' ').split(''));
+    const activeOx = mods.oxLines && mods.oxLines.length ? mods.oxLines : oxRider;
+    const rider = activeOx.map(line => (line || '').padEnd(27,' ').split(''));
+    while (rider.length < 10) rider.push(Array(27).fill(' '));
     rider[8] = legs[gait][0].padEnd(27,' ').split('');
     rider[9] = legs[gait][1].padEnd(27,' ').split('');
     for (let row=7;row<10;row++) for (let col=21;col<27;col++) rider[row][col]=' ';
@@ -840,7 +912,8 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
     context.fillText('. - .', Math.round(boatX - 12), Math.round(boatY + 51));
     context.fillText('.   .', Math.round(boatX - 10), Math.round(boatY + 58));
     context.font = face(600, 6);
-    boat.forEach((row, y) => [...row].forEach((char, x) => {
+    const activeBoat = mods.boatLines && mods.boatLines.length ? mods.boatLines : mods.draftSail ? DRAFT_BOAT : FINAL_BOAT;
+    activeBoat.forEach((row, y) => [...row].forEach((char, x) => {
       if (char === ' ') return;
       context.fillStyle = y > 9 ? tint('#4c493f') : char === '-' ? tint('#a2a695') : tint('#42483d');
       context.fillText(char, Math.round(boatX + (x - 12) * 3.2), Math.round(boatY + y * 4));
@@ -985,7 +1058,33 @@ export function shanhai(canvas, { family, strokes = null, scene: sceneNow, size 
     },
     strokes: () => list,
     bones: () => ({ banks: bankCurves, middle: riverCurves, far: [...distantRanges, distantPeaks], peaks: [...middlePeaks, ...leftPeaks, rightPeak], unitX, unitY, sceneTop }),
-    type: { boat, rider: oxRider },
+    type: { boat: FINAL_BOAT, rider: DEFAULT_OX },
+    defaultSprites: () => ({ boat: [...FINAL_BOAT], draftBoat: [...DRAFT_BOAT], ox: [...DEFAULT_OX] }),
+    decideAt: (col, row) => decide(Math.max(0, Math.min(cols - 1, col)), Math.max(0, Math.min(rows - 1, row))),
+    getMods: () => ({ ...mods }),
+    remake(nextMods = null, crop = null, skipTerrain = false) {
+      if (nextMods === null && initialStrokes && !crop) {
+        mods = { ...DEFAULT_MODS };
+        list = initialStrokes;
+        riverCells.set(initialStrokes.water.subarray(0, cols * rows));
+        rowCache.length = 0;
+        for (const k of Object.keys(spotCache)) delete spotCache[k];
+        composeBackdrop();
+        paint(elapsed);
+        return;
+      }
+      const prevSeed = mods.seed;
+      mods = nextMods === null ? { ...DEFAULT_MODS } : { ...mods, ...nextMods };
+      if (!skipTerrain) {
+        if (mods.seed !== prevSeed || nextMods === null) {
+          rowCache.length = 0;
+          for (const k of Object.keys(spotCache)) delete spotCache[k];
+        }
+        buildTerrain(crop);
+        composeBackdrop();
+      }
+      paint(elapsed);
+    },
     places: () => ({ ox: riderAt(elapsed / 1000), boat: boatAt(elapsed / 1000), unitX }),
     /** 纸色与墨色,给四周的页面用 */
     tones: () => ({ paper: palette.paper, ink: palette.ink, night: !!palette.night, low: palette.low || 0, glow: palette.tone && palette.tone.glow }),

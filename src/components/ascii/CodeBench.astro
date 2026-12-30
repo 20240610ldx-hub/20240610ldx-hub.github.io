@@ -1,0 +1,1752 @@
+---
+/**
+ * "源码与改稿": a Claude Code Changes-aligned interactive diff & source workbench
+ * in warm Solarized Light & crisp Solarized Dark.
+ * All four files stack vertically as rounded cards on a soft ground, with a right-hand
+ * file tree and a sticky Live Stage beside them.
+ */
+import "@fontsource-variable/geist/wght.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+
+import type { Lang } from "../../i18n/ui";
+import {
+  BENCH_CAMERAS,
+  BENCH_FILES,
+  BENCH_HUNKS,
+  BENCH_PRESETS,
+  DEFAULT_CLOUD_CHARS,
+  DEFAULT_RAMP,
+  DEFAULT_SHAPES,
+} from "../../scripts/ascii/bench-files";
+
+interface Props {
+  lang: Lang;
+  samples: { big: string; thumb: string; name: string }[];
+}
+const { lang, samples } = Astro.props;
+const zh = lang === "zh";
+const hunk = (id: string) => BENCH_HUNKS.find((h) => h.id === id)!;
+const pickText = (t: { zh: string; en: string }) => (zh ? t.zh : t.en);
+const rampPresets = BENCH_PRESETS.filter((p) => p.target === "ramp");
+const shapePresets = BENCH_PRESETS.filter((p) => p.target === "shapes");
+const cloudPresets = BENCH_PRESETS.filter((p) => p.target === "cloudChars");
+const fishSample = samples[6] ?? samples[0];
+const armillarySample = samples[2] ?? samples[0];
+
+const CHEV_DOWN = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHEV_UP = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 7.5L6 4.5L9 7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+---
+
+<section class="part container cb-part" id="code" aria-labelledby="code-heading" data-bench>
+  <header class="cb-head">
+    <h2 id="code-heading">{zh ? "源码与改稿" : "The code and the changes"}</h2>
+    <p>
+      {zh
+        ? "上面两样东西——一台看形状选字的机器，一幅靠掷骰子排出来的山水——核心就写在下面这几份文件里。绿底是定稿，红底是试过又舍弃的初稿。点一下回退、改几个字符或拖一下数值，旁边的实机画面会跟着重排。"
+        : "The two things above — a machine that picks characters by shape, and a landscape set by fixed dice — live in the files below. Green is what stayed; red is an earlier draft that was put aside. Revert a hunk, edit a character, or scrub a number, and the live stage beside it sets itself again."}
+    </p>
+  </header>
+
+  <div class="cb" data-sol="light" data-active-file="glyphs" data-stage-mode="machine">
+    {/* ---- Top chrome bar (Claude Code Changes style) ---- */}
+    <div class="cb-bar">
+      <div class="cb-bar-left">
+        <span class="cb-branch" aria-label={zh ? "改动对比" : "Comparison"}>
+          <span>first-draft</span>
+          <span class="cb-arrow" aria-hidden="true">→</span>
+          <strong>shanhai</strong>
+          <Fragment set:html={CHEV_DOWN} />
+        </span>
+        <span class="cb-path">src/scripts/ascii</span>
+        <span class="cb-stat" aria-label={zh ? "增删行数" : "Lines changed"}>
+          <em class="add">+225</em>
+          <em class="del">−34</em>
+        </span>
+        <span class="cb-dirty" data-dirty-count hidden></span>
+      </div>
+      <div class="cb-bar-right">
+        <button type="button" class="cb-btn cb-tour-trigger" data-tour-start aria-label={zh ? "查看改码提示" : "Show editing tips"}>
+          <span aria-hidden="true">?</span> {zh ? "引导" : "Tips"}
+        </button>
+        <button type="button" class="cb-btn" data-reset>
+          {zh ? "还原定稿" : "Reset"}
+        </button>
+        <div class="cb-sol-toggle" role="group" aria-label={zh ? "编辑器配色" : "Editor theme"}>
+          <button type="button" data-sol-set="light" aria-pressed="true" title="Solarized Light">
+            <span aria-hidden="true">☀</span> Light
+          </button>
+          <button type="button" data-sol-set="dark" aria-pressed="false" title="Solarized Dark">
+            <span aria-hidden="true">☾</span> Dark
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {/* ---- Narrow-screen file tabs (replaces sidebar below 1020px) ---- */}
+    <nav class="cb-tabs" aria-label={zh ? "切换源码文件" : "Source files"}>
+      <span class="cb-tabs-label">{zh ? "文件" : "Files"}</span>
+      {BENCH_FILES.map((f) => (
+        <button type="button" data-file-btn={f.id} aria-pressed={f.id === "glyphs" ? "true" : "false"}>
+          <span class="cb-ext" data-ext={f.ext}>{f.ext.toUpperCase()}</span>
+          <span class="cb-tab-label">{pickText(f.shortName)}</span>
+          <span class="cb-badge" data-status={f.status}>{f.status}</span>
+          <i class="cb-dot" data-dirty-dot={f.id} aria-hidden="true"></i>
+        </button>
+      ))}
+    </nav>
+
+    {/* ---- Main 3-column workbench: Diff Cards | File Tree | Sticky Live Stage ---- */}
+    <div class="cb-grid">
+      {/* === Column 1: Stacked rounded diff cards === */}
+      <div class="cb-panes">
+        {/* ---------- FILE 1: glyphs.ts ---------- */}
+        <article class="cb-file" id="code-glyphs" data-file-panel="glyphs" data-active>
+          <div class="cb-file-head">
+            <button type="button" class="cb-file-toggle" data-fold-file="glyphs" aria-expanded="true" aria-label={zh ? "展开或折叠 glyphs.ts" : "Toggle glyphs.ts"}>
+              <Fragment set:html={CHEV_DOWN} />
+            </button>
+            <span class="cb-ext" data-ext="ts">TS</span>
+            <strong>glyphs.ts</strong>
+            <span class="cb-file-path">src/scripts/ascii</span>
+            <span class="cb-file-stat"><span class="st-a">A</span> <em class="add">+81</em></span>
+          </div>
+          <div class="cb-file-body" data-file-body="glyphs">
+            <div class="cb-code">
+              <div class="cb-line ctx">
+                <span class="ln">1</span><span class="ln">1</span>
+                <code><span class="cm">// {pickText(BENCH_FILES[0].summary)}</span></code>
+              </div>
+              <div class="cb-line ctx">
+                <span class="ln">6</span><span class="ln">6</span>
+                <code><span class="cm">// {zh ? "平缓的格子用明暗表，没有笔画方向" : "Even cells use the ramp, with no direction"}</span></code>
+              </div>
+              <div class="cb-tour-zone" data-tour-target="1">
+                <div class="cb-line add">
+                  <span class="ln"></span><span class="ln">7</span>
+                  <code><span class="kw">export const</span> <span class="id">RAMP</span> = <span class="cb-str-wrap">&quot;<input type="text" class="cb-str" data-tok="ramp" value={DEFAULT_RAMP} spellcheck="false" autocomplete="off" aria-label={zh ? "明暗字符表 RAMP" : "Tone ramp string"} />&quot;</span>;</code>
+                </div>
+                <div class="cb-line add">
+                  <span class="ln"></span><span class="ln">8</span>
+                  <code><span class="kw">export const</span> <span class="id">SHAPES</span> = <span class="cb-str-wrap">&quot;<input type="text" class="cb-str" data-tok="shapes" value={DEFAULT_SHAPES} spellcheck="false" autocomplete="off" aria-label={zh ? "形状字符集 SHAPES" : "Shape glyph set"} />&quot;</span>;</code>
+                </div>
+              </div>
+
+              {/* Foldable measure() context */}
+              <button type="button" class="cb-fold" data-fold="measure" aria-expanded="false">
+                <Fragment set:html={CHEV_UP} />
+                <span>{zh ? "16 行未修改代码 · measure() 怎么把每个字量成六个格子" : "16 unmodified lines · measure() samples each glyph in 2×3 sixths"}</span>
+              </button>
+              <div class="cb-folded" data-folded="measure" hidden>
+                <div class="cb-line ctx"><span class="ln">18</span><span class="ln">18</span><code><span class="kw">export function</span> <span class="fn">measure</span>(family, weight, ratio, fill, chars = SHAPES) &#123;</code></div>
+                <div class="cb-line ctx"><span class="ln">19</span><span class="ln">19</span><code>  <span class="kw">const</span> M = <span class="num">24</span>, H = Math.<span class="fn">round</span>(M * ratio), probe = document.<span class="fn">createElement</span>(<span class="st">&quot;canvas&quot;</span>);</code></div>
+                <div class="cb-line ctx"><span class="ln">25</span><span class="ln">25</span><code>  <span class="kw">for</span> (<span class="kw">let</span> y = <span class="num">0</span>; y &lt; H; y++) <span class="kw">for</span> (<span class="kw">let</span> x = <span class="num">0</span>; x &lt; M; x++)</code></div>
+                <div class="cb-line ctx"><span class="ln">26</span><span class="ln">26</span><code>    v[Math.<span class="fn">min</span>(<span class="num">2</span>, Math.<span class="fn">floor</span>((y * <span class="num">3</span>) / H)) * <span class="num">2</span> + (x * <span class="num">2</span> &gt;= M ? <span class="num">1</span> : <span class="num">0</span>)] += d[...] / <span class="num">255</span> / k;</code></div>
+                <div class="cb-line ctx"><span class="ln">31</span><span class="ln">31</span><code>  <span class="cm">// {zh ? "最满的那个字算 1.0，其余按比例归一化" : "Normalize so the fullest glyph reads as 1.0"}</span></code></div>
+                <div class="cb-line ctx"><span class="ln">32</span><span class="ln">32</span><code>  shapes.<span class="fn">forEach</span>((s) =&gt; s.v.<span class="fn">forEach</span>((x, i) =&gt; (s.v[i] = x / top[i])));</code></div>
+                <div class="cb-line ctx"><span class="ln">34</span><span class="ln">34</span><code>&#125;</code></div>
+              </div>
+
+              {/* Diff hunk: shape-match */}
+              <div class="cb-hunk" data-hunk="shape-match" data-tour-target="2">
+                <div class="cb-hunk-bar">
+                  <span class="cb-hunk-note">{pickText(hunk("shape-match").note)}</span>
+                  <button type="button" class="cb-hunk-btn" data-toggle-hunk="shape-match" aria-pressed="false">
+                    {pickText(hunk("shape-match").undoLabel)}
+                  </button>
+                </div>
+                <div class="cb-line del">
+                  <span class="ln">59</span><span class="ln"></span>
+                  <code>    <mark class="d">c = <span class="fn">tone</span>(q);</mark> <span class="cm">// {zh ? "只按一格平均亮度挑字，边缘全糊" : "average brightness only — edges blur"}</span></code>
+                </div>
+                <div class="cb-line add">
+                  <span class="ln"></span><span class="ln">60</span>
+                  <code><span class="kw">if</span> (hi - lo &lt; <span class="cb-scrub" data-scrub="flatSpan" data-min="0" data-max="4.5" data-step="0.1" data-value="1.5" tabindex="0" role="slider" aria-label={zh ? "平坦判定阈值" : "Flatness threshold"} aria-valuemin="0" aria-valuemax="4.5" aria-valuenow="1.5">1.5</span> / (LEVELS - <span class="num">1</span>)) c = <span class="fn">tone</span>(q);</code>
+                </div>
+                <div class="cb-line add">
+                  <span class="ln"></span><span class="ln">61</span>
+                  <code>    <span class="kw">else</span> &#123; <mark class="a"><span class="kw">for</span> (<span class="kw">const</span> s <span class="kw">of</span> shapes) &#123; <span class="kw">const</span> e = <span class="fn">apart</span>(s.v, q, best); ... &#125;</mark> &#125;</code>
+                </div>
+              </div>
+
+              <div class="cb-line ctx"><span class="ln">75</span><span class="ln">75</span><code><span class="cm">// {zh ? "放大单格反差，让边缘清晰落在六宫格一侧" : "Raise contrast inside the cell so edges snap to one side"}</span></code></div>
+              <div class="cb-line add">
+                <span class="ln"></span><span class="ln">76</span>
+                <code><span class="kw">export function</span> <span class="fn">crisp</span>(v, by = <span class="cb-scrub" data-scrub="crispBy" data-min="0.6" data-max="3.2" data-step="0.1" data-value="1.6" tabindex="0" role="slider" aria-label={zh ? "边缘锐化指数" : "Edge crisp exponent"} aria-valuemin="0.6" aria-valuemax="3.2" aria-valuenow="1.6">1.6</span>) &#123;</code>
+              </div>
+              <div class="cb-line ctx"><span class="ln">79</span><span class="ln">79</span><code>  <span class="kw">if</span> (m &gt; <span class="num">0</span>) <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i &lt; <span class="num">6</span>; i++) v[i] = Math.<span class="fn">pow</span>(v[i] / m, by) * m;</code></div>
+            </div>
+
+            {/* Quiet preset strip at card bottom so the code gutter stays unbroken */}
+            <div class="cb-card-foot">
+              <div class="cb-preset-group">
+                <span class="cb-preset-tag">{zh ? "明暗表" : "Ramp"}</span>
+                {rampPresets.map((p) => (
+                  <button type="button" class="cb-pill" data-preset-target="ramp" data-preset-value={p.value}>{pickText(p.label)}</button>
+                ))}
+              </div>
+              <div class="cb-preset-group">
+                <span class="cb-preset-tag">{zh ? "笔法集" : "Strokes"}</span>
+                {shapePresets.map((p) => (
+                  <button type="button" class="cb-pill" data-preset-target="shapes" data-preset-value={p.value}>{pickText(p.label)}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </article>
+
+        {/* ---------- FILE 2: machine.ts ---------- */}
+        <article class="cb-file" id="code-machine" data-file-panel="machine">
+          <div class="cb-file-head">
+            <button type="button" class="cb-file-toggle" data-fold-file="machine" aria-expanded="true" aria-label={zh ? "展开或折叠 machine.ts" : "Toggle machine.ts"}>
+              <Fragment set:html={CHEV_DOWN} />
+            </button>
+            <span class="cb-ext" data-ext="ts">TS</span>
+            <strong>machine.ts</strong>
+            <span class="cb-file-path">src/scripts/ascii</span>
+            <span class="cb-file-stat"><em class="add">+18</em> <em class="del">−6</em></span>
+          </div>
+          <div class="cb-file-body" data-file-body="machine">
+            <div class="cb-code">
+              <div class="cb-line ctx"><span class="ln">1</span><span class="ln">1</span><code><span class="cm">// {pickText(BENCH_FILES[1].summary)}</span></code></div>
+              <div class="cb-line ctx"><span class="ln">10</span><span class="ln">10</span><code><span class="kw">const</span> FILL = <span class="num">1</span> / <span class="cb-scrub" data-scrub="cellWidth" data-min="0.42" data-max="0.90" data-step="0.02" data-value="0.60" tabindex="0" role="slider" aria-label={zh ? "字宽占比" : "Glyph width ratio"} aria-valuemin="0.42" aria-valuemax="0.90" aria-valuenow="0.60">0.60</span>; <span class="cm">// {zh ? "越小字越大、越像拓片" : "smaller = heavier, like a rubbing"}</span></code></div>
+              <div class="cb-line ctx"><span class="ln">45</span><span class="ln">45</span><code>L[i] = (<span class="num">0.299</span> * r + <span class="num">0.587</span> * g + <span class="num">0.114</span> * b) / <span class="num">255</span>;</code></div>
+
+              <div class="cb-hunk" data-hunk="clip">
+                <div class="cb-hunk-bar">
+                  <span class="cb-hunk-note">{pickText(hunk("clip").note)}</span>
+                  <button type="button" class="cb-hunk-btn" data-toggle-hunk="clip" aria-pressed="false">
+                    {pickText(hunk("clip").undoLabel)}
+                  </button>
+                </div>
+                <div class="cb-line del"><span class="ln">47</span><span class="ln"></span><code><mark class="d"><span class="kw">const</span> lo = <span class="num">0</span>, hi = <span class="num">1</span>;</mark> <span class="cm">// {zh ? "原样映射，灰照片整幅糊成一片" : "raw range; hazy photos turn grey"}</span></code></div>
+                <div class="cb-line add"><span class="ln"></span><span class="ln">48</span><code><span class="kw">const</span> order = Float32Array.<span class="fn">from</span>(L).<span class="fn">sort</span>();</code></div>
+                <div class="cb-line add">
+                  <span class="ln"></span><span class="ln">49</span>
+                  <code><span class="kw">const</span> lo = order[Math.<span class="fn">floor</span>(n * <span class="cb-scrub" data-scrub="clipLo" data-min="0" data-max="0.30" data-step="0.005" data-value="0.015" tabindex="0" role="slider" aria-label={zh ? "暗部裁切分位" : "Low clip percentile"} aria-valuemin="0" aria-valuemax="0.30" aria-valuenow="0.015">0.015</span>)], hi = order[Math.<span class="fn">floor</span>(n * <span class="cb-scrub" data-scrub="clipHi" data-min="0.70" data-max="1" data-step="0.005" data-value="0.985" tabindex="0" role="slider" aria-label={zh ? "亮部裁切分位" : "High clip percentile"} aria-valuemin="0.70" aria-valuemax="1" aria-valuenow="0.985">0.985</span>)];</code>
+                </div>
+              </div>
+
+              <div class="cb-line ctx"><span class="ln">52</span><span class="ln">52</span><code><span class="kw">const</span> x = Math.<span class="fn">max</span>(<span class="num">0</span>, Math.<span class="fn">min</span>(<span class="num">1</span>, (L[i] - lo) / span));</code></div>
+              <div class="cb-line ctx"><span class="ln">53</span><span class="ln">53</span><code><span class="kw">const</span> y = Math.<span class="fn">max</span>(<span class="num">0</span>, Math.<span class="fn">min</span>(<span class="num">1</span>, (x - <span class="num">0.5</span>) * k + <span class="num">0.5</span>));</code></div>
+              <div class="cb-line ctx"><span class="ln">54</span><span class="ln">54</span><code>L[i] = ink === <span class="st">&quot;paper&quot;</span> ? <span class="num">1</span> - y : y; <span class="cm">// {zh ? "白纸与夜里正好反相" : "paper and night invert each other"}</span></code></div>
+            </div>
+          </div>
+        </article>
+
+        {/* ---------- FILE 3: shanhai.js · decide() ---------- */}
+        <article class="cb-file" id="code-decide" data-file-panel="decide">
+          <div class="cb-file-head">
+            <button type="button" class="cb-file-toggle" data-fold-file="decide" aria-expanded="true" aria-label={zh ? "展开或折叠 shanhai.js decide()" : "Toggle shanhai.js decide()"}>
+              <Fragment set:html={CHEV_DOWN} />
+            </button>
+            <span class="cb-ext" data-ext="js">JS</span>
+            <strong>shanhai.js · decide()</strong>
+            <span class="cb-file-path">src/scripts/ascii</span>
+            <span class="cb-file-stat"><span class="st-a">A</span> <em class="add">+92</em></span>
+          </div>
+          <div class="cb-file-body" data-file-body="decide">
+            <div class="cb-code" data-decide-code>
+              <div class="cb-line ctx"><span class="ln">130</span><span class="ln">130</span><code><span class="cm">// {pickText(BENCH_FILES[2].summary)}</span></code></div>
+              <div class="cb-line ctx"><span class="ln">131</span><span class="ln">131</span><code><span class="cm">// {zh ? "固定骰子：同一格永远掷出同一个数" : "Fixed die: the same cell always throws the same number"}</span></code></div>
+              <div class="cb-line add">
+                <span class="ln"></span><span class="ln">132</span>
+                <code><span class="kw">function</span> <span class="fn">noise</span>(x, y) &#123; <span class="kw">const</span> v = Math.<span class="fn">sin</span>(x * <span class="num">127.1</span> + y * <span class="num">311.7</span>) * <span class="cb-scrub" data-scrub="seed" data-min="1000" data-max="99999" data-step="17.3" data-value="43758.5453" tabindex="0" role="slider" aria-label={zh ? "随机种子" : "Seed constant"} aria-valuemin="1000" aria-valuemax="99999" aria-valuenow="43758.5453">43758.5453</span>; <span class="kw">return</span> v - Math.<span class="fn">floor</span>(v); &#125; <button type="button" class="cb-inline-btn" data-roll-seed>{zh ? "重掷骰子" : "Roll seed"}</button></code>
+              </div>
+
+              <button type="button" class="cb-fold" data-fold="decide-vars" aria-expanded="false">
+                <Fragment set:html={CHEV_UP} />
+                <span>{zh ? "14 行未修改代码 · 计算 layer、riverAt() 与山脚高度" : "14 unmodified lines · layer, riverAt(), and mist height"}</span>
+              </button>
+              <div class="cb-folded" data-folded="decide-vars" hidden>
+                <div class="cb-line ctx"><span class="ln">560</span><span class="ln">560</span><code><span class="kw">const</span> sx = x * cellWidth / unitX, sy = (y * cellHeight - sceneTop) / unitY;</code></div>
+                <div class="cb-line ctx"><span class="ln">564</span><span class="ln">564</span><code><span class="kw">const</span> depth = layer === <span class="num">.3</span> ? <span class="num">.26</span> : layer === <span class="num">.65</span> ? <span class="num">.43</span> : layer === <span class="num">1</span> ? <span class="num">.56</span> : layer === <span class="num">1.5</span> ? <span class="num">.67</span> : layer === <span class="num">2</span> ? <span class="num">.83</span> : <span class="num">1</span>;</code></div>
+                <div class="cb-line ctx"><span class="ln">575</span><span class="ln">575</span><code><span class="kw">const</span> distance = edge - river.distance;</code></div>
+                <div class="cb-line ctx"><span class="ln">580</span><span class="ln">580</span><code><span class="kw">const</span> isWater = <span class="fn">noise</span>(x + <span class="num">137</span>, y + <span class="num">67</span>) &lt; water;</code></div>
+              </div>
+
+              <div class="cb-line add">
+                <span class="ln"></span><span class="ln">563</span>
+                <code><span class="kw">const</span> shadeSide = rawShade * <span class="cb-scrub" data-scrub="shade" data-min="0" data-max="1.8" data-step="0.05" data-value="1.0" tabindex="0" role="slider" aria-label={zh ? "背光权重" : "Shade weight"} aria-valuemin="0" aria-valuemax="1.8" aria-valuenow="1">1.00</span>; <span class="cm">// {zh ? "光从左上来" : "light from upper left"}</span></code>
+              </div>
+              <div class="cb-line add">
+                <span class="ln"></span><span class="ln">570</span>
+                <code><span class="kw">const</span> valleyMist = ... * <span class="num">0.6</span> * <span class="cb-scrub" data-scrub="mist" data-min="0" data-max="2.0" data-step="0.05" data-value="1.0" tabindex="0" role="slider" aria-label={zh ? "山腰雾气" : "Valley mist"} aria-valuemin="0" aria-valuemax="2.0" aria-valuenow="1">1.00</span>;</code>
+              </div>
+
+              <div class="cb-line ctx" data-branch="water">
+                <span class="ln">585</span><span class="ln">585</span>
+                <code><span class="kw">if</span> (isWater) <span class="kw">return</span> <span class="fn">place</span>(PART.water, density * <span class="cb-scrub" data-scrub="waterDensity" data-min="0" data-max="3.0" data-step="0.1" data-value="1.0" tabindex="0" role="slider" aria-label={zh ? "水面波纹密度" : "Ripple density"} aria-valuemin="0" aria-valuemax="3.0" aria-valuenow="1">1.0</span>, ...); <span class="cb-trace" data-trace="water"></span></code>
+              </div>
+              <div class="cb-line ctx" data-branch="shore">
+                <span class="ln">594</span><span class="ln">594</span>
+                <code><span class="kw">if</span> (river.distance &lt; <span class="num">2.3</span>) <span class="kw">return</span> <span class="fn">place</span>(PART.shore, <span class="num">.6</span>, ..., <span class="st">&quot;:/\\,&quot;</span>); <span class="cb-trace" data-trace="shore"></span></code>
+              </div>
+              <div class="cb-line ctx" data-branch="flood">
+                <span class="ln">595</span><span class="ln">595</span>
+                <code><span class="kw">if</span> (isFlood) <span class="kw">return</span> <span class="fn">place</span>(PART.flood, <span class="num">.18</span> + bankFade * <span class="num">.3</span>, ...); <span class="cb-trace" data-trace="flood"></span></code>
+              </div>
+              <div class="cb-line ctx" data-branch="field">
+                <span class="ln">596</span><span class="ln">596</span>
+                <code><span class="kw">if</span> (inFarmPlot) <span class="kw">return</span> <span class="fn">place</span>(PART.field, <span class="num">.1</span>, random, <span class="st">&quot;,&quot;</span>); <span class="cb-trace" data-trace="field"></span></code>
+              </div>
+              <div class="cb-line ctx" data-branch="sky">
+                <span class="ln">597</span><span class="ln">597</span>
+                <code><span class="kw">if</span> (!layer &amp;&amp; sy &lt; <span class="num">54</span>) <span class="kw">return</span> cell; <span class="cm">// {zh ? "天留白" : "empty sky"}</span> <span class="cb-trace" data-trace="sky"></span></code>
+              </div>
+              <div class="cb-line ctx" data-branch="hill">
+                <span class="ln">615</span><span class="ln">615</span>
+                <code><span class="kw">if</span> (layer) <span class="kw">return</span> <span class="fn">place</span>(kind, density * rim * shade, random, char); <span class="cb-trace" data-trace="hill"></span></code>
+              </div>
+              <div class="cb-line ctx" data-branch="black">
+                <span class="ln">621</span><span class="ln">621</span>
+                <code><span class="kw">if</span> (blot &lt; black) <span class="kw">return</span> &#123; part: PART.black, char: <span class="st">&quot;█&quot;</span>, over &#125;; <span class="cb-trace" data-trace="black"></span></code>
+              </div>
+              <div class="cb-line ctx" data-branch="dark">
+                <span class="ln">623</span><span class="ln">623</span>
+                <code><span class="kw">if</span> (darkness &gt; <span class="num">.1</span>) <span class="kw">return</span> <span class="fn">place</span>(PART.dark, <span class="num">.55</span> + darkness * <span class="num">.4</span>, ...); <span class="cb-trace" data-trace="dark"></span></code>
+              </div>
+              <div class="cb-line ctx" data-branch="ground">
+                <span class="ln">626</span><span class="ln">626</span>
+                <code><span class="kw">return</span> <span class="fn">place</span>(PART.ground, density, random, char); <span class="cb-trace" data-trace="ground"></span></code>
+              </div>
+            </div>
+            <div class="cb-card-foot">
+              <span class="cb-foot-hint">
+                {zh
+                  ? "光标移到右侧「山水实机」画布上，会自动高亮命中的代码分支并标出真实数值。"
+                  : "Hover the Landscape Stage on the right to highlight the hit branch and its values."}
+              </span>
+            </div>
+          </div>
+        </article>
+
+        {/* ---------- FILE 4: shanhai.js · 改过的四处 ---------- */}
+        <article class="cb-file" id="code-redone" data-file-panel="redone">
+          <div class="cb-file-head">
+            <button type="button" class="cb-file-toggle" data-fold-file="redone" aria-expanded="true" aria-label={zh ? "展开或折叠 改过的四处" : "Toggle 4 revisions"}>
+              <Fragment set:html={CHEV_DOWN} />
+            </button>
+            <span class="cb-ext" data-ext="js">JS</span>
+            <strong>{zh ? "shanhai.js · 改过的四处" : "shanhai.js · 4 revisions"}</strong>
+            <span class="cb-file-path">src/scripts/ascii</span>
+            <span class="cb-file-stat"><em class="add">+34</em> <em class="del">−28</em></span>
+          </div>
+          <div class="cb-file-body" data-file-body="redone">
+            <div class="cb-code">
+              {/* Hunk 1: cloud */}
+              <div class="cb-hunk" data-hunk="cloud">
+                <div class="cb-hunk-bar">
+                  <div>
+                    <strong>{pickText(hunk("cloud").title)}</strong>
+                    <span class="cb-hunk-note">{pickText(hunk("cloud").note)}</span>
+                  </div>
+                  <button type="button" class="cb-hunk-btn" data-toggle-hunk="cloud" aria-pressed="false">
+                    {pickText(hunk("cloud").undoLabel)}
+                  </button>
+                </div>
+                <div class="cb-line del"><span class="ln">236</span><span class="ln"></span><code>marks.<span class="fn">push</span>([col, row, <mark class="d">body &lt; <span class="num">.25</span> ? <span class="st">&quot;&apos;&quot;</span> : pick &lt; <span class="num">.52</span> ? <span class="st">&quot;/&quot;</span> : <span class="st">&quot;\\&quot;</span></mark>, soft]);</code></div>
+                <div class="cb-line add">
+                  <span class="ln"></span><span class="ln">236</span>
+                  <code><span class="kw">const</span> cc = <span class="cb-str-wrap">&quot;<input type="text" class="cb-str" data-tok="cloudChars" value={DEFAULT_CLOUD_CHARS} maxlength="5" spellcheck="false" autocomplete="off" aria-label={zh ? "云用字" : "Cloud characters"} />&quot;</span>; <span class="cm">// {zh ? "从淡到浓 5 个字" : "5 chars, edge to core"}</span></code>
+                </div>
+                <div class="cb-line add"><span class="ln"></span><span class="ln">237</span><code>marks.<span class="fn">push</span>([col, row, <mark class="a">cc[pickSlot(body, pick)]</mark>, body &lt; <span class="num">.45</span>]);</code></div>
+                <div class="cb-card-foot">
+                  <div class="cb-preset-group">
+                    <span class="cb-preset-tag">{zh ? "云笔" : "Cloud"}</span>
+                    {cloudPresets.map((p) => (
+                      <button type="button" class="cb-pill" data-preset-target="cloudChars" data-preset-value={p.value}>{pickText(p.label)}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Hunk 2: hill */}
+              <div class="cb-hunk" data-hunk="hill">
+                <div class="cb-hunk-bar">
+                  <div>
+                    <strong>{pickText(hunk("hill").title)}</strong>
+                    <span class="cb-hunk-note">{pickText(hunk("hill").note)}</span>
+                  </div>
+                  <button type="button" class="cb-hunk-btn" data-toggle-hunk="hill" aria-pressed="false">
+                    {pickText(hunk("hill").undoLabel)}
+                  </button>
+                </div>
+                <div class="cb-line del"><span class="ln">607</span><span class="ln"></span><code><mark class="d">char = <span class="fn">noise</span>(x + <span class="num">3</span>, y + <span class="num">11</span>) &lt; <span class="num">.5</span> ? <span class="st">&quot;H&quot;</span> : <span class="st">&quot;#&quot;</span>;</mark></code></div>
+                <div class="cb-line del"><span class="ln">616</span><span class="ln"></span><code><mark class="d">density = <span class="num">.92</span>; tone = depth * <span class="num">.92</span>;</mark> <span class="cm">// {zh ? "整座山一般重" : "uniform weight everywhere"}</span></code></div>
+                <div class="cb-line add"><span class="ln"></span><span class="ln">607</span><code>char = shadeSide &gt; <span class="num">.7</span> ? <mark class="a">(<span class="st">&quot;#&quot;</span> | <span class="st">&quot;|&quot;</span> | <span class="st">&quot;\\&quot;</span>)</mark> : shadeSide &gt; <span class="num">.38</span> ? <mark class="a">(<span class="st">&quot;|&quot;</span> | <span class="st">&quot;/&quot;</span> | <span class="st">&quot;\\&quot;</span>)</mark> : <mark class="a">(<span class="st">&quot;:&quot;</span> | <span class="st">&quot;/&quot;</span> | <span class="st">&quot;.&quot;</span>)</mark>;</code></div>
+                <div class="cb-line add"><span class="ln"></span><span class="ln">616</span><code>density *= <mark class="a">(<span class="num">.68</span> + <span class="num">.42</span> * shadeSide) * (<span class="num">.3</span> + <span class="num">.7</span> * rim)</mark>;</code></div>
+              </div>
+
+              {/* Hunk 3: sail & ox (editable sprite lines!) */}
+              <div class="cb-hunk" data-hunk="sail">
+                <div class="cb-hunk-bar">
+                  <div>
+                    <strong>{pickText(hunk("sail").title)}</strong>
+                    <span class="cb-hunk-note">{pickText(hunk("sail").note)}</span>
+                  </div>
+                  <button type="button" class="cb-hunk-btn" data-toggle-hunk="sail" aria-pressed="false">
+                    {pickText(hunk("sail").undoLabel)}
+                  </button>
+                </div>
+                <div class="cb-line del"><span class="ln">718</span><span class="ln"></span><code><mark class="d">&quot;    |---|----|           &quot;</mark> <span class="cm">// {zh ? "方帆像一扇门" : "square sail like a door"}</span></code></div>
+                <div class="cb-line add"><span class="ln"></span><span class="ln">718</span><code><span class="kw">const</span> boat = [ <span class="cm">// {zh ? "直接改下面的字符" : "edit characters right below"}</span></code></div>
+                <div class="cb-sprite-wrap">
+                  <div class="cb-sprite-tabs" role="group" aria-label={zh ? "选择手打图形" : "Choose sprite"}>
+                    <button type="button" data-sprite-tab="boat" aria-pressed="true">{zh ? "船 (12 行)" : "Boat (12 lines)"}</button>
+                    <button type="button" data-sprite-tab="ox" aria-pressed="false">{zh ? "牛和人 (10 行)" : "Ox & rider (10 lines)"}</button>
+                    <button type="button" class="cb-pill" data-reset-sprite>{zh ? "还原图形" : "Reset sprite"}</button>
+                  </div>
+                  <textarea
+                    class="cb-sprite"
+                    data-sprite-editor="boat"
+                    rows="12"
+                    spellcheck="false"
+                    autocomplete="off"
+                    aria-label={zh ? "船的字符画源码" : "Boat ASCII sprite"}
+                  ></textarea>
+                  <textarea
+                    class="cb-sprite"
+                    data-sprite-editor="ox"
+                    rows="10"
+                    spellcheck="false"
+                    autocomplete="off"
+                    hidden
+                    aria-label={zh ? "牛和骑牛人的字符画源码" : "Ox and rider ASCII sprite"}
+                  ></textarea>
+                </div>
+              </div>
+
+              {/* Hunk 4: bank */}
+              <div class="cb-hunk" data-hunk="bank">
+                <div class="cb-hunk-bar">
+                  <div>
+                    <strong>{pickText(hunk("bank").title)}</strong>
+                    <span class="cb-hunk-note">{pickText(hunk("bank").note)}</span>
+                  </div>
+                  <button type="button" class="cb-hunk-btn" data-toggle-hunk="bank" aria-pressed="false">
+                    {pickText(hunk("bank").undoLabel)}
+                  </button>
+                </div>
+                <div class="cb-line del"><span class="ln">621</span><span class="ln"></span><code><mark class="d"><span class="kw">return</span> <span class="fn">place</span>(PART.dark, <span class="num">.55</span> + darkness * <span class="num">.4</span>, random, <span class="st">&quot;#&quot;</span>);</mark></code></div>
+                <div class="cb-line add"><span class="ln"></span><span class="ln">621</span><code><span class="kw">if</span> (blot &lt; black) <span class="kw">return</span> &#123; part: PART.black, char: <mark class="a"><span class="st">&quot;█&quot;</span></mark>, over &#125;;</code></div>
+                <div class="cb-line add"><span class="ln"></span><span class="ln">622</span><code><span class="cm">// {zh ? "over = true 时用纸色从黑块里反刻出几笔草" : "over = true cuts grass back out in paper colour"}</span></code></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      {/* === Column 2: File Tree sidebar (matching Claude Code Changes UI) === */}
+      <aside class="cb-tree" aria-label={zh ? "文件列表" : "Changed files"}>
+        {BENCH_FILES.map((f) => (
+          <div class="cb-tree-group">
+            <button
+              type="button"
+              class="cb-tree-item"
+              data-file-btn={f.id}
+              aria-pressed={f.id === "glyphs" ? "true" : "false"}
+            >
+              <span class="cb-ext" data-ext={f.ext}>{f.ext.toUpperCase()}</span>
+              <span class="cb-tree-name">{pickText(f.shortName)}</span>
+              <span class="cb-tree-dir">...ascii</span>
+              <i class="cb-dot" data-dirty-dot={f.id} aria-hidden="true"></i>
+              <span class="cb-badge" data-status={f.status}>{f.status}</span>
+            </button>
+            {f.children && (
+              <div class="cb-tree-kids">
+                {f.children.map((ch) => (
+                  <button type="button" class="cb-tree-kid" data-tree-hunk={ch.hunkId}>
+                    <span>{pickText(ch.label)}</span>
+                    <i class="cb-dot" data-hunk-dot={ch.hunkId} aria-hidden="true"></i>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </aside>
+
+      {/* === Column 3: Sticky Live Stage === */}
+      <aside class="cb-stage" aria-label={zh ? "实机实时演示台" : "Live engine stage"}>
+        <div class="cb-stage-bar">
+          <div class="cb-stage-switch" role="group" aria-label={zh ? "选择演示引擎" : "Engine preview"}>
+            <button type="button" data-stage-btn="machine" aria-pressed="true">{zh ? "选字实机" : "Chooser"}</button>
+            <button type="button" data-stage-btn="landscape" aria-pressed="false">{zh ? "山水实机" : "Landscape"}</button>
+          </div>
+          <span class="cb-stage-fps" data-bench-status role="status"></span>
+        </div>
+
+        {/* Machine live view */}
+        <div class="cb-stage-pane" data-stage-pane="machine">
+          <div class="cb-stage-tools">
+            <button type="button" class="cb-pill" data-pic="current" aria-pressed="true">{zh ? "当前图" : "Active"}</button>
+            <button type="button" class="cb-pill" data-pic={fishSample.big} aria-pressed="false">{fishSample.name}</button>
+            <button type="button" class="cb-pill" data-pic={armillarySample.big} aria-pressed="false">{armillarySample.name}</button>
+            <button type="button" class="cb-pill" data-pic="moon" aria-pressed="false">{zh ? "月升" : "Moon"}</button>
+          </div>
+          <div class="cb-canvas-wrap">
+            <canvas data-bench-machine role="img" aria-label={zh ? "随代码实时重排的字符画预览" : "Live character preview driven by the code"}></canvas>
+          </div>
+          <div class="cb-hist" aria-hidden="true">
+            <span class="cb-hist-label">{zh ? "明暗裁切区间" : "Luminance clip"}</span>
+            <div class="cb-hist-track">
+              <i class="cb-hist-band" data-hist-band></i>
+              <span class="cb-hist-lo" data-hist-lo></span>
+              <span class="cb-hist-hi" data-hist-hi></span>
+            </div>
+          </div>
+          <div class="cb-micro" data-bench-micro>
+            <p class="cb-micro-empty">{zh ? "光标移到预览图上，查看那一格的 2×3 明暗与当前字库里的前 4 个候选。" : "Hover the preview to inspect a cell's 2×3 tones and top 4 glyph matches."}</p>
+          </div>
+          <div class="cb-stage-foot">
+            <button type="button" class="cb-apply" data-apply-machine>
+              {zh ? "应用到上方字符机 ↑" : "Apply to machine above ↑"}
+            </button>
+          </div>
+        </div>
+
+        {/* Landscape live view */}
+        <div class="cb-stage-pane" data-stage-pane="landscape" hidden>
+          <div class="cb-stage-tools">
+            {BENCH_CAMERAS.map((cam) => (
+              <button
+                type="button"
+                class="cb-pill"
+                data-cam={cam.id}
+                aria-pressed={cam.id === "peak" ? "true" : "false"}
+              >
+                {pickText(cam.label)}
+              </button>
+            ))}
+            <button type="button" class="cb-pill" data-stage-night aria-pressed="false">
+              {zh ? "夜" : "Night"}
+            </button>
+          </div>
+          <div class="cb-canvas-wrap cb-canvas-land">
+            <canvas data-bench-land role="img" aria-label={zh ? "随代码实时重绘的山水局部预览" : "Live landscape preview driven by the code"}></canvas>
+          </div>
+          <div class="cb-probe" data-bench-probe>
+            <span>{zh ? "移到画布上查看每一格的 decide() 判定" : "Hover to inspect decide(x, y) for any cell"}</span>
+          </div>
+          <div class="cb-stage-foot">
+            <button type="button" class="cb-apply" data-sync-scroll>
+              {zh ? "同步到页首大画卷 ↑" : "Sync to top scroll ↑"}
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    {/* ---- Dimmed spotlight & blue rounded-rectangle speech-bubble onboarding ---- */}
+    <div class="cb-tour" data-tour-layer hidden>
+      <div class="cb-spot" data-tour-spot aria-hidden="true"></div>
+      <div class="cb-bubble" data-tour-bubble role="dialog" aria-live="polite" aria-label={zh ? "源码交互提示" : "Interactive code guide"}>
+        <div class="cb-bubble-head">
+          <strong data-tour-title></strong>
+          <span class="cb-bubble-step" data-tour-step>1 / 2</span>
+        </div>
+        <p data-tour-body></p>
+        <div class="cb-bubble-actions">
+          <button type="button" class="cb-bubble-skip" data-tour-skip>{zh ? "跳过" : "Dismiss"}</button>
+          <button type="button" class="cb-bubble-next" data-tour-next>{zh ? "下一步 →" : "Next →"}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cb-part {
+    padding-top: var(--space-96);
+  }
+  .cb-head {
+    max-width: 44em;
+  }
+  .cb-head h2 {
+    font-size: clamp(28px, 2.7vw, 40px);
+    line-height: 1.25;
+    font-weight: 600;
+  }
+  .cb-head p {
+    margin-top: 14px;
+    font-family: var(--font-serif);
+    font-size: 18.5px;
+    line-height: 1.75;
+    color: var(--fg-2);
+  }
+
+  /* ==========================================================================
+     Typography & luminous Solarized Light / Dark surfaces
+     UI chrome: Geist Variable + CJK sans (never monospace)
+     Code area: IBM Plex Mono + CJK sans (upright comments, never SimSun)
+     ========================================================================== */
+  .cb {
+    --cb-ui: "Geist Variable", var(--font-sans), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    --cb-mono: "IBM Plex Mono", var(--font-mono), ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+    /* Solarized Light — serene paper cards on warm ground */
+    --sol-ground: #f4f0e4;
+    --sol-card: #fcfbf5;
+    --sol-chrome: #faf7ed;
+    --sol-pill-active: #eae4d3;
+    --sol-pill-idle: rgb(31 30 27 / 0.045);
+    --sol-hover: rgb(31 30 27 / 0.055);
+    --sol-line: #e5dfcf;
+    --sol-line-soft: #ece7d9;
+    --sol-fg: #3b4549;
+    --sol-fg-strong: #1e2426;
+    --sol-fg-dim: #8c877b;
+    --sol-ln: #a6a093;
+    --sol-orange: #cb4b16;
+    --sol-blue: #1e6fa8;
+    --sol-yellow: #a88200;
+    --sol-green: #2b8a3e;
+    --sol-red: #d94841;
+
+    --diff-add-bg: #e4f0d6;
+    --diff-add-mark: #c3e1ae;
+    --diff-add-bar: #2b8a3e;
+    --diff-del-bg: #fae6e2;
+    --diff-del-mark: #f2c6be;
+    --diff-del-bar: #d94841;
+    --diff-trace-bg: #f3e7be;
+
+    --syn-kw: #687d08;
+    --syn-fn: #1e6fa8;
+    --syn-str: #246b53;
+    --syn-num: #a82864;
+    --syn-cm: #8e8a7e;
+    --tour-veil: rgb(15 21 26 / 0.38);
+
+    position: relative;
+    margin-top: var(--space-32);
+    border: 1px solid var(--sol-line);
+    border-radius: 12px;
+    background: var(--sol-chrome);
+    color: var(--sol-fg);
+    overflow: clip;
+    font-family: var(--cb-ui);
+    box-shadow: 0 1px 2px rgb(31 30 27 / 0.04), 0 8px 24px rgb(31 30 27 / 0.03);
+    transition: background-color 240ms ease, color 240ms ease, border-color 240ms ease;
+    -webkit-font-smoothing: antialiased;
+  }
+  .cb [hidden] {
+    display: none !important;
+  }
+  .cb[data-sol="dark"] {
+    --sol-ground: #00212b;
+    --sol-card: #012b36;
+    --sol-chrome: #04313d;
+    --sol-pill-active: #0b3f4e;
+    --sol-pill-idle: rgb(238 232 213 / 0.06);
+    --sol-hover: rgb(238 232 213 / 0.07);
+    --sol-line: #134654;
+    --sol-line-soft: #0d3b48;
+    --sol-fg: #b5c4c6;
+    --sol-fg-strong: #f2ede0;
+    --sol-fg-dim: #7c949a;
+    --sol-ln: #5e787f;
+    --sol-orange: #e47440;
+    --sol-blue: #57aef0;
+    --sol-yellow: #d3a60e;
+    --sol-green: #58b86a;
+    --sol-red: #ec625a;
+
+    --diff-add-bg: #0c372b;
+    --diff-add-mark: #17523a;
+    --diff-add-bar: #4fb362;
+    --diff-del-bg: #381b22;
+    --diff-del-mark: #5b2630;
+    --diff-del-bar: #e5534b;
+    --diff-trace-bg: #1b443e;
+
+    --syn-kw: #a8c228;
+    --syn-fn: #57aef0;
+    --syn-str: #46c4a8;
+    --syn-num: #ee6ca6;
+    --syn-cm: #768f95;
+    --tour-veil: rgb(0 8 13 / 0.56);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 12px 32px rgb(0 0 0 / 0.2);
+  }
+
+  /* ---- Top bar ---- */
+  .cb-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--sol-chrome);
+    border-bottom: 1px solid var(--sol-line);
+    font-size: 13px;
+  }
+  .cb-bar-left,
+  .cb-bar-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    align-items: center;
+  }
+  .cb-branch {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--sol-pill-idle);
+    font-family: var(--cb-ui);
+    font-size: 13px;
+    line-height: 1;
+    color: var(--sol-fg);
+  }
+  .cb-branch strong {
+    color: var(--sol-fg-strong);
+    font-weight: 500;
+  }
+  .cb-branch :global(svg) {
+    color: var(--sol-fg-dim);
+    margin-left: 1px;
+  }
+  .cb-arrow {
+    color: var(--sol-fg-dim);
+  }
+  .cb-path {
+    font-family: var(--cb-ui);
+    font-size: 12.5px;
+    color: var(--sol-fg-dim);
+  }
+  .cb-stat,
+  .cb-file-stat {
+    display: inline-flex;
+    gap: 5px;
+    align-items: baseline;
+    font-family: var(--cb-ui);
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .cb-stat em,
+  .cb-file-stat em {
+    font-style: normal;
+  }
+  .st-a {
+    color: var(--sol-green);
+    font-weight: 600;
+  }
+  em.add {
+    color: var(--sol-green);
+  }
+  em.del {
+    color: var(--sol-red);
+  }
+  .cb-dirty {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sol-orange) 13%, transparent);
+    color: var(--sol-orange);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .cb .cb-btn {
+    height: 27px;
+    padding: 0 11px;
+    border-radius: 6px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    color: var(--sol-fg-strong);
+    font-family: var(--cb-ui);
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: background-color 140ms ease;
+  }
+  .cb .cb-btn:hover {
+    background: var(--sol-pill-active);
+  }
+  .cb-sol-toggle {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--sol-pill-idle);
+  }
+  .cb .cb-sol-toggle button {
+    height: 23px;
+    padding: 0 9px;
+    border-radius: 5px;
+    font-family: var(--cb-ui);
+    font-size: 12px;
+    color: var(--sol-fg-dim);
+  }
+  .cb .cb-sol-toggle button[aria-pressed="true"] {
+    background: var(--sol-card);
+    color: var(--sol-fg-strong);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  }
+
+  /* ---- Responsive grid ---- */
+  .cb-grid {
+    display: grid;
+    min-width: 0;
+  }
+  .cb-tabs {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    overflow-x: auto;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--sol-line);
+    background: var(--sol-chrome);
+  }
+  .cb-tabs-label {
+    flex: 0 0 auto;
+    font-size: 12px;
+    color: var(--sol-fg-dim);
+    margin-right: 2px;
+  }
+  .cb .cb-tabs button {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 6px;
+    align-items: center;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    font-family: var(--cb-ui);
+    font-size: 12.5px;
+    color: var(--sol-fg);
+  }
+  .cb .cb-tabs button[aria-pressed="true"] {
+    background: var(--sol-pill-active);
+    border-color: color-mix(in srgb, var(--sol-fg-dim) 40%, var(--sol-line));
+    color: var(--sol-fg-strong);
+    font-weight: 500;
+  }
+  .cb-tree {
+    display: none;
+    align-content: start;
+    padding: 8px 6px;
+    border-inline: 1px solid var(--sol-line);
+    background: var(--sol-chrome);
+    font-family: var(--cb-ui);
+    font-size: 12.5px;
+  }
+  @media (min-width: 1020px) {
+    .cb-tabs {
+      display: none;
+    }
+    .cb-tree {
+      display: grid;
+      gap: 2px;
+      position: sticky;
+      top: 16px;
+      align-self: start;
+      max-height: calc(100svh - 32px);
+      overflow-y: auto;
+    }
+    .cb-grid {
+      grid-template-columns: minmax(0, 1.32fr) 186px minmax(305px, 0.86fr);
+    }
+  }
+  @media (min-width: 960px) and (max-width: 1019.98px) {
+    .cb-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(305px, 0.85fr);
+    }
+  }
+  @media (max-width: 959.98px) {
+    .cb-stage {
+      order: -1;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      border-bottom: 1px solid var(--sol-line);
+      background: var(--sol-chrome);
+    }
+    .cb-canvas-wrap canvas {
+      max-height: 29svh;
+    }
+  }
+
+  /* ---- File tree items ---- */
+  .cb-tree-group {
+    display: grid;
+    gap: 1px;
+  }
+  .cb .cb-tree-item {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+    padding: 5px 8px;
+    border-radius: 6px;
+    text-align: left;
+    font-family: var(--cb-ui);
+    font-size: 12.5px;
+    color: var(--sol-fg);
+    transition: background-color 120ms ease;
+  }
+  .cb .cb-tree-item:hover {
+    background: var(--sol-hover);
+  }
+  .cb .cb-tree-item[aria-pressed="true"] {
+    background: var(--sol-pill-active);
+    color: var(--sol-fg-strong);
+    font-weight: 500;
+  }
+  .cb-tree-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cb-tree-dir {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--sol-fg-dim);
+  }
+  .cb-tree-kids {
+    display: grid;
+    gap: 1px;
+    padding-left: 24px;
+    margin-block: 1px 4px;
+  }
+  .cb .cb-tree-kid {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: var(--cb-ui);
+    font-size: 12px;
+    color: var(--sol-fg-dim);
+    text-align: left;
+  }
+  .cb .cb-tree-kid:hover {
+    background: var(--sol-hover);
+    color: var(--sol-fg-strong);
+  }
+  .cb-ext {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 15px;
+    border-radius: 3px;
+    font: 700 8.5px/1 var(--cb-ui);
+    letter-spacing: 0.02em;
+    flex: 0 0 auto;
+  }
+  .cb-ext[data-ext="ts"] {
+    background: color-mix(in srgb, var(--sol-blue) 14%, transparent);
+    color: var(--sol-blue);
+  }
+  .cb-ext[data-ext="js"] {
+    background: color-mix(in srgb, var(--sol-yellow) 16%, transparent);
+    color: var(--sol-yellow);
+  }
+  .cb-badge {
+    font: 600 11px/1 var(--cb-ui);
+    flex: 0 0 auto;
+  }
+  .cb-badge[data-status="A"] {
+    color: var(--sol-green);
+  }
+  .cb-badge[data-status="M"] {
+    color: var(--sol-yellow);
+  }
+  .cb-dot {
+    display: none;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--sol-orange);
+    flex: 0 0 auto;
+  }
+  .cb-dot[data-on] {
+    display: inline-block;
+  }
+
+  /* ---- Stacked rounded file cards ---- */
+  .cb-panes {
+    min-width: 0;
+    background: var(--sol-ground);
+    padding: 10px;
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .cb-file {
+    scroll-margin-top: 24px;
+    background: var(--sol-card);
+    border: 1px solid var(--sol-line);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 180ms ease;
+  }
+  .cb-file[data-active] {
+    border-color: color-mix(in srgb, var(--sol-fg-dim) 45%, var(--sol-line));
+  }
+  .cb-file-head {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    height: 38px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--sol-line-soft);
+    background: var(--sol-chrome);
+    font-family: var(--cb-ui);
+    font-size: 13px;
+  }
+  .cb-file-head strong {
+    color: var(--sol-fg-strong);
+    font-family: var(--cb-ui);
+    font-weight: 500;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .cb-file-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--cb-ui);
+    font-size: 12px;
+    color: var(--sol-fg-dim);
+  }
+  .cb-file-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    color: var(--sol-fg-dim);
+    flex: 0 0 auto;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .cb-file-toggle:hover {
+    background: var(--sol-hover);
+    color: var(--sol-fg-strong);
+  }
+  .cb-file-toggle :global(svg) {
+    transition: transform 160ms ease;
+  }
+  .cb-file-toggle[aria-expanded="false"] :global(svg) {
+    transform: rotate(-90deg);
+  }
+
+  /* ---- Diff code flow ---- */
+  .cb-code {
+    overflow-x: auto;
+    padding-block: 4px;
+    font-family: var(--cb-mono);
+    font-size: 12.5px;
+    line-height: 20px;
+    font-variant-ligatures: none;
+  }
+  .cb-line {
+    position: relative;
+    display: grid;
+    grid-template-columns: 32px 32px minmax(0, 1fr);
+    gap: 0;
+    align-items: baseline;
+    padding: 1.5px 14px 1.5px 8px;
+    white-space: pre;
+    transition: background-color 160ms ease, opacity 160ms ease;
+  }
+  .cb-line .ln {
+    padding-right: 6px;
+    text-align: right;
+    color: var(--sol-ln);
+    font-size: 11px;
+    line-height: 20px;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .cb-line code {
+    min-width: 0;
+    padding-left: 16px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .cb-line.add {
+    background: var(--diff-add-bg);
+  }
+  .cb-line.add::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3.5px;
+    background: var(--diff-add-bar);
+  }
+  .cb-line.del {
+    background: var(--diff-del-bg);
+  }
+  .cb-line.del::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--diff-del-bar) 0 1.8px,
+      transparent 1.8px 3.8px
+    );
+  }
+  .cb-line mark {
+    border-radius: 3px;
+    padding: 0.5px 2px;
+    color: inherit;
+  }
+  .cb-line mark.a {
+    background: var(--diff-add-mark);
+  }
+  .cb-line mark.d {
+    background: var(--diff-del-mark);
+  }
+  /* Active debug trace branch highlight */
+  .cb-line[data-hit] {
+    background: var(--diff-trace-bg);
+  }
+  .cb-line[data-hit]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3.5px;
+    background: var(--sol-orange);
+  }
+  .cb-trace {
+    display: inline-block;
+    margin-left: 10px;
+    color: var(--sol-orange);
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  /* Syntax colors — upright comments, crisp contrast */
+  .kw { color: var(--syn-kw); }
+  .fn { color: var(--syn-fn); }
+  .id { color: var(--sol-fg-strong); font-weight: 500; }
+  .st { color: var(--syn-str); }
+  .num { color: var(--syn-num); }
+  .cm { color: var(--syn-cm); font-style: normal; }
+
+  /* ---- Folded context rows (borderless like Claude Code ^ 7 unmodified lines) ---- */
+  .cb .cb-fold {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    width: 100%;
+    padding: 5px 14px;
+    background: transparent;
+    color: var(--sol-fg-dim);
+    font-family: var(--cb-ui);
+    font-size: 12px;
+    text-align: left;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .cb .cb-fold:hover {
+    background: var(--sol-hover);
+    color: var(--sol-fg);
+  }
+  .cb-fold :global(svg) {
+    transition: transform 160ms ease;
+    flex: 0 0 auto;
+  }
+  .cb-fold[aria-expanded="true"] :global(svg) {
+    transform: rotate(180deg);
+  }
+
+  /* ---- Diff hunk header & reverted state ---- */
+  .cb-hunk {
+    margin-block: 4px;
+  }
+  .cb-hunk-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 7px 12px;
+    border-top: 1px solid var(--sol-line-soft);
+    border-bottom: 1px solid var(--sol-line-soft);
+    background: color-mix(in srgb, var(--sol-chrome) 75%, var(--sol-card));
+    font-family: var(--cb-ui);
+    font-size: 12px;
+  }
+  .cb-hunk-bar > div,
+  .cb-hunk-bar > .cb-hunk-note {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .cb-hunk-bar strong {
+    display: block;
+    color: var(--sol-fg-strong);
+    font-weight: 500;
+    font-size: 12.5px;
+    margin-bottom: 1px;
+  }
+  .cb-hunk-note {
+    color: var(--sol-fg-dim);
+    line-height: 1.5;
+  }
+  .cb .cb-hunk-btn {
+    flex: 0 0 auto;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 5px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    color: var(--sol-fg);
+    font-family: var(--cb-ui);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .cb .cb-hunk-btn:hover {
+    background: var(--sol-pill-active);
+    color: var(--sol-fg-strong);
+  }
+  .cb .cb-hunk-btn[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--diff-del-bar) 14%, var(--sol-card));
+    border-color: color-mix(in srgb, var(--diff-del-bar) 40%, transparent);
+    color: var(--diff-del-bar);
+  }
+  /* When reverted, flip emphasis so red draft lines read as active */
+  .cb-hunk:not([data-reverted]) .cb-line.del {
+    opacity: 0.72;
+  }
+  .cb-hunk[data-reverted] .cb-line.add {
+    opacity: 0.44;
+  }
+  .cb-hunk[data-reverted] .cb-line.del {
+    opacity: 1;
+  }
+
+  /* ---- Quiet preset footer strip (keeps diff gutters unbroken) ---- */
+  .cb-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    align-items: center;
+    padding: 7px 12px;
+    background: var(--sol-chrome);
+    border-top: 1px solid var(--sol-line-soft);
+    font-family: var(--cb-ui);
+  }
+  .cb-preset-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .cb-preset-tag {
+    font-size: 11px;
+    color: var(--sol-fg-dim);
+    margin-right: 2px;
+  }
+  .cb-foot-hint {
+    font-size: 12px;
+    color: var(--sol-fg-dim);
+  }
+
+  /* ---- Seamless inline code literals ---- */
+  .cb-str-wrap {
+    display: inline-flex;
+    align-items: center;
+    color: var(--syn-str);
+    max-width: 100%;
+    vertical-align: baseline;
+  }
+  .cb-str {
+    min-width: 2ch;
+    max-width: min(56ch, 62vw);
+    padding: 0 1px;
+    border: 0;
+    border-bottom: 1.5px dashed color-mix(in srgb, var(--syn-str) 68%, transparent);
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--syn-str) 9%, transparent);
+    color: var(--syn-str);
+    font: inherit;
+    outline: none;
+  }
+  .cb-str:focus {
+    border-bottom-style: solid;
+    background: color-mix(in srgb, var(--syn-str) 16%, transparent);
+  }
+  .cb-scrub {
+    display: inline-block;
+    padding: 0 2px;
+    border-radius: 2px;
+    border-bottom: 1.5px dashed color-mix(in srgb, var(--syn-num) 68%, transparent);
+    background: color-mix(in srgb, var(--syn-num) 9%, transparent);
+    color: var(--syn-num);
+    font-weight: 400;
+    cursor: ew-resize;
+    user-select: none;
+    touch-action: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .cb-scrub:hover,
+  .cb-scrub:focus-visible {
+    background: color-mix(in srgb, var(--syn-num) 16%, transparent);
+    outline: none;
+  }
+  .cb .cb-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    margin-left: 8px;
+    padding: 0 7px;
+    border-radius: 4px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    color: var(--sol-fg-strong);
+    font-family: var(--cb-ui);
+    font-size: 11px;
+    font-weight: 500;
+    vertical-align: middle;
+  }
+  .cb .cb-inline-btn:hover {
+    background: var(--sol-pill-active);
+  }
+  .cb .cb-pill {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 5px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    color: var(--sol-fg);
+    font-family: var(--cb-ui);
+    font-size: 11.5px;
+    white-space: nowrap;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .cb .cb-pill:hover {
+    background: var(--sol-hover);
+    color: var(--sol-fg-strong);
+  }
+  .cb .cb-pill[aria-pressed="true"] {
+    background: var(--sol-pill-active);
+    border-color: color-mix(in srgb, var(--sol-fg-dim) 40%, var(--sol-line));
+    color: var(--sol-fg-strong);
+    font-weight: 500;
+  }
+
+  /* ---- Editable boat / ox sprite block ---- */
+  .cb-sprite-wrap {
+    position: relative;
+    padding: 6px 14px 10px 88px;
+    background: var(--diff-add-bg);
+  }
+  .cb-sprite-wrap::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3.5px;
+    background: var(--diff-add-bar);
+  }
+  .cb-sprite-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+    font-family: var(--cb-ui);
+  }
+  .cb .cb-sprite-tabs > button[data-sprite-tab] {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 5px;
+    font-family: var(--cb-ui);
+    font-size: 11.5px;
+    color: var(--sol-fg);
+  }
+  .cb .cb-sprite-tabs > button[data-sprite-tab][aria-pressed="true"] {
+    background: var(--sol-card);
+    color: var(--sol-fg-strong);
+    font-weight: 500;
+    box-shadow: inset 0 0 0 1px var(--sol-line);
+  }
+  .cb-sprite {
+    display: block;
+    width: 100%;
+    max-width: 32ch;
+    padding: 8px 10px;
+    border: 1px solid var(--sol-line);
+    border-radius: 6px;
+    background: var(--sol-card);
+    color: var(--sol-fg-strong);
+    font: 400 12.5px/1.28 var(--cb-mono);
+    resize: none;
+    overflow-x: auto;
+    white-space: pre;
+    outline: none;
+  }
+  .cb-sprite:focus {
+    border-color: color-mix(in srgb, var(--diff-add-bar) 65%, var(--sol-line));
+  }
+
+  /* ---- Right column: Sticky Live Stage ---- */
+  .cb-stage {
+    padding: 12px;
+    background: var(--sol-chrome);
+    align-self: start;
+    font-family: var(--cb-ui);
+  }
+  @media (min-width: 960px) {
+    .cb-stage {
+      position: sticky;
+      top: 16px;
+      border-left: 1px solid var(--sol-line);
+    }
+  }
+  @media (min-width: 1020px) {
+    .cb-stage {
+      border-left: 0;
+    }
+  }
+  .cb-stage-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 9px;
+  }
+  .cb-stage-switch {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--sol-pill-idle);
+  }
+  .cb .cb-stage-switch button {
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 5px;
+    font-family: var(--cb-ui);
+    font-size: 12px;
+    color: var(--sol-fg-dim);
+  }
+  .cb .cb-stage-switch button[aria-pressed="true"] {
+    background: var(--sol-card);
+    color: var(--sol-fg-strong);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  }
+  .cb-stage-fps {
+    font-family: var(--cb-ui);
+    font-size: 11px;
+    color: var(--sol-orange);
+    text-align: right;
+  }
+  .cb-stage-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .cb-stage-tools .cb-pill {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .cb-canvas-wrap {
+    border: 1px solid var(--sol-line);
+    border-radius: 7px;
+    overflow: hidden;
+    background: #161614;
+    display: grid;
+    place-items: center;
+  }
+  .cb-canvas-land {
+    background: var(--sol-ground);
+  }
+  .cb-canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+  }
+
+  /* Slim luminance clip bar */
+  .cb-hist {
+    display: grid;
+    gap: 4px;
+    margin-top: 9px;
+  }
+  .cb-hist-label {
+    font-size: 11px;
+    color: var(--sol-fg-dim);
+  }
+  .cb-hist-track {
+    position: relative;
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1a1a18 0%, #86847d 50%, #f5f2e8 100%);
+    border: 1px solid var(--sol-line);
+  }
+  .cb-hist-band {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    border: 1.5px solid var(--sol-orange);
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .cb-hist-lo,
+  .cb-hist-hi {
+    position: absolute;
+    top: -2.5px;
+    width: 1.5px;
+    height: 8px;
+    background: var(--sol-orange);
+  }
+
+  /* Single-cell microscope */
+  .cb-micro {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    min-height: 58px;
+    font-size: 12px;
+  }
+  .cb-micro-empty {
+    color: var(--sol-fg-dim);
+    line-height: 1.5;
+  }
+  .cb-micro :global(.cb-m-row) {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .cb-micro :global(.cb-m-six) {
+    display: grid;
+    grid-template-columns: 9px 9px;
+    gap: 1.5px;
+    flex: 0 0 auto;
+  }
+  .cb-micro :global(.cb-m-six i) {
+    height: 9px;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--sol-fg-strong) calc(6% + var(--v) * 94%), var(--sol-card));
+  }
+  .cb-micro :global(.cb-m-cands) {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: var(--cb-mono);
+  }
+  .cb-micro :global(.cb-m-cand) {
+    display: inline-flex;
+    gap: 4px;
+    align-items: baseline;
+    color: var(--sol-fg-dim);
+  }
+  .cb-micro :global(.cb-m-cand b) {
+    font-size: 18px;
+    color: var(--sol-fg-strong);
+  }
+  .cb-micro :global(.cb-m-cand.won b) {
+    color: var(--sol-orange);
+  }
+
+  /* Landscape cell probe readout */
+  .cb-probe {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--sol-line);
+    background: var(--sol-card);
+    min-height: 40px;
+    font-family: var(--cb-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--sol-fg);
+    font-variant-numeric: tabular-nums;
+  }
+  .cb-stage-foot {
+    margin-top: 9px;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .cb .cb-apply {
+    width: 100%;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 6px;
+    background: var(--sol-card);
+    color: var(--sol-fg-strong);
+    border: 1px solid var(--sol-line);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    font-family: var(--cb-ui);
+    font-size: 12.5px;
+    font-weight: 500;
+    transition: background-color 140ms ease;
+  }
+  .cb .cb-apply:hover {
+    background: var(--sol-pill-active);
+  }
+
+  /* ---- Spotlight cutout & blue white-text speech bubble ---- */
+  .cb-tour-zone {
+    display: block;
+  }
+  .cb .cb-tour-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--sol-blue);
+  }
+  .cb .cb-tour-trigger span {
+    display: inline-grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 1.25px solid currentColor;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .cb-tour {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .cb[data-tour-open] .cb-tour {
+    opacity: 1;
+  }
+  .cb-spot {
+    position: absolute;
+    border-radius: 7px;
+    pointer-events: none;
+    box-shadow:
+      0 0 0 4000px var(--tour-veil),
+      0 0 0 2px #2576e8,
+      0 6px 20px rgb(13 38 76 / 0.22);
+    transition:
+      top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cb-bubble {
+    position: absolute;
+    z-index: 21;
+    pointer-events: auto;
+    width: min(312px, calc(100% - 24px));
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #2478eb 0%, #1b68d6 100%);
+    color: #ffffff;
+    border: 1px solid rgb(255 255 255 / 0.22);
+    box-shadow:
+      0 14px 34px rgb(9 30 66 / 0.3),
+      0 3px 8px rgb(9 30 66 / 0.18);
+    font-family: var(--cb-ui);
+    transition:
+      top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cb-bubble::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: var(--beak-x, 28px);
+    width: 11px;
+    height: 11px;
+    transform: rotate(45deg);
+    background: #2478eb;
+    border-left: 1px solid rgb(255 255 255 / 0.25);
+    border-top: 1px solid rgb(255 255 255 / 0.25);
+  }
+  .cb-bubble[data-above]::before {
+    top: auto;
+    bottom: -6px;
+    background: #1b68d6;
+    transform: rotate(225deg);
+  }
+  .cb-bubble-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .cb-bubble-head strong {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: 0.01em;
+  }
+  .cb-bubble-step {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgb(255 255 255 / 0.78);
+    font-variant-numeric: tabular-nums;
+    flex: 0 0 auto;
+  }
+  .cb-bubble p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.58;
+    color: rgb(255 255 255 / 0.94);
+  }
+  .cb-bubble-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 11px;
+  }
+  .cb .cb-bubble-skip {
+    height: 25px;
+    padding: 0 8px;
+    border-radius: 5px;
+    font-family: var(--cb-ui);
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.84);
+    background: transparent;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .cb .cb-bubble-skip:hover {
+    color: #ffffff;
+    background: rgb(255 255 255 / 0.14);
+  }
+  .cb .cb-bubble-next {
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 6px;
+    font-family: var(--cb-ui);
+    font-size: 12px;
+    font-weight: 600;
+    background: #ffffff;
+    color: #175ec2;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+    transition: background-color 140ms ease;
+  }
+  .cb .cb-bubble-next:hover {
+    background: #f0f6ff;
+  }
+</style>
