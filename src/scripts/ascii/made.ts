@@ -27,6 +27,8 @@ const CH = { block: 0, hash: 2, plus: 3 };
 export function initMade(root: HTMLElement, art: any, still: MediaQueryList, family: string) {
   const zh = document.documentElement.lang.startsWith("zh");
   const canvas = root.querySelector<HTMLCanvasElement>("[data-stage]")!, g = canvas.getContext("2d")!, words = Array.from(root.querySelectorAll<HTMLElement>("[data-step]"));
+  const dots = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-made-goto]"));
+  const stepsWrap = root.querySelector<HTMLElement>("[data-steps]") ?? words[0]?.parentElement?.parentElement!;
   const B = art.bones(), list = art.strokes(), px = (p: Pt): Pt => [p[0] * B.unitX, B.sceneTop + p[1] * B.unitY];
   const path = (d: Draw, pts: Pt[], p: number, shut = false) => {
     const q = (shut ? [...pts, pts[0]] : pts).map(px), n = (q.length - 1) * p;
@@ -258,6 +260,12 @@ export function initMade(root: HTMLElement, art: any, still: MediaQueryList, fam
     });
   };
 
+  const syncUI = (to: number) => {
+    words.forEach((w, i) => w.toggleAttribute("data-on", i === to));
+    dots.forEach((d, i) => d.setAttribute("aria-current", i === to ? "step" : "false"));
+    root.toggleAttribute("data-sixteen", to === STEPS.length - 1);
+  };
+
   const ease = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
   const go = (to: number) => {
     if (to === cur || !W) return;
@@ -265,9 +273,8 @@ export function initMade(root: HTMLElement, art: any, still: MediaQueryList, fam
     cur = to;
     cancelAnimationFrame(raf);
     clearInterval(live);
-    words.forEach((w, i) => w.toggleAttribute("data-on", i === to));
-    const base = Math.min(to - (STEPS[to].add ? 1 : 0), STEPS.length - 1), travel = was < 0 || quick ? 0 : 1000, show = quick ? 0 : to === 0 ? 2600 : to === 4 ? 2600 : STEPS[to].add ? 2000 : 1300;
-    root.toggleAttribute("data-sixteen", to === STEPS.length - 1);
+    syncUI(to);
+    const base = Math.min(to - (STEPS[to].add ? 1 : 0), STEPS.length - 1), travel = was < 0 || quick ? 0 : 520, show = quick ? 0 : to === 0 ? 1350 : to === 4 ? 1350 : STEPS[to].add ? 1050 : 760;
     if (travel) keep(Math.max(0, fresh ? base : to));
     const t0 = performance.now();
     let landed = false, queue: [number, number][] = [], done = 0;
@@ -336,8 +343,7 @@ export function initMade(root: HTMLElement, art: any, still: MediaQueryList, fam
       if (!still.matches) live = window.setInterval(() => shown && !document.hidden && life(), 100);
     }
     over(at, 1);
-    words.forEach((w, i) => w.toggleAttribute("data-on", i === at));
-    root.toggleAttribute("data-sixteen", at === STEPS.length - 1);
+    syncUI(at);
   };
   new ResizeObserver(fit).observe(canvas);
   new IntersectionObserver(
@@ -347,18 +353,174 @@ export function initMade(root: HTMLElement, art: any, still: MediaQueryList, fam
     },
     { rootMargin: "0px 0px -20% 0px" },
   ).observe(canvas);
-  // the step whose words are nearest the reading line
-  const read = () => {
-    if (!shown || !W) return;
+
+  // ---------------------------------------------------------------- magnetic step snapping & progress rail
+  let glideRaf = 0;
+  let glidingTo = -1;
+  let userScrolled = false;
+  let idleTimer = 0;
+  let gestureDir = 0;
+  let gestureStart = 0;
+  let gestureLockUntil = 0;
+  let lastWheelAt = 0;
+  let lastAbsDy = 0;
+  let wheelAcc = 0;
+
+  const stepScrollY = (i: number) => {
+    const r = words[i].getBoundingClientRect();
+    if (innerWidth < 1000) {
+      return Math.round(scrollY + r.top - innerHeight * 0.56);
+    }
+    const wrapRect = stepsWrap.getBoundingClientRect();
+    const minPin = wrapRect.top + scrollY;
+    const maxPin = Math.max(minPin, wrapRect.bottom + scrollY - innerHeight);
+    const raw = scrollY + (r.top + r.bottom) / 2 - innerHeight * 0.5;
+    return Math.round(Math.max(minPin, Math.min(maxPin, raw)));
+  };
+
+  const nearestStep = () => {
     const line = innerHeight * (innerWidth < 1000 ? 0.78 : 0.5);
     let best = 0, dist = 1e9;
     words.forEach((w, i) => {
       const r = w.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - line);
       if (d < dist) [dist, best] = [d, i];
     });
-    go(best);
+    return best;
   };
+
+  const stopGlide = () => {
+    if (glideRaf) cancelAnimationFrame(glideRaf);
+    glideRaf = 0;
+    glidingTo = -1;
+  };
+
+  const glideToStep = (idx: number, dur = 450) => {
+    const target = Math.max(0, Math.min(STEPS.length - 1, idx));
+    stopGlide();
+    clearTimeout(idleTimer);
+    userScrolled = false;
+    shown = true;
+    fit();
+    go(target);
+    const from = scrollY;
+    const toY = stepScrollY(target);
+    if (still.matches || Math.abs(toY - from) < 2) {
+      scrollTo(0, toY);
+      return;
+    }
+    glidingTo = target;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / dur);
+      const eased = 1 - (1 - t) ** 3;
+      scrollTo(0, from + (toY - from) * eased);
+      if (t < 1) {
+        glideRaf = requestAnimationFrame(step);
+      } else {
+        glideRaf = 0;
+        glidingTo = -1;
+      }
+    };
+    glideRaf = requestAnimationFrame(step);
+  };
+
+  words.forEach((w, i) =>
+    w.addEventListener("click", () => {
+      if (cur !== i || Math.abs(scrollY - stepScrollY(i)) > 20) glideToStep(i);
+    }),
+  );
+  dots.forEach((d, i) => d.addEventListener("click", () => glideToStep(i)));
+
+  // the step whose words are nearest the reading line
+  const read = () => {
+    if (!shown || !W || glideRaf) return;
+    go(nearestStep());
+  };
+
+  const onWheel = (e: WheelEvent) => {
+    if (still.matches || innerWidth < 1000 || e.ctrlKey || e.metaKey || !words.length) return;
+    const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+    if (Math.abs(dy) < 0.5) return;
+    userScrolled = true;
+    const asciiRoot = root.closest("[data-ascii]");
+    const y0 = stepScrollY(0);
+    const yLast = stepScrollY(STEPS.length - 1);
+    if (asciiRoot?.hasAttribute("data-apart") && scrollY < y0) return;
+
+    let want = -1;
+    if (dy > 0 && scrollY >= y0 - innerHeight * 0.34 && scrollY < y0 - 6) {
+      want = 0;
+    } else if (dy < 0 && scrollY > yLast + 6 && scrollY <= yLast + innerHeight * 0.28) {
+      want = STEPS.length - 1;
+    } else if (scrollY >= y0 - 6 && scrollY <= yLast + 6) {
+      const base = glidingTo >= 0 ? glidingTo : cur >= 0 ? cur : nearestStep();
+      // clean boundary exit: never trap scroll at Step 0 (up) or Step 6 (down)
+      if (dy < 0 && base === 0 && scrollY <= y0 + 28) {
+        stopGlide();
+        return;
+      }
+      if (dy > 0 && base === STEPS.length - 1 && scrollY >= yLast - 28) {
+        stopGlide();
+        return;
+      }
+      want = Math.max(0, Math.min(STEPS.length - 1, base + (dy > 0 ? 1 : -1)));
+    } else {
+      return;
+    }
+
+    e.preventDefault();
+    const now = performance.now();
+    const dir = dy > 0 ? 1 : -1;
+    const absDy = Math.abs(dy);
+    const freshPause = now - lastWheelAt > 135;
+    const reversed = dir !== gestureDir;
+    const spike = absDy > lastAbsDy * 1.4 && now - gestureStart > 250;
+    const expired = now >= gestureLockUntil && (e.deltaMode === 1 || absDy >= 75 || spike || now - gestureStart > 850);
+
+    if (reversed || freshPause || expired) {
+      gestureLockUntil = 0;
+      wheelAcc = 0;
+    }
+    if (now < gestureLockUntil || (!reversed && !freshPause && !expired && now - gestureStart <= 850)) {
+      lastWheelAt = now;
+      lastAbsDy = absDy;
+      return;
+    }
+    wheelAcc += dy;
+    lastWheelAt = now;
+    lastAbsDy = absDy;
+    if (Math.abs(wheelAcc) < 20) return;
+
+    wheelAcc = 0;
+    gestureDir = dir;
+    gestureStart = now;
+    gestureLockUntil = now + 380;
+    glideToStep(want, 440);
+  };
+
+  addEventListener("wheel", onWheel, { passive: false });
+  addEventListener("mousedown", stopGlide, { passive: true });
+  addEventListener("touchstart", stopGlide, { passive: true });
+  addEventListener("touchmove", () => (userScrolled = true), { passive: true });
+
   let asked = 0;
-  addEventListener("scroll", () => (asked ||= requestAnimationFrame(() => ((asked = 0), read()))), { passive: true });
+  addEventListener(
+    "scroll",
+    () => {
+      if (!asked) asked = requestAnimationFrame(() => ((asked = 0), read()));
+      clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        if (!userScrolled || glideRaf || still.matches || innerWidth < 1000 || !words.length) return;
+        const y0 = stepScrollY(0);
+        const yLast = stepScrollY(STEPS.length - 1);
+        if (scrollY >= y0 - innerHeight * 0.12 && scrollY <= yLast + innerHeight * 0.12) {
+          const best = nearestStep();
+          if (Math.abs(scrollY - stepScrollY(best)) > 16) glideToStep(best, 340);
+        }
+        userScrolled = false;
+      }, 190);
+    },
+    { passive: true },
+  );
   return { repaint: () => cur >= 0 && again(cur) };
 }

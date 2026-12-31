@@ -92,7 +92,7 @@ export const BENCH_CAMERAS: CameraSpec[] = [
   { id: "cloud", label: { zh: "云与题字", en: "Clouds" }, x: 430, y: 120, zoom: 0.72, crop: [0, 0, 191, 66] },
   { id: "peak", label: { zh: "主峰受光", en: "Main peak" }, x: 650, y: 490, zoom: 0.92, crop: [60, 32, 186, 128] },
   { id: "boat", label: { zh: "河湾水船", en: "Boat & river" }, x: 400, y: 785, zoom: 1.15, crop: [30, 86, 132, 168] },
-  { id: "bank", label: { zh: "近岸牧牛", en: "Bank & ox" }, x: 310, y: 950, zoom: 0.85, crop: [0, 114, 156, 201] },
+  { id: "bank", label: { zh: "近岸牧牛", en: "Bank & ox" }, x: 185, y: 865, zoom: 0.92, crop: [0, 108, 92, 195] },
   { id: "full", label: { zh: "全卷", en: "Full scroll" }, x: 480, y: 606, zoom: 0.35, crop: null },
 ];
 
@@ -384,6 +384,7 @@ export const SOURCE_MODULES: SourceModuleMeta[] = [
     chapters: [
       { label: { zh: "步骤定义", en: "Steps" }, line: 84 },
       { label: { zh: "绘制函数", en: "Drawing" }, line: 197 },
+      { label: { zh: "吸附与步进", en: "Step snap" }, line: 357 },
     ],
   },
   {
