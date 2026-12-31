@@ -1,0 +1,90 @@
+---
+import { readFileSync } from 'node:fs';
+import { localize, type Lang } from '../../i18n/ui';
+const {lang}=Astro.props as {lang:Lang};
+const zh=lang==='zh';
+const directory='/data/research/urban-agriculture-cooling';
+// Table 6 reports rounded means AND contrasts. Keep the two columns independent.
+const cells=readFileSync('public'+directory+'/valladolid.csv','utf8').trim().split(/\r?\n/).slice(1);
+const sites=cells.map(row=>{const [name,land,mean,d,s22,s23]=row.split(',');return {name,land,mean,d:Math.round(+d*100),s22,s23}});
+const gardens=sites.filter(s=>s.land==='garden'), built=sites.filter(s=>s.land==='built');
+const wins=(col:'d'|'s22'|'s23')=>gardens.reduce((sum,g)=>sum+built.filter(b=>+g[col]<+b[col]).length,0);
+const beats=wins('d');
+const links=[
+  ['Tomatis et al. (2024) · Tables 5–6','https://doi.org/10.3390/horticulturae10111232'],
+  ['Budzik et al. (2026)','https://doi.org/10.1016/j.jenvman.2025.128275'],
+  [zh?'欧委会 · 样本筛选':'European Commission · sample','https://environment.ec.europa.eu/news/allotment-gardens-provide-cooling-benefits-residents-european-cities-2026-09-07_en'],
+  ['Lobell & Bonfils (2008)','https://doi.org/10.1175/2007JCLI1755.1'],
+  ['He et al. (2022)','https://doi.org/10.1016/j.uclim.2022.101142'],
+];
+---
+<section class="transfer container" id="world" aria-labelledby="heat-world-title">
+  <a class="series" href={localize('/research/international',lang)}>{zh?'国际专栏　/　城市的尺度':'International series  /  City Measures'}</a>
+  <h2 id="heat-world-title">{zh?'一块菜地，怎么会又凉又热？':'How can the same garden be both cooler and warmer?'}</h2>
+  <p class="preface">{zh?`西班牙的四片菜园，分别和五处街区比，20 对里有 ${beats} 对是菜园凉。换成同一座公园，四片菜园却都热些。温度计没有挪，换的是那把尺子。`:`In Valladolid, Spain, the garden was cooler in ${beats} of 20 comparisons with built sites. Against one wooded park, all four gardens were warmer. Nobody moved the thermometers. Only the reference changed.`}</p>
+  <figure data-gardens>
+    <figcaption>{zh?'把零点放在哪儿？':'Where should zero sit?'}</figcaption>
+    <label>{zh?'时段':'Period'} <select><option value="d">{zh?'全期 · 2022.06—2023.12':'Full period · Jun 2022–Dec 2023'}</option><option value="s22">{zh?'2022 年夏季':'Summer 2022'}</option><option value="s23">{zh?'2023 年夏季':'Summer 2023'}</option></select></label>
+    <div class="choices" role="group" aria-label={zh?'选对照':'Reference'}>{[sites[0],...built].map(s=><button type="button" aria-pressed={s.d===0?'true':'false'} data-d={s.d} data-s22={s.s22} data-s23={s.s23}>{s.name}</button>)}</div>
+    <div class="reading" aria-live="polite">
+      {gardens.map(g=><div class="comparison" data-d={g.d} data-s22={g.s22} data-s23={g.s23}><span>{g.name}</span><span class="track" aria-hidden="true"><i style={`--d:${g.d/5}%`}></i></span><strong>+{(g.d/100).toFixed(2)} °C</strong></div>)}
+    </div>
+    <div class="axis" aria-hidden="true"><span>−2.5 °C</span><span>0</span><span>+2.5 °C</span></div>
+    <p class="legend">{zh?'菜园减对照。负号在左，菜园较凉；正号在右，菜园较热。全期选 Puente Poniente 看唯一的例外。':'Garden minus reference. Left of zero is cooler, right is warmer. For the full period select Puente Poniente for the one exception among built sites.'}</p>
+    <p>{zh?`再把时钟拨到夏天。用表 5 各站的夏季均温重排这 20 对，2022 年有 ${wins('s22')} 对菜园较凉，2023 年只剩 ${wins('s23')} 对。前后两个夏天，同一批园子，连多数站在哪一边都变了。分季缺测、街道遮阴和作物覆盖都可能影响读数，不能凭两年数据判定哪一个在起作用。`:`Keep the same pairs, but use the summer means from Table 5. The gardens were cooler in ${wins('s22')} pairs in 2022 and just ${wins('s23')} in 2023. Even the majority flips. Gaps in coverage, street shade and crop cover can all move the readings; two summers cannot tell us which did.`}</p>
+    <details><summary>{zh?'复算：十个点的读数与取舍':'Check the ten readings and the calculation'}</summary>
+      <table><thead><tr><th>{zh?'地点':'Site'}</th><th>{zh?'全期均温':'Full mean'}</th><th>{zh?'比公园高':'Above park'}</th></tr></thead><tbody>{sites.map(v=><tr><th scope="row">{v.name}</th><td>{v.mean} °C</td><td>{(v.d/100).toFixed(2)} °C</td></tr>)}</tbody></table>
+      <p>{zh?'Tomatis 等表 6，2022 年 6 月 21 日至 2023 年 12 月 18 日，距地 1.5 米的逐时气温。用论文公布的相对公园温差两两相减，和用已取整的均值相减可差 0.01 °C。每个地点权重相同，有些季节记录不全；20 次比较重复用到相同地点，不是 20 次独立试验。传感器标称精度 ±0.53 °C，小差值只报方向，不作显著性判断。':'Hourly air temperature at 1.5 m, 21 June 2022 to 18 December 2023. Subtract the published park offsets in Table 6, not the rounded means (a 0.01 °C difference is possible). Sites count equally. Seasonal coverage varies, and these 20 pairs reuse the same sites. With nominal sensor accuracy of ±0.53 °C the signs of small differences are descriptive, not significance tests.'}</p>
+      <p>{zh?'夏季用表 5 两列均温直接相减，表 5 的 Sin Miguel 按表 6 统一作 San Miguel。原表由 Tomatis 等提供，本页摘录、重排并计算差值。':'For summer, subtract the site means in Table 5 directly. Sin Miguel in Table 5 is entered as San Miguel following Table 6. Selected and rearranged from Tomatis et al.; pairwise differences calculated here.'} <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+      <a href={`${directory}/valladolid.csv`} download>{zh?'下载这张表':'Download readings'} · CSV ↓</a>
+    </details>
+  </figure>
+  <div class="columns">
+    <div><h3>{zh?'隔着一片田':'Across a field'}</h3><p>{zh?'回到原研究，和欧洲最相像的是市民农园。59 城 158 块里，150 块进入建成区模型。和普通农田比，降温强度差 −0.245 K，95% 区间从 −0.543 到 +0.053 K，跨过了零。只看全部地表，差值却是 −0.420 K。光是把“邻居”限定为房屋和道路，能说的话就少了一句。':'The closest match in our sample is the allotment. Of 158 patches in 59 cities, 150 enter the built-surface model. Against farmland the cooling gap is −0.245 K (95% interval −0.543 to +0.053 K), straddling zero. Across all surfaces it is −0.420 K. Narrowing the neighbourhood to buildings and roads changes what we can claim.'}</p><a href={`${directory}/upa_type_results.csv`}>{zh?'查 ALLOT 行':'Check the ALLOT row'} ↗</a></div>
+    <div><h3>{zh?'隔着一条街':'Across a street'}</h3><p>{zh?'欧洲研究从 929 个功能城市区中选出 682 个，用 2019—2024 年的地表温度勾出农园的降温范围，再叠上人口，估计约 410 万人可能受益。仅约 5% 的农园把清凉送到了热风险最高的区域。这里数的是园子，不是人，不能拿 5% 减去原研究里居民的 1.63%。':'Across 682 of 929 European functional urban areas, researchers mapped cooling footprints from 2019–2024 surface temperatures. Population overlays yielded about 4.1 million potential beneficiaries. Just 5% of allotments cooled areas at highest heat risk. Those are gardens, not people: subtracting the 1.63% resident share in our median city would be meaningless.'}</p></div>
+    <div><h3>{zh?'加州的水':'Water in California'}</h3><p>{zh?'1934—2002 年，加州气象站记录与农业普查相互印证。灌溉覆盖从零到全部的回归对比，夏季日最高气温平均低 5.0 °C（95% 区间 2.0—7.9），最低气温没有显著变化。这不是一块市民农园的实测效果，而是提醒我们：参照农田本身也会蒸散。':'In California, a 1934–2002 regression using station and census records put summer daily highs 5.0 °C lower at full irrigation than at zero (95% interval 2.0–7.9). Lows showed no significant change. This is not the effect of an allotment. It tells us why a reference field can already be a powerful source of cooling.'}</p></div>
+    <div><h3>{zh?'新加坡的钟':'The clock in Singapore'}</h3><p>{zh?'新加坡的六种灌草地面以混凝土作对照。五个晴天里，上午九点上方空气平均凉 0.05—0.29 °C，下午三点凉 0.56—1.72 °C。这里并没有种菜。拿它来检验的是时刻：上午过境的卫星，替不了下午在街上等车的人。':'In Singapore, six shrub and grass surfaces were compared with concrete over five clear days. Air above them was 0.05–0.29 °C cooler at 9 am and 0.56–1.72 °C cooler at 3 pm on average. These were not vegetable plots. The comparison tests the clock: a morning satellite pass cannot speak for the afternoon bus queue.'}</p></div>
+  </div>
+  <p class="conclude">{zh?'若要据此选地，我会先去看地上原来长着什么，再去数热天午后谁会走过这里。四处外部研究提供的是对照和机制，不是把 103 城模型搬到海外重跑的结果。':'Before choosing a site I would ask what already grows there, then count who walks past on hot afternoons. These four external studies test comparisons and mechanisms. They are not a replication of our 103-city model overseas.'}</p>
+  <div class="references">{links.map(([label,url])=><a href={url}>{label} ↗</a>)}</div>
+</section>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-gardens]')) {
+    const options=root.querySelectorAll('button');
+    const period=root.querySelector('select')!;
+    const update=(btn:HTMLButtonElement)=>{
+      const key=period.value;
+      const read=(el:HTMLElement)=>Math.round(Number(el.dataset[key])*(key==='d'?1:100));
+      options.forEach(o=>o.setAttribute('aria-pressed',String(o===btn)));
+      for(const row of root.querySelectorAll<HTMLElement>('.comparison')){
+        const delta=read(row)-read(btn);
+        row.querySelector('i')!.style.setProperty('--d',`${delta/5}%`);
+        row.toggleAttribute('data-cool',delta<0);
+        row.querySelector('strong')!.textContent=`${delta<0?'−':delta>0?'+':''}${(Math.abs(delta)/100).toFixed(2)} °C`;
+      }
+    };
+    options.forEach(btn=>btn.addEventListener('click',()=>update(btn)));
+    period.addEventListener('change',()=>update(root.querySelector<HTMLButtonElement>('button[aria-pressed=true]')!));
+  }
+</script>
+<style>
+  .transfer{scroll-margin-top:90px;--cool:#16639c;--warm:#b24421;padding-block:clamp(52px,7vw,112px);border-bottom:1px solid var(--line);text-align:left}
+  :global(html[data-mode=dark]) .transfer{--cool:#4097df;--warm:#db723d}
+  a,summary{text-decoration:underline;text-underline-offset:4px;cursor:pointer;text-decoration-color:var(--line);font:500 15px/1.6 var(--font-sans)}a:hover,summary:hover{text-decoration-color:currentColor}
+  h2{font-size:clamp(32px,5.5vw,84px);font-weight:500;letter-spacing:-.025em;line-height:1.2;margin-top:26px;text-wrap:balance}
+  p{font:400 clamp(18px,1.45vw,22px)/1.6 var(--font-serif)}p:lang(zh){line-height:1.82}.preface,.conclude{max-width:34em;margin:32px 0;font-size:clamp(21px,2.2vw,32px)}
+  figure{margin:54px auto 72px;border-block:1px solid var(--line);padding:30px 0;--site:24%;--val:98px;font-variant-numeric:tabular-nums}
+  figcaption,h3{font-size:clamp(21px,2vw,30px);font-weight:540;line-height:1.35}.choices,.references{display:flex;flex-wrap:wrap;gap:8px 22px;margin-block:20px 28px}
+  label{display:block;margin-top:18px;font-size:15px}select{font:inherit;background:var(--bg-1);color:var(--fg-1);padding:6px 2px;border:none;border-bottom:1px solid var(--line);max-width:100%}
+  button{background:none;padding:6px 0;border:none;color:var(--fg-2);font:inherit;cursor:pointer;border-bottom:2px solid transparent}button:hover,button[aria-pressed=true]{color:var(--fg-1);border-bottom-color:currentColor}
+  .comparison{display:grid;align-items:center;grid-template-columns:var(--site) 1fr var(--val);font-size:16px;--c:var(--warm)}[data-cool]{--c:var(--cool)}.reading{margin-inline:0;max-width:none}
+  .track{height:48px;display:block;position:relative;background:linear-gradient(var(--line-soft),var(--line-soft)) center/100% 1px no-repeat}
+  .track::before{content:'';position:absolute;left:50%;width:1px;height:100%;background:var(--fg-2)}
+  i{position:absolute;top:calc(50% - 4px);left:min(50%,50% + var(--d));width:max(var(--d),-1 * var(--d));height:8px;background:var(--c)}
+  @media(prefers-reduced-motion:no-preference){i{transition:width .46s,left .46s}}
+  strong{text-align:right;font-weight:550}.axis{margin:6px var(--val) 0 var(--site);display:flex;justify-content:space-between;font-size:13px}.axis span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}.axis{position:relative}
+  .legend,details p{font:400 15px/1.65 var(--font-sans);margin:20px 0;color:var(--fg-2);max-width:60em}
+  .columns{display:grid;grid-template-columns:1fr 1fr;gap:44px 7vw}.columns p{margin:14px 0}.conclude{margin-top:52px}
+  details table{margin-top:24px;width:100%;max-width:660px;font-size:15px}th,td{text-align:right;padding:6px;border-bottom:1px solid var(--line-soft);font-weight:400}th:first-child{text-align:left}
+  @media(max-width:760px){.columns{grid-template-columns:1fr;gap:28px}figure{--site:30%;--val:68px}.comparison,button,th,td{font-size:13px}.choices{gap:4px 14px}.axis{font-size:11px}.comparison span:first-child{padding-right:6px;overflow-wrap:anywhere}}
+</style>

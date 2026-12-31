@@ -19,7 +19,7 @@ export function depthOf(basePath: string): number {
   const p = stripEn(basePath);
   if (p === "/") return 0;
   if (["/work", "/writing", "/research", "/about", "/search"].includes(p)) return 1;
-  if (p === "/ascii" || p.startsWith("/work/stage/") || p.startsWith("/research/field/")) return 2;
+  if (p === "/research/international" || p === "/research/archive" || p === "/ascii" || p.startsWith("/work/stage/") || p.startsWith("/research/field/")) return 2;
   if (/^\/research\/[^/]+\/(analysis|explore|download)$/.test(p)) return 4;
   if (/^\/(work|writing|research)\/[^/]+$/.test(p)) return 3;
   return 1;

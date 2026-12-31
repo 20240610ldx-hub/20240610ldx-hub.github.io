@@ -1,0 +1,31 @@
+---
+import {readFileSync} from 'node:fs';
+import Feature from '../components/world/Feature.astro';
+import Accounts from '../components/world/Accounts.astro';
+import PowerFlow from '../components/world/PowerFlow.astro';
+import Plates from '../components/world/Plates.astro';
+import {newStudies} from '../data/studies/city-measures';
+import type {Lang} from '../i18n/ui';
+const {lang}=Astro.props as {lang:Lang};
+const study=newStudies.find(s=>s.slug==='ai-water-energy')!;
+type Entry={region:{en:string}; metric:{en:string}; value:number};
+const rows:Entry[]=JSON.parse(readFileSync('public/data/research/ai-water-energy/accounts.json','utf8'));
+const amount=(key:string)=>rows.find(r=>r.region.en==='United States'&&r.metric.en.startsWith(key))!.value;
+const site=amount('direct on-site'),grid=amount('indirect water'),twh=amount('data-centre electricity');
+const lines=[
+  {zh:`2023 年，美国数据中心估计用电 ${twh} 太瓦时。芯片在算，冷却设备也在耗电。`,en:`US data centres used an estimated ${twh} TWh in 2023. Servers drew power. So did the equipment keeping them cool.`},
+  {zh:`先看机房内。蒸发等环节直接耗掉约 ${site*10} 亿升水。管道里循环的水，不能每转一圈就记一笔。`,en:`On site, about ${site} billion litres were consumed, including through evaporation. Water circulating in a loop does not count afresh with each turn.`},
+  {zh:`再看电线另一端。为了供这些电，发电环节间接耗水接近 ${(grid*10).toLocaleString('en-US')} 亿升。`,en:`At the other end of the wire, producing that electricity consumed nearly ${grid} billion litres of water.`},
+  {zh:`把现场的 ${site} 滴排成一组。发电那一边，约能排出 ${Math.round(grid/site)} 组。这是全美数据中心的估算，不是 AI 独占的账。`,en:`Group the ${site} on-site drops together. The generation side holds about ${Math.round(grid/site)} such groups. These estimates cover all US data centres, not AI alone.`},
+];
+const chapters=[{zh:'开篇',en:'Start'},{zh:'用电',en:'Power'},{zh:'现场',en:'On site'},{zh:'发电',en:'Grid'},{zh:'合看',en:'Compare'}];
+---
+<Feature slug="ai-water-energy" lang={lang}>
+  <Plates lang={lang} study={study} kind="circuit" lines={lines} chapters={chapters}/>
+  <div hidden data-water-totals data-site={site} data-grid={grid} data-twh={twh}>
+    <!--soon-->
+    <script>import '../scripts/world/current';</script>
+  </div>
+  <Accounts slot="observations" lang={lang}/>
+  <PowerFlow slot="experiment" lang={lang}/>
+</Feature>

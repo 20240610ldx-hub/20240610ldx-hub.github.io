@@ -6,6 +6,7 @@ import { Font } from "astro:assets";
 import "../styles/tokens.css";
 import "../styles/base.css";
 import "../styles/focus.css";
+import Colophon from "../components/world/Colophon.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import RelatedPopover from "../components/RelatedPopover.astro";
@@ -122,6 +123,7 @@ const refMap = back ? JSON.stringify(referrerLabels(lang)).replace(/</g, "\\u003
     }
     <main id="main">
       <slot />
+      <Colophon lang={lang} />
     </main>
     <script is:inline>
       // A picture further down that has not come yet leaves a faint ground in its place and comes up out of it (base.css).

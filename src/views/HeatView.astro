@@ -19,6 +19,7 @@ import RidgePlate from "../components/heat/RidgePlate.astro";
 import TwoWaysPlate from "../components/heat/TwoWaysPlate.astro";
 import ClimatePlate from "../components/heat/ClimatePlate.astro";
 import SitingPlate from "../components/heat/SitingPlate.astro";
+import Transfer from "../components/world/Transfer.astro";
 import EdgeSection from "../components/heat/EdgeSection.astro";
 import StudyFigure from "../components/study/StudyFigure.astro";
 import { ANALYSES } from "../data/analysis";
@@ -109,6 +110,7 @@ const N = ["一", "二", "三", "四"];
     <p class="rtitle container">{s.title[lang]}</p>
     <header class="lede container">
       <p class="dek">{glue(zh ? "城市在变热，建成区里的空地却越来越少。能指望城郊那些采摘园、苗圃和农庄，替城里人降温吗？这项研究用三个夏天的卫星地表温度，在 103 座城市里逐块量过，拿来比较的是它们最可能取代的那块地：普通农田。" : "Cities are getting hotter, and the open land inside them is running out. Can the orchards, nurseries and farms at the edge cool the people within? This study measured them patch by patch, in 103 cities over three summers of satellite data, against the land they are most likely to replace: ordinary farmland.")}</p>
+      <a href="#world" style="display:inline-block;margin-top:24px;text-decoration:underline;text-underline-offset:5px">{zh?"国际对读：换一把尺子，菜地还凉吗？":"International comparison: cooler than what?"} ↓</a>
       <dl class="facts">
         {FACTS.map((f) => <div><dt>{f.n}</dt><dd>{f.t[lang]}</dd></div>)}
       </dl>
@@ -141,6 +143,7 @@ const N = ["一", "二", "三", "四"];
       })
     }
 
+    <Transfer lang={lang} />
     <section class="edge" id="planning" aria-labelledby="planning-h">
       <div class="container">
         <header>

@@ -1,0 +1,64 @@
+---
+import { Image } from 'astro:assets';
+import Opening from '../Opening.astro';
+import cooling from '../../assets/world/power-second.png';
+import chair from '../../assets/world/city-second.png';
+import type { Lang } from '../../i18n/ui';
+import type { L, Study } from '../../data/research';
+interface Props { lang: Lang; study: Study; kind: 'circuit' | 'windows'; lines: L[]; chapters: L[] }
+const {lang,study,kind,lines,chapters}=Astro.props;
+const zh=lang==='zh', power=kind==='circuit';
+---
+<Opening lang={lang} study={study} kind={kind} lines={lines}>
+  <Fragment slot="art">
+    <canvas class="cinema" aria-hidden="true" data-cinema></canvas>
+    <div class="standin" aria-hidden="true">
+      <div class="imprint">{power?(zh?'接通电路':'Tracing the circuit'):(zh?'点亮街灯':'Lighting the street')}</div>
+      <noscript><Image src={power?cooling:chair} alt="" format="webp" width={800} /></noscript>
+    </div>
+    <div class="inspect" role="group" data-inspect hidden aria-label={power?(zh?'查耗水分项':'Inspect water totals'):(zh?'查各街区去向':'Inspect neighbourhoods')}>
+      {Array.from({length:power?2:6},(_,i)=><button type="button" data-mark={i} aria-pressed="false"></button>)}
+      <span class="instruction">{power?(zh?'点水滴查分项':'Select drops for details'):(zh?'点街名查去向':'Select a neighbourhood')}</span>
+      <output aria-live="polite" hidden></output>
+    </div>
+    <nav class="reel" aria-label={zh?'开篇分镜':'Opening scenes'}>
+      {chapters.map((c,i)=><button type="button" data-scene={i} aria-current={i===0?'step':undefined} aria-label={c[lang]}>
+        <span>{c[lang]}</span>
+      </button>)}
+    </nav>
+  </Fragment>
+  <span slot="legend">{power?(zh?'伯克利实验室 · 2023 年美国数据中心估算':'Berkeley Lab · US data centres, 2023 estimates'):(zh?'假想街区 · 按学生数分配，非实测路线':'Illustrative neighbourhoods · enrolments, not measured routes')}</span>
+</Opening>
+<style>
+  .inspect{position:absolute;z-index:5;pointer-events:none;width:var(--side);height:var(--side);top:var(--cy);left:var(--cx);translate:-50% -50%;color:var(--fg-1);font:14px/1.4 var(--font-sans)}
+  .inspect [hidden],.inspect[hidden]{display:none!important}
+  .inspect button{position:absolute;background:none;border:none;cursor:help;pointer-events:auto;touch-action:pan-y;min-height:30px}
+  .inspect button:is(:hover,:focus-visible,[aria-pressed=true]){outline:1px dashed var(--fg-2);outline-offset:2px}
+  .inspect output,.instruction{position:absolute;left:50%;translate:-50% -50%;width:max-content;max-width:min(100%,92vw);text-align:center;top:96%;text-wrap:balance}
+  .inspect output{color:var(--bg-1);background:var(--fg-1);padding:6px 12px}
+  .instruction{color:var(--fg-3);font-size:13px}
+  :global([data-opening=circuit]) .inspect :is(output,.instruction){top:87%}
+  @media(max-width:767px),(max-height:540px){.inspect{font-size:12px}.instruction{font-size:11px}}
+  .cinema{position:absolute;inset:0;width:100%;height:100svh;pointer-events:none;opacity:0}
+  :global([data-painted]) .cinema{opacity:1}
+  .standin{position:absolute;right:5%;top:50svh;width:min(51vw,95svh);aspect-ratio:1.5;translate:0 -50%;display:grid;place-items:center}
+  :global([data-painted]) .standin,.standin:has(img) .imprint{display:none}
+  .imprint{font:14px var(--font-sans);color:var(--fg-2)}
+  .imprint::after{display:block;content:'';height:2px;margin-top:12px;background:currentColor;transform-origin:left;animation:ink 1.4s infinite alternate ease-in-out}
+  @keyframes ink{from{scale:.08 1}to{scale:1}}
+  .reel{position:absolute;z-index:6;left:50%;translate:-50% 0;bottom:19px;display:flex;gap:clamp(12px,1.7vw,32px);align-items:flex-start}
+  :global(.measure [data-opening=windows]) .reel{color:#faf9f5}
+  .reel button{display:grid;gap:9px;padding:10px 0;background:none;color:inherit;font:500 clamp(12px,.99vw,15px)/1.2 var(--font-sans);white-space:nowrap;border:none;cursor:pointer;opacity:.66}
+  .reel button:before{content:'';height:2px;background:currentColor;transform-origin:left;transform:scaleX(.27);transition:transform .24s ease}
+  .reel button:is([aria-current],:hover,:focus-visible){opacity:1}.reel button:is([aria-current],:hover,:focus-visible):before{transform:scaleX(1)}
+  :global([data-flat]) .reel{display:none}
+  @media(max-width:960px) and (orientation:portrait),(max-width:767px){
+    .reel{translate:0;bottom:52px;max-width:none;left:var(--grid-margin);right:var(--grid-margin);gap:8px;justify-content:space-between}
+    .reel button{font-size:12px;gap:6px}
+    .standin{top:59svh;right:50%;translate:50% -50%;width:min(85vw,66svh)}
+  }
+  @media(max-width:960px) and (orientation:landscape) and (min-width:768px){.reel{left:auto;right:var(--grid-margin);translate:0;bottom:23px}}
+  @media(max-height:540px) and (orientation:landscape){.reel{bottom:2px;left:auto;right:var(--grid-margin);translate:0}.reel button{gap:4px;font-size:11px}}
+  @media(max-width:640px) and (orientation:landscape){.reel{display:none}}
+  @media(prefers-reduced-motion:reduce){.imprint:after{animation:none}}
+</style>

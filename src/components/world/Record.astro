@@ -1,0 +1,45 @@
+---
+import { notes, entries, paths, kinds, issue } from '../../data/records';
+import { type Study } from '../../data/research';
+import { localize, type Lang } from '../../i18n/ui';
+interface Props { study: Study; lang: Lang; listed?: boolean }
+const {study:s,lang,listed=false} = Astro.props;
+const zh = lang === 'zh', n = notes[s.slug];
+const primary = entries(s);
+---
+<div class="file" data-record={s.slug}>
+  {!listed && <div class="pick" hidden role="group" aria-label={zh?'按证据阅读':'Select evidence'}>
+    <button type="button" data-pick="" aria-pressed="true">{zh?'全部':'All'}</button>
+    {primary.map(({k})=><button type="button" data-pick={k} aria-pressed="false">{kinds[k][lang]}</button>)}
+  </div>}
+  <dl>
+    <div><dt>{zh?'材料':'Sources'}</dt><dd>{n.source[lang]}</dd></div>
+    <div><dt>{zh?'方法':'Method'}</dt><dd>{n.method[lang]}</dd></div>
+    {primary.map(({k,text})=><div data-kind={k}><dt>{kinds[k][lang]}</dt><dd>{text[lang]}</dd></div>)}
+    <div><dt>{zh?'局限':'Limits'}</dt><dd>{s.caveat[lang]}</dd></div>
+  </dl>
+  <div class="routes">
+    {paths(s).slice(listed?0:1).map(p=><a href={localize(p.path,lang)}>{p.title[lang]}</a>)}
+    {s.slug==='urban-agriculture-cooling' && <a href={localize('/research/urban-agriculture-cooling#world',lang)}>{zh?'重算西班牙温差':'Compare Spanish sites'}</a>}
+    {issue.includes(s.slug) && <a href={localize('/research/international',lang)}>{zh?'国际专栏':'International series'}</a>}
+    {listed ? <a href={localize(paths(s)[0].path, lang === 'zh'?'en':'zh')} lang={zh?'en':'zh-CN'}>{zh?'English':'中文版'}</a> : <a href={`${localize('/research/archive',lang)}#${s.slug}`}>{zh?'全部研究档案':'Research archive'}</a>}
+  </div>
+</div>
+<script>
+  for(const group of document.querySelectorAll<HTMLElement>('.file .pick')){
+    const options=group.querySelectorAll('button');
+    group.hidden=false;
+    options.forEach(b=>b.addEventListener('click',()=>{
+      options.forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+      for(const row of group.parentElement!.querySelectorAll<HTMLElement>('[data-kind]')) row.hidden=!!b.dataset.pick && row.dataset.kind!==b.dataset.pick;
+    }));
+  }
+</script>
+<style>
+  .file [hidden]{display:none!important}.pick{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:18px}.pick button{border:0;background:none;font:inherit;font-size:15px;padding:8px 0;color:var(--fg-2);cursor:pointer}.pick button[aria-pressed=true]{text-decoration:underline;text-underline-offset:5px;color:var(--fg-1)}
+  .file{max-width:900px;margin-block:22px 48px;color:var(--fg-1);text-align:left;overflow-wrap:anywhere}
+  .file dl{margin:0}.file dl>div{display:grid;grid-template-columns:minmax(110px,20%) 1fr;padding:11px 0;gap:16px;border-top:1px solid var(--line-soft)}
+  dt{color:var(--fg-3);font:500 14px/1.6 var(--font-sans)}dd{margin:0;font:400 17px/1.6 var(--font-serif)}dd:lang(zh){line-height:1.85}
+  .routes{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:24px;font-size:15px}.routes a{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px}.routes a:hover{text-decoration-color:currentColor}
+  @media(max-width:600px){.file dl>div{display:block}dt{margin-bottom:4px}}
+</style>

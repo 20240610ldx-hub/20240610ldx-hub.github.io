@@ -35,6 +35,8 @@ const writingHref = localize("/writing", lang);
 const researchHref = localize("/research", lang);
 const researchItems = [
   { label: zh ? "总览" : "Overview", href: researchHref },
+  { label: zh ? "国际专栏" : "International series", href: localize("/research/international", lang) },
+  { label: zh ? "研究档案" : "Research archive", href: localize("/research/archive", lang) },
   ...FIELDS.map((f) => ({ label: f.name[lang], href: localize(fieldPath(f.id), lang) })),
 ];
 const researchHalf = Math.ceil(researchItems.length / 2);

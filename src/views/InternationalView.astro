@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import PostCover from '../components/PostCover.astro';
+import { posts } from '../lib/posts';
+import { issue } from '../data/records';
+import { localize, type Lang } from '../i18n/ui';
+const {lang}=Astro.props as {lang:Lang};
+const zh=lang==='zh', all=await posts(lang);
+const title=zh?'城市的尺度':'City Measures';
+const intro=zh?'站在一块菜地、一座机房、一所小学门口，看城市把清凉、水电和公共服务分给了谁。':'A garden, a server room, a school. Who gets the cooling, who supplies the water and power, and how far must a child travel when a school closes?';
+---
+<Base title={`${title} · ${zh?'国际专栏':'International series'} · Dongxu Lee`} description={intro}>
+  <article class="container collection">
+    <header><h1>{title}</h1><p>{intro}</p></header>
+    {issue.map((slug,i)=>{
+      const p=all.find(v=>v.kind==='study'&&v.slug===slug)!;
+      const upa=i===0;
+      const url=upa?`${p.href}#world`:p.href;
+      return <section>
+        <a href={url} class="image" aria-label={p.title}><PostCover post={p} eager={upa}/></a>
+        <div><small>{`0${i+1} / 0${issue.length}`}　{p.category}</small>
+          <h2><a href={url}>{upa?(zh?'一块菜地，怎么会又凉又热？':'How can a garden be both cooler and warmer?'):p.title}</a></h2>
+          <p>{upa?(zh?'西班牙四片菜园，站在公园里和站在街上看，答案恰好颠倒。把这十支温度计和 103 城的卫星观测放到一起，还差哪一步？':'Four Spanish allotments look different from a wooded park than they do from a paved street. How far can we take ten thermometer readings alongside a satellite survey of 103 cities?'):p.dek}</p>
+          <div class="links"><a href={url}>{zh?'读专栏':'Read feature'} ↗</a>{upa && <a href={p.href}>{zh?'从原研究读起':'Start with the original study'}</a>}</div>
+        </div>
+      </section>;
+    })}
+    <footer><a href={localize('/research/archive',lang)}>{zh?'查双语研究档案':'Browse the research archive'} ↗</a><a href={localize('/research',lang)}>{zh?'全部研究':'All research'} ↗</a></footer>
+  </article>
+</Base>
+<style>
+  .collection{padding-block:clamp(40px,5vw,84px) var(--section-lg)}header,section{display:grid;align-items:center;grid-template-columns:1.05fr 1fr;gap:6vw}header{padding-bottom:clamp(42px,5vw,88px)}
+  h1{font-size:clamp(48px,7.2vw,108px);font-weight:530;line-height:1.04;letter-spacing:-.044em}p{font:400 clamp(19px,1.7vw,26px)/1.45 var(--font-serif);text-wrap:pretty}p:lang(zh){line-height:1.7}
+  section{border-top:1px solid var(--line);padding-block:clamp(36px,5vw,84px)}section:nth-of-type(even) .image{grid-area:1/2}
+  .image{display:block;aspect-ratio:1.5;overflow:hidden}.image:hover{opacity:.94}h2{font-size:clamp(29px,3.25vw,54px);font-weight:520;letter-spacing:-.015em;line-height:1.14;margin:22px 0;text-wrap:balance}h2:lang(zh){line-height:1.28}
+  small{font-size:14px;color:var(--fg-3)}.links,footer{display:flex;flex-wrap:wrap;gap:18px 30px;margin-top:32px}.links a,footer a{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line)}a:hover{text-decoration-color:currentColor}footer{border-top:1px solid var(--line);padding-top:32px;justify-content:space-between}
+  @media(max-width:760px){header,section{grid-template-columns:1fr;gap:24px}section:nth-of-type(even) .image{grid-area:auto}h2{margin:14px 0}}
+</style>

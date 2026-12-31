@@ -9,6 +9,7 @@
  * sheet, an arrivals board and a ledger strip side by side. Stills
  * and dots taken from the studies' own openings, no WebGL here. Titles and summaries come from data/research.ts.
  */
+import PostCover from "../PostCover.astro";
 import Button from "../Button.astro";
 import TopicMeta from "../TopicMeta.astro";
 import ScanPlate from "./ScanPlate.astro";
@@ -46,6 +47,7 @@ const read = zh ? "阅读研究" : "Read the study";
 <section class="container research" aria-labelledby="research-h">
   <header class="section-head">
     <h2 id="research-h" class="t-label">{t(lang)("nav.research")}</h2>
+    <Button href={localize("/research/international", lang)} variant="tertiary" size="sm" arrow="right">{zh ? "国际专栏" : "City Measures"}</Button>
     <Button href={localize("/research", lang)} variant="tertiary" size="sm" arrow="right">{zh ? "全部研究" : "Every study"}</Button>
   </header>
 
@@ -62,6 +64,15 @@ const read = zh ? "阅读研究" : "Read the study";
     </div>
     <ScanPlate lang={lang} />
   </article>
+
+  <div class="pair grid editions">
+    {[by("ai-water-energy"), by("shrinking-cities")].map(p => <article class="half">
+      <TopicMeta {...meta(p)} />
+      <a class="art" href={p.href} tabindex="-1" aria-hidden="true"><PostCover post={p} sizes="(max-width: 767px) 100vw, 46vw" /></a>
+      <h3 class="ti"><a href={p.href}>{p.title}</a></h3>
+      <p class="dk">{p.dek}</p>
+    </article>)}
+  </div>
 
   <div class="pair grid">
     <article class="half gorge-c">
@@ -188,6 +199,7 @@ const read = zh ? "阅读研究" : "Read the study";
     padding-block: var(--section-md) var(--section-md);
   }
   .section-head {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -229,6 +241,8 @@ const read = zh ? "阅读研究" : "Read the study";
   }
 
   /* ───────── the gorge and the tree ───────── */
+  .editions .art { aspect-ratio: 1.5; overflow: hidden; }
+  @media (min-width: 768px) { .editions .half { grid-column: span 6; } }
   .pair {
     row-gap: var(--space-64);
     margin-top: var(--section-lg);

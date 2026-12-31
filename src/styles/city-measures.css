@@ -1,0 +1,63 @@
+.measure .notebook {
+  --blue:#16639c;--orange:#b24421;
+  container-type:inline-size;
+  margin-block:clamp(36px,5vw,74px);padding-block:24px;
+  border-top:1.5px solid currentColor;border-bottom:1px solid var(--line);
+  scroll-margin-top:136px;font:400 16px/1.55 var(--font-sans);font-variant-numeric:tabular-nums;
+}
+html[data-mode='dark'] .measure .notebook{--blue:#4097df;--orange:#db723d}
+.measure .notebook h3{font:550 clamp(22px,3vw,33px)/1.35 var(--font-sans);margin:8px 0 18px;letter-spacing:-.018em}
+.measure .notebook small{display:block;font:400 13px/1.55 var(--font-sans);color:var(--fg-3)}
+.notebook [hidden]{display:none!important}
+.notebook .switches{display:flex;gap:0 22px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.switches button{background:none;cursor:pointer;border:0;border-bottom:2px solid transparent;padding:10px 0;font:500 14px/1.5 var(--font-sans);color:var(--fg-2)}
+.switches button:is(:hover,[aria-pressed=true]){border-color:currentColor;color:var(--fg-1)}
+.notebook details{margin-top:18px;border-top:1px solid var(--line)}.notebook summary{font-size:14px;padding-top:12px;cursor:pointer}
+.prose .notebook table{border-collapse:collapse;margin:18px 0;width:100%;font:inherit;font-size:clamp(13px,2.45cqw,16px);font-variant-numeric:tabular-nums}
+.prose .notebook :is(th,td){background:none;text-align:right;vertical-align:middle;border:0;border-bottom:1px solid var(--line-soft);padding:10px 0;overflow-wrap:anywhere}
+.prose .notebook th{font-family:var(--font-sans);font-size:inherit;letter-spacing:0;text-transform:none}.prose .notebook th:first-child{text-align:left}.prose .notebook tbody th{font-weight:inherit}
+/* The wide and stacked compositions also apply before the opening script has run. */
+.measure [data-opening].opening{--screens:5.94}
+.measure [data-opening=windows].opening{--screens:6.45}
+.measure .opening .stage .under{bottom:31px}
+.measure [data-opening=windows] .stage :is(.under,.legend){color:#faf9f5;--line:#667086;--fg-1:#faf9f5}
+.measure .opening .stage .ctl .ticks,.measure .opening .stage .ctl .hint{display:none!important}
+.measure .opening .stage .under{opacity:clamp(0,calc(1.6 - var(--exit,0)*2),1)}
+.measure .opening .stage .reel{opacity:clamp(0,calc(1.6 - var(--exit,0)*2),1)}
+.measure [data-opening=windows][data-flat] .stage .words .title {min-height:72svh}
+.measure .opening .stage .legend{max-width:29%;text-align:right;text-wrap:balance}
+.measure [data-opening=windows]:not([data-flat]) .stage .words{translate:0 -6svh}
+.measure [data-opening] .stage .words :is(.title,.lines){text-wrap:pretty}
+@media(max-width:960px){.measure .opening .stage .under .legend{display:none}}
+.measure [data-opening] .stage .words > :is(.title,.lines){width:min(31vw,510px);max-width:100%}
+.measure [data-opening] .stage .lines li{font-size:clamp(19px,1.84vw,32px)}
+.measure [data-opening] .stage .title .lead{font-size:clamp(31px,3.68vw,62px);line-height:1.22}
+.measure [data-opening] .stage .title .lead:lang(zh){line-height:1.32}
+.measure .opening[data-opening][data-flat] .stage .words{padding-top:33svh}
+.measure .opening[data-opening][data-flat] .stage .words .title{min-height:65svh}
+.measure .opening[data-opening][data-flat] .stage .words .lines{width:min(680px,100%)}
+@media(max-width:960px) and (orientation:portrait),(max-width:767px){
+  .measure [data-opening=windows]:not([data-flat]) .stage .words{translate:0 0}
+  .measure .opening .stage .under{bottom:18px}
+  .measure [data-opening] .stage .words{align-items:start;padding-top:max(80px,12svh)}
+  .measure [data-opening] .stage .words > :is(.title,.lines){width:100%}
+  .measure [data-opening] .stage .title .lead{font-size:clamp(26px,min(8.5vw,4.6svh),48px)}
+  .measure [data-opening] .stage .title .date{margin-bottom:10px}
+  .measure [data-opening] .stage .title .rest{font-size:clamp(17px,3svh,24px)}
+  .measure [data-opening] .stage .lines li{align-self:start;font-size:clamp(16px,min(5vw,2.7svh),24px)}
+  .measure .opening[data-opening][data-flat] .stage .words{padding-top:0}
+  .measure .opening[data-opening][data-flat] .stage .words .title{min-height:106svh;padding-top:max(84px,13svh)}
+  .measure [data-opening] .stage :is(.legend,.hint){display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .measure [data-opening] .stage .words{align-items:center;padding-top:0}
+  .measure [data-opening=windows]:not([data-flat]) .stage .words{translate:0 -4svh}
+  .measure [data-opening] .stage .words > :is(.title,.lines){width:36vw}
+  .measure [data-opening] .stage .title .lead{font-size:24px}
+  .measure [data-opening] .stage .lines li,.measure [data-opening] .stage .title .rest{font-size:16px}
+  .measure .opening .stage .under{bottom:12px}
+  .measure [data-opening] .stage :is(.legend,.hint){display:none}
+  .measure .opening[data-opening][data-flat] .stage .words{padding-top:25svh}
+  .measure .opening[data-opening][data-flat] .stage .words .title{padding-top:0;min-height:80svh}
+}
+@media print{.measure .opening{display:none}}

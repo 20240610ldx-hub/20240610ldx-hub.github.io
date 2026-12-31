@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import Record from '../components/world/Record.astro';
+import { STUDIES, FIELDS } from '../data/research';
+import { kinds, entries } from '../data/records';
+import { localize, type Lang } from '../i18n/ui';
+const {lang} = Astro.props as {lang:Lang};
+const zh=lang==='zh';
+const title=zh?'研究档案':'Research archive';
+const intro=zh?'每篇取几句要紧的话，标明哪句来自记录，哪句靠推算，哪句换个前提就不成立。展开可查材料、方法和局限。':'A short record for each study. Open one to distinguish what was recorded, calculated, assumed or argued, and to see where the evidence stops.';
+---
+<Base title={`${title} · Dongxu Lee`} description={intro}>
+  <div class="container archive">
+    <h1>{title}</h1><p>{intro}</p>
+    <div class="tools"><label>{zh?'查找':'Find'} <input type="search" placeholder={zh?'题名、方法或出处':'Title, method or source'} /></label>
+      <select aria-label={zh?'证据类别':'Evidence type'}><option value="">{zh?'各类证据':'All evidence'}</option>{Object.entries(kinds).map(([k,v])=><option value={k}>{v[lang]}</option>)}</select>
+      <output aria-live="polite">{STUDIES.length} / {STUDIES.length}</output>
+      <a href="/data/research/records.json" download>{zh?'双语档案 JSON':'Bilingual JSON'} ↓</a>
+    </div>
+    <p hidden data-empty>{zh?'没有匹配的档案。试试别的关键词或证据类别。':'No records match. Try another keyword or evidence type.'}</p>
+    {STUDIES.map(s=><details id={s.slug} data-types={entries(s).map(e=>e.k).join(' ')}>
+      <summary><small>{FIELDS.find(f=>f.id===s.topic)?.name[lang]}</small><span>{s.title[lang]}</span><time>{s.date}</time></summary>
+      <Record study={s} lang={lang} listed />
+    </details>)}
+    <a class="back" href={localize('/research/international',lang)}>{zh?'读国际专栏':'Read the international series'} ↗</a>
+  </div>
+</Base>
+<script>
+  const root = document.querySelector<HTMLElement>('.archive')!;
+  const input=root.querySelector('input')!, select=root.querySelector('select')!, out=root.querySelector('output')!;
+  const files=[...root.querySelectorAll('details')].map(el=>({el,text:el.textContent!.toLowerCase()}));
+  function filter(){
+    let count=0;
+    for(const {el,text} of files){
+      el.hidden=!text.includes(input.value.trim().toLowerCase())||!!select.value&&!el.dataset.types!.split(' ').includes(select.value);
+      if(!el.hidden) count++;
+    }
+    out.value=`${count} / ${files.length}`;
+    root.querySelector<HTMLElement>('[data-empty]')!.hidden=count>0;
+  }
+  function reveal(){
+    const match=files.find(({el})=>'#'+el.id===location.hash);
+    if(match){ input.value=select.value=''; filter(); match.el.open=true; match.el.scrollIntoView(); }
+  }
+  input.addEventListener('input',filter); select.addEventListener('change',filter);
+  addEventListener('hashchange',reveal); filter(); reveal();
+</script>
+<style>
+  .archive{padding-block:var(--space-64) var(--section-lg)}h1{font-size:clamp(40px,6vw,92px);line-height:1.1;letter-spacing:-.025em;font-weight:500}
+  p{max-width:32em;font:400 clamp(19px,2vw,27px)/1.55 var(--font-serif);margin-block:28px 60px}
+  .tools,label,summary{display:flex;align-items:center;gap:20px}.tools{flex-wrap:wrap;font-size:15px;margin-bottom:22px}
+  input,select{font:inherit;padding:10px 4px;color:var(--fg-1);background:var(--bg-1);border:0;border-bottom:1px solid var(--line);max-width:100%}
+  output,small,time{color:var(--fg-3);font-size:14px;font-variant-numeric:tabular-nums}
+  .tools a{margin-left:auto}.tools a,.back{text-decoration:underline;text-underline-offset:4px}.back{display:block;margin-top:44px}
+  details{scroll-margin-top:100px;border-top:1px solid var(--line)}summary{padding:24px 0;cursor:pointer;list-style:none;line-height:1.35;font-size:clamp(20px,2vw,28px)}summary::-webkit-details-marker{display:none}
+  small{width:19%;flex:none}time{margin-left:auto;flex:none}summary::after{content:'+';font-size:24px}details[open] summary::after{content:'−'}
+  @media(max-width:760px){summary{display:grid;grid-template-columns:1fr auto;gap:8px}small{width:auto}summary span{grid-row:2;grid-column:1/-1}time{display:none}summary::after{grid-area:1/2}.tools{gap:12px}.tools a{margin:0}label{width:100%}input{flex:1;min-width:0}}
+</style>

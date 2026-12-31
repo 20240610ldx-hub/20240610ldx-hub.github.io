@@ -11,7 +11,7 @@ const depthOf = (basePath) => {
   const p = stripEn(basePath);
   if (p === "/") return 0;
   if (["/work", "/writing", "/research", "/about", "/search"].includes(p)) return 1;
-  if (p === "/ascii" || p.startsWith("/work/stage/") || p.startsWith("/research/field/")) return 2;
+  if (p === "/research/international" || p === "/research/archive" || p === "/ascii" || p.startsWith("/work/stage/") || p.startsWith("/research/field/")) return 2;
   if (/^\/research\/[^/]+\/(analysis|explore|download)$/.test(p)) return 4;
   if (/^\/(work|writing|research)\/[^/]+$/.test(p)) return 3;
   return 1;
@@ -21,6 +21,8 @@ test("back-nav hierarchy is strictly ordered so backing up never loops", () => {
   assert.equal(depthOf("/"), 0);
   assert.equal(depthOf("/en/"), 0);
   assert.equal(depthOf("/research"), 1);
+  assert.equal(depthOf("/en/research/international/"), 2);
+  assert.equal(depthOf("/research/archive"), 2);
   assert.equal(depthOf("/search"), 1);
   assert.equal(depthOf("/research/field/population"), 2);
   assert.equal(depthOf("/work/stage/verify"), 2);

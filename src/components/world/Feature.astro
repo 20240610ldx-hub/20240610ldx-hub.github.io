@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import StudyBar from '../StudyBar.astro';
+import Counterpoint from './Counterpoint.astro';
+import StudyReport from '../StudyReport.astro';
+import {localize,type Lang} from '../../i18n/ui';
+import {newStudies,stories,type Feature as FeatureSlug} from '../../data/studies/city-measures';
+import '../../styles/city-measures.css';
+const {slug,lang} = Astro.props as {slug:FeatureSlug,lang:Lang};
+const zh=lang==='zh', s=newStudies.find(t=>t.slug===slug)!;
+const sources=stories[slug].sources;
+const power=slug==='ai-water-energy';
+---
+<Base title={`${s.title[lang]} · ${zh?'研究':'Research'} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="">
+  <article class="measure">
+    <slot/>
+    <StudyBar name={s.title[lang]} slug={slug} lang={lang} current="overview" />
+    <StudyReport study={s} lang={lang} facts={[{label:zh?'专栏':'Series',value:zh?'城市的尺度':'City Measures'},{label:zh?'资料':'Sources',value:String(sources.length)}]}>
+      <div slot="lead" class="fast-links"><a href={power?'#calculator':'#schools'}>{power?(zh?'试算两套冷却方案':'Compare cooling systems'):(zh?'试着撤一所学校':'Try closing a school')} ↓</a><a href={localize('/research/international',lang)}>{zh?'专栏目录':'City Measures'} ↗</a></div>
+      <slot name="observations" slot="observations" />
+      <Counterpoint slot="counterpoint" power={power} lang={lang} />
+      <slot name="experiment" slot="experiment" />
+      <ol slot="references" class="sources">
+        {sources.map(({name,url,locator},i)=><li id={`source-${i+1}`}><a href={url}>{name} ↗</a><div>{locator[lang]}</div></li>)}
+      </ol>
+    </StudyReport>
+  </article>
+</Base>
+<script>
+  for(const root of document.querySelectorAll<HTMLElement>('[data-switch]')){
+    const panels=root.querySelectorAll<HTMLElement>('[data-panel]');
+    const switches=root.querySelectorAll<HTMLButtonElement>('.switches button');
+    switches.forEach((b,i)=>b.addEventListener('click',()=>{
+      panels.forEach((panel,j)=>panel.hidden=i!==j);
+      switches.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));
+    }));
+  }
+</script>
+<style>
+  .fast-links{display:flex;flex-wrap:wrap;gap:14px 26px;font:15px/1.55 var(--font-sans)}.sources{font:15px/1.55 var(--font-sans);overflow-wrap:anywhere}.sources li{scroll-margin-top:150px}.sources li div{color:var(--fg-2);margin-top:4px}
+</style>

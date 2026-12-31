@@ -61,6 +61,15 @@ export async function getStaticPaths() {
       sub: zh ? "横跨自然科学与人文社科，每项研究有自己的样子，每个结论都回到它的出处。" : "Across the natural and the social sciences: each study in a form of its own, each conclusion traced to its source.",
       art: { kind: "cover", src: collages["study-us-china-export-controls"].src },
     });
+    cards.push({
+      key: p("research-international"), lang, title: zh ? "城市的尺度" : "City Measures",
+      sub: zh ? "一块菜地、一座机房、一所学校。城市把清凉、水电和公共服务分给了谁？" : "A garden, a server room and a school. Who benefits, and who bears the cost?",
+      art: { kind: "cover", src: collages["study-shrinking-cities"].src },
+    }, {
+      key: p("research-archive"), lang, title: zh ? "研究档案" : "Research archive",
+      sub: zh ? "按原始材料、方法和证据类型，查阅中英文研究。" : "Search the bilingual studies by source, method and kind of evidence.",
+      art: { kind: "cover", src: collages["study-ai-water-energy"].src },
+    });
     for (const s of STUDIES) cards.push({ key: p(`research-${s.slug}`), lang, title: s.title[lang], sub: s.dek[lang], art: { kind: "cover", src: collages[`study-${s.slug}`].src } });
     cards.push({
       key: p("ascii"),
@@ -94,7 +103,7 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
     <Font cssVariable="--font-jetbrains" />
   </head>
   <body>
-    <div class:list={["card", art.kind === "full" && "full", title.length > (lang === "zh" ? 14 : 30) && "long"]}>
+    <div class:list={["card", art.kind === "full" && "full", art.kind === "cover" && ["study-ai-water-energy","study-shrinking-cities"].some(k => art.src === collages[k].src) && "full-print", title.length > (lang === "zh" ? 14 : 30) && "long"]}>
       {art.kind === "full" && <img class="ground" src={art.src} alt="" />}
       <div class="text">
         <p class="t-label who">Dongxu Lee · {role}</p>
@@ -192,6 +201,7 @@ const role = lang === "zh" ? "情报工程师" : "Intelligence engineer";
     object-fit: cover;
     border-radius: 6px;
   }
+  .full-print .photo { height: auto; }
   /* a picture under the whole card, the words in its sky */
   .full {
     position: relative;

@@ -4,6 +4,7 @@
  * left out and why, and how to cite it.
  */
 import type { L } from "./research";
+import { featureDownloads } from "./studies/city-measures";
 import { TECH_DOWNLOAD } from "./studies/technology-download";
 import { politicsDownload } from "./studies/politics-download";
 import { institutionsDownload } from "./studies/institutions-download";
@@ -38,6 +39,7 @@ const upaBase = "/data/research/urban-agriculture-cooling";
 const lnBase = "/data/research/liaoning-school-age";
 
 export const DOWNLOADS: Record<string, DownloadInfo> = {
+  ...featureDownloads,
   "promised-years": TECH_DOWNLOAD,
   "urban-agriculture-cooling": {
     intro: [
@@ -51,6 +53,12 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
       },
     ],
     files: [
+      {
+        path: `${upaBase}/valladolid.csv`,
+        title: {zh:'西班牙十个测点',en:'Ten sites in Valladolid'}, format:'CSV',
+        about: {zh:'国际对读补表。Tomatis 等（2024），表 5、6，CC BY 4.0。摘录两季和全期气温、相对公园的温差，并统一站名。与原研究分开使用。',en:'Companion data, not pooled with the original study. Selected summer and full-period readings and park offsets from Tomatis et al. (2024), Tables 5–6, CC BY 4.0. Site names harmonised.'},
+        fields: [['published_difference_from_park_C',{zh:'全期相对公园的温差，摄氏度。',en:'Published full-period offset from the park, °C.'}],['summer_2022_C, summer_2023_C',{zh:'两年夏季平均气温，摄氏度。',en:'Summer mean air temperatures, °C.'}]],
+      },
       {
         path: `${upaBase}/upa_type_results.csv`,
         title: { zh: "类型结果", en: "Results by type" },

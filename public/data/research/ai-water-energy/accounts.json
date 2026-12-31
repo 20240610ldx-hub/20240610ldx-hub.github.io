@@ -1,0 +1,230 @@
+[
+  {
+    "region": {
+      "zh": "美国",
+      "en": "United States"
+    },
+    "year": 2023,
+    "metric": {
+      "zh": "数据中心用电",
+      "en": "data-centre electricity"
+    },
+    "value": 176,
+    "unit": "TWh",
+    "status": "estimate",
+    "url": "https://eta-publications.lbl.gov/sites/default/files/2024-12/lbnl-2024-united-states-data-center-energy-usage-report.pdf#page=52",
+    "note": {
+      "zh": "LBNL 对全美国数据中心的估算；不是 AI 专项，也不是只含 IT 设备的分母。",
+      "en": "LBNL estimate for all US data centres; not AI-specific and not an IT-only denominator."
+    }
+  },
+  {
+    "region": {
+      "zh": "美国",
+      "en": "United States"
+    },
+    "year": 2023,
+    "metric": {
+      "zh": "现场直接耗水",
+      "en": "direct on-site water consumption"
+    },
+    "value": 66,
+    "unit": "billion L",
+    "status": "estimate",
+    "url": "https://eta-publications.lbl.gov/sites/default/files/2024-12/lbnl-2024-united-states-data-center-energy-usage-report.pdf#page=55",
+    "note": {
+      "zh": "LBNL 估算，指数据中心设施现场的直接耗水；不能当成每座机房的通用强度。",
+      "en": "LBNL estimate of direct consumption at data-centre facilities; not a universal site intensity."
+    }
+  },
+  {
+    "region": {
+      "zh": "美国",
+      "en": "United States"
+    },
+    "year": 2023,
+    "metric": {
+      "zh": "发电间接耗水",
+      "en": "indirect water consumption from electricity generation"
+    },
+    "value": 800,
+    "unit": "billion L",
+    "status": "estimate",
+    "url": "https://eta-publications.lbl.gov/sites/default/files/2024-12/lbnl-2024-united-states-data-center-energy-usage-report.pdf#page=57",
+    "note": {
+      "zh": "原报告称“接近 8000 亿升”，这里按约数录入。仅发电环节，不含现场耗水。",
+      "en": "Rounded: the report says nearly 800 billion litres. Generation only, excluding on-site consumption."
+    }
+  },
+  {
+    "region": {
+      "zh": "美国",
+      "en": "United States"
+    },
+    "year": 2023,
+    "metric": {
+      "zh": "发电侧间接耗水强度",
+      "en": "generation-side indirect water intensity"
+    },
+    "value": 4.52,
+    "unit": "L/kWh",
+    "status": "estimate",
+    "url": "https://eta-publications.lbl.gov/sites/default/files/2024-12/lbnl-2024-united-states-data-center-energy-usage-report.pdf#page=57",
+    "note": {
+      "zh": "LBNL 的电力侧平均因子；不是数据中心现场冷却强度，分母也不是 IT kWh。",
+      "en": "LBNL average factor for the electricity side; not on-site cooling intensity and not an IT-kWh denominator."
+    }
+  },
+  {
+    "region": {
+      "zh": "全球",
+      "en": "Global"
+    },
+    "year": 2025,
+    "metric": {
+      "zh": "数据中心用电",
+      "en": "data-centre electricity"
+    },
+    "value": 485,
+    "unit": "TWh",
+    "status": "estimate",
+    "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+    "note": {
+      "zh": "IEA 2026 更新展望中的全球数据中心总量；包含非 AI 工作负载。",
+      "en": "IEA 2026 updated outlook for all global data centres; includes non-AI workloads."
+    }
+  },
+  {
+    "region": {
+      "zh": "全球",
+      "en": "Global"
+    },
+    "year": 2030,
+    "metric": {
+      "zh": "数据中心用电展望",
+      "en": "projected data-centre electricity"
+    },
+    "value": 950,
+    "unit": "TWh",
+    "status": "scenario",
+    "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+    "note": {
+      "zh": "IEA 2026 展望值；是全部数据中心的情景，不是 AI 独占用电。",
+      "en": "IEA 2026 outlook value; a scenario for all data centres, not an AI-only total."
+    }
+  },
+  {
+    "region": {
+      "zh": "全球",
+      "en": "Global"
+    },
+    "year": 2026,
+    "metric": {
+      "zh": "位于高或极高基线水压力地区的已识别 AI 专用容量",
+      "en": "identified AI-dedicated capacity in high or extremely high baseline water stress areas"
+    },
+    "value": 34,
+    "unit": "%",
+    "status": "estimate",
+    "url": "https://www.iea.org/files/cd360a30-aaef-43cd-84e6-a125c3a0bc67/PoweringArtificialIntelligence.pdf#page=31",
+    "note": {
+      "zh": "IEA 分析截至 2026 年 9 月；不能从位置推出现场耗水，因为冷却技术未知。",
+      "en": "IEA analysis as of September 2026; location cannot be converted to site water use because cooling technologies are unknown."
+    }
+  },
+  {
+    "region": {
+      "zh": "全球",
+      "en": "Global"
+    },
+    "year": 2026,
+    "metric": {
+      "zh": "数据中心价值链中与一次能源供应和发电相关的耗水占比",
+      "en": "share of data-centre value-chain water consumption linked to primary energy and generation"
+    },
+    "value": 66.7,
+    "unit": "%",
+    "status": "estimate",
+    "url": "https://www.iea.org/files/cd360a30-aaef-43cd-84e6-a125c3a0bc67/PoweringArtificialIntelligence.pdf#page=31",
+    "note": {
+      "zh": "年份指报告出版年。IEA 约三分之二的分解；属于全链条耗水，不是机房现场耗水。",
+      "en": "Year refers to publication. IEA approximate two-thirds split; a value-chain estimate, not on-site data-centre consumption."
+    }
+  },
+  {
+    "region": {
+      "zh": "全球",
+      "en": "Global"
+    },
+    "year": 2026,
+    "metric": {
+      "zh": "数据中心价值链中与直接冷却相关的耗水占比",
+      "en": "share of data-centre value-chain water consumption linked to direct cooling"
+    },
+    "value": 25,
+    "unit": "%",
+    "status": "estimate",
+    "url": "https://www.iea.org/files/cd360a30-aaef-43cd-84e6-a125c3a0bc67/PoweringArtificialIntelligence.pdf#page=31",
+    "note": {
+      "zh": "年份指报告出版年。IEA 约四分之一的分解；其余主要与芯片制造相关，不能与现场取水直接等同。",
+      "en": "Year refers to publication. IEA approximate one-quarter split; the remainder is mainly semiconductor manufacturing, not a direct proxy for site withdrawal."
+    }
+  },
+  {
+    "region": {
+      "zh": "爱尔兰",
+      "en": "Ireland"
+    },
+    "year": 2024,
+    "metric": {
+      "zh": "数据中心计量用电",
+      "en": "metered data-centre electricity"
+    },
+    "value": 6.969,
+    "unit": "TWh",
+    "status": "reported",
+    "url": "https://www.cso.ie/en/releasesandpublications/ep/p-dcmec/datacentresmeteredelectricityconsumption2024/keyfindings/",
+    "note": {
+      "zh": "CSO 按电表和运营者资料识别的数据中心；只统计电网计量用电。",
+      "en": "CSO series for data centres identified from meters and operator information; metered grid electricity only."
+    }
+  },
+  {
+    "region": {
+      "zh": "爱尔兰",
+      "en": "Ireland"
+    },
+    "year": 2024,
+    "metric": {
+      "zh": "数据中心占全国计量用电",
+      "en": "data-centre share of national metered electricity"
+    },
+    "value": 22,
+    "unit": "%",
+    "status": "reported",
+    "url": "https://www.cso.ie/en/releasesandpublications/ep/p-dcmec/datacentresmeteredelectricityconsumption2024/keyfindings/",
+    "note": {
+      "zh": "CSO 的全国电表口径；不是 AI 占比，也不含其他能源。",
+      "en": "CSO national-meter boundary; not an AI share and excludes other energy sources."
+    }
+  },
+  {
+    "region": {
+      "zh": "爱尔兰",
+      "en": "Ireland"
+    },
+    "year": 2023,
+    "metric": {
+      "zh": "数据中心计量用电",
+      "en": "metered data-centre electricity"
+    },
+    "value": 6.335,
+    "unit": "TWh",
+    "status": "reported",
+    "url": "https://www.cso.ie/en/releasesandpublications/ep/p-dcmec/datacentresmeteredelectricityconsumption2024/keyfindings/",
+    "note": {
+      "zh": "CSO 2024 发布中的上一年数值，用于计算 2024 年同比增长。",
+      "en": "Prior-year value in the CSO 2024 release, used for the 2024 year-on-year comparison."
+    }
+  }
+]

@@ -1,0 +1,31 @@
+---
+import {Image} from 'astro:assets';
+import Feature from '../components/world/Feature.astro';
+import Population from '../components/world/Population.astro';
+import Catchments from '../components/world/Catchments.astro';
+import Plates from '../components/world/Plates.astro';
+import {newStudies} from '../data/studies/city-measures';
+import {districts} from '../lib/world/commute';
+import apartment from '../assets/collage/study-shrinking-cities.jpg';
+import type {Lang} from '../i18n/ui';
+const {lang}=Astro.props as {lang:Lang};
+const study=newStudies.find(s=>s.slug==='shrinking-cities')!;
+const [town,north,central]=districts;
+const lines=[
+  {zh:'设想一座小城。五个学生里少了一个，校舍开支照旧。余下每个学生分摊的固定成本便多了四分之一。',en:'Imagine a town with one pupil in five gone. If school buildings cost as much as before, the fixed cost per pupil rises by a quarter.'},
+  {zh:`还剩 ${town.pupils} 个孩子，住在六条街上。三所学校都开着，就近入学，平均单程 ${town.weightedMean.toFixed(2)} 公里。`,en:`${town.pupils} pupils remain in six neighbourhoods. With all three schools open, the average one-way trip to the nearest school is ${town.weightedMean.toFixed(2)} km.`},
+  {zh:`撤北校，${north.extra} 个孩子改道。西北街的学生要从 ${town.rows[0].distance} 公里走到 ${north.rows[0].distance} 公里。`,en:`Close North and ${north.extra} pupils change course. The Northwest journey grows from ${town.rows[0].distance} km to ${north.rows[0].distance} km.`},
+  {zh:`改撤中校，最远的路缩短到 ${central.longest} 公里。可全城多走的路，反倒从 ${north.addedKm} 增至 ${central.addedKm} 人公里。`,en:`Close Central instead. The longest journey falls to ${central.longest} km, but the extra travel across town rises from ${north.addedKm} to ${central.addedKm} pupil-km each way.`},
+];
+const chapters=[{zh:'开篇',en:'Start'},{zh:'人少了',en:'Decline'},{zh:'三校',en:'All open'},{zh:'撤北校',en:'No North'},{zh:'撤中校',en:'No Central'}];
+---
+<Feature slug="shrinking-cities" lang={lang}>
+  <Plates lang={lang} study={study} kind="windows" lines={lines} chapters={chapters}/>
+  <div hidden>
+    <Image src={apartment} alt="" data-tower format="webp" quality={83} width={900} loading="eager" fetchpriority="high" />
+    <!--soon-->
+    <script>import '../scripts/world/neighbourhood';</script>
+  </div>
+  <Population slot="observations" lang={lang}/>
+  <Catchments slot="experiment" lang={lang}/>
+</Feature>

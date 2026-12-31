@@ -1,0 +1,25 @@
+---
+import {readFileSync} from 'node:fs';
+import type { Lang } from '../../i18n/ui';
+import type { L } from '../../data/research';
+const {lang}=Astro.props as {lang:Lang};
+const zh=lang==='zh';
+const statuses={estimate:zh?'估算':'Estimate',scenario:zh?'展望':'Outlook',reported:zh?'电表统计':'Metered'};
+type Row={region:L,year:number,metric:L,value:number,unit:string,status:keyof typeof statuses,url:string,note:L};
+const rows:Row[]=JSON.parse(readFileSync('public/data/research/ai-water-energy/accounts.json','utf8'));
+const regions=[...new Set(rows.map(r=>r.region[lang]))];
+const groups=regions.map(r=>rows.filter(a=>a.region[lang]===r));
+---
+<div class="out notebook" id="accounts" data-switch>
+  <small>{zh?'原数索引 · 点开一笔，查它的出处与分母':'Source ledger · open a line for its source and denominator'}</small>
+  <h3>{zh?'哪些是电表读数，哪些是估算？':'Which numbers come from meters?'}</h3>
+  <div class="switches" role="group" aria-label={zh?'地区':'Region'}>{regions.map((name,i)=><button aria-pressed={i===0?'true':'false'} type="button">{name}</button>)}</div>
+  {groups.map((group,i)=><div data-panel hidden={i!==0}>{group.map(r=><details>
+    <summary><span>{r.year}<small>{statuses[r.status]}</small></span><span>{r.metric[lang]}</span><b>{r.status==='reported'?'':'≈ '}{zh&&r.unit==='billion L'?`${r.value*10} 亿升`:`${r.value} ${r.unit}`}</b></summary>
+    <div class="origin">{r.note[lang]} <a href={r.url}>{zh?'原始资料':'Source'} ↗</a></div>
+  </details>)}</div>)}
+  <small>{zh?'美国估算取自 LBNL 2024；全球数出自 IEA 两份 2026 年报告；爱尔兰采用 CSO 2024 年度发布版，保留该版对往年的修订。':'US: LBNL 2024. Global: two 2026 IEA reports. Ireland: CSO’s 2024 release, including its revisions to previous years.'}</small>
+</div>
+<style>
+  .notebook details{margin:0;border-top:0;border-bottom:1px solid var(--line)}.notebook summary{display:grid;grid-template-columns:1fr 3fr auto;gap:4%;align-items:center;padding:17px 0;font-size:clamp(13px,2.5cqw,16px)}.notebook summary::-webkit-details-marker{display:none}.notebook summary b{text-align:right;font-weight:580}.notebook summary b:after{content:' ＋';font-size:13px}details[open] summary b:after{content:' −'}.origin{margin:0 0 18px;font-size:14px}.notebook>small:last-child{margin-top:20px}
+</style>

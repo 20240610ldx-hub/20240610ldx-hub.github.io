@@ -28,7 +28,7 @@ const wide = c.kind === "grid" ? artFor(c.stage, c.slug, "16/9", c.variant) : un
 const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : undefined;
 ---
 
-<div class:list={["pc", c.kind, (c.kind === "tile" || c.kind === "scene") && c.tone]}>
+<div class:list={["pc", c.kind, (c.kind === "tile" || c.kind === "scene") && c.tone, {"full-print":post.kind==='study'&&['ai-water-energy','shrinking-cities'].includes(post.slug)}]}>
   {c.kind === "scene" && <div class="sc" data-art={c.scene} data-seed={c.seed} role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : "true"} />}
   {c.kind === "collage" && <CollageArt src={c.src} ratio="1/1" fill alt={alt} sizes={sizes} eager={eager} />}
   {
@@ -65,6 +65,12 @@ const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : u
     overflow: hidden;
     border-radius: var(--radius-media);
     background: var(--bg-2);
+  }
+  /* Keep the outer drops and the last lit window in narrow cards. */
+  .pc.full-print :global(.collage img) {
+    animation: none;
+    scale: 1;
+    object-position: 85% center;
   }
   /* tile: the drawing at 82% of the short side, on the tile's own tone */
   .pc.tile {

@@ -7,6 +7,7 @@
  * (or from the literature it cites), with their section. Type-level results are provisional.
  */
 import type { Lang } from "../i18n/ui";
+import { newStudies } from "./studies/city-measures";
 import { smallholder } from "./studies/smallholder";
 import { governance } from "./studies/governance";
 import { dorm } from "./studies/dorm";
@@ -1111,7 +1112,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng, yellowRiverSilt, grainMovesNorth, switchboard];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng, yellowRiverSilt, grainMovesNorth, switchboard, ...newStudies];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>

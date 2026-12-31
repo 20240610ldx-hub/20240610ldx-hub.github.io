@@ -16,7 +16,10 @@ import { yellowRiverSilt } from "./yellow-river-silt";
 import { grainMovesNorth } from "./grain-moves-north";
 import { switchboard } from "./switchboard-operators";
 
+import { featureReports } from "../studies/city-measures";
+
 export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
+  ...featureReports,
   "urban-agriculture-cooling": upa,
   "liaoning-school-age": liaoning,
   "smallholder-response": smallholder,

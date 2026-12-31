@@ -116,6 +116,8 @@ export function referrerLabels(lang: Lang): Record<string, string> {
     "/research": zh ? "研究" : "Research",
     "/about": zh ? "关于" : "About",
     "/search": zh ? "检索" : "Search",
+    "/research/international": zh ? "国际专栏" : "International series",
+    "/research/archive": zh ? "研究档案" : "Research archive",
     "/ascii": zh ? "字山水" : "Landscape in Type",
   };
   for (const s of STAGES) map[stagePath(s.id)] = s.name[lang];

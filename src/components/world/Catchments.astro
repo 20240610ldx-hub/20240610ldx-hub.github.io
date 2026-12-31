@@ -1,0 +1,77 @@
+---
+import type { Lang } from '../../i18n/ui';
+import {NEIGHBORHOODS as streets,SCHOOLS as schools} from '../../lib/world/school-math';
+import {districts as modes,schoolNames as schoolsByLang,streetNames as streetsByLang} from '../../lib/world/commute';
+const {lang}=Astro.props as {lang:Lang};
+const zh=lang==='zh';
+const streetNames=streetsByLang[lang], schoolNames=schoolsByLang[lang];
+const choices=zh?['全保留','撤北校','撤中校','撤东校','只留中校']:['All open','Close north','Close central','Close east','Central only'];
+const base=modes[0].rows;
+---
+<div id="schools" class="out notebook district" data-switch>
+  <small>{zh?'假想小城 · 6 个街区，900 名学生':'Hypothetical town · 6 neighbourhoods, 900 pupils'}</small>
+  <h3>{zh?'同样少一所，撤哪所？':'Which school would you close?'}</h3>
+  <div class="switches" role="group" aria-label={zh?'校点安排':'School layout'}>{choices.map((c,i)=><button type="button" aria-pressed={i===0?'true':'false'}>{c}</button>)}</div>
+  <div aria-live="polite">{modes.map(({rows,extra,loads,weightedMean,longest,addedKm},i)=><div data-panel hidden={i!==0}>
+    <div class="result">
+      <div><small>{zh?'学生加权单程均值':'Mean one-way trip per pupil'}</small><b>{weightedMean.toFixed(2)} km</b></div>
+      <div>{zh?`最远 ${longest.toFixed(1)} 公里。`:`Longest trip: ${longest.toFixed(1)} km.`} {extra?(zh?`${extra} 人比原来走得远，单程共多走 ${addedKm} 人公里。`:`${extra} pupils travel farther, adding ${addedKm} pupil-km each way.`):(zh?'三所学校都开放，以此为对照。':'All schools are open. This is the baseline.')}
+        <small>{loads.map((n,k)=>`${schoolNames[k]} ${n||(zh?'撤校':'closed')}`).join('　')}</small>
+      </div>
+    </div>
+    <div class="walks">
+      <small>{zh?'单程距离 · 实色是原路程，斜线是多走的部分':'One way · solid: original trip, striped: extra distance'}</small>
+      {rows.map(({distance:d},k)=><div class="walk" tabindex="0">
+        <span>{streetNames[k]}</span>
+        <div class="road"><i style={`width:${base[k].distance/2.5*100}%`}></i>{d>base[k].distance&&<i class="extension" style={`width:${(d-base[k].distance)/2.5*100}%`}></i>}</div>
+        <span>{d.toFixed(1)} km</span>
+        <span class="tip">{streetNames[k]} · {base[k].distance.toFixed(1)} → {d.toFixed(1)} km</span>
+      </div>)}
+    </div>
+    <table><thead><tr>{(zh?['街区','学生','去向','公里','多走 km']:['Area','Pupils','School','km','+ km']).map(t=><th scope="col">{t}</th>)}</tr></thead>
+      <tbody>{rows.map(({neighborhood:n,distance:d,school:s},k)=><tr class:list={{farther:d>base[k].distance}}><th scope="row">{streetNames[k]}</th><td>{n.pupils}</td><td>{schoolNames[schools.indexOf(s)]}</td><td>{d.toFixed(1)}</td><td>{d>base[k].distance?'+'+(d-base[k].distance).toFixed(1):'—'}</td></tr>)}</tbody>
+    </table>
+  </div>)}</div>
+  <div class="capacity" data-capacity data-lang={lang}>
+    <label for="seats">{zh?'每校假设有多少座位？':'Seats per open school'} <output for="seats">600</output></label>
+    <input id="seats" type="range" min="300" max="900" step="10" value="600"/>
+    <div class="bounds"><span>300</span><span>600</span><span>900</span></div>
+    <div aria-live="polite" data-shortage></div>
+  </div>
+  <small>{zh?'上表始终按最近距离分配。座位试算只检查这个方案能否容纳，不把溢出的学生重新分配。未计学区、交通方式与过街安全。':'The table keeps the nearest-school assignment. The seat check tests whether that plan fits; it does not reassign pupils. No zoning, transport or crossing constraints.'}</small>
+  <details><summary>{zh?'复核六条街的距离假设（公里）':'Inspect assumed one-way distances (km)'}</summary>
+    <table><thead><tr><th>{zh?'街区':'Area'}</th>{schoolNames.map(t=><th>{t}</th>)}</tr></thead><tbody>{streets.map((n,i)=><tr><th scope="row">{streetNames[i]}</th>{schools.map(s=><td>{n.distances[s.id].toFixed(1)}</td>)}</tr>)}</tbody></table>
+  </details>
+</div>
+<script>
+  import {districts,seatPressure} from '../../lib/world/commute';
+  const box=document.querySelector<HTMLElement>('[data-capacity]')!;
+  const seats=box.querySelector('input')!;
+  const options=box.closest('#schools')!.querySelectorAll<HTMLButtonElement>('.switches button');
+  const zh=box.dataset.lang==='zh';
+  function check(index:number){
+    const {loads}=districts[index];
+    const {unmet,shortage}=seatPressure(loads,seats.valueAsNumber);
+    const min=Math.max(...loads);
+    box.querySelector('output')!.value=seats.value;
+    const verdict=unmet===0 ? (zh?'每个孩子都能进最近的学校。':'Every pupil can attend the nearest school.')
+      :shortage===0 ? (zh?`全城学位够，但有 ${unmet} 人进不了最近的学校。`:`Enough seats in town, but ${unmet} pupils cannot attend their nearest school.`)
+      :(zh?`有 ${unmet} 人进不了最近的学校。即使跨街区调剂，全城仍缺 ${shortage} 个座位。`:`${unmet} pupils cannot attend their nearest school. Even after reassignment, the town is short by ${shortage} seats.`);
+    box.querySelector('[data-shortage]')!.textContent=verdict+(zh?` 按此分配，每校统一容量至少要有 ${min} 个座位。`:` A uniform capacity of ${min} seats would be enough for this assignment.`);
+  }
+  options.forEach((el,i)=>el.addEventListener('click',()=>check(i)));
+  seats.addEventListener('input',()=>check([...options].findIndex(el=>el.getAttribute('aria-pressed')==='true')));
+  check(0);
+</script>
+<style>
+  .capacity{margin:24px 0 12px}.capacity label{display:block;font-weight:550}.capacity output{float:right}.capacity input{height:32px;width:100%;margin:0;accent-color:var(--blue);cursor:pointer}.bounds{display:flex;justify-content:space-between;color:var(--fg-3);font-size:12px;margin-bottom:14px}
+  .walks{margin:18px 0}.walks small{margin-bottom:8px}
+  .walk{display:grid;grid-template-columns:minmax(80px,18%) 1fr 64px;align-items:center;position:relative;font-size:14px;min-height:36px}.walk span:nth-child(3){text-align:right}
+  .road{height:13px;display:flex;align-items:stretch;background:var(--bg-2);gap:2px}
+  .road i{background:var(--blue);border-radius:0 3px 3px 0}.road .extension{background:repeating-linear-gradient(120deg,var(--orange) 0 4px,transparent 4px 6px);transform-origin:left}
+  @media(prefers-reduced-motion:no-preference){.extension{animation:extend .5s var(--ease-out)}}@keyframes extend{from{transform:scaleX(0)}}
+  .tip{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:84%;background:var(--fg-1);color:var(--bg-1);padding:5px 10px;white-space:nowrap;font-size:13px;z-index:2}.walk:is(:hover,:focus) .tip{display:block}
+  .result{display:grid;grid-template-columns:1fr 1.6fr;align-items:center;gap:14px;margin-top:26px}.result b{display:block;font:400 clamp(38px,5vw,64px)/1.2 var(--font-serif);letter-spacing:-.035em}.result div+div small{margin-top:10px}.farther{font-weight:650}
+  @container(max-width:520px){.result{grid-template-columns:1fr}.result b{font-size:36px}.walk{font-size:12px}.district table{font-size:12px}.district :is(th,td){padding-inline:2px}}
+  @media(forced-colors:active){.road i{background:CanvasText;forced-color-adjust:none}.road .extension{background:none;border:2px dashed CanvasText}}
+</style>

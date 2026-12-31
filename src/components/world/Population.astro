@@ -1,0 +1,46 @@
+---
+import {readFileSync} from 'node:fs';
+import type {Lang} from '../../i18n/ui';
+import type {L} from '../../data/research';
+const {lang}=Astro.props as {lang:Lang};
+const zh=lang==='zh';
+type City={place:L,start:number,end:number,before:number,after:number,url:string,startUrl?:string,note:L};
+const cities:City[]=JSON.parse(readFileSync('public/data/research/shrinking-cities/cities.json','utf8'));
+const measures=[
+  {label:zh?'全期增减':'Change',max:12,fn:(c:City)=>100*(c.after/c.before-1)},
+  {label:zh?'年均变化':'Annualised',max:1.5,fn:(c:City)=>100*((c.after/c.before)**(1/(c.end-c.start))-1)},
+  {label:zh?'人数':'People',max:80000,fn:(c:City)=>c.after-c.before},
+  {label:zh?'固定成本假设':'Fixed-cost scenario',max:12,fn:(c:City)=>100*(c.before/c.after-1)},
+];
+const fmt=(n:number,raw:boolean)=>(n<0?'−':'+')+(raw?Math.abs(n).toLocaleString('en-US'):Math.abs(n).toFixed(2)+'%');
+---
+<div class="out notebook" id="comparison" data-switch>
+  <small>{zh?'官方人口数复算 · 各城统计口径见表':'Recalculated from official counts · definitions below'}</small>
+  <h3>{zh?'换个分母，读四座城':'Four cities, different denominators'}</h3>
+  <div class="switches" role="group" aria-label={zh?'度量':'Measure'}>{measures.map((m,i)=><button type="button" aria-pressed={i===0?'true':'false'}>{m.label}</button>)}</div>
+  <div aria-live="polite">{measures.map(({max,fn},i)=><div data-panel hidden={i!==0}>
+    <div class="scale"><span>{fmt(-max,i===2)}</span><span>0</span><span>{fmt(max,i===2)}</span></div>
+    {cities.map(c=>{const v=fn(c);return <div class="mark" tabindex="0">
+      <span>{c.place[lang]}<small>{c.start}–{c.end}</small></span>
+      <div class="track"><i class:list={{loss:v<0}} style={`width:${50*Math.abs(v)/max}%`}></i></div>
+      <b>{fmt(v,i===2)}</b><span class="tip">{c.before.toLocaleString('en-US')} → {c.after.toLocaleString('en-US')}</span>
+    </div>})}
+    <small>{[
+      zh?'以各城期初人口为基数，底特律跨十年，另三城跨五年。':'Change from each starting count. Ten years for Detroit, five elsewhere.',
+      zh?'假定按固定速度复合增长，不代表每年都以这个速度变化。':'Equivalent compound rate, not observed year-by-year change.',
+      zh?'期末减期初，包含自然增减与迁移等因素，不能当作净迁移。':'Final minus initial population. This includes natural change and is not net migration.',
+      zh?'情景推算：若服务固定总成本不变，且使用者与人口同比例变化，人均负担变化 = 期初人数 ÷ 期末人数 − 1。不是实际账单。':'Scenario only: hold total fixed cost constant and let users scale with population. Change per user = initial count ÷ final count − 1. Not actual bills.',
+    ][i]}</small>
+  </div>)}</div>
+  <details><summary>{zh?'人口原数与统计口径':'Counts and definitions'}</summary>
+    {cities.map(c=><div class="source"><b>{c.place[lang]}</b>　<a href={c.startUrl??c.url}>{c.start}: {c.before.toLocaleString('en-US')}</a> → <a href={c.url}>{c.end}: {c.after.toLocaleString('en-US')}</a><small>{c.note[lang]}</small></div>)}
+  </details>
+</div>
+<style>
+  .mark,.scale{display:grid;grid-template-columns:clamp(76px,17%,132px) 1fr clamp(68px,15%,102px);align-items:center;font-size:clamp(13px,2.4cqw,16px)}.mark{position:relative;padding-block:9px}.mark b{text-align:right;font-weight:560}
+  .scale{display:flex;justify-content:space-between;margin:24px clamp(68px,15%,102px) 0 clamp(76px,17%,132px);font-size:12px;color:var(--fg-3);position:relative}.scale span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}
+  .track{position:relative;height:13px;background:var(--bg-2)}.track::before{content:'';position:absolute;left:50%;width:1px;top:-14px;bottom:-14px;background:var(--fg-3)}
+  .track i{position:absolute;inset:0 auto 0 50%;background:var(--blue);border-radius:0 4px 4px 0}.track .loss{inset:0 50% 0 auto;background:var(--orange);border-radius:4px 0 0 4px}
+  .mark:last-of-type{margin-bottom:16px}.tip{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:76%;background:var(--fg-1);color:var(--bg-1);padding:5px 10px;white-space:nowrap;font-size:13px;z-index:2}.mark:is(:hover,:focus) .tip{display:block}.source{padding:14px 0;border-bottom:1px solid var(--line-soft);font-size:14px}
+  @media(forced-colors:active){.track i{background:CanvasText;forced-color-adjust:none}}
+</style>

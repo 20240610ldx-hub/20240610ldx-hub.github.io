@@ -1,0 +1,57 @@
+[
+  {
+    "place": { "zh": "底特律", "en": "Detroit" },
+    "country": "United States",
+    "start": 2010,
+    "end": 2020,
+    "before": 713777,
+    "after": 639111,
+    "url": "https://www.census.gov/quickfacts/fact/table/detroitcitymichigan/POP645224",
+    "note": {
+      "zh": "美国人口普查局十年一次人口普查，4 月 1 日；市级地理单元。",
+      "en": "U.S. Census Bureau decennial count on April 1; city-place geography."
+    }
+  },
+  {
+    "place": { "zh": "北九州", "en": "Kitakyushu" },
+    "country": "Japan",
+    "start": 2015,
+    "end": 2020,
+    "before": 961286,
+    "after": 939029,
+    "url": "https://www.stat.go.jp/english/data/kokusei/2020/summary/pdf/major_results.pdf#page=47",
+    "note": {
+      "zh": "日本人口普查，10 月 1 日；市级行政单元，2015 与 2020 同一普查口径。",
+      "en": "Japan Population Census, October 1; municipality geography, with the same census basis in 2015 and 2020."
+    }
+  },
+  {
+    "place": { "zh": "开姆尼茨", "en": "Chemnitz" },
+    "country": "Germany",
+    "start": 2015,
+    "end": 2020,
+    "startUrl": "https://www.chemnitz.de/en/news/press/press-releases/detail/chemnitz-continues-to-grow-248878-inhabitants-at-the-end-of-the-year",
+    "before": 248878,
+    "after": 245051,
+    "url": "https://www.chemnitz.de/en/news/press/press-releases/detail/population-statistics-2020",
+    "note": {
+      "zh": "开姆尼茨市人口登记册的主要居所人口，12 月 31 日；不是联邦人口普查数。",
+      "en": "City population-register count of main residences on December 31; not a federal census count."
+    }
+  },
+  {
+    "place": { "zh": "莱比锡", "en": "Leipzig" },
+    "country": "Germany",
+    "start": 2015,
+    "end": 2020,
+    "registerBefore": 567846,
+    "registerAfter": 605407,
+    "before": 560472,
+    "after": 597493,
+    "url": "https://statistik.leipzig.de/statpubl/content/12_statistik-und-wahlen/jahrbuecher/Kapitel02.pdf#page=4",
+    "note": {
+      "zh": "莱比锡市统计年鉴的官方人口存量；另列主要居所登记数复核增长方向，图中采用官方序列。",
+      "en": "Official population stock in the city statistical yearbook; the main-residence series is a separate sensitivity check."
+    }
+  }
+]

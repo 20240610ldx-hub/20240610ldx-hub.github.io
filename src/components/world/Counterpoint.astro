@@ -1,0 +1,23 @@
+---
+import {Image} from 'astro:assets';
+import type {Lang} from '../../i18n/ui';
+import cooling from '../../assets/world/power-second.png';
+import chair from '../../assets/world/city-second.png';
+const {power,lang}=Astro.props as {power:boolean,lang:Lang};
+const zh=lang==='zh';
+const alt=power ? (zh?'金属散热管延伸为白线，末端落下三滴水。':'A metal cooling pipe becomes a white line ending in three drops.')
+  : (zh?'从一把空课椅引出的白线，拐了两个弯才到达圆点。':'A line turns two corners on the way from an empty chair to a dot.');
+---
+<aside class="out counterpoint">
+  <Image src={power?cooling:chair} alt={alt} format="webp" widths={[480,800,1200]} sizes="(max-width: 720px) 92vw, 34vw" quality={79} loading="lazy" />
+  <div>
+    <h3>{power?(zh?'消失的一升水':'The missing litre'):(zh?'坐得下吗？':'Will they fit?')}</h3>
+    {power ? (zh?'设想机房少耗一升水，却多买了四分之一千瓦时电。供电每千瓦时若耗四升，节省便归零。若水是从另一条河取的，本地仍然少耗了一升。':'Suppose a site saves a litre but buys an extra quarter of a kilowatt-hour. At four litres per kWh, total savings vanish. If the power station draws from another river, the local basin still saves a litre.')
+      : (zh?'假设每所学校有 600 个座位，两所就有 1,200 个。全城只有 900 个孩子，照理还空着 300 个座位。可是撤了北校，按最近距离分配，中校就有 760 人。':'Suppose each school seats 600. Two schools leave 300 places to spare for 900 children. Yet close North and the nearest-school rule sends 760 of them to Central.')}
+  </div>
+</aside>
+<style>
+  .counterpoint{display:grid;grid-template-columns:1.18fr 1fr;gap:clamp(20px,3vw,48px);align-items:center;margin-block:42px;color:var(--fg-2);font:400 clamp(16px,1.2vw,19px)/1.55 var(--font-serif)}
+  .counterpoint:lang(zh){line-height:1.8}.counterpoint :global(img){display:block;width:100%;height:auto}.counterpoint h3{font-size:1.26em;margin:0 0 12px;color:var(--fg-1)}
+  @media(max-width:900px){.counterpoint{grid-template-columns:1fr}}
+</style>

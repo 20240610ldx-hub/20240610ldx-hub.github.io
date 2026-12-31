@@ -152,7 +152,9 @@ const toc = [
       <h2>{zh ? "许可" : "Licence"}</h2>
       <p>
         {
-          zh
+          ["ai-water-energy", "shrinking-cities", "urban-agriculture-cooling"].includes(slug)
+            ? (zh ? "许可只适用于作者原创的整理、说明和计算。引述的数据与资料沿用各来源的许可；转载时请同时注明原始出处。" : "The licence covers only the author’s original compilation, notes and calculations. Third-party materials retain their own terms. Credit the original sources as well. ")
+            : zh
             ? "这些汇总结果以知识共享署名 4.0 国际许可发布：可以复制、改编、再发布，用于任何目的，注明出处即可。研究所用的原始数据各有其许可，不随本数据发布。"
             : "These aggregated results are released under Creative Commons Attribution 4.0 International: copy, adapt and republish them for any purpose, with attribution. The source data the study used carry licences of their own and are not released with these files."
         }

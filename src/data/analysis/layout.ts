@@ -340,7 +340,10 @@ const GV: Record<Lang, AnalysisLayout> = {
   },
 };
 
+import { featureLayouts } from "../studies/city-measures";
+
 export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
+  ...featureLayouts,
   "urban-agriculture-cooling": UPA,
   "liaoning-school-age": LN,
   "smallholder-response": SH,

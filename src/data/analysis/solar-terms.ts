@@ -28,9 +28,15 @@ const fmtDate = (dm: DM | null, zh: boolean) => {
     : `${["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][dm[0]]} ${dm[1]}`;
 };
 
-const fmtPair = (at: (DM[] | null)[] | undefined, zh: boolean) => {
-  const o = at?.[0]?.[0] ?? null;
-  const n = at?.[1]?.[0] ?? null;
+// JSON infers number[] for a month/day pair. Check its shape before using it as a tuple.
+const asDate = (value?: number[]): DM | null => {
+  if (!value) return null;
+  if (value.length !== 2) throw new Error('Expected [month, day] in the station table');
+  return [value[0], value[1]];
+};
+const fmtPair = (at: (number[][] | null)[] | undefined, zh: boolean) => {
+  const o = asDate(at?.[0]?.[0]);
+  const n = asDate(at?.[1]?.[0]);
   if (!o && !n) return zh ? "均不破 0℃" : "Never <0 °C";
   return `${fmtDate(o, zh)}→${fmtDate(n, zh)}`;
 };
@@ -44,7 +50,7 @@ const stationTable = (l: Lang): Block => {
         ? ["台站", "立春解冻 (>0℃)", "惊蛰转暖 (>5℃)", "入夏 (>22℃)", "入秋 (<22℃)", "初霜 (≤2℃)"]
         : ["Station", "Thaw (>0 °C)", "5 °C onset", "Summer (>22 °C)", "Autumn (<22 °C)", "First frost (≤2 °C)"],
       rows: list.map((p, idx) => {
-        const m = p.marks as Record<string, { at: (DM[] | null)[] }>;
+        const m = p.marks;
         const label = idx === list.length - 1 ? (zh ? `${p.zh}（对照）` : `${p.en} (ref)`) : zh ? p.zh : p.en;
         return [
           label,

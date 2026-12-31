@@ -1,0 +1,77 @@
+---
+import type { Lang } from '../../i18n/ui';
+import { defaults, compareCooling } from '../../lib/world/power-math';
+const {lang} = Astro.props as {lang:Lang};
+const zh = lang === 'zh';
+const labels = zh ? ['甲','乙'] : ['A','B'];
+const initial = compareCooling(defaults.a,defaults.b,defaults.gridWater,zh);
+const fields = [
+  [zh?'设施用电 · MWh':'Power · MWh','facilityKwh'],
+  [zh?'现场耗水 · m³':'On site · m³','siteLitres'],
+  [zh?'发电耗水 · m³':'Power supply · m³','gridLitres'],
+  [zh?'合计耗水 · m³':'Total water · m³','totalLitres'],
+] as const;
+---
+<div id="calculator" class="out notebook bill" data-bill data-zh={zh?'yes':'no'}>
+  <small>{zh?'假想机房 · IT 负载 1 MW × 8,760 小时':'Hypothetical site · IT load 1 MW × 8,760 hours'}</small>
+  <h3>{zh?'省下的水，够抵多买的电吗？':'How much water does the extra electricity cost?'}</h3>
+  <form>
+    <div class="alternatives">
+      {[defaults.a, defaults.b].map((d,i)=><fieldset>
+        <legend>{labels[i]}</legend>
+        <label>PUE <output>{d.pue.toFixed(2)}</output><input name={`p${i}`} type="range" min="1" max="1.6" step="0.01" value={d.pue}/></label>
+        <label>{zh?'现场耗水':'On site'} <output>{d.siteWater.toFixed(2)}</output><input name={`s${i}`} type="range" min="0" max="2" step="0.01" value={d.siteWater}/></label>
+      </fieldset>)}
+    </div>
+    <small>{zh?'现场耗水单位：升 / 千瓦时 IT 用电。':'On-site consumption: litres per IT kWh.'}</small>
+    <label class="both">{zh?'两者共用的供电耗水强度':'Shared supply intensity'} <output>4.00</output><input name="grid" type="range" min="0" max="10" value={defaults.gridWater} step="0.01"/></label>
+    <div class="ticks"><span>0</span><span>5</span><span>10 L/kWh</span><i title={zh?'总耗水相等':'Equal total water consumption'} data-cross aria-hidden="true"></i></div>
+    <div class="shortcuts"><button type="button" data-grid="4.52">{zh?'代入美国估算 4.52':'US estimate: 4.52'}</button><button type="button" data-grid="5">{zh?'试试 5 L/kWh':'Try 5 L/kWh'}</button><button type="reset">{zh?'恢复初值':'Reset'}</button></div>
+  </form>
+  <div class="answer" aria-live="polite"><b>{initial.verdict}</b><div data-transfer>{initial.transfer}</div> <span>{initial.note}</span></div>
+  <small class="grid-note">{zh?'▲ 为打平点（超出范围则不显示）。4.52 是 2023 年全美数据中心供电的平均估算，不是某座机房多用一度电的边际耗水。':'▲ Break-even if in range. The US figure, 4.52, is the estimated 2023 average for electricity serving data centres, not the marginal water cost of one more kWh.'}</small>
+  <table><thead><tr><th scope="col">{zh?'全年合计':'Annual totals'}</th>{labels.map(label=><th scope="col">{label}</th>)}</tr></thead>
+    <tbody>{fields.map(([label,key])=><tr><th scope="row">{label}</th>{initial.rows.map((r,i)=><td data-row={i} data-field={key}>{(r[key]/1000).toLocaleString('en-US')}</td>)}</tr>)}</tbody>
+  </table>
+  <small>{zh?'每千瓦时 IT 用电的耗水量 = 现场耗水强度 + PUE × 供电耗水强度。按升算耗水，不算取水；未含芯片制造，也未按当地缺水程度加权。滑块范围仅供试算。':'Litres consumed per IT kWh = site intensity + PUE × litres per facility kWh supplied. Consumption, not withdrawals. No manufacturing or scarcity weighting. Ranges are illustrative.'}</small>
+</div>
+<script>
+  import { compareCooling } from '../../lib/world/power-math';
+  const root = document.querySelector<HTMLElement>('[data-bill]');
+  if(root){
+    const form=root.querySelector('form')!;
+    const input=(name:string)=>form.elements.namedItem(name) as HTMLInputElement;
+    const grid=input('grid');
+    const config=(i:number)=>({pue:input(`p${i}`).valueAsNumber,siteWater:input(`s${i}`).valueAsNumber});
+    function update(){
+      const {rows,verdict,note,cross,transfer}=compareCooling(config(0),config(1),grid.valueAsNumber,root!.dataset.zh==='yes');
+      for(const el of form.querySelectorAll('input')) {
+        el.previousElementSibling!.textContent = el.valueAsNumber.toFixed(2);
+        el.setAttribute('aria-valuetext', el.valueAsNumber.toFixed(2));
+      }
+      for(const el of root!.querySelectorAll<HTMLElement>('[data-field]')){
+        const r=rows[Number(el.dataset.row)];
+        el.textContent=(r[el.dataset.field as keyof typeof r]/1000).toLocaleString('en-US');
+      }
+      const pin=form.querySelector<HTMLElement>('[data-cross]')!;
+      pin.hidden=cross===null || cross>10;
+      if(cross!==null && cross<=10)pin.style.left=`${cross*10}%`;
+      root!.querySelector('[data-transfer]')!.textContent=transfer;
+      root!.querySelector('.answer b')!.textContent=verdict;
+      root!.querySelector('.answer span')!.textContent=note;
+    }
+    form.addEventListener('input',update);
+    form.addEventListener('reset',()=>requestAnimationFrame(update));
+    for(const b of form.querySelectorAll<HTMLButtonElement>('[data-grid]')) b.addEventListener('click',()=>{grid.value=b.dataset.grid!;update();});
+    form.addEventListener('submit',e=>e.preventDefault());
+    update();
+  }
+</script>
+<style>
+  .alternatives{display:grid;grid-template-columns:1fr 1fr;gap:6%;margin:24px 0 6px}fieldset{min-width:0;border:0;padding:0}legend{font:500 25px var(--font-serif);padding:0}
+  label{display:block;margin-top:12px;font-size:14px}output{float:right;font-weight:600}input{width:100%;height:26px;display:block;accent-color:var(--blue);margin:0;cursor:pointer}
+  .both{border-top:1px solid var(--line);padding-top:16px;margin-top:20px} .ticks{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;color:var(--fg-3);font-size:12px}.ticks span+span{text-align:center}.ticks span:last-of-type{text-align:right}.ticks i{position:absolute;top:-9px;translate:-50% 0;width:0;height:0;border:5px solid transparent;border-bottom:7px solid var(--fg-1)}
+  .shortcuts{display:flex;flex-wrap:wrap;gap:0 20px;margin:8px 0}.shortcuts button{background:none;color:inherit;border:0;font:inherit;font-size:14px;min-height:38px;text-decoration:underline;text-underline-offset:4px}
+  .grid-note{margin-top:12px}.answer span{font-size:14px;color:var(--fg-2)}.answer{border-block:1px solid var(--line);padding:16px 0}.answer b{display:block;font:500 clamp(20px,2vw,28px)/1.45 var(--font-serif);margin-bottom:7px}
+  .bill table{table-layout:fixed}.bill th:first-child{width:42%}.bill tr:last-child{font-weight:650}
+</style>

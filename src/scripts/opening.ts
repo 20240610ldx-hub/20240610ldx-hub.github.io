@@ -24,6 +24,8 @@ export interface StageOptions {
   lens: number[];
   /** seconds in which the stage catches up with the scroll */
   lag?: number;
+  /** Optional chapter controls: title, then one per line. */
+  chapters?: HTMLElement[];
   size?(s: Stage): void;
   recolour?(): void;
   draw(at: number, s: Stage, dt: number): boolean | void;
@@ -97,16 +99,34 @@ export function runOpening(root: HTMLElement, o: StageOptions): Stage | null {
     else shown += (want - shown) * (1 - Math.exp(-dt / (o.lag ?? 0.16)));
     if (Math.abs(want - shown) < 0.0006) shown = want;
     const at = shown;
-    title.style.opacity = String(1 - clamp01(at / 0.1));
-    title.style.visibility = at > 0.12 ? "hidden" : "";
-    lines.forEach((el, k) => {
-      const d = at - k; // the line comes in as the stage changes, and goes before the next
-      const v = clamp01((d - 0.16) / 0.14) * (k === lines.length - 1 ? 1 : 1 - clamp01((d - 0.94) / 0.06));
-      el.style.opacity = v.toFixed(3);
-      el.style.visibility = v < 0.01 ? "hidden" : "";
-      el.style.translate = `0 ${((1 - clamp01((d - 0.16) / 0.22)) * 14).toFixed(1)}px`;
-    });
-    ticks.forEach((t, k) => t.style.setProperty("--p", clamp01(at - k).toFixed(3)));
+    if (o.chapters) {
+      // A chapter can be paused at any fraction. Keep one caption legible even between stops.
+      const index = Math.min(lines.length, Math.floor(at + .78));
+      const enter = index === 0 ? 1 : clamp01((at - index + .78) / .13);
+      const exit = index === lines.length ? 0 : clamp01((at - index - .11) / .11);
+      const copy = [title,...lines];
+      o.chapters.forEach((button,i) => {
+        const active = i === index;
+        if (active !== button.hasAttribute('aria-current')) {
+          if (active) button.setAttribute('aria-current','step');
+          else button.removeAttribute('aria-current');
+        }
+        copy[i].style.visibility = active ? '' : 'hidden';
+        copy[i].style.opacity = active ? String(.68 + .32*(enter-exit)) : '0';
+        copy[i].style.translate = active ? `0 ${7*(1-enter-exit)}px` : '';
+      });
+    } else {
+      title.style.opacity = String(1 - clamp01(at / 0.1));
+      title.style.visibility = at > 0.12 ? "hidden" : "";
+      lines.forEach((el, k) => {
+        const d = at - k;
+        const v = clamp01((d - 0.16) / 0.14) * (k === lines.length - 1 ? 1 : 1 - clamp01((d - 0.94) / 0.06));
+        el.style.opacity = v.toFixed(3);
+        el.style.visibility = v < 0.01 ? "hidden" : "";
+        el.style.translate = `0 ${((1 - clamp01((d - 0.16) / 0.22)) * 14).toFixed(1)}px`;
+      });
+      ticks.forEach((t, k) => t.style.setProperty("--p", clamp01(at - k).toFixed(3)));
+    }
     root.toggleAttribute("data-begun", at > 0.1);
     const bottom = root.getBoundingClientRect().bottom;
     const exit = still ? 0 : clamp01((S.vh * 1.28 - bottom) / Math.max(1, S.vh * 0.68));
@@ -154,6 +174,12 @@ export function runOpening(root: HTMLElement, o: StageOptions): Stage | null {
     };
     auto = requestAnimationFrame(go);
   };
+  o.chapters?.forEach((button,i) => button.addEventListener('click', () => {
+    stop(true);
+    const at = i === 0 ? 0 : starts[i - 1] + o.lens[i - 1] * .74;
+    scrollTo({ top: scrollY + root.getBoundingClientRect().top + at * S.vh, behavior: 'instant' });
+    S.kick();
+  }));
   play?.addEventListener("click", () => (auto ? stop(true) : run()));
   root.querySelector('a[href="#report"]')?.addEventListener("click", () => stop(true));
   for (const e of ["wheel", "touchstart", "keydown"] as const) {
