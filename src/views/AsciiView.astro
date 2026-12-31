@@ -903,7 +903,7 @@ const alsoWins = PEOPLE.map((p) => ({
     transition: none;
   }
   .ascii[data-apart="open"] .leaves {
-    transform: perspective(5200px) translate(var(--over), 0) rotateY(calc(var(--turn) + var(--lean, 0deg))) scale3d(var(--size), var(--size), 1);
+    transform: perspective(5200px) translate(var(--over), 0) rotateY(calc(var(--turn) + var(--lean, 0deg))) scale3d(var(--size), var(--size), var(--size));
   }
   .leaves :global(.leaf) {
     position: absolute;
@@ -978,18 +978,24 @@ const alsoWins = PEOPLE.map((p) => ({
   }
   .leaves[data-hover] :global(.leaf[data-on] .leaf-card) {
     transform:
+      translateZ(calc((var(--half) - var(--i)) * var(--gap)))
       rotateY(calc(-1 * (var(--turn) + var(--lean, 0deg))))
-      translateX(calc((var(--half) - var(--i)) * 16px))
-      translateZ(560px)
-      translateY(-8px)
-      scale(0.94);
-    background: color-mix(in srgb, var(--paper) 96%, transparent);
+      translateZ(640px)
+      translateY(-6px)
+      scale(0.91);
+    background: color-mix(in srgb, var(--paper) 97%, transparent);
     box-shadow:
-      0 24px 60px rgb(0 0 0 / 0.36),
+      0 24px 60px rgb(0 0 0 / 0.28),
       0 0 0 1.5px var(--ink);
   }
   .leaves[data-hover] :global(.leaf[data-on] .leaf-card p) {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
     transform: scaleX(1);
+  }
+  .leaves[data-hover] :global(.leaf[data-on] .leaf-card small) {
+    display: inline;
   }
   .leafnote {
     opacity: 0;

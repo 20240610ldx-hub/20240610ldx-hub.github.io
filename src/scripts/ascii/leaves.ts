@@ -56,11 +56,11 @@ export function initLeaves(root: HTMLElement, art: any, canvas: HTMLCanvasElemen
     const h = hang.getBoundingClientRect(), f = figure.getBoundingClientRect(), side = getComputedStyle(hang), wideEnough = f.width < h.width * 0.75;
     const room = wideEnough ? h.right - parseFloat(side.paddingRight) - f.left : f.width - 28;
     const turn = 56, size = wideEnough ? 0.79 : 0.76, own = f.width * size * Math.cos((turn * Math.PI) / 180), n = SHEETS.length - 1;
-    const gap = (room - own * 0.94) / n / Math.sin((turn * Math.PI) / 180);
+    const gap = (room - own * 0.94) / n / Math.sin((turn * Math.PI) / 180) / size;
     stack.style.setProperty("--gap", `${gap}px`);
     stack.style.setProperty("--turn", `${turn}deg`);
     stack.style.setProperty("--size", String(size));
-    stack.style.setProperty("--over", `${wideEnough ? (room - f.width) / 2 : 6}px`);
+    stack.style.setProperty("--over", `${wideEnough ? (room - f.width) / 2 : 0}px`);
     stack.style.setProperty("--half", String(n / 2));
   };
   const pick = (i: number) => {
