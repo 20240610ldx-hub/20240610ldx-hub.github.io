@@ -148,7 +148,7 @@ def main(work: str, jp_dir: str, results: str):
 
     def bound(cs, nat_weekend):
         a = (1 - cs) / (5 + 2 * nat_weekend)
-        return round(a * nat_weekend / (a + cs / 5), 3)
+        return round(a * nat_weekend / (a + cs / 5), 6)
 
     # the natural week's weekend ratio from a single year rests on a few thousand births: pool all eleven years
     jp_clocks = M.japan(jp_dir)[0]
@@ -158,12 +158,12 @@ def main(work: str, jp_dir: str, results: str):
         for place in ("birth_centre", "home"):
             pooled_births += jp_clocks[(year, place)].c.sum(axis=1)
     daily_mean = pooled_births / pooled_days
-    jp_nat_weekend = round(float(daily_mean[5:].mean() / daily_mean[:5].mean()), 4)
+    jp_nat_weekend = round(float(daily_mean[5:].mean() / daily_mean[:5].mean()), 6)
     bounds = {"natural": {"weekend": jp_nat_weekend, "births": int(pooled_births.sum())}}
     for label, group, c in (("all", "jp:2023:all", jp_cs),
                             ("hospital", "jp:2023:place:hospital", survey["hospital"]["cs"] / survey["hospital"]["births"]),
                             ("clinic", "jp:2023:place:clinic", survey["clinic"]["cs"] / survey["clinic"]["births"])):
-        bounds[label] = {"cs": round(c, 4), "bound": bound(c, jp_nat_weekend), "even": bound(c, 1), "observed": G[group]["weekend"]}
+        bounds[label] = {"cs": round(c, 6), "bound": bound(c, jp_nat_weekend), "even": bound(c, 1), "observed": G[group]["weekend"]}
 
     selected = {
         "jp.all": "jp:2024:all", "jp.hospital": "jp:2024:place:hospital", "jp.clinic": "jp:2024:place:clinic",

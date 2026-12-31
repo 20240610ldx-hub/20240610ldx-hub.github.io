@@ -100,7 +100,7 @@ def schedule_share(p: np.ndarray, q: np.ndarray):
                 best = (r, s, start, end)
     r, s, start, end = best
     base = float(((p - q) ** 2).sum())
-    return {"s": round(s, 4), "start": start, "end": end, "explained": round(1 - r / base, 3) if base > 0 else 0.0}
+    return {"s": round(s, 6), "start": start, "end": end, "explained": round(1 - r / base, 3) if base > 0 else 0.0}
 
 
 def measure(clock: Clock, q: np.ndarray, days: np.ndarray) -> dict:
@@ -109,11 +109,11 @@ def measure(clock: Clock, q: np.ndarray, days: np.ndarray) -> dict:
     out = {
         "n": clock.n,
         "unknownHour": clock.unknown,
-        "tv": round(float(0.5 * np.abs(p - q).sum()), 4),
+        "tv": round(float(0.5 * np.abs(p - q).sum()), 6),
         "noise": round(noise_floor(q, days, clock.n), 4),
-        "weekend": round(float(daily[5:].mean() / daily[:5].mean()), 4),
-        "work": round(float(p[:5, 8:18].sum()), 4),
-        "night": round(float(p[:, [0, 1, 2, 3, 4, 5]].sum()), 4),
+        "weekend": round(float(daily[5:].mean() / daily[:5].mean()), 6),
+        "work": round(float(p[:5, 8:18].sum()), 6),
+        "night": round(float(p[:, [0, 1, 2, 3, 4, 5]].sum()), 6),
         "schedule": schedule_share(p, q),
         "hours": [round(float(x), 5) for x in p.sum(axis=0)],
         "days": [round(float(x), 5) for x in p.sum(axis=1)],
@@ -298,14 +298,14 @@ def holiday_gap(series: dict, official: dict, custom: set):
         got = [g for g in (gap(d) for d in sorted(days)) if g]
         if not got:
             return None
-        return round(sum(a for a, _ in got) / sum(b for _, b in got) - 1, 4)
+        return round(sum(a for a, _ in got) / sum(b for _, b in got) - 1, 6)
 
     each = []
     for d in sorted(official):
         g = gap(d)
         if g:
             each.append({"date": d.isoformat(), "name": official[d], "births": int(g[0]), "usual": round(g[1], 1),
-                         "gap": round(g[0] / g[1] - 1, 4)})
+                         "gap": round(g[0] / g[1] - 1, 6)})
     return {"official": pooled(official), "officialWeekdays": pooled([d for d in official if d.weekday() < 5]),
             "custom": pooled(custom), "each": each}
 
@@ -381,7 +381,7 @@ def facilities(work: Path, country: str, year: int, order: list[str], least: int
         return r
 
     def spearman(a, b):
-        return round(float(np.corrcoef(ranks(a), ranks(b))[0, 1]), 3) if len(a) > 2 else None
+        return round(float(np.corrcoef(ranks(a), ranks(b))[0, 1]), 4) if len(a) > 2 else None
 
     a = np.array(rows)
     summary = {"all": {"facilities": len(rows), "rho": spearman(a[:, 2], a[:, 3]),
@@ -419,7 +419,7 @@ def bootstrap(clock: Clock, natural: Clock, days: np.ndarray, draws: int = 2000)
     point_q = np.tile(nat / nat.sum() / 7, (7, 1))
     point = 0.5 * np.abs(clock.shares(days) - point_q).sum()
     bias = reps.mean() - point
-    return [round(float(np.quantile(reps, k) - bias), 4) for k in (0.025, 0.975)]
+    return [round(float(np.quantile(reps, k) - bias), 6) for k in (0.025, 0.975)]
 
 
 def robustness(result: dict):
@@ -431,18 +431,18 @@ def robustness(result: dict):
     rulers = {"own": None, "pooled": common, "us": naturals["us"], "flat": np.full(CELLS, 1 / CELLS)}
     out = {}
     for name, q in rulers.items():
-        out[f"tv_{name}"] = {c: round(float(0.5 * np.abs(np.array(g["week"]) - (naturals[c] if q is None else q)).sum()), 4)
+        out[f"tv_{name}"] = {c: round(float(0.5 * np.abs(np.array(g["week"]) - (naturals[c] if q is None else q)).sum()), 6)
                              for c, g in groups.items()}
-    out["weekend_gap"] = {c: round(1 - g["weekend"], 4) for c, g in groups.items()}
+    out["weekend_gap"] = {c: round(1 - g["weekend"], 6) for c, g in groups.items()}
     for label, a, b in (("work_8_18", 8, 18), ("work_9_17", 9, 17), ("work_7_19", 7, 19)):
         flat = 5 * (b - a) / CELLS
-        out[label] = {c: round(float(np.array(g["week"]).reshape(7, 24)[:5, a:b].sum()) - flat, 4) for c, g in groups.items()}
+        out[label] = {c: round(float(np.array(g["week"]).reshape(7, 24)[:5, a:b].sum()) - flat, 6) for c, g in groups.items()}
     # added after the main results were seen (rule.md): how far births would have to move, not how many
     out["emd_hours"] = {c: round(circular_emd(naturals[c], np.array(g["week"])), 3) for c, g in groups.items()}
     for c, y in latest.items():
         h = result["holidays"].get(f"{c}:{y}:all")
         if h:
-            out.setdefault("holiday_gap", {})[c] = round(-h["official"], 4)
+            out.setdefault("holiday_gap", {})[c] = round(-h["official"], 6)
     return out
 
 
@@ -454,12 +454,12 @@ def key(g) -> str:
 
 def round_weeks(c: collections.Counter) -> dict:
     total = sum(v for k, v in c.items() if k)
-    return {k: round(v / total, 5) for k, v in sorted(c.items()) if k} | {"n": total}
+    return {k: round(v / total, 6) for k, v in sorted(c.items()) if k} | {"n": total}
 
 
 def rate(counter, name) -> float | None:
     y, n = counter.get((name, "Y"), 0), counter.get((name, "N"), 0)
-    return round(y / (y + n), 4) if y + n else None
+    return round(y / (y + n), 6) if y + n else None
 
 
 def main(work: str, jp_dir: str, out: str):

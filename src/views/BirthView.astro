@@ -8,6 +8,7 @@ import Base from "../layouts/Base.astro";
 import StudyBar from "../components/StudyBar.astro";
 import StudyReport from "../components/StudyReport.astro";
 import Opening from "../components/birth/Opening.astro";
+import Figure from "../components/birth/Figure.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -25,9 +26,32 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
     <StudyBar name={zh ? "出生的钟点" : "The hour of birth"} slug={slug} lang={lang} current="overview" />
     <Opening lang={lang} study={s} />
     <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "日、美、巴、墨四国的出生登记，835 万次出生" : "Birth registries of Japan, the US, Brazil and Mexico; 8.35 million births" }]}>
+      <Figure slot="guess" kind="guess" lang={lang} />
+      <Figure slot="weeks" kind="weeks" lang={lang} />
+      <Figure slot="paradox" kind="paradox" lang={lang} />
+      <Figure slot="rulers" kind="rulers" lang={lang} />
+      <Figure slot="sampler" kind="sampler" lang={lang} />
+      <Figure slot="bound" kind="bound" lang={lang} />
+      <Figure slot="holidays" kind="holidays" lang={lang} />
+      <Figure slot="modes" kind="modes" lang={lang} />
+      <Figure slot="groups" kind="groups" lang={lang} />
+      <Figure slot="facilities" kind="facilities" lang={lang} />
+      <Figure slot="shifts" kind="shifts" lang={lang} />
+      <Figure slot="fit" kind="fit" lang={lang} />
+      <Figure slot="gest" kind="gest" lang={lang} />
+      <Figure slot="rules" kind="rules" lang={lang} />
+      <Figure slot="switches" kind="switches" lang={lang} />
     </StudyReport>
   </article>
 </Base>
+
+<script>
+  // the figures wake once the opening stands, so that they never hold it up
+  const report = document.querySelector<HTMLElement>("[data-birth-study] .study-report"), html = document.documentElement;
+  const go = () => report && import("../scripts/birth/figures").then((m) => m.initBirthFigures(report));
+  if (!html.hasAttribute("data-wait")) go();
+  else new MutationObserver((_, o) => { if (!html.hasAttribute("data-wait")) o.disconnect(), go(); }).observe(html, { attributes: true, attributeFilter: ["data-wait"] });
+</script>
 
 <style is:global>
   /* a ward at night and a lamp: the two colours carry the study's one distinction, nature's hours and moved ones */

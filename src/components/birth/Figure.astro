@@ -1,0 +1,854 @@
+---
+/**
+ * One figure of the hour-of-birth report. `kind` picks it; it is drawn here with scripts/birth/draw.ts (wide and
+ * narrow) so that it reads without scripts, and scripts/birth/figures.ts takes over from the JSON inside it.
+ */
+import type { Lang } from "../../i18n/ui";
+import * as F from "../../data/forms/birth-figures";
+import * as P from "../../scripts/birth/draw";
+import { phrases, words } from "../../lib/text";
+import { COUNTRIES, D, NAME, SHORT, hourName, type Country } from "../../data/forms/birth-hours";
+
+interface Props {
+  kind: "guess" | "weeks" | "paradox" | "rulers" | "bound" | "modes" | "groups" | "facilities" | "shifts" | "fit" | "holidays" | "gest" | "rules" | "switches" | "sampler";
+  lang: Lang;
+}
+const { kind, lang } = Astro.props;
+const zh = lang === "zh";
+const widths = [["wide", P.WIDE], ["tall", P.TALL]] as const;
+const t = (a: string, b: string) => (zh ? a : b);
+const pc = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
+
+const TITLES: Record<Props["kind"], [string, string]> = {
+  guess: [t("先画一条你以为的曲线", "First, draw the curve you expect"), t("日本 2024 年的 68.6 万次出生，按钟点看。按住拖动，画出每个钟点各占一天的百分之几；完全均匀是 4.2%。画好再看实际。", "Japan’s 686,173 births of 2024, by the hour. Press and drag to draw what share of the day you think each hour holds (a perfectly even day gives 4.2%), then look.")],
+  weeks: [t("八个一周", "Eight weeks"), t("每格是一个星期几的一个钟点。颜色是实际出生数除以本国“自然钟点”该给的数：红色偏多，蓝色偏少，白灰是差不多。指到哪格读哪格。", "Each cell is one hour of one weekday, coloured by births there against what that country’s nature’s hours would give: red for more, blue for fewer, pale for about the same. Point at a cell to read it.")],
+  paradox: [t("剖宫产越多，挪得越多吗？", "Do more caesareans mean more moved births?"), t("横轴是剖宫产占比，纵轴是换了钟点的出生比例。先押一下四个国家会排成什么样。", "Caesarean share across, share of births moved up. Guess first how the four countries line up.")],
+  rulers: [t("换一把尺子", "Change the ruler"), t("挪动比例只是量法之一。先押一下，换掉尺子，日本还排不排第一。", "The share moved is only one way to measure. Guess first whether Japan stays on top when the ruler changes.")],
+  bound: [t("剖宫产能解释多少", "How far caesareans can go"), t("把剖宫产里落在工作日的比例往上推，看日本的周末日均能降到多低。红线是实际值。", "Push up the share of caesareans that fall on weekdays and see how low Japan’s weekend days can go. The red line is what happened.")],
+  modes: [t("四种分娩，四张钟面", "A clock for each way of birth"), t("一圈是 24 小时，红色是实际，虚线是自然钟点。越鼓的地方，出生越多。", "Once round is 24 hours; red is what happened and the dashed outline is nature. The farther out, the more births.")],
+  groups: [t("同一国里，机构之间差多少", "Inside each country"), t("每个点是一类机构，竖线是全国。先押一下：国内机构之间的差距，和国与国之间的差距，哪个大？", "A dot to a type of institution, a rule for the whole country. Guess first which is wider: the gap between institutions inside a country, or between countries?")],
+  facilities: [t("一家机构一个点", "One point to a facility"), t("巴西 1,196 家、墨西哥 705 家一年至少 500 次出生的机构。剖宫产做得越多的地方，出生越集中在工作日白天吗？", "1,196 facilities in Brazil and 705 in Mexico with at least 500 births in the year. Do those that operate more also gather more births into weekday daytime?")],
+  shifts: [t("一刻钟一刻钟地看", "Quarter hour by quarter hour"), t("一天 96 个一刻钟，均匀分布记作 1 倍。点图例增减曲线。", "The day in 96 quarter hours, with an even spread as 1. Tap the keys to add or remove curves.")],
+  fit: [t("你来排班", "You set the rota"), t("假设一部分分娩被排进工作日的某个时段，其余按自然钟点。挑一家机构，调三个旋钮，尽量排得和它一样。", "Suppose a share of births is scheduled into a weekday window and the rest follow nature. Pick an institution and turn three knobs until your week matches its own.")],
+  holidays: [t("节日那几天", "What holidays do"), t("一年里的每一天，颜色越深出生越多，框出来的是节日。", "Every day of a year, darker for more births, with holidays outlined.")],
+  gest: [t("孕周也跟着往前了吗", "Do the weeks move too?"), t("出生时的孕周构成。红色是 37 和 38 周。日本这张表没有孕周。", "Gestational age at birth, with 37 and 38 weeks in red. Japan’s table has no weeks.")],
+  rules: [t("规则变了以后", "After the rules changed"), t("美国引产增加，巴西给私立医院立了规矩。选国家和指标。", "Induction grew in the United States; Brazil set rules for private care. Pick a country and a measure.")],
+  switches: [t("把一类出生拿掉", "Take a kind of birth out"), t("关掉某一类，看剩下的一周是什么形状。这是拆账，不是假设“如果没有这项技术”。", "Switch a kind off and see the week that remains. This takes the total apart; it does not say what would happen without the technique.")],
+  sampler: [t("要多少个出生才看得出来", "How many births does it take?"), t("从一个国家的全部出生里随机抽。抽得少时，算出的“换了钟点”比例偏高。", "Draw at random from one country’s births. With few drawn, the share moved comes out too high.")],
+};
+const [title, sub] = TITLES[kind];
+
+// ── what this figure is given, and the few words its script needs
+const data: Record<string, unknown> = { lang };
+const parts: { wide?: string; tall?: string } = {};
+if (kind === "guess") {
+  const d = F.guessData();
+  data.d = d;
+  for (const [k, w] of widths) parts[k] = P.guessSVG(d, { guess: Array(24).fill(1 / 24), shown: false }, w, lang);
+}
+const panels = kind === "weeks" ? F.weekPanels(lang) : [];
+if (kind === "weeks") {
+  data.d = panels;
+  for (const [k, w] of widths) parts[k] = P.weeksSVG(panels, w, lang);
+}
+const points = kind === "paradox" ? F.paradoxPoints(lang) : [];
+if (kind === "paradox") {
+  data.d = points;
+  for (const [k, w] of widths) parts[k] = P.paradoxSVG(points, { inst: false, open: false }, w, lang);
+}
+const rulers = kind === "rulers" ? F.rulerData(lang) : [];
+const order = (v: (number | null)[]) => COUNTRIES.map((c, i) => [c, v[i]] as const).filter((x) => x[1] !== null).sort((a, b) => (b[1] as number) - (a[1] as number)).map((x) => x[0]);
+if (kind === "rulers") {
+  data.d = rulers;
+  const rest = new Set(rulers.filter((m) => m.v.every((x) => x !== null)).map((m) => order(m.v).slice(1).join()));
+  data.summary = t(
+    `${rulers.length} 把尺子，日本每次都排第一。后面三个的先后换过 ${rest.size} 种排法，所以只能说日本挪得最多，说不准另外三国谁多谁少。`,
+    `Japan comes first under all ${rulers.length} rulers. The other three appear in ${rest.size} different orders, so the study says Japan moves most and does not rank the rest.`,
+  );
+}
+const bound = kind === "bound" ? F.boundData() : null;
+// to three places, so that the slider's steps of a thousandth reach 100%
+const natShare = bound ? Math.round((5 / (5 + 2 * bound.natural)) * 1000) / 1000 : 0;
+if (bound) {
+  data.d = bound;
+  for (const [k, w] of widths) parts[k] = P.boundSVG(bound, { g: "all", cs: natShare, vaginal: 0 }, w, lang);
+}
+const tabs = kind === "modes" ? F.modeTabs(lang) : [];
+if (kind === "modes") data.d = tabs;
+const lanes = kind === "groups" ? F.laneData(lang) : null;
+if (lanes) {
+  data.d = lanes.lanes;
+  data.reveal = t(
+    `国与国最大差 ${(lanes.between * 100).toFixed(1)} 个百分点。国内：${lanes.within.map((w) => `${w.name} ${(w.gap * 100).toFixed(1)}`).join("，")}。只有墨西哥国内的差距超过了国别差距。`,
+    `The widest gap between countries is ${(lanes.between * 100).toFixed(1)} points. Inside countries: ${lanes.within.map((w) => `${w.name} ${(w.gap * 100).toFixed(1)}`).join(", ")}. Only Mexico’s internal gap is wider than the one between countries.`,
+  );
+  for (const [k, w] of widths) parts[k] = P.groupsSVG(lanes.lanes, false, w, lang);
+}
+const fac = kind === "facilities" ? F.facData(lang) : null;
+// two thousand points: drawn in the browser, from the data the figure carries
+if (fac) data.d = fac;
+const series = kind === "shifts" ? F.shiftSeries(lang) : [];
+const shiftOn = series.map((_, i) => i === 0 || i === series.length - 1);
+if (kind === "shifts") {
+  data.d = series;
+  for (const [k, w] of widths) parts[k] = P.shiftsSVG(series, shiftOn, w, lang, [7, 14, 20]);
+}
+const targets = kind === "fit" ? F.fitTargets(lang) : [];
+if (kind === "fit") {
+  data.d = targets;
+  for (const [k, w] of widths) parts[k] = P.fitSVG(targets[0], { s: 0.2, from: 9, to: 17 }, w, lang);
+}
+const years = kind === "holidays" ? F.yearData(lang) : [];
+if (kind === "holidays") {
+  data.d = years;
+  for (const [k, w] of widths) parts[k] = P.holidaysSVG(years[0], w, lang);
+}
+if (kind === "gest") for (const [k, w] of widths) parts[k] = P.gestSVG(F.gestData(lang), w, lang);
+const rules = kind === "rules" ? F.ruleData(lang) : null;
+if (rules) {
+  data.d = rules;
+  for (const [k, w] of widths) parts[k] = P.rulesSVG(rules.years, rules.us.metrics[0].lines, rules.us.events, w, lang, rules.us.metrics[0].range as [number, number]);
+}
+const sw = kind === "switches" ? F.switchData(lang) : [];
+if (kind === "switches") {
+  data.d = sw;
+  const first = sw[0];
+  const week = first.natural.map((_, i) => first.parts.reduce((s, p) => s + p.counts[i], 0));
+  for (const [k, w] of widths) parts[k] = P.switchesSVG(week, first.natural, w, lang);
+}
+const samp = kind === "sampler" ? F.samplerData(lang) : [];
+if (kind === "sampler") {
+  data.d = samp;
+  for (const [k, w] of widths) parts[k] = P.samplerSVG(Array(168).fill(0), samp[0].natural, [], samp[0].tv, w, lang);
+}
+
+const NOTES: Partial<Record<Props["kind"], string>> = {
+  guess: t("数据：日本 e-Stat 出生 7 表，2024 年全部出生；出生时刻不详的 153 例不计。虚线是本研究的自然钟点（助产所和自宅出生的 24 小时曲线）。", "Data: Japan’s e-Stat birth table 7, all births of 2024; 153 with an unknown hour are left out. The dashed line is this study’s nature’s hours (the 24-hour curve of birth-centre and home births)."),
+  weeks: t("日本 2024 年，其余 2023 年。“计划剖宫产”按墨西哥出生证上的分类。", "Japan 2024, the others 2023. “Planned caesarean” follows the category on Mexico’s birth certificate."),
+  paradox: t("国家点带自助抽样 95% 区间，大多比点还小。日本医院和诊所的剖宫产占比取自 2023 年 9 月的医疗机构调查，钟点取自 2024 年人口动态统计。", "Country points carry 95% bootstrap intervals, mostly smaller than the dot. Caesarean shares for Japan’s hospitals and clinics come from the September 2023 facility survey, their hours from the 2024 vital statistics."),
+  bound: t("模型：剖宫产中指定比例落在工作日（平均分给五天），其余按自然钟点的周末比分摊；阴道分娩同理。剖宫产占比取自 2023 年 9 月调查，周末比取自 2023 年人口动态统计。", "Model: a chosen share of caesareans falls evenly on the five weekdays and the rest follow nature’s weekend ratio; the same for vaginal births. Caesarean shares from the September 2023 survey, weekend ratios from the 2023 vital statistics."),
+  modes: t("美国、巴西、墨西哥 2023 年；日本 2024 年（表里没有分娩方式，只能分场所）。", "United States, Brazil and Mexico 2023; Japan 2024, by place only since its table lacks the way of birth."),
+  groups: t("低风险初产妇：美国和墨西哥指初产、单胎、足月（美国另要求头位），巴西指证上记录的 Robson 第 1、2 组。", "Low-risk first births: first baby, single, at term (and head-down in the US); in Brazil the certificate’s Robson groups 1 and 2."),
+  facilities: t("巴西的所有制按国家机构登记（CNES）的法人性质。每点一家机构，不含名称和代码。探索性分析，写规则时没有列入。", "Brazilian ownership from the legal nature in the national facility register (CNES). One point each, without name or code. An exploratory analysis not listed in the rule."),
+  shifts: t("墨西哥和巴西公立机构的几处低谷落在 7、14、20 时前后和 13、19 时前后，像是换班，这是推断；没有查到官方的班次表。私立和营利机构在 7 时陡然开台。", "The dips in Mexico’s and Brazil’s public curves sit near 07:00, 14:00, 20:00 and 13:00, 19:00; reading them as shift changes is an inference, as no official rota was found. Private and for-profit curves start abruptly at seven."),
+  fit: t("“最小二乘解”同时选时段和比例。它只描述形状，不说明原因。", "“Best fit” chooses the window and the share together. It describes the shape and does not say why."),
+  holidays: t("节日缺口：当天出生数与前后四周同一星期几（不含节日）的平均相比。", "Holiday shortfall: births that day against the mean of the same weekday in the four weeks either side, holidays excluded."),
+  gest: t("美国 2023 年按产科估计孕周，巴西和墨西哥按出生证记录。记录口径不同，跨国比较要留余地。", "US 2023 uses the obstetric estimate; Brazil and Mexico the certificate. The bases differ, so compare across countries with care."),
+  rules: t("描述性的时间序列，没有对照组：变化不能单独归因于某条规则。", "Descriptive series with no control group: no change can be put down to one rule alone."),
+  switches: t("计数来自同一套登记数据；剩下的一周按同一把自然钟点的尺子量。", "Counts from the same registries; the remaining week is measured with the same nature’s hours."),
+  sampler: t("有放回抽样。偏高是这个量法的性质：随机的起伏总会算成“挪动”。正文里每个组都同时算了噪声底。", "Sampling with replacement. The upward bias belongs to the measure: random ups and downs always count as movement, which is why each group also has a chance floor."),
+};
+---
+
+<figure class:list={["bf", "out", `bf-${kind}`]} id={`fig-${kind}`} data-bf={kind} data-chart>
+  <p class="ttl">{zh ? phrases(title).map((q) => <span class="ph" set:html={words(q)} />) : title}</p>
+  <p class="sub">{sub}</p>
+
+  {kind === "guess" && (
+    <div class="bar">
+      <button type="button" class="go" data-reveal>{t("看实际", "Show what happened")}</button>
+      <button type="button" data-again hidden>{t("重画", "Draw again")}</button>
+      <p class="say" data-say aria-live="polite">{t("在图上按住拖动。键盘：左右选钟点，上下调高度。", "Press and drag on the chart. Keys: left and right to pick an hour, up and down to set it.")}</p>
+    </div>
+  )}
+
+  {kind === "paradox" && (
+    <div class="bar" data-ask>
+      <span class="ask">{t("剖宫产越多的国家……", "Countries with more caesareans…")}</span>
+      <button type="button" data-guess="up">{t("挪得越多", "move more")}</button>
+      <button type="button" data-guess="down">{t("挪得越少", "move fewer")}</button>
+      <button type="button" data-guess="none">{t("看不出规律", "show no pattern")}</button>
+      <p class="say" data-say aria-live="polite"></p>
+      <label class="check" data-inst hidden><input type="checkbox" /> <span>{t("加上各国的各类机构", "Add the institutions inside each country")}</span></label>
+    </div>
+  )}
+
+  {kind === "rulers" && (
+    <>
+      <div class="bar" data-ask>
+        <span class="ask">{t("换掉尺子，日本还排第一吗？", "Change the ruler: is Japan still first?")}</span>
+        <button type="button" data-guess="yes">{t("还是第一", "Still first")}</button>
+        <button type="button" data-guess="no">{t("总有一把会换人", "Some ruler will unseat it")}</button>
+        <p class="say" data-say aria-live="polite"></p>
+      </div>
+      <div class="chips" role="radiogroup" aria-label={t("尺子", "Ruler")}>
+        {rulers.map((m, i) => <button type="button" role="radio" aria-checked={i === 0} data-ruler={i} disabled={i > 0}>{m.name}</button>)}
+      </div>
+      <p class="desc" data-desc>{rulers[0].desc}</p>
+      <ol class="bars">
+        {COUNTRIES.map((c, i) => {
+          const v = rulers[0].v[i] as number, max = Math.max(...(rulers[0].v as number[]));
+          return (
+            <li data-c={c} style={`--r:${order(rulers[0].v).indexOf(c)};--w:${(v / max).toFixed(4)}`}>
+              <span class="n">{NAME[c][lang]}</span>
+              <span class="t"><i class={`c-${c}`} /></span>
+              <b>{pc(v, 1)}</b>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  )}
+
+  {kind === "bound" && (
+    <div class="knobs">
+      <div class="seg" role="group" aria-label={t("哪一类机构", "Which institutions")}>
+        {(["all", "hospital", "clinic"] as const).map((g) => <button type="button" data-g={g} aria-pressed={g === "all"}>{g === "all" ? t("全部", "All") : g === "hospital" ? t("医院", "Hospitals") : t("诊所", "Clinics")}</button>)}
+      </div>
+      <label>
+        <span>{t("剖宫产落在工作日的比例", "Share of caesareans on weekdays")}</span>
+        <input type="range" data-cs min={natShare} max="1" step="0.001" value={natShare} />
+        <b data-cs-out>{pc(natShare)}</b>
+      </label>
+      <label>
+        <span>{t("阴道分娩里也排进工作日的比例", "Share of vaginal births also scheduled onto weekdays")}</span>
+        <input type="range" data-vg min="0" max="0.2" step="0.001" value="0" />
+        <b data-vg-out>0%</b>
+      </label>
+      <p class="say" data-say aria-live="polite">{t("左端是自然钟点。把第一根滑块推到 100%，看周末能降到哪里。", "The left end is nature’s. Push the first slider to 100% and see how low the weekend can go.")}</p>
+    </div>
+  )}
+
+  {kind === "modes" && (
+    <div class="seg" role="tablist" aria-label={t("国家", "Country")}>
+      {tabs.map((tb, i) => <button type="button" role="tab" aria-selected={i === 0} data-tab={tb.key}>{tb.name}</button>)}
+    </div>
+  )}
+
+  {kind === "groups" && (
+    <div class="bar" data-ask>
+      <button type="button" data-guess="within">{t("国内机构之间差得更多", "Wider inside countries")}</button>
+      <button type="button" data-guess="between">{t("国与国之间差得更多", "Wider between countries")}</button>
+      <label class="check"><input type="checkbox" data-low /> <span>{t("只看低风险初产妇", "Low-risk first births only")}</span></label>
+      <p class="say" data-say aria-live="polite"></p>
+    </div>
+  )}
+
+  {kind === "facilities" && fac && (
+    <div class="bar">
+      <div class="seg" role="group" aria-label={t("国家", "Country")}>
+        <button type="button" data-c="br" aria-pressed="true">{SHORT.br[lang]}</button>
+        <button type="button" data-c="mx" aria-pressed="false">{SHORT.mx[lang]}</button>
+      </div>
+      {(["br", "mx"] as const).map((c) => (
+        <div class={`keys ${c}`} data-keys={c} hidden={c !== "br"}>
+          {fac[c].names.map((n, i) => <button type="button" data-s={i} aria-pressed="false"><i class={`f${i}`} />{n}</button>)}
+        </div>
+      ))}
+      <p class="say" data-say aria-live="polite">{t(`秩相关 ρ = ${fac.br.rho.toFixed(2)}。点图例只看一类，指到点上读数。`, `Rank correlation ρ = ${fac.br.rho.toFixed(2)}. Tap a key to single out a type; point at a dot to read it.`)}</p>
+    </div>
+  )}
+
+  {kind === "shifts" && (
+    <div class="keys lines">
+      {series.map((s, i) => <button type="button" data-k={i} aria-pressed={shiftOn[i]}><i class={`t${i}`} />{s.name}</button>)}
+      <p class="say" data-say aria-live="polite"></p>
+    </div>
+  )}
+
+  {kind === "fit" && (
+    <div class="knobs">
+      <label>
+        <span>{t("学谁", "Match")}</span>
+        <select data-target>{targets.map((x, i) => <option value={i}>{x.name}</option>)}</select>
+      </label>
+      <label>
+        <span>{t("排进时段的出生比例", "Share scheduled into the window")}</span>
+        <input type="range" data-s min="0" max="0.7" step="0.01" value="0.2" />
+        <b data-s-out>20%</b>
+      </label>
+      <label>
+        <span>{t("时段", "Window")}</span>
+        <select data-from aria-label={t("开始", "From")}>{Array.from({ length: 7 }, (_, i) => i + 6).map((h) => <option value={h} selected={h === 9}>{hourName(h, lang)}</option>)}</select>
+        <em>{t("到", "to")}</em>
+        <select data-to aria-label={t("结束", "To")}>{Array.from({ length: 10 }, (_, i) => i + 13).map((h) => <option value={h} selected={h === 17}>{hourName(h, lang)}</option>)}</select>
+      </label>
+      <button type="button" class="go" data-best>{t("让数据来排", "Let the data set it")}</button>
+      <dl class="out3">
+        <div><dt>{t("夜里（22—6 时）要接的出生", "Births at night, 22 to 6")}</dt><dd data-night></dd></div>
+        <div><dt>{t("周末日均是工作日的", "A weekend day against a weekday")}</dt><dd data-weekend></dd></div>
+        <div><dt>{t("和它的真实一周还差", "Still unlike the real week")}</dt><dd data-gap></dd></div>
+      </dl>
+    </div>
+  )}
+
+  {kind === "holidays" && (
+    <div class="bar">
+      <div class="chips" role="group" aria-label={t("哪一组", "Which group")}>
+        {years.map((y, i) => <button type="button" data-y={i} aria-pressed={i === 0}>{y.name}</button>)}
+      </div>
+      <p class="say" data-say aria-live="polite">{t(`节日平均少 ${pc(-years[0].gap)}。指到一天读数。`, `Holidays run ${pc(-years[0].gap)} short. Point at a day to read it.`)}</p>
+    </div>
+  )}
+
+  {kind === "rules" && rules && (
+    <div class="bar">
+      <div class="seg" role="group" aria-label={t("国家", "Country")}>
+        <button type="button" data-c="us" aria-pressed="true">{rules.us.name}</button>
+        <button type="button" data-c="br" aria-pressed="false">{rules.br.name}</button>
+      </div>
+      {(["us", "br"] as const).map((c) => (
+        <div class="chips" data-metrics={c} hidden={c !== "us"}>
+          {rules[c].metrics.map((m, i) => <button type="button" data-m={i} aria-pressed={i === 0}>{m.name}</button>)}
+        </div>
+      ))}
+    </div>
+  )}
+
+  {kind === "switches" && (
+    <div class="bar">
+      <div class="seg" role="group" aria-label={t("国家", "Country")}>
+        {sw.map((c, i) => <button type="button" data-c={i} aria-pressed={i === 0}>{SHORT[c.key as Country][lang]}</button>)}
+      </div>
+      {sw.map((c, i) => (
+        <div class="keys switches" data-parts={i} hidden={i !== 0}>
+          {c.parts.map((p, k) => <label class="switch"><input type="checkbox" checked data-k={k} /><span>{p.name}</span></label>)}
+        </div>
+      ))}
+      <p class="say big" data-say aria-live="polite"></p>
+    </div>
+  )}
+
+  {kind === "sampler" && (
+    <div class="bar">
+      <div class="seg" role="group" aria-label={t("国家", "Country")}>
+        {samp.map((c, i) => <button type="button" data-c={i} aria-pressed={i === 0}>{SHORT[c.key as Country][lang]}</button>)}
+      </div>
+      <button type="button" class="go" data-draw="20">{t("抽 20 个", "Draw 20")}</button>
+      <button type="button" class="go" data-draw="200">{t("抽 200 个", "Draw 200")}</button>
+      <button type="button" class="go" data-draw="2000">{t("抽 2,000 个", "Draw 2,000")}</button>
+      <button type="button" data-reset>{t("清空", "Clear")}</button>
+      <p class="say" data-say aria-live="polite">{t("还没有抽。", "Nothing drawn yet.")}</p>
+    </div>
+  )}
+
+  {kind === "modes" ? (
+    tabs.map((tb, i) => (
+      <div class="art" data-panel={tb.key} hidden={i !== 0}>
+        {widths.map(([k, w]) => <div class={k} set:html={i === 0 ? P.modesSVG(tb.clocks, tb.natural, w, lang) : ""} />)}
+      </div>
+    ))
+  ) : kind === "rulers" ? null : (
+    <div class="art">
+      <div class="wide" set:html={parts.wide} />
+      <div class="tall" set:html={parts.tall} />
+    </div>
+  )}
+  {kind === "facilities" && <noscript><p class="say">{t("这张图需要脚本。数据在下载页的 facilities.csv 里。", "This figure needs scripts. The data are in facilities.csv on the download page.")}</p></noscript>}
+  {kind === "fit" && (
+    <p class="marks" aria-hidden="true">
+      <span><i class="m-model" />{t("柱：你排的", "Bars: your rota")}</span>
+      <span><i class="m-seen" />{t("红线：实际", "Red line: what happened")}</span>
+      <span><i class="m-nat" />{t("虚线：自然钟点", "Dashed: nature’s hours")}</span>
+    </p>
+  )}
+  <p class="tip" data-tip hidden></p>
+  {(kind === "weeks" || kind === "switches" || kind === "holidays" || kind === "sampler") && (
+    <p class="legend" aria-hidden="true">
+      <span>{t("少", "Fewer")}</span>
+      {P.STEPS.concat(9).map((_, i) => <i class={`sw s${i}`} />)}
+      <span>{t("多", "More")}</span>
+      <em>{kind === "holidays" ? t("与这一组的日均相比", "against this group’s daily mean") : t("与自然钟点相比", "against nature’s hours")}</em>
+    </p>
+  )}
+  {NOTES[kind] && <figcaption>{NOTES[kind]}</figcaption>}
+  <script type="application/json" data-json set:html={JSON.stringify(data)} />
+</figure>
+
+<style is:global>
+  .bf {
+    --c-jp: var(--hot);
+    --c-us: var(--nat);
+    --c-br: #3f8060;
+    --c-mx: #a87b1f;
+    --s0: var(--nat);
+    --s1: color-mix(in srgb, var(--nat) 72%, var(--ground));
+    --s2: color-mix(in srgb, var(--nat) 46%, var(--ground));
+    --s3: color-mix(in srgb, var(--nat) 22%, var(--ground));
+    --s4: var(--cell);
+    --s5: color-mix(in srgb, var(--hot) 24%, var(--cell));
+    --s6: color-mix(in srgb, var(--hot) 50%, var(--cell));
+    --s7: color-mix(in srgb, var(--hot) 76%, var(--cell));
+    --s8: color-mix(in srgb, var(--hot) 88%, #5a0f08);
+    margin-block: var(--space-96, 96px) !important;
+    font-family: var(--font-sans);
+    font-variation-settings: normal;
+    letter-spacing: 0;
+    text-align: start;
+    color: var(--ink);
+  }
+  html[data-mode="dark"] .bf {
+    --c-br: #6fbf94;
+    --c-mx: #d9ae55;
+    --s8: color-mix(in srgb, var(--hot) 70%, #ffd9b0);
+  }
+  .bf .ttl {
+    max-width: 26em;
+    font-size: clamp(22px, calc(22px + 6 * (100vw - 390px) / 1050), 28px);
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .bf .ttl:lang(zh) {
+    line-height: 1.38;
+    letter-spacing: 0;
+  }
+  .bf .ph {
+    display: inline-block;
+  }
+  .bf .sub {
+    margin-top: 8px;
+    max-width: 40em;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .bf .art {
+    margin-top: 16px;
+  }
+  .bf .art svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .bf .art .wide {
+    display: none;
+  }
+  .bf .art[hidden] {
+    display: none;
+  }
+  .bf .sheet {
+    fill: transparent;
+  }
+  /* the facilities are drawn by script: their place is kept */
+  .bf-facilities .art .wide {
+    aspect-ratio: 956 / 470;
+  }
+  .bf-facilities .art .tall {
+    aspect-ratio: 358 / 380;
+  }
+  @media (width < 960px) {
+    .bf .art {
+      max-width: 460px;
+      margin-inline: auto;
+    }
+  }
+  @media (min-width: 960px) {
+    .bf .art .wide {
+      display: block;
+    }
+    .bf .art .tall {
+      display: none;
+    }
+  }
+  .bf figcaption {
+    margin-top: 14px;
+    max-width: 720px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink-3) !important;
+    text-wrap: pretty;
+  }
+
+  /* ───────── controls ───────── */
+  .bf :is(.bar, .knobs, .chips, .keys) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin-top: 18px;
+  }
+  .bf [hidden] {
+    display: none !important;
+  }
+  .bf button {
+    border: 0;
+    border-radius: 999px;
+    padding: 7px 14px;
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    color: var(--ink);
+    font: 500 13.5px/1.3 var(--font-sans);
+    cursor: pointer;
+    text-align: start;
+  }
+  .bf button:not(:disabled, .go, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--ink) 13%, transparent);
+  }
+  .bf button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .bf button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .bf button.go {
+    background: var(--hot);
+    color: #fff;
+  }
+  .bf button.go:not(:disabled):hover {
+    filter: brightness(1.09);
+  }
+  .bf .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--hair);
+    margin-top: 0;
+  }
+  .bf > .seg {
+    margin-top: 18px;
+  }
+  .bf .seg button {
+    background: transparent;
+  }
+  .bf .seg button:is([aria-pressed="true"], [aria-selected="true"]) {
+    background: var(--ink);
+  }
+  .bf select {
+    border: 1px solid var(--hair);
+    border-radius: 8px;
+    background: var(--ground);
+    color: var(--ink);
+    font: 500 13.5px/1.3 var(--font-sans);
+    padding: 6px 8px;
+  }
+  .bf input[type="range"] {
+    width: min(280px, 46vw);
+    accent-color: var(--hot);
+  }
+  .bf input[type="checkbox"] {
+    accent-color: var(--hot);
+  }
+  .bf label {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .bf label em {
+    font-style: normal;
+  }
+  .bf .knobs {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .bf .knobs label > span {
+    min-width: 14em;
+  }
+  .bf .knobs b {
+    min-width: 3.4em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .bf .ask {
+    font-weight: 700;
+    font-size: 14.5px;
+  }
+  .bf .say {
+    flex-basis: 100%;
+    margin: 0;
+    min-height: 1.5em;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .bf .say.big {
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .bf .desc {
+    margin: 10px 0 0;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .bf .keys button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--hair);
+    color: var(--ink-2);
+  }
+  .bf .keys button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    box-shadow: inset 0 0 0 1px var(--ink);
+    color: var(--ink);
+  }
+  .bf .keys i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ink-3);
+  }
+  .bf .keys.lines i {
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+  }
+  .bf .keys.br i.f0, .bf .keys.mx i.f0 { background: var(--c-us); }
+  .bf .keys.br i.f1, .bf .keys.mx i.f1 { background: var(--c-br); }
+  .bf .keys.br i.f2 { background: var(--c-jp); }
+  .bf .keys.mx i.f2 { background: var(--c-mx); }
+  .bf .keys.mx i.f3 { background: var(--ink-3); }
+  .bf .keys.mx i.f4 { background: var(--c-jp); }
+  .bf .switch {
+    padding: 6px 12px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--hair);
+    cursor: pointer;
+  }
+  .bf .switch:has(input:checked) {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .bf .out3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px 24px;
+    width: 100%;
+    margin: 6px 0 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--hair);
+  }
+  .bf .out3 dt {
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .bf .out3 dd {
+    margin: 2px 0 0;
+    font: 400 30px/1.15 var(--font-serif);
+    font-variant-numeric: tabular-nums;
+  }
+  .bf .tip {
+    position: fixed;
+    z-index: 60;
+    left: 0;
+    top: 0;
+    margin: 0;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--ground);
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: pre-line;
+    pointer-events: none;
+  }
+  .bf .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .bf .legend span {
+    margin-inline: 4px;
+  }
+  .bf .legend em {
+    margin-left: 10px;
+    font-style: normal;
+    color: var(--ink-3);
+  }
+  .bf .legend .sw {
+    width: 18px;
+    height: 11px;
+    border-radius: 2px;
+  }
+  .bf .legend .s0 { background: var(--s0); }
+  .bf .legend .s1 { background: var(--s1); }
+  .bf .legend .s2 { background: var(--s2); }
+  .bf .legend .s3 { background: var(--s3); }
+  .bf .legend .s4 { background: var(--s4); }
+  .bf .legend .s5 { background: var(--s5); }
+  .bf .legend .s6 { background: var(--s6); }
+  .bf .legend .s7 { background: var(--s7); }
+  .bf .legend .s8 { background: var(--s8); }
+
+  .bf .marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .bf .marks span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bf .marks .m-model {
+    width: 12px;
+    height: 12px;
+    background: color-mix(in srgb, var(--hot) 62%, var(--ground));
+  }
+  .bf .marks .m-seen {
+    width: 18px;
+    height: 0;
+    border-top: 2.5px solid var(--hot);
+  }
+  .bf .marks .m-nat {
+    width: 18px;
+    height: 0;
+    border-top: 1.5px dashed var(--ink);
+  }
+
+  /* ───────── the rulers' bars ───────── */
+  .bf .bars {
+    position: relative;
+    height: calc(4 * 44px);
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bf .bars li {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 44px;
+    display: grid;
+    grid-template-columns: 6.5em minmax(0, 1fr) 4.6em;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    transform: translateY(calc(var(--r) * 100%));
+    transition: transform 620ms var(--ease-out);
+    font-size: 14px;
+  }
+  .bf .bars .t {
+    height: 16px;
+  }
+  .bf .bars i {
+    display: block;
+    height: 100%;
+    width: calc(var(--w) * 100%);
+    border-radius: 0 4px 4px 0;
+    transition: width 620ms var(--ease-out);
+  }
+  .bf .bars i.c-jp { background: var(--c-jp); }
+  .bf .bars i.c-us { background: var(--c-us); }
+  .bf .bars i.c-br { background: var(--c-br); }
+  .bf .bars i.c-mx { background: var(--c-mx); }
+  .bf .bars b {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bf .bars li,
+    .bf .bars i {
+      transition: none;
+    }
+  }
+
+  /* ───────── inside the drawings ───────── */
+  .bf svg text {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    fill: var(--ink);
+  }
+  .bf svg .b { font-weight: 700; }
+  .bf svg .small { font-size: 12px; fill: var(--ink-2); }
+  .bf svg .tiny { font-size: 10.5px; fill: var(--ink-3); }
+  .bf svg .red { fill: var(--hot); }
+  .bf svg .key { font-size: 12px; font-weight: 700; fill: var(--hot); }
+  .bf svg .faint { fill: var(--ink-3); opacity: 0.7; }
+  .bf svg .huge { font: 400 96px var(--font-serif); fill: var(--ink-3); }
+  .bf svg .on {
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .bf svg .grid { stroke: var(--hair); stroke-width: 1; fill: none; }
+  .bf svg .axis { stroke: var(--ink-3); stroke-width: 1; fill: none; }
+  .bf svg .even { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+  .bf svg .lane { stroke: var(--hair); stroke-width: 1; fill: none; }
+  .bf svg .mark { stroke: var(--hot); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
+  .bf svg .seen { stroke: var(--hot); stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+  .bf svg .s0 { fill: var(--s0); }
+  .bf svg .s1 { fill: var(--s1); }
+  .bf svg .s2 { fill: var(--s2); }
+  .bf svg .s3 { fill: var(--s3); }
+  .bf svg .s4 { fill: var(--s4); }
+  .bf svg .s5 { fill: var(--s5); }
+  .bf svg .s6 { fill: var(--s6); }
+  .bf svg .s7 { fill: var(--s7); }
+  .bf svg .s8 { fill: var(--s8); }
+  .bf svg .empty { fill: var(--cell); opacity: 0.45; }
+  .bf svg .holiday { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+  .bf svg .mine { fill: color-mix(in srgb, var(--ink) 22%, transparent); }
+  .bf svg .knob { fill: var(--ink); }
+  .bf svg .over { fill: var(--hot); }
+  .bf svg .under { fill: var(--nat); }
+  .bf svg .natline { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .bf svg .guessline { fill: none; stroke: var(--ink); stroke-width: 2.25; }
+  .bf svg .seenline { fill: none; stroke: var(--hot); stroke-width: 2.25; }
+  .bf svg .model { fill: color-mix(in srgb, var(--hot) 62%, var(--ground)); }
+  .bf svg .plain { fill: color-mix(in srgb, var(--nat) 52%, var(--ground)); }
+  .bf svg .hit { fill: transparent; cursor: crosshair; touch-action: none; }
+  .bf svg .rose { fill: color-mix(in srgb, var(--hot) 30%, transparent); stroke: var(--hot); stroke-width: 1.75; stroke-linejoin: round; }
+  .bf svg .ring { fill: none; stroke: var(--hair); }
+  .bf svg .total { fill: none; stroke-width: 1.25; stroke-dasharray: 3 3; }
+  .bf svg .total.c-jp, .bf svg .join.c-jp, .bf svg .whisker.c-jp, .bf svg .trail.c-jp { stroke: var(--c-jp); }
+  .bf svg .total.c-us, .bf svg .join.c-us, .bf svg .whisker.c-us, .bf svg .trail.c-us { stroke: var(--c-us); }
+  .bf svg .total.c-br, .bf svg .join.c-br, .bf svg .whisker.c-br, .bf svg .trail.c-br { stroke: var(--c-br); }
+  .bf svg .total.c-mx, .bf svg .join.c-mx, .bf svg .whisker.c-mx, .bf svg .trail.c-mx { stroke: var(--c-mx); }
+  .bf svg .join { fill: none; stroke-width: 1.25; opacity: 0.55; }
+  .bf svg .whisker { stroke-width: 3; }
+  .bf svg .trail { fill: none; stroke-width: 2; opacity: 0.6; }
+  .bf svg .dot.c-jp { fill: var(--c-jp); }
+  .bf svg .dot.c-us { fill: var(--c-us); }
+  .bf svg .dot.c-br { fill: var(--c-br); }
+  .bf svg .dot.c-mx { fill: var(--c-mx); }
+  .bf svg .dot.small-dot { opacity: 0.9; stroke: var(--ground); stroke-width: 1; }
+  .bf svg .dot.faint { opacity: 0.35; }
+  .bf svg .ghost { fill: var(--ground); stroke-width: 1.5; }
+  .bf svg .ghost.c-us { stroke: var(--c-us); }
+  .bf svg .ghost.c-br { stroke: var(--c-br); }
+  .bf svg .ghost.c-mx { stroke: var(--c-mx); }
+  .bf svg .fac { opacity: 0.66; }
+  .bf svg .fac.off { opacity: 0.07; }
+  .bf .art:not(.mx) svg .fac.f0, .bf .art.mx svg .fac.f0 { fill: var(--c-us); }
+  .bf .art svg .fac.f1 { fill: var(--c-br); }
+  .bf .art:not(.mx) svg .fac.f2 { fill: var(--c-jp); }
+  .bf .art.mx svg .fac.f2 { fill: var(--c-mx); }
+  .bf .art.mx svg .fac.f3 { fill: var(--ink-3); }
+  .bf .art.mx svg .fac.f4 { fill: var(--c-jp); }
+  .bf svg .trace { fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .bf svg .trace.ref { stroke-dasharray: 3 3; stroke-width: 1.5; }
+  .bf svg .t0 { stroke: var(--c-jp); }
+  .bf svg .t1 { stroke: var(--c-mx); }
+  .bf svg .t2 { stroke: var(--c-br); }
+  .bf svg .t3 { stroke: var(--c-us); }
+  .bf svg .t4 { stroke: #9a4fa0; }
+  .bf svg .t5 { stroke: #2f8f9d; }
+  .bf svg .t6 { stroke: var(--ink-3); }
+  .bf .keys.lines i.t0 { background: var(--c-jp); }
+  .bf .keys.lines i.t1 { background: var(--c-mx); }
+  .bf .keys.lines i.t2 { background: var(--c-br); }
+  .bf .keys.lines i.t3 { background: var(--c-us); }
+  .bf .keys.lines i.t4 { background: #9a4fa0; }
+  .bf .keys.lines i.t5 { background: #2f8f9d; }
+  .bf .keys.lines i.t6 { background: var(--ink-3); }
+  .bf svg .trace.c-jp { stroke: var(--c-jp); }
+  .bf svg .trace.c-us { stroke: var(--c-us); }
+  .bf svg .trace.c-br { stroke: var(--c-br); }
+  .bf svg .trace.c-mx { stroke: var(--c-mx); }
+  .bf svg .c-jp-t { fill: var(--c-jp); }
+  .bf svg .c-us-t { fill: var(--c-us); }
+  .bf svg .c-br-t { fill: var(--c-br); }
+  .bf svg .c-mx-t { fill: var(--c-mx); }
+  .bf svg .cursor { stroke: var(--ink); stroke-width: 1; fill: none; }
+</style>
