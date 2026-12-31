@@ -413,4 +413,32 @@ export const recordNotes: Record<string, {
       },
     },
   },
+  'birth-hours': {
+    source: {
+      zh: '日本 e-Stat 出生表 7（2014—2024 年），美国 NCHS 出生公开文件（2014—2023 年），巴西 SINASC 与 CNES（2014—2023 年），墨西哥 SINAC（2023 年）。',
+      en: 'Japan’s e-Stat birth table 7 (2014–2024), the NCHS natality public-use files (2014–2023), Brazil’s SINASC and CNES (2014–2023) and Mexico’s SINAC (2023).',
+    },
+    method: {
+      zh: '把出生按星期几和小时排进 168 格，与同国干预最少出生的钟点逐格比较；规则在下载微观数据前写好。',
+      en: 'Births were placed in 168 weekday-hour cells and compared cell by cell with the hours of the least medicalised births in the same country; the rule was written before the microdata were downloaded.',
+    },
+    evidence: {
+      fact: {
+        zh: '2024 年日本的周末日均出生数是工作日的 62%，2014 年是 72%。',
+        en: 'In 2024 Japan’s weekend days saw 62% as many births as its weekdays, against 72% in 2014.',
+      },
+      estimate: {
+        zh: '要变回自然钟点的一周，日本至少要挪动 26% 的出生，巴西 25%，墨西哥和美国各约 17%。',
+        en: 'To match nature’s week, at least 26% of births in Japan would have to move, 25% in Brazil and about 17% each in Mexico and the United States.',
+      },
+      scenario: {
+        zh: '即使日本的剖宫产全部排在工作日，周末日均出生最低也有工作日的 68%。',
+        en: 'Even if every Japanese caesarean were on a weekday, a weekend day would still see at least 68% as many births as a weekday.',
+      },
+      judgment: {
+        zh: '决定一周形状的主要是谁来排时间、照什么排，而不只是剖宫产做得多不多。',
+        en: 'The shape of a week depends mainly on who sets the hour and by what rule, not only on how many caesareans are done.',
+      },
+    },
+  },
 };

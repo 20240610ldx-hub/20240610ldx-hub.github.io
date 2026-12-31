@@ -22,6 +22,7 @@ import { kaifeng } from "./studies/kaifeng";
 import { yellowRiverSilt } from "./studies/yellow-river-silt";
 import { grainMovesNorth } from "./studies/grain-moves-north";
 import { switchboard } from "./studies/switchboard-operators";
+import { birthHours } from "./studies/birth-hours";
 
 export type L = Record<Lang, string>;
 
@@ -1112,7 +1113,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng, yellowRiverSilt, grainMovesNorth, switchboard, ...newStudies];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng, yellowRiverSilt, grainMovesNorth, switchboard, birthHours, ...newStudies];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>
