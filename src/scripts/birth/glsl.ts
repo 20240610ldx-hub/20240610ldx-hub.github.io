@@ -28,6 +28,11 @@ float sunlit(vec4 sh) {
   for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2) sum += texture(uShadow, vec3(s.xy + vec2(i, j) * 0.0004, s.z));
   return sum * 0.25;
 }
+float sunlit1(vec4 sh) {   // for what covers the whole screen: one look, filtered by the hardware
+  vec3 s = sh.xyz / sh.w * 0.5 + 0.5;
+  if (s.z > 1.0 || s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0) return 1.0;
+  return texture(uShadow, vec3(s.xy, s.z - 0.0018));
+}
 float fogged(vec3 p) { return smoothstep(uFogNear, uFogFar, distance(uEye, p)); }
 uniform vec2 uCenter, uRim;
 // the sea and its bed end softly in the paper round the columns
@@ -183,14 +188,17 @@ void main() {
     1.0,
     0.042 * cos(p.y * 2.9 - t * 0.7) + 0.028 * sin((p.x - p.y) * 3.7 + t * 1.1) + 0.016 * cos(p.x * 8.3 - t * 1.9)));
   vec3 view = normalize(uEye - vWorld);
-  float fres = pow(1.0 - max(dot(n, view), 0.0), 4.0);
+  float g2 = 1.0 - max(dot(n, view), 0.0);
+  g2 *= g2;
+  float fres = g2 * g2;
   float deep = smoothstep(0.02, 0.5, depth);
-  float shade = sunlit(vShadow);
+  float shade = sunlit1(vShadow);
   vec3 col = mix(uShallow, uDeep, deep);
   col *= mix(0.84, 1.0, shade);
   col *= 1.0 + dot(n.xz, vec2(-1.2, 0.8)) * mix(1.0, 0.7, uNight) * (1.0 - uCalm);
   col = mix(col, uSkyCol, clamp(fres * 0.9, 0.0, 0.85));
-  float spec = pow(max(dot(reflect(-uSun, n), view), 0.0), 90.0) * shade;
+  float gleam = max(dot(reflect(-uSun, n), view), 0.0);
+  float spec = gleam > 0.9 ? pow(gleam, 90.0) * shade : 0.0;
   col += spec * mix(vec3(0.55, 0.5, 0.4), uLampCol * 0.5, uNight);
   col = mix(col, uSkyCol, grid * 0.22);
   // a quiet mirror: little distortion, broken into bands, and taking the water's own colour
@@ -225,8 +233,7 @@ in vec3 vWorld;
 in vec4 vShadow;
 out vec4 o;
 void main() {
-  vec3 col = uFloor * mix(0.74, 1.0, sunlit(vShadow));
-  col += caustic(vWorld.xz * 0.55) * mix(0.09, 0.05, uNight) * (1.0 - uCalm);
+  vec3 col = uFloor * mix(0.8, 1.0, sunlit1(vShadow));
   o = vec4(col, 1.0) * shore(vWorld);
 }`;
 

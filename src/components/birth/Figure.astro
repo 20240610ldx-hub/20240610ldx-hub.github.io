@@ -498,7 +498,7 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
     gap: 2px;
     padding: 3px;
     border-radius: 999px;
-    box-shadow: inset 0 0 0 1px var(--hair);
+    border: 1px solid var(--hair);
     margin-top: 0;
   }
   .bf > .seg {
@@ -576,12 +576,12 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
     align-items: center;
     gap: 7px;
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--hair);
+    border: 1px solid var(--hair);
     color: var(--ink-2);
   }
   .bf .keys button[aria-pressed="true"] {
     background: color-mix(in srgb, var(--ink) 9%, transparent);
-    box-shadow: inset 0 0 0 1px var(--ink);
+    border-color: var(--ink);
     color: var(--ink);
   }
   .bf .keys i {
@@ -604,12 +604,12 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
   .bf .switch {
     padding: 6px 12px;
     border-radius: 999px;
-    box-shadow: inset 0 0 0 1px var(--hair);
+    border: 1px solid var(--hair);
     cursor: pointer;
   }
   .bf .switch:has(input:checked) {
     color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--ink);
+    border-color: var(--ink);
   }
   .bf .out3 {
     display: grid;

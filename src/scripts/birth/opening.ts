@@ -232,7 +232,8 @@ export async function initBirth(root: HTMLElement) {
   const stageEl = $<HTMLElement>("[data-stage]")!;
   const overlay = $<HTMLElement>("[data-labels]")!;
   const readout = $<HTMLElement>("[data-readout]")!;
-  const meter = $<HTMLElement>("[data-meter]")!;
+  const meter = $<HTMLElement>("[data-meter]")!, meterName = meter.querySelector("span")!, meterShare = meter.querySelector("b")!;
+  let said = "";
   const controls = $<HTMLElement>("[data-controls]")!;
   const pourButton = $<HTMLButtonElement>("[data-pour]")!;
   const modeButtons = all<HTMLButtonElement>("[data-mode-set]");
@@ -269,7 +270,7 @@ export async function initBirth(root: HTMLElement) {
   const size = (s: Stage) => {
     W = s.vw;
     H = s.vh;
-    const dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.6) * s.fine;
+    const dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.5, Math.sqrt((small ? 1.3e6 : 1.7e6) / Math.max(1, W * H))) * s.fine;
     canvas.width = Math.max(1, Math.round(W * dpr));
     canvas.height = Math.max(1, Math.round(H * dpr));
   };
@@ -570,19 +571,24 @@ export async function initBirth(root: HTMLElement) {
   });
 
   // ------------------------------------------------------------------ words hung in the picture
+  const was = new WeakMap<HTMLElement, string>(), wide = new WeakMap<HTMLElement, number>();
   function put(el: HTMLElement, p: { x: number; y: number; w: number } | null, o: number) {
     if (!p || p.w <= 0 || o < 0.03) {
-      el.style.visibility = "hidden";
+      if (was.get(el) !== "") (el.style.visibility = "hidden"), was.set(el, "");
       return;
     }
-    el.style.visibility = "visible";
-    el.style.opacity = String(Math.min(1, o));
     // a note hangs by its middle: keep the whole of it on the stage
     let x = p.x;
     if (el.classList.contains("note")) {
-      const half = el.offsetWidth / 2;
+      let half = wide.get(el);
+      if (!half) wide.set(el, (half = el.offsetWidth / 2));
       x = el.hasAttribute("data-side") ? Math.min(x, W - 2 * half - 6) : Math.max(half + 6, Math.min(W - half - 6, x));
     }
+    const now = `${Math.min(1, o).toFixed(2)} ${x.toFixed(1)} ${p.y.toFixed(1)}`;
+    if (was.get(el) === now) return;
+    was.set(el, now);
+    el.style.visibility = "visible";
+    el.style.opacity = String(Math.min(1, o));
     el.style.transform = `translate(${x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
   }
 
@@ -626,14 +632,18 @@ export async function initBirth(root: HTMLElement) {
     // the share of births still in an hour other than nature's
     let off = 0;
     for (let j = 0; j < CELLS; j++) off += Math.abs(h[j] - N[cur].nat[j]);
-    meter.hidden = !(at > 1.02 && panels < 0.4);
-    meter.querySelector("span")!.textContent = levelGoal || level > 0 ? D.left : D.moved;
-    meter.querySelector("b")!.textContent = `${Math.round((off / 2 / CELLS) * 100)}%`;
-    controls.toggleAttribute("data-on", at > 1.1);
-    controls.toggleAttribute("data-many", panels > 0.4);
-    pourButton.disabled = !(morph > 0.95 && panels < 0.05);
-    pourButton.textContent = D.pour[levelGoal];
-    if (override === null) modeButtons.forEach((b) => b.setAttribute("aria-pressed", String((morph > 0.5) === (b.dataset.modeSet === "1"))));
+    const shownState = `${at > 1.02 && panels < 0.4} ${levelGoal || level > 0} ${Math.round((off / 2 / CELLS) * 100)} ${at > 1.1} ${panels > 0.4} ${morph > 0.95 && panels < 0.05} ${levelGoal} ${override === null ? morph > 0.5 : "set"}`;
+    if (shownState !== said) {
+      said = shownState;
+      meter.hidden = !(at > 1.02 && panels < 0.4);
+      meterName.textContent = levelGoal || level > 0 ? D.left : D.moved;
+      meterShare.textContent = `${Math.round((off / 2 / CELLS) * 100)}%`;
+      controls.toggleAttribute("data-on", at > 1.1);
+      controls.toggleAttribute("data-many", panels > 0.4);
+      pourButton.disabled = !(morph > 0.95 && panels < 0.05);
+      pourButton.textContent = D.pour[levelGoal];
+      if (override === null) modeButtons.forEach((b) => b.setAttribute("aria-pressed", String((morph > 0.5) === (b.dataset.modeSet === "1"))));
+    }
     const lit = hovered ?? picked;
     if (lit && panels < 0.95 && lit.c === cur) {
       const [x, z] = placeOf(lit.h, lit.d), i = lit.d * 24 + lit.h, c = D.countries[lit.c];
@@ -642,7 +652,7 @@ export async function initBirth(root: HTMLElement) {
       readout.hidden = false;
       readout.innerHTML = `<b>${D.days[lit.d]} ${D.hour.replace("{h}", String(lit.h))}</b><span>${D.actual} ${(c.week[i] / 1000).toFixed(2)}% · ${D.natural} ${(c.natural[i] / 1000).toFixed(2)}%</span><em class="${r > 0 ? "up" : "down"}">${more < 3 ? D.same : (r > 0 ? D.more : D.fewer).replace("{n}", String(more))}</em>`;
       readout.style.transform = `translate(${Math.max(8, Math.min(p.x + 14, W - readout.offsetWidth - 8)).toFixed(0)}px, ${Math.max(8, p.y - readout.offsetHeight - 14).toFixed(0)}px)`;
-    } else readout.hidden = true;
+    } else if (!readout.hidden) readout.hidden = true;
   }
 
   // ------------------------------------------------------------------ the reader's hand
