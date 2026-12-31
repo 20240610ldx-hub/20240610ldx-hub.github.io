@@ -1,0 +1,188 @@
+---
+/** Figure 2: Google's median prompt taken apart: the energy as stacked server drawers, then the drops. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const G = W.google;
+const total = G.parts.reduce((a, p) => a + p.wh, 0);
+const site = (total - G.parts[3].wh) * G.wue; // mL
+const power = total * W.grid.wriUs; // mL, our estimate with WRI's factor
+const drop = 0.05;
+---
+
+<Fig id="waterfall" n={2} lang={lang} kinds={["e"]} title={zh ? "谷歌的五滴水：从 0.24 瓦时一步步算出来" : "Google's five drops, worked from 0.24 Wh"}>
+  <div class="wfall" data-wfall data-state="full">
+    <div class="chips" role="group" aria-label={zh ? "计量口径" : "Measurement boundary"}>
+      <button type="button" data-set="narrow" aria-pressed="false">{zh ? "只量计算芯片（0.10）" : "Working chips only (0.10)"}</button>
+      <button type="button" data-set="full" aria-pressed="true">{zh ? "完整口径（0.24）" : "Full boundary (0.24)"}</button>
+      <button type="button" data-set="power" aria-pressed="false">{zh ? "再算上发电端" : "Add power generation"}</button>
+    </div>
+    <div class="cols">
+      <div class="stack" aria-label={zh ? "每条提问的耗电" : "Energy per prompt"}>
+        {G.parts.map((p, i) => (
+          <div class:list={["slab", `p-${p.id}`]} style={`--w:${p.wh / total};--i:${i}`}>
+            <b>{p[lang]}</b><em>{p.wh.toFixed(2)} Wh</em>
+          </div>
+        ))}
+        <p class="sum"><span data-wh>0.24</span> Wh</p>
+      </div>
+      <div class="arrow" aria-hidden="true">×{G.wue}<br /><small>L/kWh</small></div>
+      <div class="drops">
+        <div class="pile" data-pile>
+          {Array.from({ length: 21 }, (_, i) => <i class={i < Math.round(site / drop) ? "site" : "pow"} style={`--i:${i}`}></i>)}
+        </div>
+        <p class="sum"><span data-ml>{site.toFixed(2)}</span> mL<small data-says>{zh ? "现场，约五滴" : "on site, about five drops"}</small></p>
+      </div>
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? `现场水只乘扣掉制冷配电后的 IT 电量。发电端一步是本文按世界资源研究所美国系数 ${W.grid.wriUs} 升/度换算的 ${power.toFixed(2)} 毫升，谷歌原文没有算。每滴按 0.05 毫升。`
+      : `Site water multiplies IT energy only, after taking off cooling and power. The generation step, ${power.toFixed(2)} mL, is our conversion with the WRI US factor of ${W.grid.wriUs} L/kWh; Google's paper does not include it. A drop is taken as 0.05 mL.`}
+  </Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-wfall]")) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-set]")];
+    const states = {
+      narrow: { wh: "0.10", ml: "0.12", drops: 2, says: zh ? "现场，通行口径（本文按同一强度换算）" : "on site, the narrow way (our conversion)" },
+      full: { wh: "0.24", ml: "0.25", drops: 5, says: zh ? "现场，约五滴" : "on site, about five drops" },
+      power: { wh: "0.24", ml: "1.01", drops: 20, says: zh ? "现场+发电，约二十滴" : "site and power, about twenty drops" },
+    } as const;
+    const set = (k: keyof typeof states) => {
+      const s = states[k];
+      root.dataset.state = k;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === k)));
+      root.querySelector("[data-wh]")!.textContent = s.wh;
+      root.querySelector("[data-ml]")!.textContent = s.ml;
+      root.querySelector("[data-says]")!.textContent = s.says;
+      root.querySelectorAll<HTMLElement>("[data-pile] i").forEach((d, i) => d.toggleAttribute("data-on", i < s.drops));
+    };
+    buttons.forEach((b) => b.addEventListener("click", () => set(b.dataset.set as keyof typeof states)));
+    set("full");
+  }
+</script>
+
+<style>
+  .cols {
+    display: grid;
+    grid-template-columns: 1.3fr auto 1fr;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .slab {
+    --h: calc(var(--w) * 190px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: max(var(--h), 26px);
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+    border-radius: 3px;
+    background: repeating-linear-gradient(90deg, transparent 0 9px, color-mix(in srgb, var(--ink) 9%, transparent) 9px 10px), color-mix(in srgb, var(--ink) 12%, var(--ground));
+    transition: opacity 0.4s, height 0.4s, transform 0.4s;
+    font-size: 12px;
+  }
+  .slab b {
+    font-weight: 560;
+  }
+  .slab em {
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+  }
+  .p-acc {
+    background-color: color-mix(in srgb, var(--amber) 46%, var(--ground));
+  }
+  .wfall[data-state="narrow"] .slab:not(.p-acc) {
+    opacity: 0.18;
+    transform: translateX(10px);
+  }
+  .wfall[data-state="narrow"] .p-acc em {
+    text-decoration: line-through;
+  }
+  .wfall[data-state="narrow"] .p-acc em::after {
+    content: " → 0.10 Wh";
+    text-decoration: none;
+    display: inline-block;
+  }
+  .sum {
+    margin: 8px 0 0 !important;
+    font: 500 26px/1.1 var(--font-serif);
+    font-variant-numeric: tabular-nums;
+  }
+  .sum small {
+    display: block;
+    font: 12px/1.5 var(--font-sans);
+    color: var(--ink-3);
+  }
+  .arrow {
+    align-self: center;
+    text-align: center;
+    font: 600 14px/1.3 var(--font-mono), monospace;
+    color: var(--ink-3);
+  }
+  .arrow::after {
+    content: "→";
+    display: block;
+    font-size: 22px;
+  }
+  .drops {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .pile {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-content: flex-start;
+    gap: 9px 8px;
+    min-height: 150px;
+  }
+  .pile i {
+    width: 15px;
+    height: 15px;
+    border-radius: 0 50% 50% 50%;
+    rotate: 45deg;
+    background: var(--water);
+    opacity: 0;
+    scale: 0.2;
+    transition: opacity 0.3s, scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+    transition-delay: calc(var(--i) * 28ms);
+  }
+  .pile i[data-on] {
+    opacity: 1;
+    scale: 1;
+  }
+  .pile i.pow {
+    background: var(--amber);
+  }
+  @media (max-width: 560px) {
+    .cols {
+      grid-template-columns: 1fr;
+    }
+    .arrow::after {
+      content: "↓";
+    }
+    .pile {
+      min-height: 60px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slab,
+    .pile i {
+      transition: none;
+    }
+  }
+</style>

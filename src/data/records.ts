@@ -1,6 +1,7 @@
 import { STUDIES, studyPagePath, hasPage, type Study, type L } from './research';
 import { recordNotes } from './record-notes';
 import { featureNotes } from './studies/city-measures';
+import { waterNote } from './studies/water-account';
 
 export const kinds = {
   fact: { zh: '事实与记录', en: 'Record' },
@@ -14,7 +15,7 @@ export interface Note {
   method: L;
   evidence: Partial<Record<Kind, L>>;
 }
-export const notes: Record<string, Note> = { ...recordNotes, ...featureNotes };
+export const notes: Record<string, Note> = { ...recordNotes, ...featureNotes, 'ai-water-energy': waterNote };
 export const issue = ['urban-agriculture-cooling','ai-water-energy','shrinking-cities'];
 export const entries = (s: Study) => {
   const n = notes[s.slug];

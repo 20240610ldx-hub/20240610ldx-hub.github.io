@@ -1,0 +1,152 @@
+{
+  "answers": [
+    { "id": "google", "ml": 0.26, "wh": 0.24, "scope": "site", "note": { "zh": "Gemini Apps 文本提问中位数，只算机房现场", "en": "Median Gemini Apps text prompt, on site only" }, "source": "google" },
+    { "id": "altman", "ml": 0.32, "wh": 0.34, "scope": "unstated", "note": { "zh": "ChatGPT 平均提问，边界未说明", "en": "Average ChatGPT query, boundary unstated" }, "source": "altman" },
+    { "id": "li-ireland", "ml": 7.1, "wh": 4.76, "scope": "both", "note": { "zh": "GPT-3 中等长度回答，爱尔兰", "en": "GPT-3 medium-length answer, Ireland" }, "source": "li" },
+    { "id": "li-us", "ml": 16.9, "wh": 4.68, "scope": "both", "note": { "zh": "GPT-3 中等长度回答，美国平均", "en": "GPT-3 medium-length answer, US average" }, "source": "li" },
+    { "id": "mistral", "ml": 45, "wh": null, "scope": "lca", "note": { "zh": "Le Chat 一次约 400 词元的回答，含硬件上游", "en": "A 400-token Le Chat answer, hardware upstream included" }, "source": "mistral" },
+    { "id": "li-wa", "ml": 47.5, "wh": 4.6, "scope": "both", "note": { "zh": "GPT-3 中等长度回答，华盛顿州", "en": "GPT-3 medium-length answer, Washington State" }, "source": "li" },
+    { "id": "email", "ml": 519, "wh": null, "scope": "both", "note": { "zh": "GPT-4 写一封 100 词邮件（报道口径，二手）", "en": "A 100-word email by GPT-4 (press estimate, seen second-hand)" }, "source": "wapo" }
+  ],
+  "google": {
+    "existingWh": 0.1,
+    "parts": [
+      { "id": "acc", "wh": 0.14, "zh": "加速器", "en": "Accelerators" },
+      { "id": "host", "wh": 0.06, "zh": "主机 CPU 和内存", "en": "Host CPU and memory" },
+      { "id": "idle", "wh": 0.02, "zh": "待机机器", "en": "Idle machines" },
+      { "id": "over", "wh": 0.02, "zh": "制冷与配电", "en": "Cooling and power" }
+    ],
+    "wue": 1.15,
+    "pue": 1.09
+  },
+  "lbnl": {
+    "year": 2023,
+    "twh": 176,
+    "shareOfUs": 4.4,
+    "onsiteBnL": 66,
+    "onsite2014BnL": 21.2,
+    "offsiteBnL": 800,
+    "perKwhDc": 4.52,
+    "perKwhUs": 4.35,
+    "pue2014": 1.6,
+    "pue2023": 1.4,
+    "wue2023": 0.36,
+    "twh2028": [325, 580],
+    "hyperscale2028BnL": [60, 124],
+    "split": { "ai": 40, "cpu": 60, "storage": 16, "rest": 60 }
+  },
+  "fuels": [
+    { "zh": "水电（含全部库面蒸发）", "en": "Hydro (all reservoir evaporation)", "gal": 4491, "lo": 1425, "hi": 18000 },
+    { "zh": "煤电，冷却塔", "en": "Coal, cooling tower", "gal": 687 },
+    { "zh": "核电，冷却塔", "en": "Nuclear, cooling tower", "gal": 672 },
+    { "zh": "燃气联合循环，冷却塔", "en": "Gas combined cycle, tower", "gal": 205 },
+    { "zh": "燃气联合循环，直流冷却", "en": "Gas combined cycle, once-through", "gal": 100 },
+    { "zh": "燃气联合循环，干冷", "en": "Gas combined cycle, dry", "gal": 2 },
+    { "zh": "光伏", "en": "Solar PV", "gal": 1 },
+    { "zh": "风电", "en": "Wind", "gal": 0 }
+  ],
+  "bakken": {
+    "dam": { "zh": "印度戈达瓦里河 Sri Ram Sagar 工程", "en": "Sri Ram Sagar Project, Godavari River, India" },
+    "areaKm2": 453,
+    "mw": 36,
+    "gwh": 236.5,
+    "rules": [
+      { "id": "A", "l": 0, "zh": "全部记给第一用途（饮水）", "en": "All to the first use (drinking water)" },
+      { "id": "D", "l": 334, "zh": "按用水量分，取最低需求", "en": "By water use, minimum demand" },
+      { "id": "C", "l": 1273, "zh": "按用水量分，取理想需求", "en": "By water use, optimal demand" },
+      { "id": "G", "l": 1364, "zh": "按工程投资分摊，发电 42%", "en": "By cost allocation, 42% to power" },
+      { "id": "F", "l": 1787, "zh": "按水的价值分", "en": "By the value of water" },
+      { "id": "E2", "l": 2016, "zh": "按经济收益分，农产品取默认价", "en": "By economic return, default farm prices" },
+      { "id": "E1", "l": 3121, "zh": "按经济收益分，农产品取低价", "en": "By economic return, low farm prices" },
+      { "id": "B", "l": 3248, "zh": "全部记给发电", "en": "All to power" }
+    ]
+  },
+  "allocation": {
+    "columns": [1, 2, 3, 4],
+    "rows": [
+      { "zh": "小于 100 兆瓦", "en": "Under 100 MW", "v": [1.0, 0.444, 0.171, 0.13] },
+      { "zh": "100 到 500 兆瓦", "en": "100 to 500 MW", "v": [1.0, 0.545, 0.264, 0.196] },
+      { "zh": "大于 500 兆瓦", "en": "Over 500 MW", "v": [1.0, 0.973, 0.594, 0.131] }
+    ],
+    "hydroUnallocated": 63.8,
+    "hydroAllocated": 16.8,
+    "multipurposeUnallocated": 92.3,
+    "multipurposeShare": 0.23
+  },
+  "grid": {
+    "rules": [5.15, 2.18, 1.12],
+    "regions": [
+      { "id": "US", "none": 1.12, "split": 2.18, "all": 5.15, "hydroShare": 6.3 },
+      { "id": "NPCC", "none": 0.15, "split": 0.24, "all": 0.31, "hydroShare": 13, "zh": "东北部", "en": "Northeast" },
+      { "id": "FRCC", "none": 0.5, "split": 1.73, "all": 6.76, "hydroShare": 0.7, "zh": "佛罗里达", "en": "Florida" },
+      { "id": "WECC", "none": 0.81, "split": 3.54, "all": 9.28, "hydroShare": 22, "zh": "西部", "en": "West" },
+      { "id": "MRO", "none": 0.85, "split": 2.26, "all": 8.0, "hydroShare": 5.2, "zh": "中北部", "en": "Upper Midwest" },
+      { "id": "TRE", "none": 0.89, "split": 2.95, "all": 10.6, "hydroShare": 0.2, "zh": "得克萨斯", "en": "Texas" },
+      { "id": "RFC", "none": 1.36, "split": 1.43, "all": 1.51, "hydroShare": 1.1, "zh": "中东部", "en": "Mid-Atlantic and Ohio" },
+      { "id": "SERC", "none": 1.47, "split": 2.65, "all": 6.87, "hydroShare": 3.4, "zh": "东南部", "en": "Southeast" },
+      { "id": "SPP", "none": 1.64, "split": 3.13, "all": 8.03, "hydroShare": 1.8, "zh": "南部大平原", "en": "Southern Plains" }
+    ],
+    "mix": { "RFC": 1.43 },
+    "allToPower": { "WECC": 9.28 },
+    "siddik2024": { "all": [25.5, 30.4], "primary": [9.1, 12.5], "none": [1.2, 2.3] },
+    "wriUs": 3.14
+  },
+  "egrid2023": [
+    { "id": "NWPP", "zh": "西北电力池", "en": "Northwest Power Pool", "hydro": 38.7, "gas": 24.8, "coal": 16.4, "wind": 11.6, "nuclear": 3.1 },
+    { "id": "ERCT", "zh": "得州电网", "en": "Texas (ERCOT)", "hydro": 0.1, "gas": 49.6, "coal": 12.7, "wind": 22.6, "nuclear": 8.5 },
+    { "id": "SRVC", "zh": "弗吉尼亚和卡罗来纳", "en": "Virginia and Carolinas", "hydro": 1.4, "gas": 39.3, "coal": 10.5, "wind": 0, "nuclear": 39.9 },
+    { "id": "US", "zh": "全美国", "en": "United States", "hydro": 5.7, "gas": 43.2, "coal": 16.1, "wind": 10.0, "nuclear": 18.5 }
+  ],
+  "meta": {
+    "columns": ["site", "mwh", "lPerKwh", "m3"],
+    "sites": [
+      ["Altoona, IA", 1243306, 1.74, 2163352],
+      ["DeKalb, IL", 138965, 1.74, 241799],
+      ["Eagle Mountain, UT", 787740, 1.25, 984675],
+      ["Forest City, NC", 507068, 3.21, 1627688],
+      ["Fort Worth, TX", 1029570, 0.68, 700108],
+      ["Gallatin, TN", 116520, 3.21, 374029],
+      ["Henrico, VA", 805061, 1.74, 1400806],
+      ["Huntsville, AL", 614198, 2.8, 1719754],
+      ["Los Lunas, NM", 1110100, 0.74, 821474],
+      ["New Albany, OH", 793063, 3.21, 2545732],
+      ["Prineville, OR", 1375321, 11.3, 15541127],
+      ["Sarpy, NE", 1148091, 2.77, 3180212],
+      ["Stanton Springs, GA", 968565, 6.08, 5888875]
+    ]
+  },
+  "cooling": {
+    "note": "LBNL 2024, figure 4.4, medians read from the chart (large data centres and one mid-size water-cooled chiller)",
+    "systems": [
+      { "zh": "液冷 + 干冷器", "en": "Liquid + dry cooler", "pue": 1.09, "wue": 0.0 },
+      { "zh": "液冷 + 干冷器（绝热辅助）", "en": "Liquid + adiabatic dry cooler", "pue": 1.09, "wue": 0.13 },
+      { "zh": "液冷 + 水侧节能", "en": "Liquid + waterside economiser", "pue": 1.13, "wue": 1.96 },
+      { "zh": "水侧节能（冷却塔）", "en": "Waterside economiser (tower)", "pue": 1.12, "wue": 2.18 },
+      { "zh": "风侧节能 + 绝热（水冷机组）", "en": "Airside + adiabatic, water-cooled", "pue": 1.14, "wue": 0.42 },
+      { "zh": "风侧节能 + 绝热（风冷机组）", "en": "Airside + adiabatic, air-cooled", "pue": 1.17, "wue": 0.02 },
+      { "zh": "干冷器 + 绝热", "en": "Dry cooler + adiabatic", "pue": 1.2, "wue": 0.23 },
+      { "zh": "中型机房水冷机组", "en": "Mid-size water-cooled chiller", "pue": 1.52, "wue": 2.89 }
+    ]
+  },
+  "iea": {
+    "twh2025": 485,
+    "twh2030": 950,
+    "growthAll2025": 17,
+    "growthAi2025": 50,
+    "stressDonut": [42, 6, 18, 23, 11],
+    "waterSplit": [67, 25, 8],
+    "panel1GW": [
+      { "zh": "风冷", "en": "Air cooling", "mw": 95, "mlDay": 4 },
+      { "zh": "冷却塔", "en": "Cooling tower", "mw": 77, "mlDay": 42 },
+      { "zh": "液冷 + 干冷", "en": "Liquid + dry cooling", "mw": 55, "mlDay": 1 }
+    ]
+  },
+  "ireland": {
+    "rows": [
+      [2015, 1240, 24600], [2016, 1482, 25356], [2017, 1762, 25725], [2018, 2182, 26730], [2019, 2490, 26505], [2020, 3030, 27056],
+      [2021, 4012, 28506], [2022, 5273, 29824], [2023, 6339, 30581], [2024, 6973, 31903], [2025, 7663, 32986]
+    ]
+  },
+  "dalles": { "share2012": 12, "share2024": 33, "perDayGal": 1000000, "gal2012": 104.3, "gal2024": 434.4 },
+  "duel": { "itMw": 1, "hours": 8760, "a": { "pue": 1.35, "wue": 0.02 }, "b": { "pue": 1.2, "wue": 0.7 }, "grid": 4.52 }
+}

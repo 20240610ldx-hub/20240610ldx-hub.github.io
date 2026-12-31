@@ -1,0 +1,106 @@
+---
+/** Figure 8: how much of a dam's evaporation electricity carries, by plant size and number of purposes: twelve little
+    lakes, each filled to its share. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const A = W.allocation;
+const cols = zh ? ["只发电", "两种用途", "三种用途", "四种以上"] : ["Power only", "2 purposes", "3 purposes", "4 or more"];
+---
+
+<Fig id="allocation" n={8} lang={lang} kinds={["e"]} title={zh ? "一座水库的蒸发，发电认多少" : "How much of a reservoir's evaporation is electricity's"}>
+  <div class="alloc" role="table" aria-label={zh ? "分摊系数" : "Allocation factors"}>
+    <div role="row" class="head"><span role="columnheader"></span>{cols.map((c) => <span role="columnheader">{c}</span>)}</div>
+    {A.rows.map((r) => (
+      <div role="row">
+        <span role="rowheader">{r[lang]}</span>
+        {r.v.map((v, i) => (
+          <span role="cell" class="pond" style={`--v:${v};--i:${i}`}><i></i><b>{Math.round(v * 100)}%</b></span>
+        ))}
+      </div>
+    ))}
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "Lee 等 2018，表 1（原表按经济收益折算的分摊系数）。多数大型多用途水库只让发电承担一小部分；全美合计，多用途水库的蒸发只有 23% 记给发电。"
+      : "Lee et al. 2018, Table 1 (shares by economic benefit). Large multipurpose dams mostly charge power a small part; nationally, only 23% of multipurpose reservoirs' evaporation is charged to power."}
+  </Fragment>
+</Fig>
+
+<style>
+  .alloc {
+    display: grid;
+    gap: 8px;
+  }
+  [role="row"] {
+    display: grid;
+    grid-template-columns: minmax(84px, 1fr) repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    align-items: center;
+  }
+  .head span {
+    font-size: 11.5px;
+    text-align: center;
+    color: var(--ink-3);
+    line-height: 1.3;
+  }
+  [role="rowheader"] {
+    font-size: 12px;
+    color: var(--ink-2);
+    line-height: 1.35;
+  }
+  .pond {
+    position: relative;
+    aspect-ratio: 1.35;
+    border: 1.5px solid color-mix(in srgb, var(--water) 75%, transparent);
+    border-radius: 4px 4px 18px 18px;
+    background: color-mix(in srgb, var(--water) 16%, transparent);
+    overflow: hidden;
+  }
+  .pond i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--v) * 100%);
+    background: var(--amber);
+  }
+  .pond b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font: 600 15px var(--font-serif);
+    color: var(--ink);
+    text-shadow: 0 0 6px var(--ground), 0 0 3px var(--ground);
+  }
+  @media (max-width: 560px) {
+    [role="row"] {
+      grid-template-columns: 70px repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .pond b {
+      font-size: 13px;
+    }
+    .head span {
+      font-size: 10px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .pond i {
+        animation: fill linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 35%;
+      }
+      @keyframes fill {
+        from {
+          height: 0;
+        }
+      }
+    }
+  }
+</style>

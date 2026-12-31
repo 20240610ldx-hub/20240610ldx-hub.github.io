@@ -17,6 +17,7 @@ import { grainMovesNorth } from "./grain-moves-north";
 import { switchboard } from "./switchboard-operators";
 
 import { featureReports } from "../studies/city-measures";
+import { waterAccount } from "./water-account";
 
 export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   ...featureReports,
@@ -35,4 +36,6 @@ export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "yellow-river-silt": yellowRiverSilt,
   "grain-moves-north": grainMovesNorth,
   "switchboard-operators": switchboard,
+  // rebuilt: takes the place of the entry city-measures.ts still writes for it
+  "ai-water-energy": waterAccount,
 };

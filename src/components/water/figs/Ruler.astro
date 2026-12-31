@@ -1,0 +1,257 @@
+---
+/** Figure 1: the public figures on one logarithmic ruler, each as a drop whose width grows with the cube root of its
+    volume, as a real drop's would. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const pos = (ml: number) => ((Math.log10(ml) + 1) / 4) * 100; // 0.1 mL to 1000 mL
+const d = (ml: number) => 9 * Math.cbrt(ml) + 2;
+const who: Record<string, string> = {
+  google: "Google", altman: "Altman", "li-ireland": zh ? "李与任 · 爱尔兰" : "Li & Ren · Ireland", "li-us": zh ? "李与任 · 美国" : "Li & Ren · US",
+  mistral: "Mistral", "li-wa": zh ? "李与任 · 华盛顿州" : "Li & Ren · Washington", email: zh ? "一封邮件（报道）" : "An email (press)",
+};
+const scope: Record<string, string> = { site: zh ? "只算现场" : "site only", unstated: zh ? "边界未说明" : "boundary unstated", both: zh ? "现场+发电" : "site + power", lca: zh ? "全生命周期" : "life cycle" };
+const rows = W.answers.map((a, i) => ({ ...a, i }));
+/** where each label sits beside its drop: [across (% of its own width, px), up (px), down on a phone (px)] */
+const place: Record<string, [string, number, number]> = {
+  google: ["calc(-100% - 2px)", -44, -11], altman: ["2px", -44, 11], "li-ireland": ["-50%", -58, 0], "li-us": ["-50%", -58, 0],
+  mistral: ["calc(-100% - 2px)", -84, -12], "li-wa": ["2px", -84, 12], email: ["-50%", -112, 0],
+};
+---
+
+<Fig id="ruler" n={1} lang={lang} wide kinds={["e"]} title={zh ? "“每次回答用多少水”：七个公开数字在一把尺上" : "“Water per answer”: seven public figures on one ruler"}>
+  <div class="ruler" data-ruler>
+    <div class="track">
+      {[0.1, 1, 10, 100, 1000].map((v) => <span class="tick" style={`--x:${pos(v)}`}><b>{v >= 1000 ? "1 L" : `${v} mL`}</b></span>)}
+      <span class="bottle" style={`--x:${pos(500)}`}><em>{zh ? "一瓶 500 mL" : "a 500 mL bottle"}</em></span>
+      {rows.map((a) => (
+        <button type="button" class:list={["dot", `s-${a.scope}`]} style={`--x:${pos(a.ml)};--d:${d(a.ml).toFixed(1)}px;--lx:${place[a.id][0]};--ly:${place[a.id][1]}px;--my:${place[a.id][2]}px`} data-i={a.i} aria-pressed={a.i === 0 ? "true" : "false"} aria-label={`${who[a.id]} ${a.ml} mL`}>
+          <i></i>
+          <span><em><b>{a.ml < 1 ? a.ml.toFixed(2) : a.ml}</b> mL</em><small>{who[a.id]}</small></span>
+        </button>
+      ))}
+    </div>
+    <p class="told" data-told aria-live="polite">
+      {rows.map((a) => (
+        <span data-note={a.i} hidden={a.i !== 0}>
+          <b>{who[a.id]}</b> · {scope[a.scope]} · {a.note[lang]}{a.wh ? (zh ? `，假设 ${a.wh} 瓦时` : `, ${a.wh} Wh assumed`) : ""}
+        </span>
+      ))}
+    </p>
+    <p class="key">
+      {Object.entries(scope).map(([k, v]) => <span><i class={`s-${k}`}></i>{v}</span>)}
+    </p>
+  </div>
+  <Fragment slot="note">{zh ? "对数刻度，每一大格相差十倍。水滴宽度按体积的立方根画，和真实水滴一样。数字与口径见注释；邮件一条为二手转述。" : "Logarithmic scale, ten times per step. Drop width follows the cube root of volume, as real drops would. Sources in the notes; the email figure is second-hand."}</Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ruler]")) {
+    const dots = [...root.querySelectorAll<HTMLButtonElement>(".dot")], notes = [...root.querySelectorAll<HTMLElement>("[data-note]")];
+    const pick = (i: number) => {
+      dots.forEach((d) => d.setAttribute("aria-pressed", String(Number(d.dataset.i) === i)));
+      notes.forEach((n) => (n.hidden = Number(n.dataset.note) !== i));
+    };
+    dots.forEach((d) => (d.addEventListener("click", () => pick(Number(d.dataset.i))), d.addEventListener("mouseenter", () => pick(Number(d.dataset.i)))));
+  }
+</script>
+
+<style>
+  .track {
+    position: relative;
+    height: 250px;
+    margin: 0 26px;
+    --base: 150px;
+  }
+  .track::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--base);
+    height: 14px;
+    border: 1px solid var(--hair);
+    border-radius: 7px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--water) 8%, transparent), color-mix(in srgb, var(--water) 46%, transparent));
+  }
+  .tick {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    top: var(--base);
+    width: 1px;
+    height: 22px;
+    background: var(--ink-3);
+  }
+  .tick b {
+    position: absolute;
+    top: 26px;
+    left: 0;
+    translate: -50% 0;
+    font: 500 11px/1 var(--font-mono), monospace;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .bottle {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    top: 8px;
+    height: calc(var(--base) - 8px);
+    border-left: 1px dashed var(--ink-3);
+  }
+  .bottle em {
+    position: absolute;
+    right: 6px;
+    top: 0;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .dot {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    top: calc(var(--base) + 7px);
+    width: 0;
+    height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+  }
+  .dot i {
+    position: absolute;
+    left: calc(var(--d) * -0.5);
+    bottom: 3px;
+    width: var(--d);
+    height: var(--d);
+    border-radius: 0 50% 50% 50%;
+    rotate: 45deg;
+    background: radial-gradient(circle at 68% 68%, color-mix(in srgb, var(--water) 30%, #fff), var(--water) 60%);
+    opacity: 0.82;
+  }
+  .dot[aria-pressed="true"] {
+    z-index: 2;
+  }
+  .dot[aria-pressed="true"] i {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px var(--ink);
+  }
+  .dot.s-both i {
+    background: radial-gradient(circle at 68% 68%, color-mix(in srgb, var(--amber) 35%, #fff), var(--amber) 60%);
+  }
+  .dot.s-unstated i {
+    background: var(--ink-3);
+  }
+  .dot.s-lca i {
+    background: radial-gradient(circle at 68% 68%, color-mix(in srgb, var(--leaf) 35%, #fff), var(--leaf) 60%);
+  }
+  .dot span {
+    position: absolute;
+    left: 0;
+    top: var(--ly);
+    translate: var(--lx) -50%;
+    display: grid;
+    justify-items: center;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .dot span em {
+    font-style: normal;
+    white-space: nowrap;
+  }
+  .dot span b {
+    font: 600 13px var(--font-serif);
+  }
+  .dot small {
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+  .told {
+    min-height: 3.2em;
+    margin: 0 !important;
+    padding: 10px 14px;
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    font: 13px/1.6 var(--font-sans);
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 10px 0 0 !important;
+    font: 11.5px var(--font-sans);
+    color: var(--ink-3);
+  }
+  .key i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+    background: var(--water);
+  }
+  .key i.s-both {
+    background: var(--amber);
+  }
+  .key i.s-unstated {
+    background: var(--ink-3);
+  }
+  .key i.s-lca {
+    background: var(--leaf);
+  }
+  @media (max-width: 767px) {
+    .track {
+      height: 470px;
+      margin: 0 0 44px;
+    }
+    .track::before {
+      left: 46px;
+      right: auto;
+      top: 0;
+      width: 12px;
+      height: 100%;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--water) 8%, transparent), color-mix(in srgb, var(--water) 46%, transparent));
+    }
+    .tick {
+      left: 36px;
+      top: calc(var(--x) * 1%);
+      width: 32px;
+      height: 1px;
+    }
+    .tick b {
+      top: 0;
+      left: -34px;
+      translate: 0 -50%;
+    }
+    .bottle {
+      left: 68px;
+      top: calc(var(--x) * 1% - 30px);
+      height: 0;
+      width: 60%;
+      border-left: 0;
+      border-top: 1px dashed var(--ink-3);
+    }
+    .bottle em {
+      top: -16px;
+    }
+    .dot {
+      left: 52px;
+      top: calc(var(--x) * 1%);
+    }
+    .dot i {
+      bottom: calc(var(--d) * -0.5);
+      rotate: -45deg;
+    }
+    .dot span {
+      top: var(--my);
+      left: 44px;
+      translate: 0 -50%;
+      grid-auto-flow: column;
+      gap: 6px;
+      align-items: baseline;
+    }
+  }
+</style>

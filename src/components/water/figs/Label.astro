@@ -1,0 +1,119 @@
+---
+/** Figure 16: a water label, filled for two much-quoted figures; the blanks are the point. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+type F = { k: string; g: string | null; m: string | null };
+const rows: F[] = zh
+  ? [
+      { k: "任务", g: "Gemini 应用的中位文字提问", m: "GPT-4 写一封 100 词邮件" },
+      { k: "模型", g: "Gemini 各模型，按提问量取中位", m: "GPT-4" },
+      { k: "耗电", g: "0.24 瓦时", m: null },
+      { k: "取水还是耗水", g: "耗水（淡水）", m: null },
+      { k: "算没算发电", g: "没算", m: null },
+      { k: "地点与时间", g: "谷歌机房整体，2025 年 5 月", m: null },
+      { k: "水库蒸发规则", g: "不适用（未算发电）", m: null },
+      { k: "平均还是新增", g: "现场强度取上一年平均", m: null },
+    ]
+  : [
+      { k: "Task", g: "Median text prompt, Gemini apps", m: "A 100-word email by GPT-4" },
+      { k: "Model", g: "Gemini models, median by prompts", m: "GPT-4" },
+      { k: "Energy", g: "0.24 Wh", m: null },
+      { k: "Withdrawal or consumption", g: "Consumption (freshwater)", m: null },
+      { k: "Power generation counted", g: "No", m: null },
+      { k: "Place and time", g: "Google's fleet, May 2025", m: null },
+      { k: "Reservoir rule", g: "Not applicable", m: null },
+      { k: "Average or marginal", g: "Previous year's site average", m: null },
+    ];
+---
+
+<Fig id="label" n={16} lang={lang} kinds={[]} title={zh ? "一张水标签，和两个数字缺了什么" : "A water label, and what two famous figures leave blank"}>
+  <div class="lab" data-lab>
+    <div class="chips" role="group" aria-label={zh ? "示例" : "Example"}>
+      <button type="button" data-x="g" aria-pressed="true">{zh ? "“五滴” 0.26 mL" : "“Five drops”, 0.26 mL"}</button>
+      <button type="button" data-x="m" aria-pressed="false">{zh ? "“一瓶” 519 mL" : "“A bottle”, 519 mL"}</button>
+    </div>
+    <div class="card">
+      <p class="head">{zh ? "水标签" : "Water facts"}<b data-v="g">0.26 mL</b><b data-v="m" hidden>519 mL</b></p>
+      <dl>
+        {rows.map((r) => (
+          <div class="row">
+            <dt>{r.k}</dt>
+            <dd data-v="g" class:list={{ blank: !r.g }}>{r.g ?? (zh ? "未见说明" : "not stated")}</dd>
+            <dd data-v="m" hidden class:list={{ blank: !r.m }}>{r.m ?? (zh ? "未见说明" : "not stated")}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="foot" data-v="g">{zh ? "空白 0 项" : "0 blank"}</p>
+      <p class="foot" data-v="m" hidden>{zh ? `空白 ${rows.filter((r) => !r.m).length} 项（按本文读到的转述）` : `${rows.filter((r) => !r.m).length} blank (as far as the report read says)`}</p>
+    </div>
+  </div>
+  <Fragment slot="note">{zh ? "左例按谷歌论文填写；右例按二手报道填写，原文可能给出更多信息。邮件估计所用的研究方法会计入发电，但所读报道未明说。" : "The first is filled from Google's paper; the second from second-hand coverage, and the original may say more. The method behind the email estimate counts power, but the coverage read does not say so."}</Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-lab]")) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-x]")];
+    buttons.forEach((b) =>
+      b.addEventListener("click", () => {
+        buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        root.querySelectorAll<HTMLElement>("[data-v]").forEach((el) => (el.hidden = el.dataset.v !== b.dataset.x));
+      }),
+    );
+  }
+</script>
+
+<style>
+  .card {
+    max-width: 460px;
+    margin-top: 14px;
+    padding: 14px 18px;
+    border: 2px solid var(--ink);
+    background: color-mix(in srgb, var(--ground) 70%, #fff);
+  }
+  :global(html[data-mode="dark"]) .card {
+    background: color-mix(in srgb, var(--ground) 82%, #fff);
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 !important;
+    padding-bottom: 6px;
+    border-bottom: 8px solid var(--ink);
+    font: 700 24px var(--font-serif);
+  }
+  .head b {
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+  }
+  dl {
+    margin: 0;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--ink-3);
+    font-size: 13px;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0;
+  }
+  dd.blank {
+    color: var(--amber);
+    border-bottom: 2px dashed var(--amber);
+    justify-self: start;
+    padding: 0 18px 0 0;
+  }
+  .foot {
+    margin: 10px 0 0 !important;
+    font: 600 12.5px var(--font-sans);
+  }
+</style>

@@ -1,0 +1,122 @@
+---
+/** Figure 15: Ireland's metered electricity year by year; the data centres' part rises through each column. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const R = W.ireland.rows as [number, number, number][];
+const max = Math.max(...R.map((r) => r[2]));
+const last = R.length - 1;
+---
+
+<Fig id="ireland" n={15} lang={lang} wide kinds={["f"]} title={zh ? "爱尔兰的电表：十年里数据中心从 5% 到 23%" : "Ireland's meters: data centres from 5% to 23% in ten years"}>
+  <div class="ie" data-ie data-r={JSON.stringify(R)}>
+    <p class="now"><b class="big-n" data-share>{((R[last][1] / R[last][2]) * 100).toFixed(0)}%</b><span data-line>{R[last][0]}: {R[last][1].toLocaleString("en-US")} / {R[last][2].toLocaleString("en-US")} GWh</span></p>
+    <div class="cols">
+      {R.map((r, i) => (
+        <button type="button" data-i={i} aria-pressed={i === last ? "true" : "false"} aria-label={`${r[0]} ${((r[1] / r[2]) * 100).toFixed(0)}%`}>
+          <span class="col" style={`--h:${r[2] / max};--s:${r[1] / r[2]}`}><i></i></span>
+          <em>{String(r[0]).slice(2)}</em>
+        </button>
+      ))}
+    </div>
+    <p class="key"><span><i class="dc"></i>{zh ? "数据中心" : "Data centres"}</span><span><i class="rest"></i>{zh ? "其他计量用户" : "Other metered users"}</span></p>
+  </div>
+  <Fragment slot="note">{zh ? "爱尔兰中央统计局 2025 年版（含对往年的修订）。2015—2025 年全国计量用电增加约 8,400 吉瓦时，其中约四分之三来自数据中心。只含电，不含水；不区分 AI。" : "CSO Ireland, 2025 release (with revisions to earlier years). Metered demand rose about 8,400 GWh in 2015–2025, about three-quarters from data centres. Electricity only, no water; AI is not separated."}</Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-ie]")) {
+    const R: [number, number, number][] = JSON.parse(root.dataset.r!);
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-i]")];
+    const pick = (i: number) => {
+      const [y, dc, total] = R[i];
+      root.querySelector("[data-share]")!.textContent = `${((dc / total) * 100).toFixed(0)}%`;
+      root.querySelector("[data-line]")!.textContent = `${y}: ${dc.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} GWh`;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.i) === i)));
+    };
+    buttons.forEach((b) => ["click", "mouseenter", "focus"].forEach((ev) => b.addEventListener(ev, () => pick(Number(b.dataset.i)))));
+  }
+</script>
+
+<style>
+  .now {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin: 0 0 12px !important;
+  }
+  .now b {
+    color: var(--amber);
+  }
+  .now span {
+    font: 13px var(--font-mono), monospace;
+    color: var(--ink-2);
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    gap: 6px;
+    height: 210px;
+  }
+  .cols button {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-3);
+  }
+  .col {
+    align-self: end;
+    position: relative;
+    height: calc(var(--h) * 100%);
+    background: color-mix(in srgb, var(--ink) 16%, transparent);
+    border-radius: 3px 3px 0 0;
+    overflow: hidden;
+  }
+  .col i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--s) * 100%);
+    background: var(--amber);
+  }
+  .cols button[aria-pressed="true"] {
+    color: var(--ink);
+  }
+  .cols button[aria-pressed="true"] .col {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+  .cols em {
+    font: normal 11px var(--font-mono), monospace;
+  }
+  .key {
+    display: flex;
+    gap: 18px;
+    margin: 10px 0 0 !important;
+    font: 12px var(--font-sans);
+    color: var(--ink-3);
+  }
+  .key i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    background: var(--amber);
+  }
+  .key .rest {
+    background: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+  @media (max-width: 560px) {
+    .cols {
+      height: 150px;
+      gap: 3px;
+    }
+  }
+</style>

@@ -1,0 +1,202 @@
+---
+/** Figure 12: thirteen data centres on a beam: each a weight as big as its electricity, hung where its grid's water
+    intensity puts it. The pivot sits at the weighted mean; take a site off and the pivot moves. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const S = W.meta.sites as [string, number, number, number][];
+const pos = (v: number) => ((Math.log10(v) - Math.log10(0.55)) / (Math.log10(14) - Math.log10(0.55))) * 100;
+const size = (mwh: number) => 0.040 * Math.sqrt(mwh);
+const mean = S.reduce((a, s) => a + s[3], 0) / S.reduce((a, s) => a + s[1], 0);
+// stack the weights that would sit on top of each other: each clears the ones already hung near it
+const order = [...S.keys()].sort((a, b) => S[a][2] - S[b][2] || S[b][1] - S[a][1]);
+const up: number[] = [];
+order.forEach((i, n) => {
+  let at = 96;
+  for (const j of order.slice(0, n)) if (Math.abs(pos(S[i][2]) - pos(S[j][2])) < 7.5) at = Math.max(at, up[j] + size(S[j][1]) + 17);
+  up[i] = at;
+});
+---
+
+<Fig id="sites" n={12} lang={lang} wide kinds={["e"]} title={zh ? "拿掉一座机房，全样本的平均数会挪多少" : "Take one site away: how far the sample mean moves"}>
+  <div class="beam" data-beam data-s={JSON.stringify(S.map((s) => [s[0], s[1], s[2], s[3]]))}>
+    <div class="board">
+      {S.map((s, i) => (
+        <button type="button" class:list={["w", s[0].startsWith("Prineville") && "p"]} data-i={i} aria-pressed="true"
+          style={`--x:${pos(s[2])};--d:${size(s[1]).toFixed(1)}px;--b:${up[i].toFixed(0)}px`} aria-label={`${s[0]} ${s[2]} L/kWh`}>
+          <i></i><span>{s[0].split(",")[0]}</span>
+        </button>
+      ))}
+      <div class="bar"></div>
+      <div class="pivot" style={`--x:${pos(mean)}`} data-pivot><i></i><b data-mean>{mean.toFixed(2)}</b></div>
+      {[1, 2, 5, 10].map((v) => <span class="tick" style={`--x:${pos(v)}`}>{v}</span>)}
+    </div>
+    <p class="told" data-told aria-live="polite">{zh ? "点任意一处拿掉它，再点放回。" : "Click a site to take it off; click again to put it back."}</p>
+    <button type="button" class="reset" data-reset>{zh ? "全部放回" : "Put all back"}</button>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "de Vries-Gao 2025，表 4：Meta 13 个美国数据中心 2023 年用电与当地电网耗水系数（L/kWh）。圆面积表示用电量，支点在按电量加权的平均值。水量是估计值，不是任何机房的水表读数。"
+      : "de Vries-Gao 2025, Table 4: electricity of Meta's 13 US data centres in 2023 and each grid's water factor (L/kWh). Circle area shows electricity; the pivot sits at the electricity-weighted mean. The water is estimated, not read from any meter."}
+  </Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-beam]")) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const S: [string, number, number, number][] = JSON.parse(root.dataset.s!);
+    const out = new Set<number>();
+    const pos = (v: number) => ((Math.log10(v) - Math.log10(0.55)) / (Math.log10(14) - Math.log10(0.55))) * 100;
+    const full = S.reduce((a, s) => a + s[3], 0) / S.reduce((a, s) => a + s[1], 0);
+    const told = root.querySelector("[data-told]")!;
+    function draw(last?: number) {
+      const on = S.filter((_, i) => !out.has(i));
+      const mean = on.length ? on.reduce((a, s) => a + s[3], 0) / on.reduce((a, s) => a + s[1], 0) : 0;
+      root.querySelector<HTMLElement>("[data-pivot]")!.style.setProperty("--x", String(pos(mean || full)));
+      root.querySelector("[data-mean]")!.textContent = mean.toFixed(2);
+      root.querySelectorAll<HTMLButtonElement>("[data-i]").forEach((b) => b.setAttribute("aria-pressed", String(!out.has(Number(b.dataset.i)))));
+      root.style.setProperty("--tilt", `${Math.max(-2.4, Math.min(2.4, (mean - full) * 1.6))}deg`);
+      if (last === undefined) return;
+      const s = S[last];
+      const elec = ((s[1] / S.reduce((a, x) => a + x[1], 0)) * 100).toFixed(0), water = ((s[3] / S.reduce((a, x) => a + x[3], 0)) * 100).toFixed(0);
+      told.textContent = out.has(last)
+        ? zh ? `去掉 ${s[0]}（用电占 ${elec}%，估计耗水占 ${water}%）后，平均从 ${full.toFixed(2)} 变为 ${mean.toFixed(2)} 升/度。` : `Without ${s[0]} (${elec}% of electricity, ${water}% of estimated water) the mean moves from ${full.toFixed(2)} to ${mean.toFixed(2)} L/kWh.`
+        : zh ? `放回 ${s[0]}：平均 ${mean.toFixed(2)} 升/度。` : `${s[0]} back: mean ${mean.toFixed(2)} L/kWh.`;
+    }
+    root.querySelectorAll<HTMLButtonElement>("[data-i]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const i = Number(b.dataset.i);
+        out.has(i) ? out.delete(i) : out.add(i);
+        draw(i);
+      }),
+    );
+    root.querySelector("[data-reset]")!.addEventListener("click", () => {
+      out.clear();
+      draw();
+      told.textContent = zh ? "13 处全部在秤上。" : "All 13 are on the beam.";
+    });
+    draw();
+  }
+</script>
+
+<style>
+  .board {
+    position: relative;
+    height: 290px;
+    margin: 0 14px;
+  }
+  .w {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    bottom: var(--b);
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    transition: opacity 0.3s, bottom 0.4s;
+    rotate: var(--tilt, 0deg);
+  }
+  .w i {
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--water) 72%, transparent);
+    border: 1.5px solid var(--water-ink);
+  }
+  .w.p i {
+    background: color-mix(in srgb, var(--amber) 78%, transparent);
+    border-color: var(--amber);
+  }
+  .w span {
+    order: -1;
+    font: 10.5px/1.1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .w[aria-pressed="false"] {
+    opacity: 0.25;
+    translate: -50% -34px;
+  }
+  .w[aria-pressed="false"] i {
+    border-style: dashed;
+    background: transparent;
+  }
+  .bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 88px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--ink);
+    rotate: var(--tilt, 0deg);
+    transition: rotate 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .tick {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    bottom: 62px;
+    translate: -50% 0;
+    font: 11px var(--font-mono), monospace;
+    color: var(--ink-3);
+  }
+  .pivot {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    bottom: 0;
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pivot i {
+    width: 0;
+    height: 0;
+    margin-bottom: 4px;
+    border: 17px solid transparent;
+    border-top: 0;
+    border-bottom: 40px solid var(--amber);
+  }
+  .pivot b {
+    font: 600 17px var(--font-serif);
+  }
+  .told {
+    min-height: 3.2em;
+    margin: 14px 0 8px !important;
+    font: 13px/1.6 var(--font-sans);
+  }
+  .reset {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    font-size: 12.5px;
+  }
+  @media (max-width: 700px) {
+    .board {
+      height: 330px;
+      margin: 0 4px;
+    }
+    .w span {
+      font-size: 9px;
+    }
+    .w i {
+      scale: 0.72;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .w,
+    .bar,
+    .pivot {
+      transition: none;
+    }
+  }
+</style>

@@ -341,6 +341,7 @@ const GV: Record<Lang, AnalysisLayout> = {
 };
 
 import { featureLayouts } from "../studies/city-measures";
+import { waterAccountLayout } from "./water-account";
 
 export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   ...featureLayouts,
@@ -359,4 +360,6 @@ export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "yellow-river-silt": yellowRiverSiltLayout,
   "grain-moves-north": grainMovesNorthLayout,
   "switchboard-operators": switchboardLayout,
+  // rebuilt: takes the place of the one city-measures.ts still writes for it
+  "ai-water-energy": waterAccountLayout,
 };

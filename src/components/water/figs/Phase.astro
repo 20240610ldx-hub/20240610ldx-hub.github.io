@@ -1,0 +1,229 @@
+---
+/** Figure 10: the two halls' yearly water as the water behind the power changes. Where A's line is below B's, A saves
+    water; the markers are the three reservoir rules and the gas plant at the margin. Follows the opening's console. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const D = W.duel;
+const marks: [number, string][] = [
+  [0.78, zh ? "燃气边际" : "gas margin"],
+  [1.12, zh ? "一滴不记" : "none"],
+  [2.18, zh ? "按用途分摊" : "shared"],
+  [5.15, zh ? "全记给发电" : "all"],
+  [9.28, zh ? "西部·全记" : "West, all"],
+];
+---
+
+<Fig id="phase" n={10} lang={lang} wide kinds={["s"]} title={zh ? "两座 1 兆瓦机房：发电端系数过了分界，胜负就换" : "Two 1 MW halls: past the line, the winner changes"}>
+  <div class="phase" data-phase data-d={JSON.stringify(D)}>
+    <div class="ctl">
+      {(["a", "b"] as const).map((k, j) => (
+        <fieldset>
+          <legend class={k}>{zh ? (j ? "乙 · 冷却塔" : "甲 · 风冷") : j ? "B · tower" : "A · air"}</legend>
+          <label>PUE <output data-o={`pue${k}`}></output><input type="range" min="1" max="1.6" step="0.01" data-in={`pue${k}`} value={D[k].pue} /></label>
+          <label>{zh ? "现场 L/kWh(IT)" : "site L/kWh (IT)"} <output data-o={`wue${k}`}></output><input type="range" min="0" max="2.5" step="0.01" data-in={`wue${k}`} value={D[k].wue} /></label>
+        </fieldset>
+      ))}
+      <label class="grid">{zh ? "发电端 L/kWh" : "power L/kWh"} <output data-o="g"></output><input type="range" min="0" max="11" step="0.01" data-in="g" value={D.grid} /></label>
+    </div>
+    <div class="chart">
+      <svg viewBox="0 0 640 300" role="img" aria-label={zh ? "两座机房全年耗水随发电端系数变化" : "Yearly water of the two halls against the power factor"}>
+        <g data-zones></g>
+        <g class="axis">
+          <line x1="52" y1="260" x2="620" y2="260" />
+          {[0, 2, 4, 6, 8, 10].map((v) => <g transform={`translate(${52 + (v / 11) * 568},260)`}><line y2="5" /><text y="19">{v}</text></g>)}
+          <text x="620" y="292" class="r">{zh ? "发电端耗水 L/kWh →" : "water behind the power, L/kWh →"}</text>
+          <g data-yaxis></g>
+        </g>
+        <g class="rules">{marks.map(([v, t], i) => <g transform={`translate(${52 + (v / 11) * 568},0)`}><line y1="24" y2="260" /><text y={i % 2 ? 40 : 56}>{t}</text></g>)}</g>
+        <path class="la" data-la /><path class="lb" data-lb />
+        <g data-cross></g>
+        <g data-now><line y1="24" y2="260" /><circle class="pa" r="5" /><circle class="pb" r="5" /></g>
+      </svg>
+    </div>
+    <p class="verdict" data-v aria-live="polite"></p>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "假想机房：IT 负载 1 兆瓦、全年运行。甲 = 8,760 MWh × (现场强度 + PUE × 发电端系数)。竖线为前文几个系数；燃气边际按带冷却塔的联合循环中位数。"
+      : "Hypothetical halls at 1 MW of IT all year: water = 8,760 MWh × (site intensity + PUE × power factor). Vertical lines are factors from the text; the gas margin is the median combined cycle with a tower."}
+  </Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-phase]")) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const input = (k: string) => root.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const set = (k: string, v: number) => (input(k).value = String(v));
+    const X = (g: number) => 52 + (g / 11) * 568;
+    const year = (pue: number, wue: number, g: number) => 8.76 * (wue + pue * g); // thousand m³
+    const svg = root.querySelector("svg")!;
+    function draw() {
+      const v = (k: string) => input(k).valueAsNumber;
+      const pa = v("puea"), wa = v("wuea"), pb = v("pueb"), wb = v("wueb"), g = v("g");
+      for (const k of ["puea", "wuea", "pueb", "wueb", "g"]) root.querySelector(`[data-o="${k}"]`)!.textContent = v(k).toFixed(2);
+      const top = Math.max(year(pa, wa, 11), year(pb, wb, 11)) * 1.05;
+      const Y = (t: number) => 260 - (t / top) * 230;
+      svg.querySelector("[data-la]")!.setAttribute("d", `M${X(0)},${Y(year(pa, wa, 0))}L${X(11)},${Y(year(pa, wa, 11))}`);
+      svg.querySelector("[data-lb]")!.setAttribute("d", `M${X(0)},${Y(year(pb, wb, 0))}L${X(11)},${Y(year(pb, wb, 11))}`);
+      const step = top > 160 ? 50 : top > 80 ? 25 : 10;
+      let ax = "";
+      for (let t = 0; t <= top; t += step) ax += `<line x1="47" x2="52" y1="${Y(t)}" y2="${Y(t)}"/><text class="r" x="43" y="${Y(t) + 4}">${t}</text>`;
+      ax += `<text x="56" y="14">${zh ? "千 m³ / 年 ↑" : "thousand m³ a year ↑"}</text>`;
+      svg.querySelector("[data-yaxis]")!.innerHTML = ax;
+      const cross = pa === pb ? null : (wb - wa) / (pa - pb);
+      const lower = (x: number) => (year(pa, wa, x) < year(pb, wb, x) ? "a" : "b");
+      const zones = cross !== null && cross > 0 && cross < 11 ? [[0, cross], [cross, 11]] : [[0, 11]];
+      svg.querySelector("[data-zones]")!.innerHTML = zones.map(([a, b]) => `<rect class="z${lower((a + b) / 2)}" x="${X(a)}" y="24" width="${X(b) - X(a)}" height="236"/>`).join("");
+      svg.querySelector("[data-cross]")!.innerHTML = cross !== null && cross > 0 && cross < 11 ? `<circle cx="${X(cross)}" cy="${Y(year(pa, wa, cross))}" r="6"/><text x="${X(cross)}" y="${Y(year(pa, wa, cross)) - 12}">${zh ? "打平" : "tie"} ${cross.toFixed(2)}</text>` : "";
+      const now = svg.querySelector("[data-now]")!;
+      now.setAttribute("transform", `translate(${X(g)},0)`);
+      now.querySelector(".pa")!.setAttribute("cy", String(Y(year(pa, wa, g))));
+      now.querySelector(".pb")!.setAttribute("cy", String(Y(year(pb, wb, g))));
+      const d = (year(pa, wa, g) - year(pb, wb, g)) * 1000;
+      const who = Math.abs(d) < 50 ? (zh ? "两边几乎打平" : "All but level") : zh ? `${d < 0 ? "甲" : "乙"}一年少耗 ${Math.abs(d).toLocaleString("en-US", { maximumFractionDigits: 0 })} 立方米` : `${d < 0 ? "A" : "B"} saves ${Math.abs(d).toLocaleString("en-US", { maximumFractionDigits: 0 })} m³ a year`;
+      root.querySelector("[data-v]")!.textContent = zh ? `发电端 ${g.toFixed(2)} L/kWh 时：${who}。` : `At ${g.toFixed(2)} L/kWh: ${who}.`;
+    }
+    root.querySelectorAll<HTMLInputElement>("input").forEach((i) => i.addEventListener("input", draw));
+    window.addEventListener("water:duel", (e) => {
+      const s = (e as CustomEvent<{ grid: number; pue: number[]; site: number[] }>).detail;
+      set("g", s.grid); set("puea", s.pue[0]); set("pueb", s.pue[1]); set("wuea", s.site[0]); set("wueb", s.site[1]);
+      draw();
+    });
+    draw();
+  }
+</script>
+
+<style>
+  .ctl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 22px;
+    font-size: 12.5px;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+    font: 600 14px var(--font-serif);
+  }
+  legend.a::before,
+  legend.b::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    height: 3px;
+    margin-right: 7px;
+    vertical-align: middle;
+    background: var(--water);
+  }
+  legend.b::before {
+    background: var(--amber);
+  }
+  label {
+    display: block;
+  }
+  label input {
+    display: block;
+  }
+  label output {
+    float: right;
+    font-weight: 600;
+  }
+  .ctl .grid {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font: 11px var(--font-mono), "PingFang SC", monospace;
+    margin-top: 8px;
+  }
+  .axis :global(line) {
+    stroke: var(--ink-3);
+  }
+  .axis :global(text) {
+    fill: var(--ink-3);
+    text-anchor: middle;
+  }
+  .axis :global(text.r) {
+    text-anchor: end;
+  }
+  .axis :global([data-yaxis] > text:last-child) {
+    text-anchor: start;
+  }
+  .rules line {
+    stroke: var(--ink-3);
+    stroke-dasharray: 2 5;
+    opacity: 0.6;
+  }
+  .rules text {
+    fill: var(--ink-3);
+    text-anchor: middle;
+    font-size: 10px;
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 3px;
+  }
+  .la {
+    stroke: var(--water);
+    stroke-width: 2.6;
+  }
+  .lb {
+    stroke: var(--amber);
+    stroke-width: 2.6;
+  }
+  svg :global(rect.za) {
+    fill: var(--water);
+    opacity: 0.09;
+  }
+  svg :global(rect.zb) {
+    fill: var(--amber);
+    opacity: 0.11;
+  }
+  svg :global([data-cross] circle) {
+    fill: var(--ground);
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+  svg :global([data-cross] text) {
+    fill: var(--ink);
+    text-anchor: middle;
+    font-weight: 700;
+  }
+  [data-now] line {
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+  .pa {
+    fill: var(--water);
+  }
+  .pb {
+    fill: var(--amber);
+  }
+  .verdict {
+    margin: 6px 0 0 !important;
+    font: 500 17px/1.5 var(--font-serif);
+  }
+  @media (max-width: 700px) {
+    .ctl {
+      gap: 8px 14px;
+      font-size: 11.5px;
+    }
+    svg {
+      font-size: 17px;
+    }
+    .rules text {
+      display: none;
+    }
+  }
+</style>

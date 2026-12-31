@@ -1,0 +1,21 @@
+﻿key,source,url
+google,"Elsworth et al., Measuring the environmental impact of delivering AI at Google scale (arXiv 2508.15734)",https://arxiv.org/abs/2508.15734
+wapo,"Washington Post and UC Riverside estimate, as reported by Yahoo Finance",https://finance.yahoo.com/news/ai-doesn-t-just-require-184439147.html
+altman,"Sam Altman, The Gentle Singularity (2025)",https://blog.samaltman.com/the-gentle-singularity
+li,"Li, Yang, Islam, Ren, Making AI Less “Thirsty” (arXiv 2304.03271v5, 2025)",https://arxiv.org/abs/2304.03271
+mistral,"Mistral AI, Our contribution to a global environmental standard for AI (2025-07-22)",https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai
+wri,"Reig et al., Guidance for calculating water use embedded in purchased electricity (WRI, 2020)",https://www.wri.org/research/guidance-calculating-water-use-embedded-purchased-electricity
+lbnl,"Shehabi et al., 2024 United States Data Center Energy Usage Report (LBNL-2001637)",https://escholarship.org/uc/item/32d6m0d1
+macknick,"Macknick et al., Operational water consumption and withdrawal factors for electricity generating technologies, ERL 7 045802 (2012)",https://doi.org/10.1088/1748-9326/7/4/045802
+bakken,"Bakken et al., Water consumption from hydropower plants, HESS 17, 3983 (2013)",https://hess.copernicus.org/articles/17/3983/2013/
+lee,"Lee, Han, Elgowainy, Regional water consumption for hydro and thermal electricity generation in the United States, Applied Energy 210 (2018)",https://www.osti.gov/biblio/1427501
+siddik24,"Siddik et al., Spatially and temporally detailed water and carbon footprints of U.S. electricity generation and use, Water Resources Research 60 (2024)",https://doi.org/10.1029/2024WR038350
+siddik21,"Siddik, Shehabi, Marston, The environmental footprint of data centers in the United States, ERL 16 064017 (2021)",https://doi.org/10.1088/1748-9326/abfba1
+avert,"US EPA, AVERT User Manual v4.2",https://www.epa.gov/system/files/documents/2023-10/avert-user-manual-v4.2.pdf
+egrid,"US EPA, eGRID2023 summary tables",https://www.epa.gov/egrid
+devries,"de Vries-Gao, The carbon and water footprints of data centers and what this could mean for AI, Patterns (2025)",https://pmc.ncbi.nlm.nih.gov/articles/PMC12827721/
+ieap,"IEA, Powering Artificial Intelligence (2026)",https://www.iea.org/files/cd360a30-aaef-43cd-84e6-a125c3a0bc67/PoweringArtificialIntelligence.pdf
+ieak,"IEA, Key Questions on Energy and AI (2026)",https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary
+cso,"CSO Ireland, Data Centres Metered Electricity Consumption 2025",https://www.cso.ie/en/releasesandpublications/ep/p-dcmec/datacentresmeteredelectricityconsumption2025/keyfindings/
+opb,"OPB, As Google’s water demands grow, The Dalles aims to pull more from Mount Hood forest (2026-01-15)",https://www.opb.org/article/2026/01/15/as-googles-water-demands-grow-the-dalles-aims-to-pull-more-from-mount-hood-forest/
+ops,"Microsoft, Understanding Microsoft Datacenters in West Valley; Google Data Centers, Hamina",https://local.microsoft.com/blog/understanding-microsoft-datacenters-in-west-valley/
