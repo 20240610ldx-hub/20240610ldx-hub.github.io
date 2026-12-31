@@ -304,7 +304,8 @@ def holiday_gap(series: dict, official: dict, custom: set):
     for d in sorted(official):
         g = gap(d)
         if g:
-            each.append({"date": d.isoformat(), "name": official[d], "gap": round(g[0] / g[1] - 1, 4)})
+            each.append({"date": d.isoformat(), "name": official[d], "births": int(g[0]), "usual": round(g[1], 1),
+                         "gap": round(g[0] / g[1] - 1, 4)})
     return {"official": pooled(official), "officialWeekdays": pooled([d for d in official if d.weekday() < 5]),
             "custom": pooled(custom), "each": each}
 
