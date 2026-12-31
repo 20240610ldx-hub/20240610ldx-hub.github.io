@@ -60,3 +60,69 @@ export const FIXED: Record<Hour, Partial<Sky>> = {
   dusk: { phase: "dusk", elevation: 1, day: 0.97, night: 0 },
   night: { phase: "night", elevation: -30, day: 1, night: 0.3 },
 };
+
+const TERMS_ZH = [
+  "立春", "雨水", "惊蛰", "春分", "清明", "谷雨",
+  "立夏", "小满", "芒种", "夏至", "小暑", "大暑",
+  "立秋", "处暑", "白露", "秋分", "寒露", "霜降",
+  "立冬", "小雪", "大雪", "冬至", "小寒", "大寒",
+];
+const TERMS_EN = [
+  "Start of Spring", "Rain Water", "Awakening of Insects", "Vernal Equinox", "Pure Brightness", "Grain Rain",
+  "Start of Summer", "Grain Buds", "Grain in Ear", "Summer Solstice", "Minor Heat", "Major Heat",
+  "Start of Autumn", "End of Heat", "White Dew", "Autumnal Equinox", "Cold Dew", "Frost's Descent",
+  "Start of Winter", "Minor Snow", "Major Snow", "Winter Solstice", "Minor Cold", "Major Cold",
+];
+const PENTAD_ZH = ["初候", "二候", "三候"];
+const PENTAD_EN = ["1st pentad", "2nd pentad", "3rd pentad"];
+const SEASON_ANCHOR: Record<Season, [number, number]> = {
+  spring: [2, 21],
+  summer: [5, 21],
+  autumn: [8, 23],
+  winter: [11, 22],
+};
+
+export interface SolarTerm {
+  index: number;
+  zh: string;
+  en: string;
+  pentad: number;
+  pentadZh: string;
+  pentadEn: string;
+}
+
+export function solarTermAt(ms: number): SolarTerm {
+  const { longitude } = sunAt(ms);
+  const shifted = (((longitude - 315) % 360) + 360) % 360;
+  const index = Math.floor(shifted / 15) % 24;
+  const pentad = Math.min(2, Math.floor((shifted % 15) / 5));
+  return {
+    index,
+    zh: TERMS_ZH[index],
+    en: TERMS_EN[index],
+    pentad,
+    pentadZh: PENTAD_ZH[pentad],
+    pentadEn: PENTAD_EN[pentad],
+  };
+}
+
+export function wuhanMinutesNow(ms = Date.now()): number {
+  const d = new Date(ms + 8 * 3600_000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
+export function formatClock(minutes: number): string {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(m / 60)).padStart(2, "0");
+  const mm = String(m % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+export function skyAtWuhanMinutes(minutes: number, season?: Season, refMs = Date.now()): Sky {
+  const nowWuhan = new Date(refMs + 8 * 3600_000);
+  const year = nowWuhan.getUTCFullYear();
+  const [month, day] = season ? SEASON_ANCHOR[season] : [nowWuhan.getUTCMonth(), nowWuhan.getUTCDate()];
+  const targetMs = Date.UTC(year, month, day, 0, 0, 0) - 8 * 3600_000 + minutes * 60_000;
+  const s = skyAt(targetMs);
+  return season ? { ...s, season, strength: 1 } : s;
+}

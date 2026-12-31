@@ -180,6 +180,10 @@ export function initGlass(root: HTMLElement, art: any, canvas: HTMLCanvasElement
   fit();
   return {
     fit,
+    cell: () => ({
+      col: Math.max(0, Math.min(art.cols - 1, Math.floor(at.x / CELL[0]))),
+      row: Math.max(0, Math.min(art.rows - 1, Math.floor(at.y / CELL[1]))),
+    }),
     /** the picture has been taken apart, or put together again */
     rest(on: boolean) {
       off = on;

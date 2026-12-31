@@ -4,12 +4,38 @@
  * as large as its place and the window allow. It can be cut open, and then shows from left to right the
  * five states it goes through; and a glass over it shows the picture underneath.
  */
-import { chooser, crisp, measure } from "./glyphs";
+import { chooser, crisp, measure, RAMP, SHAPES } from "./glyphs";
 
-type Ink = "paper" | "night" | "colour";
+export type Ink = "paper" | "night" | "colour";
 const FILL = 1 / 0.6; // the typeface's own width: six tenths of its size
 
-export function initMachine(root: HTMLElement, family: string) {
+export interface EngineParams {
+  ramp: string;
+  shapes: string;
+  crispBy: number;
+  flatSpan: number;
+  clipLo: number;
+  clipHi: number;
+  noClip: boolean;
+  fill: number;
+}
+export const DEFAULT_ENGINE: EngineParams = {
+  ramp: RAMP,
+  shapes: SHAPES,
+  crispBy: 1.6,
+  flatSpan: 1.5,
+  clipLo: 0.015,
+  clipHi: 0.985,
+  noClip: false,
+  fill: FILL,
+};
+export interface MachineHandle {
+  getPicture: () => { src: CanvasImageSource | null; sw: number; sh: number; name: string; ink: Ink };
+  onPicture: (fn: () => void) => void;
+  applyEngine: (params: Partial<EngineParams> | null) => void;
+}
+
+export function initMachine(root: HTMLElement, family: string): MachineHandle {
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
   const $$ = <T extends HTMLElement = HTMLElement>(s: string) => Array.from(root.querySelectorAll<T>(s));
   const canvas = $<HTMLCanvasElement>("[data-out]"), g = canvas.getContext("2d")!;
@@ -19,7 +45,10 @@ export function initMachine(root: HTMLElement, family: string) {
   const wide = $<HTMLInputElement>("[data-cols]"), sharp = $<HTMLInputElement>("[data-contrast]");
   const words = $<HTMLInputElement>("[data-words]"), file = $<HTMLInputElement>("[data-file]"), say = $("[data-say]"), size = $("[data-size]");
   let ink: Ink = "colour", way: "shape" | "tone" = "shape", src: CanvasImageSource | null = null, sw = 1, sh = 1;
-  let pick = chooser(measure(family, 600, 2, FILL)), text: string[] = [], name = "characters";
+  let engine: EngineParams = { ...DEFAULT_ENGINE };
+  let pick = chooser(measure(family, 600, 2, engine.fill, engine.shapes), engine.ramp, engine.flatSpan), text: string[] = [], name = "characters";
+  const listeners = new Set<() => void>();
+  const notifyPicture = () => listeners.forEach((fn) => fn());
 
   const plate = canvas.closest<HTMLElement>("[data-plate]")!, cutter = $<HTMLButtonElement>("[data-cut]"), names = $$("[data-stage-name]");
   /** as wide as its place, but never taller than the window has room for */
@@ -57,7 +86,9 @@ export function initMachine(root: HTMLElement, family: string) {
     for (let i = 0; i < n; i++) L[i] = (0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 255;
     keep(0, small.width, small.height, (i) => L[i]);
     // the darkest and lightest hundredths become nothing and everything
-    const order = Float32Array.from(L).sort(), lo = order[Math.floor(n * 0.015)], hi = order[Math.floor(n * 0.985)], span = Math.max(0.12, hi - lo), k = Number(sharp.value);
+    const lo = engine.noClip ? 0 : (() => { const order = Float32Array.from(L).sort(); return order[Math.floor(n * Math.max(0, Math.min(0.45, engine.clipLo)))]; })();
+    const hi = engine.noClip ? 1 : (() => { const order = Float32Array.from(L).sort(); return order[Math.min(n - 1, Math.floor(n * Math.max(0.55, Math.min(1, engine.clipHi))))]; })();
+    const span = Math.max(0.12, hi - lo), k = Number(sharp.value);
     for (let i = 0; i < n; i++) {
       const x = Math.max(0, Math.min(1, (L[i] - lo) / span));
       const y = Math.max(0, Math.min(1, (x - 0.5) * k + 0.5));
@@ -73,9 +104,9 @@ export function initMachine(root: HTMLElement, family: string) {
       fg.fillStyle = "#161614";
       fg.fillRect(0, 0, full.width, full.height);
     }
-    fg.font = `600 ${cw * FILL}px ${family}`;
+    fg.font = `600 ${cw * engine.fill}px ${family}`;
     fg.textAlign = "center";
-    const v = new Float32Array(6), base = cw * FILL * 0.36;
+    const v = new Float32Array(6), base = cw * engine.fill * 0.36;
     text = [];
     for (let r = 0; r < rows; r++) {
       let line = "";
@@ -93,7 +124,7 @@ export function initMachine(root: HTMLElement, family: string) {
         }
         const mean = (v[0] + v[1] + v[2] + v[3] + v[4] + v[5]) / 6;
         for (let i = 0; i < 6; i++) sixth[(r * 3 + (i >> 1)) * cols * 2 + c * 2 + (i & 1)] = v[i];
-        const s = way === "shape" ? pick.shape(crisp(v)) : pick.tone(v);
+        const s = way === "shape" ? pick.shape(crisp(v, engine.crispBy)) : pick.tone(v);
         line += s;
         if (s === " ") continue;
         if (ink === "colour") {
@@ -268,6 +299,7 @@ export function initMachine(root: HTMLElement, family: string) {
       const img = new Image();
       img.onload = () => {
         [src, sw, sh, name] = [img, img.naturalWidth, img.naturalHeight, called];
+        notifyPicture();
         again(true);
         ok();
       };
@@ -325,6 +357,7 @@ export function initMachine(root: HTMLElement, family: string) {
     k.fillText(s, 60, c.height / 2 + px * 0.04);
     [src, sw, sh, name] = [c, c.width, c.height, s.slice(0, 24)];
     press();
+    notifyPicture();
     again();
   };
   words.addEventListener("input", write);
@@ -381,12 +414,69 @@ export function initMachine(root: HTMLElement, family: string) {
     }
   });
   $("[data-txt]").addEventListener("click", () => save(new Blob([text.join("\n")], { type: "text/plain;charset=utf-8" }), "txt"));
+  const SEAL_FRAME = Array.from({ length: 20 }, (_, row) => (row === 0 || row === 19 ? "1".repeat(20) : "1" + "0".repeat(18) + "1"));
+  const SEAL_D = ["11111100", "11111110", "11000111", ...Array(10).fill("11000011"), "11000111", "11111110", "11111100"];
+  const SEAL_L = [...Array(14).fill("11000000"), "11111111", "11111111"];
+  const drawSealGrid = (k: CanvasRenderingContext2D, pat: string[], ox: number, oy: number, step: number) => {
+    k.font = `700 ${Math.max(2, step * 1.9)}px ${family}`;
+    pat.forEach((row, iy) =>
+      [...row].forEach((bit, ix) => {
+        if (bit === "1") k.fillText("#", Math.round(ox + ix * step), Math.round(oy + iy * step));
+      }),
+    );
+  };
   $("[data-png]").addEventListener("click", () => {
+    const withFolio = root.querySelector<HTMLInputElement>("[data-folio]")?.checked ?? false;
     const c = document.createElement("canvas"), k = c.getContext("2d")!;
-    [c.width, c.height] = [full.width, full.height];
-    k.fillStyle = ink === "paper" ? "#faf9f5" : "#161614";
+    const plateBg = ink === "paper" ? "#faf9f5" : "#161614";
+    if (!withFolio) {
+      [c.width, c.height] = [full.width, full.height];
+      k.fillStyle = plateBg;
+      k.fillRect(0, 0, c.width, c.height);
+      k.drawImage(full, 0, 0);
+      c.toBlob((b) => b && save(b, "png"));
+      return;
+    }
+    const pad = Math.round(Math.max(44, Math.min(full.width, full.height) * 0.065));
+    const foot = Math.round(Math.max(72, pad * 1.45));
+    c.width = full.width + pad * 2;
+    c.height = full.height + pad + foot;
+    k.fillStyle = ink === "paper" ? "#f4f1e6" : "#1e1f1c";
     k.fillRect(0, 0, c.width, c.height);
-    k.drawImage(full, 0, 0);
+    k.fillStyle = plateBg;
+    k.fillRect(pad, pad, full.width, full.height);
+    k.drawImage(full, pad, pad);
+    k.strokeStyle = ink === "paper" ? "rgb(36 37 34 / 0.16)" : "rgb(244 242 234 / 0.14)";
+    k.lineWidth = Math.max(1, Math.round(pad / 44));
+    k.strokeRect(pad + 0.5, pad + 0.5, full.width - 1, full.height - 1);
+
+    const metaPx = Math.round(Math.max(12, Math.min(20, foot * 0.22)));
+    const subPx = Math.round(Math.max(10, metaPx * 0.84));
+    const textX = pad;
+    const footMidY = pad + full.height + foot * 0.5;
+    k.textAlign = "left";
+    k.textBaseline = "middle";
+    k.font = `500 ${metaPx}px ${family}`;
+    k.fillStyle = ink === "paper" ? "rgb(36 37 34 / 0.78)" : "rgb(236 233 222 / 0.8)";
+    const modeText = way === "shape" ? (zh ? "形状选字" : "by shape") : zh ? "明暗选字" : "by tone";
+    k.fillText(`${name}  ·  ${grid.cols} × ${grid.rows} ${zh ? "格" : "cells"}  ·  ${modeText}`, textX, footMidY - metaPx * 0.55);
+    k.font = `400 ${subPx}px ${family}`;
+    k.fillStyle = ink === "paper" ? "rgb(36 37 34 / 0.5)" : "rgb(236 233 222 / 0.5)";
+    k.fillText(zh ? "字山水 · 字符机排印" : "Landscape in Type · Character Machine", textX, footMidY + subPx * 0.72);
+
+    const sealSize = Math.round(Math.max(28, Math.min(44, foot * 0.52)));
+    const sealX = c.width - pad - sealSize;
+    const sealY = Math.round(footMidY - sealSize / 2);
+    const step = sealSize / 20;
+    k.save();
+    k.textAlign = "left";
+    k.textBaseline = "top";
+    k.fillStyle = ink === "paper" ? "#b54434" : "#cf5e4c";
+    drawSealGrid(k, SEAL_FRAME, sealX, sealY, step);
+    drawSealGrid(k, SEAL_D, sealX + step * 2, sealY + step * 2, step);
+    drawSealGrid(k, SEAL_L, sealX + step * 11, sealY + step * 2, step);
+    k.restore();
+
     c.toBlob((b) => b && save(b, "png"));
   });
 
@@ -404,7 +494,7 @@ export function initMachine(root: HTMLElement, family: string) {
       if (!e.isIntersecting) return;
       o.disconnect();
       document.fonts.load(`600 20px ${family}`).finally(() => {
-        pick = chooser(measure(family, 600, 2, FILL));
+        pick = chooser(measure(family, 600, 2, engine.fill, engine.shapes), engine.ramp, engine.flatSpan);
         const first = samples[0];
         press(first);
         load(first.dataset.sample!, first.dataset.name ?? "characters");
@@ -412,4 +502,19 @@ export function initMachine(root: HTMLElement, family: string) {
     },
     { rootMargin: "300px" },
   ).observe(root);
+
+  return {
+    getPicture: () => ({ src, sw, sh, name, ink }),
+    onPicture: (fn: () => void) => {
+      listeners.add(fn);
+    },
+    applyEngine: (params: Partial<EngineParams> | null) => {
+      engine = params ? { ...DEFAULT_ENGINE, ...params } : { ...DEFAULT_ENGINE };
+      pick = chooser(measure(family, 600, 2, engine.fill, engine.shapes), engine.ramp, engine.flatSpan);
+      if (src) {
+        set();
+        show(false);
+      }
+    },
+  };
 }

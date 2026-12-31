@@ -122,12 +122,14 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
           {
             words.map(([k, rest], wi) => (
               <>
-                {wi > 0 && <span class="fold gap" />}
+                {wi > 0 && <span class="gap" />}
                 <span class="keep">{k}</span>
                 <span class="fold">
-                  {[...rest].map((ch, i) => (
-                    <span class="ch" style={timing(i, rest.length)}>{ch}</span>
-                  ))}
+                  <span class="fold-track">
+                    {[...rest].map((ch, i) => (
+                      <span class="ch" style={timing(i, rest.length)}>{ch}</span>
+                    ))}
+                  </span>
                 </span>
               </>
             ))
@@ -273,10 +275,11 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
     gap: var(--space-8);
   }
   .wordmark {
+    --wm-track: 0.14em;
     font-family: var(--font-sans);
     font-weight: 800;
     font-size: 21px;
-    letter-spacing: 0.14em;
+    letter-spacing: var(--wm-track);
     line-height: 1;
     white-space: nowrap;
   }
@@ -288,7 +291,7 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
   .wm {
     display: inline-flex;
     align-items: center;
-    padding: 6px 0 6px 0.14em; /* the left pad optically re-centres the tracked word */
+    padding: 6px 0 6px var(--wm-track); /* the left pad optically re-centres the tracked word */
     border-radius: 3px;
     transition:
       background-color 360ms var(--ease-out) 0ms,
@@ -298,27 +301,43 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
   }
   .fold {
     display: inline-flex;
+    flex: 0 0 auto;
     overflow: hidden;
-    max-width: var(--w, 10em);
-    transition: max-width 633ms var(--ease-out);
+    width: var(--w, auto);
+    transition: width 633ms var(--ease-out);
+  }
+  .fold-track {
+    display: inline-flex;
+    flex: 0 0 auto;
+    letter-spacing: var(--wm-track);
+    white-space: nowrap;
   }
   .gap {
+    display: inline-block;
+    flex: 0 0 auto;
+    overflow: hidden;
     width: 0.42em;
+    transition: width 633ms var(--ease-out);
   }
   /* opening: the clip moves at once; each letter fades in when the clip has passed it (--in) */
   .ch {
+    display: inline-block;
+    flex: 0 0 auto;
+    opacity: 1;
     transition: opacity 200ms var(--ease-out) var(--in, 0ms);
   }
   .wordmark .keep {
     display: inline-block;
+    flex: 0 0 auto;
   }
   /* folding: letters fade out last-first (--out) before the clip starts moving (150ms) */
   .site-header[data-collapsed] .fold {
-    max-width: 0;
+    width: 0;
     transition-delay: 150ms;
   }
   .site-header[data-collapsed] .gap {
-    max-width: 0.06em;
+    width: 0.04em;
+    transition-delay: 150ms;
   }
   .site-header[data-collapsed] .ch {
     opacity: 0;
@@ -338,6 +357,7 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
   @media (prefers-reduced-motion: reduce) {
     .wm,
     .fold,
+    .gap,
     .ch,
     .site-header[data-collapsed] .wm {
       transition: none;
@@ -372,6 +392,7 @@ const timing = (i: number, n: number) => `--i:${i};--in:${revealAt((i + 0.85) / 
   /* beside a way back the whole name has some 140px on a phone */
   @media (max-width: 459.98px) {
     :global(body:not(:has([data-studybar]))) .brand:has(:global(.hd-back-sm)) .wordmark {
+      --wm-track: 0.1em;
       font-size: clamp(13px, 4.6vw, 21px);
       letter-spacing: 0.1em;
     }

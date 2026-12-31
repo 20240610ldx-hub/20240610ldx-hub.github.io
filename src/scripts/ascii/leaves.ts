@@ -29,13 +29,15 @@ export function initLeaves(root: HTMLElement, art: any, canvas: HTMLCanvasElemen
     if (sheets.length) return;
     const list = art.strokes();
     sheets = SHEETS.map((s, i) => {
-      const el = document.createElement("div"), c = document.createElement("canvas"), t = document.createElement("p"), [name] = zh ? s.zh : s.en;
+      const el = document.createElement("div"), card = document.createElement("div"), c = document.createElement("canvas"), t = document.createElement("p"), [name] = zh ? s.zh : s.en;
       el.className = "leaf";
       el.style.setProperty("--i", String(i));
+      card.className = "leaf-card";
       let n = 0;
       if (s.parts) for (let i = 0; i < list.n; i++) if (!(list.part[i] & 128) && s.parts.includes(list.part[i])) n++;
       t.innerHTML = `${name}${n && !s.only ? `<small>${n.toLocaleString("en")}${zh ? " 字" : ""}</small>` : ""}`;
-      el.append(c, t);
+      card.append(c, t);
+      el.append(card);
       stack.append(el);
       return { el, g: c.getContext("2d")!, s };
     });
@@ -91,10 +93,12 @@ export function initLeaves(root: HTMLElement, art: any, canvas: HTMLCanvasElemen
     stack.style.setProperty("--lean", `${lean.toFixed(2)}deg`);
     raf = open && Math.abs(leanTo - lean) > 0.02 ? requestAnimationFrame(sway) : 0;
   };
+  const setHover = (on: boolean) => stack.toggleAttribute("data-hover", on);
   const move = (e: PointerEvent) => {
     if (!open || busy) return;
     const h = stack.getBoundingClientRect();
     clearTimeout(turnPage);
+    setHover(true);
     pick(under(e.clientX));
     if (!still.matches) {
       leanTo = ((e.clientX - h.left) / Math.max(1, h.width) - 0.5) * -5;
@@ -104,6 +108,7 @@ export function initLeaves(root: HTMLElement, art: any, canvas: HTMLCanvasElemen
   stack.addEventListener("pointermove", move);
   stack.addEventListener("pointerdown", move);
   stack.addEventListener("pointerleave", () => {
+    setHover(false);
     pick(-1);
     if (open) leafThrough(1);
   });
@@ -134,6 +139,7 @@ export function initLeaves(root: HTMLElement, art: any, canvas: HTMLCanvasElemen
     } else {
       root.dataset.apart = "ready";
       clearTimeout(turnPage);
+      setHover(false);
       leanTo = 0;
       stack.style.setProperty("--lean", "0deg");
       pick(-1);
