@@ -1,0 +1,191 @@
+---
+/**
+ * Who stepped in: for one commodity, what the sample received from each supplier in April–July of both years. Gulf
+ * suppliers in rust, the rest in teal; the change stands at the right.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { COMMODITY, PARTNER, GULF_CODES } from "../../data/forms/supply-labels";
+import { tonnes } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const S = D.stepped as Record<string, { world: number[]; by: Record<string, number[]> }>;
+const com = D.commodities as Record<string, { share: number }>;
+const ids = Object.keys(com).filter((c) => S[c]).sort((a, b) => com[b].share - com[a].share);
+const data = Object.fromEntries(
+  ids.map((c) => {
+    const rows = Object.entries(S[c].by)
+      .map(([q, [a, b]]) => ({ q, a, b }))
+      .sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b))
+      .slice(0, 10);
+    const rest = rows.reduce((s, r) => [s[0] - r.a, s[1] - r.b], [...S[c].world]);
+    return [c, { rows: [...rows, { q: "-1", a: Math.max(0, rest[0]), b: Math.max(0, rest[1]) }], world: S[c].world }];
+  }),
+);
+const names = Object.fromEntries(Object.entries(PARTNER).map(([k, v]) => [k, v[lang]]));
+const first = ids.includes("crude") ? "crude" : ids[0];
+---
+
+<Plate
+  id="stepped"
+  title={zh ? "缺掉的那一块，是谁补的" : "Who filled the gap"}
+  sub={zh ? "样本进口方合计，4—7 月。选一类货：左边两列是两年从各供应方收到的量，右边是增减。" : "The sample’s importers together, April–July. Pick a commodity: two columns of what each supplier sent in the two years, and the change."}
+  layer={zh ? "海关记录计算" : "From customs records"}
+>
+  <div class="ctl" role="group" aria-label={zh ? "货类" : "Commodity"}>
+    {ids.map((c) => <button type="button" data-com={c} aria-pressed={c === first ? "true" : "false"}>{COMMODITY[c][lang]}</button>)}
+  </div>
+  <p class="total" data-total></p>
+  <div class="rows" data-rows></div>
+  <script type="application/json" data-stepped set:html={JSON.stringify({ data, names, gulf: GULF_CODES, first })} />
+  <Fragment slot="note">
+    {zh
+      ? "只列每类货里最大的十个供应方，其余合为“其他”。稀有气体按金额（美元）。各进口方样本不同，见图“谁少收了什么”。来源：UN Comtrade 月度数据。"
+      : "The ten largest suppliers of each commodity; the rest as “others”. Rare gases by value (US dollars). The importers differ by commodity, as in the figure above. Source: UN Comtrade monthly data."}
+  </Fragment>
+</Plate>
+
+<script>
+  import { tonnes } from "../../lib/supply-chart";
+  const root = document.getElementById("stepped");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const D = JSON.parse(root.querySelector("[data-stepped]")!.textContent!) as {
+      data: Record<string, { rows: { q: string; a: number; b: number }[]; world: number[] }>;
+      names: Record<string, string>;
+      gulf: string[];
+      first: string;
+    };
+    const box = root.querySelector<HTMLElement>("[data-rows]")!, total = root.querySelector<HTMLElement>("[data-total]")!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    let lines = new Map<string, HTMLElement>();
+    const show = (c: string) => {
+      const d = D.data[c];
+      const usd = c === "raregas";
+      const fmt = (v: number) => (usd ? (zh ? `${(v / 1e4).toFixed(0)} 万美元` : `$${(v / 1e6).toFixed(1)}m`) : tonnes(v, zh));
+      const top = Math.max(1, ...d.rows.flatMap((r) => [r.a, r.b]));
+      const gulf = (x: "a" | "b") => d.rows.filter((r) => D.gulf.includes(r.q)).reduce((s, r) => s + r[x], 0);
+      total.innerHTML = zh
+        ? `合计 <b>${fmt(d.world[0])}</b> → <b>${fmt(d.world[1])}</b>；其中来自海湾 ${fmt(gulf("a"))} → ${fmt(gulf("b"))}。`
+        : `In all <b>${fmt(d.world[0])}</b> → <b>${fmt(d.world[1])}</b>; from the Gulf ${fmt(gulf("a"))} → ${fmt(gulf("b"))}.`;
+      // keep rows by supplier so that they slide rather than blink between commodities
+      const next = new Map<string, HTMLElement>();
+      box.style.minHeight = `${d.rows.length * 28 + 24}px`;
+      d.rows.forEach((r, i) => {
+        let el = lines.get(r.q);
+        if (!el) {
+          el = document.createElement("div");
+          el.className = `ln${D.gulf.includes(r.q) ? " gulf" : ""}${r.q === "-1" ? " rest" : ""}`;
+          el.innerHTML = `<span class="who">${esc(D.names[r.q] ?? r.q)}</span><span class="c"><i></i><em></em></span><span class="c"><i></i><em></em></span><span class="chg"></span>`;
+          el.style.opacity = "0";
+          box.appendChild(el);
+          requestAnimationFrame(() => (el!.style.opacity = ""));
+        }
+        el.style.transform = `translateY(${i * 28}px)`;
+        const [a, b] = el.querySelectorAll<HTMLElement>(".c");
+        const full = matchMedia("(max-width: 600px)").matches ? 44 : 62;
+        a.querySelector("i")!.style.width = `${(r.a / top) * full}%`;
+        b.querySelector("i")!.style.width = `${(r.b / top) * full}%`;
+        a.querySelector("em")!.textContent = r.a ? fmt(r.a) : "—";
+        b.querySelector("em")!.textContent = r.b ? fmt(r.b) : "—";
+        const diff = r.b - r.a;
+        const chg = el.querySelector<HTMLElement>(".chg")!;
+        chg.textContent = diff === 0 ? "0" : `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))}`;
+        chg.className = `chg ${diff > 0 ? "up" : "down"}`;
+        next.set(r.q, el);
+      });
+      lines.forEach((el, q) => !next.has(q) && el.remove());
+      lines = next;
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-com]").forEach((b) =>
+      b.addEventListener("click", () => {
+        root.querySelectorAll("[data-com]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        show(b.dataset.com!);
+      }),
+    );
+    show(D.first);
+  }
+</script>
+
+<style>
+  .total {
+    margin-bottom: 10px !important;
+    font-size: 14px !important;
+  }
+  .rows {
+    position: relative;
+  }
+  .rows :global(.ln) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    display: grid;
+    grid-template-columns: minmax(80px, 120px) 1fr 1fr minmax(78px, 110px);
+    gap: 12px;
+    align-items: center;
+    height: 28px;
+    border-top: 1px solid var(--line-soft);
+    transition:
+      transform 420ms var(--ease-out),
+      opacity 300ms var(--ease-out);
+  }
+  .rows :global(.c) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .rows :global(.c i) {
+    flex: none;
+    height: 11px;
+    min-width: 1px;
+    background: var(--sc-other);
+    transition: width 420ms var(--ease-out);
+  }
+  .rows :global(.gulf .c i) {
+    background: var(--sc-gulf);
+  }
+  .rows :global(.rest .c i) {
+    background: var(--sc-mute);
+  }
+  .rows :global(.gulf .who) {
+    color: var(--sc-gulf);
+    font-weight: 600;
+  }
+  .rows :global(em) {
+    font-style: normal;
+    font-size: 11.5px;
+    color: var(--fg-2);
+    white-space: nowrap;
+  }
+  .rows :global(.chg) {
+    text-align: right;
+    white-space: nowrap;
+    font-size: 12.5px;
+  }
+  .rows :global(.chg.up) {
+    color: var(--sc-other);
+  }
+  .rows :global(.chg.down) {
+    color: var(--sc-gulf);
+  }
+  @media (max-width: 600px) {
+    .rows :global(.ln) {
+      grid-template-columns: 68px 1fr 1fr 64px;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .rows :global(em) {
+      font-size: 10px;
+    }
+    .rows :global(.chg) {
+      font-size: 11px;
+    }
+  }
+</style>

@@ -1,0 +1,216 @@
+---
+/**
+ * International benchmark prices beside the study's own unit values: the World Bank's monthly averages, each set to
+ * 100 in February 2026. Copper, which does not pass the strait, is there as a control.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const P = D.prices as Record<string, (number | null)[] | string[]>;
+const all = P.months as string[];
+const from = all.indexOf("2025-01");
+const months = all.slice(from);
+const base = all.indexOf("2026-02");
+const SERIES: [string, string, string, string, boolean][] = [
+  ["dubai", "迪拜原油", "Dubai crude", "美元/桶", true],
+  ["gas_europe", "欧洲天然气", "Europe gas", "美元/百万英热", true],
+  ["lng_japan", "日本 LNG", "Japan LNG", "美元/百万英热", false],
+  ["urea", "尿素", "Urea", "美元/吨", true],
+  ["dap", "磷酸二铵", "DAP", "美元/吨", false],
+  ["aluminium", "原铝", "Aluminium", "美元/吨", true],
+  ["nickel", "镍", "Nickel", "美元/吨", false],
+  ["copper", "铜（对照）", "Copper (control)", "美元/吨", true],
+];
+const series = SERIES.map(([k, z, e, unit, on]) => {
+  const v = (P[k] as (number | null)[]);
+  return { k, name: zh ? z : e, unit: zh ? unit : unit.replace("美元/桶", "$/bbl").replace("美元/百万英热", "$/mmbtu").replace("美元/吨", "$/t"), on, raw: v.slice(from), idx: v.slice(from).map((x) => (x === null ? null : Math.round((x / (v[base] as number)) * 1000) / 10)) };
+});
+---
+
+<Plate
+  id="bench"
+  title={zh ? "国际基准价：哪些涨了，铜也涨了多少" : "Benchmark prices: what rose, and how much copper rose too"}
+  sub={zh ? "世界银行月度均价，2026 年 2 月 = 100。铜不经过霍尔木兹，留作对照。点名称增减曲线，移到图上看当月价格。" : "World Bank monthly averages, February 2026 = 100. Copper does not pass Hormuz and stands as a control. Toggle lines by name; point at the chart for a month’s prices."}
+  layer={zh ? "观测记录" : "Observed"}
+>
+  <div class="ctl" role="group" aria-label={zh ? "价格序列" : "Price series"}>
+    {series.map((s) => <button type="button" data-series={s.k} aria-pressed={s.on ? "true" : "false"}><i class={`sw c-${s.k}`}></i>{s.name}</button>)}
+  </div>
+  <svg viewBox="0 0 1000 340" role="img" aria-label={zh ? "基准价指数逐月曲线" : "Monthly benchmark price index"} data-chart></svg>
+  <p class="read" data-read aria-live="polite"></p>
+  <script type="application/json" data-bench set:html={JSON.stringify({ months, series })} />
+  <Fragment slot="note">
+    {zh
+      ? "来源：World Bank Commodity Price Data（Pink Sheet），读取日 2026 年 12 月 31 日；最新月份为 11 月。基准价是特定市场的现货或指数价，不等于任何一个进口方付的价。"
+      : "Source: World Bank Commodity Price Data (the Pink Sheet), read 31 December 2026; latest month November. A benchmark is a spot or index price in one market, not what any importer paid."}
+  </Fragment>
+</Plate>
+
+<script>
+  const root = document.getElementById("bench");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    type S = { k: string; name: string; unit: string; on: boolean; raw: (number | null)[]; idx: (number | null)[] };
+    const D = JSON.parse(root.querySelector("[data-bench]")!.textContent!) as { months: string[]; series: S[] };
+    const svg = root.querySelector<SVGSVGElement>("[data-chart]")!;
+    const read = root.querySelector<HTMLElement>("[data-read]")!;
+    const small = matchMedia("(max-width: 600px)");
+    const on = new Set(D.series.filter((s) => s.on).map((s) => s.k));
+    let at = D.months.length - 1;
+    const label = (m: string) => (zh ? `${Number(m.slice(0, 4))} 年 ${Number(m.slice(5))} 月` : new Date(`${m}-15`).toLocaleDateString("en-GB", { month: "short", year: "numeric" }));
+    const geo = () => {
+      const W = 1000, H = small.matches ? 560 : 340, L = small.matches ? 70 : 44, R = 12, T = 16, B = small.matches ? 44 : 28;
+      return { W, H, L, R, T, B, x: (i: number) => L + (i / (D.months.length - 1)) * (W - L - R) };
+    };
+    const draw = () => {
+      const { W, H, L, R, T, B, x } = geo();
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const shown = D.series.filter((s) => on.has(s.k));
+      const vals = shown.flatMap((s) => s.idx.filter((v): v is number => v !== null));
+      const lo = Math.floor(Math.min(80, ...vals) / 20) * 20, hi = Math.ceil(Math.max(130, ...vals) / 20) * 20;
+      const y = (v: number) => H - B - ((v - lo) / (hi - lo)) * (H - T - B);
+      let g = "";
+      for (let v = lo; v <= hi; v += hi - lo > 160 ? 40 : 20) g += `<line class="grid${v === 100 ? " base" : ""}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="yl" x="${L - 8}" y="${y(v) + 4}">${v}</text>`;
+      const war = D.months.indexOf("2026-02") + 0.5;
+      g += `<line class="war" x1="${x(war)}" x2="${x(war)}" y1="${T}" y2="${H - B}"/><text class="wart" x="${x(war) - 6}" y="${T + 12}">${zh ? "开战" : "War"}</text>`;
+      for (const m of ["2025-01", "2026-01"]) g += `<text class="xl" x="${x(D.months.indexOf(m))}" y="${H - 8}">${m.slice(0, 4)}</text>`;
+      for (const s of shown) {
+        const d = s.idx.map((v, i) => (v === null ? null : `${x(i).toFixed(1)} ${y(v).toFixed(1)}`)).filter(Boolean);
+        g += `<path class="ln c-${s.k}" d="M${d.join("L")}"/>`;
+        const v = s.idx[at];
+        if (v !== null) g += `<circle class="dot c-${s.k}" cx="${x(at)}" cy="${y(v)}" r="${small.matches ? 7 : 4}"/>`;
+      }
+      g += `<line class="cur" x1="${x(at)}" x2="${x(at)}" y1="${T}" y2="${H - B}"/>`;
+      svg.innerHTML = g;
+      read.textContent = `${label(D.months[at])}${zh ? "：" : ": "}${shown.map((s) => `${s.name} ${s.raw[at] === null ? "—" : Math.round(s.raw[at] as number).toLocaleString("en-US")} ${s.unit}（${s.idx[at] === null ? "—" : Math.round(s.idx[at] as number)}）`).join(zh ? "；" : "; ")}`;
+    };
+    const point = (e: PointerEvent) => {
+      const r = svg.getBoundingClientRect(), { W, L, R } = geo();
+      const px = ((e.clientX - r.left) / r.width) * W;
+      const i = Math.max(0, Math.min(D.months.length - 1, Math.round(((px - L) / (W - L - R)) * (D.months.length - 1))));
+      if (i !== at) {
+        at = i;
+        draw();
+      }
+    };
+    svg.addEventListener("pointermove", point);
+    svg.addEventListener("pointerdown", point);
+    root.querySelectorAll<HTMLButtonElement>("[data-series]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const k = b.dataset.series!;
+        if (on.has(k) && on.size > 1) on.delete(k);
+        else on.add(k);
+        b.setAttribute("aria-pressed", String(on.has(k)));
+        draw();
+      }),
+    );
+    small.addEventListener("change", draw);
+    draw();
+  }
+</script>
+
+<style>
+  svg {
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+  svg :global(.grid) {
+    stroke: var(--line-soft);
+  }
+  svg :global(.grid.base) {
+    stroke: var(--line);
+    stroke-width: 1.4;
+  }
+  svg :global(:is(.yl, .xl, .wart)) {
+    font-size: 11px;
+    fill: var(--fg-3);
+  }
+  svg :global(.yl) {
+    text-anchor: end;
+  }
+  svg :global(.wart) {
+    fill: var(--sc-ink);
+    text-anchor: end;
+  }
+  svg :global(.war) {
+    stroke: var(--sc-ink);
+    stroke-dasharray: 3 3;
+  }
+  svg :global(.cur) {
+    stroke: var(--sc-ink);
+    opacity: 0.25;
+  }
+  svg :global(.ln) {
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+  }
+  /* one hue a series, lines and swatches alike */
+  .art,
+  svg,
+  .sw {
+    --p-dubai: var(--sc-gulf);
+    --p-gas_europe: var(--sc-door);
+    --p-lng_japan: #8a6d9e;
+    --p-urea: var(--sc-other);
+    --p-dap: #5f8a4c;
+    --p-aluminium: #7b8794;
+    --p-nickel: #a4785a;
+    --p-copper: var(--fg-3);
+  }
+  svg :global(.c-dubai) { stroke: var(--p-dubai); color: var(--p-dubai); }
+  svg :global(.c-gas_europe) { stroke: var(--p-gas_europe); color: var(--p-gas_europe); }
+  svg :global(.c-lng_japan) { stroke: var(--p-lng_japan); color: var(--p-lng_japan); }
+  svg :global(.c-urea) { stroke: var(--p-urea); color: var(--p-urea); }
+  svg :global(.c-dap) { stroke: var(--p-dap); color: var(--p-dap); }
+  svg :global(.c-aluminium) { stroke: var(--p-aluminium); color: var(--p-aluminium); }
+  svg :global(.c-nickel) { stroke: var(--p-nickel); color: var(--p-nickel); }
+  svg :global(.c-copper) { stroke: var(--p-copper); color: var(--p-copper); }
+  svg :global(path.c-copper) {
+    stroke-dasharray: 6 5;
+  }
+  svg :global(.dot) {
+    fill: currentColor;
+    stroke: var(--bg-1);
+    stroke-width: 1.5;
+  }
+  .sw {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+    vertical-align: -1px;
+  }
+  .sw.c-dubai { background: var(--p-dubai); }
+  .sw.c-gas_europe { background: var(--p-gas_europe); }
+  .sw.c-lng_japan { background: var(--p-lng_japan); }
+  .sw.c-urea { background: var(--p-urea); }
+  .sw.c-dap { background: var(--p-dap); }
+  .sw.c-aluminium { background: var(--p-aluminium); }
+  .sw.c-nickel { background: var(--p-nickel); }
+  .sw.c-copper { background: var(--p-copper); }
+  button[aria-pressed="false"] .sw {
+    opacity: 0.35;
+  }
+  .read {
+    margin-top: 10px !important;
+    min-height: 4.4em;
+    font-size: 12.5px !important;
+    color: var(--fg-2);
+  }
+  @media (max-width: 600px) {
+    svg :global(:is(.yl, .xl, .wart)) {
+      font-size: 30px;
+    }
+    svg :global(.ln) {
+      stroke-width: 4;
+    }
+  }
+</style>

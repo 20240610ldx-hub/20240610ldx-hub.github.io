@@ -1,0 +1,230 @@
+---
+/**
+ * Where each gap came from: the change in what the sample took from the Gulf and from everywhere else, April–July
+ * 2026 against 2025, each as a share of what it took in 2025. Pick a good for the suppliers behind it.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { COMMODITY, GULF_CODES, PARTNER } from "../../data/forms/supply-labels";
+import { dollars, pct, tonnes } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const S = D.stepped as Record<string, { world: number[]; by: Record<string, number[]> }>;
+const amount = (c: string, v: number) => (c === "raregas" ? dollars(v, zh) : tonnes(v, zh));
+const signed = (c: string, v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + amount(c, Math.abs(v));
+const rows = Object.keys(S)
+  .filter((c) => c !== "acid")
+  .map((c) => {
+    const [w0, w1] = S[c].world;
+    const by = Object.entries(S[c].by).map(([q, [a, b]]) => ({ q, d: b - a }));
+    const gulf = by.filter((s) => GULF_CODES.includes(s.q)).reduce((s, x) => s + x.d, 0);
+    const other = w1 - w0 - gulf;
+    const name = (q: string) => PARTNER[q]?.[lang] ?? (zh ? "其他" : "others");
+    const list = (v: typeof by) => v.slice(0, 3).filter((x) => Math.abs(x.d) > w0 * 0.01).map((x) => `${name(x.q)} ${signed(c, x.d)}`).join(zh ? "、" : ", ") || (zh ? "无" : "none");
+    const up = [...by].sort((a, b) => b.d - a.d).filter((x) => x.d > 0);
+    const down = [...by].sort((a, b) => a.d - b.d).filter((x) => x.d < 0);
+    return {
+      c, w0, gulf: gulf / w0, other: other / w0, net: (w1 - w0) / w0,
+      detail: zh
+        ? [`总量 ${amount(c, w0)} → ${amount(c, w1)}；海湾 ${signed(c, gulf)}，海湾以外合计 ${signed(c, other)}。`, `增得最多：${list(up)}。`, `减得最多：${list(down)}。`]
+        : [`Total ${amount(c, w0)} → ${amount(c, w1)}; the Gulf ${signed(c, gulf)}, everyone else ${signed(c, other)}.`, `Largest gains: ${list(up)}.`, `Largest falls: ${list(down)}.`],
+    };
+  })
+  .sort((a, b) => a.net - b.net);
+const reach = Math.max(...rows.map((r) => Math.max(-(Math.min(r.gulf, 0) + Math.min(r.other, 0)), Math.max(r.gulf, 0) + Math.max(r.other, 0))));
+const scale = Math.ceil(reach * 20) / 20;
+const pos = (v: number) => 50 + (v / scale) * 50;
+const span = (from: number, to: number) => `left:${pos(Math.min(from, to))}%;width:${Math.abs(pos(to) - pos(from))}%`;
+// the bars on each side of nought stack from the middle outwards: the Gulf's first
+const bars = (r: (typeof rows)[number]) => {
+  const out: { cls: string; style: string }[] = [];
+  let left = 0, right = 0;
+  for (const [cls, v] of [["gulf", r.gulf], ["other", r.other]] as const) {
+    if (v < 0) {
+      out.push({ cls, style: span(left, left + v) });
+      left += v;
+    } else {
+      out.push({ cls, style: span(right, right + v) });
+      right += v;
+    }
+  }
+  return out;
+};
+---
+
+<Plate
+  id="origins"
+  title={zh ? "缺口从哪里来：海湾少供的，别处补了多少" : "Where each gap came from: what the Gulf stopped sending and what others added"}
+  sub={zh ? "样本合计，4—7 月对上年同期。每一格是占 2025 年同期进口量的百分比；黑点是净变化。点一类货，看背后是哪些供应方。" : "Sample totals, April–July against a year before, each as a share of what was taken in 2025; the black dot is the net change. Pick a good to see the suppliers behind it."}
+  layer={zh ? "海关记录计算" : "From customs records"}
+>
+  <div class="rows">
+    <p class="axis" aria-hidden="true"><span></span><span><em>−{pct(scale)}</em><em>0</em><em>+{pct(scale)}</em></span><span></span></p>
+    {rows.map((r, i) => (
+      <button type="button" class="row" data-row={r.c} aria-pressed={i === 0 ? "true" : "false"} aria-label={`${COMMODITY[r.c][lang]} ${pct(r.net, true)}`}>
+        <span>{COMMODITY[r.c][lang]}</span>
+        <span class="track">
+          {bars(r).map((b) => <i class={b.cls} style={b.style}></i>)}
+          <i class="zero"></i>
+          <i class="net" style={`left:${pos(r.net)}%`}></i>
+        </span>
+        <span class="num">{pct(r.net, true)}</span>
+      </button>
+    ))}
+  </div>
+  <p class="keys">
+    <span class="k gulf">{zh ? "从海湾" : "From the Gulf"}</span>
+    <span class="k other">{zh ? "从别处" : "From everyone else"}</span>
+    <span class="k net">{zh ? "净变化" : "Net"}</span>
+  </p>
+  <div class="detail" data-detail aria-live="polite">
+    {rows.map((r, i) => (
+      <div data-for={r.c} hidden={i !== 0}>
+        <p class="dt">{COMMODITY[r.c][lang]}</p>
+        {r.detail.map((line) => <p>{line}</p>)}
+      </div>
+    ))}
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "样本 16 方合计；稀有气体按金额，其余按净重。硫酸没有海湾来货，不列。供应方只按点名国家计，海关里未点名的“其他”计入“别处”。来源：UN Comtrade。"
+      : "Totals of the sixteen importers; rare gases by value, the rest by net weight. Sulphuric acid, which had no Gulf supplier, is left out. Unnamed partners count as “everyone else”. Source: UN Comtrade."}
+  </Fragment>
+</Plate>
+
+<script>
+  const root = document.getElementById("origins");
+  root?.querySelectorAll<HTMLButtonElement>("[data-row]").forEach((b) =>
+    b.addEventListener("click", () => {
+      root.querySelectorAll("[data-row]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      root.querySelectorAll<HTMLElement>("[data-for]").forEach((d) => (d.hidden = d.dataset.for !== b.dataset.row));
+    }),
+  );
+</script>
+
+<style>
+  .axis,
+  .row {
+    display: grid;
+    grid-template-columns: minmax(96px, 150px) 1fr 58px;
+    align-items: center;
+    gap: 10px;
+  }
+  .axis {
+    font-size: 11px;
+    color: var(--fg-3);
+  }
+  .axis span:nth-child(2) {
+    display: flex;
+    justify-content: space-between;
+  }
+  .axis em {
+    font-style: normal;
+  }
+  .row {
+    width: 100%;
+    min-height: 30px;
+    padding: 0;
+    font: 13px var(--font-sans);
+    color: var(--sc-ink);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--line-soft);
+    cursor: pointer;
+  }
+  .row:hover {
+    background: color-mix(in srgb, var(--sc-ink) 5%, transparent);
+  }
+  .row[aria-pressed="true"] {
+    font-weight: 600;
+    background: color-mix(in srgb, var(--sc-ink) 9%, transparent);
+  }
+  .track {
+    position: relative;
+    height: 20px;
+  }
+  .track i {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+  }
+  .track .gulf {
+    background: var(--sc-gulf);
+  }
+  .track .other {
+    background: var(--sc-other);
+  }
+  .track .zero {
+    left: 50%;
+    top: -1px;
+    bottom: -1px;
+    width: 1px;
+    background: var(--fg-3);
+  }
+  .track .net {
+    top: 6px;
+    bottom: auto;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    background: var(--sc-ink);
+    border: 1.5px solid var(--bg-1);
+    border-radius: 50%;
+  }
+  .num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 10px !important;
+    font-size: 12px !important;
+    color: var(--fg-2);
+  }
+  .k::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 10px;
+    margin-right: 6px;
+    background: var(--sc-gulf);
+  }
+  .k.other::before {
+    background: var(--sc-other);
+  }
+  .k.net::before {
+    width: 9px;
+    height: 9px;
+    background: var(--sc-ink);
+    border-radius: 50%;
+  }
+  .detail {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: color-mix(in srgb, var(--sc-sand) 38%, transparent);
+    border-radius: 6px;
+  }
+  .detail p {
+    margin-top: 2px !important;
+  }
+  .detail .dt {
+    font-weight: 600;
+  }
+  @media (max-width: 600px) {
+    .axis,
+    .row {
+      grid-template-columns: 92px 1fr 44px;
+      gap: 6px;
+      font-size: 12px;
+    }
+  }
+</style>

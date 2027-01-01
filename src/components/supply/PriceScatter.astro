@@ -1,0 +1,204 @@
+---
+/**
+ * A shortfall can mean two things: nothing to buy (the price of what still came jumped) or nothing bought (the price
+ * held). Each cell's shortfall against the change in its unit price.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { COMMODITY, IMPORTER } from "../../data/forms/supply-labels";
+import { linear, pct, ticks } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const cells = (D.cells as { r: string; c: string; short: number; price: number | null }[]).filter((c) => c.price !== null) as { r: string; c: string; short: number; price: number }[];
+const cut = D.verdicts.cut;
+const W = 1000, H = 540, L = 56, R = 16, T = 24, B = 46;
+const xLo = -0.8, xHi = 1, yLo = -0.4, yHi = 2.2;
+const x = linear(xLo, xHi, L, W - R), y = linear(yLo, yHi, H - B, T);
+const cx = (v: number) => x(Math.max(xLo, Math.min(xHi, v))), cy = (v: number) => y(Math.max(yLo, Math.min(yHi, v)));
+const named = cells.filter((c) => c.short > cut || c.price > 1.2).sort((a, b) => b.short - a.short);
+// the cells past the line, from the right: a phone numbers these and lists them under the chart
+const past = cells.filter((c) => c.short > cut).sort((a, b) => b.short - a.short);
+const name = (c: { r: string; c: string }) => (zh ? `${IMPORTER[c.r].zh}${COMMODITY[c.c].zh}` : `${IMPORTER[c.r].en} ${COMMODITY[c.c].en.toLowerCase()}`);
+const placed: { x: number; y: number }[] = [];
+const labels = named.map((c) => {
+  const px = cx(c.short), py = cy(c.price);
+  let ty = py + 4;
+  for (let k = 0; k < 8; k++) {
+    if (!placed.some((q) => Math.abs(q.x - px) < 130 && Math.abs(q.y - ty) < 14)) break;
+    ty += k % 2 ? -28 - k * 7 : 14 + k * 7;
+  }
+  placed.push({ x: px, y: ty });
+  return { c, px, py, ty, end: px > W - 180 };
+});
+---
+
+<Plate
+  id="prices"
+  title={zh ? "少收的货：买不到，还是不买了？" : "Short of it: could not buy, or did not?"}
+  sub={zh ? "每个点是一个格子。向右表示缺口大，向上表示到货单价涨得多。虚线右边的缺口超出了平常的起伏。" : "Each point is one cell. Further right, a larger shortfall; higher, a steeper rise in unit price. Beyond the dashed line, the shortfall exceeds the ordinary range."}
+  layer={zh ? "本研究计算" : "Our computation"}
+>
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={zh ? "缺口与单价变化：缺口超出平常的格子里，多数单价上涨超过两成，少数持平" : "Shortfall against unit-price change: most cells short beyond the ordinary range saw prices jump over 20%, a few held"}>
+    <rect x={x(cut)} y={T} width={x(xHi) - x(cut)} height={y(0.2) - T} class="q up" />
+    <rect x={x(cut)} y={y(0.1)} width={x(xHi) - x(cut)} height={y(-0.1) - y(0.1)} class="q flat" />
+    {ticks(-0.8, 1, 0.2).map((v) => (
+      <g>
+        <line x1={x(v)} x2={x(v)} y1={T} y2={H - B} class:list={["grid", { zero: Math.abs(v) < 1e-9 }]} />
+        <text x={x(v)} y={H - B + 18} class="xt">{pct(v)}</text>
+      </g>
+    ))}
+    {[-0.4, 0, 0.4, 0.8, 1.2, 1.6, 2.0].map((v) => (
+      <g>
+        <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} class:list={["grid", { zero: v === 0 }]} />
+        <text x={L - 8} y={y(v) + 4} class="yt">{pct(v, true)}</text>
+      </g>
+    ))}
+    <line x1={x(cut)} x2={x(cut)} y1={T} y2={H - B} class="cut" />
+    <text x={x(cut) + 6} y={H - B - 8} class="cutt">{zh ? `平常起伏的上限 ${pct(cut)}` : `Ordinary range ends at ${pct(cut)}`}</text>
+    <text x={x(xHi) - 4} y={T + 16} class="qt end">{zh ? "买不到：少了，也贵了" : "Could not buy: less, and dearer"}</text>
+    <text x={x(xHi) - 4} y={y(-0.1) + 16} class="qt end">{zh ? "不买了：少了，价没动" : "Did not buy: less, price held"}</text>
+    <text x={W - R} y={H - 6} class="ax end">{zh ? "缺口 →" : "Shortfall →"}</text>
+    <text x={L} y={T - 8} class="ax">{zh ? "↑ 单价变化" : "↑ Unit price change"}</text>
+    {cells.map((c) => (
+      <circle cx={cx(c.short)} cy={cy(c.price)} r={c.short > cut ? 7 : 4.5} class:list={["pt", { big: c.short > cut }]}>
+        <title>{`${IMPORTER[c.r][lang]} · ${COMMODITY[c.c][lang]} · ${zh ? "缺口" : "shortfall"} ${pct(c.short)} · ${zh ? "单价" : "unit price"} ${pct(c.price, true)}`}</title>
+      </circle>
+    ))}
+    {labels.map((l) => (
+      <g class="lb">
+        {Math.abs(l.ty - l.py - 4) > 3 && <line x1={l.px} y1={l.py} x2={l.px + (l.end ? -9 : 9)} y2={l.ty - 4} />}
+        <text x={l.px + (l.end ? -11 : 11)} y={l.ty} text-anchor={l.end ? "end" : "start"}>{name(l.c)}</text>
+      </g>
+    ))}
+    {past.map((c, i) => <text class="no" x={cx(c.short) - 14} y={cy(c.price) + 10}>{i + 1}</text>)}
+  </svg>
+  <ol class="past">
+    {past.map((c) => (
+      <li>
+        {name(c)} <span>{zh ? `缺口 ${pct(c.short)} · 单价 ${pct(c.price, true)}` : `shortfall ${pct(c.short)} · price ${pct(c.price, true)}`}</span>
+      </li>
+    ))}
+  </ol>
+  <Fragment slot="note">
+    {zh
+      ? "单价是到货金额除以净重，混着品位、合同和运费的变化，不是市场价格。超出坐标范围的点画在边上。“平常起伏的上限”是上一年同样比较里缺口的第 95 百分位。来源：UN Comtrade；本研究计算。"
+      : "Unit price is import value over net weight; it mixes grade, contract and freight, and is not a market price. Points off the scale sit on its edge. The ordinary range ends at the 95th percentile of the same comparison a year earlier. Source: UN Comtrade; our computation."}
+  </Fragment>
+</Plate>
+
+<style>
+  .grid {
+    stroke: var(--line-soft);
+  }
+  .grid.zero {
+    stroke: var(--fg-3);
+  }
+  .xt,
+  .yt {
+    font-size: 12.5px;
+    fill: var(--fg-3);
+  }
+  .xt {
+    text-anchor: middle;
+  }
+  .yt {
+    text-anchor: end;
+  }
+  .q.up {
+    fill: color-mix(in srgb, var(--sc-gulf) 9%, transparent);
+  }
+  .q.flat {
+    fill: color-mix(in srgb, var(--sc-other) 11%, transparent);
+  }
+  .qt {
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--sc-ink);
+  }
+  .end {
+    text-anchor: end;
+  }
+  .cut {
+    stroke: var(--sc-ink);
+    stroke-dasharray: 4 4;
+    opacity: 0.6;
+  }
+  .cutt {
+    font-size: 12px;
+    fill: var(--fg-2);
+  }
+  .ax {
+    font-size: 12.5px;
+    fill: var(--fg-2);
+  }
+  .pt {
+    fill: var(--sc-mute);
+    fill-opacity: 0.55;
+  }
+  .pt.big {
+    fill: var(--sc-gulf);
+    fill-opacity: 0.9;
+  }
+  .lb line {
+    stroke: var(--fg-3);
+    stroke-width: 0.8;
+  }
+  .lb text {
+    font-size: 12.5px;
+    fill: var(--sc-ink);
+  }
+  .no,
+  .past {
+    display: none;
+  }
+  @media (max-width: 700px) {
+    .lb {
+      display: none;
+    }
+    .no {
+      display: inline;
+      font-size: 30px;
+      font-weight: 600;
+      fill: var(--sc-ink);
+      text-anchor: end;
+    }
+    .past {
+      display: block;
+      margin: 0 0 0 20px !important;
+      font-size: 13px !important;
+    }
+    .past li {
+      margin: 2px 0 !important;
+      list-style: decimal;
+    }
+    .past span {
+      color: var(--fg-3);
+    }
+    .xt,
+    .yt,
+    .ax,
+    .qt,
+    .cutt {
+      font-size: 30px;
+    }
+    .cutt {
+      display: none;
+    }
+    svg {
+      overflow: visible;
+      width: calc(100% - 26px) !important;
+      margin: 0 12px 22px 14px;
+    }
+    .xt {
+      transform: translateY(14px);
+    }
+    .ax.end {
+      transform: translateY(40px);
+    }
+  }
+</style>

@@ -1,0 +1,223 @@
+---
+/**
+ * One chain followed downstream: Indonesia's sulphur, mostly from the Gulf before the war, feeds the acid that leaches
+ * its nickel. Monthly imports (total and Gulf), the unit price, and the exports of nickel intermediates.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { area, linear, path } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const s = D.monthly.single["IDN|sulphur"];
+const nk = D.nickel as { months: string[]; "750110": number[]; "750120": number[] };
+// one calendar from 2025 to the latest month, gaps left open where a month has no file
+const months: string[] = [];
+for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) if (`${y}${String(m).padStart(2, "0")}` <= "202610") months.push(`${y}${String(m).padStart(2, "0")}`);
+const at = (list: string[], v: number[], m: string) => (list.includes(m) ? v[list.indexOf(m)] : null);
+const imp = months.map((m) => at(s.months, s.all, m));
+const gulf = months.map((m) => at(s.months, s.gulf, m));
+const price = months.map((m) => {
+  const w = at(s.months, s.all, m), v = at(s.months, s.value, m);
+  return w && v ? (v / w) * 1000 : null;
+});
+const mhp = months.map((m) => at(nk.months, nk["750120"], m));
+const matte = months.map((m) => at(nk.months, nk["750110"], m));
+const W = 1000, L = 52, R = 56;
+const x = linear(0, months.length - 1, L + 14, W - R - 14);
+const bw = (x(1) - x(0)) * 0.7;
+// panel 1: arrivals (kt), with the unit price on the right
+const H1 = 230, top1 = Math.ceil(Math.max(...imp.map((v) => (v ?? 0) / 1e6)) / 200) * 200;
+const y1 = linear(0, top1, H1 - 22, 14);
+const pTop = Math.ceil(Math.max(...price.map((v) => v ?? 0)) / 400) * 400;
+const yp = linear(0, pTop, H1 - 22, 14);
+const H2 = 180, top2 = Math.ceil(Math.max(...mhp.map((v, i) => ((v ?? 0) + (matte[i] ?? 0)) / 1000)) / 50) * 50;
+const y2 = linear(0, top2, H2 - 22, 14);
+const pts = price.map((v, i) => (v === null ? null : [x(i), yp(v)] as [number, number]));
+const runs = pts.reduce<[number, number][][]>((acc, p) => {
+  if (!p) acc.push([]);
+  else acc[acc.length - 1].push(p);
+  return acc;
+}, [[]]).filter((r) => r.length);
+const war = x(months.indexOf("202602") + 0.5);
+const label = (m: string) => `${m.slice(0, 4)}-${m.slice(4)}`;
+---
+
+<Plate
+  id="sulphur"
+  title={zh ? "顺着一条链往下走：印尼的硫磺和镍" : "One chain downstream: Indonesia’s sulphur and nickel"}
+  sub={zh ? "高压酸浸法从红土镍矿里提镍，要大量硫酸，硫酸来自硫磺。上：印尼每月进口硫磺（千吨），深色部分来自海湾；折线是到货单价。下：印尼镍冶炼中间品出口（千吨）。" : "High-pressure acid leaching wins nickel from laterite with sulphuric acid, made from sulphur. Above: Indonesia’s monthly sulphur imports (kt), the Gulf’s part dark; the line is the unit price. Below: its exports of nickel intermediates (kt)."}
+  layer={zh ? "海关记录" : "Customs records"}
+>
+  <svg viewBox={`0 0 ${W} ${H1}`} role="img" aria-label={zh ? "印尼硫磺进口量与单价，2025 至 2026 年" : "Indonesia’s sulphur imports and unit price, 2025 to 2026"}>
+    {[0, 0.5, 1].map((k) => (
+      <g>
+        <line x1={L} x2={W - R} y1={y1(top1 * k)} y2={y1(top1 * k)} class="grid" />
+        <text x={L - 6} y={y1(top1 * k) + 4} class="yl">{top1 * k}</text>
+        <text x={W - R + 6} y={yp(pTop * k) + 4} class="yr">{`$${pTop * k}`}</text>
+      </g>
+    ))}
+    {months.map((m, i) => {
+      const a = imp[i], g = gulf[i];
+      if (a === null || g === null) return <text x={x(i)} y={y1(0) - 4} class="gap">·</text>;
+      return (
+        <g>
+          <rect x={x(i) - bw / 2} y={y1(a / 1e6)} width={bw} height={y1(0) - y1(a / 1e6)} class="other" />
+          <rect x={x(i) - bw / 2} y={y1(g / 1e6)} width={bw} height={y1(0) - y1(g / 1e6)} class="gulf" />
+          <title>{`${label(m)} · ${zh ? "进口" : "imports"} ${Math.round(a / 1e6)} kt · ${zh ? "海湾" : "Gulf"} ${Math.round(g / 1e6)} kt · ${price[i] ? `$${Math.round(price[i]!)}/t` : ""}`}</title>
+        </g>
+      );
+    })}
+    {runs.map((r) => <path class="price" d={path(r)} />)}
+    {pts.map((p, i) => p && <circle cx={p[0]} cy={p[1]} r={months[i] === "202609" ? 5 : 2.6} class:list={["dot", { odd: months[i] === "202609" }]} />)}
+    <line x1={war} x2={war} y1={10} y2={y1(0)} class="war" />
+    <text x={war - 5} y={20} class="wart">{zh ? "开战" : "War"}</text>
+    {["202501", "202601"].map((m) => <text x={x(months.indexOf(m))} y={H1 - 6} class="xl">{m.slice(0, 4)}</text>)}
+  </svg>
+  <svg viewBox={`0 0 ${W} ${H2}`} role="img" aria-label={zh ? "印尼镍中间品出口，2025 至 2026 年" : "Indonesia’s nickel intermediate exports, 2025 to 2026"}>
+    {[0, 0.5, 1].map((k) => (
+      <g>
+        <line x1={L} x2={W - R} y1={y2(top2 * k)} y2={y2(top2 * k)} class="grid" />
+        <text x={L - 6} y={y2(top2 * k) + 4} class="yl">{top2 * k}</text>
+      </g>
+    ))}
+    {months.map((m, i) => {
+      const a = mhp[i], b = matte[i];
+      if (a === null) return null;
+      return (
+        <g>
+          <rect x={x(i) - bw / 2} y={y2(a / 1000)} width={bw} height={y2(0) - y2(a / 1000)} class="mhp" />
+          <rect x={x(i) - bw / 2} y={y2((a + (b ?? 0)) / 1000)} width={bw} height={y2(0) - y2((b ?? 0) / 1000)} class="matte" />
+          <title>{`${label(m)} · HS 750120 ${Math.round(a / 1000)} kt · HS 750110 ${Math.round((b ?? 0) / 1000)} kt`}</title>
+        </g>
+      );
+    })}
+    <line x1={war} x2={war} y1={10} y2={y2(0)} class="war" />
+    {["202501", "202601"].map((m) => <text x={x(months.indexOf(m))} y={H2 - 6} class="xl">{m.slice(0, 4)}</text>)}
+  </svg>
+  <p class="keys">
+    <span class="k gulf">{zh ? "硫磺：来自海湾" : "Sulphur from the Gulf"}</span>
+    <span class="k other">{zh ? "硫磺：其他来源" : "Other sources"}</span>
+    <span class="k line">{zh ? "到货单价（美元/吨）" : "Unit price ($/t)"}</span>
+    <span class="k odd">{zh ? "空心点：当月单价异常，存疑" : "Hollow point: an odd value, doubtful"}</span>
+    <span class="k mhp">{zh ? "镍的其他中间品（含氢氧化镍钴）" : "Other intermediates, incl. mixed hydroxide"}</span>
+    <span class="k matte">{zh ? "镍锍" : "Nickel matte"}</span>
+  </p>
+  <Fragment slot="note">
+    {zh
+      ? "硫磺：HS 250300，印尼海关月度数据，单价为到岸金额除以净重；横轴上的小点表示 Comtrade 当月无记录。镍：HS 750120（氧化镍烧结物及其他中间品，含湿法的混合氢氧化物）与 750110（镍锍），按实物重量，不是镍金属量。来源：UN Comtrade；本研究计算。"
+      : "Sulphur: HS 250300, Indonesia’s monthly records; unit price is c.i.f. value over net weight; dots on the baseline mark months with no Comtrade record. Nickel: HS 750120 (nickel oxide sinters and other intermediates, including wet-process mixed hydroxide) and 750110 (matte), by gross weight, not contained nickel. Source: UN Comtrade; our computation."}
+  </Fragment>
+</Plate>
+
+<style>
+  .grid {
+    stroke: var(--line-soft);
+  }
+  .yl,
+  .yr {
+    font-size: 11.5px;
+    fill: var(--fg-3);
+  }
+  .yl {
+    text-anchor: end;
+  }
+  .xl {
+    font-size: 11.5px;
+    fill: var(--fg-3);
+  }
+  .other {
+    fill: color-mix(in srgb, var(--sc-other) 55%, var(--bg-1));
+  }
+  .gulf {
+    fill: var(--sc-gulf);
+  }
+  .gap {
+    fill: var(--fg-3);
+    text-anchor: middle;
+    font-size: 18px;
+  }
+  .price {
+    fill: none;
+    stroke: var(--sc-ink);
+    stroke-width: 1.8;
+  }
+  .dot {
+    fill: var(--sc-ink);
+  }
+  .dot.odd {
+    fill: var(--bg-1);
+    stroke: var(--sc-gulf);
+    stroke-width: 2;
+  }
+  .war {
+    stroke: var(--sc-ink);
+    stroke-dasharray: 3 3;
+    opacity: 0.6;
+  }
+  .wart {
+    font-size: 11.5px;
+    fill: var(--sc-ink);
+    text-anchor: end;
+  }
+  .mhp {
+    fill: var(--sc-door);
+  }
+  .matte {
+    fill: color-mix(in srgb, var(--sc-door) 45%, var(--bg-1));
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 6px !important;
+    font-size: 12px !important;
+    color: var(--fg-2);
+  }
+  .k::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 10px;
+    margin-right: 6px;
+    background: var(--sc-gulf);
+  }
+  .k.other::before {
+    background: color-mix(in srgb, var(--sc-other) 55%, var(--bg-1));
+  }
+  .k.odd::before {
+    width: 7px;
+    height: 7px;
+    background: transparent;
+    border: 2px solid var(--sc-gulf);
+    border-radius: 50%;
+  }
+  .k.line::before {
+    height: 2px;
+    vertical-align: middle;
+    background: var(--sc-ink);
+  }
+  .k.mhp::before {
+    background: var(--sc-door);
+  }
+  .k.matte::before {
+    background: color-mix(in srgb, var(--sc-door) 45%, var(--bg-1));
+  }
+  @media (max-width: 700px) {
+    svg {
+      overflow: visible;
+      width: calc(100% - 28px) !important;
+      margin: 0 18px 12px 10px;
+    }
+    svg .xl {
+      transform: translateY(12px);
+    }
+    svg text {
+      font-size: 29px !important;
+    }
+  }
+</style>

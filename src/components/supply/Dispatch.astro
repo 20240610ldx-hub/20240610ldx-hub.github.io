@@ -1,0 +1,279 @@
+---
+/**
+ * The reader takes the dispatcher's chair: move a day's oil that used to leave through the strait out by the other
+ * doors, within their capacity. Capacities and observed flows are EIA's; the switches are dated events or planned works.
+ */
+import Plate from "./Plate.astro";
+import EIA from "../../../tools/supply/eia.json";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+// the strait in the three full quarters EIA gives for 2025, million barrels a day
+const strait = (EIA.oil_mbd.hormuz[0] + EIA.oil_mbd.hormuz[1] + EIA.oil_mbd.hormuz[2]) / 3;
+const OBS = { y2025: 2.4, war: 5.5, spareBefore: 2.6, ceyhan: 0.21 };
+---
+
+<Plate
+  id="dispatch"
+  title={zh ? "换你调度：把这些油运出去" : "You are the dispatcher: get this oil out"}
+  sub={zh ? `2025 年后三个季度，平均每天约 ${strait.toFixed(1)} 百万桶石油经过霍尔木兹。现在海峡关了。拖动滑块，把它们分给别的出口；每条路都有上限。` : `In the last three quarters of 2025 about ${strait.toFixed(1)} million barrels of oil a day passed Hormuz. Now it is shut. Drag the sliders to send it out another way; each route has its limit.`}
+  layer={zh ? "情景推演" : "Scenario"}
+>
+  <div class="meter" aria-live="polite">
+    <div class="bar" data-bar>
+      <i class="ew" data-seg="ew"></i><i class="adcop" data-seg="adcop"></i><i class="cey" data-seg="cey"></i>
+      <span class="left" data-left></span>
+    </div>
+    <div class="marks" aria-hidden="true">
+      <i style={`left:${(OBS.y2025 / strait) * 100}%`} data-m="a"><span>{zh ? "2025 年实际" : "2025 actual"} {OBS.y2025}</span></i>
+      <i style={`left:${(OBS.war / strait) * 100}%`} data-m="b"><span>{zh ? "2026 年 3—11 月实际" : "Mar–Nov 2026 actual"} {OBS.war}</span></i>
+    </div>
+    <p class="sum"><span class="nw"><b data-out></b> <span>{zh ? "百万桶/日走得出去" : "mb/d get out"}</span></span><span class="sep"> · </span><span class="nw"><b data-stuck class="stuck"></b> <span>{zh ? "百万桶/日出不去" : "mb/d do not"}</span></span></p>
+  </div>
+  <div class="routes">
+    <label class="route">
+      <span class="who"><i class="ew"></i>{zh ? "沙特东西管道 → 红海延布" : "Saudi East–West line → Yanbu"}<small data-cap="ew"></small></span>
+      <input type="range" min="0" max="7" step="0.1" value="1.3" data-route="ew" />
+      <output data-val="ew"></output>
+    </label>
+    <label class="route">
+      <span class="who"><i class="adcop"></i>{zh ? "阿布扎比管道 → 富查伊拉" : "Abu Dhabi line → Fujairah"}<small data-cap="adcop"></small></span>
+      <input type="range" min="0" max="3.3" step="0.1" value="1.0" data-route="adcop" />
+      <output data-val="adcop"></output>
+    </label>
+    <p class="route fixed">
+      <span class="who"><i class="cey"></i>{zh ? "伊拉克北线 → 杰伊汉" : "Iraq’s northern line → Ceyhan"}<small>{zh ? "按 2026 年实际流量" : "at its 2026 flow"}</small></span>
+      <span></span>
+      <output>{OBS.ceyhan}</output>
+    </p>
+  </div>
+  <div class="ctl" role="group" aria-label={zh ? "开关" : "Switches"}>
+    <span class="lab">{zh ? "开关：" : "Switches:"}</span>
+    <button type="button" data-max>{zh ? "全部开到最大" : "Open everything"}</button>
+    <button type="button" data-sw="attack" aria-pressed="false">{zh ? "东西管道遇袭停运（9 月 11—22 日）" : "East–West line hit (11–22 Sept)"}</button>
+    <button type="button" data-sw="adcop2" aria-pressed="false">{zh ? "加上阿布扎比平行线（计划 2027 年）" : "Add Abu Dhabi’s parallel line (planned 2027)"}</button>
+    <button type="button" data-sw="ew2" aria-pressed="false">{zh ? "东西管道扩建（计划到 2030 年）" : "Expand East–West (planned by 2030)"}</button>
+  </div>
+  <p class="say" data-say></p>
+  <Fragment slot="note">
+    {zh
+      ? "东西管道现有能力 700 万桶/日，延布港装船上限 500 万桶/日；阿布扎比至富查伊拉管道能力 180 万桶/日，平行线 2027 年投产后加 150 万；东西管道扩建到 2030 年或增 300 万桶/日，但延布港也要扩建。杰伊汉按 EIA 给出的 2026 年 3—11 月实际流量 21 万桶/日。战前（2025 年 6 月）EIA 估计沙特和阿联酋管道可腾出的余量约 260 万桶/日。来源：EIA《Today in Energy》2025 年 6 月 16 日、2026 年 12 月 30 日；EIA《全球能源安全数据》2026 年 11 月。"
+      : "The East–West line can carry 7 million b/d, but Yanbu can load 5; the Abu Dhabi–Fujairah line 1.8, with a parallel line due in 2027 adding 1.5; an East–West expansion might add 3 by 2030, if Yanbu grows too. Ceyhan is shown at the 0.21 EIA reports for March–November 2026. Before the war (June 2025) EIA put spare capacity in the Saudi and Emirati lines at about 2.6 million b/d. Sources: EIA Today in Energy, 16 June 2025 and 30 December 2026; EIA Global Energy Security Data, November 2026."}
+  </Fragment>
+</Plate>
+
+<script>
+  const root = document.getElementById("dispatch");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const STRAIT = (21.1 + 21.4 + 21.6) / 3, CEY = 0.21, WAR = 5.5, SPARE = 2.6;
+    const on = { attack: false, adcop2: false, ew2: false };
+    const slider = (k: string) => root.querySelector<HTMLInputElement>(`[data-route="${k}"]`)!;
+    const cap = () => ({
+      ew: on.attack ? 0 : 5 + (on.ew2 ? 3 : 0), // Yanbu's limit, and the expansion with it
+      adcop: 1.8 + (on.adcop2 ? 1.5 : 0),
+    });
+    const f = (v: number) => v.toFixed(1);
+    const paint = () => {
+      const c = cap();
+      slider("ew").max = String(on.ew2 ? 10 : 7);
+      slider("adcop").max = "3.3";
+      const ew = Math.min(+slider("ew").value, c.ew), adcop = Math.min(+slider("adcop").value, c.adcop);
+      const out = ew + adcop + CEY;
+      for (const [k, v] of Object.entries({ ew, adcop, cey: CEY })) {
+        root.querySelector<HTMLElement>(`[data-seg="${k}"]`)!.style.width = `${(v / STRAIT) * 100}%`;
+        const o = root.querySelector<HTMLElement>(`[data-val="${k}"]`);
+        if (o) o.textContent = f(v);
+      }
+      root.querySelector<HTMLElement>(`[data-cap="ew"]`)!.textContent = on.attack
+        ? zh ? "停运中" : "shut"
+        : zh ? `上限 ${f(c.ew)}（受延布港限制）` : `limit ${f(c.ew)} (Yanbu)`;
+      root.querySelector<HTMLElement>(`[data-cap="adcop"]`)!.textContent = zh ? `上限 ${f(c.adcop)}` : `limit ${f(c.adcop)}`;
+      root.querySelector("[data-out]")!.textContent = f(out);
+      root.querySelector("[data-stuck]")!.textContent = f(Math.max(0, STRAIT - out));
+      root.querySelector<HTMLElement>("[data-left]")!.style.left = `${(out / STRAIT) * 100}%`;
+      root.querySelector<HTMLElement>("[data-left]")!.textContent = zh ? "出不去" : "stuck";
+      const share = out / STRAIT;
+      const say = root.querySelector<HTMLElement>("[data-say]")!;
+      const max = c.ew + c.adcop + CEY;
+      say.textContent =
+        out >= max - 0.05
+          ? zh
+            ? `能开的全开了，也只有 ${Math.round(share * 100)}% 出得去${on.adcop2 || on.ew2 ? "（已把计划中的工程算上）" : ""}。`
+            : `With everything open, only ${Math.round(share * 100)}% gets out${on.adcop2 || on.ew2 ? " (planned works included)" : ""}.`
+          : out - 2.4 > SPARE
+            ? zh
+              ? `比 2025 年多走了 ${f(out - 2.4)}，超过战前估计的 ${SPARE} 余量。2026 年 3—11 月实际达到过 ${WAR}。`
+              : `That is ${f(out - 2.4)} above 2025, more than the ${SPARE} of spare capacity estimated before the war. March–November 2026 actually averaged ${WAR}.`
+            : zh
+              ? `现在出得去 ${Math.round(share * 100)}%。`
+              : `${Math.round(share * 100)}% gets out.`;
+    };
+    root.querySelectorAll<HTMLInputElement>("[data-route]").forEach((s) => s.addEventListener("input", paint));
+    root.querySelectorAll<HTMLButtonElement>("[data-sw]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const k = b.dataset.sw as keyof typeof on;
+        on[k] = !on[k];
+        b.setAttribute("aria-pressed", String(on[k]));
+        paint();
+      }),
+    );
+    root.querySelector("[data-max]")?.addEventListener("click", () => {
+      const c = cap();
+      slider("ew").value = String(c.ew);
+      slider("adcop").value = String(c.adcop);
+      paint();
+    });
+    paint();
+  }
+</script>
+
+<style>
+  .bar {
+    position: relative;
+    height: 46px;
+    display: flex;
+    background: repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, var(--sc-gulf) 24%, transparent) 6px 8px);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar i {
+    height: 100%;
+    transition: width 260ms var(--ease-out);
+  }
+  .ew {
+    background: var(--sc-door);
+  }
+  .adcop {
+    background: color-mix(in srgb, var(--sc-door) 62%, var(--sc-gulf));
+  }
+  .cey {
+    background: color-mix(in srgb, var(--sc-door) 40%, var(--sc-other));
+  }
+  .left {
+    position: absolute;
+    top: 50%;
+    translate: 10px -50%;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--sc-gulf);
+    transition: left 260ms var(--ease-out);
+  }
+  .marks {
+    position: relative;
+    height: 34px;
+  }
+  .marks i {
+    position: absolute;
+    top: 0;
+    height: 8px;
+    border-left: 1.5px solid var(--sc-ink);
+    font-style: normal;
+  }
+  .marks span {
+    position: absolute;
+    top: 8px;
+    left: -2px;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--fg-2);
+  }
+  .marks i[data-m="b"] span {
+    top: 20px;
+  }
+  .sum {
+    font-size: 14px !important;
+  }
+  .sum b {
+    font-family: var(--font-serif);
+    font-size: 30px;
+    font-weight: 400;
+    color: var(--sc-door);
+  }
+  .sum .nw {
+    white-space: nowrap;
+  }
+  @media (max-width: 600px) {
+    .sum .nw {
+      display: block;
+    }
+    .sum .sep {
+      display: none;
+    }
+  }
+  .sum b.stuck {
+    color: var(--sc-gulf);
+  }
+  .routes {
+    display: grid;
+    gap: 4px;
+    margin: 14px 0;
+  }
+  .route {
+    display: grid;
+    grid-template-columns: minmax(170px, 270px) 1fr 40px;
+    align-items: center;
+    gap: 12px;
+    margin: 0 !important;
+    padding: 8px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .who {
+    display: grid;
+    grid-template-columns: 12px 1fr;
+    column-gap: 8px;
+    align-items: center;
+  }
+  .who i {
+    width: 12px;
+    height: 12px;
+  }
+  .who small {
+    grid-column: 2;
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--sc-door);
+  }
+  output {
+    text-align: right;
+    font-size: 16px;
+    font-family: var(--font-serif);
+  }
+  .say {
+    min-height: 1.7em;
+    margin-top: 6px !important;
+    font-family: var(--font-serif);
+    font-size: 17.5px !important;
+  }
+  @media (max-width: 600px) {
+    .route {
+      grid-template-columns: 1fr 36px;
+    }
+    .who {
+      grid-column: 1 / -1;
+    }
+    .route input {
+      grid-column: 1;
+    }
+    .route.fixed span:nth-child(2) {
+      display: none;
+    }
+    .route.fixed .who {
+      grid-column: 1;
+    }
+    .route.fixed output {
+      grid-column: 2;
+    }
+    .marks span {
+      font-size: 10px;
+    }
+  }
+</style>

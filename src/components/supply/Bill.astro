@@ -1,0 +1,211 @@
+---
+/**
+ * The bill: how much more, or less, the sample paid, split into what dearer cargo cost and what less cargo saved.
+ * The reader switches between importers and goods, and between dollars and a share of last year's bill.
+ */
+import Plate from "./Plate.astro";
+import { byCommodity, byImporter, total, type Bill } from "../../data/studies/supply-bill";
+import { COMMODITY, IMPORTER } from "../../data/forms/supply-labels";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const name = (id: string) => (id === "all" ? (zh ? "合计" : "All") : (IMPORTER[id] ?? COMMODITY[id])[lang]);
+const pack = (v: Bill[]) => [total, ...v].map((a) => ({ id: a.id, name: name(a.id), v0: a.v0, price: a.price, qty: a.qty }));
+const data = { importer: pack(byImporter), good: pack(byCommodity) };
+---
+
+<Plate
+  id="paid"
+  title={zh ? "这批货多付了多少钱" : "What the same goods cost more"}
+  sub={zh ? "4—7 月进口金额比上年同期的变化，拆成两部分：单价变了多少（按今年的量算），数量变了多少（按去年的单价算）。黑点是净变化。" : "Change in April–July import value against a year before, split in two: dearer or cheaper (at this year’s quantities) and more or less (at last year’s unit values). The black dot is the net change."}
+  layer={zh ? "本研究计算" : "Our computation"}
+>
+  <div class="ctl" role="group" aria-label={zh ? "分组" : "Group by"}>
+    <span class="lab">{zh ? "按" : "By"}</span>
+    <button type="button" data-by="importer" aria-pressed="true">{zh ? "进口方" : "importer"}</button>
+    <button type="button" data-by="good" aria-pressed="false">{zh ? "货类" : "goods"}</button>
+    <span class="lab sep">{zh ? "单位" : "Shown as"}</span>
+    <button type="button" data-unit="usd" aria-pressed="true">{zh ? "亿美元" : "$bn"}</button>
+    <button type="button" data-unit="pct" aria-pressed="false">{zh ? "占去年账单" : "% of last year"}</button>
+  </div>
+  <div class="rows" data-rows></div>
+  <p class="keys">
+    <span class="k price">{zh ? "单价的变化" : "Price"}</span>
+    <span class="k qty">{zh ? "数量的变化" : "Quantity"}</span>
+    <span class="k net">{zh ? "净变化" : "Net"}</span>
+  </p>
+  <script type="application/json" data-bill set:html={JSON.stringify(data)} />
+  <Fragment slot="note">
+    {zh
+      ? "只含进表的格子；稀有气体重量记录不全，不计。单价是到货金额除以净重，含运费与品位差异（美国为报关价值）。数量效应加价格效应等于金额变化。来源：UN Comtrade；本研究计算。"
+      : "Cells in the table only; rare gases, with patchy weights, are left out. Unit value is import value over net weight, freight and grade included (customs value for the US). Quantity and price effects add up to the change in value. Source: UN Comtrade; our computation."}
+  </Fragment>
+</Plate>
+
+<script>
+  const root = document.getElementById("paid");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    type R = { id: string; name: string; v0: number; price: number; qty: number };
+    const D = JSON.parse(root.querySelector("[data-bill]")!.textContent!) as { importer: R[]; good: R[] };
+    const box = root.querySelector<HTMLElement>("[data-rows]")!;
+    let by: "importer" | "good" = "importer", unit: "usd" | "pct" = "usd";
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const text = (v: number) => {
+      const sign = v > 0 ? "+" : v < 0 ? "−" : "";
+      const a = Math.abs(v);
+      if (unit === "pct") return `${sign}${Math.round(a)}%`;
+      return sign + (zh ? `${(a / 1e8).toFixed(a >= 1e10 ? 0 : 1)}` : `${(a / 1e9).toFixed(a >= 1e10 ? 0 : 1)}`);
+    };
+    const draw = () => {
+      const rows = D[by].map((r) => (unit === "usd" ? r : { ...r, price: (r.price / r.v0) * 100, qty: (r.qty / r.v0) * 100 }));
+      const own = rows.slice(unit === "usd" ? 1 : 0);
+      const extent = (r: { price: number; qty: number }) => Math.max(Math.max(r.price, 0) + Math.max(r.qty, 0), -Math.min(r.price, 0) - Math.min(r.qty, 0));
+      const reach = Math.max(...own.map(extent));
+      box.innerHTML = rows
+        .map((r) => {
+          // in dollars the total has a scale of its own, and says so: on the others' it would run off the end
+          const alone = unit === "usd" && r.id === "all";
+          const k = 48 / (alone ? extent(r) : reach);
+          const pos = (v: number) => 50 + v * k;
+          let left = 0, right = 0;
+          const bars = (["price", "qty"] as const)
+            .map((k) => {
+              const v = r[k];
+              const from = v < 0 ? left : right;
+              if (v < 0) left += v;
+              else right += v;
+              return `<i class="${k}" style="left:${Math.min(pos(from), pos(from + v))}%;width:${Math.abs(pos(from + v) - pos(from))}%"></i>`;
+            })
+            .join("");
+          const net = r.price + r.qty;
+          return `<div class="row${r.id === "all" ? " all" : ""}"><span>${esc(r.name)}${alone ? `<small>${zh ? "另一比例" : "own scale"}</small>` : ""}</span><span class="track">${bars}<i class="zero"></i><i class="net" style="left:${pos(net)}%"></i></span><span class="num">${text(net)}</span><span class="two">${zh ? "价" : "P"} ${text(r.price)} · ${zh ? "量" : "Q"} ${text(r.qty)}</span></div>`;
+        })
+        .join("");
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-by]").forEach((b) => b.addEventListener("click", () => {
+      by = b.dataset.by as typeof by;
+      root.querySelectorAll("[data-by]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      draw();
+    }));
+    root.querySelectorAll<HTMLButtonElement>("[data-unit]").forEach((b) => b.addEventListener("click", () => {
+      unit = b.dataset.unit as typeof unit;
+      root.querySelectorAll("[data-unit]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      draw();
+    }));
+    draw();
+  }
+</script>
+
+<style>
+  .sep {
+    margin-left: 14px;
+  }
+  .rows :global(.row) {
+    display: grid;
+    grid-template-columns: minmax(84px, 120px) 1fr 58px minmax(140px, 168px);
+    align-items: center;
+    gap: 10px;
+    min-height: 26px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .rows :global(.all) {
+    min-height: 34px;
+    font-weight: 600;
+    border-bottom: 2px solid var(--line);
+  }
+  .rows :global(.row small) {
+    margin-left: 4px;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .rows :global(.track) {
+    position: relative;
+    height: 18px;
+    overflow: hidden;
+  }
+  .rows :global(.track i) {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    transition:
+      left 500ms var(--ease-out),
+      width 500ms var(--ease-out);
+  }
+  .rows :global(.track .price) {
+    background: var(--sc-gulf);
+  }
+  .rows :global(.track .qty) {
+    background: var(--sc-other);
+  }
+  .rows :global(.track .zero) {
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--fg-3);
+  }
+  .rows :global(.track .net) {
+    top: 5px;
+    bottom: auto;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    background: var(--sc-ink);
+    border: 1.5px solid var(--bg-1);
+    border-radius: 50%;
+  }
+  .rows :global(.num) {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .rows :global(.two) {
+    font-size: 11.5px;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 10px !important;
+    font-size: 12px !important;
+    color: var(--fg-2);
+  }
+  .k::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 10px;
+    margin-right: 6px;
+    background: var(--sc-gulf);
+  }
+  .k.qty::before {
+    background: var(--sc-other);
+  }
+  .k.net::before {
+    width: 9px;
+    height: 9px;
+    background: var(--sc-ink);
+    border-radius: 50%;
+  }
+  @media (max-width: 600px) {
+    .sep {
+      margin-left: 0;
+    }
+    .rows :global(.row) {
+      grid-template-columns: 78px 1fr 48px;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .rows :global(.two) {
+      display: none;
+    }
+  }
+</style>

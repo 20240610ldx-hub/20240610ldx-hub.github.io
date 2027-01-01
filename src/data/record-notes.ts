@@ -553,4 +553,28 @@ export const recordNotes: Record<string, {
       },
     },
   },
+  'supply-chain': {
+    source: {
+      zh: 'IMF PortWatch 的逐日海峡与港口估计，UN Comtrade 16 个进口方的月度进口记录，EIA《全球能源安全数据》2026 年 11 月版。',
+      en: 'IMF PortWatch daily strait and port estimates, monthly import records of 16 importers from UN Comtrade, and EIA’s Global Energy Security Data of November 2026.',
+    },
+    method: {
+      zh: '规则写在下载贸易数值之前：逐个“进口方×货类”比较 2026 年与 2025 年 4—7 月的进口量，用上一年的同样比较划出平常起伏，再换 54 种量法重判。',
+      en: 'The rules were written before any trade figure was downloaded: each importer and commodity is compared over April–July 2026 and 2025, the same comparison a year earlier sets the ordinary range, and every verdict is judged again under 54 measures.',
+    },
+    evidence: {
+      fact: {
+        zh: '2025 年平均每天约 86 艘船经过霍尔木兹海峡；2026 年 3 月 2 日，船舶定位信号只记录到 4 艘。',
+        en: 'About 86 ships a day passed the Strait of Hormuz in 2025; on 2 March 2026 ship receivers recorded 4.',
+      },
+      estimate: {
+        zh: '4—7 月，海湾港口少装的货只有约 15% 经别的出口运走；经海峡份额与各类货缺口的秩相关是负的。',
+        en: 'In April–July only about 15% of the tonnage lost at Gulf ports left by another outlet; the rank correlation between Gulf share and shortfall was negative.',
+      },
+      judgment: {
+        zh: '最脆的环节不是量最大的原油，而是硫磺、氦这类跟着主产品走、没有单独储备的副产品。',
+        en: 'The weakest link was not crude, the largest flow, but by-products such as sulphur and helium that follow their main product and have no stocks of their own.',
+      },
+    },
+  },
 };

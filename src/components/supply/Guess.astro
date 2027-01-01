@@ -1,0 +1,262 @@
+---
+/**
+ * The answer to the opening's question. Before the reader guesses (here or in the opening) the rows stand in the order
+ * most people would expect, by each commodity's share from the Gulf; on the answer they sort themselves by how much
+ * less actually arrived. Bars: April–July 2026 against 2025; the thin tick is the same change a year earlier, with the
+ * strait open. Without scripts the answered state is what is printed.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { COMMODITY, IMPORTER } from "../../data/forms/supply-labels";
+import { OPEN } from "../../data/forms/supply-figures";
+import { linear, pct } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+type C = { share: number; short: number; n: number; reporters: string[] };
+const now = D.commodities as Record<string, C>, before = D.placeboCommodities as Record<string, { short: number }>;
+const rows = Object.entries(now)
+  .map(([id, c]) => ({ id, short: c.short, share: c.share, n: c.n, who: c.reporters.map((r) => IMPORTER[r][lang]).join(zh ? "、" : ", "), was: before[id]?.short ?? null }))
+  .sort((a, b) => b.short - a.short);
+const lo = Math.min(-0.45, ...rows.map((r) => Math.min(r.short, r.was ?? 0))), hi = Math.max(0.65, ...rows.map((r) => Math.max(r.short, r.was ?? 0)));
+const x = linear(lo, hi, 0, 100);
+const clip = (v: number) => Math.max(lo, Math.min(hi, v));
+const thin = (n: number) => n < 3;
+const by = (id: string) => rows.find((r) => r.id === id)!;
+const name = (id: string) => COMMODITY[id][lang];
+// said with the answer, whatever the guess; the runner-up is left out for a reader who picked it
+const second = zh
+  ? `次席是${name(rows[1].id)}（少 ${pct(rows[1].short)}）。`
+  : `Next came ${name(rows[1].id).toLowerCase()} (${pct(rows[1].short)} less). `;
+const after = zh
+  ? `原油只少 ${pct(by("crude").short)}，尿素反而多收了 ${pct(-by("urea").short)}。`
+  : `Crude oil fell only ${pct(by("crude").short)}, and urea rose ${pct(-by("urea").short)}.`;
+---
+
+<Plate
+  id="guess"
+  title={zh ? "4 至 7 月，样本里的进口国少收了什么" : "What the sample’s importers received less of, April to July"}
+  sub={zh ? "下面各行先按“基期有多少来自海湾”排。猜一猜：和上年同期比，少收得最多的是哪一类？选一个，行会按实际缺口重新排队。" : "The rows start ordered by how much of each came from the Gulf. Guess which fell the most against a year earlier: pick one and the rows sort themselves by what actually arrived."}
+  layer={zh ? "海关记录计算" : "From customs records"}
+>
+  <div class="ctl" role="group" aria-label={zh ? "猜一类货" : "Guess a commodity"}>
+    {OPEN.choices.map((c) => <button type="button" data-guess-here={c.id} aria-pressed="false">{zh ? c.zh : c.en}</button>)}
+    <button type="button" data-show class="quiet">{zh ? "直接看" : "Just show me"}</button>
+  </div>
+  <p class="verdict" data-verdict aria-live="polite" data-second={second} data-after={after}></p>
+  <div class="bars" data-bars style={`--zero:${x(0)}%`}>
+    <div class="row head" aria-hidden="true">
+      <span></span>
+      <span class="axis"><i style={`left:${x(0)}%`}>0</i><i style={`left:${x(-0.3)}%`}>{zh ? "多收 30%" : "30% more"}</i><i style={`left:${x(0.3)}%`}>{zh ? "少收 30%" : "30% less"}</i></span>
+      <span class="num"><b class="h-short">{zh ? "缺口" : "Shortfall"}</b><b class="h-share">{zh ? "海湾份额" : "Gulf share"}</b></span>
+    </div>
+    {rows.map((r) => (
+      <div class:list={["row", { thin: thin(r.n), gain: r.short < 0 }]} data-row={r.id} data-share={r.share} data-short={r.short}>
+        <span class="name">{name(r.id)}<small title={r.who}>{zh ? `${r.n} 个进口方` : `${r.n} importer${r.n > 1 ? "s" : ""}`}</small></span>
+        <span class="track">
+          <i class="zero" style={`left:${x(0)}%`}></i>
+          <i class="bar" style={`left:${x(Math.min(0, clip(r.short)))}%;width:${Math.abs(x(clip(r.short)) - x(0))}%`}></i>
+          {r.was !== null && <i class="was" style={`left:${x(clip(r.was))}%`} title={zh ? `上一年同期：${pct(r.was, true)}` : `A year earlier: ${pct(r.was, true)}`}></i>}
+        </span>
+        <span class="num"><b class="h-short">{pct(r.short)}</b><b class="h-share">{pct(r.share)}</b></span>
+      </div>
+    ))}
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "缺口 = 1 − 2026 年 4—7 月进口量 / 2025 年同期进口量，按净重（稀有气体按价值）。负数表示进口反而增加。细竖线是上一年同样算法的结果（2025 对 2024，海峡开着），用来看平常会波动多少。只收录基期海湾份额不低于 10% 的“进口方×货类”格子；进口方少于 3 个的货类用浅色标出，读数不稳。来源：UN Comtrade 月度数据。"
+      : "Shortfall = 1 − imports April–July 2026 / imports April–July 2025, by net weight (rare gases by value). Negative means imports rose. The thin tick is the same figure a year earlier (2025 against 2024, strait open), to show ordinary swings. Only importer-commodity cells with a base Gulf share of 10% or more are in; commodities with fewer than three importers are drawn pale, as their readings are unsteady. Source: UN Comtrade monthly data."}
+  </Fragment>
+</Plate>
+
+<script>
+  const root = document.getElementById("guess");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const bars = root.querySelector<HTMLElement>("[data-bars]")!, verdict = root.querySelector<HTMLElement>("[data-verdict]")!;
+    const picks = [...root.querySelectorAll<HTMLButtonElement>("[data-guess-here]")];
+    const rows = [...root.querySelectorAll<HTMLElement>("[data-row]")];
+    const ranked = [...rows]; // as printed: by shortfall
+    const order = (list: HTMLElement[], move: boolean) => {
+      const was = new Map(list.map((r) => [r, r.getBoundingClientRect().top]));
+      for (const r of list) bars.appendChild(r);
+      if (!move || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      for (const r of list) {
+        const d = was.get(r)! - r.getBoundingClientRect().top;
+        if (d) r.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      }
+    };
+    const label = (r: HTMLElement) => r.querySelector(".name")!.firstChild!.textContent!.trim();
+    const hide = () => {
+      bars.dataset.hidden = "";
+      order([...rows].sort((a, b) => +b.dataset.share! - +a.dataset.share!), false);
+    };
+    const show = (pick: string | null) => {
+      const first = "hidden" in bars.dataset;
+      delete bars.dataset.hidden;
+      order(ranked, first);
+      for (const b of picks) b.setAttribute("aria-pressed", String(b.dataset.guessHere === pick));
+      for (const r of rows) r.classList.toggle("picked", r.dataset.row === pick);
+      const top = ranked[0], mine = ranked.find((r) => r.dataset.row === pick);
+      const rank = mine ? ranked.indexOf(mine) + 1 : 0;
+      const fell = top.querySelector(".h-short")!.textContent!;
+      const most = zh ? `少收得最多的是${label(top)}，少了 ${fell}。` : `The largest shortfall was ${label(top)}, ${fell} short.`;
+      const lead = !mine
+        ? most
+        : rank === 1
+          ? zh ? `你猜对了：${label(top)}，少了 ${fell}。` : `You were right: ${label(top)}, ${fell} short.`
+          : (zh ? `你猜的是${label(mine)}，它排第 ${rank}。` : `You guessed ${label(mine)}, which ranks ${rank}. `) + most;
+      verdict.textContent = lead + (zh ? "" : " ") + (rank === 2 ? "" : verdict.dataset.second) + verdict.dataset.after;
+    };
+    hide();
+    picks.forEach((b) => b.addEventListener("click", () => show(b.dataset.guessHere!)));
+    root.querySelector("[data-show]")?.addEventListener("click", () => show(null));
+    document.addEventListener("supply-guess", (e) => show((e as CustomEvent<string>).detail));
+    try {
+      const kept = sessionStorage.getItem("supply-guess");
+      if (kept) show(kept);
+    } catch {}
+    addEventListener("beforeprint", () => "hidden" in bars.dataset && show(null));
+  }
+</script>
+
+<style>
+  .quiet {
+    border-style: dashed !important;
+  }
+  .verdict {
+    min-height: 3.2em;
+    margin-bottom: 10px !important;
+    font-family: var(--font-serif);
+    font-size: 17px !important;
+    line-height: 1.6 !important;
+    color: var(--sc-ink);
+    text-wrap: pretty;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(118px, 168px) 1fr 64px;
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+  }
+  .name {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .name small {
+    font-size: 11px;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .track,
+  .axis {
+    position: relative;
+    height: 22px;
+  }
+  .row .track {
+    align-self: stretch;
+    height: auto;
+    min-height: 30px;
+  }
+  .axis i {
+    position: absolute;
+    bottom: 2px;
+    translate: -50% 0;
+    font-style: normal;
+    font-size: 11px;
+    color: var(--fg-3);
+    white-space: nowrap;
+  }
+  .zero {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 1px;
+    background: var(--fg-3);
+  }
+  .bar {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    background: var(--sc-gulf);
+    border-radius: 0 2px 2px 0;
+    transition:
+      width 900ms var(--ease-out) 150ms,
+      left 900ms var(--ease-out) 150ms;
+  }
+  .gain .bar {
+    background: var(--sc-other);
+    border-radius: 2px 0 0 2px;
+  }
+  .was {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--sc-ink);
+    opacity: 0.5;
+    transition: opacity 400ms var(--ease-out) 900ms;
+  }
+  .thin .bar {
+    opacity: 0.45;
+  }
+  .num {
+    text-align: right;
+  }
+  .num b {
+    font-weight: 400;
+  }
+  .h-share {
+    display: none;
+    color: var(--fg-3);
+  }
+  .row.picked .name {
+    font-weight: 700;
+  }
+  .row.picked {
+    background: color-mix(in srgb, var(--sc-sand) 55%, transparent);
+  }
+  [data-hidden] .bar {
+    width: 0 !important;
+    transition: none;
+  }
+  [data-hidden] .gain .bar {
+    left: var(--zero) !important;
+  }
+  [data-hidden] .was {
+    opacity: 0;
+    transition: none;
+  }
+  [data-hidden] .h-short {
+    display: none;
+  }
+  [data-hidden] .h-share {
+    display: inline;
+  }
+  @media (max-width: 600px) {
+    .row {
+      grid-template-columns: 112px 1fr 52px;
+      gap: 6px;
+    }
+    .name {
+      flex-direction: column;
+      gap: 0;
+      font-size: 12.5px;
+      line-height: 1.25;
+    }
+    .axis i:not(:first-child) {
+      font-size: 10px;
+    }
+    .head .num {
+      font-size: 11px;
+    }
+  }
+</style>

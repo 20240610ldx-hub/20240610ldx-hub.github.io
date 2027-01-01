@@ -28,6 +28,7 @@ import { sovietCollapse } from "./studies/soviet-collapse";
 import { birthHours } from "./studies/birth-hours";
 import { thinningMoney } from "./studies/thinning-money";
 import { lostWorks } from "./studies/lost-works";
+import { supplyChain } from "./studies/supply-chain";
 
 export type L = Record<Lang, string>;
 
@@ -1119,7 +1120,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng, yellowRiverSilt, grainMovesNorth, switchboard, examinationMobility, sovietCollapse, birthHours, thinningMoney, lostWorks, ...newStudies.map((s) => (s.slug === WATER_SLUG ? waterStudy : s))];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng, yellowRiverSilt, grainMovesNorth, switchboard, examinationMobility, sovietCollapse, birthHours, thinningMoney, lostWorks, supplyChain, ...newStudies.map((s) => (s.slug === WATER_SLUG ? waterStudy : s))];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>

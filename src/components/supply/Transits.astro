@@ -1,0 +1,288 @@
+---
+/**
+ * The strait day by day (by ship type), and four other waterways month by month since 2019, so that a fall can be told
+ * apart from the ordinary run of things. All from IMF PortWatch, which counts ships by their position signals.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { area, linear, path } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const h = D.hormuz;
+const W = 1000, H = 250, L = 34, R = 8, T = 14, B = 24;
+const n = h.total.length;
+const x = linear(0, n - 1, L, W - R);
+const smooth = (a: number[]) => a.map((_, i) => {
+  let s = 0, k = 0;
+  for (let j = Math.max(0, i - 3); j <= Math.min(a.length - 1, i + 3); j++) (s += a[j]), k++;
+  return s / k;
+});
+const series = {
+  total: smooth(h.total),
+  tanker: smooth(h.tanker),
+  container: smooth(h.container),
+  dry: smooth(h.dry),
+  other: smooth(h.other),
+};
+const max = Math.max(...series.total) * 1.04;
+const y = linear(0, max, H - B, T);
+const t0 = Date.parse(h.start);
+const at = (d: string) => x(Math.round((Date.parse(d) - t0) / 864e5));
+const years = ["2024-01-01", "2025-01-01", "2026-01-01"];
+const events = [
+  { d: "2026-02-28", zh: "开战", en: "War" },
+  { d: "2026-06-17", zh: "备忘录", en: "MoU" },
+  { d: "2026-07-08", zh: "停火破裂", en: "Truce ends" },
+];
+const compact = Object.fromEntries(Object.entries(series).map(([k, v]) => [k, v.map((q) => Math.round(q * 10) / 10)]));
+const months = Object.keys(h.monthly.suez).filter((m) => m < "2026-12");
+const small = [
+  { id: "suez", zh: "苏伊士运河", en: "Suez Canal" },
+  { id: "bab", zh: "曼德海峡", en: "Bab el-Mandeb" },
+  { id: "cape", zh: "好望角", en: "Cape of Good Hope" },
+  { id: "malacca", zh: "马六甲海峡", en: "Malacca Strait" },
+] as const;
+const sw = 240, sh = 96;
+const sx = linear(0, months.length - 1, 0, sw);
+const smallPath = (id: string) => {
+  const v = months.map((m) => (h.monthly as Record<string, Record<string, number>>)[id][m]);
+  const top = Math.max(...v);
+  const sy = linear(0, top, sh, 8);
+  return { d: path(v.map((q, i) => [sx(i), sy(q)])), top, last: v[v.length - 1], base: v.filter((_, i) => months[i].startsWith("2025")).reduce((a, b) => a + b, 0) / 12 };
+};
+const mw = sx(months.indexOf("2023-11"));
+---
+
+<Plate
+  id="transits"
+  title={zh ? "海峡里的船，一天一天地数" : "Ships through the strait, day by day"}
+  sub={zh ? "按船舶定位信号估计的每日过峡数（七日平均）。关掉应答器的船不在里面，下一节专门讲它。" : "Daily transits estimated from ship position signals (seven-day average). Ships that switched off are not in it; the next section is about them."}
+  layer={zh ? "观测记录" : "Observed"}
+>
+  <div class="ctl" role="group" aria-label={zh ? "船型" : "Ship type"}>
+    {[["total", zh ? "全部" : "All"], ["tanker", zh ? "油轮" : "Tankers"], ["container", zh ? "集装箱船" : "Container"], ["dry", zh ? "干散货船" : "Dry bulk"], ["other", zh ? "杂货与滚装" : "General & ro-ro"]].map(([k, v]) => (
+      <button type="button" data-type={k} aria-pressed={k === "total" ? "true" : "false"}>{v}</button>
+    ))}
+  </div>
+  <div class="main" data-main>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={zh ? "2024 至 2026 年霍尔木兹海峡每日过船数：2026 年 3 月起从每天约 90 艘降到个位数" : "Daily transits of the Strait of Hormuz, 2024 to 2026: from about 90 a day to single figures from March 2026"}>
+      {[0, 25, 50, 75, 100].filter((v) => v <= max).map((v) => (
+        <g>
+          <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} class="grid" />
+          <text x={L - 6} y={y(v) + 4} class="yl">{v}</text>
+        </g>
+      ))}
+      {years.map((d) => <text x={at(d) + 2} y={H - 6} class="xl">{d.slice(0, 4)}</text>)}
+      <path class="fill" data-fill d={area(series.total.map((v, i) => [x(i), y(v)]), y(0))} />
+      <path class="line" data-line d={path(series.total.map((v, i) => [x(i), y(v)]))} />
+      {events.map((e, i) => (
+        <g class="ev">
+          <line x1={at(e.d)} x2={at(e.d)} y1={T} y2={H - B} />
+          <text x={at(e.d) + (i < 2 ? -5 : 5)} y={T + 10 + (i % 2) * 14} text-anchor={i < 2 ? "end" : "start"}>{zh ? e.zh : e.en}</text>
+        </g>
+      ))}
+      <line class="cursor" data-cursor y1={T} y2={H - B} />
+    </svg>
+    <p class="read" data-read>&nbsp;</p>
+  </div>
+  <div class="small">
+    {small.map((s) => {
+      const q = smallPath(s.id);
+      return (
+        <div class="one">
+          <p class="cap">
+            <b>{zh ? s.zh : s.en}</b>
+            <span>{zh ? `11 月 ${q.last.toFixed(0)} 艘/天 · 2025 年均 ${q.base.toFixed(0)}` : `${q.last.toFixed(0)} a day in Nov · 2025 mean ${q.base.toFixed(0)}`}</span>
+          </p>
+          <svg viewBox={`0 0 ${sw} ${sh}`} preserveAspectRatio="none" role="img" aria-label={zh ? `${s.zh} 2019 年以来每月平均过船数` : `${s.en}, monthly mean transits since 2019`}>
+            <rect x={mw} y="0" width={sw - mw} height={sh} class="red" />
+            <path d={q.d} />
+          </svg>
+          <span class="yrs"><i>2019</i><i>2026</i></span>
+        </div>
+      );
+    })}
+  </div>
+  <p class="keyline">{zh ? "浅色底：2023 年 11 月胡塞开始袭击红海商船以后。" : "Shaded: from November 2023, when the Houthis began attacking shipping in the Red Sea."}</p>
+  <script type="application/json" data-series set:html={JSON.stringify({ start: h.start, series: compact, raw: { total: h.total, tanker: h.tanker, container: h.container, dry: h.dry, other: h.other } })} />
+  <Fragment slot="note">
+    {zh
+      ? "来源：IMF PortWatch《Daily Chokepoints Data》，2026 年 12 月 29 日更新，读取日 12 月 31 日。上图为霍尔木兹海峡 2024 年以来的逐日估计（七日平均），下面四处为 2019 年以来的月平均。"
+      : "Source: IMF PortWatch, Daily Chokepoints Data, updated 29 December 2026, read 31 December. Above: daily estimates for Hormuz since 2024 (seven-day average). Below: monthly means since 2019 for four other waterways."}
+  </Fragment>
+</Plate>
+
+<script>
+  import { area, linear, path } from "../../lib/supply-chart";
+  const root = document.getElementById("transits");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const D = JSON.parse(root.querySelector("[data-series]")!.textContent!) as { start: string; series: Record<string, number[]>; raw: Record<string, number[]> };
+    const svg = root.querySelector<SVGSVGElement>("[data-main] svg")!;
+    const fill = svg.querySelector("[data-fill]")!, line = svg.querySelector("[data-line]")!, cursor = svg.querySelector<SVGLineElement>("[data-cursor]")!;
+    const read = root.querySelector<HTMLElement>("[data-read]")!;
+    const W = 1000, H = 250, L = 34, R = 8, T = 14, B = 24, n = D.series.total.length;
+    const x = linear(0, n - 1, L, W - R);
+    let type = "total";
+    let shown = D.series.total.slice();
+    let anim = 0;
+    const paint = (v: number[]) => {
+      const max = Math.max(...D.series[type]) * 1.04;
+      const y = linear(0, max, H - B, T);
+      const pts = v.map((q, i) => [x(i), y(q)] as [number, number]);
+      line.setAttribute("d", path(pts));
+      fill.setAttribute("d", area(pts, y(0)));
+      const gy = svg.querySelectorAll<SVGElement>(".grid"), gl = svg.querySelectorAll<SVGElement>(".yl");
+      const step = max > 60 ? 25 : max > 24 ? 10 : 5;
+      gy.forEach((el, i) => {
+        const value = i * step, on = value <= max;
+        el.style.display = gl[i].style.display = on ? "" : "none";
+        el.setAttribute("y1", String(y(value)));
+        el.setAttribute("y2", String(y(value)));
+        gl[i].setAttribute("y", String(y(value) + 4));
+        gl[i].textContent = String(value);
+      });
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-type]").forEach((b) =>
+      b.addEventListener("click", () => {
+        root.querySelectorAll("[data-type]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        type = b.dataset.type!;
+        const from = shown.slice(), to = D.series[type], t0 = performance.now();
+        cancelAnimationFrame(anim);
+        const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const step = (now: number) => {
+          const k = still ? 1 : Math.min(1, (now - t0) / 450), e = k * k * (3 - 2 * k);
+          shown = from.map((v, i) => v + (to[i] - v) * e);
+          paint(shown);
+          if (k < 1) anim = requestAnimationFrame(step);
+        };
+        anim = requestAnimationFrame(step);
+      }),
+    );
+    const day = (i: number) => new Date(Date.parse(D.start) + i * 864e5);
+    const move = (e: PointerEvent) => {
+      const r = svg.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / r.width) * W;
+      const i = Math.max(0, Math.min(n - 1, Math.round(((px - L) / (W - L - R)) * (n - 1))));
+      cursor.setAttribute("x1", String(x(i)));
+      cursor.setAttribute("x2", String(x(i)));
+      cursor.style.opacity = "1";
+      const d = day(i);
+      const date = zh ? `${d.getUTCFullYear()} 年 ${d.getUTCMonth() + 1} 月 ${d.getUTCDate()} 日` : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      read.textContent = zh ? `${date}：当天 ${D.raw[type][i]} 艘，七日平均 ${D.series[type][i].toFixed(1)} 艘` : `${date}: ${D.raw[type][i]} that day, ${D.series[type][i].toFixed(1)} on the seven-day average`;
+    };
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", () => ((cursor.style.opacity = "0"), (read.textContent = "\u00a0")));
+  }
+</script>
+
+<style>
+  .grid {
+    stroke: var(--line-soft);
+  }
+  .yl {
+    font-size: 11px;
+    fill: var(--fg-3);
+    text-anchor: end;
+  }
+  .xl {
+    font-size: 11px;
+    fill: var(--fg-3);
+  }
+  .fill {
+    fill: var(--sc-other);
+    opacity: 0.18;
+  }
+  .line {
+    fill: none;
+    stroke: var(--sc-other);
+    stroke-width: 1.6;
+    vector-effect: non-scaling-stroke;
+  }
+  .ev line {
+    stroke: var(--sc-gulf);
+    stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
+  }
+  .ev text {
+    font-size: 12px;
+    fill: var(--sc-gulf);
+  }
+  .cursor {
+    stroke: var(--sc-ink);
+    opacity: 0;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+  .main svg {
+    touch-action: pan-y;
+  }
+  .read {
+    min-height: 1.5em;
+    font-size: 12.5px !important;
+    color: var(--fg-2);
+    text-align: right;
+  }
+  .small {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .small .cap {
+    display: grid;
+    margin: 0 0 4px !important;
+    font-size: 12px !important;
+    color: var(--fg-2);
+  }
+  .small .cap b {
+    font-size: 13px;
+    color: var(--sc-ink);
+  }
+  .small svg {
+    height: 70px !important;
+  }
+  .small path {
+    fill: none;
+    stroke: var(--sc-ink);
+    stroke-width: 1.1;
+    vector-effect: non-scaling-stroke;
+  }
+  .red {
+    fill: var(--sc-sand);
+    opacity: 0.55;
+  }
+  .yrs {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--fg-3);
+  }
+  .yrs i {
+    font-style: normal;
+  }
+  .keyline {
+    margin-top: 8px !important;
+    font-size: 11.5px !important;
+    color: var(--fg-3);
+  }
+  @media (max-width: 700px) {
+    .small {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .main svg {
+      overflow: visible;
+      margin-left: 12px;
+      width: calc(100% - 12px);
+    }
+    .main svg text {
+      font-size: 26px;
+    }
+  }
+</style>

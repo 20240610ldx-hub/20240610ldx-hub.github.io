@@ -1,0 +1,190 @@
+---
+/**
+ * The reader draws from the year when the strait was open: each draw is one cell's shortfall between 2024 and 2025.
+ * The pile shows how much a figure like this swings by itself, and the 95th percentile settles as the draws pile up.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { pct } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const placebo = (D.placebo as { r: string; c: string; short: number }[]).map((p) => p.short);
+const now = (D.cells as { short: number }[]).map((c) => c.short);
+const cut = D.verdicts.cut;
+---
+
+<Plate
+  id="sampler"
+  title={zh ? "海峡开着的时候，这个数自己会晃多少" : "How much the figure swings with the strait open"}
+  sub={zh ? `从 ${placebo.length} 个“开海峡”格子（2025 年对 2024 年）里随机抽，一次抽一个，有放回。抽得越多，第 95 百分位越稳。下面一排是今年的 ${now.length} 个格子。` : `Draw at random, with replacement, from the ${placebo.length} cells of the open-strait year (2025 against 2024). The more you draw, the steadier the 95th percentile. Below: this year’s ${now.length} cells.`}
+  layer={zh ? "自己动手" : "Try it"}
+>
+  <div class="ctl" role="group" aria-label={zh ? "抽样" : "Draw"}>
+    <button type="button" data-draw="1">{zh ? "抽 1 个" : "Draw 1"}</button>
+    <button type="button" data-draw="20">{zh ? "抽 20 个" : "Draw 20"}</button>
+    <button type="button" data-draw="500">{zh ? "抽 500 个" : "Draw 500"}</button>
+    <button type="button" data-reset>{zh ? "清空" : "Clear"}</button>
+  </div>
+  <p class="state" aria-live="polite"><span data-state></span></p>
+  <canvas data-plot role="img" aria-label={zh ? "开海峡年份的缺口抽样分布，与今年格子的对照" : "Sampled shortfalls of the open-strait year, set against this year’s cells"}></canvas>
+  <script type="application/json" data-sample set:html={JSON.stringify({ placebo, now, cut })} />
+  <Fragment slot="note">
+    {zh
+      ? `缺口超出 ${pct(cut)}（开海峡年份的第 95 百分位）才算“超出平常”。这个门槛写在研究规则里，在看到任何进口数值之前就定了百分位。`
+      : `A shortfall beyond ${pct(cut)}, the 95th percentile of the open-strait year, counts as beyond the ordinary. The percentile was fixed in the rules before any import figure was seen.`}
+  </Fragment>
+</Plate>
+
+<script>
+  import { pct } from "../../lib/supply-chart";
+  const root = document.getElementById("sampler");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const D = JSON.parse(root.querySelector("[data-sample]")!.textContent!) as { placebo: number[]; now: number[]; cut: number };
+    const c = root.querySelector<HTMLCanvasElement>("[data-plot]")!;
+    const g = c.getContext("2d")!;
+    const state = root.querySelector<HTMLElement>("[data-state]")!;
+    const LO = -1.5, HI = 1, BIN = 0.05, N = Math.round((HI - LO) / BIN);
+    let drawn: number[] = [], bins = new Array(N).fill(0);
+    let seed = 20261231;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const falling: { bin: number; y: number; to: number }[] = [];
+    let raf = 0;
+    const css = (n: string) => getComputedStyle(root).getPropertyValue(n).trim() || "#888";
+    const binOf = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v - LO) / BIN)));
+    const q95 = () => {
+      const s = [...drawn].sort((a, b) => a - b);
+      const i = 0.95 * (s.length - 1), lo = Math.floor(i);
+      return s[lo] + (s[Math.min(s.length - 1, lo + 1)] - s[lo]) * (i - lo);
+    };
+    let W = 0, H = 0;
+    const size = () => {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      W = c.clientWidth;
+      H = W < 560 ? 260 : 300;
+      c.style.height = `${H}px`;
+      c.width = W * dpr;
+      c.height = H * dpr;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paint();
+    };
+    const paint = () => {
+      g.clearRect(0, 0, W, H);
+      const L = 8, R = 8, base = H - 70, x = (v: number) => L + ((v - LO) / (HI - LO)) * (W - L - R);
+      const bw = x(LO + BIN) - x(LO);
+      const top = Math.max(12, ...bins);
+      const per = Math.min(10, (base - 20) / top);
+      g.fillStyle = css("--sc-mute");
+      for (let b = 0; b < N; b++) {
+        const h = bins[b] * per;
+        if (h) g.fillRect(x(LO + b * BIN) + 0.5, base - h, bw - 1, h);
+      }
+      g.fillStyle = css("--sc-other");
+      for (const f of falling) g.fillRect(x(LO + f.bin * BIN) + 0.5, f.y, bw - 1, Math.max(2, per));
+      // axis
+      g.strokeStyle = css("--fg-3");
+      g.beginPath();
+      g.moveTo(L, base + 0.5);
+      g.lineTo(W - R, base + 0.5);
+      g.stroke();
+      g.fillStyle = css("--fg-3");
+      g.font = "11.5px sans-serif";
+      g.textAlign = "center";
+      for (let v = -1.5; v <= 1.001; v += 0.5) {
+        g.fillText(pct(v), Math.max(18, Math.min(W - 18, x(v))), base + 16);
+      }
+      g.textAlign = "left";
+      g.fillText(zh ? "← 多收" : "← more", L, base + 32);
+      g.textAlign = "right";
+      g.fillText(zh ? "少收 →" : "less →", W - R, base + 32);
+      // this year's cells, on a strip below
+      g.textAlign = "left";
+      g.fillStyle = css("--fg-2");
+      g.fillText(zh ? "今年的格子：" : "This year:", L, base + 52);
+      for (const v of D.now) {
+        g.fillStyle = v > D.cut ? css("--sc-gulf") : css("--fg-3");
+        g.globalAlpha = 0.85;
+        g.beginPath();
+        g.arc(x(Math.max(LO, Math.min(HI, v))), base + 62, 3.4, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+      // the running 95th percentile
+      if (drawn.length >= 5) {
+        const q = q95(), qx = x(Math.max(LO, Math.min(HI, q)));
+        g.strokeStyle = css("--sc-gulf");
+        g.setLineDash([5, 4]);
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(qx, 4);
+        g.lineTo(qx, base);
+        g.stroke();
+        g.setLineDash([]);
+        g.lineWidth = 1;
+        g.fillStyle = css("--sc-gulf");
+        g.textAlign = qx > W - 120 ? "right" : "left";
+        g.fillText(zh ? `第 95 百分位 ${pct(q)}` : `95th percentile ${pct(q)}`, qx + (qx > W - 120 ? -6 : 6), 14);
+      }
+    };
+    const say = () => {
+      if (!drawn.length) {
+        state.textContent = zh ? "还没有抽。" : "Nothing drawn yet.";
+        return;
+      }
+      const over = D.now.filter((v) => v > q95()).length;
+      state.textContent = zh
+        ? `已抽 ${drawn.length} 个。第 95 百分位现在是 ${drawn.length >= 5 ? pct(q95()) : "—"}；照这个门槛，今年有 ${drawn.length >= 5 ? over : "—"} 个格子超出平常。`
+        : `${drawn.length} drawn. The 95th percentile now reads ${drawn.length >= 5 ? pct(q95()) : "—"}; by it, ${drawn.length >= 5 ? over : "—"} of this year’s cells are beyond the ordinary.`;
+    };
+    const tick = () => {
+      let live = false;
+      for (const f of falling) {
+        f.y += Math.max(6, (f.to - f.y) * 0.22);
+        if (f.y < f.to) live = true;
+      }
+      for (let i = falling.length - 1; i >= 0; i--) if (falling[i].y >= falling[i].to) falling.splice(i, 1);
+      paint();
+      raf = live || falling.length ? requestAnimationFrame(tick) : 0;
+    };
+    const draw = (k: number) => {
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches || k > 100;
+      for (let i = 0; i < k; i++) {
+        const v = D.placebo[Math.floor(rand() * D.placebo.length)];
+        drawn.push(v);
+        bins[binOf(v)]++;
+        if (!still) falling.push({ bin: binOf(v), y: -i * 6, to: H - 80 - bins[binOf(v)] * 4 });
+      }
+      say();
+      if (still) paint();
+      else if (!raf) raf = requestAnimationFrame(tick);
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-draw]").forEach((b) => b.addEventListener("click", () => draw(+b.dataset.draw!)));
+    root.querySelector("[data-reset]")?.addEventListener("click", () => {
+      drawn = [];
+      bins = new Array(N).fill(0);
+      falling.length = 0;
+      say();
+      paint();
+    });
+    new ResizeObserver(size).observe(c);
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
+    say();
+  }
+</script>
+
+<style>
+  canvas {
+    display: block;
+    width: 100%;
+  }
+  .state {
+    min-height: 1.6em;
+    margin-bottom: 6px !important;
+    font-size: 14px !important;
+  }
+</style>
