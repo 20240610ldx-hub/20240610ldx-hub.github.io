@@ -413,4 +413,32 @@ export const recordNotes: Record<string, {
       },
     },
   },
+  'lost-works': {
+    source: {
+      zh: '《汉志》《隋志》逐条用维基文库点校本；中世纪抄本复算用 Kestemont 等 (2022) 公开数据；网页数据取自 Pew (2024) 图 1。',
+      en: 'The two bibliographies from the Wikisource editions; the manuscripts recomputed from the public data of Kestemont et al. (2022); web pages from Pew (2024), first chart.',
+    },
+    method: {
+      zh: '书目按书名拆条编码并重数亡书；抄本用 Chao1 估下限，再做子抽样和作品界线的敏感性检验。',
+      en: 'The catalogues were split by title, coded and recounted; manuscripts give a Chao1 lower bound, tested by subsampling and by moving the boundaries between works.',
+    },
+    evidence: {
+      fact: {
+        zh: '《隋书·经籍志》记别集现存 437 部，连注明已亡的合 886 部。',
+        en: 'The Book of Sui bibliography records 437 individual collections held, and 886 counting those it notes as lost.',
+      },
+      estimate: {
+        zh: '六种中世纪叙事文学合计，估计约 68% 的作品和 9% 的抄本存世。',
+        en: 'Across six medieval vernaculars, an estimated 68% of works and 9% of manuscripts survive.',
+      },
+      scenario: {
+        zh: '若法语叙事抄本平均分给各部作品，按单件存活率算约 97% 的作品能留下一件。',
+        en: 'Had French narrative manuscripts been shared equally among works, about 97% of works would have kept a copy.',
+      },
+      judgment: {
+        zh: '丢书的偏向更像取决于谁在继续抄和教，而不只取决于火灾和战乱。',
+        en: 'Which books were lost seems to turn on who went on copying and teaching them as much as on fire and war.',
+      },
+    },
+  },
 };

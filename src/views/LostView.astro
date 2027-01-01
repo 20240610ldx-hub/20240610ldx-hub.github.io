@@ -1,0 +1,168 @@
+---
+/**
+ * The lost-works study: the Han library on its shelves (components/lost/Opening.astro), then the report on the
+ * long-form page, its figures and games made of the same slips, tags and counts.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/lost/Opening.astro";
+import Fig from "../components/lost/Fig.astro";
+import Play from "../components/lost/Play.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="" first="/lost/first.avif" night="/lost/first-night.avif" shapes={[["(max-aspect-ratio: 9/10)", "/lost/first-tall.avif", "/lost/first-tall-night.avif"]]}>
+  <article class="lost-study" data-lost-study>
+    <StudyBar name={zh ? "失传了多少" : "How much is lost"} slug={slug} lang={lang} current="overview" />
+    <Opening lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "两部书目、七张抄本表、15 条出处" : "Two bibliographies, seven manuscript tables, 15 references" }]} >
+      <Play lang={lang} id="guess" slot="guess" />
+      <Fig lang={lang} id="ledger" slot="ledger" />
+      <Fig lang={lang} id="schools" slot="schools" />
+      <Fig lang={lang} id="twocount" slot="twocount" />
+      <Fig lang={lang} id="holdings" slot="holdings" />
+      <Fig lang={lang} id="sui" slot="sui" />
+      <Play lang={lang} id="draw" slot="draw" />
+      <Fig lang={lang} id="forest" slot="forest" />
+      <Fig lang={lang} id="subsample" slot="subsample" />
+      <Fig lang={lang} id="films" slot="films" />
+      <Play lang={lang} id="tombs" slot="tombs" />
+      <Play lang={lang} id="even" slot="even" />
+      <Play lang={lang} id="copies" slot="copies" />
+      <Play lang={lang} id="pavilion" slot="pavilion" />
+      <Fig lang={lang} id="euripides" slot="euripides" />
+      <Play lang={lang} id="drawweb" slot="drawweb" />
+      <Fig lang={lang} id="decay" slot="decay" />
+      <Fig lang={lang} id="langs" slot="langs" />
+      <Fig lang={lang} id="half" slot="half" />
+    </StudyReport>
+  </article>
+</Base>
+
+<style is:global>
+  html:has(.lost-study) {
+    --ground: #efeae0;
+    --ink: #221a11;
+    --ink-2: #4c4135;
+    --ink-3: #6d6153;
+    --hair: #d8ccb6;
+    /* slips, what survives, what is gone, the web */
+    --keep: #94600f;
+    --keep-2: #d29b33;
+    --gone: #cbbfa9;
+    --web: #2a6cab;
+    --rust: #a8452a;
+    /* the library in the opening */
+    --lw-ground: #efeae0;
+    --lw-ink: #221a11;
+    --lw-ink-2: #5a4e40;
+    --lw-wall: #efeae0;
+    --lw-wood: #7b5336;
+    --lw-floor: #cdbb9b;
+    --lw-bamboo: #cfa861;
+    --lw-bamboo-dark: #9a7236;
+    --lw-bamboo-ui: #b88a3e;
+    --lw-cord: #86321c;
+    --lw-soil: #7d6b50;
+    --lw-tag: #efe1b8;
+    --lw-tag-ink: #2a180a;
+    --lw-page: #faf8f2;
+    --lw-page-ink: #6a665e;
+    --lw-link: #2a6cab;
+    --lw-dead: #8e8577;
+    --lw-rust: #a8452a;
+    --lw-key-light: #d5c9b6;
+    --lw-amb-light: #8a8a93;
+  }
+  html[data-mode="dark"]:has(.lost-study) {
+    --ground: #13100c;
+    --ink: #ede5d6;
+    --ink-2: #c6bba9;
+    --ink-3: #978c7b;
+    --hair: #38301f;
+    --keep: #c9912c;
+    --keep-2: #8f5f14;
+    --gone: #4a4132;
+    --web: #4a86c8;
+    --rust: #e07a57;
+    --lw-ground: #13100c;
+    --lw-ink: #ede5d6;
+    --lw-ink-2: #bcb09d;
+    --lw-wall: #13100c;
+    --lw-wood: #5a3a22;
+    --lw-floor: #2c2317;
+    --lw-bamboo: #c49a56;
+    --lw-bamboo-dark: #7c5a2a;
+    --lw-bamboo-ui: #c49a56;
+    --lw-cord: #9a3d22;
+    --lw-soil: #66563c;
+    --lw-tag: #d9c497;
+    --lw-tag-ink: #1c1106;
+    --lw-page: #3a362f;
+    --lw-page-ink: #bfb8aa;
+    --lw-link: #82b4e4;
+    --lw-dead: #2a2620;
+    --lw-rust: #e07a57;
+    --lw-key-light: #e6b274;
+    --lw-amb-light: #6a6272;
+  }
+</style>
+<style>
+  .lost-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .lost-study :global(.studybar),
+  :global(body:has([data-lost-study]) .site-header) {
+    background: var(--ground);
+  }
+  .lost-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
+  }
+  .lost-study :global(.study-report) {
+    border-top-color: var(--hair);
+  }
+  .lost-study :global(.opening) {
+    --ground-paper: var(--ground);
+    --veil: linear-gradient(90deg, var(--ground) 0%, color-mix(in srgb, var(--ground) 94%, transparent) 26%, color-mix(in srgb, var(--ground) 62%, transparent) 37%, transparent 49%);
+    --line: var(--hair);
+  }
+  @media (max-width: 767px) {
+    .lost-study :global(.opening) {
+      --veil: linear-gradient(180deg, var(--ground) 0%, color-mix(in srgb, var(--ground) 96%, transparent) 32%, color-mix(in srgb, var(--ground) 70%, transparent) 40%, transparent 50%);
+    }
+  }
+  .lost-study :global(.lw-k) {
+    display: inline-block;
+    margin-right: 0.35em;
+    padding: 0 0.4em;
+    border: 1px solid var(--hair);
+    border-radius: 3px;
+    font: 600 0.7em/1.55 var(--font-sans);
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+    vertical-align: 0.12em;
+  }
+  .lost-study :global(.lw-est) {
+    border-color: color-mix(in srgb, var(--keep) 50%, transparent);
+    color: var(--keep);
+  }
+  .lost-study :global(.lw-sce) {
+    border-color: color-mix(in srgb, var(--web) 50%, transparent);
+    color: var(--web);
+  }
+  .lost-study :global(.lw-jud) {
+    border-color: color-mix(in srgb, var(--rust) 50%, transparent);
+    color: var(--rust);
+  }
+</style>

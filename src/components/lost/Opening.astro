@@ -1,0 +1,291 @@
+---
+/**
+ * The study's opening: the Han library on its shelves, one roll of bamboo slips to a title (scripts/lost). The page's
+ * scroll counts it twice, lets what was lost fall slip by slip, brings the excavated back up and then fills the same
+ * shelves with web pages. Without motion or WebGL2 the lines stand with a still picture each.
+ */
+import Opening from "../Opening.astro";
+import Waiting from "../Waiting.astro";
+import type { Lang } from "../../i18n/ui";
+import type { L, Study } from "../../data/research";
+import D from "../../data/studies/lost-works-data.json";
+import atlas from "../../data/forms/lost-atlas.json";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study } = Astro.props;
+const zh = lang === "zh";
+const T = D.han.total;
+const lines: L[] = [
+  { zh: "公元前 26 年起，刘向、刘歆父子校理皇家藏书，一部一部记下书名和篇数。", en: "From 26 BC Liu Xiang and Liu Xin collated the imperial library and wrote down each book." },
+  { zh: `这份总目收进《汉书》，按书名拆开有 ${T.n} 部。架上一卷简，就是一部书。`, en: `Their list is in the Book of Han: ${T.n} titles. Each roll on the shelves is one book.` },
+  { zh: `六百多年后，《隋书》的编者再点一遍，还有著录的只剩 ${T.held656} 部。`, en: `Some 660 years later the compilers of the Book of Sui counted again: ${T.held656} were still listed.` },
+  { zh: `又过了一千三百多年，今天还能读到的是 ${T.now} 部。丢得最凶的是最初那几百年。`, en: `Thirteen centuries on, ${T.now} can still be read. The worst of the loss came first.` },
+  { zh: "占卜和历算的一百多部，只剩一部《山海经》。小说家十五家，一部不剩。", en: "Of more than a hundred books on divination and calendars, one remains. All the small talk is gone." },
+  { zh: "有几部从地下回来了。1972 年，银雀山汉墓里挖出了失传两千年的《孙膑兵法》。", en: "A few came back from the ground: in 1972 a tomb at Yinqueshan gave back the Art of War of Sun Bin." },
+  { zh: "今天换了材料。2013 年存在的网页，十年后有 38% 打不开。", en: "Today the material has changed. Ten years on, 38 per cent of the web pages of 2013 no longer load." },
+  { zh: "丢掉了多少，丢掉的是哪些？两千年前和今天，是不是同一套规律？", en: "How much is lost, and which part? Do the same rules hold two thousand years apart?" },
+];
+const json = JSON.stringify({ rows: D.han.rows.map((r) => [r[2], r[1], r[5], r[6], r[7], r[0]]), atlas });
+const stills = [1, 2, 3, 4, 6, 7];
+// a book title does not break across two lines
+for (const l of lines) l.zh = l.zh.replace(/《[^》]+》/g, (t) => [...t].join("\u2060"));
+---
+
+<div class="lost-opening" data-lost>
+  <script is:inline>document.currentScript.parentElement.setAttribute("data-live", "");</script>
+  <script type="application/json" data-lost-json set:html={json} />
+  <Opening lang={lang} study={study} kind="lost" lines={lines}>
+    <div class="art" slot="art">
+      <picture>
+        <source media="(max-aspect-ratio: 9/10)" data-srcset="/lost/first-tall.avif" />
+        <img class="first" data-src="/lost/first.avif" width="1600" height="1000" alt="" aria-hidden="true" />
+      </picture>
+      <noscript><img class="first" src="/lost/first.avif" width="1600" height="1000" alt="" /></noscript>
+      <script is:inline>
+        {
+          const all = document.currentScript.parentNode.querySelector("picture").children, img = all[all.length - 1];
+          const its = (f) => (document.documentElement.dataset.mode === "dark" ? f.replace(".avif", "-night.avif") : f);
+          for (const i of all) i === img ? (i.src = its(i.dataset.src)) : (i.srcset = its(i.dataset.srcset));
+        }
+      </script>
+      <canvas role="img" aria-label={zh ? "一面书架，架上一卷卷竹简，每卷挂着书名签。滚动时，失传的简卷散落到地上。" : "A wall of shelves holding rolls of bamboo slips, each with a name tag; as the page scrolls, the lost ones fall apart to the floor."}></canvas>
+      <Waiting lang={lang} until="[data-lost][data-drawn],[data-lost]:not([data-live])" kb={320} needs={["fetch:/lost/tags.avif"]} say={zh ? "正在把书摆上架" : "Shelving the books"} class="beside">
+        <span class="slips" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i style={`--i:${i}`} />)}</span>
+      </Waiting>
+      <p class="name" data-name="山海经" data-from="4.25" data-to="5.1"><span>{zh ? "《山海经》" : "Mountains and Seas"}</span></p>
+      <p class="name" data-name="齐孙子" data-from="5.45" data-to="6.05"><span>{zh ? "《孙膑兵法》" : "Sun Bin, Art of War"}</span></p>
+      <p class="name side" data-name="@0" data-from="7.45" data-to="9"><span>{zh ? "汉代的书" : "Han books"}</span></p>
+      <p class="name side" data-name="@1" data-from="7.45" data-to="9"><span>{zh ? "今天的网页" : "Web pages"}</span></p>
+      <p class="meter" data-meter aria-live="off"><span data-year></span><b data-count></b><small data-unit></small></p>
+      <div class="card" data-card hidden><b data-t></b><span data-s></span><em data-n></em></div>
+    </div>
+    <span slot="legend">{zh ? "一卷简 = 《汉书·艺文志》里的一部书 · 指向一卷看书名" : "One roll = one title of the Book of Han · point at a roll for its name"}</span>
+  </Opening>
+  <ol class="stills" aria-hidden="true">
+    {stills.map((i) => <li><img data-src={`/lost/still-${i}.avif`} alt="" width="1200" height="750" /><p>{lines[i][lang]}</p></li>)}
+  </ol>
+</div>
+
+<script>
+  import { initLost } from "../../scripts/lost/opening";
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const root of document.querySelectorAll<HTMLElement>("[data-lost]")) {
+    initLost(root);
+    if (still)
+      for (const img of root.querySelectorAll<HTMLImageElement>(".stills img")) {
+        img.loading = "lazy";
+        img.src = document.documentElement.dataset.mode === "dark" ? img.dataset.src!.replace(".avif", "-night.avif") : img.dataset.src!;
+      }
+  }
+</script>
+
+<style>
+  .art {
+    --edge: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+  }
+  .art,
+  .art canvas,
+  .art .first {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .art .first {
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+  .art canvas {
+    opacity: 0;
+    transition: opacity 500ms var(--ease-out);
+    touch-action: pan-y;
+  }
+  [data-drawn] .art canvas {
+    opacity: 1;
+  }
+  [data-drawn] .art .first {
+    visibility: hidden;
+    transition: visibility 0s 500ms;
+  }
+  .lost-opening :global(.legend) {
+    padding: 5px 10px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--lw-ground) 88%, transparent);
+    color: var(--lw-ink);
+  }
+  .meter {
+    position: absolute;
+    z-index: 3;
+    left: var(--edge);
+    top: calc(var(--header-h) + 28px);
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+    margin: 0;
+    opacity: 0;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--lw-ink);
+    pointer-events: none;
+    text-shadow: 0 0 12px var(--lw-ground), 0 0 4px var(--lw-ground);
+  }
+  .meter span {
+    font-size: 14px;
+    color: var(--lw-ink-2);
+  }
+  .meter b {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(44px, 5.4vw, 84px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .meter small {
+    font-size: 13px;
+    color: var(--lw-ink-2);
+  }
+  .name {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    top: 0;
+    width: 0;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .name span {
+    position: absolute;
+    bottom: 34px;
+    left: 0;
+    translate: -50% 0;
+    padding: 4px 10px;
+    border-radius: 5px;
+    background: var(--lw-ground);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+    color: var(--lw-ink);
+    font: 600 15px/1.5 var(--font-sans);
+    white-space: nowrap;
+  }
+  .name span::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 1px;
+    height: 30px;
+    background: var(--lw-ink);
+    opacity: 0.6;
+  }
+  .side span {
+    bottom: 4px;
+  }
+  .side span::after {
+    display: none;
+  }
+  .card {
+    position: absolute;
+    z-index: 5;
+    left: 0;
+    top: 0;
+    display: grid;
+    gap: 2px;
+    max-width: 240px;
+    padding: 10px 12px 11px;
+    border-radius: 6px;
+    background: var(--lw-ground);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.22);
+    color: var(--lw-ink);
+    font: 13px/1.5 var(--font-sans);
+    pointer-events: none;
+  }
+  .card[hidden] {
+    display: none;
+  }
+  .card b {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .card em {
+    font-style: normal;
+    color: var(--lw-ink-2);
+  }
+  .slips {
+    display: flex;
+    gap: 3px;
+    height: 44px;
+  }
+  .slips i {
+    width: 5px;
+    height: 100%;
+    border-radius: 1px;
+    background: var(--lw-bamboo-ui);
+    opacity: clamp(0.16, calc((var(--p, 0) * 18 - var(--i)) * 1), 1);
+  }
+  .stills {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stills {
+      display: grid;
+      gap: var(--space-48);
+      list-style: none;
+      margin: 0 auto;
+      padding: 0 var(--grid-margin) var(--space-64);
+      max-width: 960px;
+    }
+    .stills img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+    .stills p {
+      margin: 8px 0 0;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      line-height: 1.6;
+    }
+    .lost-opening :global(.opening[data-flat] .lines) {
+      display: none;
+    }
+    .meter {
+      display: none;
+    }
+  }
+  @media (max-width: 767px) {
+    .lost-opening :global(.opening[data-flat] .words) {
+      padding-top: 112px;
+    }
+  }
+  .lost-opening:not([data-live]) .art :is(canvas, .meter) {
+    display: none;
+  }
+  @media (max-width: 767px) {
+    /* the shelves run under the counter and the controls here: both get the legend's backing */
+    .meter,
+    .lost-opening :global(.ctl) {
+      margin-left: -10px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--lw-ground) 88%, transparent);
+    }
+    .meter {
+      top: 35svh;
+      grid-auto-flow: column;
+      grid-template-columns: auto auto;
+      align-items: baseline;
+      column-gap: 10px;
+    }
+    .meter span {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .meter b {
+      font-size: 40px;
+    }
+  }
+</style>
