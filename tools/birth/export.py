@@ -138,7 +138,7 @@ def main(work: str, jp_dir: str, results: str):
         if g:
             r = d["rates"].get(name, {})
             ci = g.get("ci", ["", ""])
-            summary_rows.append([country, year, group, g["n"], g["unknownHour"], g["tv"], ci[0], ci[1], g["noise"], g["weekend"],
+            summary_rows.append([country, year, group, g["n"], "" if 0 < g["unknownHour"] < MIN else g["unknownHour"], g["tv"], ci[0], ci[1], g["noise"], g["weekend"],
                                  g["work"], g["night"], g["schedule"]["s"], g["schedule"]["start"], g["schedule"]["end"],
                                  g["schedule"]["explained"], r.get("cesarean") or "", r.get("induced") or "", r.get("epidural") or ""])
     write_csv("week-clocks.csv", ["country", "year", "group", "weekday", "hour", "births"], week_rows)
@@ -149,14 +149,16 @@ def main(work: str, jp_dir: str, results: str):
 
     write_csv("gestational-weeks.csv", ["country", "year", "group", "weeks", "share", "births_with_weeks"],
               [[*name.split(":", 2), w, share, v["n"]] for name, v in sorted(d["weeks"].items()) for w, share in v.items()
-               if w != "n" and v["n"] >= 1000])
+               if w != "n" and v["n"] >= 1000
+               # a group with any cell of 1 to 9 births is left out whole: one blank cell could be worked back from the rest
+               and all(x == 0 or round(x * v["n"]) >= MIN for k, x in v.items() if k != "n")])
 
     holiday_rows = []
     for name, v in sorted(d["holidays"].items()):
         if v:
             country, year, group = name.split(":", 2)
             holiday_rows += [[country, year, group, e["date"], e["name"], e["births"], e["usual"], e["gap"]] for e in v["each"]
-                             if e["births"] >= MIN]
+                             if e["births"] >= MIN and e["usual"] >= MIN]
     write_csv("holidays.csv", ["country", "year", "group", "date", "holiday", "births", "same_weekday_mean", "difference"], holiday_rows)
 
     daily_rows = []
@@ -335,8 +337,20 @@ def main(work: str, jp_dir: str, results: str):
     write_csv("japan-chosen-days.csv", ["test", "facility", "hours", "item", "births", "ratio_to_usual", "low95", "high95"],
               [r for r in rows if r[4] >= MIN])
 
+    # by attendant with the way of birth held fixed: vaginal births only, midwives against doctors
+    held = collections.defaultdict(M.Clock)
+    for r in M.read(work / "us-2023.csv.gz"):
+        who = {"md": "doctor", "do": "doctor", "cnm": "cnm"}.get(r["attend"])
+        if who and r["place"] == "hospital" and r["cesarean"] == "N":
+            held[who].add(M.monday_first(int(r["dow"])), int(r["hour"]), int(r["births"]))
+    q = np.array(natural["us"], float).reshape(7, 24)
+    attend_vaginal = {k: round(float(0.5 * np.abs(c.shares(M.weekday_days(2023)) - q / q.sum()).sum()), 6) for k, c in held.items()}
+
     page = {
         "latest": LATEST,
+        "attendVaginal": attend_vaginal,
+        # the years in which Japan's natural group was too uneven across the week to be spread flat (rule.md)
+        "jpNatMeasured": [y for y in range(2014, 2025) if N[f"jp:{y}"]["how"] == "measured week"],
         "countries": {c: {**facts(f"{c}:{y}:all"), "week": week(f"{c}:{y}:all"), "natural": natural[c],
                           "nat": natural_facts[c],
                           "holiday": (d["holidays"].get(f"{c}:{y}:all") or {}).get("official")} for c, y in LATEST.items()},
