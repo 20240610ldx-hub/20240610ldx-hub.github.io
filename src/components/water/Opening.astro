@@ -1,0 +1,1017 @@
+---
+/**
+ * The water study's opening: one journey, from a single transistor to the night side of the Earth and
+ * back to two halls of one megawatt each. scripts/water/opening.ts scrolls it; the sets are in scripts/water/world/.
+ * Without WebGL the words follow one another, each set with a still (public/water/still-*.avif).
+ */
+import Waiting from "../Waiting.astro";
+import { formatDate } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import W from "../../data/studies/water-account-data.json";
+
+interface Props { lang: Lang; study: Study }
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+
+type Beat = {
+  scene: string; p: [number, number]; run: number; still: number; scale: number; act?: string;
+  h: string; body: string; src?: string; still_?: boolean;
+  fig?: "title" | "load" | "power" | "onsite" | "grid" | "rule" | "growth" | "ireland" | "stress" | "duel" | "console";
+};
+
+const T = (z: string, e: string) => (zh ? z : e);
+const act = {
+  chip: T("第一幕 · 热从哪里来", "I · Where the heat comes from"),
+  edge: T("第一幕 · 水的边界", "I · Where water is counted"),
+  wire: T("第二幕 · 电线两端", "II · Two ends of a wire"),
+  dam: T("第三幕 · 水库的账", "III · Whose evaporation"),
+  world: T("第四幕 · 地球尺度", "IV · The whole planet"),
+  choose: T("第五幕 · 换一种冷却", "V · Choosing a way to cool"),
+};
+
+const beats: Beat[] = [
+  { scene: "gate", p: [0, 0.14], run: 1.0, still: 0.05, scale: 5e-8, fig: "title", h: s.title[lang], body: s.dek[lang] },
+  { scene: "gate", p: [0.14, 0.42], run: 1.15, still: 0.24, scale: 5e-8, act: act.chip, h: T("一次开关，一点热", "One switch, a little heat"),
+    body: T("晶体管的鳍是电流的通道，栅极从三面包住它。栅极一开，电子从源极涌向漏极；一关，充进去的电荷就地放掉。这份电能最后变成热。", "The fin is the channel; the gate wraps it on three sides. Open the gate and electrons rush from source to drain; shut it and the charge it held is let go. That energy ends as heat."),
+    src: T("结构示意，不对应任何具体制程。", "A schematic, not any particular process node.") },
+  { scene: "gate", p: [0.42, 1], run: 1.1, still: 0.85, scale: 6e-7, act: act.chip, h: T("几百亿个一起开关", "Tens of billions, switching together"),
+    body: T("一颗 H100 计算芯片有约 800 亿个晶体管，挤在 814 平方毫米上。整个模块的额定功耗是 700 瓦。", "An H100 compute die holds about 80 billion transistors on 814 mm². The module is rated at 700 watts."),
+    src: T("NVIDIA《Hopper Architecture In-Depth》，2022。", "NVIDIA, Hopper Architecture In-Depth, 2022.") },
+  { scene: "wires", p: [0, 1], run: 1.5, still: 0.45, scale: 4e-6, act: act.chip, h: T("十几层铜线，越往上越粗", "A dozen layers of copper, thicker as they rise"),
+    body: T("信号在晶体管上方的铜互连里来回跑，焊球把它们引出芯片。线路和开关耗掉的电同样成热，大部分穿过硅片背面，交给散热器。", "Signals run through copper wiring above the transistors and leave through solder bumps. The power lost in wires and switches becomes heat too, most of it passing out through the back of the silicon into the cooler.") },
+  { scene: "chip", p: [0, 1], run: 1.6, still: 0.62, scale: 5e-2, act: act.chip, h: T("拆开一个加速器封装", "An accelerator package, taken apart"),
+    body: T("中间是计算芯片，两侧是叠起来的高带宽内存。热经导热层进铜冷板，冷却液从细密的翅片间穿过，把它带走。", "The compute die sits between stacks of high-bandwidth memory. Heat crosses a thermal layer into a copper cold plate, and coolant threads its fine fins to carry it away.") },
+  { scene: "silicon", p: [0, 1], run: 1.7, still: 0.95, scale: 6e-1, act: act.chip, fig: "load", h: T("一块托盘，八颗芯片", "Eight chips on one tray"),
+    body: T("热像扫过，八颗芯片是八团热斑。拖动负载，看托盘升温。液冷把热带出机箱；热量一点没少，只是换了地方。", "The thermal scan shows eight hot spots. Drag the load and watch the tray warm. Liquid carries the heat out of the box; none of it disappears, it only moves.") },
+  { scene: "room", p: [0, 1], run: 1.9, still: 0.95, scale: 1.4e1, act: act.edge, h: T("机房里：水在打转", "Inside: water going round"),
+    body: T("蓝色冷液进机柜，红色热液回换热器，同一批水反复循环。流过不等于用掉。", "Cold liquid goes into the racks, warm liquid returns to the exchanger, the same water round and round. Flowing past is not using up.") },
+  { scene: "yard", p: [0, 1], run: 1.7, still: 0.5, scale: 2.5e1, act: act.edge, h: T("机房外：蒸发才算耗水", "Outside: what evaporates is consumed"),
+    body: T("热交给冷却塔，一部分水蒸发进空气，不再回到当地水系。进水总表记的是取水量；减去排回的，才是耗水量。", "The heat goes to a cooling tower, and part of the water leaves as vapour, not to return to the local system. The intake meter records withdrawal; subtract what is sent back and you have consumption.") },
+  { scene: "meter", p: [0, 1], run: 1.3, still: 0.7, scale: 3e2, act: act.wire, fig: "power", h: T("2023 年，美国这本电账是 176 TWh", "In 2023 the US meter read 176 TWh"),
+    body: T("这是全部数据中心的估计，占全国用电 4.4%。视频、网页、云存储和 AI 共用一本账，AI 加速服务器只是其中一部分。", "That is all data centres, 4.4% of US electricity. Video, web pages, storage and AI share the one account; accelerated AI servers are only part of it."),
+    src: T("LBNL 2024《数据中心能耗报告》p.5、p.49–50。", "LBNL, 2024 Data Center Energy Usage Report, pp. 5, 49–50.") },
+  { scene: "onsite", p: [0, 1], run: 1.3, still: 0.6, scale: 2e2, act: act.wire, fig: "onsite", h: T("现场蒸发掉 660 亿升", "66 billion litres gone on site"),
+    body: T("冷却塔和蒸发冷却直接耗掉的水。平均到每度数据中心用电，约 0.37 升。", "Consumed directly by cooling towers and evaporative cooling: about 0.37 litres for every kilowatt-hour the data centres used."),
+    src: T("LBNL 2024，p.55；每度电的数由本文换算。", "LBNL 2024, p. 55; the per-kWh figure is our division.") },
+  { scene: "grid", p: [0, 0.55], run: 1.15, still: 0.4, scale: 1.5e3, act: act.wire, h: T("顺着电线往北走", "Follow the wire"),
+    body: T("机房的每一度电都来自某座电厂。烧煤、烧气和核电要冷却水；水电站身后是一座摊在太阳下的水库。", "Every kilowatt-hour came from a power station somewhere. Coal, gas and nuclear need cooling water; a hydro station has a reservoir lying open to the sun.") },
+  { scene: "grid", p: [0.55, 1], run: 1.2, still: 0.95, scale: 3e3, act: act.wire, fig: "grid", h: T("发电那一端，近 8,000 亿升", "At the other end, nearly 800 billion litres"),
+    body: T("平均每度电耗水 4.52 升，是机房现场的十二倍左右。这个数里有水库的蒸发。", "4.52 litres for each kilowatt-hour on average, about twelve times what the data centres consumed on site. Reservoir evaporation is inside that figure."),
+    src: T("LBNL 2024，p.57。", "LBNL 2024, p. 57.") },
+  { scene: "dam", p: [0, 0.48], run: 1.3, still: 0.34, scale: 2e3, act: act.dam, h: T("水库本来就在蒸发", "A reservoir evaporates anyway"),
+    body: T("一座大坝常常同时防洪、灌溉、供水、航运和发电。湖面蒸发掉的水，发电该认多少？没有一条物理定律能回答。", "A dam often serves flood control, irrigation, supply, shipping and power at once. How much of the lake's evaporation belongs to the electricity? No law of physics says.") },
+  { scene: "dam", p: [0.48, 1], run: 1.9, still: 0.92, scale: 4e3, act: act.dam, fig: "rule", h: T("你来记这笔账", "You keep the books"),
+    body: T("选一条规则。湖面上被记给发电的格子变成琥珀色，整个美国电网每度电的耗水跟着变。", "Choose a rule. The cells of the lake charged to power turn amber, and the water behind every US kilowatt-hour changes with them."),
+    src: T("Lee 等 2018 的数据；“按用途分摊”为原文结果（2.18），另两项由本文按同一套表换算。", "Data from Lee et al. 2018. “Shared” is their result (2.18); the other two are our recalculation from the same tables.") },
+  { scene: "earth", p: [0, 0.34], run: 1.3, still: 0.3, scale: 1.3e7, act: act.world, fig: "growth", h: T("到 2030 年，用电接近翻倍", "By 2030, close to double"),
+    body: T("国际能源署的展望是全部数据中心的数，不是 AI 独占。2025 年总用电增长 17%，专为 AI 建的数据中心增长 50%。", "The IEA outlook covers all data centres, not AI alone. In 2025 the total grew 17%; data centres built for AI grew 50%."),
+    src: T("IEA《Key Questions on Energy and AI》2026，执行摘要。", "IEA, Key Questions on Energy and AI, 2026, executive summary.") },
+  { scene: "earth", p: [0.34, 0.68], run: 1.1, still: 0.6, scale: 1.3e7, act: act.world, fig: "ireland", h: T("爱尔兰：电表上的 23%", "Ireland: 23% on the meter"),
+    body: T("少有国家能逐年查账。爱尔兰统计局按电表识别数据中心：2025 年用电 7,663 GWh。统计里不分 AI。", "Few countries can check this year by year. Ireland's statisticians identify data centres from meters: 7,663 GWh in 2025. AI is not separated out."),
+    src: T("爱尔兰中央统计局，Data Centres Metered Electricity Consumption 2025。", "CSO Ireland, Data Centres Metered Electricity Consumption 2025.") },
+  { scene: "earth", p: [0.68, 1], run: 1.2, still: 0.92, scale: 1.3e7, act: act.world, fig: "stress", h: T("34% 的 AI 容量在缺水的地方", "34% of AI capacity sits where water is short"),
+    body: T("分母是兆瓦，不是用水量。这批数据不知道各处用什么冷却，推不出蒸发了多少水。", "The denominator is megawatts, not litres. The data do not say how each site is cooled, so they cannot say how much evaporated."),
+    src: T("IEA《Powering Artificial Intelligence》2026，p.31。", "IEA, Powering Artificial Intelligence, 2026, p. 31.") },
+  { scene: "dry", p: [0, 1], run: 1.2, still: 0.5, scale: 2e2, act: act.choose, h: T("沙漠：省下水，多用电", "In the desert: less water, more power"),
+    body: T("微软称亚利桑那西谷最新的 AI 数据中心冷却不用水。热改由风扇和压缩机排走，天越热越费电。", "Microsoft says its newest AI data centres in Arizona's West Valley use no water for cooling. Fans and compressors shed the heat instead, and draw more power the hotter it gets."),
+    src: T("微软 West Valley 社区说明（运营商声明，无取水序列）。", "Microsoft's West Valley community page (an operator's claim; no withdrawal series).") },
+  { scene: "twins", p: [0.45, 1], run: 1.25, still: 0.62, scale: 2e2, act: act.choose, h: T("海边：借海水散热，把余热送出去", "By the sea: cool with seawater, send the heat on"),
+    body: T("谷歌哈米纳机房抽芬兰湾的海水冷却，并向当地供热。海水进出不算淡水消耗，也不等于没有环境影响。两家都没公布能直接对比的水量。", "Google's Hamina site cools with water from the Gulf of Finland and supplies heat to the town. Seawater in and out is not freshwater consumed, nor is it no impact. Neither company publishes volumes that can be compared."),
+    src: T("Google Data Centers, Hamina。", "Google Data Centers, Hamina.") },
+  { scene: "duel", p: [0, 0.45], run: 1.3, still: 0.3, scale: 2e1, act: act.choose, fig: "duel", h: T("一兆瓦，两种冷却，水位齐平", "One megawatt, two coolers, level water"),
+    body: T("甲用风冷：PUE 1.35，现场每度 IT 电耗水 0.02 升。乙用冷却塔：PUE 1.20，现场 0.70 升。电按 4.52 升算，两只水柜几乎一样高。", "A cools with air: PUE 1.35, 0.02 litres on site per IT kWh. B uses a tower: PUE 1.20, 0.70 litres. At 4.52 litres for the power, the two tanks stand almost level."),
+    src: T("假想机房，全年满载；不是实测。", "Hypothetical halls at full load all year; not measurements.") },
+  { scene: "duel", p: [0.45, 1], run: 2.0, still: 0.7, scale: 2e1, act: act.choose, fig: "console", h: T("换一换电的来路", "Now change where the power comes from"),
+    body: T("两套设备不动，只改发电端每度电耗多少水，胜负就翻过来。", "Leave both halls as they are and change only the water behind each kilowatt-hour: the winner changes.") },
+];
+
+type Lab = [mark: string, zh: string, en: string, from?: number, to?: number];
+const labels: Record<string, Lab[]> = {
+  gate: [["source", "源极", "source", 0.08, 0.45], ["gate", "栅极", "gate", 0.08, 0.45], ["drain", "漏极", "drain", 0.08, 0.45], ["fin", "鳍：电子的通道", "fin: the channel", 0.08, 0.4], ["oxide", "隔离层", "isolation", 0.1, 0.4]],
+  wires: [["base", "晶体管层", "transistors"], ["copper", "铜互连", "copper wiring"], ["bump", "焊球", "solder bumps", 0.3, 1]],
+  chip: [["die", "计算芯片", "compute die"], ["hbm", "高带宽内存", "memory stacks"], ["tim", "导热层", "thermal layer", 0.3, 1], ["plate", "铜冷板", "cold plate", 0.3, 1], ["substrate", "基板", "substrate"]],
+  silicon: [["die", "计算芯片", "compute die", 0.45, 1], ["plate", "掀开的冷板", "cold plate, lifted", 0, 0.8], ["supply", "供液歧管", "supply manifold", 0.2, 0.9]],
+  room: [["loop", "冷水进机柜", "cold supply", 0, 0.55], ["return", "热水回换热器", "warm return", 0.08, 0.55], ["rack", "机柜", "server racks", 0, 0.3], ["unit", "换热器", "heat exchanger", 0.6, 1], ["pumps", "循环泵", "circulation pumps", 0.75, 1]],
+  yard: [["intake", "进水总表：取水量", "intake meter: withdrawal", 0, 1], ["drain", "排水表：排回去的", "discharge meter: returned", 0.25, 1], ["towers", "冷却塔", "cooling towers", 0.35, 1], ["plume", "蒸发：离开当地水系", "vapour: gone from here", 0.55, 1]],
+  meter: [["substation", "变电站", "substation"], ["halls", "机房", "data halls", 0.4, 1]],
+  onsite: [["cooling", "冷却塔阵列", "cooling towers", 0.2, 1]],
+  grid: [["line", "输电线", "power line", 0.1, 0.6], ["station", "电厂冷却塔", "cooling towers", 0.6, 1], ["turbine", "汽机房", "turbine hall", 0.65, 1]],
+  dam: [["dam", "拱坝", "arch dam", 0.05, 0.6], ["gates", "泄洪道", "spillway", 0.05, 0.45], ["power", "电站厂房", "powerhouse", 0, 0.35], ["ring", "原来的水位", "old waterline", 0.2, 0.62], ["lake", "水库湖面", "reservoir", 0.3, 0.72]],
+  earth: [["arizona", "亚利桑那", "Arizona"], ["virginia", "弗吉尼亚", "Virginia"], ["dalles", "达尔斯", "The Dalles", 0, 0.4], ["ireland", "爱尔兰", "Ireland", 0.3, 1], ["hamina", "哈米纳", "Hamina", 0.55, 1]],
+  dry: [["desert", "干冷机房", "air-cooled hall"], ["dry", "屋顶上的风冷散热器", "dry coolers on the roof", 0.05, 1]],
+  twins: [["coast", "海水冷却机房", "seawater-cooled hall", 0.5, 1], ["intake", "海水取水", "seawater in", 0.5, 1], ["outfall", "温水排回", "warm water out", 0.5, 1], ["heat", "余热供暖", "heat to homes", 0.55, 1]],
+  duel: [["a", "甲", "A"], ["b", "乙", "B"], ["aHall", "风冷干冷器", "dry cooler", 0, 0.5], ["bHall", "冷却塔", "cooling tower", 0, 0.5]],
+};
+
+const data = {
+  beats: beats.map((b) => ({ scene: b.scene, p: b.p, run: b.run, still: b.still, scale: b.scale })),
+  labels: Object.fromEntries(Object.entries(labels).map(([k, v]) => [k, v.map(([mark, z, e, from = 0, to = 1]) => ({ mark, text: zh ? z : e, from, to }))])),
+};
+const total = beats.reduce((a, b) => a + b.run, 0);
+const ticks: [number, string][] = [[1e-8, "10 nm"], [1e-6, "1 µm"], [1e-4, "0.1 mm"], [1e-2, "1 cm"], [1, "1 m"], [1e2, "100 m"], [1e4, "10 km"], [1e7, zh ? "1 万 km" : "10,000 km"]];
+const rank = (v: number) => (Math.log10(v) + 8) / 15.2;
+const n = (v: number, d = 2) => v.toFixed(d);
+const L = W.lbnl, G = W.grid;
+---
+
+<section class="wa" data-water data-opening data-read-hide data-lang={lang} style={`--run:${total}`} aria-label={zh ? "从晶体管到地球：AI 用水之旅" : "From a transistor to the planet: the water behind AI"}>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
+  <script type="application/json" data-water-json set:html={JSON.stringify(data)} />
+  <div class="stage" data-stage>
+    <picture class="first" aria-hidden="true">
+      <source media="(max-width: 759.98px)" srcset="/water/first-tall.avif" />
+      <img class="lt" src="/water/first.avif" width="1280" height="720" alt="" fetchpriority="high" />
+    </picture>
+    <canvas role="img" aria-label={zh ? "三维场景，随滚动从晶体管推进到地球" : "A 3D scene that travels from a transistor to the Earth as you scroll"}></canvas>
+    <Waiting lang={lang} until="[data-water][data-full],[data-water]:not([data-live])" kb={70} say={zh ? "正在搭建三维场景" : "Building the scene"} class="small" read={["report", zh ? "先看报告" : "Read the report first"]}>
+      <span class="wait-drop"></span>
+    </Waiting>
+    <p class="fetch" data-fetch aria-hidden="true">{zh ? "正在取这一幕的画面" : "Fetching this scene"}<i></i><i></i><i></i></p>
+    <div class="labels" data-labels aria-hidden="true"></div>
+    <nav class="ladder" aria-label={zh ? "尺度" : "Scale"}>
+      <span class="ladder-line"></span>
+      {ticks.map(([v, t]) => <button type="button" data-tick={v} style={`--at:${rank(v)}`}><span>{t}</span><i></i></button>)}
+      <b data-marker></b>
+    </nav>
+
+    <div class="says">
+      {beats.map((b, i) => (
+        <div class:list={["say", b.fig && `say-${b.fig}`]} data-say={i} data-still={b.scene} data-on={i === 0 ? "" : undefined}>
+          <noscript><img class="alone" src={`/water/still-${b.scene}.avif`} width="960" height="540" alt="" loading="lazy" /></noscript>
+          {i === 0 ? (
+            <div class="title">
+              <p class="date">{formatDate(new Date(s.date), lang)} · {zh ? "技术与社会" : "Technology and society"}</p>
+              <h1 data-title>{zh ? <><span>一瓶水，</span><span>还是五滴？</span></> : <><span>A bottle, </span><span>or five drops?</span></>}</h1>
+              <p class="body">{b.body}</p>
+              <p class="go"><span class="scroll">{zh ? "往下滚，从一个晶体管出发" : "Scroll to set out from a transistor"}</span><a href="#report">{zh ? "直接看报告" : "Go straight to the report"} <Fragment set:html={arrow({ bold: true })} /></a></p>
+            </div>
+          ) : (
+            <div class="card">
+              <p class="kicker">{b.act}</p>
+              <h2>{b.h}</h2>
+              <p class="body">{b.body}</p>
+              {b.fig === "load" && (
+                <label class="slider"><span>{zh ? "推理负载" : "Inference load"} <output data-out="load">100%</output></span><input type="range" min="0" max="1" step="0.01" value="1" data-load /></label>
+              )}
+              {b.fig === "power" && (
+                <figure class="mini stack" aria-label={zh ? "176 TWh 的构成" : "What makes up 176 TWh"}>
+                  <div class="bar">{[["ai", 40, T("AI 加速服务器 >40", "AI servers >40")], ["cpu", 60, T("常规服务器 ~60", "other servers ~60")], ["sto", 16, T("存储 16", "storage 16")], ["rest", 60, T("网络与制冷配电 ~60", "network, cooling ~60")]].map(([k, v, t]) => <span class={`k-${k}`} style={`--w:${v}`}><em>{t}</em></span>)}</div>
+                  <figcaption>TWh{zh ? "；末项为本文相减" : "; the last is by subtraction"}</figcaption>
+                </figure>
+              )}
+              {b.fig === "onsite" && (
+                <figure class="mini big"><b data-count={L.onsiteBnL * 10}>{L.onsiteBnL * 10}</b><span>{zh ? "亿升" : "hundred million litres"}</span><em>≈ 0.37 L / kWh</em></figure>
+              )}
+              {b.fig === "grid" && (
+                <figure class="mini versus">
+                  <div><span class="v on" style={`--h:${L.onsiteBnL / L.offsiteBnL}`}></span><b>{zh ? "660 亿" : "66 bn L"}</b><em>{zh ? "机房现场" : "on site"}</em></div>
+                  <div><span class="v off" style="--h:1"></span><b>{zh ? "≈8,000 亿" : "≈800 bn L"}</b><em>{zh ? "发电端" : "generation"}</em></div>
+                  <p>{zh ? "×12" : "×12"}</p>
+                </figure>
+              )}
+              {b.fig === "rule" && (
+                <div class="rule" role="group" aria-label={zh ? "水库蒸发记给谁" : "Who is charged with the evaporation"}>
+                  {[[0, T("全记给发电", "All to power")], [1, T("按用途分摊", "Shared by use")], [2, T("一滴不记", "None to power")]].map(([k, t]) => (
+                    <button type="button" data-rule={k} aria-pressed={k === 1 ? "true" : "false"}>{t}</button>
+                  ))}
+                  <p class="readout" aria-live="polite"><span>{zh ? "每度电耗水" : "Water per kWh"}</span><b data-out="ruleValue">{n(G.rules[1])}</b><em>L</em><small data-out="ruleShare">{zh ? "湖面记给发电：23%" : "Charged to power: 23%"}</small></p>
+                </div>
+              )}
+              {b.fig === "growth" && (
+                <figure class="mini cols">
+                  <div style="--h:0.51"><i></i><b>485</b><em>2025</em></div>
+                  <div style="--h:1"><i></i><b>≈950</b><em>2030{zh ? " 展望" : " outlook"}</em></div>
+                  <figcaption>TWh</figcaption>
+                </figure>
+              )}
+              {b.fig === "ireland" && (
+                <figure class="mini ring"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="bg" cx="21" cy="21" r="15.9155"></circle><circle class="fg" cx="21" cy="21" r="15.9155" stroke-dasharray="23 77" stroke-dashoffset="25"></circle></svg><b>23%</b><em>{zh ? "2015 年是 5%" : "5% in 2015"}</em></figure>
+              )}
+              {b.fig === "stress" && (
+                <figure class="mini split">
+                  <div class="bar">{W.iea.stressDonut.map((v, k) => <span class={`k-s${k}`} style={`--w:${v}`}>{(k === 0 || k === 2 || k === 3) && <em>{k === 0 ? T(`低与低至中 ${v + W.iea.stressDonut[1]}%`, `low ${v + W.iea.stressDonut[1]}%`) : k === 2 ? T(`中至高 ${v}%`, `medium ${v}%`) : T(`高与极高 ${v + W.iea.stressDonut[4]}%`, `high ${v + W.iea.stressDonut[4]}%`)}</em>}</span>)}</div>
+                  <figcaption>{zh ? "全球已识别的 AI 专用容量，按所在地水压力分（按兆瓦）" : "Identified AI-dedicated capacity by water stress where it stands (by megawatt)"}</figcaption>
+                </figure>
+              )}
+              {b.fig === "duel" && (
+                <p class="duel-sum"><span><i class="site"></i>{zh ? "现场" : "site"}</span><span><i class="gridw"></i>{zh ? "发电" : "power"}</span><span><b data-out="totalA">53.6</b> {zh ? "千 m³（甲）" : "k m³ (A)"}</span><span><b data-out="totalB">53.6</b> {zh ? "千 m³（乙）" : "k m³ (B)"}</span></p>
+              )}
+              {b.fig === "console" && (
+                <form class="console" data-console onsubmit="return false">
+                  <label class="slider grid"><span>{zh ? "发电端耗水" : "Water behind the power"} <output data-out="gridW">4.52</output> L/kWh</span><input type="range" name="grid" min="0" max="10" step="0.01" value="4.52" /></label>
+                  <div class="presets">
+                    {[[G.mix.RFC, T("少水电的电网 1.43", "Little hydro 1.43")], [4.52, T("美国数据中心 4.52", "US data centres 4.52")], [G.allToPower.WECC, T("西部、水库全记 9.28", "West, all to power 9.28")]].map(([v, t]) => <button type="button" data-preset={v}>{t}</button>)}
+                  </div>
+                  <div class="pair">
+                    {(["A", "B"] as const).map((k, j) => (
+                      <fieldset>
+                        <legend>{zh ? ["甲", "乙"][j] : k}</legend>
+                        <label><span>PUE <output data-out={`pue${k}`}>{n([1.35, 1.2][j])}</output></span><input type="range" name={`pue${k}`} min="1" max="1.6" step="0.01" value={[1.35, 1.2][j]} /></label>
+                        <label><span>{zh ? "现场 L/kWh" : "site L/kWh"} <output data-out={`site${k}`}>{n([0.02, 0.7][j])}</output></span><input type="range" name={`site${k}`} min="0" max="2" step="0.01" value={[0.02, 0.7][j]} /></label>
+                        <p><b data-out={`total${k}`}>53.6</b> <small>{zh ? "千 m³ / 年" : "thousand m³ a year"}</small></p>
+                      </fieldset>
+                    ))}
+                  </div>
+                  <p class="verdict" data-verdict aria-live="polite"></p>
+                  <a class="more" href="#report">{zh ? "进入报告" : "Into the report"} <Fragment set:html={arrow({ bold: true })} /></a>
+                </form>
+              )}
+              {b.src && <p class="src">{b.src}</p>}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!--soon-->
+<script>
+  import { initWater } from "../../scripts/water/opening";
+  document.querySelectorAll<HTMLElement>("[data-water]").forEach(initWater);
+</script>
+
+<style>
+  .wa {
+    --card: color-mix(in srgb, var(--ground) 89%, transparent);
+    position: relative;
+  }
+  .wa[data-live] {
+    height: calc(100svh - 60px + var(--run) * 100svh);
+  }
+  .stage {
+    position: sticky;
+    top: 60px;
+    height: calc(100svh - 60px);
+    min-height: 520px;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--ground);
+  }
+  .wa:not([data-live]) .stage {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+  .first,
+  .first img,
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  canvas {
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  .wa[data-full] canvas {
+    opacity: 1;
+  }
+  .wa[data-full] .first {
+    visibility: hidden;
+    transition: visibility 0s 0.7s;
+  }
+  .wa:not([data-live]) :is(canvas, .first, .labels, .ladder) {
+    display: none;
+  }
+  :global(html[data-mode="dark"]) .first {
+    filter: brightness(0.32) saturate(0.8) hue-rotate(8deg);
+  }
+  .wait-drop {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 0 50% 50% 50%;
+    rotate: 45deg;
+    background: linear-gradient(to top, var(--water) calc(var(--p, 0) * 100%), transparent 0);
+    border: 1.5px solid var(--water);
+  }
+
+  .fetch {
+    position: absolute;
+    right: var(--page-margin, 24px);
+    bottom: 22px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink-2);
+    font: 500 12px/1.2 var(--font-sans);
+    opacity: 0;
+    transition: opacity 0.3s ease 0.25s;
+    pointer-events: none;
+  }
+  .fetch[data-on] {
+    opacity: 1;
+  }
+  .fetch i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: wa-fetch 1.1s ease-in-out infinite;
+  }
+  .fetch i:nth-of-type(2) {
+    animation-delay: 0.18s;
+  }
+  .fetch i:nth-of-type(3) {
+    animation-delay: 0.36s;
+  }
+  @keyframes wa-fetch {
+    0%, 70%, 100% { opacity: 0.25; translate: 0 0; }
+    35% { opacity: 1; translate: 0 -3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fetch i {
+      animation: none;
+    }
+  }
+
+  /* ---------- the words ---------- */
+  .says {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .say {
+    position: absolute;
+    left: var(--page-margin, 24px);
+    top: 50%;
+    width: min(408px, 33vw);
+    translate: 0 calc(-50% + 16px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s ease, translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.45s;
+  }
+  .say[data-on] {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 -50%;
+    transition-delay: 0s;
+    pointer-events: auto;
+  }
+  .wa:not([data-live]) .say {
+    position: static;
+    opacity: 1;
+    visibility: visible;
+    translate: none;
+    width: auto;
+    max-width: 640px;
+    margin: 48px auto;
+    pointer-events: auto;
+  }
+  .wa:not([data-live]) .say :global(img.alone) {
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    margin-bottom: 12px;
+  }
+  .card {
+    background: var(--card);
+    -webkit-backdrop-filter: blur(16px) saturate(1.15);
+    backdrop-filter: blur(16px) saturate(1.15);
+    border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+    border-radius: 6px;
+    padding: 22px 24px 20px;
+    color: var(--ink);
+    box-shadow: 0 18px 50px -30px color-mix(in srgb, #000 55%, transparent);
+    max-height: calc(100svh - 120px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .kicker {
+    margin: 0 0 10px;
+    font: 600 11px/1.2 var(--font-mono), "PingFang SC", "Microsoft YaHei", sans-serif;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+  h2 {
+    margin: 0 0 10px;
+    font: 500 clamp(21px, 1.85vw, 29px) / 1.32 var(--font-serif);
+    text-wrap: balance;
+  }
+  .body {
+    margin: 0;
+    font: 400 15px / 1.75 var(--font-sans);
+    color: var(--ink-2);
+  }
+  .src {
+    margin: 12px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--hair);
+    font: 400 11.5px / 1.55 var(--font-sans);
+    color: var(--ink-3);
+  }
+  .say-title {
+    top: auto;
+    bottom: clamp(48px, 10svh, 120px);
+    width: min(620px, 52vw);
+    translate: 0 16px;
+  }
+  .say-title[data-on] {
+    translate: 0 0;
+  }
+  .title {
+    color: var(--ink);
+    text-shadow: 0 0 24px color-mix(in srgb, var(--ground) 90%, transparent), 0 0 6px color-mix(in srgb, var(--ground) 70%, transparent);
+  }
+  .title .date {
+    margin: 0 0 14px;
+    font: 500 12px/1.3 var(--font-mono), "PingFang SC", "Microsoft YaHei", sans-serif;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+  }
+  h1 {
+    margin: 0 0 18px;
+    font: 600 clamp(40px, 5.4vw, 84px) / 1.08 var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+  h1 span {
+    display: inline-block;
+  }
+  .title .body {
+    font-size: clamp(15px, 1.15vw, 17px);
+    max-width: 34em;
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin: 20px 0 0;
+    font: 500 13.5px/1.4 var(--font-sans);
+    text-shadow: none;
+  }
+  .go a {
+    color: var(--ink);
+    text-underline-offset: 4px;
+  }
+  .scroll::after {
+    content: " ↓";
+    display: inline-block;
+    animation: wa-bob 1.8s ease-in-out infinite;
+  }
+  @keyframes wa-bob {
+    50% {
+      translate: 0 4px;
+    }
+  }
+
+  /* ---------- the small figures on the cards ---------- */
+  .mini {
+    margin: 14px 0 0;
+    font-family: var(--font-sans);
+  }
+  .mini figcaption {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 34px;
+  }
+  .bar span {
+    flex: var(--w) 0 0;
+    position: relative;
+    min-width: 0;
+  }
+  .bar em {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 4px);
+    font-style: normal;
+    font-size: 10.5px;
+    line-height: 1.25;
+    color: var(--ink-2);
+    width: max(100%, 4.6em);
+  }
+  .stack,
+  .split {
+    padding-bottom: 2px;
+  }
+  .stack figcaption,
+  .split figcaption {
+    margin-top: 30px;
+  }
+  .k-ai {
+    background: var(--amber);
+  }
+  .k-cpu {
+    background: color-mix(in srgb, var(--ink) 55%, transparent);
+  }
+  .k-sto {
+    background: color-mix(in srgb, var(--ink) 34%, transparent);
+  }
+  .k-rest {
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  .k-s0 {
+    background: color-mix(in srgb, var(--water) 55%, transparent);
+  }
+  .k-s1 {
+    background: color-mix(in srgb, var(--water) 30%, transparent);
+  }
+  .k-s2 {
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  .k-s3 {
+    background: color-mix(in srgb, var(--amber) 72%, transparent);
+  }
+  .k-s4 {
+    background: var(--amber);
+  }
+  .big {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .big b {
+    font: 500 46px/1 var(--font-serif);
+    color: var(--water-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .big span {
+    font-size: 15px;
+  }
+  .big em {
+    font-style: normal;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .versus {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+    gap: 14px;
+    height: 118px;
+  }
+  .versus div {
+    display: grid;
+    grid-template-rows: 1fr auto auto;
+    height: 100%;
+    align-items: end;
+  }
+  .versus .v {
+    display: block;
+    height: calc(var(--h) * 100%);
+    min-height: 4px;
+    background: var(--water);
+  }
+  .versus .v.off {
+    background: var(--amber);
+  }
+  .versus b {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .versus em {
+    font-style: normal;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .versus p {
+    margin: 0;
+    align-self: center;
+    font: 500 34px/1 var(--font-serif);
+    color: var(--amber);
+  }
+  .cols {
+    display: flex;
+    gap: 22px;
+    align-items: flex-end;
+    height: 120px;
+  }
+  .cols div {
+    display: grid;
+    justify-items: center;
+    align-content: end;
+    height: 100%;
+    width: 64px;
+  }
+  .cols i {
+    display: block;
+    width: 100%;
+    height: calc(var(--h) * 78px);
+    background: var(--amber);
+    transform-origin: bottom;
+    animation: none;
+  }
+  .say[data-on] .cols i {
+    animation: wa-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .cols div + div i {
+    background: repeating-linear-gradient(45deg, var(--amber) 0 4px, color-mix(in srgb, var(--amber) 45%, transparent) 4px 8px);
+  }
+  @keyframes wa-rise {
+    from {
+      transform: scaleY(0.02);
+    }
+  }
+  .cols b {
+    font-size: 15px;
+    margin-top: 6px;
+  }
+  .cols em {
+    font-style: normal;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .cols figcaption {
+    align-self: flex-start;
+  }
+  .ring {
+    display: grid;
+    grid-template-columns: 96px auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+  .ring svg {
+    grid-row: 1 / 3;
+    width: 96px;
+  }
+  .ring circle {
+    fill: none;
+    stroke-width: 6;
+  }
+  .ring .bg {
+    stroke: var(--hair);
+  }
+  .ring .fg {
+    stroke: var(--amber);
+  }
+  .ring b {
+    font: 500 34px/1 var(--font-serif);
+    align-self: end;
+  }
+  .ring em {
+    font-style: normal;
+    font-size: 12px;
+    color: var(--ink-3);
+    align-self: start;
+  }
+
+  /* ---------- the things the reader works ---------- */
+  .slider {
+    display: block;
+    margin-top: 14px;
+    font: 500 13px/1.3 var(--font-sans);
+  }
+  .slider span {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 30px;
+    margin: 0;
+    accent-color: var(--amber);
+    cursor: pointer;
+  }
+  .rule {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .rule button,
+  .presets button {
+    min-height: 40px;
+    border: 1px solid var(--hair);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font: 500 13px/1.25 var(--font-sans);
+    cursor: pointer;
+  }
+  .rule button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--ground);
+    border-color: var(--ink);
+  }
+  .readout {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: baseline;
+    gap: 6px;
+    margin: 8px 0 0;
+    font-family: var(--font-sans);
+  }
+  .readout span {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .readout b {
+    font: 500 40px/1 var(--font-serif);
+    color: var(--amber);
+    font-variant-numeric: tabular-nums;
+  }
+  .readout em {
+    font-style: normal;
+  }
+  .readout small {
+    grid-column: 1 / -1;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .duel-sum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 14px 0 0;
+    font: 400 12.5px/1.4 var(--font-sans);
+  }
+  .duel-sum i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    background: var(--water);
+  }
+  .duel-sum i.gridw {
+    background: var(--amber);
+  }
+  .duel-sum b {
+    font-size: 15px;
+  }
+  .say-console {
+    width: min(440px, 36vw);
+  }
+  .console .presets {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .console .presets button {
+    font-size: 11.5px;
+    padding: 4px;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  fieldset {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: 500 12px/1.3 var(--font-sans);
+  }
+  legend {
+    font: 500 20px var(--font-serif);
+    padding: 0;
+  }
+  fieldset span {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+  fieldset p {
+    margin: 4px 0 0;
+  }
+  fieldset p b {
+    font: 500 22px var(--font-serif);
+    font-variant-numeric: tabular-nums;
+  }
+  .verdict {
+    margin: 10px 0;
+    padding: 10px 0;
+    border-block: 1px solid var(--hair);
+    font: 500 15px/1.5 var(--font-serif);
+  }
+  .more {
+    font: 500 13px var(--font-sans);
+    color: var(--ink);
+  }
+
+  /* ---------- names pinned to the scene ---------- */
+  .labels {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .labels :global(.lb) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font: 500 12px/1 var(--font-sans);
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity 0.3s;
+    will-change: transform;
+  }
+  .labels :global(.lb[data-on]) {
+    opacity: 1;
+  }
+  .labels :global(.lb i) {
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ground) 80%, transparent);
+  }
+  .labels :global(.lb span) {
+    position: absolute;
+    left: 14px;
+    bottom: 10px;
+    padding: 5px 8px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ground) 84%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .labels :global(.lb span)::before {
+    content: "";
+    position: absolute;
+    left: -12px;
+    bottom: -9px;
+    width: 16px;
+    height: 1px;
+    background: var(--ink);
+    rotate: -40deg;
+    opacity: 0.6;
+  }
+  .labels :global(.lb.flip span) {
+    left: auto;
+    right: 14px;
+  }
+  .labels :global(.lb.flip span)::before {
+    left: auto;
+    right: -12px;
+    rotate: 40deg;
+  }
+
+  /* ---------- the ladder of scales ---------- */
+  .ladder {
+    position: absolute;
+    right: 16px;
+    top: 16svh;
+    bottom: 16svh;
+    width: 76px;
+    z-index: 2;
+    font: 500 10.5px/1 var(--font-mono), "PingFang SC", monospace;
+    color: var(--ink-2);
+  }
+  /* a pane behind the scale: the scenes under it run from black space to bright desert */
+  .ladder::before {
+    content: "";
+    position: absolute;
+    inset: -14px -8px -14px 4px;
+    z-index: -1;
+    border-radius: 10px;
+    background: var(--card);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .ladder-line {
+    position: absolute;
+    right: 4px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+  .ladder button {
+    position: absolute;
+    right: 0;
+    top: calc((1 - var(--at)) * 100%);
+    translate: 0 -50%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: none;
+    padding: 4px 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ladder i {
+    width: 9px;
+    height: 1px;
+    background: currentColor;
+  }
+  .ladder b {
+    position: absolute;
+    right: 0;
+    width: 9px;
+    height: 9px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: var(--amber);
+    top: calc((1 - var(--m, 0)) * 100%);
+    box-shadow: 0 0 10px var(--amber);
+  }
+
+  @media (max-width: 899px) {
+    .say,
+    .say-title,
+    .say-console {
+      left: 10px;
+      right: 10px;
+      width: auto;
+      top: auto;
+      bottom: 10px;
+      translate: 0 14px;
+    }
+    .say[data-on],
+    .say-title[data-on] {
+      translate: 0 0;
+    }
+    .say-title {
+      bottom: 26px;
+      left: 18px;
+      right: 18px;
+    }
+    .card {
+      padding: 14px 16px;
+      max-height: 46svh;
+    }
+    h2 {
+      font-size: 19px;
+      margin-bottom: 6px;
+    }
+    .body {
+      font-size: 13.5px;
+      line-height: 1.66;
+    }
+    h1 {
+      font-size: clamp(38px, 12vw, 56px);
+    }
+    .ladder {
+      top: 70px;
+      bottom: auto;
+      height: 34svh;
+      right: 6px;
+    }
+    .ladder button span {
+      display: none;
+    }
+    .ladder::before {
+      left: auto;
+      width: 24px;
+      right: -6px;
+    }
+    .labels :global(.lb span) {
+      font-size: 11px;
+      padding: 4px 6px;
+    }
+    .say-console .card {
+      max-height: 58svh;
+    }
+    .mini {
+      margin-top: 10px;
+    }
+    .versus,
+    .cols {
+      height: 92px;
+    }
+    .cols i {
+      height: calc(var(--h) * 52px);
+    }
+    .big b {
+      font-size: 34px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .say,
+    canvas {
+      transition: none;
+    }
+    .scroll::after,
+    .say[data-on] .cols i {
+      animation: none;
+    }
+  }
+  @media print {
+    .wa {
+      display: none;
+    }
+  }
+</style>

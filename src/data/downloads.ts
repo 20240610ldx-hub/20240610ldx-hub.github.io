@@ -5,6 +5,7 @@
  */
 import type { L } from "./research";
 import { featureDownloads } from "./studies/city-measures";
+import { waterDownload } from "./studies/water-account-download";
 import { TECH_DOWNLOAD } from "./studies/technology-download";
 import { politicsDownload } from "./studies/politics-download";
 import { institutionsDownload } from "./studies/institutions-download";
@@ -46,6 +47,7 @@ const lnBase = "/data/research/liaoning-school-age";
 
 export const DOWNLOADS: Record<string, DownloadInfo> = {
   ...featureDownloads,
+  "ai-water-energy": waterDownload,
   "promised-years": TECH_DOWNLOAD,
   "urban-agriculture-cooling": {
     intro: [

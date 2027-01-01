@@ -1,0 +1,155 @@
+---
+/** You decide: a small dry town is asked to take a 100 MW data centre. Three ways to cool it, and who pays for each. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const d = { mw: 100, hours: 8760, pop: 50000, litresPerDay: 310, household: 10791, rules: W.grid.rules, air: W.duel.a, tower: W.duel.b };
+const options = zh
+  ? [
+      ["air", "风冷干冷器", "不蒸发水，风扇和压缩机多费电"],
+      ["tap", "冷却塔，用自来水", "省电，蒸发镇上的饮用水"],
+      ["reuse", "冷却塔，用再生水", "不动自来水，蒸发污水厂的出水"],
+    ]
+  : [
+      ["air", "Dry coolers", "No water evaporated; fans and compressors draw more"],
+      ["tap", "Cooling towers on tap water", "Less power; the town's drinking water goes up as vapour"],
+      ["reuse", "Cooling towers on reclaimed water", "Tap water untouched; the treatment works' outflow goes up as vapour"],
+    ];
+---
+
+<Fig id="council" n={13} lang={lang} wide kinds={["s"]} title={zh ? "你来拍板：缺水小镇要接一座 100 兆瓦的机房" : "You decide: a dry town is asked to take a 100 MW data centre"}>
+  <div class="co" data-council data-d={JSON.stringify(d)} data-lang={lang}>
+    <p class="brief">{zh ? "镇上 5 万人，夏天限水。开发商给了三种冷却方案。选一个，再看账单会落到谁头上。" : "Fifty thousand people, water rationed in summer. The developer offers three ways to cool. Choose one and see where the bill lands."}</p>
+    <div class="opts" role="radiogroup" aria-label={zh ? "冷却方案" : "Cooling option"}>
+      {options.map(([k, t, s]) => (
+        <button type="button" role="radio" aria-checked="false" data-o={k}><b>{t}</b><span>{s}</span></button>
+      ))}
+    </div>
+    <div class="res" data-res>
+      <table>
+        <thead><tr><th></th>{options.map(([k, t]) => <th data-col={k}>{t}</th>)}</tr></thead>
+        <tbody>
+          <tr data-row="tap"><th>{zh ? "每年多用的自来水" : "Tap water, a year"}</th></tr>
+          <tr data-row="lost"><th>{zh ? "蒸发掉、不回河里的水" : "Evaporated, not returned"}</th></tr>
+          <tr data-row="power"><th>{zh ? "每年用电" : "Electricity, a year"}</th></tr>
+          <tr data-row="peak"><th>{zh ? "夏季要接的峰值负荷" : "Summer peak to connect"}</th></tr>
+          <tr data-row="far"><th>{zh ? "远处发电耗水" : "Water used making the power"}</th></tr>
+          <tr data-row="total"><th>{zh ? "现场加发电合计" : "Site and power together"}</th></tr>
+        </tbody>
+      </table>
+      <div class="rules" role="group" aria-label={zh ? "水库规则" : "Reservoir rule"}>
+        <span>{zh ? "远处的水按哪条规则记" : "Reservoir rule for the distant water"}</span>
+        {(zh ? ["全记", "分摊", "不记"] : ["All", "Shared", "None"]).map((t, i) => <button type="button" data-r={i} aria-pressed={i === 1 ? "true" : "false"}>{t}</button>)}
+      </div>
+      <p class="verdict" data-verdict aria-live="polite"></p>
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "假设：IT 负载 100 MW 全年满载；风冷 PUE 1.35、现场 0.02 L/kWh；冷却塔 PUE 1.20、现场 0.70 L/kWh。居民生活用水按美国公共供水人均每天 310 升（USGS 2015 年为 82 加仑），家庭年用电 10,791 kWh（EIA 2022）。电网系数按 Lee 等重算。全部是情景推演。"
+      : "Assumed: 100 MW of IT load all year; dry coolers at PUE 1.35 and 0.02 L/kWh on site, towers at PUE 1.20 and 0.70. Household water at the US public-supply figure of 82 gallons (310 L) per person per day (USGS, 2015); a home's electricity at 10,791 kWh a year (EIA, 2022). Grid factors rebuilt from Lee et al. A scenario throughout."}
+  </Fragment>
+</Fig>
+
+<style>
+  .brief { margin: 0 0 12px; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
+  .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px; }
+  .opts button { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 4px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; transition: border-color 0.3s, background-color 0.3s, transform 0.3s; }
+  .opts button:hover { transform: translateY(-2px); }
+  .opts button b { font: 500 15.5px/1.4 var(--font-serif); }
+  .opts button span { font-size: 12px; line-height: 1.55; color: var(--ink-3); }
+  .opts button[aria-checked="true"] { border-color: var(--ink); background: color-mix(in srgb, var(--water) 10%, transparent); }
+  .res { margin-top: 14px; }
+  .co:not([data-pick]) .res { display: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--hair); text-align: right; vertical-align: top; }
+  th:first-child { text-align: left; font-weight: 500; color: var(--ink-2); }
+  thead th { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+  .co :global(td) { padding: 7px 8px; border-bottom: 1px solid var(--hair); text-align: right; vertical-align: top; }
+  .co :global(td[data-on]), th[data-on] { background: color-mix(in srgb, var(--water) 11%, transparent); color: var(--ink); }
+  .co :global(td small) { display: block; font-size: 11px; color: var(--ink-3); }
+  .rules { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+  .rules span { margin-right: 6px; font-size: 12px; color: var(--ink-3); }
+  .rules button { padding: 4px 10px; border: 1px solid var(--hair); border-radius: 3px; background: transparent; color: var(--ink-2); font: 500 12px/1.3 var(--font-sans); cursor: pointer; }
+  .rules button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+  .verdict { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--amber); font-size: 14.5px; line-height: 1.75; }
+  @media (max-width: 620px) {
+    table { font-size: 12px; }
+    th, .co :global(td) { padding: 6px 4px; }
+  }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-council]")) {
+    const zh = root.dataset.lang === "zh";
+    const D: any = JSON.parse(root.dataset.d!);
+    let pick = "", rule = 1;
+    const it = D.mw * 1000 * D.hours; // kWh
+    const town = (D.pop * D.litresPerDay * 365) / 1e6; // thousand m3 = million litres
+    const calc = (k: string) => {
+      const s = k === "air" ? D.air : D.tower;
+      const site = (it * s.wue) / 1e6;
+      return { tap: k === "tap" ? site : k === "air" ? site : 0, lost: site, power: (it * s.pue) / 1e6, peak: D.mw * s.pue, far: (it * s.pue * D.rules[rule]) / 1e6, site };
+    };
+    const ml = (v: number) => (zh ? `${(v / 10).toLocaleString("zh-CN", { maximumFractionDigits: v < 100 ? 1 : 0 })} 万立方米` : `${Math.round(v).toLocaleString("en-US")} ML`);
+    const gwh = (v: number) => (zh ? `${(v / 100).toLocaleString("zh-CN", { maximumFractionDigits: 1 })} 亿度` : `${Math.round(v).toLocaleString("en-US")} GWh`);
+    const rows = [...root.querySelectorAll<HTMLTableRowElement>("[data-row]")];
+    const cols = ["air", "tap", "reuse"];
+    rows.forEach((r) => cols.forEach((c) => r.append(Object.assign(document.createElement("td"), { className: c }))));
+    function show() {
+      const all = Object.fromEntries(cols.map((c) => [c, calc(c)])) as Record<string, ReturnType<typeof calc>>;
+      for (const row of rows) {
+        const kind = row.dataset.row!;
+        cols.forEach((c, i) => {
+          const td = row.querySelectorAll("td")[i], v = all[c];
+          if (kind === "tap") td.innerHTML = `${ml(v.tap)}<small>${zh ? `相当于全镇生活用水的 ${((v.tap / town) * 100).toFixed(v.tap / town < 0.01 ? 1 : 0)}%` : `${((v.tap / town) * 100).toFixed(v.tap / town < 0.01 ? 1 : 0)}% of the town's household use`}</small>`;
+          else if (kind === "lost") td.textContent = ml(v.lost);
+          else if (kind === "power") td.textContent = gwh(v.power);
+          else if (kind === "peak") td.textContent = `${Math.round(v.peak)} MW`;
+          else if (kind === "far") td.textContent = ml(v.far);
+          else td.textContent = ml(v.far + v.site);
+          td.toggleAttribute("data-on", c === pick);
+        });
+      }
+      root.querySelectorAll<HTMLElement>("[data-col]").forEach((h) => h.toggleAttribute("data-on", h.dataset.col === pick));
+      const extra = all.air.power - all.tap.power;
+      const homes = Math.round((extra * 1e6) / D.household / 100) * 100;
+      const least = cols.reduce((b, c) => (all[c].far + all[c].site < all[b].far + all[b].site ? c : b), cols[0]);
+      const leastName = root.querySelector(`[data-col="${least}"]`)!.textContent;
+      const text: Record<string, [string, string]> = {
+        air: [
+          `镇上的水几乎没动，但每年多用 ${gwh(extra)}电，相当于约 ${homes.toLocaleString("zh-CN")} 户家庭一年的用量，夏天最热时峰荷还更高。电网公司要多建，发电厂和水库那边的水照样在耗。`,
+          `The town's water is barely touched, but every year takes ${gwh(extra)} more power, about what ${homes.toLocaleString("en-US")} homes use, with a higher peak on the hottest days. The utility must build for it, and the water still goes at the power stations and reservoirs.`,
+        ],
+        tap: [
+          `用电最省，代价是镇上的生活用水多出约一成，全在夏天最紧的时候蒸得最多。要接受它，得先问清旱年谁先限水：居民还是机房。`,
+          `The least power, at the price of about a tenth more than the town's household use, most of it going in the driest months. To accept it, settle first who is rationed in a drought: residents or the hall.`,
+        ],
+        reuse: [
+          `自来水一滴不动。可是再生水本来会排回河道，现在蒸发掉了，下游取水的农户和河流拿到的就少了。“不用饮用水”不等于“不耗水”。`,
+          `Not a drop of tap water. But that reclaimed water would have gone back to the river; now it evaporates, and farms and the stream below get less. "No potable water" is not "no water".`,
+        ],
+      };
+      const tail = zh ? `按眼下的记账规则，现场加发电耗水最少的是“${leastName}”。换一条规则，这个名次可能换。` : `Under the rule chosen, "${leastName}" uses the least water on site and at the power stations together. Another rule can change that order.`;
+      root.querySelector<HTMLElement>("[data-verdict]")!.textContent = `${text[pick][zh ? 0 : 1]} ${tail}`;
+    }
+    root.querySelectorAll<HTMLButtonElement>("[data-o]").forEach((b) =>
+      b.addEventListener("click", () => {
+        pick = b.dataset.o!;
+        root.setAttribute("data-pick", pick);
+        root.querySelectorAll("[data-o]").forEach((o) => o.setAttribute("aria-checked", String(o === b)));
+        show();
+      }),
+    );
+    root.querySelectorAll<HTMLButtonElement>("[data-r]").forEach((b) =>
+      b.addEventListener("click", () => {
+        rule = Number(b.dataset.r);
+        root.querySelectorAll("[data-r]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        if (pick) show();
+      }),
+    );
+  }
+</script>

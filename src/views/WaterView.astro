@@ -1,0 +1,108 @@
+---
+/**
+ * The water study: the journey from a transistor to the planet (components/water/Opening.astro), then the report on
+ * the long-form page with its own figures (components/water/figs/).
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/water/Opening.astro";
+import Ruler from "../components/water/figs/Ruler.astro";
+import Waterfall from "../components/water/figs/Waterfall.astro";
+import Rack from "../components/water/figs/Rack.astro";
+import Account from "../components/water/figs/Account.astro";
+import Systems from "../components/water/figs/Systems.astro";
+import Fuels from "../components/water/figs/Fuels.astro";
+import Bakken from "../components/water/figs/Bakken.astro";
+import Allocation from "../components/water/figs/Allocation.astro";
+import Rules from "../components/water/figs/Rules.astro";
+import Phase from "../components/water/figs/Phase.astro";
+import Dispatch from "../components/water/figs/Dispatch.astro";
+import Sites from "../components/water/figs/Sites.astro";
+import Stress from "../components/water/figs/Stress.astro";
+import Dalles from "../components/water/figs/Dalles.astro";
+import Ireland from "../components/water/figs/Ireland.astro";
+import Label from "../components/water/figs/Label.astro";
+import Guess from "../components/water/figs/Guess.astro";
+import Draws from "../components/water/figs/Draws.astro";
+import Council from "../components/water/figs/Council.astro";
+import Claims from "../components/water/figs/Claims.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const slug = "ai-water-energy";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="" first="/water/first.avif" shapes={[["(max-width: 759.98px)", "/water/first-tall.avif"]]}>
+  <article class="water-study" data-water-study>
+    <StudyBar name={zh ? "一瓶水，还是五滴" : "A bottle or five drops"} slug={slug} lang={lang} current="overview" />
+    <Opening lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "22 份报告、论文与官方数据" : "22 reports, papers and official series" }]}>
+      <Ruler slot="ruler" lang={lang} />
+      <Waterfall slot="waterfall" lang={lang} />
+      <Rack slot="rack" lang={lang} />
+      <Account slot="account" lang={lang} />
+      <Systems slot="systems" lang={lang} />
+      <Fuels slot="fuels" lang={lang} />
+      <Bakken slot="bakken" lang={lang} />
+      <Allocation slot="allocation" lang={lang} />
+      <Rules slot="rules" lang={lang} />
+      <Phase slot="phase" lang={lang} />
+      <Dispatch slot="dispatch" lang={lang} />
+      <Sites slot="sites" lang={lang} />
+      <Stress slot="stress" lang={lang} />
+      <Dalles slot="dalles" lang={lang} />
+      <Ireland slot="ireland" lang={lang} />
+      <Label slot="label" lang={lang} />
+      <Guess slot="guess" lang={lang} />
+      <Draws slot="draws" lang={lang} />
+      <Council slot="council" lang={lang} />
+      <Claims slot="claims" lang={lang} />
+    </StudyReport>
+  </article>
+</Base>
+
+<style is:global>
+  html:has(.water-study) {
+    --ground: #f1efea;
+    --ink: #17191c;
+    --ink-2: #43474d;
+    --ink-3: #6b7078;
+    --hair: #d5d2c9;
+    --water: #2b7fb8;
+    --water-ink: #1c5f8d;
+    --amber: #c26a0c;
+    --leaf: #4f7a4a;
+  }
+  html[data-mode="dark"]:has(.water-study) {
+    --ground: #0d0f13;
+    --ink: #eef0f2;
+    --ink-2: #c3c8cf;
+    --ink-3: #8c939d;
+    --hair: #2b3038;
+    --water: #4ea8e0;
+    --water-ink: #8ccaf0;
+    --amber: #f0a142;
+    --leaf: #8fbf86;
+  }
+</style>
+<style>
+  .water-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .water-study :global(.studybar),
+  :global(body:has([data-water-study]) .site-header) {
+    background: var(--ground);
+  }
+  .water-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
+  }
+  .water-study :global(.study-report) {
+    border-top-color: var(--hair);
+  }
+</style>

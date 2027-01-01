@@ -1,0 +1,154 @@
+---
+/** Figure 5: the national account as blocks of water: every block 6.6 billion litres, ten of them on site, about 121 at
+    the power stations; the split of electricity underneath. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const L = W.lbnl;
+const unit = 6.6;
+const site = Math.round(L.onsiteBnL / unit), power = Math.round(L.offsiteBnL / unit), was = L.onsite2014BnL / unit;
+const split = [
+  { k: "ai", v: L.split.ai, t: zh ? "AI 加速服务器" : "AI accelerated servers" },
+  { k: "cpu", v: L.split.cpu, t: zh ? "常规服务器" : "Conventional servers" },
+  { k: "sto", v: L.split.storage, t: zh ? "存储" : "Storage" },
+  { k: "rest", v: L.split.rest, t: zh ? "网络、制冷与配电" : "Network, cooling, power" },
+];
+---
+
+<Fig id="account" n={5} lang={lang} wide kinds={["e"]} title={zh ? "美国数据中心 2023 年的水：现场一小堆，发电端一大片" : "US data centres' water in 2023: a small heap on site, a field at the power stations"}>
+  <div class="acc">
+    <div class="side">
+      <h4>{zh ? "机房现场" : "On site"}<b>{zh ? "660 亿升" : "66 bn L"}</b></h4>
+      <div class="grid small">
+        {Array.from({ length: site }, (_, i) => <i class:list={["b", { was: i < was }]} style={`--i:${i}`}></i>)}
+      </div>
+      <p class="sub">{zh ? "深框：2014 年的 212 亿升" : "Ringed: the 21.2 bn L of 2014"}</p>
+    </div>
+    <div class="side wide">
+      <h4>{zh ? "发电端" : "At generation"}<b>{zh ? "近 8,000 亿升" : "≈800 bn L"}</b></h4>
+      <div class="grid">
+        {Array.from({ length: power }, (_, i) => <i class="b p" style={`--i:${i}`}></i>)}
+      </div>
+      <p class="sub">{zh ? "1 格 = 66 亿升" : "One block = 6.6 bn L"}</p>
+    </div>
+  </div>
+  <div class="split" aria-label={zh ? "176 太瓦时的构成" : "What makes up 176 TWh"}>
+    <h4>{zh ? `同一年的电：${L.twh} 太瓦时` : `The same year's electricity: ${L.twh} TWh`}</h4>
+    <div class="bar">{split.map((s) => <span class={`k-${s.k}`} style={`flex:${s.v} 0 0`}><em>{s.v}</em></span>)}</div>
+    <ul>{split.map((s) => <li><i class={`k-${s.k}`}></i>{s.t}</li>)}</ul>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? `LBNL 2024。设备分项为 2023 年约数（AI 超过 40、常规接近 60、存储约 16 太瓦时），“网络、制冷与配电”为本文相减所得。现场平均 0.375 升/度，发电端平均 ${L.perKwhDc} 升/度。`
+      : `LBNL 2024. Equipment figures are rounded for 2023 (AI above 40, conventional near 60, storage about 16 TWh); network, cooling and power are by subtraction. Averages: 0.375 L/kWh on site, ${L.perKwhDc} at generation.`}
+  </Fragment>
+</Fig>
+
+<style>
+  .acc {
+    display: grid;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 2.3fr);
+    gap: 30px;
+    align-items: end;
+  }
+  h4 {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 0 12px;
+    font: 500 13px/1.3 var(--font-sans);
+    color: var(--ink-2);
+  }
+  h4 b {
+    font: 500 27px/1.1 var(--font-serif);
+    color: var(--ink);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17px, 1fr));
+    gap: 4px;
+    direction: ltr;
+  }
+  .grid.small {
+    grid-template-columns: repeat(2, 22px);
+  }
+  .b {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--water) 55%, #fff), var(--water) 70%);
+  }
+  .b.p {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--amber) 55%, #fff), var(--amber) 70%);
+  }
+  .b.was {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .sub {
+    margin: 10px 0 0 !important;
+  }
+  .split {
+    margin-top: 26px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hair);
+  }
+  .split h4 {
+    margin-bottom: 8px;
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 28px;
+  }
+  .bar span {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    color: #fff;
+  }
+  .bar em {
+    font: 600 12px var(--font-sans);
+    font-style: normal;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 8px 0 0 !important;
+    padding: 0 !important;
+    list-style: none;
+    font-size: 12px;
+  }
+  ul i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+  }
+  .k-ai {
+    background: var(--amber);
+  }
+  .k-cpu {
+    background: color-mix(in srgb, var(--ink) 72%, transparent);
+  }
+  .k-sto {
+    background: color-mix(in srgb, var(--ink) 50%, transparent);
+  }
+  .k-rest {
+    background: color-mix(in srgb, var(--ink) 32%, transparent);
+  }
+  @media (max-width: 560px) {
+    .acc {
+      grid-template-columns: 1fr;
+    }
+    .grid.small {
+      grid-template-columns: repeat(5, 17px);
+    }
+    .grid {
+      grid-template-columns: repeat(auto-fill, minmax(13px, 1fr));
+      gap: 3px;
+    }
+  }
+</style>

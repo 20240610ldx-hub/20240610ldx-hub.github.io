@@ -8,6 +8,7 @@
  */
 import type { Lang } from "../i18n/ui";
 import { newStudies } from "./studies/city-measures";
+import { WATER_SLUG, waterStudy } from "./studies/water-account";
 import { smallholder } from "./studies/smallholder";
 import { governance } from "./studies/governance";
 import { dorm } from "./studies/dorm";
@@ -1117,7 +1118,7 @@ const liaoning: Study = {
   },
 };
 
-export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng, yellowRiverSilt, grainMovesNorth, switchboard, examinationMobility, sovietCollapse, birthHours, thinningMoney, ...newStudies];
+export const STUDIES: Study[] = [upa, liaoning, smallholder, governance, dorm, sources, technology, politics, institutions, solarTerms, yangtzeBan, firstBend, kaifeng, yellowRiverSilt, grainMovesNorth, switchboard, examinationMobility, sovietCollapse, birthHours, thinningMoney, ...newStudies.map((s) => (s.slug === WATER_SLUG ? waterStudy : s))];
 
 export const studyPath = (slug: string) => `/research/${slug}`;
 export const methodSrc = (s: Study, f: MethodFigure, lang: Lang) =>

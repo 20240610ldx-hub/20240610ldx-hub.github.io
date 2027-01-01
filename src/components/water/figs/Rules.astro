@@ -1,0 +1,166 @@
+---
+/** Figure 11: eight grid regions ranked by water per kWh under three rules; the lines cross. Follows the rule chosen in
+    the opening (event water:rule). */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const R = W.grid.regions.filter((r) => r.id !== "US");
+const keys = ["none", "split", "all"] as const;
+const heads = zh ? ["一滴不记", "按用途分摊", "全记给发电"] : ["None charged", "Shared by use", "All charged"];
+const rank = Object.fromEntries(keys.map((k) => [k, [...R].sort((a, b) => a[k] - b[k]).map((r) => r.id)]));
+const X = [150, 320, 490];
+const Y = (i: number) => 40 + i * 34;
+const us = W.grid.regions[0];
+---
+
+<Fig id="rules" n={11} lang={lang} wide kinds={["e"]} title={zh ? "换一条规则，八个电网区重新排队" : "Change the rule and eight grid regions change places"}>
+  <div class="bump" data-bump>
+    <svg viewBox="0 0 640 320" role="img" aria-label={zh ? "八个地区在三种规则下按耗水从少到多排名" : "Ranks of eight regions under three rules, least water first"}>
+      {heads.map((h, i) => <text class="col" x={X[i]} y="16" data-head={i}>{h}</text>)}
+      {R.map((r) => {
+        const pts = keys.map((k, i) => [X[i], Y(rank[k].indexOf(r.id))]);
+        const d = `M${pts[0][0]},${pts[0][1]} C${pts[0][0] + 80},${pts[0][1]} ${pts[1][0] - 80},${pts[1][1]} ${pts[1][0]},${pts[1][1]} C${pts[1][0] + 80},${pts[1][1]} ${pts[2][0] - 80},${pts[2][1]} ${pts[2][0]},${pts[2][1]}`;
+        return (
+          <g class:list={["rg", r.id === "WECC" && "w", r.id === "RFC" && "r"]} data-rg={r.id} tabindex="0">
+            <path d={d} />
+            {keys.map((k, i) => (
+              <>
+                <circle cx={pts[i][0]} cy={pts[i][1]} r="4.5" />
+                <text class:list={["val", i === 0 && "l"]} x={pts[i][0] + (i === 0 ? -10 : 10)} y={pts[i][1] + 4}>{r[k].toFixed(2)}</text>
+              </>
+            ))}
+            <text class="name l" x="92" y={pts[0][1] + 4}>{(r as any)[lang]}</text>
+            <text class="name" x="548" y={pts[2][1] + 4}>{(r as any)[lang]}</text>
+          </g>
+        );
+      })}
+    </svg>
+    <p class="us">{zh ? "全美电网" : "US grid"}: <b data-u="0">{us.none.toFixed(2)}</b> → <b data-u="1">{us.split.toFixed(2)}</b> → <b data-u="2">{us.all.toFixed(2)}</b> L/kWh <span class="sub">{zh ? "名次从上到下：耗水从少到多" : "top to bottom: least water first"}</span></p>
+    <table class="vis"><thead><tr><th>{zh ? "地区" : "Region"}</th>{heads.map((h) => <th>{h}</th>)}</tr></thead><tbody>{R.map((r) => <tr><th>{(r as any)[lang]}</th>{keys.map((k) => <td>{r[k].toFixed(2)}</td>)}</tr>)}</tbody></table>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "按 Lee 等 2018 图 6、表 2—3 换算，单位 L/kWh。中列为原文结果（2015 年发电结构，经济收益分摊），两侧两列为本文换算。弗吉尼亚所在的东南部（SERC）从“不记”到“全记”相差近五倍。"
+      : "Recalculated from Lee et al. 2018 (Figure 6, Tables 2–3), in L/kWh. The middle column is their result (2015 mix, shares by economic benefit); the outer two are ours. The Southeast (SERC) differs nearly fivefold between none and all."}
+  </Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-bump]")) {
+    const groups = [...root.querySelectorAll<SVGGElement>("[data-rg]")];
+    const hi = (id: string | null) => {
+      root.toggleAttribute("data-focus", !!id);
+      groups.forEach((g) => g.toggleAttribute("data-hi", g.dataset.rg === id));
+    };
+    groups.forEach((g) => {
+      for (const ev of ["mouseenter", "focus", "click"]) g.addEventListener(ev, () => hi(g.dataset.rg!));
+      for (const ev of ["mouseleave", "blur"]) g.addEventListener(ev, () => hi(null));
+    });
+    // the opening's rule, 0 all, 1 shared, 2 none, marks the column here
+    const col = (rule: number) => {
+      root.querySelectorAll<SVGTextElement>("[data-head]").forEach((t) => t.toggleAttribute("data-on", Number(t.dataset.head) === 2 - rule));
+      root.querySelectorAll<HTMLElement>("[data-u]").forEach((t) => t.toggleAttribute("data-on", Number(t.dataset.u) === 2 - rule));
+    };
+    window.addEventListener("water:rule", (e) => col((e as CustomEvent<number>).detail));
+    col(1);
+  }
+</script>
+
+<style>
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font: 12px var(--font-sans);
+  }
+  .col {
+    fill: var(--ink-3);
+    text-anchor: middle;
+    font-weight: 600;
+  }
+  .col[data-on] {
+    fill: var(--amber);
+  }
+  .rg path {
+    fill: none;
+    stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+    stroke-width: 2;
+    transition: stroke 0.2s, opacity 0.2s;
+  }
+  .rg circle {
+    fill: color-mix(in srgb, var(--ink) 45%, transparent);
+  }
+  .rg.w path {
+    stroke: var(--amber);
+    stroke-width: 3;
+  }
+  .rg.w circle {
+    fill: var(--amber);
+  }
+  .rg.r path {
+    stroke: var(--water);
+    stroke-width: 3;
+  }
+  .rg.r circle {
+    fill: var(--water);
+  }
+  .rg text {
+    fill: var(--ink-2);
+    paint-order: stroke;
+    stroke: var(--ground);
+    stroke-width: 4px;
+  }
+  .val {
+    font: 10.5px var(--font-mono), monospace;
+  }
+  .l {
+    text-anchor: end;
+  }
+  .name {
+    fill: var(--ink) !important;
+  }
+  .bump[data-focus] .rg:not([data-hi]) {
+    opacity: 0.18;
+  }
+  .rg {
+    cursor: pointer;
+    outline: none;
+  }
+  .rg[data-hi] path {
+    stroke-width: 4;
+  }
+  .us {
+    margin: 10px 0 0 !important;
+    font: 13px/1.6 var(--font-sans);
+  }
+  .us b {
+    font: 500 17px var(--font-serif);
+  }
+  .us b[data-on] {
+    color: var(--amber);
+  }
+  .us .sub {
+    display: block;
+  }
+  .vis {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @media (max-width: 700px) {
+    svg {
+      font-size: 18px;
+    }
+    .val {
+      font-size: 15px;
+    }
+    .name:not(.l) {
+      display: none;
+    }
+  }
+</style>

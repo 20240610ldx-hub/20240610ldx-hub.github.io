@@ -1,0 +1,152 @@
+---
+/** Figure 16: AI-dedicated capacity by the water stress where it stands, as a hundred cabinets; below, what three ways
+    of cooling draw for a gigawatt. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const I = W.iea;
+const levels = zh ? ["低", "低至中", "中至高", "高", "极高"] : ["Low", "Low–medium", "Medium–high", "High", "Extremely high"];
+const cells = I.stressDonut.flatMap((n, k) => Array.from({ length: n }, () => k));
+const maxMw = Math.max(...I.panel1GW.map((p) => p.mw)), maxMl = Math.max(...I.panel1GW.map((p) => p.mlDay));
+---
+
+<Fig id="stress" n={16} lang={lang} kinds={["e"]} title={zh ? "AI 专用容量在哪种水压力的地方" : "Where AI-dedicated capacity stands on water stress"}>
+  <div class="stress">
+    <div class="racks" role="img" aria-label={zh ? "每格代表 1% 容量；高与极高合计 34%" : "Each square is 1% of capacity; high and extreme add up to 34%"}>
+      {cells.map((k) => <i class={`l${k}`}></i>)}
+    </div>
+    <ul>{levels.map((t, k) => <li class:list={[k >= 3 && "hot"]}><i class={`l${k}`}></i>{t} <b>{I.stressDonut[k]}%</b></li>)}</ul>
+    <p class="lead-n"><b class="big-n">34%</b><span>{zh ? "位于水压力高或极高的地区（按兆瓦）" : "where stress is high or extremely high (by megawatt)"}</span></p>
+  </div>
+  <div class="gw">
+    <p class="cap">{zh ? "1 吉瓦 IT 负载、利用率 80% 时，三种冷却要配多少制冷功率、每天现场耗多少水（国际能源署图中读值）" : "For 1 GW of IT at 80% use: cooling power to provide and water on site each day, by system (read from the IEA chart)"}</p>
+    {I.panel1GW.map((p) => (
+      <div class="row">
+        <span>{p[lang]}</span>
+        <div class="two">
+          <i class="mw" style={`--w:${p.mw / maxMw}`}></i><em>≈{p.mw} MW</em>
+          <i class="ml" style={`--w:${p.mlDay / maxMl}`}></i><em>≈{p.mlDay} {zh ? "百万升/天" : "ML/day"}</em>
+        </div>
+      </div>
+    ))}
+  </div>
+  <Fragment slot="note">{zh ? "国际能源署《Powering Artificial Intelligence》2026，p.31—32。分母是已识别的 AI 专用容量，不是机房数，更不是用水量；右下三项为图上读值。" : "IEA, Powering Artificial Intelligence, 2026, pp. 31–32. The denominator is identified AI-dedicated capacity, not buildings or litres; the three systems are read from the chart."}</Fragment>
+</Fig>
+
+<style>
+  .stress {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 10px 22px;
+    align-items: start;
+  }
+  .racks {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 3px;
+    grid-row: span 2;
+  }
+  .racks i {
+    aspect-ratio: 0.8;
+    border-radius: 2px;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255, 255, 255, 0.35) 3px 4px);
+  }
+  .l0 {
+    background-color: color-mix(in srgb, var(--water) 40%, var(--ground));
+  }
+  .l1 {
+    background-color: color-mix(in srgb, var(--water) 70%, var(--ground));
+  }
+  .l2 {
+    background-color: color-mix(in srgb, var(--amber) 45%, var(--ground));
+  }
+  .l3 {
+    background-color: var(--amber);
+  }
+  .l4 {
+    background-color: #a8321c;
+  }
+  ul {
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none;
+    font-size: 12.5px;
+  }
+  li {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    padding: 2px 0;
+  }
+  li i {
+    width: 11px;
+    height: 11px;
+  }
+  li b {
+    margin-left: auto;
+  }
+  .lead-n {
+    margin: 0 !important;
+  }
+  .lead-n b {
+    display: block;
+    color: #c0462a;
+  }
+  .lead-n span {
+    font-size: 12px;
+    color: var(--ink-3);
+    line-height: 1.5;
+    display: block;
+  }
+  .gw {
+    margin-top: 22px;
+    border-top: 1px solid var(--hair);
+    padding-top: 10px;
+  }
+  .cap {
+    margin: 0 0 8px !important;
+    font: 12px/1.55 var(--font-sans);
+    color: var(--ink-2);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 12px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .two {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 3px 8px;
+  }
+  .two i {
+    height: 7px;
+    width: calc(var(--w) * 100%);
+    min-width: 2px;
+  }
+  .two em {
+    font-style: normal;
+    white-space: nowrap;
+    color: var(--ink-3);
+  }
+  .two .mw {
+    background: var(--ink-2);
+  }
+  .two .ml {
+    background: var(--water);
+  }
+  @media (max-width: 560px) {
+    .stress {
+      grid-template-columns: 1fr;
+    }
+    .racks {
+      grid-row: auto;
+    }
+  }
+</style>

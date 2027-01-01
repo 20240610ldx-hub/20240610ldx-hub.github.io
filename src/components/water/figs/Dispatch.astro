@@ -1,0 +1,203 @@
+---
+/** Figure 14: a new megawatt plugged into a grid. The average mix sets one water figure; the plant that answers the new
+    load sets another. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const F = { hydro: 4491, gas: 205, coal: 687, nuclear: 672, wind: 0 };
+const L = (gal: number) => (gal * 3.785411784) / 1000;
+const names = zh ? { hydro: "水电", nuclear: "核电", wind: "风电", coal: "煤电", gas: "燃气", other: "其他" } : { hydro: "Hydro", nuclear: "Nuclear", wind: "Wind", coal: "Coal", gas: "Gas", other: "Other" };
+const order = ["hydro", "nuclear", "wind", "coal", "gas", "other"] as const;
+const regions = W.egrid2023.map((r: any) => {
+  const known = r.hydro + r.nuclear + r.wind + r.coal + r.gas;
+  const mix = { ...r, other: Math.max(0, 100 - known) };
+  const avg = (hydro: number) => (r.hydro * hydro + r.gas * L(F.gas) + r.coal * L(F.coal) + r.nuclear * L(F.nuclear)) / 100;
+  return { id: r.id, zh: r.zh, en: r.en, mix: order.map((k) => mix[k] as number), all: avg(L(F.hydro)), none: avg(0) };
+});
+const margin = L(F.gas);
+const data = regions.map((r) => [r.mix, r.all, r.none]);
+---
+
+<Fig id="dispatch" n={14} lang={lang} wide kinds={["e"]} title={zh ? "插上一兆瓦：账面平均和实际多开的机组" : "Plug in a megawatt: the average, and the plant that answers"}>
+  <div class="disp" data-disp data-d={JSON.stringify(data)} data-margin={margin.toFixed(2)}>
+    <div class="chips" role="group" aria-label={zh ? "电网子区域" : "Grid subregion"}>
+      {regions.map((r, i) => <button type="button" data-g={i} aria-pressed={i === 0 ? "true" : "false"}>{(r as any)[lang]}</button>)}
+    </div>
+    <div class="plant">
+      <div class="stack" data-stack>
+        {order.map((k, i) => <span class={`f-${k}`} style={`--w:${regions[0].mix[i]}`} data-f={i}><em>{names[k]}</em><b>{regions[0].mix[i].toFixed(1)}%</b></span>)}
+        <span class="plug"><em>+1 MW</em></span>
+      </div>
+      <div class="under"><span class="musttake">{zh ? "必须接收：按来水、日照、风和检修出力" : "Must-take: inflow, sun, wind, outages"}</span><span class="follows">{zh ? "随负荷调" : "follows load"}</span></div>
+    </div>
+    <div class="nums" aria-live="polite">
+      <div><small>{zh ? "平均 · 水电蒸发全记" : "Average, evaporation charged"}</small><b class="big-n" data-all>{regions[0].all.toFixed(2)}</b></div>
+      <div><small>{zh ? "平均 · 水电一滴不记" : "Average, none charged"}</small><b class="big-n" data-none>{regions[0].none.toFixed(2)}</b></div>
+      <div class="m"><small>{zh ? "边际 · 多开燃气" : "Margin, more gas"}</small><b class="big-n">{margin.toFixed(2)}</b></div>
+      <span class="unit">L / kWh</span>
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "燃料占比：EPA eGRID2023 表 2；系数：Macknick 中位数（水电 17.0、煤 2.60、核 2.55、燃气联合循环带塔 0.78 L/kWh），其余燃料未计。平均值是本文合成；边际按燃气是简化假定。"
+      : "Mix: EPA eGRID2023 Table 2. Factors: Macknick medians (hydro 17.0, coal 2.60, nuclear 2.55, gas combined cycle with tower 0.78 L/kWh); other fuels left out. Averages are our construction; a gas margin is a simplifying assumption."}
+  </Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-disp]")) {
+    const D: [number[], number, number][] = JSON.parse(root.dataset.d!);
+    const segs = [...root.querySelectorAll<HTMLElement>("[data-f]")];
+    root.querySelectorAll<HTMLButtonElement>("[data-g]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const [mix, all, none] = D[Number(b.dataset.g)];
+        root.querySelectorAll("[data-g]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        segs.forEach((s, i) => {
+          s.style.setProperty("--w", String(mix[i]));
+          s.querySelector("b")!.textContent = `${mix[i].toFixed(1)}%`;
+        });
+        root.querySelector("[data-all]")!.textContent = all.toFixed(2);
+        root.querySelector("[data-none]")!.textContent = none.toFixed(2);
+        const plug = root.querySelector<HTMLElement>(".plug")!;
+        plug.style.animation = "none";
+        void plug.offsetWidth;
+        plug.style.animation = "";
+      }),
+    );
+  }
+</script>
+
+<style>
+  .plant {
+    margin: 18px 0 8px;
+  }
+  .stack {
+    display: flex;
+    align-items: stretch;
+    height: 92px;
+    gap: 2px;
+  }
+  .stack > span {
+    position: relative;
+    flex: var(--w) 1 0;
+    min-width: 0;
+    overflow: hidden;
+    transition: flex-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    border-radius: 2px;
+  }
+  .stack em,
+  .stack b {
+    position: absolute;
+    left: 6px;
+    font-style: normal;
+    font-size: 11.5px;
+    white-space: nowrap;
+    color: #fff;
+  }
+  .stack em {
+    top: 7px;
+  }
+  .stack b {
+    bottom: 7px;
+  }
+  .f-hydro {
+    background: var(--water);
+  }
+  .f-nuclear {
+    background: #6d5b9e;
+  }
+  .f-wind {
+    background: var(--leaf);
+  }
+  .f-coal {
+    background: #4a4a4e;
+  }
+  .f-gas {
+    background: var(--amber);
+  }
+  .f-other {
+    background: color-mix(in srgb, var(--ink) 35%, var(--ground));
+  }
+  .plug {
+    flex: 0 0 58px !important;
+    border: 2px dashed var(--amber);
+    background: color-mix(in srgb, var(--amber) 22%, transparent);
+    display: grid;
+    place-items: center;
+    animation: dp-plug 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .plug em {
+    position: static;
+    font: 600 13px var(--font-sans);
+    color: var(--amber);
+  }
+  @keyframes dp-plug {
+    from {
+      transform: translateX(46px);
+      opacity: 0;
+    }
+  }
+  .under {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-3);
+    margin-top: 5px;
+  }
+  .nums {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .nums > div {
+    display: grid;
+    gap: 6px;
+    border-top: 1px solid var(--hair);
+    padding-top: 10px;
+  }
+  .nums small {
+    font-size: 12px;
+    color: var(--ink-2);
+    line-height: 1.35;
+  }
+  .nums .m b {
+    color: var(--amber);
+  }
+  .unit {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  @media (max-width: 560px) {
+    .stack {
+      height: 66px;
+    }
+    .stack em {
+      font-size: 10px;
+    }
+    .stack b {
+      display: none;
+    }
+    .nums {
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .nums .big-n {
+      font-size: 28px;
+    }
+    .nums small {
+      font-size: 10.5px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .plug,
+    .stack > span {
+      animation: none;
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,162 @@
+---
+/** Figure 8: one reservoir, eight rules. A cut through the dam; the amber layer is the share of the evaporation the
+    chosen rule writes off to electricity. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const B = W.bakken;
+const all = B.rules[B.rules.length - 1].l;
+const start = 2;
+---
+
+<Fig id="bakken" n={8} lang={lang} kinds={["e"]} title={zh ? "同一座水库，八条规则，从 0 到 3248 升" : "One reservoir, eight rules, from 0 to 3,248 litres"}>
+  <div class="dam" data-dam data-rules={JSON.stringify(B.rules.map((r) => [r.l, r[lang]]))} data-all={all}>
+    <div class="section" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="vapour">{Array.from({ length: 34 }, (_, i) => <i style={`--i:${i};--x:${(i * 37) % 100};--d:${(i % 7) * 0.45}s`}></i>)}</div>
+      <div class="lake"><span class="charged" data-charged></span></div>
+      <div class="wall"></div>
+      <div class="river"></div>
+    </div>
+    <p class="readout" aria-live="polite"><b class="big-n" data-l>{B.rules[start].l.toLocaleString("en-US")}</b><span> L / kWh</span><span class="sub" data-share></span></p>
+    <div class="chips" role="group" aria-label={zh ? "分摊规则" : "Allocation rule"}>
+      {B.rules.map((r, i) => <button type="button" data-r={i} aria-pressed={i === start ? "true" : "false"}>{r.id}</button>)}
+    </div>
+    <p class="rule-name" data-name>{B.rules[start][lang]}</p>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? `${B.dam.zh}：库面 ${B.areaKm2} 平方公里，装机 ${B.mw} 兆瓦，年发电约 ${B.gwh} 吉瓦时。Bakken 等 2013，表 6（毛蒸发）。琥珀色层的高度是记给发电的蒸发占全部蒸发的比例。`
+      : `${B.dam.en}: reservoir ${B.areaKm2} km², ${B.mw} MW, about ${B.gwh} GWh a year. Bakken et al. 2013, Table 6 (gross evaporation). The amber layer shows the share of all evaporation charged to power.`}
+  </Fragment>
+</Fig>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-dam]")) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const R: [number, string][] = JSON.parse(root.dataset.rules!);
+    const all = Number(root.dataset.all);
+    const set = (i: number) => {
+      const [l, name] = R[i];
+      root.querySelector("[data-l]")!.textContent = l.toLocaleString("en-US");
+      root.querySelector("[data-name]")!.textContent = name;
+      root.querySelector<HTMLElement>("[data-charged]")!.style.height = `${(l / all) * 100}%`;
+      const share = Math.round((l / all) * 100);
+      root.querySelector("[data-share]")!.textContent = zh ? `记给发电的蒸发：${share}%` : `share of evaporation charged to power: ${share}%`;
+      root.querySelectorAll<HTMLButtonElement>("[data-r]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.r) === i)));
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-r]").forEach((b) => b.addEventListener("click", () => set(Number(b.dataset.r))));
+    set(2);
+  }
+</script>
+
+<style>
+  .section {
+    position: relative;
+    height: 210px;
+    overflow: hidden;
+    border-bottom: 3px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  }
+  .sun {
+    position: absolute;
+    right: 10%;
+    top: 12px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--amber);
+    opacity: 0.8;
+  }
+  .lake {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 66%;
+    height: 128px;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--water) 55%, transparent), var(--water));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 22% 100%);
+  }
+  .charged {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 39%;
+    background: repeating-linear-gradient(45deg, var(--amber) 0 6px, color-mix(in srgb, var(--amber) 70%, #fff) 6px 9px);
+    transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .wall {
+    position: absolute;
+    left: 66%;
+    bottom: 0;
+    width: 17%;
+    height: 144px;
+    background: color-mix(in srgb, var(--ink) 58%, var(--ground));
+    clip-path: polygon(0 0, 28% 0, 100% 100%, 0 100%);
+  }
+  .river {
+    position: absolute;
+    left: 83%;
+    right: 0;
+    bottom: 0;
+    height: 14px;
+    background: var(--water);
+    opacity: 0.8;
+  }
+  .vapour {
+    position: absolute;
+    left: 0;
+    width: 64%;
+    bottom: 128px;
+    height: 80px;
+  }
+  .vapour i {
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    bottom: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--water);
+    opacity: 0;
+    animation: bk-rise 3.2s linear var(--d) infinite;
+  }
+  @keyframes bk-rise {
+    0% {
+      transform: translateY(0) scale(0.6);
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.55;
+    }
+    100% {
+      transform: translate(10px, -74px) scale(1.4);
+      opacity: 0;
+    }
+  }
+  .readout {
+    margin: 14px 0 10px !important;
+  }
+  .readout .sub {
+    display: block;
+  }
+  .chips button {
+    min-width: 40px;
+  }
+  .rule-name {
+    min-height: 1.6em;
+    margin: 8px 0 0 !important;
+    font: 13.5px/1.6 var(--font-sans);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vapour {
+      display: none;
+    }
+    .charged {
+      transition: none;
+    }
+  }
+</style>

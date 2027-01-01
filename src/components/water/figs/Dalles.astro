@@ -1,0 +1,117 @@
+---
+/** Figure 17: one town's water, 2012 and 2024: two water towers, the share going to the data centres tinted. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const D = W.dalles;
+const towers = [
+  { y: 2012, share: D.share2012, gal: D.gal2012 },
+  { y: 2024, share: D.share2024, gal: D.gal2024 },
+];
+---
+
+<Fig id="dalles" n={17} lang={lang} kinds={["f"]} title={zh ? "达尔斯：谷歌数据中心占城市供水的份额" : "The Dalles: the data centres' share of the town's water"}>
+  <div class="towns">
+    {towers.map((t) => (
+      <div class="town">
+        <div class="tower" aria-hidden="true">
+          <div class="tank"><i class="water"></i><i class="google" style={`--s:${t.share / 100}`}></i></div>
+          <div class="legs"><i></i><i></i><i></i></div>
+        </div>
+        <p><b class="big-n">{t.share === 33 ? (zh ? "约 1/3" : "≈1/3") : `${t.share}%`}</b><span>{t.y}</span><small>{zh ? `${t.gal} 百万加仑（二手）` : `${t.gal} M gal (second-hand)`}</small></p>
+      </div>
+    ))}
+    <div class="rate">
+      <p class="cap">{zh ? "现在每天约" : "Now about"}</p>
+      <p><b class="big-n">{zh ? "379" : "3.8"}</b> <span>{zh ? "万升" : "million L a day"}</span></p>
+      <p class="sub">{zh ? "即每天一百万加仑" : "a million gallons a day"}</p>
+    </div>
+  </div>
+  <Fragment slot="note">{zh ? "份额与每日用量：OPB，2026-01-15。年总量（百万加仑）为当地媒体和 WaterWatch 转引的市政记录，属二手资料。水塔不按比例示意整座城市的储水。" : "Shares and daily use: OPB, 15 January 2026. Annual totals (million gallons) are city records quoted by local media and WaterWatch, second-hand. The towers illustrate shares, not the town's storage."}</Fragment>
+</Fig>
+
+<style>
+  .towns {
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.8fr;
+    gap: 22px;
+    align-items: end;
+  }
+  .tower {
+    display: grid;
+    justify-items: center;
+  }
+  .tank {
+    position: relative;
+    width: min(120px, 90%);
+    aspect-ratio: 1.05;
+    border: 2px solid var(--ink-2);
+    border-radius: 48% 48% 40% 40% / 30% 30% 26% 26%;
+    overflow: hidden;
+  }
+  .tank i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .water {
+    top: 8%;
+    background: color-mix(in srgb, var(--water) 58%, transparent);
+  }
+  .google {
+    height: calc(var(--s) * 92%);
+    background: var(--amber);
+  }
+  .legs {
+    display: flex;
+    justify-content: space-between;
+    width: min(80px, 60%);
+    height: 44px;
+  }
+  .legs i {
+    width: 4px;
+    background: var(--ink-2);
+  }
+  .legs i:first-child {
+    rotate: 9deg;
+  }
+  .legs i:last-child {
+    rotate: -9deg;
+  }
+  .town p,
+  .rate p {
+    margin: 8px 0 0 !important;
+    text-align: center;
+  }
+  .town p span {
+    display: block;
+    font: 600 13px var(--font-mono), monospace;
+  }
+  .town small {
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .rate {
+    align-self: center;
+    text-align: center;
+  }
+  .rate .cap {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  @media (max-width: 560px) {
+    .towns {
+      grid-template-columns: 1fr 1fr;
+    }
+    .rate {
+      grid-column: 1 / -1;
+    }
+    .town .big-n {
+      font-size: 30px;
+    }
+  }
+</style>
