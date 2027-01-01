@@ -25,7 +25,7 @@ const layer = (keys: string[]) => months.map((m, i) => [x(i), y(keys.reduce((s, 
 const zero = months.map((_, i) => [x(i), y(0)] as [number, number]);
 const L1 = layer(["out"]), L2 = layer(["out", "oman"]), L3 = layer(["out", "oman", "in"]);
 const idx = (m: string) => months.indexOf(m);
-const ys = [0, 20, 40, 60, 80, 100].filter((v) => v <= Math.ceil(top / 20) * 20);
+const ys = Array.from({ length: Math.ceil(top / 20) + 1 }, (_, i) => i * 20);
 
 // the port table: April–July, the largest gains and losses among the ports shown
 const names: Record<string, [string, string]> = {

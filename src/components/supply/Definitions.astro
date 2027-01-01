@@ -84,11 +84,12 @@ const chosen: Record<string, string> = { w: "apr-jul", m: "kg", s: "0.1", p: "95
     type V = { w: string; m: string; s: number; p: number; n: number; big?: number; cut?: number; h2: any[] | null; h3: any[] | null; h4: any[] | null; h5: any[] | null; h6: any[] | null };
     const variants = JSON.parse(root.querySelector("[data-variants]")!.textContent!) as V[];
     const chosen: Record<string, string> = { w: "apr-jul", m: "kg", s: "0.1", p: "95" };
+    const two = (x: number | undefined | null) => (x === undefined || x === null ? "—" : x.toFixed(2).replace("-", "−"));
     const num: Record<string, (a: any[]) => string> = {
-      h2: ([c, r]) => (zh ? `只看货类能解释 ${c?.toFixed(2)}，只看进口方 ${r?.toFixed(2)}（调整 R²）` : `Commodity explains ${c?.toFixed(2)}, importer ${r?.toFixed(2)} (adjusted R²)`),
+      h2: ([c, r]) => (zh ? `只看货类能解释 ${two(c)}，只看进口方 ${two(r)}（调整 R²）` : `Commodity explains ${two(c)}, importer ${two(r)} (adjusted R²)`),
       h3: ([b, m]) => (b === null || m === null ? "—" : zh ? `副产品替代率中位数 ${pct(b)}，主产品 ${pct(m)}` : `Median replacement: by-products ${pct(b)}, main products ${pct(m)}`),
       h4: ([j, f, n]) => (zh ? `超出平常的 ${n} 格里，单价涨两成以上 ${j} 格，持平 ${f} 格` : `Of ${n} cells beyond ordinary, price up over 20% in ${j}, flat in ${f}`),
-      h5: ([rho]) => (rho === null ? "—" : zh ? `秩相关 ${rho.toFixed(2)}（低于 0.6 即成立）` : `Rank correlation ${rho.toFixed(2)} (holds below 0.6)`),
+      h5: ([rho]) => (rho === null ? "—" : zh ? `秩相关 ${two(rho)}（低于 0.6 即成立）` : `Rank correlation ${two(rho)} (holds below 0.6)`),
       h6: ([u, n]) => (zh ? `补回四分之一以上的 ${n} 格里，来源更集中的 ${u} 格` : `Of ${n} cells that replaced a quarter or more, ${u} grew more concentrated`),
     };
     const paint = () => {

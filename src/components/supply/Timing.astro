@@ -1,0 +1,186 @@
+---
+/**
+ * Loadings stop first, arrivals later: Gulf loadings beside what the sample received from the Gulf, month by month.
+ * The reader slides the arrivals back a month at a time until the two lines sit best on each other.
+ */
+import Plate from "./Plate.astro";
+import { ARRIVAL_MONTHS, BEFORE, KINDS, arrivals, fit, loadings, type Kind } from "../../data/studies/supply-series";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const names: Record<Kind, [string, string]> = {
+  all: ["全部", "All goods"], crude: ["原油", "Crude"], lng: ["液化天然气", "LNG"], urea: ["尿素", "Urea"], sulphur: ["硫磺", "Sulphur"], methanol: ["甲醇", "Methanol"], aluminium: ["原铝", "Aluminium"],
+};
+const kinds = Object.keys(KINDS) as Kind[];
+const data = {
+  months: ARRIVAL_MONTHS,
+  before: BEFORE,
+  kinds: Object.fromEntries(kinds.map((k) => {
+    const load = loadings(k), gulf = arrivals(k), all = arrivals(k, "all");
+    return [k, { load: load.map((v) => +v.toFixed(3)), gulf: gulf.map((v) => +v.toFixed(3)), all: all.map((v) => +v.toFixed(3)), fit: [0, 1, 2, 3].map((lag) => fit(load, gulf, lag)) }];
+  })),
+};
+---
+
+<Plate
+  id="lag"
+  title={zh ? "装船先停，到货后停：自己把到货往前挪一挪" : "Loadings stop first, arrivals later: slide the arrivals back yourself"}
+  sub={zh ? "指数，各自 2025 年月均 = 100。装船：海湾产油国各港口（海峡内外），PortWatch 按船舶信号估算。到货：样本进口方海关记下的原产海湾的货（菲律宾缺一个月，不计）。" : "Index, each series’ 2025 monthly mean = 100. Loadings: Gulf producers’ ports inside and outside the strait, PortWatch’s estimate from ship signals. Arrivals: Gulf-origin imports in the sample’s customs records (the Philippines, missing a month, left out)."}
+  layer={zh ? "计算" : "Computed"}
+>
+  <div class="ctl" role="group" aria-label={zh ? "货类" : "Goods"}>
+    <span class="lab">{zh ? "货类" : "Goods"}</span>
+    {kinds.map((k) => <button type="button" data-kind={k} aria-pressed={k === "all" ? "true" : "false"}>{names[k][zh ? 0 : 1]}</button>)}
+  </div>
+  <div class="ctl" role="group" aria-label={zh ? "到货往前挪几个月" : "Months to slide arrivals back"}>
+    <span class="lab">{zh ? "到货往前挪" : "Slide arrivals back"}</span>
+    {[0, 1, 2, 3].map((n) => <button type="button" data-lag={n} aria-pressed={n === 0 ? "true" : "false"}>{zh ? `${n} 个月` : n === 1 ? "1 month" : `${n} months`}</button>)}
+  </div>
+  <svg viewBox="0 0 1000 320" role="img" aria-label={zh ? "装船量和到货量指数的逐月曲线" : "Monthly index of loadings and arrivals"} data-chart></svg>
+  <p class="keys">
+    <span class="k load">{zh ? "海湾装船（PortWatch）" : "Gulf loadings (PortWatch)"}</span>
+    <span class="k gulf">{zh ? "样本从海湾的到货" : "Arrivals from the Gulf"}</span>
+    <span class="k all">{zh ? "样本总到货（不分来源）" : "All arrivals, any origin"}</span>
+  </p>
+  <p class="verdict" data-verdict aria-live="polite"></p>
+  <script type="application/json" data-timing set:html={JSON.stringify(data)} />
+  <Fragment slot="note">
+    {zh
+      ? "相关系数用 2025 年 1 月至 2026 年 8 月的 20 个到货月；平均差距是 2026 年 3 月以后两条线指数差的绝对值的平均。挪动只改到货线，装船线不动。按原产国记的到货包括经延布、富查伊拉绕出的货。"
+      : "Correlation over the twenty arrival months from January 2025 to August 2026; the mean gap is the average absolute difference of the two indices from March 2026. Only the arrivals move. Arrivals by country of origin include cargo that left by Yanbu or Fujairah."}
+  </Fragment>
+</Plate>
+
+<script>
+  const root = document.getElementById("lag");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    type S = { load: number[]; gulf: number[]; all: number[]; fit: { r: number; gap: number }[] };
+    const D = JSON.parse(root.querySelector("[data-timing]")!.textContent!) as { months: string[]; before: number; kinds: Record<string, S> };
+    const svg = root.querySelector<SVGSVGElement>("[data-chart]")!;
+    const verdict = root.querySelector<HTMLElement>("[data-verdict]")!;
+    const small = matchMedia("(max-width: 600px)");
+    let kind = "all", lag = 0;
+    // the months drawn: January 2025 to November 2026
+    const N = D.months.length + 3;
+    const draw = () => {
+      const s = D.kinds[kind];
+      const W = 1000, H = small.matches ? 520 : 320, L = small.matches ? 70 : 44, R = 10, T = 16, B = small.matches ? 44 : 28;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const load = s.load.slice(D.before);
+      const top = Math.ceil((Math.max(...load, ...s.gulf, ...s.all) * 100) / 50) * 50;
+      const x = (i: number) => L + (i / (N - 1)) * (W - L - R);
+      const y = (v: number) => H - B - ((v * 100) / top) * (H - T - B);
+      const line = (v: number[], shift: number) =>
+        v.map((q, i) => [i - shift, q] as const).filter(([i]) => i >= 0 && i < N).map(([i, q], k) => `${k ? "L" : "M"}${x(i).toFixed(1)} ${y(q).toFixed(1)}`).join("");
+      let g = "";
+      for (let v = 0; v <= top; v += 50) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v / 100)}" y2="${y(v / 100)}"/><text class="yl" x="${L - 8}" y="${y(v / 100) + 4}">${v}</text>`;
+      const war = D.months.indexOf("2026-02") + 0.5;
+      g += `<line class="war" x1="${x(war)}" x2="${x(war)}" y1="${T}" y2="${H - B}"/><text class="wart" x="${x(war) - 6}" y="${T + 12}">${zh ? "开战" : "War"}</text>`;
+      for (const [i, label] of [[0, "2025"], [12, "2026"]] as const) g += `<text class="xl" x="${x(i)}" y="${H - 8}">${label}</text>`;
+      g += `<path class="all" d="${line(s.all, lag)}"/><path class="load" d="${line(load, 0)}"/><path class="gulf" d="${line(s.gulf, lag)}"/>`;
+      svg.innerHTML = g;
+      const f = s.fit[lag], best = s.fit.reduce((b, q, i) => (q.gap < s.fit[b].gap ? i : b), 0);
+      verdict.textContent = zh
+        ? `挪 ${lag} 个月：相关系数 ${f.r.toFixed(2)}，开战以来两线平均相差 ${Math.round(f.gap * 100)} 个点。${lag === best ? "这是差距最小的挪法。" : `差距最小的是挪 ${best} 个月。`}`
+        : `Slid ${lag}: correlation ${f.r.toFixed(2)}, mean gap since the war ${Math.round(f.gap * 100)} points. ${lag === best ? "This is the closest fit." : `The closest fit is ${best}.`}`;
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-kind]").forEach((b) => b.addEventListener("click", () => {
+      kind = b.dataset.kind!;
+      root.querySelectorAll("[data-kind]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      draw();
+    }));
+    root.querySelectorAll<HTMLButtonElement>("[data-lag]").forEach((b) => b.addEventListener("click", () => {
+      lag = Number(b.dataset.lag);
+      root.querySelectorAll("[data-lag]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      draw();
+    }));
+    small.addEventListener("change", draw);
+    draw();
+  }
+</script>
+
+<style>
+  svg :global(.grid) {
+    stroke: var(--line-soft);
+  }
+  svg :global(.yl) {
+    font-size: 11px;
+    fill: var(--fg-3);
+    text-anchor: end;
+  }
+  svg :global(.xl) {
+    font-size: 11px;
+    fill: var(--fg-3);
+  }
+  svg :global(.war) {
+    stroke: var(--sc-ink);
+    stroke-dasharray: 3 3;
+  }
+  svg :global(.wart) {
+    font-size: 11.5px;
+    fill: var(--sc-ink);
+    text-anchor: end;
+  }
+  svg :global(path) {
+    fill: none;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    transition: d 400ms var(--ease-out);
+  }
+  svg :global(.load) {
+    stroke: var(--sc-gulf);
+    stroke-width: 2.6;
+  }
+  svg :global(.gulf) {
+    stroke: var(--sc-ink);
+    stroke-width: 2.6;
+  }
+  svg :global(.all) {
+    stroke: var(--sc-other);
+    stroke-width: 1.6;
+    stroke-dasharray: 6 5;
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 8px !important;
+    font-size: 12px !important;
+    color: var(--fg-2);
+  }
+  .k::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border-top: 2.6px solid var(--sc-gulf);
+  }
+  .k.gulf::before {
+    border-color: var(--sc-ink);
+  }
+  .k.all::before {
+    border-top: 2px dashed var(--sc-other);
+  }
+  .verdict {
+    margin-top: 12px !important;
+    min-height: 3em;
+    font-weight: 600;
+  }
+  @media (max-width: 600px) {
+    svg :global(:is(.yl, .xl, .wart)) {
+      font-size: 30px;
+    }
+    svg :global(:is(.load, .gulf)) {
+      stroke-width: 4.5;
+    }
+    svg :global(.all) {
+      stroke-width: 3;
+    }
+  }
+</style>

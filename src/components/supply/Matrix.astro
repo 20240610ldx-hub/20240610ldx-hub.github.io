@@ -86,8 +86,8 @@ const data = {
   <script type="application/json" data-matrix set:html={JSON.stringify(data)} />
   <Fragment slot="note">
     {zh
-      ? "缺口 = 1 − 本期总进口 / 基期总进口（净重）。替代率 = 非海湾进口增量 / 海湾进口减量。单价 = 进口金额 / 净重（美国为报关价值）。供应方只列最大的十个，其余合为“其他”。来源：UN Comtrade 月度数据。"
-      : "Shortfall = 1 − current imports / base imports (net weight). Replacement = rise in non-Gulf imports / fall in Gulf imports. Unit price = import value / net weight (customs value for the US). The ten largest suppliers are shown, the rest as “others”. Source: UN Comtrade monthly data."}
+      ? "缺口 = 1 − 本期总进口 / 基期总进口（净重）。替代率 = 非海湾进口增量 / 海湾进口减量；负数表示海湾以外的来货也少了。单价 = 进口金额 / 净重（美国为报关价值）。供应方只列最大的十个，其余合为“其他”。来源：UN Comtrade 月度数据。"
+      : "Shortfall = 1 − current imports / base imports (net weight). Replacement = rise in non-Gulf imports / fall in Gulf imports; negative means non-Gulf arrivals fell too. Unit price = import value / net weight (customs value for the US). The ten largest suppliers are shown, the rest as “others”. Source: UN Comtrade monthly data."}
   </Fragment>
 </Plate>
 

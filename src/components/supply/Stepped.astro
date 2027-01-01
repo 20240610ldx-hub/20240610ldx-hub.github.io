@@ -88,8 +88,9 @@ const first = ids.includes("crude") ? "crude" : ids[0];
         }
         el.style.transform = `translateY(${i * 28}px)`;
         const [a, b] = el.querySelectorAll<HTMLElement>(".c");
-        a.querySelector("i")!.style.width = `${(r.a / top) * 62}%`;
-        b.querySelector("i")!.style.width = `${(r.b / top) * 62}%`;
+        const full = matchMedia("(max-width: 600px)").matches ? 44 : 62;
+        a.querySelector("i")!.style.width = `${(r.a / top) * full}%`;
+        b.querySelector("i")!.style.width = `${(r.b / top) * full}%`;
         a.querySelector("em")!.textContent = r.a ? fmt(r.a) : "—";
         b.querySelector("em")!.textContent = r.b ? fmt(r.b) : "—";
         const diff = r.b - r.a;

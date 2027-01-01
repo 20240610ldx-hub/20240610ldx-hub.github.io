@@ -31,7 +31,7 @@ const rows = routes.map((r) => ({
   level: Q.map((q) => oil[r.id][EIA.quarters.indexOf(q)]),
 }));
 const W = 190, H = 170, T = 16, B = 28, L = 8;
-const x = linear(0, 2, 34, W - 30);
+const x = linear(0, 2, 34, W - 40);
 const y = linear(0, 2.0, H - B, T);
 ---
 
@@ -73,7 +73,7 @@ const y = linear(0, 2.0, H - B, T);
     <div class="legend">
       <span class="k ais">{zh ? "船舶定位信号（PortWatch）" : "Position signals (PortWatch)"}</span>
       <span class="k eia">{zh ? "EIA 石油通过量" : "EIA oil flow"}</span>
-      <p>{zh ? "霍尔木兹第三季度：信号看到一成不到，EIA 估计还有四成多。两者之差，大部分是关了应答器的船。在曼德和苏伊士，两种读数的差距小得多。" : "At Hormuz in the third quarter the signals showed under a tenth, EIA estimates over two fifths; most of the gap is ships that switched off. At Bab el-Mandeb and Suez the two readings lie far closer."}</p>
+      <p>{zh ? "霍尔木兹第三季度：信号看到一成不到，EIA 估计还有四成多。两者之差，大部分是关了应答器的船。曼德和苏伊士的两种读数也有出入，可是信号仍看到八成以上，远不到霍尔木兹的地步。" : "At Hormuz in the third quarter the signals showed under a tenth, EIA estimates over two fifths; most of the gap is ships that switched off. At Bab el-Mandeb and Suez the readings differ too, but the signals still see over four fifths of last year’s tankers, nothing like Hormuz."}</p>
     </div>
   </div>
   <Fragment slot="note">

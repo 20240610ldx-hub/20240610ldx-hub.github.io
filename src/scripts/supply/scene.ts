@@ -96,7 +96,7 @@ const SKY_V = `#version 300 es
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 const SKY_F = HEAD + SKY + HAZE + SEA + `
 uniform vec3 u_r, u_u, u_f; uniform vec2 u_off, u_res; uniform float u_tan, u_aspect, u_eyeY, u_metres, u_cine;
-uniform vec2 u_eyeW; uniform vec3 u_mapBg; uniform vec4 u_cover;
+uniform vec2 u_eyeW; uniform vec3 u_mapBg; uniform vec4 u_cover; uniform float u_far;
 out vec4 o;
 void main(){
   vec2 ndc = gl_FragCoord.xy / u_res * 2.0 - 1.0;
@@ -106,7 +106,10 @@ void main(){
   else {
     // open sea out to the horizon, where no relief is drawn
     float t = u_eyeY / -d.y; vec3 rel = d * t;
-    if (all(greaterThan(rel.xz, u_cover.xy)) && all(lessThan(rel.xz, u_cover.zw))) { o = vec4(u_mapBg, 1.0); return; }
+    // (a pixel the relief covers only in part shows what is painted here, so give it a plain far sea, not the backdrop)
+    if (d.y < -.004 && t < u_far && all(greaterThan(rel.xz, u_cover.xy)) && all(lessThan(rel.xz, u_cover.zw))) {
+      o = vec4(mix(u_mapBg, tone(hazed(skyBase(vec3(d.x, -d.y, d.z)) * .45, rel, u_metres)), u_cine), 1.0); return;
+    }
     vec2 pm = (rel.xz + u_eyeW) * u_metres;
     float fp = max(length(fwidth(rel.xz)) * u_metres, 1.0);
     vec3 N;
@@ -672,6 +675,8 @@ export class Scene {
     gl.uniform1f(K.u.u_cine, f.cine);
     gl.uniform3fv(K.u.u_mapBg, this.mapBg);
     gl.uniform4fv(K.u.u_cover, cover);
+    // well short of the far plane of camera.ts
+    gl.uniform1f(K.u.u_far, (0.5 * Math.max(90000, v.dist * 40)) / METRES);
     gl.bindVertexArray(this.empty);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 

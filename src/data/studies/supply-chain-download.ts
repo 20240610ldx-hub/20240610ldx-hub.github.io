@@ -70,6 +70,20 @@ export const supplyDownload: DownloadInfo = {
       about: { zh: "海湾产油国港口按在海峡内（in）、海峡外（out）和阿曼（oman）分组的月度装船量（吨）。", en: "Monthly tonnes loaded at Gulf producers’ ports, grouped as inside the strait (in), outside it (out) and Oman." },
       fields: [["month, side, export, export_tanker, export_dry_bulk, export_container", { zh: "月份、分组、总量与分船型", en: "Month, group, total and by ship type" }]],
     },
+    {
+      path: `${base}/arrivals-monthly.csv`,
+      title: { zh: "样本逐月到货", en: "The sample’s monthly arrivals" },
+      format: "CSV",
+      about: { zh: "2025 年 1 月至 2026 年 8 月，样本进口方每类货的总到货与从海湾的到货（千克；稀有气体为美元）。缺任一月记录的进口方不计入该类。", en: "January 2025 to August 2026: each commodity’s arrivals in the sample, in all and from the Gulf (kilograms; rare gases in US dollars). An importer missing any month is left out of that commodity." },
+      fields: [["month, commodity, all, from_gulf", { zh: "月份、货类、总到货、来自海湾", en: "Month, commodity, all arrivals, from the Gulf" }]],
+    },
+    {
+      path: `${base}/portwatch-check.csv`,
+      title: { zh: "海关与船舶信号对账", en: "Customs set against ship signals" },
+      format: "CSV",
+      about: { zh: "4—7 月，海关记下的液体与气体货净重，与 PortWatch 估计的油轮到港量并排。最后三行（中国、韩国、中国台湾）只有后者。", en: "April–July: customs net weight of liquids and gases beside PortWatch’s tanker cargo landed. The last three rows (China, South Korea, Taiwan) have only the latter." },
+      fields: [["importer, customs_2025, customs_2026, portwatch_2025, portwatch_2026", { zh: "进口方，海关两年（千克），PortWatch 两年（吨）", en: "Importer; customs, both years (kg); PortWatch, both years (tonnes)" }]],
+    },
     // listed once the monthly nickel exports have been downloaded
     ...(D.nickel.months.length
       ? [

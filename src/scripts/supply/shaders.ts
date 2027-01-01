@@ -78,7 +78,9 @@ vec3 hazed(vec3 c, vec3 rel, float metres){
   // the air lies low: from high up only the last stretch of a sight line runs through it
   float up = max(-rel.y * metres, 1.0) / 2500.0;
   float d = length(rel) * metres * (1.0 - exp(-up)) / up;
-  float f = (1.0 - exp(-d / u_haze)) * .9;
+  // and what lies several times further than that all but dissolves (a far shore was a hairline on the horizon)
+  float k = d / u_haze;
+  float f = (1.0 - exp(-k)) * .9 + .085 * smoothstep(2.0, 4.0, k);
   return mix(c, skyBase(normalize(vec3(rel.x, .015 * length(rel.xz), rel.z))), f);
 }
 `;

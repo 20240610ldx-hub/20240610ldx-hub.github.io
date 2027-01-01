@@ -18,6 +18,7 @@ const com = D.commodities as Record<string, { share: number; short: number; n: n
 const pts = Object.entries(com).map(([id, c]) => ({ id, x: c.share, y: c.short, n: c.n }));
 const cells = (D.cells as { r: string; c: string; share: number; short: number; w0: number }[]).map((c) => ({ ...c }));
 const rho = D.verdicts.h5.rho ?? 0;
+const rhoText = rho.toFixed(2).replace("-", "−");
 const W = 1000, H = 520, L = 56, R = 20, T = 20, B = 46;
 const xMax = Math.ceil((Math.max(...pts.map((p) => p.x)) + 0.05) * 10) / 10;
 const yLo = Math.floor(Math.min(...pts.map((p) => p.y), -0.3) * 10) / 10, yHi = Math.ceil(Math.max(...pts.map((p) => p.y), 0.4) * 10) / 10;
@@ -43,7 +44,7 @@ const label = pts
 <Plate
   id="shares"
   title={zh ? "“经海峡的份额”说不准缺口" : "The share through the strait does not tell the shortfall"}
-  sub={zh ? `横轴：2025 年 4—7 月样本进口里来自海湾的份额；纵轴：2026 年同期的缺口。如果份额能说明问题，点应该往右上走。实际的秩相关是 ${rho.toFixed(2)}。` : `Across: each commodity’s Gulf share of the sample’s imports, April–July 2025. Up: its shortfall a year on. If the share told the story, the points would rise to the right. The rank correlation is ${rho.toFixed(2)}.`}
+  sub={zh ? `横轴：2025 年 4—7 月样本进口里来自海湾的份额；纵轴：2026 年同期的缺口。如果份额能说明问题，点应该往右上走。实际的秩相关是 ${rhoText}。` : `Across: each commodity’s Gulf share of the sample’s imports, April–July 2025. Up: its shortfall a year on. If the share told the story, the points would rise to the right. The rank correlation is ${rhoText}.`}
   layer={zh ? "本研究计算" : "Our computation"}
 >
   <div class="ctl" role="group" aria-label={zh ? "显示" : "Show"}>

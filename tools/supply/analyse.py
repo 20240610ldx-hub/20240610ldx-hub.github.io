@@ -408,6 +408,72 @@ def nickel():
     return {"months": months, **{c: [g.get((c, p), 0) for p in months] for c in ("750110", "750120", "750300", "282540")}}
 
 
+def arrivals(trade):
+    """Monthly imports by the sample, January 2025 to August 2026, for the figure that sets arrivals beside loadings.
+    A reporter enters a commodity only if it filed every month with weights (the Philippines lacks October 2025)."""
+    months = span(2025, 1, 12) + span(2026, 1, 8)
+    out = {}
+    for c, codes in COMMODITIES.items():
+        value = c == "raregas"
+        ok = [r for r in REPORTERS if trade.has(r, months) and (value or trade.usable(r, months, codes))]
+        out[c] = {"reporters": [REPORTERS[r] for r in ok],
+                  "all": [sum(trade.total(r, [m], codes, [0], value) for r in ok) for m in months],
+                  "gulf": [sum(trade.total(r, [m], codes, GULF, value) for r in ok) for m in months]}
+    return {"months": months, "byCommodity": out}
+
+
+def frozen_weight(trade, months, d):
+    """Share of a cell's import value in code series whose monthly unit value does not move at all over both windows:
+    there the net weight was worked out from the value, so its "shortfall by weight" is really one by value."""
+    r = next(k for k, v in REPORTERS.items() if v == d["r"])
+    total = flat = 0.0
+    for code in COMMODITIES[d["c"]]:
+        v = [(trade.v.get((r, p, code, 0), 0.0), trade.w.get((r, p, code, 0), 0.0)) for p in months[r][0] + months[r][1]]
+        value = sum(a for a, _ in v)
+        total += value
+        units = [a / b for a, b in v if a and b]
+        if len(units) >= 4 and (max(units) - min(units)) / max(units) < 0.002:
+            flat += value
+    return flat / total if total else 0.0
+
+
+def without_frozen(trade, w, hhi):
+    """the main measure again, with the cells resting mostly on worked-out weights taken out of both years"""
+    keep = lambda t, months: [d for d in t if frozen_weight(trade, months, d) <= 0.5]
+    every = table(trade, w["apr-jul"])
+    cells, placebo = keep(every, w["apr-jul"]), keep(table(trade, w["placebo"]), w["placebo"])
+    return {"dropped": [{"r": d["r"], "c": d["c"], "short": d["short"]} for d in every if frozen_weight(trade, w["apr-jul"], d) > 0.5],
+            "placeboCells": len(placebo), **verdicts(cells, placebo, 95, hhi)}
+
+
+# the goods that go by tanker or gas carrier, for setting PortWatch's tanker cargo beside customs records
+BY_TANKER = ["crude", "products", "lng", "lpg", "methanol", "glycol", "ammonia"]
+
+
+def calibration(trade, w):
+    """How well PortWatch's estimate of tanker cargo landed follows customs records, over the importers that have both;
+    and what it shows for China, Korea and Taiwan, which have no 2026 customs months (April-July windows)."""
+    rows = json.loads((RAW / "countries.json").read_text(encoding="utf-8"))
+    landed = defaultdict(float)
+    for r in rows:
+        landed[r["ISO3"], f"{r['year']}{r['month']:02d}"] += r["s_import_tanker"] or 0.0
+    codes = [x for c in BY_TANKER for x in COMMODITIES[c]]
+    have = []
+    for r, (cur, base) in w["apr-jul"].items():
+        # the EU imports among itself by sea too, so it cannot be set against extra-EU customs records
+        if REPORTERS[r] == "EUR" or not trade.usable(r, base + cur, codes):
+            continue
+        iso = REPORTERS[r]
+        have.append({"r": iso, "c0": trade.total(r, base, codes, [0]), "c1": trade.total(r, cur, codes, [0]),
+                     "p0": sum(landed[iso, m] for m in base), "p1": sum(landed[iso, m] for m in cur)})
+    customs = [d["c1"] / d["c0"] - 1 for d in have]
+    ships = [d["p1"] / d["p0"] - 1 for d in have]
+    missing = [{"r": iso, **{k: sum(landed[iso, m] for m in span(y, 4, 7)) for k, y in (("p_1", 2024), ("p0", 2025), ("p1", 2026))}}
+               for iso in ("CHN", "KOR", "TWN")]
+    return {"rows": sorted(have, key=lambda d: d["r"]), "missing": missing, "rho": spearman(ships, customs),
+            "mae": median([abs(a - b) for a, b in zip(ships, customs)])}
+
+
 def rounded(o, n=5):
     if isinstance(o, float):
         return None if math.isnan(o) else float(f"{o:.{n}g}")
@@ -486,7 +552,7 @@ def main():
                         "gulf": [sum(trade.total(r, [m], codes, GULF, val) for r in ok) for m in months_all]}
     # one reporter at a time where a figure needs it
     single = {}
-    for r, c in ((360, "sulphur"),):
+    for r, c in ((360, "sulphur"), (608, "urea"), (699, "urea")):
         got = sorted(p for rr, p in trade.seen if rr == r)
         single[f"{REPORTERS[r]}|{c}"] = {"months": got, "all": [trade.total(r, [m], COMMODITIES[c], [0]) for m in got],
                                           "gulf": [trade.total(r, [m], COMMODITIES[c], GULF) for m in got],
@@ -505,6 +571,9 @@ def main():
         "stepped": stepped,
         "cellFlows": cell_flows,
         "monthly": {"months": months_all, "byCommodity": monthly_c, "single": single},
+        "arrivals": arrivals(trade),
+        "calibration": calibration(trade, w),
+        "frozen": without_frozen(trade, w, hhi),
         "ports": {
             "monthly": {m: {f"{k}.{col}": v for (k, col), v in d.items()} for m, d in sorted(monthly.items())},
             "by": [{"id": i, "name": meta[i]["portname"], "iso": meta[i]["ISO3"], "lon": meta[i]["lon"], "lat": meta[i]["lat"], "side": side(meta[i]),
@@ -555,6 +624,12 @@ def main():
     table_csv("ports-monthly.csv", ["month", "side", "export", "export_tanker", "export_dry_bulk", "export_container"],
               [[m, k, *[round(monthly[m].get((k, col), 0)) for col in ("export", "export_tanker", "export_dry_bulk", "export_container")]]
                for m in sorted(monthly) for k in ("in", "out", "oman")])
+    table_csv("arrivals-monthly.csv", ["month", "commodity", "all", "from_gulf"],
+              [[m, c, round(v["all"][i]), round(v["gulf"][i])] for c, v in data["arrivals"]["byCommodity"].items()
+               for i, m in enumerate(data["arrivals"]["months"])])
+    table_csv("portwatch-check.csv", ["importer", "customs_2025", "customs_2026", "portwatch_2025", "portwatch_2026"],
+              [[d["r"], round(d["c0"]), round(d["c1"]), round(d["p0"]), round(d["p1"])] for d in data["calibration"]["rows"]]
+              + [[d["r"], "", "", round(d["p0"]), round(d["p1"])] for d in data["calibration"]["missing"]])
     nk = data["nickel"]
     if nk["months"]:
         table_csv("indonesia-nickel.csv", ["month", "hs750110_t", "hs750120_t", "hs750300_t", "hs282540_t"],

@@ -61,7 +61,7 @@ const mw = sx(months.indexOf("2023-11"));
 <Plate
   id="transits"
   title={zh ? "海峡里的船，一天一天地数" : "Ships through the strait, day by day"}
-  sub={zh ? "按船舶定位信号估计的每日过峡数（七日平均）。关掉应答器的船不在里面，第三节专门讲它。" : "Daily transits estimated from ship position signals (seven-day average). Ships that switched off are not in it; the third section is about them."}
+  sub={zh ? "按船舶定位信号估计的每日过峡数（七日平均）。关掉应答器的船不在里面，下一节专门讲它。" : "Daily transits estimated from ship position signals (seven-day average). Ships that switched off are not in it; the next section is about them."}
   layer={zh ? "观测记录" : "Observed"}
 >
   <div class="ctl" role="group" aria-label={zh ? "船型" : "Ship type"}>
@@ -276,8 +276,13 @@ const mw = sx(months.indexOf("2023-11"));
     .small {
       grid-template-columns: repeat(2, 1fr);
     }
+    .main svg {
+      overflow: visible;
+      margin-left: 12px;
+      width: calc(100% - 12px);
+    }
     .main svg text {
-      font-size: 22px;
+      font-size: 26px;
     }
   }
 </style>

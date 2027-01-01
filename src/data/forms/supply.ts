@@ -82,8 +82,8 @@ export const KEYS: { wide: Key[]; tall: Key[] } = {
     { at: [52.6, 25.6], h: 0, dist: 1.7e6, pitch: 22, yaw: 180, fov: 34, off: [0.1, 0] },
   ],
   tall: [
-    { at: P(164, -15.5), h: 11.4, dist: 95, pitch: 94.7, yaw: 108, fov: 60, off: [0.06, -0.09] },
-    { at: P(40, -35), h: 12, dist: 760, pitch: 79, yaw: 126, fov: 50, off: [0, -0.14] },
+    { at: P(214.9, -40.5), h: 66.9, dist: 95, pitch: 78.5, yaw: 85.7, fov: 52, off: [0.09, -0.09] },
+    { at: P(36, -56), h: 12, dist: 520, pitch: 74.6, yaw: 134, fov: 54, off: [0.05, -0.09] },
     { at: P(1102, -689), h: 10, dist: 620, pitch: 81, yaw: 252, fov: 56, off: [0.08, -0.06], lead: 1.8 },
     { at: [53.3, 26.3], h: 0, dist: 1.5e6, pitch: 36, yaw: 224, fov: 40, off: [0, -0.2] },
     { at: [56.2, 26.3], h: 0, dist: 7.0e5, pitch: 50, yaw: 228, fov: 40, off: [0, -0.18] },

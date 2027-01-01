@@ -74,7 +74,6 @@ const label = (m: string) => `${m.slice(0, 4)}-${m.slice(4)}`;
     })}
     {runs.map((r) => <path class="price" d={path(r)} />)}
     {pts.map((p, i) => p && <circle cx={p[0]} cy={p[1]} r={months[i] === "202609" ? 5 : 2.6} class:list={["dot", { odd: months[i] === "202609" }]} />)}
-    {months.includes("202609") && <text x={x(months.indexOf("202609")) - 10} y={yp(price[months.indexOf("202609")] ?? 0) - 10} class="oddt">{zh ? "单价异常，存疑" : "odd value, doubtful"}</text>}
     <line x1={war} x2={war} y1={10} y2={y1(0)} class="war" />
     <text x={war - 5} y={20} class="wart">{zh ? "开战" : "War"}</text>
     {["202501", "202601"].map((m) => <text x={x(months.indexOf(m))} y={H1 - 6} class="xl">{m.slice(0, 4)}</text>)}
@@ -104,12 +103,13 @@ const label = (m: string) => `${m.slice(0, 4)}-${m.slice(4)}`;
     <span class="k gulf">{zh ? "硫磺：来自海湾" : "Sulphur from the Gulf"}</span>
     <span class="k other">{zh ? "硫磺：其他来源" : "Other sources"}</span>
     <span class="k line">{zh ? "到货单价（美元/吨）" : "Unit price ($/t)"}</span>
+    <span class="k odd">{zh ? "空心点：当月单价异常，存疑" : "Hollow point: an odd value, doubtful"}</span>
     <span class="k mhp">{zh ? "镍的其他中间品（含氢氧化镍钴）" : "Other intermediates, incl. mixed hydroxide"}</span>
     <span class="k matte">{zh ? "镍锍" : "Nickel matte"}</span>
   </p>
   <Fragment slot="note">
     {zh
-      ? "硫磺：HS 250300，印尼海关月度数据，单价为到岸金额除以净重；圆点缺口为 Comtrade 当月无记录。镍：HS 750120（氧化镍烧结物及其他中间品，含湿法的混合氢氧化物）与 750110（镍锍），按实物重量，不是镍金属量。来源：UN Comtrade；本研究计算。"
+      ? "硫磺：HS 250300，印尼海关月度数据，单价为到岸金额除以净重；横轴上的小点表示 Comtrade 当月无记录。镍：HS 750120（氧化镍烧结物及其他中间品，含湿法的混合氢氧化物）与 750110（镍锍），按实物重量，不是镍金属量。来源：UN Comtrade；本研究计算。"
       : "Sulphur: HS 250300, Indonesia’s monthly records; unit price is c.i.f. value over net weight; dots on the baseline mark months with no Comtrade record. Nickel: HS 750120 (nickel oxide sinters and other intermediates, including wet-process mixed hydroxide) and 750110 (matte), by gross weight, not contained nickel. Source: UN Comtrade; our computation."}
   </Fragment>
 </Plate>
@@ -154,14 +154,6 @@ const label = (m: string) => `${m.slice(0, 4)}-${m.slice(4)}`;
     stroke: var(--sc-gulf);
     stroke-width: 2;
   }
-  .oddt {
-    font-size: 11.5px;
-    fill: var(--sc-gulf);
-    text-anchor: end;
-    paint-order: stroke;
-    stroke: var(--bg-1);
-    stroke-width: 3px;
-  }
   .war {
     stroke: var(--sc-ink);
     stroke-dasharray: 3 3;
@@ -197,6 +189,13 @@ const label = (m: string) => `${m.slice(0, 4)}-${m.slice(4)}`;
   .k.other::before {
     background: color-mix(in srgb, var(--sc-other) 55%, var(--bg-1));
   }
+  .k.odd::before {
+    width: 7px;
+    height: 7px;
+    background: transparent;
+    border: 2px solid var(--sc-gulf);
+    border-radius: 50%;
+  }
   .k.line::before {
     height: 2px;
     vertical-align: middle;
@@ -209,8 +208,16 @@ const label = (m: string) => `${m.slice(0, 4)}-${m.slice(4)}`;
     background: color-mix(in srgb, var(--sc-door) 45%, var(--bg-1));
   }
   @media (max-width: 700px) {
+    svg {
+      overflow: visible;
+      width: calc(100% - 28px) !important;
+      margin: 0 18px 12px 10px;
+    }
+    svg .xl {
+      transform: translateY(12px);
+    }
     svg text {
-      font-size: 21px !important;
+      font-size: 29px !important;
     }
   }
 </style>

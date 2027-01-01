@@ -64,7 +64,7 @@ export const OPEN = {
       : [
           "Ras Tanura · Saudi Arabia’s east coast\nA very large crude carrier comes alongside. A full load is about two million barrels.",
           "The Persian Gulf · 2025\nCrude, gas, fertiliser and aluminium load at berths like this. By sea there is one way out.",
-          `The Strait of Hormuz\nThat one way out, about 40 kilometres across at its narrowest. In 2025 an average of ${Math.round(N.avg2025)} ships a day passed through.`,
+          `The Strait of Hormuz\nThis is that way out, about 40 kilometres across at its narrowest. In 2025 an average of ${Math.round(N.avg2025)} ships a day passed through.`,
           `28 February 2026\nWar. On ${day("2026-03-02", false)} ship receivers saw ${N.march2}.`,
           "Other doors\nSaudi Arabia sent crude down its East–West line to Yanbu on the Red Sea; the Emirates loaded at Fujairah.",
           `April to July\nMost cargoes had no other door. Gulf ports loaded ${Math.round(N.lostMt)} million tonnes less; ports outside the strait loaded ${Math.round(N.gainedMt)} million more.`,
