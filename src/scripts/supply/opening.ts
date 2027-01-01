@@ -406,6 +406,7 @@ export async function initSupply(root: HTMLElement) {
     for (let i = 0; done && i < 120 && gl.clientWaitSync(done, 0, 0) === gl.TIMEOUT_EXPIRED; i++) await next();
     gl.deleteSync(done);
     gl.disable(gl.SCISSOR_TEST);
+    await letters(root);
   }
   root.dataset.ready = "";
   stage?.kick();
@@ -420,6 +421,24 @@ export async function initSupply(root: HTMLElement) {
       await drape(name);
     }
   })();
+}
+
+/**
+ * The page's own letters, brought in behind the waiting mark. While a scene is awaited the page is set in system fonts
+ * (html[data-wait], styles/base.css). Putting its own back lays the whole report out again, and so does every subset
+ * that arrives; left to `data-ready` that falls on the reader's first scroll, as does the first sight of a hidden line.
+ */
+async function letters(root: HTMLElement) {
+  document.documentElement.removeAttribute("data-wait");
+  const later = "0123456789 年月日百万吨→ Mt";
+  const asked = Array.from(root.querySelectorAll<HTMLElement>("*"))
+    .filter((el) => Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) && !el.closest("script"))
+    .map((el) => {
+      const s = getComputedStyle(el);
+      return document.fonts.load(`${s.fontStyle} ${s.fontWeight} 16px ${s.fontFamily}`, el.textContent + later);
+    });
+  // on a slow line the reader is not kept waiting for type
+  await Promise.race([Promise.allSettled(asked).then(() => document.fonts.ready), new Promise((done) => setTimeout(done, 2500))]);
 }
 
 /** the two years of daily transits under the stage; drag it to set the day */
