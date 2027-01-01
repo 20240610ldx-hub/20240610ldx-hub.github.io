@@ -192,7 +192,8 @@ export async function initWater(root: HTMLElement) {
     const nxt = beats[Math.min(beats.length - 1, i + 1)];
     const lg = lerp(Math.log10(b.scale), Math.log10(nxt.scale), clamp((u - 0.7) / 0.3));
     marker.style.setProperty("--m", String(clamp((lg + 8) / 15.2)));
-    if (seen && !document.hidden && !reduced) raf = requestAnimationFrame(frame);
+    // one loop only: a kick during this frame has already asked for the next
+    if (!raf && seen && !document.hidden && !reduced) raf = requestAnimationFrame(frame);
   }
   const kick = () => {
     if (!raf && seen) raf = requestAnimationFrame(frame);
@@ -277,7 +278,7 @@ export async function initWater(root: HTMLElement) {
   }).observe(root);
   still.addEventListener("change", kick);
   reckon();
-  raf = requestAnimationFrame(frame);
+  kick();
 
   // the sets still to come are built while the reader reads, one at a time
   const later = [...new Set(beats.map((b) => b.scene))].slice(1);

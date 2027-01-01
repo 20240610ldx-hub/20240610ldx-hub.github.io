@@ -120,7 +120,7 @@ function yardAir(r: Renderer, w: World, doc: PlateDoc) {
 }
 
 // ------------------------------------------------ a set
-interface Options { set: string; air: Air; marks?: Record<string, V3>; dress(r: Renderer, w: World, doc: PlateDoc): void; after?(w: World, p: number, s: State): void }
+interface Options { set: string; air: Air; /** where the camera starts to see, in metres: close indoors, where a roof passes overhead */ near?: number; marks?: Record<string, V3>; dress(r: Renderer, w: World, doc: PlateDoc): void; after?(w: World, p: number, s: State): void }
 
 function plate(id: string, o: Options): Scene {
   let wide: PlateStage | null = null, tall: PlateStage | null = null, now: PlateStage, world: World, renderer: Renderer;
@@ -158,7 +158,7 @@ function plate(id: string, o: Options): Scene {
       const want = aspect < 0.9;
       if (want !== now.tall) now = world.plate = stage(want);
       const c = now.camera(p, aspect, t);
-      return { ...c, near: 1, far: 20000, ox: 0, oy: 0, focus: 0, blur: 0 };
+      return { ...c, near: o.near ?? 1, far: 20000, ox: 0, oy: 0, focus: 0, blur: 0 };
     },
     tick(_r, w, p, _t, s) {
       const st = w.plate!;
@@ -178,7 +178,7 @@ export const grid: Scene = { ...campus("grid", { line: [-262, 40, 40], station: 
 export const dry: Scene = { ...campus("dry", { desert: [0, 18, -80], dry: [20, 17, -152] }), wipe: 6, edge: [0.9, 1.3, 2.0] };
 
 export const room: Scene = {
-  ...plate("room", { set: "hall", air: INDOOR, dress: roomFlow, marks: { rack: [1.0, 1.4, -9], loop: [0.84, 2.22, -13], return: [-0.66, 2.22, -12], unit: [0, 1.9, -37.4], pumps: [-1.85, 0.7, -37.3] } }),
+  ...plate("room", { set: "hall", air: INDOOR, near: 0.1, dress: roomFlow, marks: { rack: [1.0, 1.4, -9], loop: [0.84, 2.22, -13], return: [-0.66, 2.22, -12], unit: [0, 1.9, -37.4], pumps: [-1.85, 0.7, -37.3] } }),
   wipe: 1,
   focus: { mark: "unit", of: "from" },
   edge: [0.5, 1.2, 2.4],

@@ -138,7 +138,7 @@ const claims = zh
         li.querySelector("[data-mark]")!.textContent = v === null ? (zh ? "— 不适用" : "— N/A") : v ? (zh ? "✓ 成立" : "✓ HOLDS") : zh ? "✗ 不成立" : "✗ FAILS";
         if (v !== null && v !== baseline[i]) flipped++;
       });
-      sum.textContent = zh ? `和起始设置（连发电一起、按用途分摊）相比，有 ${flipped} 句翻了。` : `Against the starting setting (with power, shared by use), ${flipped} of these flip.`;
+      sum.textContent = zh ? `和起始设置（连发电一起、按用途分摊）相比，有 ${flipped} 句翻了。` : `Against the starting setting (with power, shared by use), ${flipped} of these ${flipped === 1 ? "flips" : "flip"}.`;
     }
     root.querySelectorAll<HTMLButtonElement>("[data-b]").forEach((b) =>
       b.addEventListener("click", () => {
