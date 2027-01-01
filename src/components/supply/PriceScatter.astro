@@ -21,6 +21,9 @@ const xLo = -0.8, xHi = 1, yLo = -0.4, yHi = 2.2;
 const x = linear(xLo, xHi, L, W - R), y = linear(yLo, yHi, H - B, T);
 const cx = (v: number) => x(Math.max(xLo, Math.min(xHi, v))), cy = (v: number) => y(Math.max(yLo, Math.min(yHi, v)));
 const named = cells.filter((c) => c.short > cut || c.price > 1.2).sort((a, b) => b.short - a.short);
+// the cells past the line, from the right: a phone numbers these and lists them under the chart
+const past = cells.filter((c) => c.short > cut).sort((a, b) => b.short - a.short);
+const name = (c: { r: string; c: string }) => (zh ? `${IMPORTER[c.r].zh}${COMMODITY[c.c].zh}` : `${IMPORTER[c.r].en} ${COMMODITY[c.c].en.toLowerCase()}`);
 const placed: { x: number; y: number }[] = [];
 const labels = named.map((c) => {
   const px = cx(c.short), py = cy(c.price);
@@ -69,10 +72,18 @@ const labels = named.map((c) => {
     {labels.map((l) => (
       <g class="lb">
         {Math.abs(l.ty - l.py - 4) > 3 && <line x1={l.px} y1={l.py} x2={l.px + (l.end ? -9 : 9)} y2={l.ty - 4} />}
-        <text x={l.px + (l.end ? -11 : 11)} y={l.ty} text-anchor={l.end ? "end" : "start"}>{zh ? `${IMPORTER[l.c.r].zh}${COMMODITY[l.c.c].zh}` : `${IMPORTER[l.c.r].en} ${COMMODITY[l.c.c].en.toLowerCase()}`}</text>
+        <text x={l.px + (l.end ? -11 : 11)} y={l.ty} text-anchor={l.end ? "end" : "start"}>{name(l.c)}</text>
       </g>
     ))}
+    {past.map((c, i) => <text class="no" x={cx(c.short) - 14} y={cy(c.price) + 10}>{i + 1}</text>)}
   </svg>
+  <ol class="past">
+    {past.map((c) => (
+      <li>
+        {name(c)} <span>{zh ? `缺口 ${pct(c.short)} · 单价 ${pct(c.price, true)}` : `shortfall ${pct(c.short)} · price ${pct(c.price, true)}`}</span>
+      </li>
+    ))}
+  </ol>
   <Fragment slot="note">
     {zh
       ? "单价是到货金额除以净重，混着品位、合同和运费的变化，不是市场价格。超出坐标范围的点画在边上。“平常起伏的上限”是上一年同样比较里缺口的第 95 百分位。来源：UN Comtrade；本研究计算。"
@@ -141,9 +152,32 @@ const labels = named.map((c) => {
     font-size: 12.5px;
     fill: var(--sc-ink);
   }
+  .no,
+  .past {
+    display: none;
+  }
   @media (max-width: 700px) {
     .lb {
       display: none;
+    }
+    .no {
+      display: inline;
+      font-size: 30px;
+      font-weight: 600;
+      fill: var(--sc-ink);
+      text-anchor: end;
+    }
+    .past {
+      display: block;
+      margin: 0 0 0 20px !important;
+      font-size: 13px !important;
+    }
+    .past li {
+      margin: 2px 0 !important;
+      list-style: decimal;
+    }
+    .past span {
+      color: var(--fg-3);
     }
     .xt,
     .yt,

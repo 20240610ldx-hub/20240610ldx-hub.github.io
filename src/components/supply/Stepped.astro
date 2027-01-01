@@ -95,7 +95,7 @@ const first = ids.includes("crude") ? "crude" : ids[0];
         b.querySelector("em")!.textContent = r.b ? fmt(r.b) : "—";
         const diff = r.b - r.a;
         const chg = el.querySelector<HTMLElement>(".chg")!;
-        chg.textContent = Math.abs(diff) < top * 0.005 ? "·" : `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))}`;
+        chg.textContent = diff === 0 ? "0" : `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))}`;
         chg.className = `chg ${diff > 0 ? "up" : "down"}`;
         next.set(r.q, el);
       });

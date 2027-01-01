@@ -26,6 +26,8 @@ const hue = (s: number) => {
   const base = s > 0 ? "var(--sc-gulf)" : "var(--sc-other)";
   return `color-mix(in srgb, ${base} ${Math.round(12 + k * 78)}%, var(--bg-1))`;
 };
+// a phone drops the bracketed part of a row name, which would otherwise be cut off
+const split = (s: string) => s.match(/^(.*?)(\s*[（(].*)$/)?.slice(1) ?? [s, ""];
 const deep = (s: number) => Math.min(1, Math.abs(s) / 0.6) > 0.45;
 const first = [...cells].sort((a, b) => (b.short ?? 0) * Math.log(b.w0 + 1) - (a.short ?? 0) * Math.log(a.w0 + 1))[0];
 const names = Object.fromEntries(Object.entries(PARTNER).map(([k, v]) => [k, v[lang]]));
@@ -43,7 +45,7 @@ const data = {
 <Plate
   id="matrix"
   title={zh ? "谁少收了什么：一格一个进口方、一类货" : "Who received less of what: one cell for each importer and commodity"}
-  sub={zh ? "数字是缺口：4—7 月进口量比上年同期少了百分之几（负数是多了）。空白是基期不靠海湾、或数据缺失。点一格，看它的货从哪里来。" : "The number is the shortfall: how many per cent less arrived in April–July than a year earlier (negative means more). Blank cells did not rely on the Gulf, or lack data. Pick a cell to see where its cargo came from."}
+  sub={zh ? "每格是缺口：4—7 月进口量比上年同期少了百分之几（负数是多了）。空白是基期不靠海湾、或数据缺失。点一格，看缺口和货从哪里来。" : "Each cell is the shortfall: how many per cent less arrived in April–July than a year earlier (negative means more). Blank cells did not rely on the Gulf, or lack data. Pick a cell for its figures and where the cargo came from."}
   layer={zh ? "海关记录计算" : "From customs records"}
 >
   <div class="scroll">
@@ -57,7 +59,7 @@ const data = {
       <tbody>
         {rows.map((c) => (
           <tr>
-            <th scope="row">{COMMODITY[c][lang]}</th>
+            <th scope="row">{split(COMMODITY[c][lang])[0]}<span class="paren">{split(COMMODITY[c][lang])[1]}</span></th>
             {cols.map((r) => {
               const d = at.get(`${r}|${c}`);
               return (
@@ -281,10 +283,13 @@ const data = {
   }
   @media (max-width: 700px) {
     thead th:first-child {
-      width: 72px;
+      width: 78px;
     }
     tbody th {
-      font-size: 10.5px;
+      font: 10.5px/1.15 var(--font-sans);
+      text-transform: none;
+      letter-spacing: 0;
+      white-space: normal;
       padding-right: 4px;
     }
     thead th span {
@@ -295,6 +300,9 @@ const data = {
     td button {
       height: 22px;
       font-size: 0;
+    }
+    .paren {
+      display: none;
     }
     .detail {
       padding: 12px;
