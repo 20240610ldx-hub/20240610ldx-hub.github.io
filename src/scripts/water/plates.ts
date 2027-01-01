@@ -27,6 +27,10 @@ const bytes = async (url: string) => {
   return r.blob();
 };
 const picture = async (url: string) => createImageBitmap(await bytes(url), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+/** pictures go to the graphics card one to a frame: several at once stop a slow machine for a tenth of a second */
+let turn: Promise<unknown> = Promise.resolve();
+const ownFrame = () => (turn = turn.then(() => new Promise((go) => requestAnimationFrame(go))));
+
 interface Job { stage: PlateStage; i: number; rank: number }
 let queue: Job[] = [];
 let busy = 0;
@@ -138,7 +142,16 @@ export class PlateStage {
       picture(`${BASE}${tag}-z.avif`),
       key.mask ? picture(`${BASE}${tag}-m.avif`) : Promise.resolve(null),
     ]);
-    const f: Frame = { key, tex: this.texture(pic), depth: this.R.plateDepth(depth), mask: mask ? this.texture(mask) : null, w: depth.width, h: depth.height, used: performance.now() };
+    await ownFrame();
+    const tex = this.texture(pic);
+    await ownFrame();
+    const z = this.R.plateDepth(depth);
+    let marked: WebGLTexture | null = null;
+    if (mask) {
+      await ownFrame();
+      marked = this.texture(mask);
+    }
+    const f: Frame = { key, tex, depth: z, mask: marked, w: depth.width, h: depth.height, used: performance.now() };
     pic.close();
     depth.close();
     mask?.close();
