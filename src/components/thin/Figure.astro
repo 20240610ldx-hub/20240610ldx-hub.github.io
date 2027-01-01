@@ -36,7 +36,7 @@ const HEAD: Record<FigureId, [kind: string, title: string, sub: string, note: st
   twodebts: [L("计算", "Computed"), L("两笔大债是怎样降下来的", "How two great debts came down"), L("对债务率变化的贡献（国民收入的百分点）", "Contribution to the change in the debt ratio (points of GDP)"),
     L("记账拆分，不是因果。向左的条压低债务率，向右的抬高。", "Accounting, not causation. Bars to the left lower the ratio, to the right raise it.")],
   episodes: [L("计算", "Computed"), L("四十三段大幅降债，各靠什么", "Forty-three large falls, and what drove them"), L("每个方块是一段，颜色是最大的压低项；点开看拆分。换换规则试试", "Each square is one fall, coloured by its largest item. Open one; change the rules"),
-    L("灰色虚框是数据不齐、无法拆账的段落。四种记法拆的是同一笔账，只是哪些项先合在一起不同。规则见方法附录。", "Dashed squares lack the data to split. The four counts split the same account; they differ in which terms are netted first. The rules are in the method appendix.")],
+    L("灰色虚框是数据不齐、无法拆账的段落。四种记法拆的是同一笔账，只是哪些项先合在一起不同。“收支数据”选 JST，是把 2020 年以前的基本余额换成中央政府收支（英国除外）。规则见方法附录。", "Dashed squares lack the data to split. The four counts split the same account; they differ in which terms are netted first. “JST” takes the primary balance up to 2020 from central-government accounts instead (Britain excepted). The rules are in the method appendix.")],
   scatter: [L("计算", "Computed"), L("货币增速与通胀，每十年一个点", "Money growth and inflation, one point a decade"), L("18 国 1870—2020 年；横轴广义货币年均增速，纵轴消费价格年均涨幅（%）", "18 countries, 1870–2020: yearly broad money growth across, consumer price rise up (%)"),
     L("超出坐标的点画在边上。德国 1920 年代的恶性通胀不参与拟合。数据：JST 第 6 版。", "Points off the scale sit on its edge; Germany’s hyperinflation of the 1920s is left out of the fit. Data: JST release 6.")],
   newmoney: [L("计算", "Computed"), L("新钱相当于多少财政收入", "New money as a share of public revenue"), L("当年新增货币 ÷ 当年收入", "The year’s new money ÷ the year’s revenue"),
@@ -322,6 +322,7 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
           ["fall", L("降幅至少", "Fall of"), [["main", L("30 点", "30 pts")], ["fall20", L("20 点", "20")], ["fall50", L("50 点", "50")]]],
           ["price", L("价格", "Prices"), [["main", L("平减指数", "Deflator")], ["cpi", "CPI"]]],
           ["tol", L("反弹容忍", "Rebound"), [["main", "10"], ["tol05", "5"], ["tol20", "20"]]],
+          ["fiscal", L("收支数据", "Balance data"), [["main", "IMF"], ["jst", "JST"]]],
         ].map(([k, label, opts]) => (
           <div class="seg" data-key={k as string}>
             <span>{label as string}</span>

@@ -125,10 +125,24 @@ def leading(parts):
     return min(down, key=down.get) if down else None
 
 
-def run(fall=0.30, share=0.25, tolerance=0.10, cpi_only=False):
+def jst_balance(c, rows):
+    """A check added after the results (RULES.md): up to 2020, where JST ends, the primary balance from its central-government
+    accounts. Britain keeps the IMF series: JST's post-war British accounts cannot be squared with the debt."""
+    if c == "GBR":
+        return rows
+    for t, row in rows.items():
+        r = J.get((c, t))
+        if row["ie"] is not None and r and r["revenue"] and r["expenditure"] and r["gdp"]:
+            row["pb"] = (r["revenue"] - r["expenditure"]) / r["gdp"] + row["ie"]
+    return rows
+
+
+def run(fall=0.30, share=0.25, tolerance=0.10, cpi_only=False, jst=False):
     res = []
     for c in ISO:
         rows = inputs(c, cpi_only)
+        if jst:
+            jst_balance(c, rows)
         for a, b in episodes(rows, fall, share, tolerance):
             parts, missing = decompose(rows, a, b)
             e = dict(iso=c, country=NAME[c], start=a, end=b, d0=round(rows[a]["d"] * 100, 1), d1=round(rows[b]["d"] * 100, 1))
@@ -150,7 +164,14 @@ sens = {
     "cpi": run(cpi_only=True),
     "tol05": run(tolerance=0.05),
     "tol20": run(tolerance=0.20),
+    "jst": run(jst=True),
 }
+# the United States, 1947-59: what is left unexplained each year with either primary balance
+US_YEARS = range(1947, 1960)
+us_check = dict(a=US_YEARS[0], b=US_YEARS[-1])
+for name, rows in (("imf", inputs("USA")), ("jst", jst_balance("USA", inputs("USA")))):
+    us_check[name] = [round(decompose(rows, t - 1, t)[0]["other"] * 100, 1) for t in US_YEARS]
+    us_check[name + "_surplus_years"] = sum(rows[t]["pb"] > 0 for t in US_YEARS)
 # yearly paths for the episodes, for the page's charts
 paths = {}
 for e in main:
@@ -174,7 +195,7 @@ for c, a, b in [("GBR", 1821, 1913), ("GBR", 1946, 1990), ("USA", 1946, 1974), (
                       parts={k: round(v * 100, 1) for k, v in parts.items()} if parts else None, missing=missing))
 for e in named:
     print("named", e["iso"], e["start"], e["end"], e["d0"], e["d1"], e["parts"] or e["missing"][:5])
-out.write_text(json.dumps(dict(episodes=main, sensitivity=sens, paths=paths, named=named), ensure_ascii=False))
+out.write_text(json.dumps(dict(episodes=main, sensitivity=sens, paths=paths, named=named, us_check=us_check), ensure_ascii=False))
 done = [e for e in main if "parts" in e]
 print(f"{len(main)} episodes, {len(done)} decomposed")
 for e in main:

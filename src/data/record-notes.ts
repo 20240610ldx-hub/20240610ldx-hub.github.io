@@ -419,8 +419,8 @@ export const recordNotes: Record<string, {
       en: 'Coin fineness from drilled and chemical analyses (Butcher, Ponting and others), wheat prices from Harper (2016), Chinese cases from the Han, Song, Yuan and Ming histories, Yuan note issues from Guan, Palma and Wu, gold yuan rates from US diplomatic cables, long-run data from the IMF, JST and the Bank of England.',
     },
     method: {
-      zh: '规则先写定：把每一段大幅降债的逐年变化拆成利息、增长、通胀、基本盈余和其他，并换阈值、价格指标和记法复算。',
-      en: 'With rules fixed in advance, each large fall in debt was split year by year into interest, growth, inflation, primary balance and a remainder, and recomputed under other thresholds, price measures and ways of counting.',
+      zh: '规则先写定：把每一段大幅降债的逐年变化拆成利息、增长、通胀、基本盈余和其他，并换阈值、价格指标、收支数据来源和记法复算。',
+      en: 'With rules fixed in advance, each large fall in debt was split year by year into interest, growth, inflation, primary balance and a remainder, and recomputed under other thresholds, price measures, budget data and ways of counting.',
     },
     evidence: {
       fact: {

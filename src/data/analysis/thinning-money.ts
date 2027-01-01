@@ -50,6 +50,10 @@ const u1 = uk(1821), u2 = uk(1946);
 // 2021–2024: who came down, and in how many of them prices did the most
 const fell = D.recent.filter((r) => r.d1 < r.d0);
 const byPrices = fell.filter((r) => Object.values(r.parts).every((v) => r.parts.inflation <= v)).length;
+// the check with JST’s government accounts: tallies, and the United States 1946–1981 under either balance
+const V = D.variants.jst.tally;
+const usImf = D.episodes.find((e) => e.iso === "USA" && e.start === 1946)!.parts!.primary;
+const usJst = (D.variants.jst.list.find((r) => r[0] === "USA" && r[1] === 1946)![7] as [number, number, { primary: number }])[2].primary;
 
 const skeptic = (zh: boolean): Block => ({
   table: {
@@ -301,6 +305,7 @@ const zh: Analysis = {
     { slot: "episodes" },
     `按开始年份分成四个时期，最清楚的是最后一段：1980 年以后开始的 ${E.market.n} 段里，${E.market.lead.primary} 段的最大一项是基本财政盈余，另外 ${E.market.lead.growth} 段是增长，没有一段主要靠通胀。1940—1979 年开始的 ${E.repression.n} 段里，按账面记法有 ${E.repression.lead.inflation} 段最大一项是通胀；按实际利息记法则是增长 ${E.repression.lead_net.growth} 段、实际利息为负 ${E.repression.lead_net.real} 段。换掉阈值（20 点或 50 点）、换掉价格指标、放宽或收紧分段规则，1980 年以后靠结余为主都不变。`,
     `记法却会改变答案，图里可以切换四种。“账面”把五项分开比；“实际利息”先用通胀抵利息；经济学里更常见的写法是把利息同名义增长合起来，看“利率减增速”（r − g）。照这样记，1940—1979 年开始的 ${E.repression.n} 段里有 ${E.repression.lead_rg.rg} 段最大的一项是利率低于增速，1980 年以后的 ${E.market.n} 段里仍有 ${E.market.lead_rg.primary} 段是基本盈余。怀疑者可以换第四种：让结余先抵掉利息，再看剩下什么。这样一来，1980 年以后的 ${E.market.n} 段里有 ${E.market.lead_balance.growth} 段最大的一项变成经济增长，因为那些结余大多只够付利息。两种说法并不矛盾：利率高于增速时，没有结余债务率会上升；有了结余，降下来的那部分在账上记成了增长。照写定的分段规则，单列通胀的两种记法里，1980 年以后都没有一段以通胀为最大项；把门槛降到 20 点，会出现一两段。`,
+    `还有一项看到结果以后加的检查。IMF 数据里美国 ${D.us_check.a}—${D.us_check.b} 年每年都是基本赤字，照这套赤字，债务本该高得多：每年有约 ${Math.round(-Math.max(...D.us_check.imf))} 到 ${Math.round(-Math.min(...D.us_check.imf))} 个百分点的下降落进了“其他”。换成 JST 整理的联邦收支，这 ${D.us_check.b - D.us_check.a + 1} 年里有 ${D.us_check.jst_surplus_years} 年是盈余，“其他”缩到 2 点以内（${D.us_check.a} 年约 ${Math.round(-D.us_check.jst[0])} 点）。问题多半出在这段序列的口径上。主结果仍按事先写定的 IMF 数据给出；把 2020 年以前的基本余额换成 JST 的中央政府收支（英国除外，JST 的战后英国收支与债务对不上），1980 年以后仍是 ${V.market.sep.primary} 段以基本盈余为首，1940—1979 年账面上仍是 ${V.repression.sep.inflation} 段以通胀为首（本研究计算）。单段的“盈余”和“其他”两项却可能差很多：美国 1946—1981 年这一段，一套数据说基本赤字把债务率抬高 ${Math.round(usImf)} 点，另一套说盈余把它压低 ${Math.round(-usJst)} 点。图里可以切换。`,
     `每年平均的实际利息负担也能说明时代差别。1940—1979 年开始的各段，中位数是每年 ${s1(E.repression.real)} 点国民收入，负数表示债权人在倒贴；1980 年以后是 ${s1(E.market.real)} 点。同期基本盈余的中位数分别是 ${E.repression.primary.toFixed(1)}% 和 ${E.market.primary.toFixed(1)}%。`,
     { h3: "装不进四项的那一项" },
     "拆账里的“其他”不能忽略。43 段里有几段的“其他”超过总降幅的一半，例如西班牙 1876—1886 年和意大利 1930—1939 年。它装着违约和重组、汇率重估、资产出售、债务被别人接手，也装着资料之间的接缝。要说清某一段到底是什么，得回到那一段的财政档案，本研究没有做。按四项记账看不见违约和重组，不能因此认为它们没有发生。",
@@ -370,10 +375,11 @@ const zh: Analysis = {
 
     { h: "这篇研究能说到哪一步", id: "limits" },
     { list: [
-      "<b>比较有把握的：</b>取样分析的钱币成色；电报与史书里的具体数字；1800 年以来债务率的记账拆分及其对阈值和价格指标的稳定性（换记法会变的地方正文已写明）。",
+      "<b>比较有把握的：</b>取样分析的钱币成色；电报与史书里的具体数字；1800 年以来债务率的记账拆分的总体结论及其对阈值、价格指标和收支数据来源的稳定性（换记法会变的地方正文已写明）。",
       "<b>估计：</b>罗马分期麦价、元代发钞量、各国十年货币增速与通胀的关系。它们来自他人整理的数据集，误差随之带入。",
       "<b>情景：</b>“麦价按含银量走”的虚线、财政官模型、r 与 g 的推演。它们是思想实验，不是发生过的事。",
       "<b>作者判断：</b>“失控需要三个条件”、表 8 的归类。",
+      "<b>单段不可靠的：</b>个别降债段里的“基本盈余”和“其他”两项对数据来源很敏感，尤其是 1980 年以前，不要单独引用。",
       "<b>不能比的：</b>古今的物价指数和国民收入；罗马没有国债，铸币税占收入比算不出来；埃及的价格不代表整个帝国；中国古代纸钞的发行量和现代货币总量口径不同。",
       "<b>没查到的：</b>三世纪埃及四德拉克马的系统成色数据；金圆券逐月发行额和物价指数的原始月表；罗马钱币逐枚测定数据（需在考古数据服务上接受条款下载）。",
     ] },
@@ -382,7 +388,7 @@ const zh: Analysis = {
     { h: "方法与规则", id: "method" },
     "降债分段的规则在任何拆账结果出来之前写定：用 IMF 长期财政数据库的公债占国民收入比例，18 个国家与 JST 数据库相同；从高点起，到债务率比期间最低点反弹超过 10 个百分点之前的最低点为一段；保留下降至少 30 点且至少为高点四分之一的段落。增长用 IMF 的实际增速，价格用 JST 名义与实际之比算出的平减指数，2021 年起 JST 没有数，改用 IMF 的消费价格。拆账中某一年缺利息、基本余额、增长或价格任何一项，该段只列出、不拆。",
     "有两处修改。英国 1830 年以前，IMF 与英格兰银行的债务率最多差 78 点（两者用的国民收入估计不同），1816—1829 年整套改用英格兰银行的数据；这一改动在任何拆账之前作出。第一次运行后发现 IMF 的实际增速缺 1891、1893、1901 三年，改用英格兰银行和 JST 的数补缺；这只补空格，没有改动任何已算出的数。",
-    "敏感性检验：阈值改为 20 点（62 段，49 段可拆）和 50 点（24 段，18 段可拆）；价格改用消费价格指数；反弹容忍改为 5 点和 20 点。按账面记法，各版本里 1980 年以后靠基本盈余为主的结论都不变；换记法的结果见正文。英国 1821—1913 年按规则会被切成几段（中间有超过 10 点的反弹），文中把它作为一整段展示，这是作者的选择，已标明。日本 1944 年的 204% 到 1946 年的 56% 中间缺 1945 年，规则没有计入。",
+    "敏感性检验：阈值改为 20 点（62 段，49 段可拆）和 50 点（24 段，18 段可拆）；价格改用消费价格指数；反弹容忍改为 5 点和 20 点；看到结果以后另加一项，把 2020 年以前的基本余额换成 JST 的中央政府收支（英国除外）。按账面记法，各版本里 1980 年以后靠基本盈余为主的结论都不变；换记法的结果见正文。英国 1821—1913 年按规则会被切成几段（中间有超过 10 点的反弹），文中把它作为一整段展示，这是作者的选择，已标明。日本 1944 年的 204% 到 1946 年的 56% 中间缺 1945 年，规则没有计入。",
     "货币与通胀按每个国家每十年的年均增速计算，德国 1920 年代单独列出。实际短期利率用名义短期利率扣除当年消费价格涨幅，通胀超过 50% 的年份剔除。今天部分用 IMF 2026 年 10 月的《世界经济展望》和《财政监测》；净利息率用基本余额与总余额之差（即净利息）除以上年末总债务推算；名义增速由预测的实际增速和消费价格涨幅复合得到。",
 
     { h: "材料与读到什么程度", id: "sources" },
@@ -517,6 +523,7 @@ const en: Analysis = {
     { slot: "episodes" },
     `Grouped by starting year, the clearest period is the last: of the ${E.market.n} falls begun since 1980, the largest item in ${E.market.lead.primary} was the primary surplus and in ${E.market.lead.growth} growth; in none was it inflation. Of the ${E.repression.n} begun in 1940–79, the book count makes inflation the largest in ${E.repression.lead.inflation}; counting real interest, growth leads in ${E.repression.lead_net.growth} and negative real interest in ${E.repression.lead_net.real}. Changing the threshold (20 or 50 points), the price measure or the segmentation rule leaves the post-1980 result unchanged.`,
     `The way of counting does change the answer, and the chart offers four. “Books” compares five terms; “real interest” first sets inflation against interest; economists more often set interest against nominal growth, the “r − g” form. Counted so, in ${E.repression.lead_rg.rg} of the ${E.repression.n} falls begun in 1940–79 the largest item was the interest rate running below growth, and since 1980 the primary surplus still leads ${E.market.lead_rg.primary} of ${E.market.n}. A sceptic can take a fourth way: let the surplus pay the interest first and count what is left. Then growth becomes the largest item in ${E.market.lead_balance.growth} of the ${E.market.n} since 1980, because most of those surpluses did little more than cover interest. The two readings do not conflict: while the interest rate exceeds growth, the ratio rises without a surplus; with one, the fall shows up in the account as growth. Under the written rule, neither count that lists inflation separately has it leading any fall begun since 1980; lowering the threshold to 20 points gives one or two.`,
+    `One more check was added after seeing the results. The IMF data give the United States a primary deficit in every year from ${D.us_check.a} to ${D.us_check.b}; with those deficits the debt should have been far higher, and about ${Math.round(-Math.max(...D.us_check.imf))} to ${Math.round(-Math.min(...D.us_check.imf))} points of the fall each year end up in “other”. With JST’s federal revenue and spending, ${D.us_check.jst_surplus_years} of those ${D.us_check.b - D.us_check.a + 1} years are surpluses and “other” shrinks to within 2 points (about ${Math.round(-D.us_check.jst[0])} in ${D.us_check.a}). The trouble is most likely in how that stretch of the series is defined. The main results stay on the IMF data fixed beforehand. Taking the primary balance up to 2020 from JST’s central-government accounts instead (not for Britain, whose post-war JST accounts cannot be squared with its debt), the primary surplus still leads ${V.market.sep.primary} falls since 1980 and inflation still leads ${V.repression.sep.inflation} begun in 1940–79 on the books (our calculation). Surplus and “other” in a single fall can differ a great deal, though: for the United States in 1946–1981 one source says primary deficits raised the ratio by ${Math.round(usImf)} points, the other that surpluses lowered it by ${Math.round(-usJst)}. The chart can switch between them.`,
     `The yearly real interest burden shows the difference between the eras. For falls begun in 1940–79 the median is ${s1(E.repression.real)} points of national income a year, negative meaning creditors paid to lend; since 1980 it is ${s1(E.market.real)}. Median primary surpluses are ${E.repression.primary.toFixed(1)}% and ${E.market.primary.toFixed(1)}%.`,
     { h3: "What fits none of the four" },
     "The remainder in the split should not be passed over. In a few of the 43 falls it is more than half of the drop, for instance Spain 1876–1886 and Italy 1930–1939. It holds default and restructuring, revaluation, asset sales, debts taken over by others, and joins between sources. Saying which applies to a particular fall means going back to its fiscal records, which this study did not do. A four-part account does not show default and restructuring, which is no sign that they did not happen.",
@@ -586,10 +593,11 @@ const en: Analysis = {
 
     { h: "How far this goes", id: "limits" },
     { list: [
-      "<b>Fairly secure:</b> coin fineness from sampled analyses; the specific figures in cables and histories; the accounting split of debt since 1800 and its stability across thresholds and price measures (where another way of counting changes the answer, the text says so).",
+      "<b>Fairly secure:</b> coin fineness from sampled analyses; the specific figures in cables and histories; the accounting split of debt since 1800 in the aggregate, and its stability across thresholds, price measures and balance data (where another way of counting changes the answer, the text says so).",
       "<b>Estimates:</b> Roman period wheat prices, Yuan note issues, the link between decade money growth and inflation. They come from datasets others compiled, errors included.",
       "<b>Scenarios:</b> the “wheat follows silver” line, the treasurer game and the r–g simulator. Thought experiments, not events.",
       "<b>The author’s judgement:</b> the three conditions for runaway and the classing in Table 8.",
+      "<b>Unreliable one by one:</b> the primary balance and “other” in a single fall depend a great deal on the source, above all before 1980; do not quote them alone.",
       "<b>Not comparable:</b> ancient and modern price indices and national income; Rome had no public debt and seigniorage as a share of revenue cannot be computed; Egypt’s prices are not the empire’s; ancient Chinese note issues and modern money aggregates are different measures.",
       "<b>Not found:</b> systematic fineness data for third-century Egyptian tetradrachms; original monthly tables of gold yuan issue and prices; coin-by-coin Roman analyses (held by the Archaeology Data Service under its terms).",
     ] },
@@ -598,7 +606,7 @@ const en: Analysis = {
     { h: "Method and rules", id: "method" },
     "The rules for cutting falls in debt were written before any split was computed: gross public debt to national income from the IMF’s long-run fiscal database, for the 18 countries of JST; a fall runs from a peak to the lowest point before the ratio climbs more than 10 points above that low; kept if at least 30 points and a quarter of the peak. Growth is the IMF’s real growth; prices are a deflator from JST nominal and real figures, and from 2021, where JST ends, IMF consumer prices. A year missing interest, primary balance, growth or prices leaves the fall listed but not split.",
     "Two changes. For Britain before 1830 the IMF and Bank of England debt ratios differ by up to 78 points (different national income estimates), so 1816–1829 uses the Bank’s figures throughout; this was done before any split. After the first run the IMF growth series proved to lack 1891, 1893 and 1901; the Bank’s and JST’s figures fill only those gaps.",
-    "Sensitivity: thresholds of 20 points (62 falls, 49 split) and 50 (24, 18); consumer prices instead of the deflator; tolerances of 5 and 20 points. Counted on the books, falls led by primary surpluses stay the majority since 1980 in every version; the other counts are discussed in the text. The rule cuts Britain 1821–1913 into pieces (there are rebounds over 10 points); it is shown here as one stretch by the author’s choice, marked. Japan’s fall from 204% in 1944 to 56% in 1946 lacks 1945 and is not counted.",
+    "Sensitivity: thresholds of 20 points (62 falls, 49 split) and 50 (24, 18); consumer prices instead of the deflator; tolerances of 5 and 20 points; and, added after seeing the results, the primary balance up to 2020 from JST’s central-government accounts (Britain excepted). Counted on the books, falls led by primary surpluses stay the majority since 1980 in every version; the other counts are discussed in the text. The rule cuts Britain 1821–1913 into pieces (there are rebounds over 10 points); it is shown here as one stretch by the author’s choice, marked. Japan’s fall from 204% in 1944 to 56% in 1946 lacks 1945 and is not counted.",
     "Money and inflation are average yearly rates per country per decade, with Germany’s 1920s apart. Real short rates are nominal short rates less that year’s consumer inflation, excluding years above 50%. Today’s figures are from the IMF World Economic Outlook and Fiscal Monitor of October 2026; the net interest rate is the gap between the primary and overall balances (net interest) over the previous year’s gross debt; nominal growth compounds forecast real growth and consumer price inflation.",
 
     { h: "Sources, and how much was read", id: "sources" },

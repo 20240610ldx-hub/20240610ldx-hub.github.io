@@ -29,6 +29,15 @@ Two limits of the rule that are reported rather than repaired: it looks only at 
 from 204% in 1944 to 56% in 1946 (1945 is missing) is not counted; and a 10-point tolerance breaks Britain's long
 decline after 1821 into pieces, so 1821–1913 is also shown as one stretch, marked as the author's choice.
 
+## A check added after the results (2027-01-01)
+
+The IMF primary balance for the United States leaves 4 to 9 points of the debt change unexplained in every year
+from 1947 to 1959, while JST's federal revenue and spending explain it within about 2 points. The main results
+stay on the IMF series, as fixed above. As a check, reported beside the other sensitivities, the primary balance
+is taken from JST's central-government accounts (revenue less spending, plus the IMF's interest) for every year
+JST covers, to 2020;
+Britain keeps the IMF series, because JST's post-war British accounts cannot be squared with the debt.
+
 ## Where the fall came from
 
 With d the debt ratio, i the interest paid (share of GDP), p the primary balance (share of GDP), y real growth

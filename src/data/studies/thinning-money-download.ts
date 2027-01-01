@@ -84,6 +84,7 @@ export const thinningMoneyDownload: DownloadInfo = {
   ],
   steps: [
     { zh: "拆账规则见 tools/thin/RULES.md，计算见 tools/thin/debt.py；改阈值重跑即可复核结论是否变化。", en: "The rules are in tools/thin/RULES.md and the computation in tools/thin/debt.py; change the thresholds and rerun to see whether the results move." },
+    { zh: "单个降债段的 primary 与 other 两列对财政数据来源很敏感（见报告里的美国例子），引用总体计数比引用单段可靠。", en: "The primary and other columns of a single fall depend on the fiscal source (see the United States example in the report); the tallies are safer to quote than one fall." },
     { zh: "古代数字分属不同钱种、地区和方法，不要连成一条线或相互换算。", en: "The ancient figures belong to different coins, places and methods; do not join them into one series or convert one into another." },
     { zh: "“其他”一项包括违约、重组、汇率重估、资产出售和数据不接缝，不要把它解释成某一种原因。", en: "“Other” holds default, restructuring, revaluation, asset sales and mismatches between sources; do not read it as one cause." },
   ],

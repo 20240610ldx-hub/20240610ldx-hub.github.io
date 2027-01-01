@@ -86,7 +86,7 @@ export const thinningMoney: Study = {
       id: "britain",
       title: { zh: "1980 年以后，大幅降债多半离不开结余", en: "Since 1980, most large cuts needed surpluses" },
       deck: [{ quote: { zh: `1980 年后开始的 ${market.n} 段大幅降债，${market.lead.primary} 段的最大一项是基本财政盈余。`, en: `In ${market.lead.primary} of the ${market.n} large reductions begun since 1980, the biggest item was the primary surplus.` }, source: { zh: "本研究，IMF 长期财政数据", en: "This study, IMF long-run fiscal data" } }],
-      body: [{ zh: "1945—1980 年开始的降债，账面上常由通胀打头，那离不开当时的管制。换阈值、换价格指标，结论不变；换记法时哪里会变，报告里写明。", en: "In falls begun in 1940–79 the books often put inflation first, which depended on the controls of the time. Changing the thresholds or the price index does not change the result; the report shows where another way of counting does." }],
+      body: [{ zh: "1945—1980 年开始的降债，账面上常由通胀打头，那离不开当时的管制。换阈值、价格指标和收支数据来源，结论不变；换记法时哪里会变，报告里写明。", en: "In falls begun in 1940–79 the books often put inflation first, which depended on the controls of the time. Changing the thresholds, the price index or the source of the budget figures does not change the result; the report shows where another way of counting does." }],
     },
     {
       id: "money",

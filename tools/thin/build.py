@@ -309,14 +309,18 @@ for e in episodes:
 for t in by_era.values():
     t["real"] = r1(st.median(t["real"]), 2)
     t["primary"] = r1(st.median(t["primary"]), 2)
-# the same falls under every change of rule, with the leading route under each way of counting
+# the same falls under every change of rule, with the leading route under each way of counting; a row carries its
+# own figures where they differ from the main ones, so that the open panel shows what the rule in force gives
+main_parts = {(e["iso"], e["start"], e["end"]): e.get("parts") for e in debt["episodes"]}
 variants = {}
 for key, res in [("main", debt["episodes"]), *debt["sensitivity"].items()]:
     tal, rows = {}, []
     for e in res:
         sep = e.get("lead") if "parts" in e else None
         net = net_lead(e["parts"]) if "parts" in e else None
-        rows.append([e["iso"], e["start"], e["end"], sep, net, rg_lead(e["parts"]) if sep else None, balance_lead(e["parts"]) if sep else None])
+        k3 = (e["iso"], e["start"], e["end"])
+        own = [e["d0"], e["d1"], e.get("parts")] if k3 not in main_parts or main_parts[k3] != e.get("parts") else None
+        rows.append([e["iso"], e["start"], e["end"], sep, net, rg_lead(e["parts"]) if sep else None, balance_lead(e["parts"]) if sep else None, own])
         if sep:
             t = tal.setdefault(era(e["start"]), dict(sep={}, net={}))
             t["sep"][sep] = t["sep"].get(sep, 0) + 1
@@ -332,7 +336,7 @@ result = dict(
     yuan_issue=[[int(y), v] for y, v in sorted(yuan.items(), key=lambda kv: int(kv[0]))], yuan_silver=YUAN_SILVER, yuan_budget=YUAN_BUDGET,
     ming=MING, jyq=JYQ,
     decades=decades, decade_fit=fit, buckets=buckets, real_rates=real, seign=seign,
-    today=today, recent=recent,
+    today=today, recent=recent, us_check=debt["us_check"],
     uk_debt=uk_debt, variants=variants, power=power, new_money=new_money, episodes=episodes, by_era=by_era, sensitivity=sens, named=named, uk_path=uk["1946"],
 )
 out.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

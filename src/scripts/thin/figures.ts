@@ -205,11 +205,13 @@ function twodebts(r: Element) {
 }
 
 /* ───── the forty-three falls ───── */
+// a fall’s own start, end and split under a changed rule, where they differ from the written one
+type Own = [number, number, Record<string, number> | null] | null;
 interface Ep { k: string; iso: string; n: string; a: number; b: number; d0: number; d1: number; p: Record<string, number> | null }
 function episodes(r: Element) {
-  const D = json<{ variants: Record<string, { list: [string, number, number, string | null, string | null, string | null, string | null][] }>; episodes: Ep[]; zh: boolean; routes: Record<string, string>; short: Record<string, string> }>(r);
+  const D = json<{ variants: Record<string, { list: [string, number, number, string | null, string | null, string | null, string | null, Own][] }>; episodes: Ep[]; zh: boolean; routes: Record<string, string>; short: Record<string, string> }>(r);
   const zh = D.zh, grid = $(r, "[data-grid]"), detail = $(r, "[data-detail]");
-  const state = { count: "sep", fall: "main", price: "main", tol: "main" };
+  const state = { count: "sep", fall: "main", price: "main", tol: "main", fiscal: "main" };
   const eras: [string, string, (y: number) => boolean][] = [
     ["gold", zh ? "1816—1918 年开始" : "Begun 1816–1918", (y) => y < 1919],
     ["wars", zh ? "两次大战之间" : "Between the wars", (y) => y >= 1919 && y < 1940],
@@ -225,7 +227,7 @@ function episodes(r: Element) {
     bal: { at: 6, parts: ["budget", "growth", "inflation", "other"] },
   } as const;
   const NET: Record<string, string[]> = { real: ["interest", "inflation"], rg: ["interest", "growth", "inflation"], budget: ["interest", "primary"] };
-  const variant = () => (state.fall !== "main" ? state.fall : state.price !== "main" ? state.price : state.tol !== "main" ? state.tol : "main");
+  const variant = () => [state.fall, state.price, state.tol, state.fiscal].find((v) => v !== "main") ?? "main";
   const names = new Map(D.episodes.map((e) => [e.iso, e.n]));
   const draw = () => {
     const list = D.variants[variant()].list;
@@ -277,24 +279,28 @@ function episodes(r: Element) {
       detail.append(p);
       return;
     }
+    const own = vr[7];
+    const split = own ? own[2] : ep?.p;
+    const d0 = own ? own[0] : ep?.d0, d1 = own ? own[1] : ep?.d1;
     const title = document.createElement("p");
     title.className = "dt";
-    title.textContent = `${names.get(iso) ?? iso} ${a}–${b}${ep ? `：${ep.d0.toFixed(0)}% → ${ep.d1.toFixed(0)}%` : ""}`;
+    title.textContent = `${names.get(iso) ?? iso} ${a}–${b}${d0 !== undefined ? `${zh ? "：" : ": "}${d0.toFixed(0)}% → ${d1!.toFixed(0)}%` : ""}`;
     detail.append(title);
-    if (!ep?.p) {
+    if (!split) {
       const p = document.createElement("p");
-      p.textContent = !ep ? (zh ? "这一段只出现在改过的规则里，下载页的数据按原规则给出。" : "This fall appears only under the changed rule; the download gives the main rule.") : zh ? "有几年缺利息、财政余额、增长或价格数据，没有拆账。" : "Some years lack interest, balance, growth or price data, so it is not split.";
+      p.textContent = zh ? "有几年缺利息、财政余额、增长或价格数据，没有拆账。" : "Some years lack interest, balance, growth or price data, so it is not split.";
       detail.append(p);
       return;
     }
     const parts: readonly string[] = COUNTS[state.count as keyof typeof COUNTS].parts;
-    const val = (k: string) => (NET[k] ? NET[k].reduce((s, q) => s + ep.p![q], 0) : ep.p![k]);
+    const val = (k: string) => (NET[k] ? NET[k].reduce((s, q) => s + split[q], 0) : split[k]);
     const max = Math.max(...parts.map((k) => Math.abs(val(k))), 1);
     for (const k of parts) {
       const v = val(k), row = document.createElement("div");
       row.className = "wf-row";
       row.innerHTML = `<span></span><div class="wf-track"><i class="fill"></i><b></b></div>`;
-      row.querySelector("span")!.textContent = D.routes[k];
+      // a primary balance that pushed the ratio up was a deficit
+      row.querySelector("span")!.textContent = k === "primary" && v > 0 ? (zh ? "基本赤字" : "Deficit") : D.routes[k];
       const i = row.querySelector("i")!, t = row.querySelector("b")!;
       i.className = `fill ${k}`;
       const w = (Math.abs(v) / max) * 32;
