@@ -1,0 +1,553 @@
+---
+/**
+ * The development page's own instrument: a pegboard of sixteen slots, one per point of yearly growth.
+ * Every ball is a country in a decade of the study "Necessity and chance". The reader first guesses
+ * which slot one unnamed ball will land in, then pours whole piles chosen by rule-of-law score: the
+ * piles move a little, single balls stay unforeseeable (scripts/field/pegboard.ts).
+ */
+import data from "../../data/forms/pegboard.json";
+import L from "../../data/forms/pegboard-layout.json";
+import { localize, type Lang } from "../../i18n/ui";
+import { icon } from "../../lib/icons";
+
+interface Props {
+  lang: Lang;
+  name: string;
+  desc: string;
+}
+const { lang, name, desc } = Astro.props;
+const zh = lang === "zh";
+const t = (a: string, b: string) => (zh ? a : b);
+const balls = data.balls as unknown as [number, number, number, number][];
+const slot = (g: number) => Math.max(0, Math.min(15, Math.floor(g) + 7));
+const thirds = [0, 1, 2].map((q) => {
+  const list = balls.filter((b) => b[3] === q);
+  const counts = Array.from({ length: 16 }, () => 0);
+  for (const b of list) counts[slot(b[2])]++;
+  return { q, n: list.length, fell: (100 * list.filter((b) => b[2] < 0).length) / list.length, fast: (100 * list.filter((b) => b[2] > 5).length) / list.length, counts };
+});
+const tall = Math.max(...thirds.flatMap((s) => s.counts));
+const names = [t("法治得分低的三分之一", "Lowest third by rule of law"), t("中间的三分之一", "Middle third"), t("法治得分高的三分之一", "Highest third by rule of law")];
+const short = [t("得分低", "Low score"), t("得分中", "Middle"), t("得分高", "High score")];
+/** the number under each of the seventeen walls that gets one */
+const ticks = [{ at: 0.5, text: "≤−6" }, { at: 4, text: "−3" }, { at: 7, text: "0" }, { at: 10, text: "3" }, { at: 13, text: "6" }, { at: 15.5, text: "≥8" }];
+const across = (u: number) => `${((u / L.w) * 100).toFixed(3)}%`;
+const down = (v: number) => `${((v / L.h) * 100).toFixed(3)}%`;
+const geo = JSON.stringify(data);
+---
+
+<div class="pegboard" data-theme="slate" data-pegboard data-lang={lang}>
+  <div class="container wrap">
+    <header class="head">
+      <h1>{name}</h1>
+      <p>{desc}</p>
+    </header>
+
+    <section class="guess" aria-labelledby="pg-guess">
+      <div class="words">
+        <h2 id="pg-guess">{t("这颗球会落在哪一格？", "Which slot will this ball land in?")}</h2>
+        <p class="ask">{t(`${data.countries.length} 个国家和地区、七个十年，一共 ${balls.length} 颗球。每颗是一个国家或地区在某个十年里人均收入的年均增长。先抽一颗，只告诉你它开始时的法治得分高低。点一格，猜它落在哪。`, `${data.countries.length} countries and territories over seven decades make ${balls.length} balls, each one country's or territory's yearly growth in income per head over ten years. Draw one: you are told only how it scored for the rule of law at the start. Then pick the slot you think it will land in.`)}</p>
+        <p class="clue" data-clue aria-live="polite" data-ready={t("还没抽球。", "No ball drawn yet.")}>{t("掷球需要开启脚本。下面三档的实测分布不需要。", "Dropping balls needs scripts. The three measured piles below do not.")}</p>
+        <div class="ctl" data-ctl hidden>
+          <button type="button" class="go" data-draw>{t("抽一颗球", "Draw a ball")}</button>
+          <span class="score" data-score aria-live="polite"></span>
+        </div>
+        <div class="pick" data-pick hidden>
+          <label>
+            <span>{t("我猜年均增长", "My guess, a year")}</span>
+            <output data-picked>{t("2 到 3%", "2 to 3%")}</output>
+            <input type="range" min="0" max="15" step="1" value="9" data-range />
+          </label>
+          <button type="button" class="go" data-drop>{t("放球", "Let it drop")}</button>
+        </div>
+        <p class="answer" data-reveal aria-live="polite" hidden></p>
+      </div>
+      <div class="board">
+        <div class="plot" data-plot>
+          <img src="/field/development/board.avif" width="1600" height="1200" alt={t("一块胡桃木钉板：一排排黄铜钉，下面是十六个格子，代表增长从低于负 6% 到 8% 以上。", "A walnut pegboard: rows of brass pins over sixteen slots for growth from below minus 6% to above 8%.")} fetchpriority="high" decoding="async" />
+          {["guess", "hit"].map((kind) => <i class="col" data-col={kind} style={`top:${down(L.wall)};height:${down(L.floor - L.wall)};width:${across(1)}`} hidden />)}
+          <canvas aria-hidden="true"></canvas>
+          <canvas aria-hidden="true"></canvas>
+          <b class="side" style={`left:${across(L.margin + 7)};top:${down(L.wall - 0.5)}`}><span>{t("← 变穷", "← poorer")}</span><span>{t("变富 →", "richer →")}</span></b>
+        </div>
+        <ol class="slots" data-ctl hidden style={`margin-inline:${across(L.margin)}`} aria-label={t("选一格：年均增长，百分点", "Pick a slot: yearly growth, percentage points")}>
+          {Array.from({ length: 16 }, (_, i) => (
+            <li>
+              <button type="button" data-slot={i} aria-label={i === 0 ? t("低于负 6", "Below minus 6") : i === 15 ? t("8 以上", "8 or more") : t(`${i - 7} 到 ${i - 6}`, `${i - 7} to ${i - 6}`)}></button>
+            </li>
+          ))}
+        </ol>
+        <div class="ticks" style={`margin-inline:${across(L.margin)}`} aria-hidden="true">
+          {ticks.map((tick) => <span style={`left:${((tick.at / 16) * 100).toFixed(3)}%`}>{tick.text}</span>)}
+        </div>
+        <p class="axis">{t("人均收入年均增长（%）", "Yearly growth of income per head (%)")}</p>
+      </div>
+    </section>
+
+    <section class="piles" aria-labelledby="pg-piles">
+      <h2 id="pg-piles">{t("把一整档的球倒进去", "Now pour a whole third in")}</h2>
+      <p class="ask">{t("三档按开始时的法治得分划分。先猜：得分高的那一档，会整体右移很多吗？", "The thirds are split by the score at the start of each decade. Guess first: does the high-score pile sit far to the right of the others?")}</p>
+      <div class="ctl" data-ctl hidden>
+        {[0, 1, 2].map((q) => <button type="button" class="pour" data-pour={q} aria-pressed="false">{short[q]}</button>)}
+        <button type="button" class="pour all" data-pour="all">{t("三档一起倒", "Pour all three")}</button>
+      </div>
+      <div class="three">
+        {thirds.map((s) => (
+          <figure class="pile" data-pile={s.q}>
+            <figcaption>{names[s.q]}</figcaption>
+            <div class="bars" aria-hidden="true">
+              {s.counts.map((c, i) => <i class:list={{ neg: i < 7 }} style={`--h:${(c / tall) * 100}%`} />)}
+            </div>
+            <div class="scale" aria-hidden="true"><span>≤−6</span><span>0</span><span>≥8</span></div>
+            <p class="fact">
+              <strong>{s.fell.toFixed(1)}%</strong>
+              <span>{t("的十年里人均收入下降", "of decades ended poorer")}</span>
+              <em>{t(`超过 5% 的有 ${s.fast.toFixed(1)}%`, `${s.fast.toFixed(1)}% grew faster than 5%`)}</em>
+            </p>
+          </figure>
+        ))}
+      </div>
+      <p class="finding">{t("三档的中间位置相差不大，变化最明显的是左边那条尾巴：得分高的一档，倒退的十年少得多。这个差别集中在富裕国家，最穷的三分之一里几乎看不出来。单凭得分，猜不出一颗球会落在哪。", "The middles of the three piles barely move. What changes most is the left tail: high scorers have far fewer decades that end poorer. That gap sits among richer countries; in the poorest third it all but vanishes. The score alone cannot tell you where any one ball will land.")}</p>
+      <p class="note">{t("增长按人均实际 GDP（Maddison Project 2023）计算；法治得分取 V-Dem 指数在每个十年开始前五年的均值，只分三档，不给各国排分。这是描述，不是因果。", "Growth is in real GDP per head (Maddison Project 2023). The rule-of-law score is the V-Dem index averaged over the five years before each decade, used only in thirds; no country is ranked. This is description, not cause.")}</p>
+      <a class="more" href={localize("/research/necessity-and-chance", lang)}>
+        {t("读这项研究", "Read the study")}
+        <Fragment set:html={icon("arrow-right", { size: 14 })} />
+      </a>
+    </section>
+  </div>
+  <script type="application/json" is:inline data-balls set:html={geo} />
+</div>
+
+<script>import "../../scripts/field/pegboard";</script>
+
+<style is:global>
+  .pegboard {
+    --found: #ffc273;
+    --low: #e0805a;
+    --middle: #d9c7a1;
+    --high: #7fc4d9;
+    background: var(--bg-1);
+    color: var(--fg-1);
+    margin-top: calc(var(--header-h) * -1);
+    padding-block: calc(var(--header-h) + var(--space-48)) 72px;
+  }
+  .pegboard h1 {
+    margin: 0;
+    font: 500 clamp(44px, calc(44px + 52 * (100vw - 390px) / 1050), 96px) / 1.12 var(--font-serif);
+  }
+  .pegboard .head p {
+    margin: var(--space-12) 0 0;
+    max-width: 32em;
+    font: 400 clamp(17px, calc(17px + 5 * (100vw - 390px) / 1050), 22px) / 1.7 var(--font-serif);
+    color: var(--fg-2);
+    text-wrap: balance;
+  }
+  .pegboard h2 {
+    margin: 0;
+    font: 500 clamp(26px, calc(26px + 18 * (100vw - 390px) / 1050), 44px) / 1.2 var(--font-serif);
+    text-wrap: balance;
+  }
+  .pegboard .ask,
+  .pegboard .finding,
+  .pegboard .clue,
+  .pegboard .answer {
+    margin: 0;
+    font-size: var(--fs-body-3);
+    line-height: 1.75;
+    text-wrap: pretty;
+    max-width: 38em;
+  }
+  .pegboard .clue {
+    font: 400 20px/1.6 var(--font-serif);
+    min-height: 3.2em;
+  }
+  .pegboard .answer,
+  .pegboard .finding {
+    font: 400 clamp(20px, calc(20px + 6 * (100vw - 390px) / 1050), 25px) / 1.55 var(--font-serif);
+    color: var(--found);
+  }
+  .pegboard .answer span {
+    display: inline-block;
+  }
+  .pegboard .pick {
+    display: none;
+    gap: var(--space-12);
+    justify-items: start;
+  }
+  .pegboard .pick label {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    width: 100%;
+    gap: 2px var(--space-16);
+    font-size: var(--fs-caption);
+  }
+  .pegboard .pick output {
+    font: 500 24px/1.1 var(--font-serif);
+    font-variant-numeric: tabular-nums;
+  }
+  .pegboard .pick input {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 32px;
+    accent-color: var(--found);
+  }
+  .pegboard .guess {
+    display: grid;
+    gap: var(--space-32);
+    margin-top: var(--space-48);
+  }
+  .pegboard .guess .words {
+    display: grid;
+    gap: var(--space-16);
+    align-content: start;
+  }
+  .pegboard .ctl {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+  }
+  .pegboard .ctl[hidden] {
+    display: none;
+  }
+  .pegboard .go,
+  .pegboard .pour {
+    border: 1px solid var(--fg-1);
+    border-radius: 999px;
+    padding: 10px 20px;
+    font: 600 15px var(--font-sans);
+    cursor: pointer;
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .pegboard .pour {
+    background: transparent;
+    color: var(--fg-1);
+  }
+  .pegboard .pour[data-pour="0"] {
+    border-color: var(--low);
+  }
+  .pegboard .pour[data-pour="1"] {
+    border-color: var(--middle);
+  }
+  .pegboard .pour[data-pour="2"] {
+    border-color: var(--high);
+  }
+  .pegboard .pour[aria-pressed="true"] {
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .pegboard .score {
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .pegboard :focus-visible {
+    outline: 2px solid var(--found);
+    outline-offset: 3px;
+  }
+  .pegboard .board {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    /* the board and its slots keep one width, whatever the window allows */
+    width: 100%;
+    max-width: calc(min(78svh, 700px) * 4 / 3);
+    justify-self: center;
+  }
+  .pegboard .plot {
+    position: relative;
+    container-type: inline-size;
+  }
+  .pegboard .plot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+  }
+  .pegboard .plot canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .pegboard [data-guess] {
+    cursor: pointer;
+  }
+  /* the slot the reader picks, and the slot the ball belongs in, lit on the board itself */
+  .pegboard .col {
+    position: absolute;
+    pointer-events: none;
+  }
+  .pegboard .col[data-col="guess"] {
+    background: linear-gradient(rgb(255 194 115 / 0.05), rgb(255 194 115 / 0.34));
+    border-bottom: 3px solid var(--found);
+  }
+  .pegboard .col[data-col="hit"] {
+    border: 2px solid #fff3dc;
+    background: rgb(255 243 220 / 0.1);
+  }
+  .pegboard .col[hidden] {
+    display: none;
+  }
+  .pegboard .side {
+    position: absolute;
+    translate: -50% -50%;
+    display: flex;
+    gap: 2.4cqi;
+    font: 600 clamp(10px, 1.5cqi, 13px) / 1.4 var(--font-sans);
+    color: var(--found);
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 0 5px #000, 0 0 9px #000;
+  }
+  .pegboard .board .slots[hidden] {
+    display: none;
+  }
+  .pegboard .slots {
+    list-style: none;
+    margin-block: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+  }
+  .pegboard .slots button {
+    width: 100%;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-top: 3px solid var(--line);
+    border-inline: 1px solid var(--bg-1);
+    background: color-mix(in srgb, var(--fg-1) 7%, transparent);
+    cursor: pointer;
+  }
+  .pegboard .slots button:hover {
+    background: rgb(255 194 115 / 0.24);
+    border-top-color: var(--found);
+  }
+  .pegboard .slots button[aria-pressed="true"] {
+    border-top-color: var(--found);
+    background: rgb(255 194 115 / 0.5);
+  }
+  .pegboard .slots button[data-hit] {
+    border-top-color: #fff;
+    background: #fff3dc;
+  }
+  .pegboard .ticks {
+    position: relative;
+    height: 16px;
+    font: 500 11px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-3);
+  }
+  .pegboard .ticks span {
+    position: absolute;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+  .pegboard .axis {
+    margin: 0;
+    text-align: center;
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .pegboard .piles {
+    display: grid;
+    gap: var(--space-24);
+    margin-top: 80px;
+    padding-top: var(--space-48);
+    border-top: 1px solid var(--line-soft);
+  }
+  .pegboard .three {
+    display: grid;
+    gap: var(--space-24);
+  }
+  .pegboard .pile {
+    margin: 0;
+    display: grid;
+    gap: var(--space-8);
+  }
+  .pegboard .pile figcaption {
+    font: 600 14px var(--font-sans);
+  }
+  .pegboard .pile[data-pile="0"] {
+    --c: var(--low);
+  }
+  .pegboard .pile[data-pile="1"] {
+    --c: var(--middle);
+  }
+  .pegboard .pile[data-pile="2"] {
+    --c: var(--high);
+  }
+  .pegboard .bars {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    align-items: end;
+    gap: 2px;
+    height: 150px;
+    border-bottom: 1px solid var(--line);
+  }
+  .pegboard .bars i {
+    display: block;
+    height: var(--h);
+    background: var(--c);
+    transform-origin: bottom;
+    transition: transform 0.9s var(--ease-out);
+  }
+  .pegboard .bars i.neg {
+    background: color-mix(in srgb, var(--c) 55%, var(--bg-1));
+  }
+  .pegboard [data-ready] .pile:not([data-shown]) .bars i {
+    transform: scaleY(0);
+  }
+  .pegboard [data-ready] .pile:not([data-shown]) .fact {
+    visibility: hidden;
+  }
+  .pegboard .scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .pegboard .scale span:nth-child(2) {
+    margin-left: -6%;
+  }
+  .pegboard .fact {
+    margin: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .pegboard .fact strong {
+    font: 500 40px/1.1 var(--font-serif);
+    color: var(--c);
+    font-variant-numeric: tabular-nums;
+  }
+  .pegboard .fact span {
+    font-size: var(--fs-body-3);
+  }
+  .pegboard .fact em {
+    font-style: normal;
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .pegboard [data-ready] .finding {
+    visibility: hidden;
+  }
+  .pegboard [data-told] .finding {
+    visibility: visible;
+  }
+  .pegboard .note {
+    margin: 0;
+    max-width: 52em;
+    font-size: var(--fs-caption);
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+  .pegboard .more {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    font-weight: 600;
+    border-bottom: 1px solid currentColor;
+    padding-block: 4px;
+  }
+  /* one column: the button and the clue come before the board, what follows a guess comes after it */
+  @media (max-width: 1023px) {
+    .pegboard .guess {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-16);
+    }
+    .pegboard .guess .words {
+      display: contents;
+    }
+    .pegboard .guess h2 {
+      order: 1;
+    }
+    .pegboard .guess .ctl {
+      order: 2;
+    }
+    .pegboard .guess .clue {
+      order: 3;
+      min-height: 0;
+    }
+    .pegboard .guess .board {
+      order: 4;
+      align-self: center;
+    }
+    .pegboard .guess .pick {
+      order: 5;
+    }
+    .pegboard .guess .answer {
+      order: 6;
+    }
+    .pegboard .guess .ask {
+      order: 7;
+    }
+  }
+  /* slots too narrow to tap: the slider chooses, and the board itself shows them */
+  @media (max-width: 599px) {
+    .pegboard .pick:not([hidden]) {
+      display: grid;
+    }
+    .pegboard .board .slots {
+      display: none;
+    }
+  }
+  @media (min-width: 1024px) {
+    .pegboard {
+      padding-top: calc(var(--header-h) + var(--space-24));
+    }
+    .pegboard .wrap {
+      display: grid;
+      grid-template-columns: minmax(300px, 4fr) 8fr;
+      grid-template-rows: auto 1fr;
+      column-gap: var(--space-32);
+    }
+    .pegboard .head {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .pegboard h1 {
+      font-size: clamp(44px, 4.6vw, 70px);
+    }
+    .pegboard .head p {
+      font-size: clamp(16px, 1.56vw, 19px);
+      text-wrap: pretty;
+    }
+    .pegboard h1:lang(en) {
+      font-size: clamp(36px, 3.5vw, 54px);
+      text-wrap: balance;
+    }
+    .pegboard .guess {
+      grid-column: 1 / -1;
+      grid-row: 1 / 3;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      margin-top: 0;
+    }
+    .pegboard .guess .words {
+      grid-column: 1;
+      grid-row: 2;
+      margin-top: var(--space-32);
+    }
+    .pegboard .guess .board {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+    .pegboard .guess h2 {
+      font-size: 28px;
+    }
+    .pegboard .piles {
+      grid-column: 1 / -1;
+    }
+    .pegboard .three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

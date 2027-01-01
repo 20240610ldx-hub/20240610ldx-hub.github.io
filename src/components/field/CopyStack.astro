@@ -1,0 +1,720 @@
+---
+/**
+ * The information-and-sources page's own instrument: the ten tellings of the spinach story as a stack
+ * of sheets on a desk, the newest on top. The reader first picks which particulars were in the very
+ * first telling, then peels the sheets back year by year to 1972, and once more, to the bare desk
+ * (scripts/field/copystack.ts). The sheets and the particulars are the study's own (data/forms/copies.ts).
+ */
+import { DETAILS, LINES, SHEETS, SLOTS, trace } from "../../data/forms/copies";
+import { localize, type Lang } from "../../i18n/ui";
+import { icon } from "../../lib/icons";
+
+interface Props {
+  lang: Lang;
+  name: string;
+  desc: string;
+}
+const { lang, name, desc } = Astro.props;
+const zh = lang === "zh";
+const t = (a: string, b: string) => (zh ? a : b);
+const words = trace(lang);
+/** the particulars offered, in an order that gives nothing away, and those the later tellings lost */
+const QUIZ = [8, 6, 10, 5, 9, 7, 11];
+const LOST = [0, 1];
+const MEDIA = ["typed", "letter", "journal", "book", "journal", "web", "book", "press", "phone", "web"];
+const LOSTWORDS = /很可能|似乎|may well|seems to|den Hartog/;
+const captions = LINES.slice(0, SHEETS.length).map((l) => l.text[lang]);
+// read backwards, the second line cannot lean on the first
+captions[1] = t("1977 年，本德在一封读者来信里写它。“很可能”成了“似乎”，替他追查的人没有再提。", "1977: Bender puts it in a letter to a weekly. “May well” has become “seems”, and the man who traced it is gone.");
+// the study ends on a photocopier; here it is a desk
+const end = t("最后一张揭走，下面是空桌面。查到的材料里，没有一份说得出，那个小数点点错在哪一页、哪个数上。", "Lift the last sheet: there is nothing underneath. Nothing this study could find says on which page, or in which number, the point was ever misplaced.");
+const told = JSON.stringify({ years: SHEETS.map((s) => s.year), captions, end });
+/** each sheet lies a little askew */
+const askew = (g: number) => `--r:${(((g * 37) % 7) - 3) * 0.5}deg;--x:${(((g * 53) % 9) - 4) * 2}px;--y:${(SHEETS.length - 1 - g) * 2.4}px;--z:${g * 1.2}px`;
+/** where a sheet gives its reader nothing to follow back, the study says so (in the words of its captions) */
+const MISSING: Record<number, string> = {
+  2: t("文末十三条文献，没有一条讲菠菜", "Thirteen references at the end, none about spinach"),
+  9: t("这一份没有任何出处", "This one gives no source at all"),
+};
+---
+
+<div class="copies" data-theme="slate" data-copies data-lang={lang}>
+  <div class="container wrap">
+    <header class="head">
+      <h1>{name}</h1>
+      <p>{desc}</p>
+    </header>
+
+    <section class="quiz" aria-labelledby="cs-quiz">
+      <div class="words">
+        <h2 id="cs-quiz">{t("这件事，最早是怎么说的？", "How was it first told?")}</h2>
+        <p class="ask">
+          {t("故事说，一位德国化学家点错了小数点，菠菜的铁多算了十倍。", "The story: a German chemist slipped a decimal point and gave spinach ten times its iron. ")}
+          <span data-ask data-ready={t("桌上最上面是 2026 年的讲法，下面压着九份更早的，一直到 1972 年。先选：哪些细节，最早那一份里就有？", "On top of the desk is the telling of 2026; under it lie nine older ones, back to 1972. First choose: which of these were in the very first?")}>{t("下面是它的十份讲法，从 1972 年到 2026 年。", "Below are ten tellings of it, from 1972 to 2026.")}</span>
+        </p>
+        <ul class="chips" data-ctl hidden>
+          {QUIZ.map((i) => (
+            <li>
+              <button type="button" class="chip" data-chip={i} data-on={DETAILS[i].on.join(" ")} aria-pressed="false">
+                <span>{DETAILS[i].label[lang]}</span>
+                <em data-mark></em>
+              </button>
+            </li>
+          ))}
+          {LOST.map((i) => (
+            <li data-lost={DETAILS[i].on.join(" ")} hidden>
+              <span class="chip lost">
+                <span>{DETAILS[i].label[lang]}</span>
+                <em>{t("后来丢了", "lost later")}</em>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div class="ctl" data-ctl hidden>
+          <button type="button" class="go" data-peel data-first={t("揭一张", "Peel one")} data-last={t("再掀一层", "Lift one more")}>{t("揭一张", "Peel one")}</button>
+          <button type="button" class="sub" data-run data-go={t("揭到 1972 年", "Peel to 1972")} data-stop={t("停下", "Stop")}>{t("揭到 1972 年", "Peel to 1972")}</button>
+          <button type="button" class="sub" data-reset hidden>{t("重新叠好", "Start over")}</button>
+        </div>
+        <p class="verdict" data-verdict aria-live="polite" hidden></p>
+      </div>
+
+      <div class="desk">
+        <p class="year" data-ctl hidden>
+          <b data-year>{SHEETS[SHEETS.length - 1].year}</b>
+          <small data-count data-of={t(`第 {n} 份，共 ${SHEETS.length} 份`, `copy {n} of ${SHEETS.length}`)} data-none={t("再往前没有纸了", "nothing older")}>{t(`第 ${SHEETS.length} 份，共 ${SHEETS.length} 份`, `copy ${SHEETS.length} of ${SHEETS.length}`)}</small>
+        </p>
+        <div class="stack" data-stack>
+          <div class="floor" aria-hidden="true"><b>{t("没找到原件", "NOT FOUND")}</b></div>
+          {SHEETS.map((s, g) => (
+            <article class:list={["sheet", MEDIA[g]]} data-sheet={g} style={askew(g)}>
+              <div class="page">
+                <div class="inner">
+                  <header>
+                    <span>{s.who[lang]}</span>
+                    <span>{s.where[lang]}</span>
+                    <time>{s.year}</time>
+                  </header>
+                  {SLOTS.filter((slot) => words[g][slot].length > 0).map((slot) => (
+                    <p class:list={[slot === "note" && "note"]}>
+                      {words[g][slot].map((w) => <span class:list={[g > 0 && w.born === g && "new", g < 2 && LOSTWORDS.test(w.t) && "gone"]}>{w.t}</span>)}
+                    </p>
+                  ))}
+                  {MISSING[g] && <p class="lack">{MISSING[g]}</p>}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+        <p class="caption" data-caption data-ctl hidden aria-live="polite">{captions[SHEETS.length - 1]}</p>
+        <p class="key" data-ctl hidden><i></i>{t("点纸面也能揭；揭走之前，新添的字会亮一下", "Tap a sheet to peel it; what it added lights up first")}</p>
+      </div>
+    </section>
+
+    <a class="more" href={localize("/research/spinach-decimal-point", lang)}>
+      {t("读这项研究", "Read the study")}
+      <Fragment set:html={icon("arrow-right", { size: 14 })} />
+    </a>
+  </div>
+  <script type="application/json" is:inline data-told set:html={told} />
+</div>
+
+<script>import "../../scripts/field/copystack";</script>
+
+<style is:global>
+  .copies {
+    --hi: #e6ec4c;
+    --red: #b8432c;
+    --found: #ffc273;
+    background: var(--bg-1);
+    color: var(--fg-1);
+    margin-top: calc(var(--header-h) * -1);
+    padding-block: calc(var(--header-h) + var(--space-48)) 72px;
+    overflow: clip;
+  }
+  .copies h1 {
+    margin: 0;
+    font: 500 clamp(44px, calc(44px + 52 * (100vw - 390px) / 1050), 96px) / 1.12 var(--font-serif);
+  }
+  .copies .head p {
+    margin: var(--space-12) 0 0;
+    max-width: 32em;
+    font: 400 clamp(17px, calc(17px + 5 * (100vw - 390px) / 1050), 22px) / 1.7 var(--font-serif);
+    color: var(--fg-2);
+    text-wrap: balance;
+  }
+  .copies h2 {
+    margin: 0;
+    font: 500 clamp(26px, calc(26px + 18 * (100vw - 390px) / 1050), 44px) / 1.2 var(--font-serif);
+    text-wrap: balance;
+  }
+  .copies .ask {
+    margin: 0;
+    max-width: 36em;
+    font-size: var(--fs-body-3);
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+  .copies .quiz {
+    display: grid;
+    gap: var(--space-32);
+    margin-top: var(--space-48);
+  }
+  .copies .words {
+    display: grid;
+    gap: var(--space-16);
+    align-content: start;
+  }
+
+  /* the particulars */
+  .copies .chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+  .copies .chips[hidden],
+  .copies .chips li[hidden] {
+    display: none;
+  }
+  .copies .chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--fg-1);
+    font: 500 14px/1.3 var(--font-sans);
+    text-align: left;
+    transition: opacity 0.35s, border-color 0.2s, background 0.2s;
+  }
+  .copies button.chip {
+    cursor: pointer;
+  }
+  .copies button.chip:hover:not(:disabled) {
+    border-color: var(--fg-1);
+  }
+  .copies .chip[aria-pressed="true"] {
+    border-color: var(--found);
+    background: rgb(255 194 115 / 0.16);
+  }
+  .copies .chip:disabled {
+    cursor: default;
+    color: var(--fg-1);
+  }
+  /* not on the sheet now showing */
+  .copies .chip[data-absent] {
+    opacity: 0.45;
+  }
+  .copies .chip[data-absent] > span {
+    text-decoration: line-through;
+  }
+  .copies .chip[data-mark] {
+    opacity: 1;
+  }
+  .copies .chip em {
+    font-style: normal;
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  .copies .chip em:empty {
+    display: none;
+  }
+  .copies .chip[data-mark="right"] em {
+    color: #9fd89a;
+  }
+  .copies .chip[data-mark="wrong"] {
+    border-color: #f0866c;
+  }
+  .copies .chip[data-mark="wrong"] em {
+    color: #f7a38d;
+  }
+  .copies .chip.lost {
+    border-style: dashed;
+    border-color: #f0866c;
+  }
+  .copies .ctl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    align-items: center;
+  }
+  .copies .ctl[hidden] {
+    display: none;
+  }
+  .copies .go,
+  .copies .sub {
+    border: 1px solid var(--fg-1);
+    border-radius: 999px;
+    padding: 10px 20px;
+    font: 600 15px var(--font-sans);
+    cursor: pointer;
+    background: var(--fg-1);
+    color: var(--bg-1);
+  }
+  .copies .sub {
+    background: transparent;
+    color: var(--fg-1);
+  }
+  .copies .go[hidden],
+  .copies .sub[hidden] {
+    display: none;
+  }
+  .copies .go:disabled,
+  .copies .sub:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .copies :focus-visible {
+    outline: 2px solid var(--found);
+    outline-offset: 3px;
+  }
+  .copies .verdict {
+    margin: 0;
+    max-width: 30em;
+    font: 400 clamp(20px, calc(20px + 5 * (100vw - 390px) / 1050), 24px) / 1.55 var(--font-serif);
+    color: var(--found);
+  }
+
+  /* the desk */
+  .copies .desk {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: var(--space-16);
+    min-width: 0;
+  }
+  .copies .year {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-12);
+    font-variant-numeric: tabular-nums;
+  }
+  .copies .year[hidden] {
+    display: none;
+  }
+  .copies .year b {
+    font: 500 clamp(44px, 5vw, 64px) / 1 var(--font-serif);
+  }
+  .copies .year small {
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .copies .stack {
+    position: relative;
+    width: min(100%, 440px);
+    aspect-ratio: 3 / 4;
+    margin-bottom: 34px;
+    transform: perspective(1700px) rotateX(8deg);
+    transform-style: preserve-3d;
+  }
+  .copies[data-ready]:not([data-bare]) .stack {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .copies .sheet,
+  .copies .face,
+  .copies .back {
+    background: var(--paper, #f7f3ea) url("/field/sources/grain.avif") repeat;
+    background-size: 256px;
+    background-blend-mode: multiply;
+    color: #1d1a16;
+  }
+  .copies .sheet {
+    position: absolute;
+    inset: 0;
+    transform: translate3d(var(--x), var(--y), var(--z)) rotate(var(--r));
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.4),
+      0 14px 34px rgb(0 0 0 / 0.3);
+  }
+  .copies .page {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    container-type: size;
+    overflow: hidden;
+  }
+  .copies .page::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(158deg, rgb(255 255 255 / 0.3), transparent 36%, transparent 72%, rgb(70 48 12 / 0.08));
+    pointer-events: none;
+  }
+  .copies .inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2.8cqi;
+    padding: 8cqi 8.5cqi;
+    font: 500 5.3cqi/1.62 var(--font-serif);
+  }
+  .copies .press .inner {
+    gap: 2.2cqi;
+  }
+  .copies[data-lang="en"] .inner {
+    gap: 2cqi;
+    font-size: 4.75cqi;
+    line-height: 1.48;
+  }
+  .copies[data-lang="en"] .typed .inner {
+    font-size: 4.3cqi;
+  }
+  .copies .inner header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 2.4cqi;
+    padding-bottom: 2.4cqi;
+    margin-bottom: 1.4cqi;
+    border-bottom: 1px solid rgb(0 0 0 / 0.4);
+    font: 600 3cqi/1.6 var(--font-sans);
+    color: #4b453c;
+  }
+  .copies .inner header time {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .copies .inner p {
+    margin: 0;
+  }
+  .copies .inner p.note {
+    margin-top: auto;
+    padding-top: 2cqi;
+    border-top: 1px solid rgb(0 0 0 / 0.3);
+    font-size: 3.1cqi;
+    line-height: 1.55;
+    color: #4b453c;
+  }
+  .copies .inner p.lack {
+    margin-top: auto;
+    padding: 2.6cqi 3cqi;
+    border: 1.5px dashed rgb(138 58 39 / 0.5);
+    border-radius: 1.4cqi;
+    font: 500 3.1cqi/1.55 var(--font-sans);
+    text-align: center;
+    color: #8a3a27;
+  }
+  .copies .inner p span {
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition: background-color 0.25s;
+  }
+  .copies .flash .new {
+    background-color: var(--hi);
+  }
+  /* what the later tellings lost, underlined in red on the first two */
+  .copies .gone {
+    text-decoration: underline wavy var(--red);
+    text-underline-offset: 0.28em;
+  }
+
+  /* ten sources, ten kinds of paper */
+  .copies .typed {
+    --paper: #f1ead9;
+  }
+  .copies .typed .inner {
+    font-family: "Courier New", "FangSong", "STFangsong", var(--font-mono), monospace;
+  }
+  .copies .letter {
+    --paper: #f7f2e7;
+  }
+  .copies .journal {
+    --paper: #fbf9f4;
+  }
+  .copies .journal .inner header {
+    border-bottom: 3px double rgb(0 0 0 / 0.55);
+  }
+  .copies .book {
+    --paper: #f3e9d2;
+  }
+  .copies .web {
+    --paper: #ffffff;
+  }
+  .copies .web .inner,
+  .copies .phone .inner {
+    font-family: var(--font-sans);
+  }
+  .copies .web .inner header {
+    margin: -8cqi -9cqi 2cqi;
+    padding: 3.6cqi 9cqi;
+    border: 0;
+    background: #dfe8f1;
+  }
+  .copies .press {
+    --paper: #dcd6c7;
+  }
+  .copies .press .inner header {
+    justify-content: center;
+    border-block: 2px solid rgb(0 0 0 / 0.7);
+    border-bottom-width: 1px;
+    padding-block: 2cqi;
+    font: 700 3.6cqi/1.5 var(--font-serif);
+    color: #1d1a16;
+  }
+  .copies .press .inner header time {
+    margin-left: 0;
+  }
+  .copies .phone {
+    --paper: #fcfcfc;
+  }
+  .copies .phone .inner header {
+    border-bottom-color: rgb(0 0 0 / 0.12);
+  }
+
+  /* the bare desk under the last sheet */
+  .copies .floor {
+    position: absolute;
+    inset: 3% 2%;
+    display: grid;
+    place-items: center;
+    border: 2px dashed rgb(255 255 255 / 0.22);
+    border-radius: 6px;
+  }
+  .copies .floor b {
+    padding: 0.2em 0.6em;
+    border: 3px solid currentColor;
+    border-radius: 6px;
+    font: 700 clamp(28px, 7vw, 42px) / 1.3 var(--font-serif);
+    white-space: nowrap;
+    color: var(--red);
+    rotate: -9deg;
+    opacity: 0;
+    scale: 1.6;
+    transition:
+      opacity 0.4s 0.25s,
+      scale 0.4s 0.25s var(--ease-out);
+  }
+  .copies[data-bare] .floor b {
+    opacity: 0.9;
+    scale: 1;
+  }
+
+  /* a sheet coming off: strips hinged one on the next, so that it rolls as paper does */
+  .copies .curl {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform-origin: 50% 0;
+    pointer-events: none;
+  }
+  .copies .strip {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+  }
+  .copies .face,
+  .copies .back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+  }
+  .copies .face {
+    overflow: hidden;
+  }
+  .copies .face .page {
+    position: absolute;
+    left: 0;
+  }
+  .copies .back {
+    transform: rotateX(180deg);
+  }
+  .copies .face > i,
+  .copies .back > i {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgb(26 18 10 / var(--a, 0)), rgb(26 18 10 / var(--b, 0)));
+  }
+
+  .copies .caption {
+    margin: 0;
+    max-width: 32em;
+    min-height: 3.4em;
+    font: 400 17px/1.65 var(--font-serif);
+    text-align: center;
+    text-wrap: pretty;
+  }
+  .copies .key {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .copies .caption[hidden],
+  .copies .key[hidden] {
+    display: none;
+  }
+  .copies[data-bare] .key {
+    visibility: hidden;
+  }
+  .copies .key i {
+    width: 14px;
+    height: 10px;
+    background: var(--hi);
+  }
+  .copies .more {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    margin-top: var(--space-32);
+    font-weight: 600;
+    border-bottom: 1px solid currentColor;
+    padding-block: 4px;
+  }
+
+  @media (max-width: 599px) {
+    .copies .go,
+    .copies .sub {
+      padding-inline: 16px;
+    }
+  }
+
+  /* without scripts the ten sheets lie side by side */
+  .copies:not([data-ready]) .stack {
+    width: 100%;
+    aspect-ratio: auto;
+    transform: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: var(--space-16);
+  }
+  .copies:not([data-ready]) .floor {
+    display: none;
+  }
+  .copies:not([data-ready]) .sheet {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    transform: none;
+  }
+
+  /* one column: the sheets come before the particulars */
+  @media (max-width: 1023px) {
+    .copies .quiz {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-16);
+    }
+    .copies .words {
+      display: contents;
+    }
+    .copies h2 {
+      order: 1;
+    }
+    .copies .ask {
+      order: 2;
+    }
+    .copies .desk {
+      display: contents;
+    }
+    .copies .chips {
+      order: 3;
+    }
+    .copies .year {
+      order: 4;
+      align-self: center;
+      margin-top: var(--space-16);
+    }
+    .copies .stack {
+      order: 5;
+      align-self: center;
+      width: min(100% - 32px, 360px);
+    }
+    .copies .ctl:not(.chips) {
+      order: 6;
+      justify-content: center;
+    }
+    .copies .caption {
+      order: 7;
+      align-self: center;
+      min-height: 5em;
+    }
+    .copies .key {
+      order: 8;
+      align-self: center;
+    }
+    .copies .verdict {
+      order: 9;
+    }
+  }
+  @media (min-width: 1024px) {
+    .copies {
+      padding-top: calc(var(--header-h) + var(--space-24));
+    }
+    .copies .wrap {
+      display: grid;
+      grid-template-columns: minmax(320px, 5fr) 7fr;
+      grid-template-rows: auto 1fr auto;
+      column-gap: var(--space-48);
+    }
+    .copies .head {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .copies h1 {
+      font-size: clamp(44px, 4.6vw, 70px);
+    }
+    .copies h1:lang(en) {
+      font-size: clamp(36px, 3.5vw, 54px);
+      text-wrap: balance;
+    }
+    .copies .head p {
+      font-size: clamp(16px, 1.56vw, 19px);
+      text-wrap: pretty;
+    }
+    .copies h2 {
+      font-size: 28px;
+      order: 1;
+    }
+    .copies .ask,
+    .copies .verdict {
+      order: 2;
+    }
+    .copies .chips {
+      order: 3;
+    }
+    .copies .words > .ctl {
+      order: 4;
+    }
+    .copies[data-graded] .ask {
+      display: none;
+    }
+    .copies .verdict {
+      font-size: 21px;
+    }
+    .copies .quiz {
+      grid-column: 1 / -1;
+      grid-row: 1 / 3;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      margin-top: 0;
+    }
+    .copies .words {
+      grid-column: 1;
+      grid-row: 2;
+      margin-top: var(--space-32);
+    }
+    .copies .desk {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+    .copies .stack {
+      width: min(100%, 460px, calc((100svh - var(--header-h) - 290px) * 0.75));
+      min-width: 320px;
+    }
+    .copies .more {
+      grid-column: 1;
+      grid-row: 3;
+    }
+  }
+</style>
