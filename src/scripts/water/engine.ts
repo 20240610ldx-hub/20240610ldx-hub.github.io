@@ -476,7 +476,6 @@ export class Renderer {
     const M = camera(cam.eye, cam.at, cam.fov, T.w / T.h, 0, 0, cam.near, cam.far) as Float32Array;
     this.M[slot] = M;
     const got = stage.pick(stage.p);
-    (window as any).__pick = got && [stage.name, stage.p, got.a.key.p, got.b?.key.p, got.s, stage.frames.filter(Boolean).length, stage.shot?.keys.length];
     const p = this.P.plate;
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms);
     gl.viewport(0, 0, T.w, T.h);
