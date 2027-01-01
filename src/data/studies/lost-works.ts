@@ -18,6 +18,10 @@ export const lostWorks: Study = {
   topic: "sources",
   date: "2027-01-01",
   cover: { scene: "gv-rules", tone: "gray" },
+  coverLabel: {
+    zh: "一卷摊开的竹简缺了一支，两道编绳空荡荡地穿过虚线画出的缺口。",
+    en: "An unrolled bamboo-slip scroll with one slip missing, two binding cords crossing a dashed outline.",
+  },
   pages: ["overview", "download"],
   crowd: "folk",
   title: {
