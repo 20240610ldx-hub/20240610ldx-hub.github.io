@@ -48,8 +48,8 @@ export const sovietCollapse: Study = {
     },
     {
       text: {
-        zh: "1989 年联盟预算赤字占 GDP 的 8.5%，外债 540 亿美元，居民手里的钱越来越多，货架越来越空。",
-        en: "By 1989 the union budget deficit was 8.5% of GDP, debt in convertible currency $54 billion, and households held ever more money for ever emptier shelves.",
+        zh: "1989 年国家预算赤字占 GDP 的 8.5%，硬通货外债 540 亿美元，居民手里的钱越来越多，货架越来越空。",
+        en: "By 1989 the state budget deficit was 8.5% of GDP, debt in convertible currency $54 billion, and households held ever more money for ever emptier shelves.",
       },
       from: { zh: "发现 05 · 钱袋子", en: "Finding 05 · The purse" },
     },

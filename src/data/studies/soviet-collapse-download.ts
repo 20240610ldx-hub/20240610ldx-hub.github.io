@@ -19,7 +19,7 @@ export const sovietCollapseDownload: DownloadInfo = {
       path: `${base}/gdp_per_head.csv`,
       title: { zh: "长期人均 GDP，1928—2022", en: "GDP per head, 1928–2022" },
       format: "CSV",
-      about: { zh: "苏联、美国、日本、德国、中国、俄罗斯，2011 年美元；苏联对美国的比值算到 1991 年。", en: "USSR, USA, Japan, Germany, China and Russia in 2011 dollars; the Soviet–American ratio runs to 1991." },
+      about: { zh: "苏联、美国、西欧（16 国人口加权，自算）、日本、德国、中国、俄罗斯，2011 年美元；苏联对美国的比值算到 1991 年。", en: "USSR, USA, Western Europe (16 countries weighted by population, computed here), Japan, Germany, China and Russia in 2011 dollars; the Soviet–American ratio runs to 1991." },
       fields: [
         ["year", { zh: "年份", en: "Year" }],
         ["ussr … russia", { zh: "人均 GDP，2011 年美元；空格表示数据库没有", en: "GDP per head in 2011 dollars; empty where the database has none" }],

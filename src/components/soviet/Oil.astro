@@ -52,7 +52,7 @@ const views = [
     );
   })}
   <script type="application/json" data-json set:html={JSON.stringify(data)} />
-  <p class="say" data-say aria-live="polite">{zh ? "1985—1989 年的石油收入比停在 1984 年的水平少了约 500 亿美元。" : "From 1985 to 1989 oil brought in about $50bn less than it would have at the 1984 level."}</p>
+  <p class="say" data-say aria-live="polite">{zh ? "先猜一猜：如果石油收入停在 1984 年的水平，五年能多出多少钱？再按上面的开关。" : "Guess first: had oil earnings stayed at their 1984 level, how much more would five years have brought in? Then flip the switch."}</p>
   <Fragment slot="source">
     {zh ? "来源：Y. Gaidar，The Soviet Collapse: Grain and Oil（AEI，2007）图 5 读数（误差约 5 亿美元）；油价为 WTI 现货年均价（FRED），按美国 CPI 折成 1990 年美元；经常账户见 IMF 等四机构 1990 年研究表 3。反事实只改石油收入，其他一概不变，是上限式的粗算。盖达尔称损失“每年约 200 亿美元”。" : "Source: read from Figure 5 of Y. Gaidar, ‘The Soviet Collapse: Grain and Oil’ (AEI, 2007), to within about half a billion dollars; the oil price is the annual mean WTI spot price (FRED) in 1990 dollars by the US CPI; the current account is Table 3 of the 1990 study. The counterfactual changes only oil earnings and is a rough upper reading. Gaidar puts the loss at about $20bn a year."}
   </Fragment>

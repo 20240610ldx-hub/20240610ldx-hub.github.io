@@ -415,8 +415,8 @@ export const recordNotes: Record<string, {
   },
   'soviet-collapse': {
     source: {
-      zh: 'Maddison Project 2023；Easterly 与 Fischer（1995）的增长核算表；IMF、世界银行、OECD 与欧洲复兴开发银行 1990 年的联合研究；美国农业部 PSD 数据库；解密的 CIA 文件。',
-      en: 'The Maddison Project 2023; the growth-accounting tables of Easterly and Fischer (1995); the 1990 joint study by the IMF, World Bank, OECD and EBRD; the USDA PSD database; declassified CIA documents.',
+      zh: 'Maddison Project 2023；Easterly 与 Fischer（1995）的增长核算表；IMF、世界银行、OECD 与欧洲复兴开发银行 1990 年的联合研究；美国农业部 PSD 数据库；美国国会图书馆的苏联国别研究；解密的 CIA 文件。',
+      en: 'The Maddison Project 2023; the growth-accounting tables of Easterly and Fischer (1995); the 1990 joint study by the IMF, World Bank, OECD and EBRD; the USDA PSD database; the Library of Congress country study of the USSR; declassified CIA documents.',
     },
     method: {
       zh: '用长期人均 GDP 比较苏联与其他经济体，复算增长核算和 CES 生产函数，再把 1985—1990 年的财政、货币和外汇账逐项对照，用简化模型演示计划内部的激励。',
