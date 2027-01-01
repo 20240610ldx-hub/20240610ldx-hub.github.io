@@ -20,6 +20,10 @@ export const birthHours: Study = {
   topic: "development",
   date: "2027-01-01",
   cover: { scene: "gv-rules", tone: "peach" },
+  coverLabel: {
+    zh: "一只空摇篮上方排着七个圆：五个实心，最后两个只剩白圈。",
+    en: "Seven discs in a row above an empty cradle: five solid, the last two only white rings.",
+  },
   pages: ["overview", "download"],
   crowd: "folk",
   title: {
