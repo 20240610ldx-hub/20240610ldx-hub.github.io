@@ -15,6 +15,10 @@ export const thinningMoney: Study = {
   topic: "development",
   date: "2026-12-31",
   cover: { scene: "gv-rules", tone: "gray" },
+  coverLabel: {
+    zh: "一枚方孔圆钱的拓片旁，五道钱边一道比一道薄。",
+    en: "Beside the rubbing of a round coin with a square hole, five coin edges grow thinner one after another.",
+  },
   pages: ["overview", "download"],
   crowd: "folk",
   title: {

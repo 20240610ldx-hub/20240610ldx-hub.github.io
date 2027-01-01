@@ -17,6 +17,10 @@ export const examinationMobility: Study = {
   topic: "population",
   date: "2026-12-31",
   cover: { scene: "gv-rules", tone: "gray" },
+  coverLabel: {
+    zh: "一支大毛笔从左下伸进画面，笔尖引出一道朱红的阶梯线，爬过蓝色色块，停在一个小方框上。",
+    en: "A large writing brush reaches in from the lower left; from its tip a cinnabar line climbs like a stair across a blue field to a small square.",
+  },
   pages: ["overview", "download"],
   title: {
     zh: "寒门出贵子吗：从科举到高考的流动账",

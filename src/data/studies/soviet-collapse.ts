@@ -14,6 +14,10 @@ export const sovietCollapse: Study = {
   topic: "development",
   date: "2026-12-31",
   cover: { scene: "gv-eras", tone: "peach" },
+  coverLabel: {
+    zh: "一根旗杆占满画面，红旗滑到了底部，一道白色箭头从滑轮一路指向下方。",
+    en: "A great flagpole fills the picture; the red flag has slid to the foot, and a white arrow traces its way down from the pulley.",
+  },
   pages: ["overview", "download"],
   title: {
     zh: "苏联为什么走到头：两种制度的长跑",
