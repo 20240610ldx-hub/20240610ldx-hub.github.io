@@ -48,6 +48,25 @@ PEW_OTHER = {"all": 25, "news_pages_with_broken_link": 23, "government_pages_wit
 VINES = [(1991, 4, 1, 1), (1993, 7, 0, 1), (1995, 7, 2, 6), (1997, 2, 3, 4), (1999, 1, 0, 6), (2001, 4, 0, 8),
          (2003, 2, 0, 11), (2005, 1, 0, 13), (2007, 4, 1, 16), (2009, 5, 6, 12), (2011, 0, 7, 23)]
 
+# 顾实《汉书艺文志讲疏》(Commercial Press 1924; Shanghai Guji reprint 1987). His own two tables of the books still extant,
+# 见存六艺今古文表 (p. 95) and 见存百家真伪书表 (pp. 247-251), transcribed by eye from the page images and matched to
+# this study's (class, title). 士礼 stands in both columns of the first table: 礼古经 (old script) and 经 (new script).
+def _titles(s):
+    return [(cls, t) for cls, names in (part.split(":") for part in s.split()) for t in names.split(",")]
+
+
+GUSHI = {
+    "classics": _titles("易:易经,古杂 尚书:尚书古文经,尚书传,周书 诗:毛诗,毛诗故训传 礼:礼古经,礼经,礼记,周官经,军礼司马法 "
+                        "春秋:春秋古经,春秋经,左氏传,公羊传,谷梁传,国语,战国策 论语:鲁,孔子三朝 孝经:孝经,尔雅,小尔雅,弟子职 小学:别字"),
+    "genuine": _titles("儒家:晏子,子思,曾子,公孙尼子,孟子,孙卿子,陆贾,贾谊,桓宽盐铁论,刘向所序,扬雄所序 道家:鬻子,筦子,老子邻氏经传,庄子,黄帝铭 "
+                       "法家:商君,慎子,韩子 名家:公孙龙子 墨家:墨子 纵横家:苏子 杂家:吕氏春秋,淮南内,东方朔 "
+                       "赋:屈原赋,宋玉赋,庄夫子赋,贾谊赋,枚乘赋,司马相如赋,淮南王赋,淮南王群臣赋,上所自造赋,刘向赋,王褒赋,司马迁赋,扬雄赋,孙卿赋 "
+                       "歌诗:高祖歌诗,泰一杂甘泉寿宫歌诗,宗庙歌诗 兵权谋:吴孙子兵法 兵形势:尉缭 形法:山海经 医经:黄帝内经"),
+    "forged": _titles("道家:文子,关尹子,列子 名家:尹文子 赋:太常蓼侯孔臧赋"),
+    "doubtful": _titles("道家:太公,鹖冠子 名家:邓析 杂家:伍子胥 歌诗:汉兴以来兵所诛灭歌诗,出行巡狩及游歌诗,李夫人及幸贵人歌诗,吴楚汝南歌诗,邯郸河间歌诗,黄门倡车忠等歌诗 "
+                        "兵权谋:吴起,庞煖 天文:图书秘记 历谱:许商算术,杜忠算术 经方:神农黄帝食禁"),
+}
+
 # Alkwai, Nelson & Weigle, ACM TOIS (2017), Table XXVIII: share of crawled URIs with at least one archived copy.
 ALKWAI = [("英语", "English", 137950, 99384), ("阿拉伯语", "Arabic", 297742, 158904), ("丹麦语", "Danish", 99019, 35539), ("韩语", "Korean", 7965, 2614)]
 

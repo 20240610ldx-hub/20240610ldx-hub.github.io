@@ -24,7 +24,18 @@ export const lostWorksDownload: DownloadInfo = {
         ["division, category, title, count, unit", { zh: "略、类、书名、篇卷数和单位（按简体）", en: "Division, class, title, number of chapters or scrolls and unit (simplified characters)" }],
         ["status", { zh: "E 传世，P 部分传世，Q 有同名书但存疑，X 出土重见，L 佚", en: "E transmitted, P partly, Q a book of that name but disputed, X recovered by excavation, L lost" }],
         ["held_in_656, book_of_sui", { zh: "656 年是否仍有著录；《隋志》中的对应书名", en: "Whether still recorded in 656; the matching entry in the Sui bibliography" }],
-        ["note", { zh: "编码理由", en: "Reason for the code" }],
+        ["note", { zh: "编码理由；直接按佚处理的留空", en: "Reason for the code; empty where a title is simply counted as lost" }],
+      ],
+    },
+    {
+      path: `${base}/gu_shi_tables_against_this_coding.csv`,
+      title: { zh: "与顾实“见存”表对照", en: "Against Gu Shi’s tables of surviving books" },
+      format: "CSV",
+      about: { zh: "顾实两张表列出的书，和本研究记传世、部分传世的书，逐条并列。", en: "Every title in Gu Shi’s two tables or counted here as surviving, side by side." },
+      fields: [
+        ["category, title", { zh: "类、书名（按简体）", en: "Class and title (simplified characters)" }],
+        ["gu_shi_table", { zh: "classics：六艺今古文表；genuine、forged、doubtful：百家表的真、伪、疑栏；空白：两表未列", en: "classics: his table of the six arts; genuine, forged, doubtful: the columns of his table of the other schools; empty: in neither" }],
+        ["this_study_status", { zh: "E、P、Q、X、L，含义同逐条编码表", en: "E, P, Q, X or L, as in the coded bibliography" }],
       ],
     },
     {
@@ -57,7 +68,7 @@ export const lostWorksDownload: DownloadInfo = {
   ],
   left: [
     { zh: "原始的维基文库文本、Kestemont 团队的电子表格、论文与报告 PDF。脚本会从原处下载。", en: "The Wikisource texts, the Kestemont spreadsheets and the papers: the scripts fetch them from their sources." },
-    { zh: "Vines (2014) 在 Dryad 的逐篇数据（不允许程序下载，未取得）和国会图书馆无声电影数据库（拒绝自动访问）。", en: "The paper-by-paper file of Vines (2014) at Dryad and the Library of Congress silent-film database, neither of which allows automated access." },
+    { zh: "Vines (2014) 的逐篇数据（脚本从 Zenodo 下载）和国会图书馆无声电影数据库（拒绝自动访问，未取得）。", en: "The paper-by-paper file of Vines (2014), which the scripts fetch from Zenodo, and the Library of Congress silent-film database, which refuses automated access and was not obtained." },
   ],
   version: { zh: "第 1 版 · 2027 年 1 月 1 日", en: "Version 1 · 1 January 2027" },
   bibtex: `@misc{lee2027lostworks,

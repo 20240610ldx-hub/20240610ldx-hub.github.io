@@ -11,6 +11,7 @@ import Fig from "../components/lost/Fig.astro";
 import Play from "../components/lost/Play.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
+import { SOURCES } from "../data/analysis/lost-works-sources";
 
 interface Props {
   lang: Lang;
@@ -25,7 +26,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
   <article class="lost-study" data-lost-study>
     <StudyBar name={zh ? "失传了多少" : "How much is lost"} slug={slug} lang={lang} current="overview" />
     <Opening lang={lang} study={s} />
-    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "两部书目、七张抄本表、15 条出处" : "Two bibliographies, seven manuscript tables, 15 references" }]} >
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? `两部书目、七张抄本表、${SOURCES.length} 条出处` : `Two bibliographies, seven manuscript tables, ${SOURCES.length} references` }]} >
       <Play lang={lang} id="guess" slot="guess" />
       <Fig lang={lang} id="ledger" slot="ledger" />
       <Fig lang={lang} id="schools" slot="schools" />

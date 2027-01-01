@@ -3,7 +3,7 @@
 Usage: python -I tools/lost/sources.py <new-or-existing-dir>
 
 Downloaded files are data only: nothing in them is executed. The directory must not be inside the repository.
-The Library of Congress silent-film database and Dryad's raw files refuse automated requests; they are not fetched.
+The Library of Congress silent-film database refuses automated requests and is not fetched.
 """
 import hashlib
 import json
@@ -25,6 +25,9 @@ FILES = {
     **{f"kestemont/{n}.xlsx": KF + f"{n}.xlsx" for n in ("dutch", "english", "french", "german", "icelandic", "irish", "anglo-norman")},
     "wikisource/hanshu030.json": wiki("漢書 (維基文庫點校本)/卷030"),
     **{f"wikisource/suishu{n}.json": wiki(f"隋書 (維基文庫點校本)/卷{n}") for n in (32, 33, 34, 35, 49)},
+    # Vines et al. (2014), one row per paper (CC0). The Zenodo copy of Dryad doi:10.5061/dryad.q3g37, same checksums.
+    "vines/CurrentBiologyData.txt": "https://zenodo.org/records/4961254/files/CurrentBiologyData.txt?download=1",
+    "vines/Vines_et_al_R_code.R": "https://zenodo.org/records/4961254/files/Vines_et_al%20R%20code.R?download=1",
 }
 
 

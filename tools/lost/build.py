@@ -162,6 +162,25 @@ def han(raw):
     return {"rows": out, "by": by, "total": total, "rates": rates, "revision": rev, "check": check}
 
 
+def gushi(rows):
+    """Set Gu Shi's own tables of surviving books against this study's codes, title by title."""
+    find = collections.defaultdict(list)
+    for r in rows:
+        find[(r[1], r[2])].append(r)
+    column = {}
+    for name, keys in facts.GUSHI.items():
+        for k in keys:
+            if len(find.get(k, [])) != 1 or k in column:
+                raise SystemExit(f"Gu Shi table: {k} does not name exactly one new row")
+            column[k] = name
+    his = {k for k, c in column.items() if c in ("classics", "genuine")}
+    mine = {k for k, v in find.items() if any(r[5] in "EP" for r in v)}
+    write_csv("gu_shi_tables_against_this_coding.csv", ["category", "title", "gu_shi_table", "this_study_status"],
+              [[r[1], r[2], column.get((r[1], r[2]), ""), r[5]] for r in rows if (r[1], r[2]) in column or (r[1], r[2]) in mine])
+    return {"his": len(his), "mine": len(mine), "both": len(his & mine), "hisOnly": len(his - mine), "mineOnly": len(mine - his),
+            "forged": len(facts.GUSHI["forged"]), "doubtful": len(facts.GUSHI["doubtful"]), "share": r3(len(his) / len(rows))}
+
+
 def sui(raw):
     rows, revs = suizhi.entries(raw)
     cats = suizhi.categories(rows)
@@ -174,7 +193,17 @@ def sui(raw):
     return {"cats": cats, "entries": len(rows), "lost": sum(len(r["lost"]) for r in rows), "revisions": revs, "check": check}
 
 
-def vines():
+def vines(raw):
+    # the yearly counts must be what the per-paper file gives, following the authors' own filters
+    text = (raw / "vines/CurrentBiologyData.txt").read_text(encoding="utf-8").replace("\r", "\n")
+    years = collections.defaultdict(lambda: [0, 0, 0])
+    for p in csv.DictReader(text.split("\n"), delimiter="\t"):
+        if not any(int(p[k] or 0) for k in ("no_emails_worked", "no_response", "response_no_help")):
+            t = years[int(p["year"])]
+            for i, k in enumerate(("data_lost", "cant_share", "data_received")):
+                t[i] += int(p[k] or 0)
+    if [(y, *years[y]) for y in sorted(years)] != facts.VINES:
+        raise SystemExit("Vines: the per-paper file and the yearly counts disagree")
     data = [(2013 - y, lost, kept + got) for y, lost, kept, got in facts.VINES]
     b0 = b1 = 0.0
     for _ in range(50):
@@ -294,10 +323,10 @@ def main():
     OUT_CSV.mkdir(parents=True, exist_ok=True)
     rows, curves, abundance, sens = kestemont(raw)
     h = han(raw)
-    s_rows, web_fit, vine = sui(raw), web(), vines()
+    s_rows, web_fit, vine = sui(raw), web(), vines(raw)
     s_rows["fields"] = replaced(raw, h, s_rows)
     sim = {"none": small_world(6), "some": small_world(6, recopy=0.3), "most": small_world(6, recopy=0.8), "many": small_world(30)}
-    data = {"sim": sim, "kestemont": rows, "sensitivity": sens, "subsample": curves, "abundance": abundance, "han": h, "sui": s_rows, "vines": vine, "web": web_fit, "films": films(), "halves": halves(rows, h, s_rows, web_fit, vine),
+    data = {"sim": sim, "gushi": gushi(h["rows"]), "kestemont": rows, "sensitivity": sens, "subsample": curves, "abundance": abundance, "han": h, "sui": s_rows, "vines": vine, "web": web_fit, "films": films(), "halves": halves(rows, h, s_rows, web_fit, vine),
             "tombs": tombs(h["total"]["n"]), "holdings": holdings(), "siku": [dict(zip(("zh", "en", "at", "atEn", "fate", "note", "noteEn"), s)) for s in facts.SIKU], "yongle": facts.YONGLE}
     OUT_JSON.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(json.dumps({k: data[k] for k in ("kestemont",)}, ensure_ascii=False)[:600])

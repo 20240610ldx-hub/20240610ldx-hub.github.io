@@ -109,8 +109,8 @@ export const lostWorks: Study = {
   },
   avail: { line: { zh: "编码表、复算结果和所有派生数据可以下载", en: "The coding tables, the recomputation and every derived figure can be downloaded" } },
   caveat: {
-    zh: "《汉志》存佚编码和出土文本对应是本研究的判断，下载表逐条给出理由。中世纪估计只覆盖叙事文学，且是存世率的上限。换算成“每百年”“半数年限”假定段内均匀丢失。协助本研究的 AI 助手是 Anthropic 公司的产品。",
-    en: "Coding what survives of the Han list and matching excavated texts are this study’s judgements; the download gives a reason for each. The medieval estimates cover narrative literature only and are upper bounds on survival. Per-century and half-life figures assume even loss within a period. The AI assistant that helped with this study is Anthropic’s product.",
+    zh: "《汉志》存佚编码和出土文本对应是本研究的判断，下载表给出理由（直接按佚处理的条目除外）。中世纪估计只覆盖叙事文学，且是存世率的上限。换算成“每百年”“半数年限”假定段内均匀丢失。协助本研究的 AI 助手是 Anthropic 公司的产品。",
+    en: "Coding what survives of the Han list and matching excavated texts are this study’s judgements; the download gives the reasons (titles simply counted as lost have none). The medieval estimates cover narrative literature only and are upper bounds on survival. Per-century and half-life figures assume even loss within a period. The AI assistant that helped with this study is Anthropic’s product.",
   },
   closing: { statement: { zh: "丢失从来看得见的少。想知道丢了什么，先要有人列过清单。", en: "Loss is mostly invisible. To know what has gone, someone must first have made a list." }, links: [] },
 };
