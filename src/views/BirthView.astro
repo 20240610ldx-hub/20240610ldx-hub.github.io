@@ -1,0 +1,130 @@
+---
+/**
+ * The hour-of-birth study: the opening sorts a year's births into the hours of a week (components/birth/Opening.astro),
+ * then the report on the long-form page with its figures set between the paragraphs (data/analysis/birth-hours.ts
+ * places each by name).
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/birth/Opening.astro";
+import Figure from "../components/birth/Figure.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="">
+  <article class="birth-study" data-birth-study>
+    <StudyBar name={zh ? "出生的钟点" : "The hour of birth"} slug={slug} lang={lang} current="overview" />
+    <Opening lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "日、美、巴、墨四国的出生登记，835 万次出生" : "Birth registries of Japan, the US, Brazil and Mexico; 8.35 million births" }]}>
+      <Figure slot="guess" kind="guess" lang={lang} />
+      <Figure slot="weeks" kind="weeks" lang={lang} />
+      <Figure slot="paradox" kind="paradox" lang={lang} />
+      <Figure slot="rulers" kind="rulers" lang={lang} />
+      <Figure slot="sampler" kind="sampler" lang={lang} />
+      <Figure slot="bound" kind="bound" lang={lang} />
+      <Figure slot="holidays" kind="holidays" lang={lang} />
+      <Figure slot="modes" kind="modes" lang={lang} />
+      <Figure slot="groups" kind="groups" lang={lang} />
+      <Figure slot="facilities" kind="facilities" lang={lang} />
+      <Figure slot="shifts" kind="shifts" lang={lang} />
+      <Figure slot="fit" kind="fit" lang={lang} />
+      <Figure slot="gest" kind="gest" lang={lang} />
+      <Figure slot="rules" kind="rules" lang={lang} />
+      <Figure slot="switches" kind="switches" lang={lang} />
+      <Figure slot="christmas" kind="christmas" lang={lang} />
+      <Figure slot="japangap" kind="japangap" lang={lang} />
+      <Figure slot="cshour" kind="cshour" lang={lang} />
+      <Figure slot="blocks" kind="blocks" lang={lang} />
+      <Figure slot="sixdays" kind="sixdays" lang={lang} />
+      <Figure slot="cutoff" kind="cutoff" lang={lang} />
+    </StudyReport>
+  </article>
+</Base>
+
+<script>
+  // the figures wake once the opening stands, so that they never hold it up
+  const report = document.querySelector<HTMLElement>("[data-birth-study] .study-report"), html = document.documentElement;
+  const go = () => report && import("../scripts/birth/figures").then((m) => m.initBirthFigures(report));
+  if (!html.hasAttribute("data-wait")) go();
+  else new MutationObserver((_, o) => { if (!html.hasAttribute("data-wait")) o.disconnect(), go(); }).observe(html, { attributes: true, attributeFilter: ["data-wait"] });
+</script>
+
+<style is:global>
+  /* a ward at night and a lamp: the two colours carry the study's one distinction, nature's hours and moved ones */
+  html:has(.birth-study) {
+    --ground: #efece4;
+    --ink: #1d1b18;
+    --ink-2: #47433d;
+    --ink-3: #6d675e;
+    --hair: #d3cdc0;
+    --cell: #e4dfd2;
+    --nat: #31427a;
+    --hot: #c4512c;
+    /* the sea of the opening */
+    --stone: #ece5d4;
+    --glass: #4d5c8a;
+    --lamp: #ffd9a0;
+    --sea: #95bac9;
+    --sea-deep: #234172;
+    --sky-fill: #eef3fa;
+    --bounce: #b6aa92;
+    --floor: #d5cebd;
+    --sky-high: #d5e0ea;
+    --sky-low: #efece4;
+  }
+  html[data-mode="dark"]:has(.birth-study) {
+    --ground: #13141a;
+    --ink: #edeae2;
+    --ink-2: #c3c0b8;
+    --ink-3: #94929a;
+    --hair: #343642;
+    --cell: #232530;
+    --nat: #8c9fd8;
+    --hot: #f4854a;
+    --stone: #343a52;
+    --glass: #161926;
+    --lamp: #ffcb80;
+    --sea: #1d2f5c;
+    --sea-deep: #05091a;
+    --sky-fill: #51609a;
+    --bounce: #1a1c29;
+    --floor: #0b0c12;
+    --sky-high: #07080f;
+    --sky-low: #1b2038;
+  }
+</style>
+<style>
+  .birth-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .birth-study :global(.studybar),
+  :global(body:has([data-birth-study]) .site-header) {
+    background: var(--ground);
+  }
+  .birth-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
+  }
+  .birth-study :global(.study-report) {
+    border-top-color: var(--hair);
+  }
+  .birth-study :global([data-opening="birth"]) {
+    --ground-paper: var(--ground);
+    --veil: radial-gradient(ellipse 44% 40% at 14% 50%, var(--ground) 34%, color-mix(in srgb, var(--ground) 70%, transparent) 70%, transparent 100%);
+  }
+  @media (max-width: 767px) {
+    .birth-study :global([data-opening="birth"]) {
+      --veil: linear-gradient(180deg, var(--ground) 0, color-mix(in srgb, var(--ground) 80%, transparent) 34%, transparent 44%);
+    }
+  }
+</style>

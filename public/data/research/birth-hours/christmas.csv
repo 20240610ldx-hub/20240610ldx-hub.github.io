@@ -1,0 +1,13 @@
+﻿group,baseline,before_18_22,holiday_23_25,after_26_28,made_up_share
+br.public,oct-nov,-3,-954,104,0.109
+br.public,nov,230,-861,285,0.5981
+br.public,sep-dec,-238,-1093,-39,0.0
+br.forprofit,oct-nov,725,-1190,659,1.163
+br.forprofit,nov,830,-1129,737,1.388
+br.forprofit,sep-dec,620,-1239,585,0.9726
+mx.ssa,oct-nov,-715,-953,-336,0.0
+mx.ssa,nov,-518,-871,-234,0.0
+mx.ssa,sep-dec,-879,-1028,-449,0.0
+mx.private,oct-nov,788,-1524,514,0.8543
+mx.private,nov,926,-1414,609,1.0856
+mx.private,sep-dec,603,-1612,388,0.6148

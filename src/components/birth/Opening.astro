@@ -1,0 +1,495 @@
+---
+/**
+ * The study's opening: a sea of columns, one to each hour of the week, with the water at nature's height
+ * (scripts/birth). Without WebGL the stills stand in for it (public/birth/still-*.avif, tools/birth/stills.py).
+ */
+import Opening from "../Opening.astro";
+import Waiting from "../Waiting.astro";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import { COUNTRIES, CS, D, DAYS, NAME, SHORT, hourName } from "../../data/forms/birth-hours";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study } = Astro.props;
+const zh = lang === "zh";
+const jp = Math.round(D.countries.jp.tv * 100);
+/** Tuesday at one in the afternoon, against what nature would give that hour */
+const peak = Math.round(D.countries.jp.week[37] / D.countries.jp.natural[37]);
+const lines = [
+  {
+    zh: "要是每个孩子都自己挑时间，一周 168 个钟点会差不多一样高，像一片几乎平静的海。",
+    en: "Had every child chosen its own hour, the week’s 168 hours would stand about level, like a nearly calm sea.",
+  },
+  {
+    zh: `实际不是这样。工作日的白天高出水面，周日的 24 个钟点全沉在水下。要抚平它，日本至少得挪动 ${jp}% 的出生。`,
+    en: `They do not. Weekday daytimes stand out of the water, and all 24 hours of Sunday lie beneath it. To level it, Japan would have to move at least ${jp}% of its births.`,
+  },
+  {
+    zh: `上午 9 点起一道台阶，下午 1、2 点是最高的墙：周二的这两个钟点，出生约是自然钟点的 ${peak} 倍。把高出水面的倒进坑里，正好填平。`,
+    en: `A step rises at nine. The highest wall stands at one and two, when a Tuesday sees ${peak} times the births nature would give. Pour what is above the water into the hollows and it fills them exactly.`,
+  },
+  {
+    zh: "换一个国家，海面换一副样子。巴西、墨西哥、美国做的剖宫产都比日本多，挪动的出生却比日本少。",
+    en: "Change countries and the sea changes. Brazil, Mexico and the United States all operate more often than Japan, yet each moves fewer births.",
+  },
+  {
+    zh: "引产和剖宫产在哪里都是同一套东西。钟点由谁排、照什么排，下面一项项查。",
+    en: "Induction and caesarean section are the same tools everywhere. Who sets the hour, and by what rule, is what the rest of this study checks.",
+  },
+];
+const data = {
+  countries: COUNTRIES.map((c) => ({ id: c, name: NAME[c][lang], short: SHORT[c][lang], week: D.countries[c].week, natural: D.countries[c].natural, tv: D.countries[c].tv, cs: CS[c] })),
+  days: DAYS[lang],
+  daysShort: zh ? ["一", "二", "三", "四", "五", "六", "日"] : ["M", "T", "W", "T", "F", "S", "S"],
+  hour: zh ? "{h} 时" : "{h}:00",
+  moved: zh ? "换了钟点" : "moved",
+  left: zh ? "还换着钟点" : "still out of place",
+  cs: zh ? "剖宫产" : "caesareans",
+  actual: zh ? "实际" : "In fact",
+  natural: zh ? "自然钟点" : "nature",
+  more: zh ? "比自然钟点多 {n}%" : "{n}% more than nature",
+  fewer: zh ? "比自然钟点少 {n}%" : "{n}% fewer than nature",
+  same: zh ? "和自然钟点差不多" : "about as nature would have it",
+  pour: zh ? ["把高出水面的填回坑里", "放回原样"] : ["Pour the peaks into the hollows", "Put them back"],
+  notes: zh ? { nine: "9 点的台阶", one: `下午 1—2 点：${peak} 倍`, weekend: "周日全在水下" } : { nine: "The 9 a.m. step", one: `1–3 p.m.: ${peak}×`, weekend: "Sunday, all under water" },
+};
+const label = zh
+  ? "三维动画：一周 168 个钟点各立一根柱子，水面是自然钟点的高度。工作日的上午和午后高出水面，周末沉在水下；最后四个国家并排。"
+  : "A three-dimensional animation: a column for each of the week’s 168 hours, with water standing at nature’s height. Weekday mornings and afternoons rise above it and weekends sink below; finally four countries side by side.";
+---
+
+<Opening lang={lang} study={study} kind="birth" lines={lines}>
+  <div slot="art" class="art">
+    <canvas data-field role="img" aria-label={label}></canvas>
+    <div class="stills">
+      {(["day", "night"] as const).map((mode) => (
+        <picture class={mode}>
+          <source media="(max-width: 767px)" data-srcset={`/birth/still-${lang}-tall${mode === "night" ? "-night" : ""}.avif`} />
+          <img data-src={`/birth/still-${lang}-wide${mode === "night" ? "-night" : ""}.avif`} width="1100" height="903" loading="lazy" decoding="async" alt={label} />
+        </picture>
+      ))}
+    </div>
+    <div class="labels" data-labels aria-hidden="true"></div>
+    <div class="readout" data-readout hidden aria-live="polite"></div>
+    <p class="meter" data-meter hidden><span></span> <b></b></p>
+    <div class="controls" data-controls>
+      <div class="seg" role="group" aria-label={zh ? "看哪一种一周" : "Which week"}>
+        <button type="button" data-mode-set="0" aria-pressed="false">{zh ? "按自然钟点" : "Nature’s hours"}</button>
+        <button type="button" data-mode-set="1" aria-pressed="false">{zh ? "实际" : "In fact"}</button>
+      </div>
+      <button type="button" class="pour one" data-pour>{data.pour[0]}</button>
+      <div class="chips one" role="group" aria-label={zh ? "换一个国家" : "Another country"}>
+        {COUNTRIES.map((c) => <button type="button" data-country={c} aria-pressed={c === "jp"}>{SHORT[c][lang]}</button>)}
+      </div>
+      <label class="mine one">
+        <span>{zh ? "你生在" : "You were born on"}</span>
+        <select data-my-day aria-label={zh ? "星期几" : "Weekday"}>
+          <option value="">{zh ? "星期几" : "day"}</option>
+          {DAYS[lang].map((d, i) => <option value={i}>{d}</option>)}
+        </select>
+        <select data-my-hour aria-label={zh ? "几点" : "Hour"}>
+          <option value="">{zh ? "几点" : "hour"}</option>
+          {Array.from({ length: 24 }, (_, h) => <option value={h}>{hourName(h, lang)}</option>)}
+        </select>
+      </label>
+    </div>
+    <Waiting lang={lang} until="[data-opening=birth][data-drawn]" kb={60} say={zh ? "正在把出生排进一周" : "Setting out a week of births"}>
+      <svg class="hours-wait" width="98" height="40" viewBox="0 0 98 40" aria-hidden="true">
+        {Array.from({ length: 24 }, (_, h) => <rect x={h * 4 + 1} y={40 - 10 - (h > 7 && h < 18 ? 24 : 12) - (h === 9 || h === 13 ? 4 : 0)} width="2.6" height={(h > 7 && h < 18 ? 24 : 12) + (h === 9 || h === 13 ? 4 : 0) + 8} style={`--i:${h}`} />)}
+      </svg>
+    </Waiting>
+    <script type="application/json" data-birth-json set:html={JSON.stringify(data)} />
+  </div>
+  <p slot="legend" class="key">
+    <span><i class="k sea"></i>{zh ? "水面：自然钟点" : "Water: nature’s hours"}</span>
+    <span><i class="k hot"></i>{zh ? "高出水面：比自然多" : "Above: more than nature"}</span>
+    <span><i class="k deep"></i>{zh ? "水色深：比自然少" : "Dark water: fewer"}</span>
+  </p>
+</Opening>
+
+<!--soon-->
+<script>
+  import { initBirth } from "../../scripts/birth/opening";
+  document.querySelectorAll<HTMLElement>('[data-opening="birth"]').forEach((root) => {
+    initBirth(root);
+    // the stills are fetched only where they are needed
+    const fill = () => {
+      root.querySelectorAll<HTMLSourceElement>("source[data-srcset]").forEach((i) => (i.srcset = i.dataset.srcset!));
+      root.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((i) => (i.src = i.dataset.src!));
+    };
+    new MutationObserver((_, o) => root.hasAttribute("data-nogl") && (o.disconnect(), fill())).observe(root, { attributes: true, attributeFilter: ["data-nogl"] });
+    if (root.hasAttribute("data-nogl")) fill();
+  });
+</script>
+
+<style>
+  .art {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--sky-high) 0%, var(--sky-low) 46%, var(--ground-paper) 100%);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 700ms var(--ease-out);
+    touch-action: pan-y;
+  }
+  :global([data-drawn]) canvas {
+    opacity: 1;
+  }
+  .stills picture {
+    display: none;
+  }
+  :global([data-nogl]) canvas {
+    display: none;
+  }
+  :global([data-nogl]) .stills picture.day {
+    display: contents;
+  }
+  :global(html[data-mode="dark"] [data-nogl]) .stills picture.day {
+    display: none;
+  }
+  :global(html[data-mode="dark"] [data-nogl]) .stills picture.night {
+    display: contents;
+  }
+  .stills img {
+    position: absolute;
+    right: 0;
+    bottom: 4%;
+    width: min(64vw, 1000px);
+    height: auto;
+    max-height: 86%;
+    object-fit: contain;
+    object-position: right bottom;
+  }
+  @media (max-width: 767px) {
+    .stills img {
+      width: 100%;
+      max-height: 56%;
+      bottom: 6%;
+    }
+  }
+  :global([data-nogl]) .controls,
+  :global([data-nogl]) .meter {
+    display: none;
+  }
+  /* the still needs no veil over it */
+  :global(.opening[data-opening="birth"][data-nogl] .stage::before) {
+    display: none;
+  }
+  .labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .labels :global(.l) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    visibility: hidden;
+    font-family: var(--font-sans);
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .labels :global(.day),
+  .labels :global(.hour) {
+    translate: -50% -50%;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    color: var(--fg-1);
+    background: color-mix(in srgb, var(--ground-paper) 62%, transparent);
+  }
+  .labels :global(.rest) {
+    color: var(--hot);
+  }
+  .labels :global(.note) {
+    translate: -50% -100%;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--ground-paper);
+    font-size: 12.5px;
+  }
+  .labels :global(.note[data-side]) {
+    translate: 0 -50%;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+  .labels :global(.panel) {
+    translate: -50% 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 10px;
+    padding: 2px 10px 4px;
+    border-radius: 8px;
+    text-align: center;
+    background: color-mix(in srgb, var(--ground-paper) 74%, transparent);
+  }
+  .labels :global(.panel b) {
+    flex-basis: 100%;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(15px, 1.4vw, 20px);
+    color: var(--ink);
+  }
+  .labels :global(.panel .short) {
+    display: none;
+  }
+  .labels :global(.panel i) {
+    font-style: normal;
+    font-size: 12.5px;
+    color: var(--fg-2);
+  }
+  .meter {
+    position: absolute;
+    z-index: 4;
+    right: var(--grid-margin);
+    top: 76px;
+    margin: 0;
+    display: grid;
+    justify-items: end;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .meter[hidden] {
+    display: none;
+  }
+  .meter b {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(36px, 4.4vw, 62px);
+    line-height: 1.05;
+    color: var(--hot);
+    font-variant-numeric: tabular-nums;
+  }
+  .readout {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 6;
+    display: grid;
+    gap: 2px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--ground-paper);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .readout[hidden] {
+    display: none;
+  }
+  .readout :global(em) {
+    font-style: normal;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .controls {
+    position: absolute;
+    z-index: 5;
+    right: var(--grid-margin);
+    bottom: 74px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    align-items: center;
+    max-width: 62vw;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 300ms var(--ease-out), visibility 0s 300ms;
+    font-family: var(--font-sans);
+    font-size: 13px;
+  }
+  .controls[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 300ms var(--ease-out);
+  }
+  .controls[data-many] .one {
+    display: none;
+  }
+  .seg,
+  .chips {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ground-paper) 88%, transparent);
+    border: 1px solid var(--line);
+  }
+  .controls button,
+  .controls select {
+    border: 0;
+    background: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font: inherit;
+    color: var(--fg-2);
+    cursor: pointer;
+  }
+  .controls button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--ground-paper);
+  }
+  .controls .pour {
+    padding: 9px 16px;
+    background: var(--hot);
+    color: #fff;
+  }
+  .controls .pour:disabled {
+    background: color-mix(in srgb, var(--ground-paper) 88%, transparent);
+    color: var(--fg-3);
+    border: 1px solid var(--line);
+    cursor: default;
+  }
+  .mine {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 3px 3px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ground-paper) 88%, transparent);
+    border: 1px solid var(--line);
+    color: var(--fg-3);
+  }
+  .mine select {
+    padding: 5px 6px;
+    color: var(--fg-1);
+  }
+  .mine select option {
+    color: var(--gray-950);
+  }
+  .key {
+    display: flex;
+    gap: var(--space-16);
+    align-items: center;
+    margin: 0;
+  }
+  .key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .k {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .k.sea {
+    background: var(--sea);
+  }
+  .k.hot {
+    background: var(--hot);
+  }
+  .k.deep {
+    background: var(--sea-deep);
+  }
+  .hours-wait rect {
+    fill: currentColor;
+    opacity: clamp(0.12, calc(var(--p, 0) * 24 - var(--i)), 0.85);
+  }
+  /* without motion the picture keeps to the first screen and fades into the paper; the lines follow on plain ground */
+  /* the stage begins 60px down, under the study bar: the picture ends where the first screen does */
+  :global(.opening[data-opening="birth"][data-flat]) .art {
+    bottom: auto;
+    height: calc(100svh - 60px);
+  }
+  :global(section.opening[data-opening="birth"][data-flat] .stage) .meter {
+    top: 104px;
+  }
+  /* flat, the stage is taller than the screen and the veil would stretch over the picture */
+  :global(section.opening[data-opening="birth"][data-flat] .stage::before) {
+    display: none;
+  }
+  :global(.opening[data-opening="birth"][data-flat]) canvas {
+    mask-image: linear-gradient(#000 82%, transparent);
+  }
+  :global(section.opening[data-opening="birth"][data-flat] .stage .title) {
+    min-height: 68svh;
+  }
+  /* on a phone the words stand at the top, as they do when the stage moves; the picture has the rest of the screen */
+  @media (max-width: 767px) {
+    :global(section.opening[data-opening="birth"][data-flat] .stage .words) {
+      padding-top: 104px;
+    }
+    :global(section.opening[data-opening="birth"][data-flat] .stage .title) {
+      min-height: calc(100svh - 164px);
+    }
+    :global(section.opening[data-opening="birth"][data-flat] .stage) .meter {
+      top: 43%;
+    }
+  }
+  @media (max-width: 767px) {
+    .controls {
+      right: 10px;
+      left: 10px;
+      bottom: 58px;
+      max-width: none;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .controls button {
+      padding: 5px 9px;
+    }
+    .controls .pour {
+      padding: 7px 12px;
+    }
+    .mine {
+      display: none;
+    }
+    .meter {
+      top: 43%;
+      right: 14px;
+    }
+    .meter b {
+      font-size: 32px;
+    }
+    .labels :global(.day),
+    .labels :global(.hour) {
+      font-size: 10px;
+    }
+    .labels :global(.day) {
+      padding: 0 1px;
+      background: none;
+    }
+    .labels :global(.panel) {
+      flex-direction: column;
+      align-items: center;
+      row-gap: 0;
+      padding: 2px 2px 4px;
+      /* four columns stand side by side on a phone: each name and figure keeps to its own */
+      max-width: 19vw;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.35;
+    }
+    .labels :global(.panel .long) {
+      display: none;
+    }
+    .labels :global(.panel .short) {
+      display: inline;
+    }
+    .labels :global(.panel b) {
+      flex-basis: auto;
+      font-size: 14px;
+    }
+    .labels :global(.panel i) {
+      font-size: 10.5px;
+    }
+  }
+</style>
