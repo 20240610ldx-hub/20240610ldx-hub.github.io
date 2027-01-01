@@ -18,6 +18,7 @@ import { switchboardDownload } from "./studies/switchboard-operators-download";
 import { examinationMobilityDownload } from "./studies/examination-mobility-download";
 import { sovietCollapseDownload } from "./studies/soviet-collapse-download";
 import { birthHoursDownload } from "./studies/birth-hours-download";
+import { thinningMoneyDownload } from "./studies/thinning-money-download";
 
 export interface DataFile {
   /** under public/ */
@@ -263,4 +264,5 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
   "examination-mobility": examinationMobilityDownload,
   "soviet-collapse": sovietCollapseDownload,
   "birth-hours": birthHoursDownload,
+  "thinning-money": thinningMoneyDownload,
 };

@@ -1,0 +1,767 @@
+---
+/**
+ * The study's form: a table under one lamp. A Roman silver coin is swept by a line that shows what metal is under the
+ * face; three later emperors follow and the silver thins; the four stand in line over the price of wheat; a Ming note
+ * comes down with the thousand copper cash it was meant to be worth, and the cash fall away; the money turns into a
+ * ledger. scripts/thin/view.ts draws it, opening.ts moves it. Without them the words follow one another, each with a
+ * picture (public/thinning-money/still-*.avif).
+ */
+import Waiting from "../Waiting.astro";
+import { formatDate, phrases, words } from "../../lib/text";
+import { arrow } from "../../lib/icons";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import SHAPES from "../../data/forms/thinning-money-coins.json";
+import D from "../../data/studies/thinning-money-data.json";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study: s } = Astro.props;
+const zh = lang === "zh";
+const cut = s.title[lang].search(/[：:]/), head = s.title[lang].slice(0, cut), rest = s.title[lang].slice(cut + 1).trim().replace(/^[a-z]/, (c) => c.toUpperCase());
+
+type Say = { pose: string; run: number; h: string; body: string; aside?: string; more?: [string, string]; still?: string };
+const says: Say[] = zh
+  ? [
+      { pose: "title", run: 0.9, h: s.title.zh, body: "这是一枚两千年前的罗马银币。往下滚，看它里面有多少银子。" },
+      { pose: "coin", run: 0.9, h: "正面是他自己", body: "公元前 29 到前 27 年间铸的第纳尔，重 3.8 克。头像是屋大维，不久以后他改称奥古斯都。", aside: "照片来自大都会艺术博物馆的开放馆藏。" },
+      { pose: "cut", run: 1.3, h: "里面几乎全是银", body: "奥古斯都一朝的第纳尔，研究者钻开币缘取样测过：含银 98.6%。扫描线扫过的地方，按这个比例画出银和铜的颗粒。", aside: "颗粒是示意图，不是这一枚的显微照片；成色来自奥古斯都时期的另外 10 枚钱。", still: "cut" },
+      { pose: "marcus", run: 1.0, h: "两百年后", body: "马可·奥勒留在位，帝国在多瑙河打了多年的仗，瘟疫正在蔓延。这时的第纳尔，银大约还有四分之三。" },
+      { pose: "severus", run: 1.2, h: "再过三十年，铜过了一半", body: "塞维鲁时期，含银约 45%。右半边是它本来的样子，看上去仍是银白色：铸币厂会把表层的铜蚀掉，让它像好钱。", still: "severus" },
+      { pose: "aurelian", run: 1.0, h: "到奥勒良，只剩一层影子", body: "公元 270 年代，帝国流通的主力银币含银不到 5%。照片上这一枚，看上去已经和铜钱差不多了。" },
+      { pose: "price", run: 1.7, h: "麦价很久没跟着涨", body: "罗马治下的埃及，一阿塔巴小麦在公元 165 年以前平均 8.1 德拉克马，到 274 年也只有十几。之后突然涨了约十倍。", aside: "百分比是同时期钱币的测定值，不是这四枚的；左半按它画出金属成分。埃及用自己的铸币，麦价只代表一个行省。", still: "price", more: ["price", "麦价为什么迟迟不动"] },
+      { pose: "note", run: 1.2, h: "一千多年后，换成了纸", body: "1375 年，明朝发行大明宝钞。面值一贯的钞，官定换铜钱一千文。旁边就是一千枚铜钱。", still: "note" },
+      { pose: "cash", run: 1.5, h: "纸还在，钱没了", body: "不到二十年，东南一些地方一百六十文就能换走一贯钞；五十年后，按米价只值五十文上下；一百年后，《明史》说一贯钞换不到一文钱。", more: ["paper", "宋、元、明的纸钱"], still: "cash" },
+      { pose: "ledger", run: 1.3, h: "后来的国家学会了长期借钱", body: "拿破仑战争以后，英国的公债是国民收入的 1.8 倍。它没有把钱变薄：九十年里财政结余付清了利息，公债本金还略有减少，债务率主要随经济长大降了下来，物价也略有下降。", more: ["britain", "两笔债，两种还法"], still: "ledger" },
+      { pose: "twice", run: 1.1, h: "第二次不一样了", body: "第二次世界大战以后，公债到了国民收入的 2.7 倍，1990 年降到 28%。记账拆开看，通胀一项压低了 274 点，可同期利息又抬回 179 点。两下相抵约 95 点，和经济增长的 99 点差不多，财政结余只占 65 点。", still: "twice" },
+      { pose: "roads", run: 0.9, h: "缺钱的时候，路只有几条", body: "哪条路在什么时候走得通？钱在什么情况下会失控？下面用两千年的材料和几组自己算的数来回答。" },
+    ]
+  : [
+      { pose: "title", run: 0.9, h: s.title.en, body: "This is a Roman silver coin two thousand years old. Scroll to see how much silver is inside it." },
+      { pose: "coin", run: 0.9, h: "His own face on the front", body: "A denarius struck between 29 and 27 BC, weighing 3.8 g. The head is Octavian, soon to be called Augustus.", aside: "Photograph from the Metropolitan Museum of Art’s open-access collection." },
+      { pose: "cut", run: 1.3, h: "Inside, nearly all silver", body: "Researchers have drilled into the edges of denarii from Augustus’ reign and analysed the cores: 98.6% silver. Where the line passes, silver and copper grains are drawn in that proportion.", aside: "The grains are a diagram, not a micrograph of this coin; the fineness is from ten other coins of the reign.", still: "cut" },
+      { pose: "marcus", run: 1.0, h: "Two centuries later", body: "Under Marcus Aurelius the empire is fighting a long war on the Danube and plague is spreading. The denarius is still about three quarters silver." },
+      { pose: "severus", run: 1.2, h: "Thirty years on, more than half is copper", body: "Under Septimius Severus it holds about 45% silver. The right half shows it as it is: still silvery. The mint stripped copper from the surface so that it would pass for good money.", still: "severus" },
+      { pose: "aurelian", run: 1.0, h: "By Aurelian, a shadow is left", body: "In the 270s the empire’s main silver coin holds less than 5% silver. The one pictured already looks much like bronze." },
+      { pose: "price", run: 1.7, h: "Wheat did not follow for a long time", body: "In Roman Egypt an artaba of wheat averaged 8.1 drachmas before AD 165 and was still in the teens up to 274. Then it jumped about tenfold.", aside: "The percentages are analyses of coins of the same period, not of these four; the left halves are drawn from them. Egypt had its own coinage: the price is one province’s.", still: "price", more: ["price", "Why the price held so long"] },
+      { pose: "note", run: 1.2, h: "A thousand years later, paper", body: "In 1375 the Ming issued the Great Ming treasure note. A one-string note was officially worth a thousand copper cash. Here are the thousand.", still: "note" },
+      { pose: "cash", run: 1.5, h: "The paper stayed, the money went", body: "Within twenty years, in parts of the south-east, 160 cash bought a one-string note; after fifty, going by the price of rice, it was worth about 50; after a century the History of Ming says it was not worth one.", more: ["paper", "Paper money in Song, Yuan and Ming"], still: "cash" },
+      { pose: "ledger", run: 1.3, h: "Later states learned to borrow for the long term", body: "After the Napoleonic wars Britain’s public debt was 1.8 times national income. It did not thin its money: for ninety years budget surpluses paid the interest and trimmed the principal a little, the ratio fell mainly as the economy grew, and prices even fell.", more: ["britain", "Two debts, two ways out"], still: "ledger" },
+      { pose: "twice", run: 1.1, h: "The second time was different", body: "After the Second World War the debt reached 2.7 times national income; by 1990 it was 28%. Taken apart, inflation pushed it down by 274 points while interest pushed it back up by 179. Net, that is about 95 points, close to the 99 from growth; budget surpluses gave 65.", still: "twice" },
+      { pose: "roads", run: 0.9, h: "A government short of money has only a few roads", body: "Which road works, and when? What makes money run away? Two thousand years of evidence, and some calculations of our own, follow." },
+    ];
+let top = 0;
+const at = says.map((p) => ((top += p.run), top - p.run));
+const total = top;
+
+const coinTags = zh
+  ? [["98.6%", "奥古斯都时代 · 钻孔取样 10 枚", "公元前 29—27"], ["75.8%", "176—179 年 · 化学分析 10 枚", "176—177"], ["44.9%", "198—211 年 · 化学分析 35 枚", "202—210"], ["<5%", "270 年代 · 金属分析", "270—275"]]
+  : [["98.6%", "Augustus’ reign · cores from 10 coins", "29–27 BC"], ["75.8%", "AD 176–179 · 10 coins analysed", "176–177"], ["44.9%", "AD 198–211 · 35 coins analysed", "202–210"], ["<5%", "the 270s · metal analyses", "270–275"]];
+const cash = zh ? [[1375, "1000 文"], [1393, "160 文"], [1426, "约 50 文"], [1475, "不到 1 文"]] : [[1375, "1,000 cash"], [1393, "160 cash"], [1426, "about 50"], [1475, "less than 1"]];
+const data = {
+  coins: SHAPES,
+  silver: { augustus: 98.6, marcus: 75.8, severus: 44.9, aurelian: 4 },
+  cash,
+};
+
+/* ── the price of wheat (Harper 2016): year across, drachmas on a log scale ── */
+const X = (y: number) => 52 + ((y + 10) / 310) * 650, Y = (v: number) => 186 - (Math.log(v / 4) / Math.log(300 / 4)) * 160;
+const price = `M${X(30)} ${Y(8.1)}H${X(165)}V${Y(17.2)}H${X(249)}V${Y(16.6)}H${X(274)}`;
+const estimate = `M${X(274)} ${Y(16.6)}L${X(283)} ${Y(170)}H${X(298)}`; // "about tenfold", not a series
+
+/* ── Britain's debt ── */
+const LX = (y: number) => 44 + ((y - 1700) / 324) * 660, LY = (v: number) => 318 - (v / 290) * 290;
+const uk = D.uk_debt as [number, number][];
+const line = (a: number, b: number) => uk.filter(([y]) => y >= a && y <= b).map(([y, v], i) => `${i ? "L" : "M"}${LX(y).toFixed(1)} ${LY(v).toFixed(1)}`).join("");
+const roads = zh
+  ? [["加税", "从今天的人手里拿"], ["借钱", "跟明天的人商量"], ["掺铜", "让一枚钱少含一点银"], ["印钞", "让一张纸顶一串钱"], ["压低利率", "让存钱的人悄悄吃亏"], ["赖账", "不还，或者少还"]]
+  : [["Tax", "take it from people today"], ["Borrow", "settle it with people tomorrow"], ["Debase", "put less silver in each coin"], ["Print", "let a sheet stand for a string of coins"], ["Hold rates down", "let savers lose quietly"], ["Default", "pay less, or nothing"]];
+const label = zh ? "一张灯下的桌子，上面摆着罗马银币；扫描线扫过的地方显出银和铜的颗粒。" : "A table under a lamp with a Roman silver coin; behind a sweeping line, grains of silver and copper show.";
+---
+
+<section class="tm" data-thin data-lang={lang} data-read-hide style={`--run:${total}`} aria-label={zh ? "钱币桌" : "The coin table"}>
+  <script is:inline>document.currentScript.parentNode.setAttribute("data-live", "");</script>
+  <script type="application/json" data-thin-json set:html={JSON.stringify(data)} />
+  <div class="stage" data-stage>
+    <picture>
+      <source media="(max-aspect-ratio: 5/6)" data-srcset="/thinning-money/first-tall.avif" />
+      <img class="first" data-src="/thinning-money/first.avif" width="1440" height="900" alt="" aria-hidden="true" fetchpriority="high" />
+    </picture>
+    <noscript><img class="first" src="/thinning-money/first.avif" width="1440" height="900" alt="" /></noscript>
+    <script is:inline>
+      {
+        const all = document.currentScript.parentNode.querySelector("picture").children, img = all[all.length - 1];
+        const its = (f) => (document.documentElement.dataset.mode === "dark" ? f.replace(".avif", "-night.avif") : f);
+        for (const i of all) i === img ? (i.src = its(i.dataset.src)) : (i.srcset = its(i.dataset.srcset));
+      }
+    </script>
+    <canvas role="img" aria-label={label}></canvas>
+    <Waiting lang={lang} until="[data-thin][data-drawn],[data-thin]:not([data-live])" kb={90} needs={["fetch:/thinning-money/augustus.webp"]} say={zh ? "正在称这枚银币" : "Weighing the coin"}>
+      <svg class="scale" width="64" height="40" viewBox="0 0 64 40"><path class="post" d="M32 8V36M20 37H44" /><g class="beam"><path d="M8 10H56M8 10L3 22H13ZM56 10L51 22H61Z" /></g><circle cx="32" cy="8" r="3" /></svg>
+    </Waiting>
+
+    <div class="over" aria-hidden="true">
+      {coinTags.map(([v, how, years], i) => (
+        <div class="tag coin" data-tag={i}>
+          <b>{v}</b>
+          <span class="alone">{how}</span>
+          <span class="inrow">{years}</span>
+        </div>
+      ))}
+      <div class="cashcount" data-cash>
+        <span>{zh ? "一贯钞，换" : "A one-string note buys"}</span>
+        <b data-cash-now>{cash[0][1]}</b>
+        <small><span data-cash-year>{cash[0][0]}</span>{zh ? " 年" : ""}</small>
+      </div>
+      <svg class="wheat" data-price viewBox="0 0 720 214">
+        <text class="ttl" x="0" y="14">{zh ? "埃及的麦价（德拉克马／阿塔巴，对数刻度）" : "Wheat in Egypt (drachmas per artaba, log scale)"}</text>
+        {[[30, 165, 5, 12], [166, 249, 12, 24], [250, 274, 12, 24]].map(([a, b, lo, hi]) => <rect class="range" x={X(a)} y={Y(hi)} width={X(b) - X(a)} height={Y(lo) - Y(hi)} />)}
+        {D.wheat_points.map(([y, v]) => <circle class="one" cx={X(y)} cy={Y(v)} r="3" />)}
+        {[10, 100].map((v) => <g><path class="grid" d={`M${X(-10)} ${Y(v)}H${X(300)}`} /><text class="axis" x={X(-10) - 6} y={Y(v) + 4} text-anchor="end">{v}</text></g>)}
+        {[1, 100, 200, 300].map((y) => <text class="axis" x={X(y)} y="206" text-anchor="middle">{y === 1 ? (zh ? "公元 1 年" : "AD 1") : y}</text>)}
+        <path class="reform" d={`M${X(274)} ${Y(300)}V${Y(4)}`} />
+        <text class="note" x={X(274) - 8} y={Y(52)} text-anchor="end">{zh ? "274 年改革" : "reform of 274"}</text>
+        <path class="line" data-draw d={price} />
+        <path class="line est" d={estimate} />
+        <text class="val" x={X(96)} y={Y(8.1) - 10}>8.1</text>
+        <text class="val" x={X(206)} y={Y(17.2) - 10}>17.2</text>
+        <text class="val" x={X(258)} y={Y(16.6) + 32} text-anchor="middle">16.6</text>
+        <text class="val jump" x={X(274) - 8} y={Y(92)} text-anchor="end">{zh ? "约 ×10" : "≈ ×10"}</text>
+      </svg>
+      <div class="book" data-ledger>
+        <p class="lh">{zh ? "英国公债 ÷ 国民收入" : "Britain: public debt ÷ national income"}</p>
+        <svg viewBox="0 0 720 346">
+          {Array.from({ length: 11 }, (_, i) => (i + 1) * 25).map((v) => <path class="rule" d={`M0 ${LY(v)}H720`} />)}
+          <path class="margin" d={`M${LX(1700)} -6V322`} />
+          {[100, 200].map((v) => <g><path class="grid" d={`M${LX(1700)} ${LY(v)}H${LX(2024)}`} /><text class="axis" x={LX(1700) - 6} y={LY(v) + 4} text-anchor="end">{v}%</text></g>)}
+          {[1700, 1800, 1900, 2000].map((y) => <text class="axis" x={LX(y)} y="340" text-anchor="middle">{y}</text>)}
+          <path class="all" data-draw d={line(1700, 2024)} />
+          <path class="first-debt" data-draw d={line(1821, 1913)} />
+          <path class="second-debt" data-draw d={line(1946, 1990)} />
+          <g class="m1">
+            <circle cx={LX(1821)} cy={LY(182.9)} r="3.5" /><text class="val" x={LX(1821) - 8} y={LY(182.9) - 10} text-anchor="end">1821 · 183%</text>
+            <circle cx={LX(1913)} cy={LY(27.9)} r="3.5" /><text class="val" x={LX(1913)} y={LY(27.9) + 20} text-anchor="middle">1913 · 28%</text>
+            <text class="how surplus" x={LX(1880)} y={LY(158)} text-anchor="middle">{zh ? "结余付利息" : "interest paid"}</text>
+          </g>
+          <g class="m2">
+            <circle cx={LX(1946)} cy={LY(269.8)} r="3.5" /><text class="val" x={LX(1946) - 8} y={LY(269.8) + 4} text-anchor="end">1946 · 270%</text>
+            <circle cx={LX(1990)} cy={LY(28.3)} r="3.5" /><text class="val" x={LX(1990)} y={LY(28.3) + 20} text-anchor="middle">1990 · 28%</text>
+            <text class="how inflation" x={LX(2024) + 12} y={LY(236)} text-anchor="end">{zh ? "通胀 −274" : "inflation −274"}<tspan x={LX(2024) + 12} dy="1.3em">{zh ? "利息 +179" : "interest +179"}</tspan></text>
+          </g>
+        </svg>
+      </div>
+      <ul class="ways" data-roads>
+        {roads.map(([r, how], i) => <li class={`r${i}`}><b>{r}</b><span>{how}</span></li>)}
+      </ul>
+    </div>
+
+    <div class="says">
+      {says.map((p, i) => (
+        <div class:list={["say", p.pose]} data-say={i} data-pose={p.pose} data-on={i === 0 ? "" : undefined} data-still={p.still}>
+          {p.still && <noscript><img class="alone" src={`/thinning-money/still-${p.still}.avif`} alt="" loading="lazy" /></noscript>}
+          {i === 0 ? (
+            <>
+              <p class="date">{formatDate(new Date(s.date), lang)}</p>
+              <h1>
+                <span class="lead">{head}</span>
+                <span class="rest">{zh ? phrases(rest).map((q) => <span class="ph" set:html={words(q)} />) : rest}</span>
+              </h1>
+            </>
+          ) : <h2>{zh ? phrases(p.h).map((q) => <span class="ph" set:html={words(q)} />) : p.h}</h2>}
+          <p class="body">{p.body}</p>
+          {p.aside && <p class="aside">{p.aside}</p>}
+          {i === 0 && <p class="go"><a href="#report">{zh ? "直接看报告" : "Go straight to the report"}</a></p>}
+          {p.more && <p class="go"><a href={`#${p.more[0]}`}>{p.more[1]} <Fragment set:html={arrow({ bold: true })} /></a></p>}
+          {p.pose === "roads" && <p class="go"><a href="#report">{zh ? "开始看报告" : "Read the report"} <Fragment set:html={arrow({ bold: true })} /></a></p>}
+        </div>
+      ))}
+    </div>
+  </div>
+  {says.map((p, i) => <span class="step" id={`tm-${p.pose}`} style={`--at:${at[i]};--span:${p.run}`} />)}
+</section>
+
+<!--soon-->
+<script>
+  import { initThin } from "../../scripts/thin/opening";
+  document.querySelectorAll<HTMLElement>("[data-thin]").forEach(initThin);
+</script>
+
+<style>
+  .tm {
+    position: relative;
+    color: var(--ink);
+    --edge: max(var(--grid-margin), calc((100vw - var(--grid-max)) / 2 + var(--grid-margin)));
+  }
+  .stage {
+    padding: clamp(24px, 4vw, 56px) var(--edge) var(--space-48);
+    --wait-ink: var(--ink);
+  }
+  canvas,
+  .first,
+  .over {
+    display: none;
+  }
+  .tm[data-live] {
+    height: calc(100svh - 60px + var(--run) * 100svh);
+  }
+  .tm[data-live] .stage {
+    position: sticky;
+    top: 60px;
+    height: calc(100svh - 60px);
+    min-height: 560px;
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--tm-table);
+  }
+  .tm[data-live] :is(canvas, .first, .over) {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .first {
+    object-fit: cover;
+  }
+  canvas {
+    opacity: 0;
+    transition: opacity 600ms var(--ease-out);
+  }
+  .tm[data-drawn] canvas {
+    opacity: 1;
+  }
+  .over {
+    pointer-events: none;
+    font-family: var(--font-sans);
+  }
+  .step {
+    position: absolute;
+    left: 0;
+    top: calc(var(--at) * 100svh);
+    height: calc(var(--span) * 100svh);
+    pointer-events: none;
+  }
+  .scale .post,
+  .scale .beam path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  .scale circle {
+    fill: currentColor;
+  }
+  .scale .beam {
+    transform-origin: 32px 8px;
+    rotate: calc((1 - var(--p)) * -14deg);
+  }
+
+  /* ───────── words ───────── */
+  .says {
+    display: grid;
+    gap: var(--space-48);
+  }
+  .say {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    max-width: 30em;
+    font-size: 17px;
+    line-height: 1.68;
+  }
+  .say :is(p, h1, h2) {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  .say :global(.alone) {
+    width: min(960px, 100%);
+    height: auto;
+  }
+  h1 {
+    display: grid;
+    gap: 0.1em;
+    font-family: var(--font-serif);
+    font-weight: 400;
+  }
+  h1 .lead {
+    font-size: clamp(44px, 5.5vw, 84px);
+    line-height: 1.08;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  h1 .rest {
+    font-size: clamp(22px, 2.3vw, 34px);
+    line-height: 1.3;
+    color: var(--ink-2);
+    text-wrap: balance;
+  }
+  :global(:lang(en)) h1 .lead {
+    font-size: clamp(40px, 5.2vw, 82px);
+    letter-spacing: -0.025em;
+  }
+  h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(27px, 2.7vw, 42px);
+    line-height: 1.22;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .ph {
+    display: inline-block;
+  }
+  .date {
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: var(--ink-3);
+  }
+  .aside {
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: var(--ink-3);
+  }
+  .go {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .go a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .go :global(svg) {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+  }
+  .tm[data-live] .say {
+    position: absolute;
+    left: var(--edge);
+    top: 50%;
+    translate: 0 -50%;
+    max-width: min(29em, 40vw);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 240ms, visibility 240ms;
+  }
+  .tm[data-live] .say[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 420ms 110ms, visibility 0s;
+  }
+  .tm[data-live] .say.title {
+    max-width: min(38em, 50vw);
+  }
+  .tm[data-live] .say:is(.price) {
+    top: auto;
+    bottom: clamp(20px, 4.5vh, 52px);
+    translate: none;
+    max-width: min(23em, 27vw);
+    font-size: 15.5px;
+  }
+  .tm[data-live] .say.price h2 {
+    font-size: clamp(24px, 2vw, 32px);
+  }
+  .tm[data-live] .say:is(.ledger, .twice) {
+    max-width: min(22em, 30vw);
+  }
+  .tm[data-live] .say:is(.note, .cash) {
+    max-width: min(24em, 32vw);
+  }
+  .tm[data-live] .say.roads {
+    left: 50%;
+    top: clamp(28px, 8vh, 90px);
+    translate: -50% 0;
+    justify-items: center;
+    text-align: center;
+    width: min(36em, 100vw - 2 * var(--edge));
+    max-width: none;
+  }
+
+  /* ───────── over the table ───────── */
+  .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    display: grid;
+    justify-items: center;
+    width: max-content;
+    margin-left: -110px;
+    min-width: 220px;
+    text-align: center;
+    will-change: transform, opacity;
+  }
+  .tag b {
+    font-family: var(--font-serif);
+    font-size: clamp(26px, 2.8vw, 44px);
+    line-height: 1.1;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .tag span {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .tag .inrow {
+    display: none;
+  }
+  .tag[data-row] .alone {
+    display: none;
+  }
+  .tag[data-row] .inrow {
+    display: block;
+  }
+  .tag[data-row] b {
+    font-size: clamp(19px, 2vw, 30px);
+  }
+  .cashcount {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    display: grid;
+    justify-items: center;
+    width: 220px;
+    margin: -92px 0 0 -110px;
+    text-align: center;
+  }
+  .cashcount span {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .cashcount b {
+    font-family: var(--font-serif);
+    font-size: clamp(28px, 3vw, 46px);
+    line-height: 1.12;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .cashcount small {
+    font-size: 13px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .wheat {
+    position: absolute;
+    opacity: 0;
+    right: var(--edge);
+    bottom: clamp(16px, 3.5vh, 40px);
+    width: min(63vw, 900px);
+    height: auto;
+    overflow: visible;
+  }
+  .wheat .ttl {
+    font-size: 13px;
+    fill: var(--ink-2);
+  }
+  .wheat .range {
+    fill: var(--ink);
+    opacity: 0.07;
+  }
+  .wheat .grid,
+  .book .grid {
+    stroke: var(--hair);
+    stroke-width: 1;
+    fill: none;
+  }
+  .wheat .axis,
+  .book .axis {
+    font-size: 11.5px;
+    fill: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .wheat .line {
+    fill: none;
+    stroke: var(--copper);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+  .wheat .line.est {
+    stroke-dasharray: 1 7;
+    stroke-linecap: round;
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out);
+  }
+  .wheat[data-est] .line.est {
+    opacity: 1;
+  }
+  .wheat .one {
+    fill: var(--ink-3);
+    opacity: 0.6;
+  }
+  .wheat .reform {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+  .wheat .note {
+    font-size: 12px;
+    fill: var(--ink-2);
+  }
+  .wheat .val {
+    font-size: 15px;
+    font-weight: 650;
+    fill: var(--ink);
+    font-variant-numeric: tabular-nums;
+    text-anchor: middle;
+  }
+  .wheat .val.jump {
+    text-anchor: end;
+    fill: var(--copper);
+  }
+  .book {
+    position: absolute;
+    right: var(--edge);
+    top: 50%;
+    translate: 0 calc(-50% + var(--rise, 0px));
+    width: min(58vw, 840px, 150vh - 130px);
+    padding: 20px 22px 12px;
+    visibility: hidden;
+    opacity: 0;
+    /* ruled in its own drawing: a CSS gradient on a card this large cost a 200–400 ms frame the first time */
+    background: var(--ledger-paper);
+    box-shadow: 0 1px 2px rgb(30 24 14 / 0.18), 0 18px 40px rgb(30 24 14 / 0.16);
+  }
+  .book .lh {
+    margin: 0 0 6px calc(5.7% + 10px);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .book svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .book path {
+    fill: none;
+    stroke-linejoin: round;
+  }
+  .book :is(.rule, .margin) {
+    stroke: color-mix(in srgb, var(--ledger-rule) 55%, transparent);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .book .margin {
+    stroke: color-mix(in srgb, var(--seal) 35%, transparent);
+  }
+  .book .all {
+    stroke: var(--ink);
+    stroke-width: 1.6;
+  }
+  .book .first-debt {
+    stroke: var(--surplus);
+    stroke-width: 4.5;
+  }
+  .book .second-debt {
+    stroke: var(--inflation);
+    stroke-width: 4.5;
+  }
+  .book circle {
+    fill: var(--ink);
+  }
+  .book .val {
+    font-size: 13px;
+    font-weight: 650;
+    fill: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .book .how {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .book .how.surplus {
+    fill: var(--surplus);
+  }
+  .book .how.inflation {
+    fill: var(--inflation);
+  }
+  .book .m2 {
+    opacity: 0;
+    transition: opacity 500ms 300ms var(--ease-out);
+  }
+  .book[data-second] .m2 {
+    opacity: 1;
+  }
+  .ways {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(36px, 20vh, 230px);
+    translate: -50% 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    width: min(900px, 100vw - 2 * var(--edge));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    visibility: hidden;
+    opacity: 0;
+  }
+  .ways li {
+    display: grid;
+    gap: 6px;
+    padding: 18px 16px 20px;
+    border-top: 3px solid var(--road, var(--ink));
+    background: color-mix(in srgb, var(--ledger-paper) 88%, transparent);
+  }
+  .ways b {
+    font-family: var(--font-serif);
+    font-size: clamp(20px, 2.2vw, 30px);
+    line-height: 1.2;
+  }
+  .ways span {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .ways .r2,
+  .ways .r3 {
+    --road: var(--copper);
+  }
+  .ways .r0,
+  .ways .r1 {
+    --road: var(--surplus);
+  }
+  .ways .r4,
+  .ways .r5 {
+    --road: var(--inflation);
+  }
+
+  @media (max-width: 899.98px) {
+    .tm[data-live] .say,
+    .tm[data-live] .say:is(.title, .price, .ledger, .twice, .note, .cash) {
+      top: auto;
+      bottom: 0;
+      translate: none;
+      left: 0;
+      right: 0;
+      max-width: none;
+      width: auto;
+      padding: 56px var(--edge) calc(18px + env(safe-area-inset-bottom));
+      gap: 8px;
+      font-size: 15.5px;
+      line-height: 1.6;
+      background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tm-table) 90%, transparent) 46px, var(--tm-table) 100%);
+    }
+    .tm[data-live] .say.roads {
+      top: 18px;
+      bottom: auto;
+      left: 0;
+      right: 0;
+      translate: none;
+      width: auto;
+      padding: 0 var(--edge);
+      background: none;
+      font-size: 15px;
+    }
+    .tm[data-live] .say.price .aside,
+    .tm[data-live] .say.price .go {
+      display: none;
+    }
+    .tag:not([data-row]) {
+      width: 260px;
+      margin-left: -130px;
+    }
+    .say .aside {
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .tm[data-live] h2 {
+      font-size: 23px;
+    }
+    .tm[data-live] .say.price h2 {
+      font-size: 22px;
+    }
+    h1 .lead {
+      font-size: clamp(38px, 11.4vw, 60px);
+    }
+    .tag {
+      margin-left: -72px;
+      min-width: 144px;
+      width: 144px;
+    }
+    .tag span {
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .wheat {
+      right: 0;
+      left: 0;
+      margin: 0 auto;
+      width: calc(100vw - 28px);
+      bottom: 236px;
+    }
+    .wheat .ttl {
+      font-size: 26px;
+    }
+    .wheat .axis,
+    .wheat .note {
+      font-size: 23px;
+    }
+    .wheat .val {
+      font-size: 29px;
+    }
+    .book {
+      right: 0;
+      left: 0;
+      margin: 0 auto;
+      width: calc(100vw - 24px);
+      top: 36%;
+      padding: 12px 8px 6px;
+    }
+    .book .lh {
+      font-size: 13px;
+    }
+    .book .axis {
+      font-size: 21px;
+    }
+    .book .val {
+      font-size: 24px;
+    }
+    .book .how {
+      font-size: 26px;
+    }
+    :global(:lang(en)) .book .how.inflation {
+      font-size: 21px;
+    }
+    .ways {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      bottom: 14vh;
+      width: calc(100vw - 28px);
+    }
+    .ways li {
+      padding: 12px 12px 14px;
+      gap: 3px;
+    }
+    .ways span {
+      font-size: 12.5px;
+    }
+  }
+  @media (max-width: 899.98px) and (max-height: 720px) {
+    .say .aside {
+      display: none;
+    }
+    .wheat {
+      bottom: 204px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .say,
+    canvas,
+    .book .m2 {
+      transition: none !important;
+    }
+  }
+  @media print {
+    .tm {
+      display: none;
+    }
+  }
+</style>

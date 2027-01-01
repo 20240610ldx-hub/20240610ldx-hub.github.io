@@ -497,4 +497,32 @@ export const recordNotes: Record<string, {
       },
     },
   },
+  'thinning-money': {
+    source: {
+      zh: '钱币成色取自钻孔与化学分析（Butcher、Ponting 等），麦价取自 Harper（2016），中国材料引《汉书》《宋史》《元史》《明史》，元代发钞量取自 Guan、Palma 与 Wu，金圆券汇价引美国外交文件，民国物价与财政取自张公权（1958），长期数据用 IMF、JST 与英格兰银行。',
+      en: 'Coin fineness from drilled and chemical analyses (Butcher, Ponting and others), wheat prices from Harper (2016), Chinese cases from the Han, Song, Yuan and Ming histories, Yuan note issues from Guan, Palma and Wu, gold yuan rates from US diplomatic cables, Republican prices and finance from Chang Kia-ngau (1958), long-run data from the IMF, JST and the Bank of England.',
+    },
+    method: {
+      zh: '规则先写定：把每一段大幅降债的逐年变化拆成利息、增长、通胀、基本盈余和其他，并换阈值、价格指标、收支数据来源和记法复算。',
+      en: 'With rules fixed in advance, each large fall in debt was split year by year into interest, growth, inflation, primary balance and a remainder, and recomputed under other thresholds, price measures, budget data and ways of counting.',
+    },
+    evidence: {
+      fact: {
+        zh: '1948 年 8 月金圆券限额 20 亿元，1949 年 3 月初美国总领事馆电报称发行额已达 710 亿元。',
+        en: 'The gold yuan was capped at 2 billion in August 1948; a US consulate cable reported 71 billion in circulation in early March 1949.',
+      },
+      estimate: {
+        zh: '1980 年后开始的 10 段可拆账大幅降债，分项记账时 8 段的最大一项是基本财政盈余。',
+        en: 'Of ten decomposable large reductions begun since 1980, counted term by term, the biggest item in eight was the primary surplus.',
+      },
+      scenario: {
+        zh: '“当一回财政官”是示意模型，参数是设定的，不对任何现实经济作预测。',
+        en: 'The treasurer game is an illustrative model with chosen parameters and forecasts no real economy.',
+      },
+      judgment: {
+        zh: '钱变薄往往是借不到、收不上而开支停不下时剩下的路；失控多发生在兑付和回收渠道断掉、规则突然改变之后。',
+        en: 'Money tends to wear thin when a state cannot borrow or tax enough and cannot stop spending; it runs away after redemption and reflux break and rules change abruptly.',
+      },
+    },
+  },
 };

@@ -1,0 +1,842 @@
+---
+/**
+ * The figures of the thinning-money report. Shapes are drawn in percent of their box (SVG stretched, strokes not
+ * scaled) and every letter is HTML, so the type keeps its size at any width. Those the reader works are filled in by
+ * scripts/thin/figures.ts from the JSON beside them; the rest are complete without script.
+ */
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/thinning-money-data.json";
+
+export type FigureId = "surface" | "guess" | "weigh" | "price" | "wangmang" | "yuan" | "ming" | "jyq" | "twodebts" | "episodes" | "scatter" | "newmoney" | "sim" | "recent" | "game" | "power";
+interface Props {
+  lang: Lang;
+  id: FigureId;
+}
+const { lang, id } = Astro.props;
+const zh = lang === "zh";
+const L = (a: string, b: string) => (zh ? a : b);
+
+const HEAD: Record<FigureId, [kind: string, title: string, sub: string, note: string]> = {
+  surface: [L("实测", "Measured"), L("同样的钱，表面和里面", "The same coinage, surface and core"), L("含银量（%）：X 射线照表面，对比钻开取样", "Silver, per cent: X-ray on the surface against drilled or dissolved samples"),
+    L("数据转录自 Langmuir 2018 表 1、2、4。圆圈是 Walker 的表面测定，实心点是取样分析；两者用的不是同一批钱。", "Transcribed from Langmuir 2018, Tables 1, 2 and 4. Rings are Walker’s surface readings, dots sampled analyses; not the same coins.")],
+  guess: [L("先猜后看", "Guess first"), L("第纳尔的银子是怎样掉下去的", "How the denarius lost its silver"), L("拖动五个点（或用上下方向键），画出你以为的含银量曲线", "Drag the five points (or use the arrow keys) to draw the curve you expect"),
+    L("实测点是同一时段的平均值，样本从 1 枚到 35 枚不等（Langmuir 2018 表 1—5；Haklai-Rotenberg 2011）。各点来自不同研究和样本，连线只为看趋势；空心点只有一两枚。", "Each measured point is a period average from 1 to 35 coins (Langmuir 2018, Tables 1–5; Haklai-Rotenberg 2011). Different studies and samples are joined only to show the trend; hollow points rest on one or two coins.")],
+  weigh: [L("示意模型", "Model"), L("两枚看上去一样的钱", "Two coins that look alike"), L("一枚含银八成，一枚五成。选几种办法试一试，再判断哪一枚银多", "One is 80% silver, one 50%. Try some tests, then say which is richer"),
+    L("按银和铜的密度（10.49 与 8.96 克每立方厘米）和同样的体积计算；手工打制的重量参差与表层富银是示意值。", "Built on the densities of silver and copper (10.49 and 8.96 g/cm³) at equal volume; the scatter of hand-struck weights and the rich surface are illustrative.")],
+  price: [L("实测 + 情景", "Measured + scenario"), L("麦价没有跟着银子走，直到它跟上了", "Wheat did not follow the silver, until it did"), L("罗马埃及，一阿塔巴小麦（德拉克马，对数刻度）", "Roman Egypt, one artaba of wheat (drachmas, log scale)"),
+    L("圆点是单个价格（33 条），横线是分期均价，浅色带是价格范围（上方数字是均价），据 Harper 2016 图 2。274 年以后按 Harper 说的“约十倍”推算，画成点线。长虚线是情景：假设麦价随第纳尔含银量反比变化（以 8.1 为起点）。埃及用自己的铸币，这条线不是检验。另有一张纸草记 240，作物不确定，Harper 未计入，图上不画。", "Dots are single prices (33), lines the period averages (figures above), bands the ranges, after Harper 2016, Figure 2. After 274 the level is Harper’s “about tenfold”, drawn dotted. The long dashes are a scenario: price in inverse proportion to denarius silver, from 8.1. Egypt had its own coinage; that line is not a test. One papyrus gives 240, but the crop is uncertain; Harper leaves it out, and so do we.")],
+  wangmang: [L("史书记载", "From the record"), L("王莽的钱：面值涨得比重量快得多", "Wang Mang’s money: face value rose far faster than weight"), L("横轴重量（铢），纵轴面值（文，对数刻度）", "Weight in zhu across, face value in cash up (log scale)"),
+    L("面值与重量据《汉书·食货志下》。虚线是“一铢当一文”。刀币与金银龟贝没有列入。", "Faces and weights from the History of Han. The dashed line is one cash to the zhu. Knife coins, metals, shells and cowries are left out.")],
+  yuan: [L("整理数据", "Compiled data"), L("元朝：发钞量和白银的价钱", "The Yuan: notes issued and the price of silver"), L("上：每年发钞（中统钞，锭）；下：一两白银合多少贯钞", "Above: yearly issues (ding of Zhongtong notes). Below: strings of notes to a liang of silver"),
+    L("发钞量是 Guan、Palma 与 Wu 据《元史》等估算的年发钞量，折合中统钞，1331 年起把准备钞也计入（附表 A1）；银价据其表 2，只有几个年份有记录，之间的连线只示走势。移动指针看某一年。", "Issues are Guan, Palma and Wu’s yearly estimates in Zhongtong notes, counting reserve notes from 1331 (Table A1); silver prices from their Table 2, which records only some years, so the lines between them only show the drift. Point to read a year.")],
+  ming: [L("史书记载", "From the record"), L("一贯宝钞还能顶多少", "What a one-string note still bought"), L("相对面值的购买力（对数刻度）", "Buying power against face value (log scale)"),
+    L("各点用的尺子不同（铜钱、米、银），只能看数量级；1393 年的 16% 是两浙、江西、闽、广一带的行市。据《明史·食货志五》。", "The yardstick differs by point (cash, rice, silver); read orders of magnitude only. The 16% of 1393 is the rate in the south-east. From the History of Ming.")],
+  jyq: [L("电报 + 表格", "Cables + tables"), L("金圆券：拖一拖日期", "The gold yuan: move the date"), L("汇价、发行量和物价，都以 1948 年 8 月为 1（对数刻度）", "Exchange rate, notes and prices, each as a multiple of August 1948 (log scale)"),
+    L("汇价出自《美国对外关系文件》所收电报（官价与市价混合）；发行量与上海批发物价指数据张公权《The Inflationary Spiral》表 26 与表 A-4（月度值画在月中）。表 26 印的 4 月指数 112,490 与表 A-4 相差一百倍，图用表 A-4。8 到 10 月限价期间指数记的是管制价，低估了涨价。连线只为看走势。", "Rates from cables in Foreign Relations of the United States (official and market together); notes and the Shanghai wholesale index from Chang Kia-ngau, The Inflationary Spiral, Tables 26 and A-4 (monthly values drawn mid-month). Table 26 prints 112,490 for April, a hundredth of what Table A-4 gives; the chart follows A-4. From August to October prices were frozen, so the index records controlled prices and understates the rise. Lines only show the drift.")],
+  twodebts: [L("计算", "Computed"), L("两笔大债是怎样降下来的", "How two great debts came down"), L("对债务率变化的贡献（国民收入的百分点）", "Contribution to the change in the debt ratio (points of GDP)"),
+    L("记账拆分，不是因果。向左的条压低债务率，向右的抬高。", "Accounting, not causation. Bars to the left lower the ratio, to the right raise it.")],
+  episodes: [L("计算", "Computed"), L("四十三段大幅降债，各靠什么", "Forty-three large falls, and what drove them"), L("每个方块是一段，颜色是最大的压低项；点开看拆分。换换规则试试", "Each square is one fall, coloured by its largest item. Open one; change the rules"),
+    L("灰色虚框是数据不齐、无法拆账的段落。四种记法拆的是同一笔账，只是哪些项先合在一起不同。“收支数据”选 JST，是把 2020 年以前的基本余额换成中央政府收支（英国除外）。规则见方法附录。", "Dashed squares lack the data to split. The four counts split the same account; they differ in which terms are netted first. “JST” takes the primary balance up to 2020 from central-government accounts instead (Britain excepted). The rules are in the method appendix.")],
+  scatter: [L("计算", "Computed"), L("货币增速与通胀，每十年一个点", "Money growth and inflation, one point a decade"), L("18 国 1870—2020 年；横轴广义货币年均增速，纵轴消费价格年均涨幅（%）", "18 countries, 1870–2020: yearly broad money growth across, consumer price rise up (%)"),
+    L("超出坐标的点画在边上。德国 1920 年代的恶性通胀不参与拟合。数据：JST 第 6 版。", "Points off the scale sit on its edge; Germany’s hyperinflation of the 1920s is left out of the fit. Data: JST release 6.")],
+  newmoney: [L("计算", "Computed"), L("新钱相当于多少财政收入", "New money as a share of public revenue"), L("当年新增货币 ÷ 当年收入", "The year’s new money ÷ the year’s revenue"),
+    L("元朝是当年新发纸钞（未扣回收）；民国是钞票的年净增，除以货币收入加田赋征实折价（张公权表 B-1、B-3）；英国是基础货币的年增量。三者口径不同。", "The Yuan figure is gross new notes; China’s is the net rise in notes over money revenue plus the grain tax at its value (Chang, Tables B-1 and B-3); Britain’s is the yearly change in the monetary base. The bases differ.")],
+  sim: [L("情景", "Scenario"), L("债务自己会变重还是变轻", "Does the debt grow heavier or lighter on its own?"), L("调利率、名义增速和基本财政余额，看二十年后的债务率", "Set the rate, nominal growth and primary balance; see the ratio twenty years on"),
+    L("按 d₍ₜ₊₁₎ = d₍ₜ₎(1+r)/(1+g) − 盈余 逐年推算，参数二十年不变。预设值取 IMF 对 2026 年的估计，其中利率是净利息支出除以总债务；让它们二十年不变只是情景，算出来的数不能当预测读。", "d₍ₜ₊₁₎ = d₍ₜ₎(1+r)/(1+g) − surplus, with the settings held for twenty years. Presets are the IMF’s figures for 2026, with the rate as net interest over gross debt; holding them for twenty years is a scenario, not a forecast.")],
+  recent: [L("计算", "Computed"), L("2021—2024：这一轮通胀帮了谁", "2021–2024: whom this inflation helped"), L("四年里债务率变化的拆分（百分点）", "The change in debt ratios over four years, split (points)"),
+    L("通胀用消费价格，增长与利息用 IMF 长期财政数据。向左压低，向右抬高；基本余额的条在右边，表示这几年合计是赤字。", "Consumer prices for inflation; growth and interest from the IMF long-run data. Left lowers, right raises; a primary-balance bar on the right means a deficit over the four years.")],
+  game: [L("示意模型", "Model"), L("当一回财政官", "Be the treasurer"), L("十轮，每轮一件事，每次挑一种办法补缺口", "Ten rounds, one event each; pick one way to fill the gap"),
+    L("参数是为展示几条历史线索而设定的，不估计任何现实经济。", "The parameters were chosen to show a few threads from the history; they estimate no real economy.")],
+  power: [L("计算", "Computed"), L("同一把尺子：一单位钱还能买多少", "One ruler: what a unit of money still buys"), L("横轴是起点以来的年数，纵轴是购买力（起点 = 1），两轴都是对数刻度", "Across: years since the start. Up: buying power (start = 1). Both scales are logarithmic"),
+    L("尺子各异：罗马用麦价，元用银价，明用铜钱、米和银，金圆券用美元汇价，英美用消费价格。起点：罗马约公元 98 年、元 1260、明 1375、金圆券 1948 年 8 月。罗马 274 年以后按“约十倍”推算；明 1393 年是东南一带的行市。罗马是分期均价，所以画成台阶；元、明各点很稀，连线只示走势。元钞止于 1346 年最后一个银价记录，看不到 1350 年代的崩溃。", "Rulers differ: wheat for Rome, silver for the Yuan, cash, rice and silver for the Ming, the dollar for the gold yuan, consumer prices for Britain and America. Starts: Rome about AD 98, Yuan 1260, Ming 1375, gold yuan August 1948. Rome after 274 is “about tenfold”; the Ming figure for 1393 is from the south-east. Rome is period averages, hence the steps; the Yuan and Ming points are sparse and the lines between them only show the drift. The Yuan line stops at the last silver price, 1346, before the collapse of the 1350s.")],
+};
+const [kind, title, sub, note] = HEAD[id];
+// the History of Ming lines under the note chart, translated for the English page
+const MING_EN: Record<number, string> = {
+  1375: "One string of notes counts as a thousand cash, or a liang of silver",
+  1393: "Some gave 160 cash for a one-string note",
+  1426: "By the start of the Xuande reign a picul of rice cost 50 strings (in 1385 it was rated at two and a half)",
+  1475: "By then a one-string note was not worth a single cash",
+  1525: "Tax offices were told to take a one-string note as 0.003 liang of silver",
+};
+const pc = (v: number) => `${v.toFixed(2)}%`;
+const lg = Math.log10;
+const scale = (a: number, b: number) => (v: number) => ((v - a) / (b - a)) * 100;
+const path = (pts: number[][]) => pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`).join("");
+const fmt = (v: number) => v.toLocaleString("en-US");
+const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"), inflation: L("通胀", "Inflation"), primary: L("基本盈余", "Surplus"), other: L("其他", "Other"), real: L("实际利息", "Real interest"), rg: L("利率减增速", "r − g"), budget: L("总收支", "Overall balance") };
+---
+
+<figure class="tmf" id={id} data-tmf={id}>
+  <header>
+    <p class="kind">{kind}</p>
+    <p class="ftitle">{title}</p>
+    <p class="fsub">{sub}</p>
+  </header>
+
+  {id === "surface" && (
+    <div class="dumb">
+      <div class="drow key"><span></span><div class="dtrack"><em style="left:0%">0</em><em style="left:50%">50</em><em style="left:100%">100%</em></div></div>
+      {D.surface.map((r) => (
+        <div class="drow">
+          <span class="dname">{zh ? r.zh : r.en}</span>
+          <div class="dtrack">
+            <i class="dline" style={`left:${r.core}%;width:${r.surface - r.core}%`} />
+            <i class="ring" style={`left:${r.surface}%`} />
+            <i class="dot" style={`left:${r.core}%`} />
+            <b class:list={["vc", r.surface - r.core < 16 && r.surface - r.core > 6 && "tight"]} style={`left:${r.core}%`}>{r.core.toFixed(1)}</b>
+            {r.surface - r.core > 6 && <b class:list={["vs", r.surface - r.core < 16 && "tight"]} style={`left:${r.surface}%`}>{r.surface.toFixed(1)}</b>}
+          </div>
+        </div>
+      ))}
+      <p class="legend"><span><i class="ring" /> {L("表面（XRF）", "Surface (XRF)")}</span><span><i class="dot" /> {L("取样（里面）", "Sampled (core)")}</span></p>
+    </div>
+  )}
+
+  {id === "guess" && (() => {
+    const X = scale(-20, 290), Y = (v: number) => 100 - v;
+    const pts = D.roman.map((r) => [X(r.y), Y(r.ag)]).sort((a, b) => a[0] - b[0]);
+    const marks = [1, 70, 160, 200, 270];
+    return (
+      <div class="guess">
+        <div class="plot tall" data-plot>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {[25, 50, 75].map((v) => <path class="grid" d={`M0 ${Y(v)}H100`} />)}
+            <path class="mine" data-mine d={path(marks.map((m) => [X(m), Y(98)]))} />
+            <path class="truth" data-truth d={path(pts)} />
+          </svg>
+          {[0, 25, 50, 75, 100].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{v}%</span>)}
+          {marks.map((m, i) => <span class="xl" style={`left:${pc(X(m))}`}>{m === 1 ? L("公元 1", "AD 1") : m}</span>)}
+          <div class="reveal" data-reveal>
+            {D.roman.map((r) => <i class:list={["pt", { few: (r.n ?? 9) <= 2 }]} style={`left:${pc(X(r.y))};top:${Y(r.ag)}%`} title={`${zh ? r.zh : r.en} · ${r.ag}%`} />)}
+          </div>
+          {marks.map((m, i) => <button type="button" class="handle" role="slider" data-handle={i} aria-label={L(`公元 ${m} 年的含银量`, `Silver in AD ${m}`)} aria-valuemin="0" aria-valuemax="100" aria-valuenow="98" style={`left:${pc(X(m))};top:${Y(98)}%`} />)}
+        </div>
+        <p class="act"><button type="button" class="btn" data-show>{L("看实测", "Show the measurements")}</button> <span data-told aria-live="polite"></span></p>
+        <noscript><p class="told">{L("打开脚本后可以先画再看。实测：奥古斯都 98.6%，尼禄改制后 82.2%，塞维鲁初年约 49%，270 年代不到 5%。", "With script you can draw first. Measured: 98.6% under Augustus, 82.2% after Nero’s reform, about 49% under Severus, under 5% in the 270s.")}</p></noscript>
+        <script type="application/json" data-json set:html={JSON.stringify({ marks, roman: D.roman.map((r) => [r.y, r.ag]) })} />
+      </div>
+    );
+  })()}
+
+  {id === "weigh" && (
+    <div class="weigh" data-weigh>
+      <div class="pair">
+        {["A", "B"].map((n) => (
+          <div class="coinbox" data-box={n}>
+            <span class="face"><img src="/thinning-money/severus-s.webp" width="300" height="300" alt="" loading="lazy" /></span>
+            <b>{L("钱", "Coin ")}{n}</b>
+            <ul data-log={n}></ul>
+          </div>
+        ))}
+      </div>
+      <div class="tools">
+        <button type="button" class="btn" data-tool="look">{L("看一看", "Look")}</button>
+        <button type="button" class="btn" data-tool="stone">{L("试金石划一道", "Touchstone")}</button>
+        <button type="button" class="btn" data-tool="scale">{L("上天平", "Weigh")}</button>
+        <button type="button" class="btn" data-tool="water">{L("排水量体积", "Weigh in water")}</button>
+        <button type="button" class="btn warn" data-tool="cut">{L("剪开", "Cut open")}</button>
+      </div>
+      <p class="act judge"><span>{L("你判断银多的是：", "The richer one is:")}</span> <button type="button" class="btn" data-pick="A">A</button> <button type="button" class="btn" data-pick="B">B</button> <button type="button" class="btn ghost" data-again>{L("换两枚", "New pair")}</button></p>
+      <p class="told" data-told aria-live="polite"></p>
+    </div>
+  )}
+
+  {id === "price" && (() => {
+    const X = scale(-10, 300), Y = (v: number) => 100 - ((lg(v) - lg(4)) / (lg(300) - lg(4))) * 100;
+    const obs = [[30, 8.1], [165, 8.1], [166, 17.2], [249, 17.2], [250, 16.6], [274, 16.6]], est = [[274, 16.6], [284, 170], [296, 170]];
+    const pred = D.roman.filter((r) => r.y <= 276).sort((a, b) => a.y - b.y).map((r) => [X(r.y), Y(Math.min(280, (8.1 * 98.6) / r.ag))]);
+    return (
+      <div data-price-fig>
+        <div class="plot">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {[10, 30, 100, 300].map((v) => <path class="grid" d={`M0 ${Y(v)}H100`} />)}
+            {D.wheat.filter((w) => w.lo).map((w) => <rect class="range" x={X(w.a)} y={Y(w.hi!)} width={X(w.b) - X(w.a)} height={Y(w.lo!) - Y(w.hi!)} />)}
+            <path class="law" d={path(pred)} />
+            <path class="obs" d={path(obs.map(([y, v]) => [X(y), Y(v)]))} />
+            <path class="obs est" d={path(est.map(([y, v]) => [X(y), Y(v)]))} />
+          </svg>
+          {D.wheat_points.map(([y, v]) => <i class="pt one" style={`left:${pc(X(y))};top:${Y(v)}%`} />)}
+          {[10, 30, 100, 300].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{v}</span>)}
+          {[1, 100, 200, 300].map((y) => <span class="xl" style={`left:${pc(X(y))}`}>{y === 1 ? L("公元 1", "AD 1") : y}</span>)}
+          <span class="at over" style={`left:${pc(X(98))};top:${Y(12)}%`}>8.1</span>
+          <span class="at over" style={`left:${pc(X(207))};top:${Y(24)}%`}>17.2</span>
+          <span class="at over" style={`left:${pc(X(262))};top:${Y(24)}%`}>16.6</span>
+          <span class="at over jump" style={`left:${pc(X(290))};top:${Y(170)}%`}>≈170</span>
+          <span class="at law-t" style={`left:${pc(X(255))};top:${Y(150)}%`}>{L("按银子算", "by silver")}</span>
+        </div>
+        <p class="act"><button type="button" class="btn" data-law aria-pressed="false">{L("假如麦价按钱里的银子走", "What if wheat had followed the silver?")}</button></p>
+      </div>
+    );
+  })()}
+
+  {id === "wangmang" && (() => {
+    const X = scale(0, 25.5), Y = (v: number) => 100 - ((lg(v) - lg(0.7)) / (lg(1600) - lg(0.7))) * 100;
+    const one = Array.from({ length: 50 }, (_, i) => 0.7 + (i * 24.3) / 49).map((z) => [X(z), Y(z)]);
+    const name = new Set([0, 5, 6, 15]);
+    return (
+      <div>
+        <div class="plot">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {[1, 10, 100, 1000].map((v) => <path class="grid" d={`M0 ${Y(v)}H100`} />)}
+            <path class="ref" d={path(one)} />
+          </svg>
+          {[1, 10, 100, 1000].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{fmt(v)}</span>)}
+          {[1, 5, 10, 15, 20, 24].map((v) => <span class="xl" style={`left:${pc(X(v))}`}>{v}{v === 24 ? L(" 铢", " zhu") : ""}</span>)}
+          {D.wangmang.map((c, i) => <i class:list={["pt", c.kind === "bu" ? "sq" : ""]} style={`left:${pc(X(c.zhu))};top:${Y(c.face)}%`} title={`${zh ? c.zh : c.en}：${c.zhu} ${L("铢", "zhu")} · ${fmt(c.face)}`} tabindex="0" />)}
+          {D.wangmang.map((c, i) => name.has(i) && <span class:list={["at", i === 15 ? "over" : ""]} style={`left:${pc(X(c.zhu))};top:${Y(c.face)}%`}>{zh ? c.zh : c.en}</span>)}
+          <span class="at ref-t" style={`left:${pc(X(19))};top:${Y(19)}%`}>{L("一铢当一文", "one cash a zhu")}</span>
+        </div>
+        <p class="legend"><span><i class="dot" /> {L("铜钱", "Coins")}</span><span><i class="dot sq" /> {L("铜布（铲形）", "Spade money")}</span></p>
+      </div>
+    );
+  })()}
+
+  {id === "yuan" && (() => {
+    const issue = D.yuan_issue as [number, number][];
+    const X = scale(1259.5, 1355.5), top = 52000, H = (v: number) => (v / top) * 100;
+    const silver = D.yuan_silver as [number, number | null, number | null][];
+    const P = (v: number) => 100 - (v / 58) * 100;
+    const eras = [[1260, 1275, L("银本位", "Silver")], [1276, 1309, L("名义银本位", "Nominal silver")], [1310, 1355, L("纯纸币", "Fiat")]] as [number, number, string][];
+    return (
+      <div data-yuan>
+        <div class="eras">{eras.map(([a, b, n]) => <span style={`left:${pc(X(a - 0.5))};width:${pc(X(b + 0.5) - X(a - 0.5))}`}>{n}</span>)}</div>
+        <div class="plot bars-plot" data-hover>
+          {[10000, 30000, 50000].map((v) => <span class="yl" style={`top:${100 - H(v)}%`}>{L(`${v / 10000}千万`, `${v / 1000}m`)}</span>)}
+          {[10000, 30000, 50000].map((v) => <i class="hgrid" style={`top:${100 - H(v)}%`} />)}
+          {issue.map(([y, v]) => <i class="bar" data-y={y} style={`left:${pc(X(y - 0.45))};width:${pc(X(y + 0.45) - X(y - 0.45))};height:${H(v).toFixed(2)}%`} />)}
+          {[1310].map((y) => <i class="vline" style={`left:${pc(X(y - 0.5))}`} />)}
+          <i class="cursor" data-cursor />
+        </div>
+        <div class="plot short" data-hover>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {[10, 30, 50].map((v) => <path class="grid" d={`M0 ${P(v)}H100`} />)}
+            <path class="official" d={path(silver.filter((s) => s[1] !== null).map((s) => [X(s[0]), P(s[1]!)]))} />
+            <path class="private" d={path(silver.filter((s) => s[2] !== null).map((s) => [X(s[0]), P(s[2]!)]))} />
+          </svg>
+          {[0, 10, 30, 50].map((v) => <span class="yl" style={`top:${P(v)}%`}>{v}</span>)}
+          {silver.map((s) => s[2] !== null && <i class="pt" style={`left:${pc(X(s[0]))};top:${P(s[2])}%`} />)}
+          {[1260, 1280, 1300, 1320, 1340, 1355].map((y) => <span class="xl" style={`left:${pc(X(y))}`}>{y}</span>)}
+          <i class="cursor" data-cursor />
+        </div>
+        <p class="legend"><span><i class="sw ln official" /> {L("官价", "Official")}</span><span><i class="sw ln private" /> {L("民间价", "Market")}</span><span><i class="sw col" /> {L("当年发钞", "Issued that year")}</span></p>
+        <p class="told" data-told aria-live="polite">{L("1355 年发钞 4,950 万锭。", "49.5 million ding issued in 1355.")}</p>
+        <script type="application/json" data-json set:html={JSON.stringify({ issue, silver })} />
+      </div>
+    );
+  })()}
+
+  {id === "ming" && (() => {
+    const X = scale(1368, 1535), Y = (v: number) => 100 - ((lg(v) - lg(0.05)) / (lg(140) - lg(0.05))) * 100;
+    const by: Record<string, string> = { face: L("面值", "face"), copper: L("按铜钱", "in cash"), rice: L("按米价", "in rice"), silver: L("按银", "in silver") };
+    return (
+      <div>
+        <div class="plot">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {[0.1, 1, 10, 100].map((v) => <path class="grid" d={`M0 ${Y(v)}H100`} />)}
+            <path class="obs" d={path(D.ming.map((m) => [X(m.y), Y(m.pct)]))} />
+          </svg>
+          {[0.1, 1, 10, 100].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{v}%</span>)}
+          {[1375, 1400, 1450, 1500, 1525].map((y) => <span class="xl" style={`left:${pc(X(y))}`}>{y}</span>)}
+          {D.ming.map((m, i) => (
+            <>
+              <i class="pt big" style={`left:${pc(X(m.y))};top:${Y(m.pct)}%`} />
+              <span class:list={["at", "ming", i > 2 ? "left" : ""]} style={`left:${pc(X(m.y))};top:${Y(m.pct)}%`}>
+                <b>{m.upper ? L("不到 ", "< ") : ""}{m.pct}%</b> {by[m.by]}
+              </span>
+            </>
+          ))}
+        </div>
+        <ul class="quotes">{D.ming.map((m) => <li><b>{m.y}</b><span lang={zh ? "zh-Hans" : "en"}>{zh ? m.q : MING_EN[m.y]}</span></li>)}</ul>
+      </div>
+    );
+  })()}
+
+  {id === "jyq" && (() => {
+    const day = (d: string) => (Date.parse(d) - Date.parse("1948-08-19")) / 864e5;
+    const X = scale(-6, 262), Y = (v: number) => 100 - ((lg(v) - lg(0.6)) / (lg(300000) - lg(0.6))) * 100;
+    // everything as "times the level of late August 1948": 4 yuan to the dollar, 296.8 million notes, that month's prices
+    const ix = D.gold.shanghai as [string, number][];
+    const base = ix.find(([m]) => m === "1948-08")![1];
+    const prices = ix.filter(([m]) => m >= "1948-08").map(([m, v]) => [m === "1948-08" ? 12 : day(`${m}-15`), v / base]);
+    const n0 = D.gold.rows[0].notes;
+    const notes = D.gold.rows.filter((r) => r.d <= "1949-04-30").map((r) => [day(r.d), r.notes / n0]);
+    const rate = D.jyq.map((q) => [day(q.d), q.v / 4]);
+    const line = (p: number[][]) => path(p.map(([t, v]) => [X(t), Y(v)]));
+    const months = [["1948-09-01", L("9 月", "Sep")], ["1948-11-01", L("11 月", "Nov")], ["1949-01-01", "1949"], ["1949-03-01", L("3 月", "Mar")]];
+    return (
+      <div data-jyq>
+        <div class="plot tall">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {[1, 10, 100, 1000, 10000, 100000].map((v) => <path class="grid" d={`M0 ${Y(v)}H100`} />)}
+            <path class="cap" d={`M0 ${Y(D.gold.cap / n0)}H100`} />
+            <path class="prices" d={line(prices)} />
+            <path class="issue" d={line(notes)} />
+            <path class="obs" d={line(rate)} />
+          </svg>
+          {[1, 10, 100, 1000, 10000, 100000].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{zh ? (v >= 10000 ? `${v / 10000}万` : v) : v >= 1000 ? `${v / 1000}k` : v}</span>)}
+          {months.map(([d, t]) => <span class="xl" style={`left:${pc(X(day(d)))}`}>{t}</span>)}
+          {prices.map(([t, v]) => <i class="pt prices" style={`left:${pc(X(t))};top:${Y(v)}%`} />)}
+          {notes.map(([t, v]) => <i class="pt sq issue" style={`left:${pc(X(t))};top:${Y(v)}%`} />)}
+          {rate.map(([t, v], i) => <i class:list={["pt", D.jyq[i].how === "official" ? "open" : ""]} data-i={i} style={`left:${pc(X(t))};top:${Y(v)}%`} />)}
+          <span class="at cap-t" style={`left:99%;top:${Y(D.gold.cap / n0)}%`}>{L("发行上限 20 亿元", "Cap: 2 billion notes")}</span>
+          <i class="cursor" data-cursor style={`left:${pc(X(0))}`} />
+        </div>
+        <p class="legend"><span><i class="sw ln rate" /> {L("1 美元合多少元（空心为官价）", "Yuan to the dollar (hollow: official)")}</span><span><i class="sw ln issue" /> {L("发行量", "Notes issued")}</span><span><i class="sw ln prices" /> {L("上海批发物价", "Shanghai wholesale prices")}</span></p>
+        <label class="scrub">
+          <span class="sr">{L("汇价记录的日期", "Date of an exchange rate")}</span>
+          <input type="range" min="0" max={D.jyq.length - 1} value="0" step="1" data-range />
+        </label>
+        <div class="readout" aria-live="polite">
+          <p><span data-date>1948-08-19</span> <b data-rate>4</b> {L("元合 1 美元", "yuan to the dollar")}</p>
+          <p class="worth">{L("当天用 100 美元换来的 400 元，现在值", "The 400 yuan bought with 100 dollars that day is now worth")} <span class="keep"><b data-worth>100</b> {L("美元", "dollars")}</span></p>
+        </div>
+        <script type="application/json" data-json set:html={JSON.stringify(D.jyq)} />
+      </div>
+    );
+  })()}
+
+  {id === "twodebts" && (() => {
+    const items = D.named.filter((n) => n.iso === "GBR");
+    const max = Math.max(...items.flatMap((e) => Object.values(e.parts!).map(Math.abs)));
+    const mid = 50;
+    const bar = (v: number) => (Math.abs(v) / max) * 32;
+    return (
+      <div data-two>
+        {items.map((e) => {
+          const p = e.parts!;
+          return (
+            <div class="wf">
+              <p class="wf-t"><b>{e.start}–{e.end}</b> {e.d0.toFixed(0)}% → {e.d1.toFixed(0)}%</p>
+              {(["interest", "inflation", "real", "growth", "primary", "other"] as const).map((k) => {
+                const v = k === "real" ? p.interest + p.inflation : p[k];
+                return (
+                  <div class:list={["wf-row", k]} data-k={k}>
+                    <span>{ROUTES[k]}</span>
+                    <div class="wf-track">
+                      <i class={`fill ${k}`} style={v < 0 ? `right:${100 - mid}%;width:${bar(v)}%` : `left:${mid}%;width:${bar(v)}%`} />
+                      <b style={v < 0 ? `right:${100 - mid + bar(v)}%` : `left:${mid + bar(v)}%`}>{v > 0 ? "+" : "−"}{Math.abs(v).toFixed(0)}</b>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+        <p class="act"><button type="button" class="btn" data-net aria-pressed="false">{L("把利息和通胀合成实际利息", "Net inflation against interest")}</button></p>
+      </div>
+    );
+  })()}
+
+  {id === "episodes" && (
+    <div data-eps>
+      <div class="ctl" role="group" aria-label={L("规则", "Rules")}>
+        {[
+          ["count", L("记法", "Count"), [["sep", L("账面", "Books")], ["net", L("实际利息", "Real interest")], ["rg", L("利率减增速", "r − g")], ["bal", L("结余抵息", "Surplus pays interest")]]],
+          ["fall", L("降幅至少", "Fall of"), [["main", L("30 点", "30 pts")], ["fall20", L("20 点", "20")], ["fall50", L("50 点", "50")]]],
+          ["price", L("价格", "Prices"), [["main", L("平减指数", "Deflator")], ["cpi", "CPI"]]],
+          ["tol", L("反弹容忍", "Rebound"), [["main", "10"], ["tol05", "5"], ["tol20", "20"]]],
+          ["fiscal", L("收支数据", "Balance data"), [["main", "IMF"], ["jst", "JST"]]],
+        ].map(([k, label, opts]) => (
+          <div class="seg" data-key={k as string}>
+            <span>{label as string}</span>
+            {(opts as string[][]).map(([v, t], i) => <button type="button" data-v={v} aria-pressed={i === 0 ? "true" : "false"}>{t}</button>)}
+          </div>
+        ))}
+      </div>
+      <p class="legend">{(["primary", "inflation", "growth", "real", "rg", "budget", "other"] as const).map((k) => <span data-leg={k}><i class={`sw ${k}`} /> {ROUTES[k]}</span>)}</p>
+      <div class="eras-grid" data-grid></div>
+      <div class="detail" data-detail aria-live="polite"><p>{L("点一个方块看这一段的拆分。", "Open a square to see its split.")}</p></div>
+      <noscript><p class="told">{L("打开脚本后可以逐段查看；下载页有全部拆账数据。", "With script each fall can be opened; the download page has all the splits.")}</p></noscript>
+      <script type="application/json" data-json set:html={JSON.stringify({ variants: D.variants, episodes: D.episodes.map((e) => ({ k: `${e.iso}-${e.start}-${e.end}`, iso: e.iso, n: zh ? e.zh : e.en, a: e.start, b: e.end, d0: e.d0, d1: e.d1, p: e.parts ?? null })), zh, routes: ROUTES, short: zh ? {} : { NLD: "Neth.", CHE: "Switz.", USA: "US" } })} />
+    </div>
+  )}
+
+  {id === "scatter" && (() => {
+    const X = scale(-5, 45), Y = (v: number) => 100 - ((v + 10) / 60) * 100;
+    const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+    return (
+      <div data-scat>
+        <div class="plot square">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {[0, 10, 20, 30, 40].map((v) => <path class="grid" d={`M0 ${Y(v)}H100`} />)}
+            <path class="ref" d={path([[X(-5), Y(-5)], [X(45), Y(45)]])} />
+            <path class="fit" data-fit d="" />
+          </svg>
+          {[-10, 0, 10, 20, 30, 40, 50].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{`${v}`.replace("-", "−")}</span>)}
+          {[0, 10, 20, 30, 40].map((v) => <span class="xl" style={`left:${pc(X(v))}`}>{v}</span>)}
+          <span class="axis-t x">{L("货币增速 %／年", "Money growth, % a year")}</span>
+          <span class="axis-t y">{L("通胀 %／年", "Inflation, % a year")}</span>
+          <div class="cloud">
+            {D.decades.map((d, i) => <i class:list={["pt", { far: (d[2] as number) > 100 }]} data-i={i} style={`left:${pc(X(clamp(d[2] as number, -5, 45)))};top:${Y(clamp(d[3] as number, -10, 50)).toFixed(2)}%`} />)}
+            <span class="at left far-t" style="left:100%;top:0%">{L("德国 1920 年代，远在图外", "Germany, 1920s: far off the chart")}</span>
+          </div>
+        </div>
+        <div class="seg" data-key="band">
+          <span>{L("看哪些十年", "Show")}</span>
+          <button type="button" data-v="all" aria-pressed="true">{L("全部", "All")}</button>
+          <button type="button" data-v="low" aria-pressed="false">{L("货币增速 < 7%", "Money < 7%")}</button>
+          <button type="button" data-v="high" aria-pressed="false">{L("≥ 10%", "≥ 10%")}</button>
+        </div>
+        <p class="told" data-told aria-live="polite"></p>
+        <script type="application/json" data-json set:html={JSON.stringify({ pts: D.decades, zh })} />
+      </div>
+    );
+  })()}
+
+  {id === "newmoney" && (() => {
+    // Republic of China: the year’s net new notes over money revenue plus the grain tax at its value
+    const roc = (y: number) => {
+      const i = D.finance.findIndex((r) => r.y === y), r = D.finance[i];
+      return (100 * (r.notes - D.finance[i - 1].notes)) / (r.rev + (r.grain ?? 0));
+    };
+    const MAX = 560;
+    const rows = [
+      ...D.new_money.yuan.map(([y, v]) => ({ t: L(`元 ${y}`, `Yuan ${y}`), v: v!, k: "yuan" })),
+      ...[1939, 1941, 1943, 1947].map((y) => ({ t: L(`民国 ${y}`, `China ${y}`), v: roc(y), k: "roc" })),
+      ...D.new_money.britain.top.filter(([y]) => [1914, 2009, 1918].includes(y as number)).map(([y, v]) => ({ t: y === 2009 ? L("英国 2009 量化宽松", "Britain 2009 (QE)") : L(`英国 ${y}`, `Britain ${y}`), v: v!, k: "gb" })),
+      { t: L("英国 1901—2016 中位数", "Britain 1901–2016 median"), v: D.new_money.britain.median!, k: "gb" },
+    ];
+    return (
+      <div class="hbars">
+        {rows.map((r) => (
+          <div class="hrow">
+            <span>{r.t}</span>
+            <div class="htrack"><i class={`fill ${r.k}`} style={`width:${(r.v / MAX) * 100}%`} /><b style={`left:${(r.v / MAX) * 100}%`}>{r.v.toFixed(r.v < 10 ? 1 : 0)}%</b></div>
+          </div>
+        ))}
+      </div>
+    );
+  })()}
+
+  {id === "sim" && (
+    <div data-sim>
+      <div class="presets" role="group" aria-label={L("按国家预设（2026）", "Country presets (2026)")}>
+        {D.today.map((c) => <button type="button" data-preset={c.iso} aria-pressed={c.iso === "USA" ? "true" : "false"}>{zh ? c.zh : c.en}</button>)}
+      </div>
+      <div class="sliders">
+        {[
+          ["r", L("利率 r", "Interest rate r"), 0, 12, 0.1],
+          ["g", L("名义增速 g", "Nominal growth g"), 0, 13, 0.1],
+          ["pb", L("基本余额（盈余为正）", "Primary balance (surplus +)"), -8, 6, 0.1],
+          ["d", L("起始债务率", "Starting debt"), 20, 260, 1],
+        ].map(([k, label, a, b, step]) => (
+          <label class="sl">
+            <span>{label}</span>
+            <output data-out={k}></output>
+            <input type="range" min={a} max={b} step={step} data-in={k} />
+          </label>
+        ))}
+      </div>
+      <div class="plot short">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="grid" data-g1 d="" />
+          <path class="ref" data-flat d="" />
+          <path class="obs" data-line d="" />
+        </svg>
+        <span class="yl" data-top></span><span class="yl" data-mid></span><span class="yl" style="top:100%">0%</span>
+        {[0, 5, 10, 15, 20].map((t) => <span class="xl" style={`left:${t * 5}%`}>{2026 + t}</span>)}
+      </div>
+      <p class="told big" data-told aria-live="polite"></p>
+      <noscript><p class="told">{L("打开脚本后可以调参数。", "With script the settings can be changed.")}</p></noscript>
+      <script type="application/json" data-json set:html={JSON.stringify({ today: D.today.map((c) => ({ iso: c.iso, n: zh ? c.zh : c.en, r: c.r, g: c.g, pb: c.pb, d: c.d })), zh })} />
+    </div>
+  )}
+
+  {id === "recent" && (() => {
+    const W = 80, mid = 55;
+    return (
+      <div class="rec">
+        <p class="legend">{(["interest", "growth", "inflation", "primary", "other"] as const).map((k) => <span><i class={`sw ${k}`} /> {k === "primary" ? L("基本余额", "Primary balance") : ROUTES[k]}</span>)}</p>
+        <div class="rrow key" aria-hidden="true">
+          <span></span>
+          <div class="rtrack">{[-40, -20, 0, 20, 40].map((v) => <em style={`left:${mid + (v / W) * 90}%`}>{v > 0 ? `+${v}` : `${v}`.replace("-", "−")}</em>)}</div>
+          <b class="chg">{L("债务率", "Debt")}</b>
+        </div>
+        {D.recent.map((r) => {
+          let neg = 0, pos = 0;
+          const segs = (["inflation", "growth", "primary", "interest", "other"] as const).map((k) => {
+            const v = r.parts[k], w = (Math.abs(v) / W) * 90;
+            const style = v < 0 ? `right:${100 - mid + neg}%;width:${w}%` : `left:${mid + pos}%;width:${w}%`;
+            if (v < 0) neg += w; else pos += w;
+            return { k, style, v };
+          });
+          return (
+            <div class="rrow">
+              <span>{zh ? r.zh : r.en}</span>
+              <div class="rtrack" role="img" aria-label={segs.map((s) => `${s.k === "primary" ? L("基本余额", "Primary balance") : ROUTES[s.k]} ${s.v > 0 ? "+" : ""}${s.v}`).join("，")}>
+                <i class="zero" style={`left:${mid}%`} />
+                {segs.map((s) => <i class={`fill ${s.k}`} style={s.style} title={`${s.k === "primary" ? L("基本余额", "Primary balance") : ROUTES[s.k]} ${s.v > 0 ? "+" : ""}${s.v}`} />)}
+              </div>
+              <b class="chg">{r.d0.toFixed(0)}→{r.d1.toFixed(0)}</b>
+            </div>
+          );
+        })}
+      </div>
+    );
+  })()}
+
+  {id === "game" && (
+    <div class="game" data-game>
+      <div class="gstate">
+        <div><span>{L("物价", "Prices")}</span><b data-s="p">100</b></div>
+        <div><span>{L("债务（相当于几年收入）", "Debt (years of revenue)")}</span><b data-s="d">1.0</b></div>
+        <div><span>{L("信任", "Trust")}</span><b data-s="t">70</b><i class="meter"><i data-meter></i></i></div>
+        <div><span>{L("银币成色", "Silver in coin")}</span><b data-s="s">100%</b></div>
+      </div>
+      <div class="plot short gplot">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="M0 100H100" />{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <path class="grid" d={`M${n * 10} 100V96`} />)}<path class="obs" data-line d="" /></svg>
+        <i class="pt big" data-now style="left:0%;top:100%" />
+        {[0, 5, 10].map((n) => <span class="xl" style={`left:${n * 10}%`}>{n}</span>)}
+        <span class="yl" data-hi></span><span class="yl" style="top:100%">100</span>
+        <span class="axis-t y">{L("物价指数（对数刻度）· 横轴为轮次", "Price index (log scale) · rounds across")}</span>
+      </div>
+      <div class="card" data-card><p class="ev" data-event></p><p class="need" data-need></p></div>
+      <div class="choices" data-choices role="group" aria-label={L("怎样补缺口", "How to fill the gap")}></div>
+      <ol class="history" data-history aria-live="polite"></ol>
+      <p class="act"><button type="button" class="btn ghost" data-restart>{L("重新开局", "Start again")}</button></p>
+      <details class="rules"><summary>{L("模型的规则", "The rules of the model")}</summary>
+        <ul>
+          {(zh
+            ? ["缺口 = 这一轮的额外开支 + 债务利息；利率随债务变高、信任变低而上升。", "加税：补上缺口，信任下降；信任过低时有一半收不上来，只能借或印。", "借钱：债务增加；债务超过 3 年收入且信任低于 45 时借不到。", "掺铜：同样的银铸更多钱；信任高时物价几乎不动，但账记着；信任低于 30 时一次补涨。", "印钞：物价按缺口上涨，信任低时涨得更快。", "压低利率：旧债打八五折，本轮缺口照样记进债里，物价涨 6% 以上。赖账：旧债减六成，本轮缺口只记四成，信任大跌，两轮借不到。", "信任低于 15 且连续掺铜或印钞：失控。"]
+            : ["The gap is the round’s extra spending plus interest; the rate rises with debt and falls with trust.", "Tax: fills the gap and costs trust; when trust is low half is not collected and must be borrowed or printed.", "Borrow: debt rises; above three years of revenue with trust under 45, no one lends.", "Debase: more coins from the same silver; while trust is high prices barely move, but the account is kept; under 30 trust they catch up at once.", "Print: prices rise with the gap, faster when trust is low.", "Hold rates down: old debt shrinks by 15%, this round’s gap is still added to it, prices rise by 6% or more. Default: old debt falls by 60%, only 40% of the gap is added, trust collapses, no lending for two rounds.", "Trust under 15 with printing or debasing twice running: runaway."]
+          ).map((r) => <li>{r}</li>)}
+        </ul>
+      </details>
+      <noscript><p class="told">{L("这是一个需要脚本的小游戏。", "This small game needs script.")}</p></noscript>
+      <script type="application/json" data-json set:html={JSON.stringify({ zh })} />
+    </div>
+  )}
+
+  {id === "power" && (() => {
+    const X = (t: number) => ((lg(Math.max(t, 0.04)) - lg(0.04)) / (lg(220) - lg(0.04))) * 100;
+    const Y = (v: number) => 100 - ((lg(v) - lg(0.0002)) / (lg(2) - lg(0.0002))) * 100;
+    const names: Record<string, string> = { rome: L("罗马（麦）", "Rome (wheat)"), yuan: L("元（银）", "Yuan (silver)"), ming: L("明宝钞", "Ming notes"), jyq: L("金圆券", "Gold yuan"), gbr1821: L("英镑 1821", "Pound 1821"), gbr1946: L("英镑 1946", "Pound 1946"), usa1946: L("美元 1946", "Dollar 1946") };
+    const series = Object.entries(D.power) as [string, [number, number][]][];
+    // Rome is period averages of wheat, so it steps at the end of each period (years counted from AD 98)
+    const steps = (pts: [number, number][]) => {
+      const [a, b, c, d] = pts.map((p) => p[1]);
+      const [x, y, z] = D.wheat.map((w) => w.b - 98 + 0.5);
+      return [[0, a], [x, a], [x, b], [y, b], [y, c], [z, c], [z, d], [pts[3][0], d]];
+    };
+    return (
+      <div data-power>
+        <div class="chips" role="group" aria-label={L("显示哪些", "Show which")}>
+          {series.map(([k]) => <button type="button" class={`chip ${k}`} data-s={k} aria-pressed="true"><i />{names[k]}</button>)}
+        </div>
+        <div class="plot tall">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {[0.001, 0.01, 0.1, 0.5, 1].map((v) => <path class:list={["grid", v === 0.5 && "half"]} d={`M0 ${Y(v)}H100`} />)}
+            {series.map(([k, pts]) => <path class={`s ${k}`} data-line={k} d={path((k === "rome" ? steps(pts) : pts).map(([t, v]) => [X(t), Y(v)]))} />)}
+          </svg>
+          {[0.001, 0.01, 0.1, 0.5, 1].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{v}</span>)}
+          {[[0.1, L("1 个月", "1 mo")], [1, L("1 年", "1 yr")], [10, L("10 年", "10 yrs")], [100, L("100 年", "100 yrs")]].map(([t, s]) => <span class="xl" style={`left:${pc(X(t as number))}`}>{s}</span>)}
+          <span class="at half-t" style={`left:1%;top:${Y(0.5)}%`}>{L("减半", "half")}</span>
+          {series.map(([k, pts]) => {
+            const [t, v] = pts[k === "rome" ? 2 : k === "yuan" ? 1 : pts.length - 1];
+            return <span class={`at end s ${k}`} data-line={k} style={`left:${pc(X(t))};top:${Y(v)}%`}>{names[k]}</span>;
+          })}
+          {series.map(([k, pts]) => pts.map(([t, v]) => <i class={`pt s ${k}`} data-line={k} style={`left:${pc(X(t))};top:${Y(v)}%`} title={`${names[k]}：${t} ${L("年", "yrs")} · ${v}`} />))}
+        </div>
+      </div>
+    );
+  })()}
+
+  <figcaption>{note}</figcaption>
+</figure>
+
+<style is:global>
+  .tmf {
+    margin: 44px 0 40px;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    text-align: start;
+    scroll-margin-top: 96px;
+  }
+  .tmf > header { margin-bottom: 14px; border-top: 1.5px solid var(--ink); padding-top: 12px; }
+  .tmf > header p { margin: 0; }
+  .tmf .kind { display: inline-block; font-size: 11.5px; letter-spacing: 0.06em; color: var(--ink-2); border: 1px solid var(--hair); padding: 1px 7px; margin-bottom: 6px !important; }
+  .tmf .ftitle { font-family: var(--font-serif); font-size: clamp(19px, 1.5vw, 22px); line-height: 1.35; font-weight: 600; text-wrap: balance; }
+  .tmf .fsub { font-size: 13.5px; line-height: 1.55; color: var(--ink-2); margin-top: 3px !important; }
+  .tmf figcaption { margin-top: 14px; font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
+  .tmf .told { font-size: 14px; line-height: 1.65; color: var(--ink); margin: 10px 0 0; min-height: 1.65em; }
+  .tmf .told.big { font-size: 16px; font-family: var(--font-serif); }
+  .tmf .act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 12px 0 0; font-size: 14px; line-height: 1.6; }
+  .tmf .btn { font: 560 14px/1.2 var(--font-sans); color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 2px; padding: 9px 14px; min-height: 40px; cursor: pointer; }
+  .tmf .btn:hover:not(:disabled):not([aria-pressed="true"]) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .tmf .btn[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+  .tmf .btn:disabled { opacity: 0.38; cursor: default; }
+  .tmf .btn.ghost { border-color: var(--hair); }
+  .tmf .btn.warn { border-color: var(--seal); color: var(--seal); }
+  .tmf :focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+  .tmf .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* ── a plot: shapes stretched in percent, letters placed over them ── */
+  .tmf .plot { position: relative; height: 280px; margin: 12px 14px 30px 42px; }
+  .tmf .plot.tall { height: 360px; }
+  .tmf .plot.short { height: 180px; }
+  .tmf .plot.square { height: min(440px, 80vw); }
+  .tmf .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .tmf .plot path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+  .tmf .plot path.grid { stroke: var(--hair); stroke-width: 1; }
+  .tmf .plot path.ref { stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 4 5; }
+  .tmf .plot path.obs { stroke: var(--ink); stroke-width: 2; }
+  .tmf .plot path.obs.est { stroke-dasharray: 1.5 4.5; }
+  .tmf .plot path.law { stroke: var(--copper); stroke-width: 2; stroke-dasharray: 6 5; }
+  .tmf .plot rect.range { fill: var(--ink); opacity: 0.08; }
+  .tmf .yl, .tmf .xl, .tmf .at { position: absolute; font-size: 12px; line-height: 1.3; color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tmf .yl { right: calc(100% + 8px); translate: 0 -50%; }
+  .tmf .xl { top: calc(100% + 7px); translate: -50% 0; }
+  .tmf .at { color: var(--ink); translate: 8px -50%; pointer-events: none; }
+  .tmf .at.left { translate: calc(-100% - 8px) -50%; }
+  .tmf .at.under { translate: -50% 6px; }
+  .tmf .pt { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--ink); }
+  .tmf .pt.one { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--ink-3); opacity: 0.75; }
+  .tmf .pt.big { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--copper); }
+  .tmf .pt.sq { border-radius: 1px; background: var(--copper); }
+  .tmf .pt.open { background: var(--ground); border: 2px solid var(--ink); }
+  .tmf .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  .tmf .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+  .tmf .legend > span[hidden] { display: none; }
+  .tmf .legend i.dot, .tmf .legend i.ring { position: static; margin: 0; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+  .tmf .legend i.dot.sq { border-radius: 1px; background: var(--copper); }
+  .tmf .dumb .legend i.dot { background: var(--copper); }
+  .tmf .legend i.dot.open { background: var(--ground); border: 2px solid var(--ink); }
+  .tmf .legend i.ring { background: transparent; border: 2px solid var(--ink-3); }
+  .tmf .sw { display: inline-block; width: 11px; height: 11px; }
+  .tmf .sw.ln { height: 0; width: 18px; border-top: 2px solid var(--ink); }
+  .tmf .sw.ln.private { border-top-color: var(--copper); }
+  .tmf .sw.col { background: var(--ink); opacity: 0.65; }
+  .tmf .interest { --c: var(--interest); }
+  .tmf .growth { --c: var(--growth); }
+  .tmf .inflation, .tmf .real { --c: var(--inflation); }
+  .tmf .primary, .tmf .budget { --c: var(--surplus); }
+  .tmf .rg { --c: var(--growth); }
+  .tmf .other { --c: var(--other); }
+  .tmf .sw.interest, .tmf .sw.growth, .tmf .sw.inflation, .tmf .sw.primary, .tmf .sw.other { background: var(--c); }
+  /* netted terms are hatched, in the colour of their larger part */
+  .tmf .sw.real, .tmf .sw.rg, .tmf .sw.budget { background: repeating-linear-gradient(45deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 55%, var(--ground)) 3px 6px); }
+
+  /* surface against core */
+  .tmf .drow { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 12px; font-size: 13px; }
+  .tmf .dtrack { position: relative; height: 40px; margin-right: 26px; background: linear-gradient(var(--hair), var(--hair)) 0 50% / 100% 1px no-repeat; }
+  .tmf .drow.key .dtrack { height: 16px; background: none; color: var(--ink-3); font-size: 11.5px; }
+  .tmf .drow.key em { position: absolute; translate: -50% 0; font-style: normal; }
+  .tmf .dtrack i.ring, .tmf .dtrack i.dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
+  .tmf .dtrack i.dot { background: var(--copper); }
+  .tmf .dtrack i.ring { border: 2px solid var(--ink-3); background: var(--ground); }
+  .tmf .dtrack i.dline { position: absolute; top: calc(50% - 1.5px); height: 3px; background: var(--copper); opacity: 0.4; }
+  .tmf .dtrack b { position: absolute; top: 0; translate: -50% -2px; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tmf .dtrack b.vs { color: var(--ink-3); font-weight: 500; }
+  .tmf .dtrack b.vc.tight { translate: -85% -2px; }
+  .tmf .dtrack b.vs.tight { translate: -15% -2px; }
+
+  /* guess */
+  .tmf .guess .plot { touch-action: pan-x; }
+  .tmf path.mine { stroke: var(--copper); stroke-width: 2.5; }
+  .tmf path.truth { stroke: var(--ink); stroke-width: 2; opacity: 0; transition: opacity 600ms; }
+  .tmf .reveal { opacity: 0; transition: opacity 600ms; }
+  .tmf[data-shown] path.truth, .tmf[data-shown] .reveal { opacity: 1; }
+  .tmf .reveal .pt { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
+  .tmf .reveal .pt.few { background: var(--ground); border: 1.5px solid var(--ink); }
+  .tmf .handle { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: ns-resize; touch-action: none; }
+  .tmf .handle::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--copper); border: 2px solid var(--ground); box-shadow: 0 0 0 1px var(--copper); }
+  .tmf .handle::after { content: attr(data-v); position: absolute; left: 50%; bottom: 26px; translate: -50% 0; font: 600 11.5px/1 var(--font-sans); color: var(--copper); white-space: nowrap; }
+
+  /* weigh */
+  .tmf .weigh .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .tmf .coinbox { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 8px; background: color-mix(in srgb, var(--tm-table) 55%, transparent); }
+  .tmf .coinbox .face { position: relative; display: block; width: min(150px, 100%); aspect-ratio: 1; }
+  .tmf .coinbox img { width: 100%; height: 100%; margin: 0; }
+  .tmf .coinbox[data-cut] .face::after { content: ""; position: absolute; inset: 7%; border-radius: 50%; clip-path: inset(0 0 0 50%);
+    background: radial-gradient(circle, var(--silver) 0 58%, transparent 60%) 0 0 / 8px 8px, var(--copper); }
+  .tmf .coinbox[data-cut="rich"] .face::after { background: radial-gradient(circle, var(--copper) 0 30%, transparent 33%) 0 0 / 11px 11px, var(--silver); }
+  .tmf .coinbox ul { list-style: none; margin: 0; padding: 0; font-size: 12.5px; line-height: 1.55; text-align: center; color: var(--ink-2); min-height: 3em; }
+  .tmf .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+  /* wheat */
+  .tmf .plot .law, .tmf .law-t { opacity: 0; transition: opacity 500ms; }
+  .tmf [data-shown] .law, .tmf[data-shown] .law, .tmf[data-shown] .law-t, .tmf [data-shown] .law-t { opacity: 1; }
+  .tmf .at.jump { color: var(--copper); font-weight: 700; text-shadow: 0 0 4px var(--ground), 0 0 4px var(--ground); }
+  .tmf .at.over { translate: -50% calc(-100% - 6px); }
+  .tmf .at.law-t { color: var(--copper); translate: -100% -50%; }
+  .tmf .at.ref-t { color: var(--ink-3); translate: 6px 6px; }
+
+  /* Yuan */
+  .tmf .eras { position: relative; height: 20px; margin: 8px 14px 0 42px; font-size: 11.5px; color: var(--ink-2); }
+  .tmf .eras span { position: absolute; top: 0; height: 100%; border-left: 1px solid var(--hair); padding-left: 4px; white-space: nowrap; overflow: hidden; }
+  .tmf .bars-plot { height: 200px; margin-top: 4px; margin-bottom: 14px; touch-action: pan-y; }
+  .tmf .bar { position: absolute; bottom: 0; background: var(--ink); opacity: 0.62; }
+  .tmf .bar[data-on] { background: var(--copper); opacity: 1; }
+  .tmf .hgrid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--hair); }
+  .tmf .vline { position: absolute; top: -4px; bottom: 0; border-left: 1px dashed var(--ink-3); }
+  .tmf .cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--copper); left: 100%; }
+  .tmf path.official { stroke: var(--ink); stroke-width: 1.8; }
+  .tmf path.private { stroke: var(--copper); stroke-width: 2; }
+  .tmf [data-yuan] .pt { background: var(--copper); width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
+
+  /* Ming */
+  .tmf .at.ming b { font-size: 13.5px; }
+  .tmf .quotes { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+  .tmf .quotes li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid var(--hair); margin: 0; }
+
+  /* gold yuan */
+  .tmf [data-jyq] .plot { margin-left: 50px; }
+  .tmf [data-jyq] .pt[data-on] { background: var(--ink); box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px var(--ink); }
+  .tmf [data-jyq] .cursor { background: var(--ink-3); }
+  .tmf .plot path.prices { stroke: var(--copper); stroke-width: 2; }
+  .tmf .plot path.issue { stroke: var(--surplus); stroke-width: 2; }
+  .tmf .plot path.cap { stroke: var(--seal); stroke-width: 1.2; stroke-dasharray: 5 5; }
+  .tmf .pt.prices { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: var(--copper); }
+  .tmf .pt.sq.issue { background: var(--surplus); }
+  .tmf .at.cap-t { color: var(--seal); translate: -100% calc(-100% - 2px); }
+  .tmf .sw.ln.issue { border-top-color: var(--surplus); }
+  .tmf .sw.ln.prices { border-top-color: var(--copper); }
+  .tmf .scrub { display: block; margin: 0 14px 0 50px; }
+  .tmf input[type="range"] { width: 100%; height: 34px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+  .tmf input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--hair); }
+  .tmf input[type="range"]::-moz-range-track { height: 3px; background: var(--hair); }
+  .tmf input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; border: 2px solid var(--ground); background: var(--copper); box-shadow: 0 0 0 1px var(--copper); }
+  .tmf input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ground); background: var(--copper); }
+  .tmf .readout { margin-top: 6px; }
+  .tmf .readout .keep { white-space: nowrap; }
+  .tmf .readout p { margin: 4px 0 0; font-size: 14.5px; }
+  .tmf .readout b { font-family: var(--font-serif); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0 4px; }
+  .tmf .pt[data-on] { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: var(--copper); }
+
+  /* waterfalls */
+  .tmf .wf { margin-top: 12px; }
+  .tmf .wf-t { margin: 0 0 4px; font-size: 14px; }
+  .tmf .wf-row { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+  .tmf .wf-track { position: relative; height: 24px; background: linear-gradient(var(--ink-3), var(--ink-3)) 50% 0 / 1px 100% no-repeat; }
+  .tmf .wf-track .fill { position: absolute; top: 5px; bottom: 5px; background: var(--c); }
+  .tmf .wf-track b { position: absolute; top: 4px; padding: 0 5px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tmf .wf-row.real { display: none; }
+  .tmf[data-shown] .wf-row.real, .tmf [data-shown] .wf-row.real { display: grid; }
+  .tmf[data-shown] .wf-row:is(.interest, .inflation), .tmf [data-shown] .wf-row:is(.interest, .inflation) { display: none; }
+
+  /* episodes */
+  .tmf .ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .tmf .seg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0; font-size: 12.5px; }
+  .tmf .seg > span { color: var(--ink-3); margin-right: 8px; }
+  .tmf .seg button { font: 500 12.5px/1 var(--font-sans); color: var(--ink); background: transparent; border: 1px solid var(--hair); border-left-width: 0; padding: 0 10px; min-height: 32px; cursor: pointer; }
+  .tmf .seg button:first-of-type { border-left-width: 1px; }
+  .tmf .seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+  .tmf .era-row { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--hair); }
+  .tmf .era-row p { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; color: var(--ink-2); }
+  .tmf .era-row p b { color: var(--ink); }
+  .tmf .tiles { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tmf .tile { display: grid; align-content: center; justify-items: center; width: 62px; height: 44px; border: 0; padding: 2px; cursor: pointer; font-family: var(--font-sans); line-height: 1.2; background: var(--c, transparent); color: #fff; }
+  .tmf .tile span { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; max-width: 58px; }
+  .tmf .tile small { font-size: 10.5px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+  .tmf .tile.none { border: 1px dashed var(--ink-3); color: var(--ink-3); }
+  .tmf .tile.other { --c: var(--other); color: #16130f; }
+  .tmf .tile:is(.real, .rg, .budget) { background: repeating-linear-gradient(45deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 78%, #000) 5px 10px); }
+  .tmf .tile[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .tmf .detail { margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--hair); font-size: 13px; }
+  .tmf .detail p { margin: 0 0 6px; color: var(--ink-2); }
+  .tmf .detail .wf-row { grid-template-columns: 96px 1fr; }
+  .tmf .detail .dt { color: var(--ink); font-weight: 600; font-size: 14px; }
+
+  /* scatter */
+  .tmf .cloud .pt { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: var(--copper); opacity: 0.55; transition: opacity 300ms; }
+  .tmf .cloud .pt[data-off] { opacity: 0.07; }
+  .tmf .cloud .pt[data-on] { opacity: 1; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: var(--ink); }
+  .tmf path.fit { stroke: var(--ink); stroke-width: 2.2; }
+  .tmf .cloud .pt.far { background: var(--ground); border: 2px solid var(--copper); opacity: 1; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
+  .tmf .at.far-t { font-size: 11px; color: var(--ink-3); translate: calc(-100% - 20px) -50%; }
+  .tmf [data-scat] .plot { overflow: visible; margin-top: 30px; margin-bottom: 44px; touch-action: pan-y; }
+  .tmf [data-scat] .axis-t.y { left: 0; top: -24px; }
+  .tmf .axis-t { position: absolute; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+  .tmf .axis-t.x { right: 0; top: calc(100% + 24px); }
+  .tmf .axis-t.y { left: 6px; top: -2px; }
+
+  /* horizontal bars */
+  .tmf .hrow { display: grid; grid-template-columns: 152px 1fr; align-items: center; gap: 10px; font-size: 13px; line-height: 1.3; }
+  .tmf .htrack { position: relative; height: 28px; margin-right: 44px; }
+  .tmf .htrack i { position: absolute; left: 0; top: 7px; bottom: 7px; min-width: 2px; }
+  .tmf .htrack .yuan { background: var(--copper); }
+  .tmf .htrack .roc { background: var(--seal); }
+  .tmf .htrack .gb { background: var(--ink); opacity: 0.62; }
+  .tmf .htrack b { position: absolute; top: 5px; padding-left: 6px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* r against g */
+  .tmf .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tmf .presets button { font: 500 13px/1 var(--font-sans); color: var(--ink); background: transparent; border: 1px solid var(--hair); padding: 0 11px; min-height: 34px; cursor: pointer; border-radius: 2px; }
+  .tmf .presets button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+  .tmf .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; margin-top: 12px; }
+  .tmf .sl { display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--ink-2); }
+  .tmf .sl output { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .tmf .sl input { grid-column: 1 / -1; }
+
+  /* 2021–2024 */
+  .tmf .rrow { display: grid; grid-template-columns: 64px 1fr 68px; align-items: center; gap: 8px; font-size: 13px; }
+  .tmf .rtrack { position: relative; height: 30px; }
+  .tmf .rtrack .fill { position: absolute; top: 7px; bottom: 7px; background: var(--c); box-shadow: 0 0 0 1px var(--ground); }
+  .tmf .rtrack .zero { position: absolute; top: 2px; bottom: 2px; width: 1px; background: var(--ink); z-index: 1; }
+  .tmf .chg { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .tmf .rrow.key .rtrack { height: 18px; }
+  .tmf .rrow.key em { position: absolute; top: 0; translate: -50% 0; font-style: normal; font-size: 11.5px; color: var(--ink-3); }
+  .tmf .rrow.key .chg { color: var(--ink-3); font-weight: 500; }
+
+  /* the treasurer */
+  .tmf .game { padding: 16px; background: color-mix(in srgb, var(--tm-table) 45%, transparent); }
+  .tmf .gstate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tmf .gstate div { display: grid; gap: 2px; align-content: start; }
+  .tmf .gstate span { font-size: 12px; color: var(--ink-2); line-height: 1.35; }
+  .tmf .gstate b { font-family: var(--font-serif); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .tmf .meter { display: block; height: 4px; background: var(--hair); }
+  .tmf .meter i { display: block; height: 100%; width: 70%; background: var(--surplus); transition: width 300ms; }
+  .tmf .gplot { height: 110px; margin-top: 26px; }
+  .tmf .gplot .axis-t.y { left: 0; top: -20px; }
+  .tmf .card { margin-top: 4px; padding: 12px 14px; background: var(--ground); border-left: 3px solid var(--copper); }
+  .tmf .card p { margin: 0; }
+  .tmf .card .ev { font-family: var(--font-serif); font-size: 18px; font-weight: 600; }
+  .tmf .card .need { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); margin-top: 4px; }
+  .tmf .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .tmf .history { margin: 12px 0 0; padding-left: 1.4em; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
+  .tmf .history li { margin: 0; }
+  .tmf .rules { margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+  .tmf .rules summary { cursor: pointer; line-height: 32px; }
+  .tmf .rules ul { margin: 6px 0 0; padding-left: 1.2em; line-height: 1.65; }
+
+  /* one ruler */
+  .tmf .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tmf .chip { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px/1 var(--font-sans); color: var(--ink); background: transparent; border: 1px solid var(--hair); padding: 0 10px; min-height: 32px; cursor: pointer; }
+  .tmf .chip i { width: 14px; height: 0; border-top: 3px solid var(--c); }
+  .tmf .chip[aria-pressed="false"] { opacity: 0.4; }
+  .tmf .rome { --c: var(--copper); }
+  .tmf .yuan { --c: #8a5fb0; }
+  .tmf .ming { --c: var(--seal); }
+  .tmf .jyq { --c: var(--ink); }
+  .tmf .gbr1821 { --c: var(--surplus); }
+  .tmf .gbr1946 { --c: var(--growth); }
+  .tmf .usa1946 { --c: var(--other); }
+  .tmf .plot path.s { stroke: var(--c); stroke-width: 2.2; }
+  .tmf .plot path.grid.half { stroke: var(--ink-3); stroke-dasharray: 3 4; }
+  .tmf .plot .pt.s { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; background: var(--c); }
+  .tmf .at.end { font-weight: 600; font-size: 11.5px; translate: -50% -135%; text-shadow: 0 0 4px var(--ground), 0 0 4px var(--ground), 0 0 4px var(--ground); }
+  .tmf .at.end.jyq { translate: 8px -50%; }
+  .tmf .at.end.usa1946 { translate: 7px -80%; }
+  .tmf .at.end.gbr1946 { translate: calc(-100% - 7px) 0; }
+  .tmf .at.end.rome { translate: -85% -125%; }
+  .tmf .at.half-t { color: var(--ink-3); translate: 0 -105%; }
+  .tmf [data-off][data-line] { display: none; }
+
+  @media (max-width: 600px) {
+    .tmf [data-jyq] .plot, .tmf .scrub { margin-left: 44px; }
+    .tmf .plot { margin-left: 36px; margin-right: 16px; }
+    .tmf [data-yuan] .plot, .tmf .eras { margin-left: 46px; margin-right: 16px; }
+    .tmf .scrub { margin-left: 44px; margin-right: 16px; }
+    .tmf .sliders { grid-template-columns: 1fr; }
+    .tmf .gstate { grid-template-columns: 1fr 1fr; }
+    .tmf .choices { grid-template-columns: 1fr 1fr; }
+    .tmf .drow { grid-template-columns: 88px 1fr; gap: 8px; }
+    .tmf .hrow { grid-template-columns: 104px 1fr; }
+    .tmf .game { padding: 12px; }
+    .tmf .yl, .tmf .xl, .tmf .at { font-size: 11px; }
+  }
+  @media print {
+    .tmf .btn, .tmf .ctl, .tmf .chips, .tmf .presets, .tmf .sliders { display: none; }
+  }
+</style>

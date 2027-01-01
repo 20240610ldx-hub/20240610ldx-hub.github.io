@@ -21,6 +21,7 @@ import { switchboardLayout } from "./switchboard-operators";
 import { examinationMobilityLayout } from "./examination-mobility";
 import { sovietCollapseLayout } from "./soviet-collapse";
 import { birthLayout } from "./birth-hours";
+import { thinningMoneyLayout } from "./thinning-money";
 
 export interface AnalysisLayout {
   /** the section that opens the page */
@@ -365,4 +366,5 @@ export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "examination-mobility": examinationMobilityLayout,
   "soviet-collapse": sovietCollapseLayout,
   "birth-hours": birthLayout,
+  "thinning-money": thinningMoneyLayout,
 };

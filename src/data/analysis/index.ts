@@ -18,6 +18,7 @@ import { switchboard } from "./switchboard-operators";
 import { examinationMobility } from "./examination-mobility";
 import { sovietCollapse } from "./soviet-collapse";
 import { birth } from "./birth-hours";
+import { thinningMoneyReport } from "./thinning-money";
 
 import { featureReports } from "../studies/city-measures";
 
@@ -41,4 +42,5 @@ export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "examination-mobility": examinationMobility,
   "soviet-collapse": sovietCollapse,
   "birth-hours": birth,
+  "thinning-money": thinningMoneyReport,
 };
