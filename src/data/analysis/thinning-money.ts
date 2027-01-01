@@ -35,6 +35,9 @@ const U = {
   met: "https://www.metmuseum.org/art/collection/search/248037",
   note: "https://commons.wikimedia.org/wiki/File:%E6%B4%AA%E6%AD%A6%E5%B9%B4%E9%96%93%E5%A4%A7%E6%98%8E%E9%80%9A%E8%A1%8C%E5%AF%B6%E9%88%94%E5%A3%B9%E8%B2%AB_Zhuokarts_05.jpg",
   britannica: "https://www.britannica.com/money/coin/Early-imperial-mint-policy",
+  iadb: "https://www.bankofengland.co.uk/boeapps/database/",
+  anbt: "https://www.ons.gov.uk/economy/governmentpublicsectorandtaxes/publicsectorfinance/timeseries/anbt/pusf",
+  cpi2022: "https://www.ons.gov.uk/economy/inflationandpriceindices/bulletins/consumerpriceinflation/october2022",
 };
 
 const E = D.by_era;
@@ -54,6 +57,11 @@ const byPrices = fell.filter((r) => Object.values(r.parts).every((v) => r.parts.
 const V = D.variants.jst.tally;
 const usImf = D.episodes.find((e) => e.iso === "USA" && e.start === 1946)!.parts!.primary;
 const usJst = (D.variants.jst.list.find((r) => r[0] === "USA" && r[1] === 1946)![7] as [number, number, { primary: number }])[2].primary;
+// since 1980: in which falls interest ran ahead of nominal growth, and which of the others the surplus still leads
+const since80 = done.filter((e) => e.start >= 1980);
+const ahead = since80.filter((e) => e.parts!.interest + e.parts!.growth + e.parts!.inflation > 0);
+const behindLed = since80.filter((e) => !ahead.includes(e) && e.lead === "primary");
+const andList = (x: string[]) => `${x.slice(0, -1).join(", ")} and ${x[x.length - 1]}`;
 
 const skeptic = (zh: boolean): Block => ({
   table: {
@@ -229,7 +237,7 @@ const zh: Analysis = {
     "测古钱成色有两类办法。一类是用 X 射线荧光照钱的表面，不伤钱，几千枚很快测完。Walker 用这个办法测了五千多枚，1976—1978 年发表，之后几十年的罗马经济史大量引用他的数。另一类是在钱的边缘钻一个细孔，丢掉最外层的屑，把里面的金属溶掉分析，或者整块做湿化学分析。慢，要伤钱，但量到的是里面。",
     "两类结果在接近纯银的钱上差别不大；含银低于九成以后，表面读数普遍偏高，偏多少没有固定规律[^2]。原因是铸币工匠会把表层的铜蚀掉，让银富集在表面，新钱看上去像好钱；两千年的腐蚀又把这层进一步放大。Butcher 与 Ponting 在他们的研究开头直说：现有的成色和重量数据要么不够，要么错了[^1]。",
     { slot: "surface" },
-    "这件事对本研究很重要。如果只用表面数据，三世纪的下降会被画得平缓得多。本研究的成色一律取钻孔、溶解或重量分析的结果，下载表列出各段测了几枚（最后两个数取自综述，没有枚数），图里只有一两枚的点画成空心。读这些点时要记得样本多少。",
+    "这件事对本研究很重要。如果只用表面数据，三世纪的下降会被画得平缓得多。本研究的成色取钻孔、溶解或重量分析的结果；270 年代的两个数例外，取自 Haklai-Rotenberg 的综述，一部分依据破坏性取样，一部分依据 X 射线表面分析[^3]。下载表列出各段测了几枚（这两个数没有枚数），图里只有一两枚的点画成空心。读这些点时要记得样本多少。",
     { slot: "guess" },
     "图里实测点连起来并不平滑。二世纪上半叶有几个点回到八九成，但每点只有一到三枚；193 年塞维鲁即位时也短暂提高过成色，次年起就降到五成左右[^2]。奥勒良在 274 年改革以后，成色从 2%—3% 回升到近 5%，钱上刻了新记号 XXI[^3]。",
     "二、三世纪这一段尤其要当心。Butcher 与 Ponting 在全书序言里说，他们的新分析显示，从图拉真到 194 年塞维鲁改值之间的面貌和旧说很不一样；194 年到 250 年前后掺过几次铜、每次多少，他们当时还说不准[^1]。图上这两段的点取自别的研究，只宜看大势。",
@@ -241,7 +249,7 @@ const zh: Analysis = {
     "一个自然的问题是：拿到钱的人知不知道它变薄了？掂一掂、咬一口、在石头上划一道，能看出多少？下面这两枚钱外观一样，其中一枚银多、一枚银少。试试看你能用什么办法分辨。",
     { slot: "weigh" },
     "这是一个按物理常数搭的示意模型，不是某两枚真钱。它说明一件事：在成色从九成多降到七八成的那一段，靠手感几乎分不出来，手工打制的钱本身重量就有参差。降到个位数以后，钱的主体已经是铜。成色下降的前两百年和后几十年，对使用者来说是两种不同的经历。",
-    { h3: "麦价为什么迟迟不动" },
+    { h3: "麦价为什么迟迟没跟上" },
     "古代世界里价格记录最密的地方是罗马治下的埃及，纸草里留下了许多买卖麦子的账。Harper 把它们整理成分期均价：公元 165 年以前有 10 个价格，一阿塔巴小麦平均 8.1 德拉克马；安东尼瘟疫之后的 166—249 年又是 10 个，平均 17.2；250—275 年 13 个，平均 16.6，在 12 到 24 之间摆动。274 年以后，价格突然跳了大约十倍，之后再没有回到原来的水平[^4]。",
     { slot: "price" },
     "把这张图和上面那张放在一起看：从二世纪末到三世纪中叶，第纳尔的含银量从大约七成五掉到五成以下，再掉到个位数，麦价却停在同一个台阶上。假如每枚钱的购买力等于它含的银，麦价应当一路上涨，到 270 年代涨到一百多甚至两百德拉克马。它没有。然后在一个很短的时间里，价格追到了大约那个位置。Harper 概括近年研究者的看法：名义物价并没有跟着银币成色一路线性上涨，而是长时间稳定，偶尔骤然重整[^4]。",
@@ -308,7 +316,7 @@ const zh: Analysis = {
     { h3: "四十三段降债" },
     `英国只是一个例子。我们在 18 个国家 1816 年以来的数据里找出所有符合条件的降债段：从高点下降至少 30 个百分点，而且至少降掉高点的四分之一。一共 ${D.episodes.length} 段，其中 ${done.length} 段数据齐全、可以拆账。规则在计算之前写定，改动写在方法附录里。`,
     { slot: "episodes" },
-    `按开始年份分成四个时期，最清楚的是最后一段：1980 年以后开始的 ${E.market.n} 段里，${E.market.lead.primary} 段的最大一项是基本财政盈余，另外 ${E.market.lead.growth} 段是增长，没有一段主要靠通胀。1940—1979 年开始的 ${E.repression.n} 段里，按账面记法有 ${E.repression.lead.inflation} 段最大一项是通胀；按实际利息记法则是增长 ${E.repression.lead_net.growth} 段、实际利息为负 ${E.repression.lead_net.real} 段。换掉阈值（20 点或 50 点）、换掉价格指标、放宽或收紧分段规则，1980 年以后靠结余为主都不变。`,
+    `按开始年份分成四个时期，账面上最清楚的是最后一段：1980 年以后开始的 ${E.market.n} 段里，分项记账时 ${E.market.lead.primary} 段的最大单项是基本财政盈余（不含利息），另外 ${E.market.lead.growth} 段是增长，没有一段主要靠通胀。1940—1979 年开始的 ${E.repression.n} 段里，按账面记法有 ${E.repression.lead.inflation} 段最大一项是通胀；按实际利息记法则是增长 ${E.repression.lead_net.growth} 段、实际利息为负 ${E.repression.lead_net.real} 段。换掉阈值（20 点或 50 点）、换掉价格指标、放宽或收紧分段规则，1980 年以后多数以基本盈余为最大单项这一点都不变。`,
     `记法却会改变答案，图里可以切换四种。“账面”把五项分开比；“实际利息”先用通胀抵利息；经济学里更常见的写法是把利息同名义增长合起来，看“利率减增速”（r − g）。照这样记，1940—1979 年开始的 ${E.repression.n} 段里有 ${E.repression.lead_rg.rg} 段最大的一项是利率低于增速，1980 年以后的 ${E.market.n} 段里仍有 ${E.market.lead_rg.primary} 段是基本盈余。怀疑者可以换第四种：让结余先抵掉利息，再看剩下什么。这样一来，1980 年以后的 ${E.market.n} 段里有 ${E.market.lead_balance.growth} 段最大的一项变成经济增长，因为那些结余大多只够付利息。两种说法并不矛盾：利率高于增速时，没有结余债务率会上升；有了结余，降下来的那部分在账上记成了增长。照写定的分段规则，单列通胀的两种记法里，1980 年以后都没有一段以通胀为最大项；把门槛降到 20 点，会出现一两段。`,
     `还有一项看到结果以后加的检查。IMF 数据里美国 ${D.us_check.a}—${D.us_check.b} 年每年都是基本赤字，照这套赤字，债务本该高得多：每年有约 ${Math.round(-Math.max(...D.us_check.imf))} 到 ${Math.round(-Math.min(...D.us_check.imf))} 个百分点的下降落进了“其他”。换成 JST 整理的联邦收支，这 ${D.us_check.b - D.us_check.a + 1} 年里有 ${D.us_check.jst_surplus_years} 年是盈余，“其他”缩到 2 点以内（${D.us_check.a} 年约 ${Math.round(-D.us_check.jst[0])} 点）。问题多半出在这段序列的口径上。主结果仍按事先写定的 IMF 数据给出；把 2020 年以前的基本余额换成 JST 的中央政府收支（英国除外，JST 的战后英国收支与债务对不上），1980 年以后仍是 ${V.market.sep.primary} 段以基本盈余为首，1940—1979 年账面上仍是 ${V.repression.sep.inflation} 段以通胀为首（本研究计算）。单段的“盈余”和“其他”两项却可能差很多：美国 1946—1981 年这一段，一套数据说基本赤字把债务率抬高 ${Math.round(usImf)} 点，另一套说盈余把它压低 ${Math.round(-usJst)} 点。图里可以切换。`,
     `每年平均的实际利息负担也能说明时代差别。1940—1979 年开始的各段，中位数是每年 ${s1(E.repression.real)} 点国民收入，负数表示债权人在倒贴；1980 年以后是 ${s1(E.market.real)} 点。同期基本盈余的中位数分别是 ${E.repression.primary.toFixed(1)}% 和 ${E.market.primary.toFixed(1)}%。`,
@@ -331,7 +339,7 @@ const zh: Analysis = {
     "按第二把尺子，可以直接比一比历史上的发钞规模和现代的货币扩张。",
     { slot: "newmoney" },
     "民国的账本给出的数字最大。当年新增钞票相当于货币收入加田赋征实折价的比例，1939 年是 268%，1941 年 552%，1943 年 110%，1947 年 194%[^22]。",
-    `英国自 1901 年以来，基础货币的年增量相当于公共收入的中位数只有 ${D.new_money.britain.median}%。1914 年战争爆发时是 32%。第二高的是 2009 年的量化宽松，约 20%，放在现代已经很大，约相当于元朝 1292 年那个数字的四分之一。但之后几年英国通胀最高只到 4.5%（2011 年），到 2015 年降到零。`,
+    `1901—2016 年，英国基础货币的年增量相当于公共收入的中位数只有 ${D.new_money.britain.median}%。最高是 1914 年战争爆发时的 32%，其次是 2009 年量化宽松的约 20%。这套数据止于 2016 年：2020 年超过了 1914 年，按相近口径约 37%[^23]，其后英国通胀一度超过 10%（其间还有能源价格冲击，本研究没有拆分两者）。2009 年的 20% 放在现代已经很大，约相当于元朝 1292 年那个数字的四分之一，但之后几年英国通胀最高只到 4.5%（2011 年），到 2015 年降到零。`,
     "区别在钱去了哪里。2009 年的新钱主要是商业银行存在英格兰银行的准备金，央行还对它付利息；元朝的新钞直接发给军队和官员去花。两边的数量都很大，回路完全不同。因此，看发行量之外，还要问：这些钱是否进入支出，以及有没有办法收回来。",
 
     { h: "今天", id: "today" },
@@ -350,8 +358,8 @@ const zh: Analysis = {
     { slot: "game" },
     "玩过几局大概会发现：没有一种办法永远最好；连续依赖同一种办法，代价会越来越高；信任掉到一定程度以后，之前攒下的问题会一次爆出来。这三点都来自前面的史料，不是模型自己发现的。",
     { h3: "三把尺子量出了什么" },
-    "先把三把尺子的结果放在一起。第二把尺子，新钱相当于财政收入多少：元朝 1292 年是 84%，1308 年 125%，1311 年 273%；民国 1939—1947 年的九年里有七年超过 100%，1941 年达 552%；英国自 1901 年以来最高的一年是 32%。这说明元朝和民国在这些年份很大程度上靠印钞过日子，而现代英国即使在大战时也主要靠税和债。三边口径不同，这个差距的方向可信，倍数不能当真。",
-    "第三把尺子，利率减增长。英国 1946—1990 年靠的是长期让利率低于名义增速，这一段里通胀是主要的推手；1980 年以后多数化债靠结余，是因为利率常常高于增速，不攒结余债务就下不去。今天多数大经济体的存量利率又低于增速，但靠的是低息旧债，这个有利条件会随着旧债到期而变化。第一把尺子见下图。",
+    "先把三把尺子的结果放在一起。第二把尺子，新钱相当于财政收入多少：元朝 1292 年是 84%，1308 年 125%，1311 年 273%；民国 1939—1947 年的九年里有七年超过 100%，1941 年达 552%；英国 1901—2016 年最高的一年是 32%（2020 年按相近口径约 37%）[^23]。这说明元朝和民国在这些年份很大程度上靠印钞过日子，而现代英国即使在大战时也主要靠税和债。三边口径不同，这个差距的方向可信，倍数不能当真。",
+    `第三把尺子，利率减增长。英国 1946—1990 年靠的是长期让利率低于名义增速，这一段里通胀是主要的推手。1980 年以后开始的 ${since80.length} 段降债里，利息超过名义增长的只有 ${ahead.length} 段，这 ${ahead.length} 段分项记账时最大的单项都是基本盈余；另外 ${since80.length - ahead.length} 段是名义增长快过利息，其中${behindLed.map((e) => (e.iso === "IRL" ? `${e.zh}（${e.start}—${e.end}）` : e.zh)).join("、")}的最大单项仍是基本盈余。今天多数大经济体的存量利率又低于增速，但靠的是低息旧债，这个有利条件会随着旧债到期而变化。第一把尺子见下图。`,
     { h3: "一把尺子看八个案例" },
     "用第一把尺子，把价格记录够画成线的案例放到同一张图上（王莽和会子缺这样的记录，没有画；另加了 1946 年的美元作对照）。横轴是起点以来的年数，纵轴是购买力，两边都用对数刻度。",
     { slot: "power" },
@@ -360,10 +368,10 @@ const zh: Analysis = {
     { h3: "五个模式" },
     { list: [
       "<b>钱变薄多半发生在别的路走不通的时候。</b>罗马没有国债；元和明没有长期借钱的渠道；1948 年的政府靠印钞填内战的缺口，1949 年想借也几乎借不到。能借到长钱的英国，在 1821—1913 年几乎没有让钱变薄。（史实归纳）",
-      "<b>名义价值与金属价值脱钩本身，不一定立刻推高物价。</b>罗马三世纪前半叶、元朝 1290 年代到 1330 年代、2009 年以后的英国，都是钱的数量或成色大变而价格相对稳定。（史实归纳，解释有分歧）",
+      "<b>名义价值与金属价值脱钩本身，不一定立刻推高物价。</b>罗马三世纪前半叶、元朝 1290 年代到 1330 年代、2009—2020 年的英国，都是钱的数量或成色大变而价格相对稳定。（史实归纳，解释有分歧）",
       "<b>回收和发行一样要紧。</b>收税时认不认这种钱、到期兑不兑、多发的能不能收回，关系到一张纸能撑多久；宋、明的官员议论钞法时反复说到这几样。（作者判断）",
       "<b>失控常常跟在突然的规则改变之后。</b>274 年的重定面值、1350 年元朝改钞法、金圆券撕掉限额，都在改变“这钱值多少”的默认。（作者判断）",
-      "<b>债务高低本身不决定结局。</b>英国两次债务都远超国民收入，结局取决于走哪条路、走多久。1945 年以后账面上多以通胀为最大项（按实际利息记，增长更多），1980 年以后多数靠结余。（本研究计算）",
+      "<b>债务高低本身不决定结局。</b>英国两次债务都远超国民收入，结局取决于走哪条路、走多久。1940—1979 年开始的降债，账面上多以通胀为最大项（按实际利息记，增长更多）；1980 年以后的，分项记账时多以基本财政盈余（不含利息）为最大单项，让结余先抵利息则多是增长。（本研究计算）",
     ], ordered: true },
     { h3: "听到“钱在变薄”时可以问的几件事" },
     "这篇研究不提供任何投资建议。如果要从历史里带走一点读新闻的办法，大概是下面几个问题。",
@@ -424,6 +432,7 @@ const zh: Analysis = {
     `${a(U.yuanshi, "《元史》卷 97《食货五·钞法》")}，维基文库点校本。`,
     `汪承立、沈景生编著，${a(U.nlc, "《金圓券發行經過》")}，北平日报社发行，国家图书馆著录为 [1948] 年；扫描件见维基共享资源（公有领域）。只读了改革经过的开头几页，预算见书内第 3 页第十九项。`,
     `张公权（Chang Kia-ngau），<i>The Inflationary Spiral: The Experience in China, 1939–1950</i>，MIT Technology Press，1958 年。只读了第 82—85、371—377 页：第 82—85 页正文与表 26，表 A-2（第 371 页）、表 A-4（第 373 页）、表 B-1（第 374 页）、表 B-3（第 376 页）。表 B-1 的 1937 年一行，收支差（599）与所印赤字（560）不符；表 26 的 1949 年 4 月物价指数与表 A-4 相差一百倍。`,
+    `2020 年的约 37%：英格兰银行${a(U.iadb, "准备金余额（LPMBL22）与流通现金（LPMAVAB）")} 2019、2020 年 12 月均值之差，除以 ONS ${a(U.anbt, "公共部门经常性收入（ANBT）")} 2020 年数，本研究计算；前面的序列用年末基础货币和公共部门总收入，口径略有差别。通胀峰值是 2022 年 10 月的 ${a(U.cpi2022, "11.1%")}。2027 年 1 月 1 日读取。`,
   ],
 };
 
@@ -437,7 +446,7 @@ const en: Analysis = {
     "In AD 260 an official in Egypt posted an order: the banks must reopen and accept “the sacred coinage of the Augusti”; only outright forgeries could be refused[^3]. The bankers had shut their doors rather than take the new money. The order does not say why. By then the empire’s main silver coin held very little silver.",
     "Nearly seventeen centuries later, in August 1948, China’s Nationalist government issued the gold yuan and capped the issue at 2 billion[^10]. Seven months later the American consul general in Shanghai cabled Washington that 71 billion were out, and the total was growing by 170 per cent a month.",
     "The two episodes are far apart and ask the same thing: when a government must spend more than it can collect, where does the difference come from? There are roughly six roads. <b>Tax</b>: take it from people today. <b>Borrow</b>: settle it with people tomorrow. <b>Debase</b>: put less silver in each coin. <b>Print</b>: let a sheet of paper stand for a string of coins. <b>Hold rates down</b>: let savers lose quietly. <b>Default</b>: pay less, or nothing.",
-    "The usual story runs in a straight line. The emperor is short of money, so he adds copper; with less silver in the coin, prices rise; they rise out of control and the empire falls. It is easy to remember and does not survive a closer look. Roman silver coinage lost fineness for two centuries while the recorded price of wheat mostly stayed put. Britain owed 2.7 times its national income in 1946, brought that down to 28 per cent, and had no hyperinflation. Something else stands between thinner money and runaway prices.",
+    "The usual story runs in a straight line. The emperor is short of money, so he adds copper; with less silver in the coin, prices rise; they rise out of control and the empire falls. It is easy to remember and does not survive a closer look. Roman silver coinage lost fineness for two centuries while the recorded price of wheat doubled once and then stayed put for a century. Britain owed 2.7 times its national income in 1946, brought that down to 28 per cent, and had no hyperinflation. Something else stands between thinner money and runaway prices.",
     { h3: "What this study asks" },
     "Three questions. Which roads have governments taken, and which combinations recur? Under what conditions does money wear thin slowly, and under what conditions does it run away? And when the ancient and modern are set side by side, what can be measured with the same ruler, and what cannot?",
     "The straight story is worth testing because it predicts clearly. If it were right, prices should rise in step as silver falls; very high debt should be followed by high inflation; and prices should always follow money. All three can be checked. What we find: the first came true in Rome only late and all at once; after Britain's two great debts the second did not happen once, and once came as years of inflation that never ran away; the third holds only when money grows fast. So the question becomes when these predictions come true and when they do not.",
@@ -454,7 +463,7 @@ const en: Analysis = {
     "There are two ways to measure an old coin. X-ray fluorescence reads the surface, harms nothing and handles thousands of coins quickly; Walker published more than five thousand such readings in 1976–78, and decades of Roman economic history quote him. The other way drills a fine hole into the edge, throws away the outer turnings and dissolves the metal inside, or analyses a whole fragment. It is slow and damages the coin, but it measures the inside.",
     "On nearly pure silver the two differ little; below about 90% the surface readings run high, by amounts that follow no fixed rule[^2]. Mint workers stripped copper from the surface so that new coins looked good, and two thousand years of corrosion exaggerate the layer. Butcher and Ponting say at the start of their study that the existing data on fineness and weight are either inadequate or wrong[^1].",
     { slot: "surface" },
-    "This matters here. Surface data would make the third-century fall look far gentler. All fineness in this study comes from drilling, dissolving or assaying; the download gives the number of coins (the last two figures come from a survey and have none), and points resting on one or two are drawn hollow.",
+    "This matters here. Surface data would make the third-century fall look far gentler. Fineness in this study comes from drilling, dissolving or assaying, except the two figures for the 270s, which come from Haklai-Rotenberg’s survey and rest partly on destructive analyses and partly on X-ray readings of the surface[^3]. The download gives the number of coins (none for those two), and points resting on one or two are drawn hollow.",
     { slot: "guess" },
     "The measured points do not make a smooth line. A few points in the early second century climb back to 80–90%, each resting on one to three coins; Severus also raised the standard briefly on taking power in 193, then cut it to about half from the following year[^2]. Aurelian’s reform of 274 lifted fineness from 2–3 per cent to nearly 5 and stamped a new mark, XXI, on the coins[^3].",
     "The second and third centuries need particular care. Butcher and Ponting write in their preface that their new analyses show a very different picture from the standard account between Trajan and Severus’ change of 194, and that for 194 to about 250 they could not yet say how often the coin was debased or by how much[^1]. The points plotted for these spans come from other studies; read them for the drift only.",
@@ -533,7 +542,7 @@ const en: Analysis = {
     { h3: "Forty-three falls" },
     `Britain is one case. In 18 countries since 1816 we picked every fall of at least 30 points that was also at least a quarter of the peak: ${D.episodes.length} of them, ${done.length} with enough data to split. The rules were fixed before computing; changes are listed in the appendix.`,
     { slot: "episodes" },
-    `Grouped by starting year, the clearest period is the last: of the ${E.market.n} falls begun since 1980, the largest item in ${E.market.lead.primary} was the primary surplus and in ${E.market.lead.growth} growth; in none was it inflation. Of the ${E.repression.n} begun in 1940–79, the book count makes inflation the largest in ${E.repression.lead.inflation}; counting real interest, growth leads in ${E.repression.lead_net.growth} and negative real interest in ${E.repression.lead_net.real}. Changing the threshold (20 or 50 points), the price measure or the segmentation rule leaves the post-1980 result unchanged.`,
+    `Grouped by starting year, the books are clearest for the last period: of the ${E.market.n} falls begun since 1980, the largest single item in ${E.market.lead.primary} was the primary surplus (before interest) and in ${E.market.lead.growth} growth; in none was it inflation. Of the ${E.repression.n} begun in 1940–79, the book count makes inflation the largest in ${E.repression.lead.inflation}; counting real interest, growth leads in ${E.repression.lead_net.growth} and negative real interest in ${E.repression.lead_net.real}. Changing the threshold (20 or 50 points), the price measure or the segmentation rule leaves the post-1980 result unchanged.`,
     `The way of counting does change the answer, and the chart offers four. “Books” compares five terms; “real interest” first sets inflation against interest; economists more often set interest against nominal growth, the “r − g” form. Counted so, in ${E.repression.lead_rg.rg} of the ${E.repression.n} falls begun in 1940–79 the largest item was the interest rate running below growth, and since 1980 the primary surplus still leads ${E.market.lead_rg.primary} of ${E.market.n}. A sceptic can take a fourth way: let the surplus pay the interest first and count what is left. Then growth becomes the largest item in ${E.market.lead_balance.growth} of the ${E.market.n} since 1980, because most of those surpluses did little more than cover interest. The two readings do not conflict: while the interest rate exceeds growth, the ratio rises without a surplus; with one, the fall shows up in the account as growth. Under the written rule, neither count that lists inflation separately has it leading any fall begun since 1980; lowering the threshold to 20 points gives one or two.`,
     `One more check was added after seeing the results. The IMF data give the United States a primary deficit in every year from ${D.us_check.a} to ${D.us_check.b}; with those deficits the debt should have been far higher, and about ${Math.round(-Math.max(...D.us_check.imf))} to ${Math.round(-Math.min(...D.us_check.imf))} points of the fall each year end up in “other”. With JST’s federal revenue and spending, ${D.us_check.jst_surplus_years} of those ${D.us_check.b - D.us_check.a + 1} years are surpluses and “other” shrinks to within 2 points (about ${Math.round(-D.us_check.jst[0])} in ${D.us_check.a}). The trouble is most likely in how that stretch of the series is defined. The main results stay on the IMF data fixed beforehand. Taking the primary balance up to 2020 from JST’s central-government accounts instead (not for Britain, whose post-war JST accounts cannot be squared with its debt), the primary surplus still leads ${V.market.sep.primary} falls since 1980 and inflation still leads ${V.repression.sep.inflation} begun in 1940–79 on the books (our calculation). Surplus and “other” in a single fall can differ a great deal, though: for the United States in 1946–1981 one source says primary deficits raised the ratio by ${Math.round(usImf)} points, the other that surpluses lowered it by ${Math.round(-usJst)}. The chart can switch between them.`,
     `The yearly real interest burden shows the difference between the eras. For falls begun in 1940–79 the median is ${s1(E.repression.real)} points of national income a year, negative meaning creditors paid to lend; since 1980 it is ${s1(E.market.real)}. Median primary surpluses are ${E.repression.primary.toFixed(1)}% and ${E.market.primary.toFixed(1)}%.`,
@@ -556,7 +565,7 @@ const en: Analysis = {
     "The second yardstick compares the scale of historical issue with modern monetary expansion.",
     { slot: "newmoney" },
     "Republican China’s accounts give the largest figures. The year’s new notes, set against money revenue plus the grain tax at its value, were 268 per cent in 1939, 552 in 1941, 110 in 1943 and 194 in 1947[^22].",
-    `Since 1901 the yearly increase in Britain’s monetary base has had a median of only ${D.new_money.britain.median}% of public receipts. In 1914, as war began, it was 32%. The second highest was quantitative easing in 2009, about 20%, very large by modern standards and about a quarter of the Yuan figure for 1292. Yet British inflation peaked at 4.5% in 2011 and was zero by 2015.`,
+    `From 1901 to 2016 the yearly increase in Britain’s monetary base had a median of only ${D.new_money.britain.median}% of public receipts. The highest was 32% in 1914, as war began, followed by quantitative easing in 2009, about 20%. The series stops in 2016: 2020 passed 1914, at about 37% on a near basis[^23], and British inflation later rose above 10% (energy prices were spiking too, and this study does not separate the two). The 2009 figure is very large by modern standards, about a quarter of the Yuan figure for 1292, yet inflation then peaked at 4.5% in 2011 and was zero by 2015.`,
     "The difference is where the money went. In 2009 it was mostly reserves that commercial banks held at the Bank of England, which paid interest on them; the Yuan’s new notes went straight to soldiers and officials to spend. Both amounts were large; the circuits were entirely different. Beyond the size of the issue one has to ask whether the money reaches spending, and whether it can be pulled back.",
 
     { h: "Today", id: "today" },
@@ -575,8 +584,8 @@ const en: Analysis = {
     { slot: "game" },
     "After a few games you are likely to find that no method is always best; that leaning on one method again and again raises its cost; and that once trust falls far enough, problems stored up earlier break out together. All three were put there from the history; the model did not discover them.",
     { h3: "What the three yardsticks show" },
-    "Put the three together first. The second yardstick, new money against revenue: 84% for the Yuan in 1292, 125% in 1308, 273% in 1311; Republican China passed 100% in seven of the nine years 1939–1947, with 552% in 1941; Britain's highest year since 1901 is 32%. In those years the Yuan and the Republic lived largely off the printing of notes, while modern Britain, even in world wars, ran mainly on tax and debt. The three are measured differently, so trust the direction and not the multiple.",
-    "The third, rate less growth: Britain in 1946–1990 kept rates below nominal growth for long periods, with inflation the main push; most falls since 1980 rested on surpluses because rates often ran above growth, so without surpluses debt would not fall. Today most large economies again pay less on the stock than they grow, but that rests on cheap old debt and will change as it matures. The first yardstick is in the chart below.",
+    "Put the three together first. The second yardstick, new money against revenue: 84% for the Yuan in 1292, 125% in 1308, 273% in 1311; Republican China passed 100% in seven of the nine years 1939–1947, with 552% in 1941; Britain's highest year from 1901 to 2016 was 32% (2020, on a near basis, about 37%)[^23]. In those years the Yuan and the Republic lived largely off the printing of notes, while modern Britain, even in world wars, ran mainly on tax and debt. The three are measured differently, so trust the direction and not the multiple.",
+    `The third, rate less growth: Britain in 1946–1990 kept rates below nominal growth for long periods, with inflation the main push. Of the ${since80.length} falls begun since 1980, interest outran nominal growth in only ${ahead.length}, and the primary surplus is the largest single item in all of those; in the other ${since80.length - ahead.length} nominal growth outran interest, and in ${behindLed.length} of them (${andList(behindLed.map((e) => (e.iso === "IRL" ? `${e.en} ${e.start}–${e.end}` : e.en)))}) the surplus is still the largest item. Today most large economies again pay less on the stock than they grow, but that rests on cheap old debt and will change as it matures. The first yardstick is in the chart below.`,
     { h3: "Eight cases, one ruler" },
     "With the first yardstick, the cases with prices enough to draw a line go on one chart (Wang Mang and the huizi lack them; the dollar of 1946 is added for comparison), years since the start across and buying power up, both on log scales.",
     { slot: "power" },
@@ -585,10 +594,10 @@ const en: Analysis = {
     { h3: "Five patterns" },
     { list: [
       "<b>Money mostly wears thin when other roads are shut.</b> Rome had no public debt; the Yuan and Ming had no long borrowing; the government of 1948 filled the cost of civil war from the presses and by 1949 could hardly borrow at all. Britain, which could borrow long, scarcely thinned its money in 1821–1913. (Summary of the record.)",
-      "<b>A gap between face value and metal does not at once raise prices.</b> Rome in the early third century, the Yuan from the 1290s to the 1330s and Britain after 2009 all saw large changes in quantity or fineness with fairly steady prices. (Summary; explanations differ.)",
+      "<b>A gap between face value and metal does not at once raise prices.</b> Rome in the early third century, the Yuan from the 1290s to the 1330s and Britain from 2009 to 2020 all saw large changes in quantity or fineness with fairly steady prices. (Summary; explanations differ.)",
       "<b>Taking money back matters as much as issuing it.</b> Whether taxes accept it, whether it is redeemed and whether excess can be withdrawn bear on how long paper lasts; officials of the Song and Ming kept returning to these points. (Judgement.)",
       "<b>Runaway often follows a sudden change of rules.</b> The revaluation of 274, the Yuan note reform of 1350 and the tearing up of the gold yuan cap all broke the unspoken answer to what the money was worth. (Judgement.)",
-      "<b>A high debt does not decide the outcome.</b> Britain twice owed far more than its income; what followed depended on the road and the time taken: after 1945 the books mostly put inflation first (counting real interest, growth more often), after 1980 mostly surpluses. (Our calculation.)",
+      "<b>A high debt does not decide the outcome.</b> Britain twice owed far more than its income; what followed depended on the road and the time taken. In falls begun in 1940–79 the books mostly put inflation first (counting real interest, growth more often); since 1980 the largest single item, counted separately, is mostly the primary surplus before interest, and net of interest mostly growth. (Our calculation.)",
     ], ordered: true },
     { h3: "Questions to ask when money is said to be thinning" },
     "This study gives no investment advice. If there is something to carry from the history into reading the news, it is probably these questions.",
@@ -649,6 +658,7 @@ const en: Analysis = {
     `${a(U.yuanshi, "History of Yuan, chapter 97, on the note law")}, Chinese Wikisource collated text.`,
     `Wang Chengli and Shen Jingsheng, ${a(U.nlc, "How the gold yuan was issued")} (in Chinese), Beiping Daily, catalogued by the National Library of China as [1948]; scan on Wikimedia Commons (public domain). Only the opening pages on the reform were read; the budget is item 19 on page 3.`,
     `Chang Kia-ngau, <i>The Inflationary Spiral: The Experience in China, 1939–1950</i>, Technology Press of MIT, 1958. Only pp. 82–85 and 371–377 were read: the text and Table 26 on pp. 82–85, Table A-2 (p. 371), Table A-4 (p. 373), Table B-1 (p. 374) and Table B-3 (p. 376). In Table B-1 the 1937 deficit as printed (560) differs from spending less revenue (599); Table 26’s price index for April 1949 is a hundredth of Table A-4’s.`,
+    `The 37% for 2020: the change between the December averages of 2019 and 2020 in Bank of England ${a(U.iadb, "reserve balances (LPMBL22) and notes and coin (LPMAVAB)")}, over ONS ${a(U.anbt, "public sector current receipts (ANBT)")} for 2020; our calculation. The series before it uses year-end monetary base and total public receipts, so the basis differs slightly. Inflation peaked at ${a(U.cpi2022, "11.1%")} in October 2022. Read on 1 January 2027.`,
   ],
 };
 
@@ -661,8 +671,8 @@ export const thinningMoneyLayout: Record<Lang, AnalysisLayout> = {
     setupPlacement: "back",
     setup: [],
     findings: [
-      { id: "rome", h: "罗马：银子掉了九成多，麦价很久没动", kicker: "罗马" },
-      { id: "paper", h: "纸钱的锚一松，就靠发行量说话", kicker: "王莽到金圆券" },
+      { id: "rome", h: "罗马：银子掉了九成多，麦价 274 年后才猛涨", kicker: "罗马" },
+      { id: "paper", h: "锚没了，能撑多久看开支和回收", kicker: "王莽到金圆券" },
       { id: "britain", h: "两笔大债，两种还法", kicker: "借钱与化债" },
       { id: "money", h: "印得很快时，物价才紧跟着涨", kicker: "货币与物价" },
       { id: "today", h: "今天，问题落在利率和增速上", kicker: "今天" },
@@ -678,8 +688,8 @@ export const thinningMoneyLayout: Record<Lang, AnalysisLayout> = {
     setupPlacement: "back",
     setup: [],
     findings: [
-      { id: "rome", h: "Rome: the silver went long before the price moved", kicker: "Rome" },
-      { id: "paper", h: "Once paper loses its anchor, quantity speaks", kicker: "Wang Mang to 1949" },
+      { id: "rome", h: "Rome: the silver went long before the price leapt", kicker: "Rome" },
+      { id: "paper", h: "Without an anchor, spending and take-back decided how long paper lasted", kicker: "Wang Mang to 1949" },
       { id: "britain", h: "Two great debts, two ways out", kicker: "Borrowing and paying" },
       { id: "money", h: "Prices track money only when it grows fast", kicker: "Money and prices" },
       { id: "today", h: "Today it turns on interest and growth", kicker: "Today" },
