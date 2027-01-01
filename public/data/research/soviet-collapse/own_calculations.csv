@@ -116,3 +116,8 @@ growth_per_head_per_year_by_decade,"WEU (16 countries, population-weighted)",197
 growth_per_head_per_year_by_decade,"WEU (16 countries, population-weighted)",1980-1989,2.11,per cent,Maddison 2023
 ussr_as_share_of_western_europe,SUN/WEU,1950,63,per cent,Maddison 2023
 ussr_as_share_of_western_europe,SUN/WEU,1989,45,per cent,Maddison 2023
+against_the_programme,SUN/USA gdp per head,1970,37.1,per cent,Maddison 2023
+against_the_programme,"SUN total gdp, level over 1960",1970,1.6,times,Maddison 2023
+against_the_programme,SUN meat supply per head,1961,39.7,kg,Our World in Data (FAO)
+against_the_programme,SUN meat supply per head,1970,48.8,kg,Our World in Data (FAO)
+against_the_programme,"SUN meat supply in total, level over 1961",1970,1.37,times,FAO supply per head times Maddison population

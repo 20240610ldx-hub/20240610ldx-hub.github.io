@@ -116,7 +116,7 @@ export const sovietCollapseDownload: DownloadInfo = {
     { zh: "盖达尔文章里的石油外汇收入。那组数读自一张图，只在图上使用。", en: "The oil earnings in Gaidar’s essay: they were read off a chart and are used only in the figure." },
     { zh: "交互里示意性的考核与博弈规则。它们写在页面脚本中，不是观测数据。", en: "The illustrative rules of the target and ratchet games: they live in the page scripts and are not observations." },
   ],
-  version: { zh: "第 1 版 · 2026 年 12 月 31 日", en: "Version 1 · 31 December 2026" },
+  version: { zh: "第 1 版 · 2027 年 1 月 1 日", en: "Version 1 · 1 January 2027" },
   bibtex: `@misc{lee2026soviet,
   author = {Lee, Dongxu},
   title  = {Why the Soviet line ran out: a long race between two systems},
