@@ -28,7 +28,7 @@ write("money_inflation_decades.csv", ["iso", "decade_start", "money_growth_pct",
 
 STUDY = {"BP": ("Butcher & Ponting, drilled cores", "Langmuir 2018, Table 1"), "C": ("Cope, gravimetric", "Langmuir 2018, Table 2"),
          "G": ("Guey, wet chemistry", "Langmuir 2018, Table 3"), "GP": ("Gitler & Ponting", "Langmuir 2018, Table 4"),
-         "H": ("metal analyses cited by Haklai-Rotenberg", "Haklai-Rotenberg 2011, pp. 8 and 18")}
+         "H": ("metal analyses cited by Haklai-Rotenberg", "Haklai-Rotenberg 2011, pp. 8 and 16")}
 write("roman_silver.csv", ["year_mid", "period", "silver_pct", "coins", "study", "source"],
       [[r["y"], r["en"], r["ag"], r["n"] if r["n"] is not None else "", *STUDY[r["study"]]] for r in D["roman"]])
 write("wheat_egypt.csv", ["from", "to", "mean_drachmas", "low", "high", "n", "note"],

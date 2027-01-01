@@ -415,8 +415,8 @@ export const recordNotes: Record<string, {
   },
   'thinning-money': {
     source: {
-      zh: '钱币成色取自钻孔与化学分析（Butcher、Ponting 等），麦价取自 Harper（2016），中国材料引《汉书》《宋史》《元史》《明史》，元代发钞量取自 Guan、Palma 与 Wu，金圆券汇价引美国外交文件，民国物价与财政取自张公权（1958），长期数据用 IMF、JST 与英格兰银行。',
-      en: 'Coin fineness from drilled and chemical analyses (Butcher, Ponting and others), wheat prices from Harper (2016), Chinese cases from the Han, Song, Yuan and Ming histories, Yuan note issues from Guan, Palma and Wu, gold yuan rates from US diplomatic cables, Republican prices and finance from Chang Kia-ngau (1958), long-run data from the IMF, JST and the Bank of England.',
+      zh: '钱币成色主要取自钻孔与化学分析（Butcher、Ponting 等），麦价取自 Harper（2016），中国材料引《汉书》《宋史》《元史》《明史》，元代发钞量取自 Guan、Palma 与 Wu，金圆券汇价引美国外交文件，民国物价与财政取自张公权（1958），长期数据用 IMF、JST 与英格兰银行。',
+      en: 'Coin fineness mainly from drilled and chemical analyses (Butcher, Ponting and others), wheat prices from Harper (2016), Chinese cases from the Han, Song, Yuan and Ming histories, Yuan note issues from Guan, Palma and Wu, gold yuan rates from US diplomatic cables, Republican prices and finance from Chang Kia-ngau (1958), long-run data from the IMF, JST and the Bank of England.',
     },
     method: {
       zh: '规则先写定：把每一段大幅降债的逐年变化拆成利息、增长、通胀、基本盈余和其他，并换阈值、价格指标、收支数据来源和记法复算。',
@@ -428,8 +428,8 @@ export const recordNotes: Record<string, {
         en: 'The gold yuan was capped at 2 billion in August 1948; a US consulate cable reported 71 billion in circulation in early March 1949.',
       },
       estimate: {
-        zh: '1980 年后开始的 10 段可拆账大幅降债，分项记账时 8 段的最大一项是基本财政盈余。',
-        en: 'Of ten decomposable large reductions begun since 1980, counted term by term, the biggest item in eight was the primary surplus.',
+        zh: '1980 年后开始的 10 段可拆账大幅降债，分项记账时 8 段的最大单项是基本财政盈余（不含利息）。',
+        en: 'Of ten decomposable large reductions begun since 1980, counted term by term, the biggest item in eight was the primary surplus (before interest).',
       },
       scenario: {
         zh: '“当一回财政官”是示意模型，参数是设定的，不对任何现实经济作预测。',
