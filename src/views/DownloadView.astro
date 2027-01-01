@@ -29,6 +29,7 @@ const size = (p: string) => {
   return b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 };
 const files = d.files.map((f) => ({ ...f, size: size(f.path), name: f.path.split("/").pop()! }));
+const onlyCsv = d.files.every((f) => f.format === "CSV");
 const toc = [
   { id: "contents", label: zh ? "数据里有什么" : "What's in the data" },
   { id: "use", label: zh ? "怎样用" : "How to use it" },
@@ -58,7 +59,7 @@ const toc = [
         </nav>
       </header>
       <aside class="dl-side" aria-label={zh ? "文件" : "Files"}>
-        <p class="side-l">{zh ? "文件为 CSV（UTF-8）与 JSON，可直接读入表格软件、R 或 Python。" : "Files are CSV (UTF-8) and JSON, ready for a spreadsheet, R or Python."}</p>
+        <p class="side-l">{zh ? `文件为 CSV（UTF-8）${onlyCsv ? "" : "与 JSON"}，可直接读入表格软件、R 或 Python。` : `Files are CSV (UTF-8)${onlyCsv ? "" : " and JSON"}, ready for a spreadsheet, R or Python.`}</p>
         <ul class="files" role="list">
           {
             files.map((f) => (
@@ -152,7 +153,7 @@ const toc = [
       <h2>{zh ? "许可" : "Licence"}</h2>
       <p>
         {
-          ["ai-water-energy", "shrinking-cities", "urban-agriculture-cooling"].includes(slug)
+          ["ai-water-energy", "shrinking-cities", "urban-agriculture-cooling", "thinning-money"].includes(slug)
             ? (zh ? "许可只适用于作者原创的整理、说明和计算。引述的数据与资料沿用各来源的许可；转载时请同时注明原始出处。" : "The licence covers only the author’s original compilation, notes and calculations. Third-party materials retain their own terms. Credit the original sources as well. ")
             : zh
             ? "这些汇总结果以知识共享署名 4.0 国际许可发布：可以复制、改编、再发布，用于任何目的，注明出处即可。研究所用的原始数据各有其许可，不随本数据发布。"

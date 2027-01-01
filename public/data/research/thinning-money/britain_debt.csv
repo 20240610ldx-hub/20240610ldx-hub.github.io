@@ -1,0 +1,326 @@
+﻿year,debt_pct_gdp,source
+1700,19.7,Bank of England
+1701,19.0,Bank of England
+1702,19.5,Bank of England
+1703,21.2,Bank of England
+1704,18.5,Bank of England
+1705,20.5,Bank of England
+1706,29.1,Bank of England
+1707,29.0,Bank of England
+1708,29.3,Bank of England
+1709,34.1,Bank of England
+1710,37.2,Bank of England
+1711,40.9,Bank of England
+1712,54.2,Bank of England
+1713,59.2,Bank of England
+1714,54.5,Bank of England
+1715,62.3,Bank of England
+1716,61.0,Bank of England
+1717,59.3,Bank of England
+1718,56.3,Bank of England
+1719,59.8,Bank of England
+1720,55.4,Bank of England
+1721,58.6,Bank of England
+1722,58.9,Bank of England
+1723,59.6,Bank of England
+1724,59.9,Bank of England
+1725,56.6,Bank of England
+1726,57.1,Bank of England
+1727,58.1,Bank of England
+1728,53.1,Bank of England
+1729,56.7,Bank of England
+1730,58.4,Bank of England
+1731,59.7,Bank of England
+1732,56.9,Bank of England
+1733,54.9,Bank of England
+1734,54.4,Bank of England
+1735,54.9,Bank of England
+1736,52.0,Bank of England
+1737,54.5,Bank of England
+1738,53.3,Bank of England
+1739,53.0,Bank of England
+1740,50.7,Bank of England
+1741,50.3,Bank of England
+1742,52.7,Bank of England
+1743,57.0,Bank of England
+1744,61.6,Bank of England
+1745,66.0,Bank of England
+1746,67.5,Bank of England
+1747,70.3,Bank of England
+1748,74.9,Bank of England
+1749,75.9,Bank of England
+1750,75.0,Bank of England
+1751,75.8,Bank of England
+1752,69.2,Bank of England
+1753,67.7,Bank of England
+1754,68.0,Bank of England
+1755,67.6,Bank of England
+1756,67.6,Bank of England
+1757,63.4,Bank of England
+1758,67.3,Bank of England
+1759,77.7,Bank of England
+1760,85.0,Bank of England
+1761,94.5,Bank of England
+1762,104.2,Bank of England
+1763,103.3,Bank of England
+1764,102.7,Bank of England
+1765,102.1,Bank of England
+1766,99.5,Bank of England
+1767,95.7,Bank of England
+1768,96.9,Bank of England
+1769,93.9,Bank of England
+1770,95.3,Bank of England
+1771,88.8,Bank of England
+1772,88.0,Bank of England
+1773,86.2,Bank of England
+1774,86.0,Bank of England
+1775,83.2,Bank of England
+1776,84.6,Bank of England
+1777,83.9,Bank of England
+1778,90.0,Bank of England
+1779,101.2,Bank of England
+1780,107.5,Bank of England
+1781,104.3,Bank of England
+1782,117.3,Bank of England
+1783,128.4,Bank of England
+1784,136.3,Bank of England
+1785,137.8,Bank of England
+1786,128.5,Bank of England
+1787,132.3,Bank of England
+1788,136.2,Bank of England
+1789,135.0,Bank of England
+1790,122.9,Bank of England
+1791,121.8,Bank of England
+1792,110.5,Bank of England
+1793,115.1,Bank of England
+1794,124.3,Bank of England
+1795,121.3,Bank of England
+1796,130.0,Bank of England
+1797,139.7,Bank of England
+1798,146.1,Bank of England
+1799,138.0,Bank of England
+1800,128.5,Bank of England
+1801,131.9,Bank of England
+1802,156.0,Bank of England
+1803,161.0,Bank of England
+1804,157.6,Bank of England
+1805,151.5,Bank of England
+1806,154.6,Bank of England
+1807,147.9,Bank of England
+1808,153.7,Bank of England
+1809,143.5,Bank of England
+1810,131.9,Bank of England
+1811,140.5,Bank of England
+1812,144.3,Bank of England
+1813,149.4,Bank of England
+1814,161.3,Bank of England
+1815,164.6,Bank of England
+1816,183.6,Bank of England
+1817,175.7,Bank of England
+1818,169.1,Bank of England
+1819,179.4,Bank of England
+1820,176.8,Bank of England
+1821,182.9,Bank of England
+1822,194.1,Bank of England
+1823,186.9,Bank of England
+1824,172.5,Bank of England
+1825,154.5,Bank of England
+1826,175.2,Bank of England
+1827,168.1,Bank of England
+1828,167.1,Bank of England
+1829,172.1,Bank of England
+1830,165.6,IMF
+1831,164.6,IMF
+1832,169.9,IMF
+1833,172.2,IMF
+1834,162.2,IMF
+1835,151.6,IMF
+1836,145.8,IMF
+1837,151.6,IMF
+1838,142.9,IMF
+1839,135.7,IMF
+1840,144.7,IMF
+1841,151.9,IMF
+1842,158,IMF
+1843,158.6,IMF
+1844,145.5,IMF
+1845,137.4,IMF
+1846,128.7,IMF
+1847,123.8,IMF
+1848,128.7,IMF
+1849,126.4,IMF
+1850,138.1,IMF
+1851,131.4,IMF
+1852,130.1,IMF
+1853,115.0,IMF
+1854,107.2,IMF
+1855,105.5,IMF
+1856,105.3,IMF
+1857,104.0,IMF
+1858,107.7,IMF
+1859,102.0,IMF
+1860,99.8,IMF
+1861,95.6,IMF
+1862,93.0,IMF
+1863,89.3,IMF
+1864,83.6,IMF
+1865,81.0,IMF
+1866,76.5,IMF
+1867,77.8,IMF
+1868,74.9,IMF
+1869,74.6,IMF
+1870,70.5,IMF
+1871,64.3,IMF
+1872,60.7,IMF
+1873,57.0,IMF
+1874,57.4,IMF
+1875,57.8,IMF
+1876,59.4,IMF
+1877,60.0,IMF
+1878,61.7,IMF
+1879,64.8,IMF
+1880,65.4,IMF
+1881,64.4,IMF
+1882,61.5,IMF
+1883,61.5,IMF
+1884,56.1,IMF
+1885,57.8,IMF
+1886,57.5,IMF
+1887,55.4,IMF
+1888,51.3,IMF
+1889,47.1,IMF
+1890,45.9,IMF
+1891,46.4,IMF
+1892,47.5,IMF
+1893,47.4,IMF
+1894,44.1,IMF
+1895,43.1,IMF
+1896,41.1,IMF
+1897,40.4,IMF
+1898,37.8,IMF
+1899,35.1,IMF
+1900,32.4,IMF
+1901,35.8,IMF
+1902,39.0,IMF
+1903,41.2,IMF
+1904,40.7,IMF
+1905,39.0,IMF
+1906,37.4,IMF
+1907,35.3,IMF
+1908,35.7,IMF
+1909,34.9,IMF
+1910,34.5,IMF
+1911,31.6,IMF
+1912,29.8,IMF
+1913,27.9,IMF
+1914,27.3,IMF
+1915,39.3,IMF
+1916,65.6,IMF
+1917,97.8,IMF
+1918,119.1,IMF
+1919,142.8,IMF
+1920,137.8,IMF
+1921,158.4,IMF
+1922,183.5,IMF
+1923,195.5,IMF
+1924,188.8,IMF
+1925,177.0,IMF
+1926,187.1,IMF
+1927,177.5,IMF
+1928,175.8,IMF
+1929,170.5,IMF
+1930,171.0,IMF
+1931,184.8,IMF
+1932,190.1,IMF
+1933,194.0,IMF
+1934,186.6,IMF
+1935,178.1,IMF
+1936,170.2,IMF
+1937,158.7,IMF
+1938,155.1,IMF
+1939,149.7,IMF
+1940,121.1,IMF
+1941,133.7,IMF
+1942,153.2,IMF
+1943,174.0,IMF
+1944,200.6,IMF
+1945,234.7,IMF
+1946,269.8,IMF
+1947,264.1,IMF
+1948,239.6,IMF
+1949,220.3,IMF
+1950,216.9,IMF
+1951,196.8,IMF
+1952,180.9,IMF
+1953,169.8,IMF
+1954,163.2,IMF
+1955,154.2,IMF
+1956,143.8,IMF
+1957,135.7,IMF
+1958,131.1,IMF
+1959,124.9,IMF
+1960,117.9,IMF
+1961,113.8,IMF
+1962,110.5,IMF
+1963,108.6,IMF
+1964,101.1,IMF
+1965,94.6,IMF
+1966,91.9,IMF
+1967,89.1,IMF
+1968,88.5,IMF
+1969,82.8,IMF
+1970,73.4,IMF
+1971,67.9,IMF
+1972,65.0,IMF
+1973,58.5,IMF
+1974,56.2,IMF
+1975,49.6,IMF
+1976,47.7,IMF
+1977,53.7,IMF
+1978,47.3,IMF
+1979,44.5,IMF
+1980,43.7,IMF
+1981,41.1,IMF
+1982,44.7,IMF
+1983,44.2,IMF
+1984,44.1,IMF
+1985,42.9,IMF
+1986,42.9,IMF
+1987,41.8,IMF
+1988,36.6,IMF
+1989,31.4,IMF
+1990,28.3,IMF
+1991,28.7,IMF
+1992,34.0,IMF
+1993,42.1,IMF
+1994,40.7,IMF
+1995,45.1,IMF
+1996,44.7,IMF
+1997,44.1,IMF
+1998,42.0,IMF
+1999,40.4,IMF
+2000,37.7,IMF
+2001,35.0,IMF
+2002,35.4,IMF
+2003,36.8,IMF
+2004,39.8,IMF
+2005,41.0,IMF
+2006,42.1,IMF
+2007,43.2,IMF
+2008,50.8,IMF
+2009,64.9,IMF
+2010,75.9,IMF
+2011,81.4,IMF
+2012,84.5,IMF
+2013,85.3,IMF
+2014,87.1,IMF
+2015,87.9,IMF
+2016,87.8,IMF
+2017,86.7,IMF
+2018,86.3,IMF
+2019,85.7,IMF
+2020,105.8,IMF
+2021,105.1,IMF
+2022,99.6,IMF
+2023,100.4,IMF
+2024,101.3,IMF

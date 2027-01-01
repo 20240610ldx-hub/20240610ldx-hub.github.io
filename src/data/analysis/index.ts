@@ -15,6 +15,7 @@ import { kaifeng } from "./kaifeng";
 import { yellowRiverSilt } from "./yellow-river-silt";
 import { grainMovesNorth } from "./grain-moves-north";
 import { switchboard } from "./switchboard-operators";
+import { thinningMoneyReport } from "./thinning-money";
 
 import { featureReports } from "../studies/city-measures";
 
@@ -35,4 +36,5 @@ export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "yellow-river-silt": yellowRiverSilt,
   "grain-moves-north": grainMovesNorth,
   "switchboard-operators": switchboard,
+  "thinning-money": thinningMoneyReport,
 };
