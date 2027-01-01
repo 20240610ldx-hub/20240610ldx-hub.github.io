@@ -284,7 +284,7 @@ def halves(k, h, s_rows, w, v):
     wei = w["weibull"]
     rows = [
         ["web", "网页（皮尤逐年样本，外推）", "Web pages (Pew, extrapolated)", round(w["exp"]["tau"] * math.log(2)), round(wei["tau"] * math.log(2) ** (1 / wei["k"])), "web"],
-        ["data", "论文的原始数据", "Raw data behind papers", round(v["half"]), None, "web"],
+        ["data", "形态测量论文的原始数据", "Raw data, morphometric papers", round(v["half"]), None, "web"],
         ["film", "美国无声长片（约 90 年）", "US silent features (about 90 years)", half(1 - 7608 / 10919, 90), None, "web"],
         ["yongle", "《永乐大典》册（1567 年至今）", "Yongle encyclopedia volumes (since 1567)", half(facts.YONGLE["now"] / facts.YONGLE["volumes"], 2026 - 1567), None, "old"],
         ["bie", "个人文集（梁至唐初）", "Individual collections (Liang to early Tang)", half(bie["stated"][0] / bie["stated"][1], 130), None, "old"],

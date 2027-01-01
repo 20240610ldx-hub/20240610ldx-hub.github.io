@@ -82,14 +82,14 @@ export const lostWorks: Study = {
     {
       id: "copies",
       more: "even",
-      title: { zh: "复本分得匀、放得远，活下来的就多", en: "Spread copies evenly and far apart, and more survives" },
+      title: { zh: "复本分得匀、分开放，活下来的就多", en: "Spread copies evenly and keep them apart, and more survives" },
       deck: [],
       body: [{ zh: `法语叙事作品若把抄本平均分配，按单件存活率算应当能留下 ${pct(D.kestemont[0].even)}%，而估计实际至多约 ${pct(D.kestemont[0].works)}%。四库七阁毁掉三座，分处别地的几部传了下来。`, en: `Had French narrative manuscripts been shared equally among works, about ${pct(D.kestemont[0].even)}% would have kept a copy; the estimate is that at most about ${pct(D.kestemont[0].works)}% did. Of the seven Four Treasuries sets, three were destroyed; those kept elsewhere came through.` }],
     },
     {
       id: "web",
       more: "web",
-      title: { zh: "网页丢得更快，越新越容易丢", en: "Web pages go faster, and the newest go fastest" },
+      title: { zh: "网页丢得更快，刚发布时丢得最快", en: "Web pages go faster, fastest just after publication" },
       deck: [],
       body: [{ zh: "皮尤的逐年数据用固定速率拟合得很差，用随年龄下降的丢失率拟合得好得多：熬过头几年的页面更可能继续存在。读者可以先画一条自己的曲线再看答案。", en: "Pew’s yearly figures fit a fixed rate badly and a rate that falls with age far better: pages that survive their first years tend to stay. Draw your own curve before looking." }],
     },
