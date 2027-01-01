@@ -1,31 +1,59 @@
 ---
-import {Image} from 'astro:assets';
-import Feature from '../components/world/Feature.astro';
+import Base from '../layouts/Base.astro';
+import StudyBar from '../components/StudyBar.astro';
+import StudyReport from '../components/StudyReport.astro';
+import Opening from '../components/closures/Opening.astro';
+import RollBook from '../components/world/RollBook.astro';
 import Population from '../components/world/Population.astro';
 import Catchments from '../components/world/Catchments.astro';
-import Plates from '../components/world/Plates.astro';
-import {newStudies} from '../data/studies/city-measures';
-import {districts} from '../lib/world/commute';
-import apartment from '../assets/collage/study-shrinking-cities.jpg';
-import type {Lang} from '../i18n/ui';
-const {lang}=Astro.props as {lang:Lang};
-const study=newStudies.find(s=>s.slug==='shrinking-cities')!;
-const [town,north,central]=districts;
-const lines=[
-  {zh:'设想一座小城。五个学生里少了一个，校舍开支照旧。余下每个学生分摊的固定成本便多了四分之一。',en:'Imagine a town with one pupil in five gone. If school buildings cost as much as before, the fixed cost per pupil rises by a quarter.'},
-  {zh:`还剩 ${town.pupils} 个孩子，住在六条街上。三所学校都开着，就近入学，平均单程 ${town.weightedMean.toFixed(2)} 公里。`,en:`${town.pupils} pupils remain in six neighbourhoods. With all three schools open, the average one-way trip to the nearest school is ${town.weightedMean.toFixed(2)} km.`},
-  {zh:`撤北校，${north.extra} 个孩子改道。西北街的学生要从 ${town.rows[0].distance} 公里走到 ${north.rows[0].distance} 公里。`,en:`Close North and ${north.extra} pupils change course. The Northwest journey grows from ${town.rows[0].distance} km to ${north.rows[0].distance} km.`},
-  {zh:`改撤中校，最远的路缩短到 ${central.longest} 公里。可全城多走的路，反倒从 ${north.addedKm} 增至 ${central.addedKm} 人公里。`,en:`Close Central instead. The longest journey falls to ${central.longest} km, but the extra travel across town rises from ${north.addedKm} to ${central.addedKm} pupil-km each way.`},
-];
-const chapters=[{zh:'开篇',en:'Start'},{zh:'人少了',en:'Decline'},{zh:'三校',en:'All open'},{zh:'撤北校',en:'No North'},{zh:'撤中校',en:'No Central'}];
+import Counterpoint from '../components/world/Counterpoint.astro';
+import {newStudies, stories} from '../data/studies/city-measures';
+import {localize, type Lang} from '../i18n/ui';
+import '../styles/city-measures.css';
+
+const {lang} = Astro.props as {lang: Lang};
+const zh = lang === 'zh';
+const s = newStudies.find((t) => t.slug === 'shrinking-cities')!;
+const sources = stories['shrinking-cities'].sources;
 ---
-<Feature slug="shrinking-cities" lang={lang}>
-  <Plates lang={lang} study={study} kind="windows" lines={lines} chapters={chapters}/>
-  <div hidden>
-    <Image src={apartment} alt="" data-tower format="webp" quality={83} width={900} loading="eager" fetchpriority="high" />
-    <!--soon-->
-    <script>import '../scripts/world/neighbourhood';</script>
-  </div>
-  <Population slot="observations" lang={lang}/>
-  <Catchments slot="experiment" lang={lang}/>
-</Feature>
+<Base title={`${s.title[lang]} · ${zh ? '研究' : 'Research'} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} headerTheme="slate" focusable
+  first="/closures/poster.avif" shapes={[['(max-width: 760px)', '/closures/poster-small.avif']]} wait="">
+  <article class="measure">
+    <Opening lang={lang} title={s.title[lang]} dek={s.dek[lang]} date={s.date} />
+    <StudyBar name={s.title[lang]} slug={s.slug} lang={lang} current="overview" />
+    <StudyReport study={s} lang={lang} facts={[{label: zh ? '专栏' : 'Series', value: zh ? '城市的尺度' : 'City Measures'}, {label: zh ? '资料' : 'Sources', value: String(sources.length)}]}>
+      <div slot="lead" class="fast-links"><a href="#part-1">{zh ? '查 47 所学校' : 'Look up 47 schools'} ↓</a><a href="#schools">{zh ? '试着撤一所学校' : 'Try closing a school'} ↓</a><a href={localize('/research/international', lang)}>{zh ? '专栏目录' : 'City Measures'} ↗</a></div>
+      <RollBook slot="file" part="file" lang={lang} />
+      <RollBook slot="who" part="who" lang={lang} />
+      <RollBook slot="pupils" part="pupils" lang={lang} />
+      <RollBook slot="conditions" part="conditions" lang={lang} />
+      <RollBook slot="choices" part="choices" lang={lang} />
+      <RollBook slot="scores" part="scores" lang={lang} />
+      <RollBook slot="enrolment" part="enrolment" lang={lang} />
+      <RollBook slot="drive" part="drive" lang={lang} />
+      <RollBook slot="bus" part="bus" lang={lang} />
+      <Population slot="observations" lang={lang} />
+      <Counterpoint slot="counterpoint" power={false} lang={lang} />
+      <Catchments slot="experiment" lang={lang} />
+      <ol slot="references" class="sources">
+        {sources.map(({name, url, locator}, i) => <li id={`source-${i + 1}`}><a href={url}>{name} ↗</a><div>{locator[lang]}</div></li>)}
+      </ol>
+    </StudyReport>
+  </article>
+</Base>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-switch]')) {
+    const panels = root.querySelectorAll<HTMLElement>('[data-panel]');
+    const switches = root.querySelectorAll<HTMLButtonElement>('.switches button');
+    switches.forEach((b, i) => b.addEventListener('click', () => {
+      panels.forEach((panel, j) => (panel.hidden = i !== j));
+      switches.forEach((el, j) => el.setAttribute('aria-pressed', String(i === j)));
+    }));
+  }
+</script>
+<style>
+  .fast-links { display: flex; flex-wrap: wrap; gap: 14px 26px; font: 15px/1.55 var(--font-sans); }
+  .sources { font: 15px/1.55 var(--font-sans); overflow-wrap: anywhere; }
+  .sources li { scroll-margin-top: 150px; }
+  .sources li div { color: var(--fg-2); margin-top: 4px; }
+</style>

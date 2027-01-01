@@ -176,7 +176,7 @@ async function build(lang: Lang): Promise<Post[]> {
       date,
       // the generated collage (src/assets/collage/study-<slug>.jpg) where there is one, else the particle scene
       cover: collages[`study-${s.slug}`] ? { kind: "collage", src: collages[`study-${s.slug}`] } : { kind: "scene", scene: s.cover.scene, tone: s.cover.tone, seed: 17 + i },
-      coverLabel: "",
+      coverLabel: s.coverLabel?.[lang] ?? "",
       sections: [{ h: "", paras: s.hero.map((h) => h.text[lang]) }, ...s.findings.map((f) => ({ h: f.title[lang], paras: f.body.map((b) => b[lang]) }))],
       // listed by date everywhere; the research home features them in STUDIES order itself
       rank: 99,

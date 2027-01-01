@@ -1,0 +1,179 @@
+---
+/**
+ * The closures study's opening: the city at dusk, one block a school, followed over eleven shots
+ * (scripts/closures/opening.ts). Lit windows are a share of something, and each shot says of what.
+ * Without motion the title stands over the first picture and the lines run as text.
+ */
+import {readFileSync} from 'node:fs';
+import {icon} from '../../lib/icons';
+import Waiting from '../Waiting.astro';
+import {formatDate} from '../../lib/text';
+import type {Lang} from '../../i18n/ui';
+
+interface Props { lang: Lang; title: string; dek: string; date: string }
+const {lang, title, dek, date} = Astro.props;
+const zh = lang === 'zh';
+const {chicago, chicagoAfter} = JSON.parse(readFileSync('public/data/research/shrinking-cities/enrolment.json', 'utf8'));
+const t = (a: string, b: string) => (zh ? a : b);
+
+const lines: {num: string; text: string; src: string}[] = [
+  {num: '48%', text: t('窗户代表座位。亮着的，是 Altgeld 小学在 2012—13 学年真正用掉的部分。', 'Windows are seats. Only the lit ones were in use at Altgeld Elementary in 2012–13.'), src: t('芝加哥大学报告，附表 A.1', 'UChicago report, Table A.1')},
+  {num: '47', text: t('2013 年 5 月 22 日，教育委员会一次表决撤掉 47 所小学。门槛是利用率低于 70%、学生不足 600 人、评级不在最高一档。名单上的学生 88% 是非裔，全学区是 39%。', 'On 22 May 2013 the school board voted to close 47 elementary schools at once: under 70% utilised, fewer than 600 pupils, not top-rated. Of their pupils 88% were African American; district-wide, 39%.'), src: t('报告第 7、16 页', 'Report, pp. 7 and 16')},
+  {num: '10,708', text: t('五月，幼儿园大班到七年级的这么多孩子还在这些楼里上课。表决之后，灯一盏盏灭掉。', 'In May this many children, kindergarten to grade 7, were still on those rolls. After the vote the lights went out, one building at a time.'), src: t('报告第 16 页', 'Report, p. 16')},
+  {num: '6,598', text: t('秋天回到学区名册的有 10,062 人。6,598 人走进指定的接收校，3,464 人去了别处；另有 646 人不在当年的学区名册上。', 'By autumn 10,062 were back on district rolls: 6,598 at their assigned school, 3,464 elsewhere. Another 646 were not on the district’s rolls that autumn.'), src: t('报告第 18、21 页', 'Report, pp. 18 and 21')},
+  {num: '37 / 48', text: t('接收学生的 48 所学校里，37 所自己也没坐到七成。Cather 只坐满 30%，但它评级最高一档，不在撤校之列。', 'Of the 48 schools taking pupils in, 37 were below 70% full themselves. Cather was at 30%, but rated in the top band, so it stayed.'), src: t('附表 A.1', 'Table A.1')},
+  {num: '15', text: t('撤掉的是校名，未必是楼。47 所里有 15 所，原楼由接收校搬了进去。Wentworth 就这样搬进了 Altgeld。', 'A name closed is not always a building closed. At 15 of the 47 the receiving school moved into the old building. Wentworth moved into Altgeld.'), src: t('附表 A.1 备注', 'Table A.1, notes')},
+  {num: t('换门', 'Moved'), text: t('可 Wentworth 原来的孩子也得离开自己的楼，学区为他们安排了接送。换门的不只是撤校名单上的学生。', 'But Wentworth’s own pupils had to leave their building too, with transport arranged. Not only the closed schools’ children changed doors.'), src: t('附表 A.1 备注', 'Table A.1, notes')},
+  {num: t('83 对 53', '83 vs 53'), text: t('接收校搬进原楼时，83% 的学生去了指定校；要换一栋楼时，只有 53%。离家远近和安全感，也拉开类似的差距。', 'If the receiving school moved into the old building, 83% of pupils took their place; if they had to change buildings, 53%. Distance and safety split them much alike.'), src: t('图 4', 'Figure 4')},
+  {num: '3,464', text: t('没去指定校的孩子分进了 311 所学校。在评级可比的人里，64% 去了比指定校评分更低的地方。', 'Those who went elsewhere spread across 311 schools. Among those with comparable ratings, 64% landed in a school rated below the assigned one.'), src: t('表 3', 'Table 3')},
+  {num: '−0.11', text: t('四年过去，撤校学生的数学仍比“同样空、但没撤”的学校学生低 0.11 个标准差；阅读一年后就追回来了。接收校学生几乎没受影响。', 'Four years on, displaced pupils were still 0.11 standard deviations behind peers in similar schools that stayed open, in maths. Reading recovered in a year. Pupils at receiving schools barely moved.'), src: t('2018 年报告，图 13', '2018 report, Figure 13')},
+  {num: '−24.5%', text: t('学生还在减少：全学区从 40.3\u00a0万降到 30.5\u00a0万。而学区直管学校的撤并暂停，只到 2026\u2014\u206027 学年。', 'And the rolls keep falling: from 403,000 to 305,000 across the district. The pause on closing district-run schools runs only to 2026\u2013\u206027.'), src: t('CPS 预算附录、2026 年 9 月董事会简报；决议 24-0926-RS1', 'CPS budget appendix and September 2026 board summary; Resolution 24-0926-RS1')},
+];
+const names = [t('开篇', 'Start'), t('座位', 'Seats'), t('表决', 'Vote'), t('熄灯', 'Dark'), t('秋天', 'Autumn'), t('接收校', 'Receivers'), t('原址', 'Same door'), t('换楼', 'Moved'), t('选择', 'Who went'), t('别处', 'Elsewhere'), t('成绩', 'Scores'), t('之后', 'Then')];
+const afterData = {years: chicagoAfter.years, math: chicagoAfter.nweaMath.closed};
+const data = chicago.schools.map((s: any) => [s.name, s.use, s.movedIn ? 1 : 0, s.to.map((x: any) => [x.name, x.use, x.level[0]])]);
+const cut = title.search(/[，,]/);
+---
+<section class="cl" data-opening="closures" data-theme="slate" data-lang={lang} data-read-hide data-flat aria-label={t('开场：撤校之后的城市', 'Opening: a city after school closures')}>
+  <script is:inline>document.currentScript.parentElement.removeAttribute('data-flat')</script>
+  <script type="application/json" data-cl-json set:html={JSON.stringify(data)} />
+  <script type="application/json" data-cl-after set:html={JSON.stringify(afterData)} />
+  <div class="stage" data-stage>
+    <picture>
+      <source media="(max-width: 760px)" srcset="/closures/poster-small.avif" />
+      <img class="poster" src="/closures/poster.avif" width="1661" height="1398" alt={t('黄昏里一所三层红砖小学，约一半窗户亮着灯。', 'A three-storey brick school at dusk with about half its windows lit.')} fetchpriority="high" />
+    </picture>
+    <canvas class="city" data-canvas aria-hidden="true"></canvas>
+    <Waiting lang={lang} until="[data-opening=closures][data-city],[data-opening=closures][data-flat]" kb={430} class="beside" say={t('正在点亮全城', 'Lighting up the city')}
+      needs={['fetch:/closures/meta.json', 'fetch:/closures/hero.avif', 'fetch:/closures/hero-glow.avif', 'fetch:/closures/hero-mask.webp']}>
+      <span class="lamps">{Array.from({length: 9}, (_, i) => <i style={`--i:${i}`} />)}</span>
+    </Waiting>
+    <div class="veil" aria-hidden="true"></div>
+    <div class="tags" data-tags aria-hidden="true"></div>
+    <div class="words">
+      <header class="title" data-title>
+        <p class="date">{t('芝加哥 · 2013', 'Chicago · 2013')}　{formatDate(new Date(date), lang)}</p>
+        <h1>{cut > 0 ? <><span>{title.slice(0, cut + 1)}</span><span>{title.slice(cut + 1).trim()}</span></> : title}</h1>
+        <p class="dek">{dek}</p>
+        <button type="button" class="enter" data-enter>{t('走进这座城', 'Enter the city')} <span aria-hidden="true">↓</span></button>
+      </header>
+      <ol class="lines" role="list">
+        {lines.map((l) => <li data-step><strong class:list={{long: l.num.length > 4}}>{l.num}</strong><p>{l.text}</p><small>{l.src}</small></li>)}
+      </ol>
+    </div>
+    <ol class="rollcall" data-rollcall aria-hidden="true">
+      {chicago.schools.map((s: any) => <li>{s.name}</li>)}
+    </ol>
+    <dl class="ledger" data-ledger aria-hidden="true">
+      <div class="gold"><dt>{t('进了指定校', 'Assigned school')}</dt><dd data-n="0">0</dd><i data-bar="0"></i></div>
+      <div class="blue"><dt>{t('去了别处', 'Elsewhere')}</dt><dd data-n="1">0</dd><i data-bar="1"></i></div>
+      <div class="grey"><dt>{t('未回学区', 'Not back')}</dt><dd data-n="2">0</dd><i data-bar="2"></i></div>
+    </dl>
+    <div class="under">
+      <div class="ctl">
+        <button type="button" data-play aria-pressed="false" data-label-play={t('自动播放', 'Auto-play')} data-label-pause={t('暂停', 'Pause')}>
+          <span class="i-play" set:html={icon('play-bare', {size: 15})} /><span class="i-pause" set:html={icon('pause-bare', {size: 15})} />
+          <span data-play-label>{t('自动播放', 'Auto-play')}</span>
+        </button>
+        <a href="#report">{t('跳过开场', 'Skip intro')}</a>
+      </div>
+      <nav class="reel" aria-label={t('开篇分镜', 'Opening shots')}>
+        {names.map((n, i) => <button type="button" data-scene={i} aria-current={i === 0 ? 'step' : undefined} aria-label={n}><span>{n}</span></button>)}
+      </nav>
+      <p class="legend" data-legend>{t('亮窗比例 = 2012—13 学年利用率', 'Lit share = utilisation, 2012–13')}</p>
+    </div>
+  </div>
+</section>
+
+<script>import '../../scripts/closures/opening';</script>
+
+<style is:global>
+  .cl { --night: #12141f; --cream: #f6efe2; --soft: #c9c0b4; --gold: #ffc273; --blue: #8cc4ff; --grey: #b7b1ac;
+    --pw: min(66vw, 102svh); --ax: 64vw; --ay: 54svh;
+    position: relative; height: calc(var(--screens, 17) * 100svh); margin-top: calc(var(--header-h) * -1); background: var(--night); color: var(--cream); }
+  .cl .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; opacity: clamp(0, calc(1.04 - var(--exit, 0) * 1.1), 1); }
+  .cl .poster { position: absolute; width: var(--pw); height: auto; max-width: none; left: calc(var(--ax) - var(--pw) * .451); top: calc(var(--ay) - var(--pw) * .494); pointer-events: none; user-select: none; }
+  .cl .city { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s ease; }
+  .cl[data-live] .city { opacity: 1; }
+  .cl[data-live] .poster { visibility: hidden; transition: visibility 0s .75s; }
+  .cl picture { display: contents; }
+  .cl .waiting { --wait-b: 66px; --wait-ink: var(--cream); }
+  .cl .lamps { display: grid; grid-auto-flow: column; gap: 4px; }
+  .cl .lamps i { width: 7px; height: 11px; background: #ffc06a; opacity: clamp(.16, calc(var(--p) * 10 - var(--i)), 1); }
+  .cl .veil { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, rgb(12 13 22 / .9) 0%, rgb(12 13 22 / .62) 26%, rgb(12 13 22 / 0) 47%), linear-gradient(0deg, rgb(12 13 22 / .85) 0%, rgb(12 13 22 / 0) 17%), linear-gradient(180deg, rgb(12 13 22 / .6) 0%, rgb(12 13 22 / 0) 14%); }
+  .cl .words { position: absolute; z-index: 3; top: 0; bottom: 0; left: var(--grid-margin); width: min(31vw, 470px); display: grid; align-items: center; pointer-events: none; }
+  .cl .words > * { grid-area: 1 / 1; }
+  .cl .title { display: grid; gap: 20px; }
+  .cl .date { font: 500 13px/1.4 var(--font-sans); letter-spacing: .06em; color: var(--soft); margin: 0; }
+  .cl h1 { display: grid; gap: 6px; margin: 0; font: 400 clamp(36px, 3.9vw, 62px)/1.2 var(--font-serif); color: var(--cream); text-wrap: balance; }
+  .cl .dek { margin: 0; font: 400 clamp(17px, 1.35vw, 21px)/1.65 var(--font-serif); color: var(--soft); max-width: 27em; }
+  .cl .enter { justify-self: start; pointer-events: auto; margin-top: 6px; background: none; border: 0; border-bottom: 1px solid currentColor; padding: 8px 0; color: var(--cream); font: 600 15px var(--font-sans); cursor: pointer; }
+  .cl .enter span { display: inline-block; margin-left: 10px; animation: cl-bob 1.6s ease-in-out infinite; }
+  @keyframes cl-bob { 50% { translate: 0 4px; } }
+  .cl .lines { list-style: none; margin: 0; padding: 0; display: grid; }
+  .cl .lines li { grid-area: 1 / 1; align-self: center; display: grid; gap: 14px; opacity: 0; text-shadow: 0 1px 14px rgb(8 9 16 / .9); }
+  .cl .lines strong { font: 400 clamp(64px, 7.6vw, 128px)/.98 var(--font-serif); letter-spacing: -.035em; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .cl .lines strong.long { font-size: clamp(52px, 5.6vw, 92px); }
+  .cl .lines p { margin: 0; font: 400 clamp(19px, 1.6vw, 25px)/1.7 var(--font-serif); text-wrap: pretty; }
+  .cl .lines li:lang(en) p { line-height: 1.45; }
+  .cl .lines small { font: 500 12px/1.4 var(--font-sans); color: var(--soft); letter-spacing: .04em; }
+  .cl .tags { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .cl .tag { position: absolute; left: 0; top: 0; translate: -50% -100%; display: grid; justify-items: center; gap: 0; white-space: nowrap; font: 600 13px/1.35 var(--font-sans); color: var(--cream); transition: opacity .3s; will-change: transform; }
+  .cl .tag b { font: 400 clamp(26px, 3.2vw, 46px)/1.1 var(--font-serif); letter-spacing: -.02em; text-shadow: 0 2px 12px rgb(5 6 12 / .95); font-variant-numeric: tabular-nums; }
+  .cl .tag span { background: rgb(18 20 31 / .84); border: 1px solid rgb(246 239 226 / .22); padding: 3px 10px; }
+  .cl .tag::after { content: ''; width: 1px; height: 24px; background: var(--cream); opacity: .45; } /* a solid line: a gradient here stalls the first frame that draws it */
+  .cl .tag.gold b { color: var(--gold); } .cl .tag.blue b { color: var(--blue); }
+  .cl .tag.below::after { display: none; } .cl .tag.below { translate: -50% 0; }
+  .cl .tag.left { translate: 0 -100%; justify-items: start; } .cl .tag.left::after { display: none; }
+  .cl .tag.big { translate: -50% -50%; gap: 6px; } .cl .tag.big b { font-size: clamp(44px, 6.4vw, 104px); } .cl .tag.big::after { display: none; }
+  .cl .ledger { position: absolute; z-index: 3; right: var(--grid-margin); top: calc(var(--header-h) + 18px); margin: 0; width: min(230px, 26vw); display: grid; gap: 12px; font-family: var(--font-sans); opacity: 0; transition: opacity .35s; pointer-events: none; }
+  .cl .ledger[data-on] { opacity: 1; }
+  .cl .ledger div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 8px; }
+  .cl .ledger dt { font-size: 12.5px; color: var(--soft); } .cl .ledger dd { margin: 0; font: 500 26px/1 var(--font-serif); font-variant-numeric: tabular-nums; }
+  .cl .ledger i { grid-column: 1 / -1; height: 3px; background: currentColor; transform: scaleX(var(--v, 0)); transform-origin: left; }
+  .cl .ledger .gold { color: var(--gold); } .cl .ledger .blue { color: var(--blue); } .cl .ledger .grey { color: var(--grey); }
+  .cl .rollcall { position: absolute; z-index: 3; right: var(--grid-margin); top: calc(var(--header-h) + 14px); margin: 0; padding: 0; list-style: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(16, auto); gap: 3px 16px; font: 500 11.5px/1.35 var(--font-sans); color: var(--gold); opacity: 0; transition: opacity .4s; pointer-events: none; text-shadow: 0 1px 6px rgb(8 9 16); }
+  .cl .rollcall[data-on] { opacity: .95; }
+  .cl .rollcall li { position: relative; transition: color .35s; }
+  .cl .rollcall li::after { content: ''; position: absolute; left: 0; right: 0; top: 52%; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
+  .cl .rollcall li[data-out] { color: #6f6b78; } .cl .rollcall li[data-out]::after { transform: scaleX(1); }
+  .cl .under { position: absolute; z-index: 4; left: var(--grid-margin); right: var(--grid-margin); bottom: 18px; display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 28px; font: 500 13px/1.4 var(--font-sans); opacity: clamp(0, calc(1.5 - var(--exit, 0) * 2.4), 1); }
+  .cl .ctl { display: flex; gap: 20px; align-items: center; }
+  .cl .ctl :is(button, a) { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 8px 0; color: var(--cream); font: inherit; cursor: pointer; text-decoration: none; }
+  .cl [data-play][aria-pressed='true'] .i-play, .cl [data-play][aria-pressed='false'] .i-pause { display: none; }
+  .cl .reel { display: flex; justify-content: center; gap: clamp(8px, 1.2vw, 20px); counter-reset: shot; }
+  .cl .reel button { display: grid; gap: 7px; justify-items: start; background: none; border: 0; padding: 8px 0; color: var(--cream); font: 500 12.5px/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; opacity: .55; counter-increment: shot; }
+  .cl .reel button::before { content: ''; width: 100%; height: 2px; background: currentColor; transform: scaleX(.25); transform-origin: left; transition: transform .3s ease; }
+  .cl .reel button:is([aria-current], :hover, :focus-visible) { opacity: 1; } .cl .reel button:is([aria-current], :hover, :focus-visible)::before { transform: scaleX(1); }
+  .cl .legend { margin: 0; justify-self: end; text-align: right; color: var(--soft); font-size: 12px; max-width: 30em; text-wrap: balance; }
+  .cl :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  @media (max-width: 1180px) { .cl .reel button:not([aria-current]) span { font-size: 0; } .cl .reel button:not([aria-current]) span::after { content: counter(shot, decimal-leading-zero); font-size: 11px; } }
+  @media (max-width: 960px) and (orientation: portrait), (max-width: 760px) {
+    .cl { --pw: min(116vw, 64svh); --ax: 50vw; --ay: 68svh; }
+    .cl .veil { background: linear-gradient(180deg, rgb(12 13 22 / .95) 0%, rgb(12 13 22 / .78) 30%, rgb(12 13 22 / 0) 50%), linear-gradient(0deg, rgb(12 13 22 / .9) 0%, rgb(12 13 22 / 0) 15%); }
+    .cl .words { right: var(--grid-margin); width: auto; top: calc(var(--header-h) + 4svh); bottom: auto; align-items: start; }
+    .cl h1 { font-size: clamp(30px, 8.6vw, 46px); } .cl .title { gap: 10px; } .cl .dek { font-size: 15.5px; }
+    .cl .lines li { align-self: start; gap: 6px; } .cl .lines strong { font-size: clamp(46px, 13vw, 76px); } .cl .lines strong.long { font-size: clamp(38px, 10vw, 58px); }
+    .cl .lines p { font-size: clamp(15px, 4.2vw, 19px); line-height: 1.6; } .cl .lines small { font-size: 11px; }
+    .cl .ledger { top: auto; bottom: 96px; right: 12px; left: 12px; width: auto; grid-template-columns: repeat(3, 1fr); gap: 0; background: rgb(12 13 22 / .86); padding: 8px 10px; } .cl .ledger div { grid-template-columns: 1fr; justify-items: center; gap: 2px; } .cl .ledger dt { font-size: 11px; white-space: nowrap; } .cl .ledger dd { font-size: 22px; } .cl .ledger i { display: none; }
+    .cl .under { grid-template-columns: 1fr auto; row-gap: 4px; bottom: 10px; } .cl .reel { grid-row: 1; grid-column: 1 / -1; justify-content: space-between; gap: 6px; }
+    .cl .legend { font-size: 10.5px; max-width: 15em; } .cl .ctl { gap: 14px; }
+    .cl .tag b { font-size: 24px; }
+    .cl .rollcall { top: auto; bottom: 90px; left: 12px; right: 12px; grid-template-rows: repeat(10, auto); grid-auto-columns: minmax(0, 1fr); gap: 1px 7px; font-size: 9.5px; background: rgb(12 13 22 / .82); padding: 8px 10px; }
+    .cl .rollcall li { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  }
+  @media (max-height: 560px) and (orientation: landscape) {
+    .cl .lines strong, .cl .lines strong.long { font-size: 44px; } .cl .lines p { font-size: 14px; line-height: 1.5; } .cl .lines li { gap: 4px; }
+    .cl h1 { font-size: 30px; } .cl .dek, .cl .legend, .cl .reel { display: none; } .cl .ledger, .cl .rollcall { display: none; }
+  }
+  .cl[data-flat] { height: auto; margin-top: calc(var(--header-h) * -1); }
+  .cl[data-flat] .stage { position: relative; height: auto; overflow: visible; }
+  .cl[data-flat] .poster { position: static; display: block; width: min(100%, 900px); margin: 0 auto; }
+  .cl[data-flat] :is(.city, .veil, .tags, .ledger, .rollcall, .under, .enter) { display: none; }
+  .cl[data-flat] .words { position: static; display: block; width: auto; max-width: 720px; margin-inline: auto; padding: calc(var(--header-h) + 24px) var(--grid-margin) 64px; }
+  .cl[data-flat] .lines { display: grid; gap: 40px; margin-top: 40px; }
+  .cl[data-flat] .lines li { grid-area: auto; opacity: 1 !important; visibility: visible !important; translate: none !important; }
+  @media (prefers-reduced-motion: reduce) { .cl .enter span { animation: none; } }
+  @media print { .cl { display: none; } }
+</style>
