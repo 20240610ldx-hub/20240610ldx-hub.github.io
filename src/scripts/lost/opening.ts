@@ -186,7 +186,7 @@ export async function initLost(root: HTMLElement) {
       pick = i;
       const [title, cat, status, held, note] = rows[i];
       card.querySelector("[data-t]")!.textContent = zh ? `《${title}》` : title;
-      card.querySelector("[data-s]")!.textContent = `${cat} · ${STATUS[status as keyof typeof STATUS]}${status === "L" && held ? (zh ? "（隋时尚有著录）" : " (still listed in 656)") : ""}`;
+      card.querySelector("[data-s]")!.textContent = `${cat} · ${STATUS[status as keyof typeof STATUS]}${status === "L" && held ? (zh ? "（唐初尚有著录）" : " (still listed in 656)") : ""}`;
       card.querySelector("[data-n]")!.textContent = note;
       card.hidden = false;
       S?.kick();

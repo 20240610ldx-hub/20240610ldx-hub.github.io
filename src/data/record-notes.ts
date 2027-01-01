@@ -428,8 +428,8 @@ export const recordNotes: Record<string, {
         en: 'The Book of Sui bibliography records 437 individual collections held, and 886 counting those it notes as lost.',
       },
       estimate: {
-        zh: '六种中世纪叙事文学合计，估计约 68% 的作品和 9% 的抄本存世。',
-        en: 'Across six medieval vernaculars, an estimated 68% of works and 9% of manuscripts survive.',
+        zh: '六种中世纪叙事文学合计，估计至多约 68% 的作品和 9% 的抄本存世。',
+        en: 'Across six medieval vernaculars, at most an estimated 68% of works and 9% of manuscripts survive.',
       },
       scenario: {
         zh: '若法语叙事抄本平均分给各部作品，按单件存活率算约 97% 的作品能留下一件。',

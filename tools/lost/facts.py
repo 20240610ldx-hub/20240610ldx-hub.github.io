@@ -3,16 +3,19 @@
 # Book of Sui, bibliography (隋书·经籍志), preface: holdings of successive court libraries, in scrolls (卷).
 # Different libraries counted differently (some with Buddhist and Daoist books, some without), so only the
 # order of magnitude and the collapses after each disaster are comparable.
+# Two counts follow 《古今书最》 (in 《广弘明集》 3, appended to Ruan Xiaoxu's preface to the Seven Records), not the Sui
+# preface: 13,219 for the Seven Summaries (the preface has 33,090) and 14,582 for 431 (the preface has 64,582, which
+# looks like a slip of 一 to 六: the other four digits agree).
 HOLDINGS = [
     # year (approximate), scrolls or None for an event, kind, zh, en
-    (-6, 33090, "count", "刘歆《七略》", "Liu Xin, Seven Summaries"),
+    (-6, 13219, "count", "刘歆《七略》（《隋志》序作 33,090）", "Liu Xin, Seven Summaries (the Sui preface has 33,090)"),
     (23, None, "loss", "王莽末年长安兵起", "Fall of Wang Mang, Chang’an burns"),
     (190, None, "loss", "董卓迁都，缣帛书卷被军人拿去做帷囊", "Dong Zhuo moves the capital; soldiers make bags of silk scrolls"),
-    (280, 29945, "count", "西晋荀勖《中经新簿》", "Western Jin court catalogue"),
+    (280, 29945, "count", "西晋荀勖《中经新簿》（《古今书最》作 20,935）", "Western Jin court catalogue (20,935 in the older table)"),
     (311, None, "loss", "永嘉之乱，“靡有孑遗”", "Sack of Luoyang: ‘not one left’"),
     (340, 3014, "count", "东晋李充清点", "Eastern Jin recount"),
-    (431, 64582, "count", "宋谢灵运《四部目录》", "Liu Song catalogue"),
-    (473, 15704, "count", "宋王俭《目录》", "Wang Jian’s catalogue"),
+    (431, 14582, "count", "宋谢灵运《四部目录》（《隋志》作 64,582，当是讹字）", "Liu Song catalogue (the Sui preface’s 64,582 looks like a slip)"),
+    (473, 15704, "count", "宋王俭《目录》（《古今书最》作 15,074）", "Wang Jian’s catalogue (15,074 in the older table)"),
     (490, 18010, "count", "齐秘阁《四部书目》", "Southern Qi catalogue"),
     (501, None, "loss", "齐末兵火烧秘阁", "Qi palace library burns"),
     (502, 23106, "count", "梁初文德殿藏书", "Early Liang palace library"),
@@ -67,6 +70,11 @@ GUSHI = {
                         "兵权谋:吴起,庞煖 天文:图书秘记 历谱:许商算术,杜忠算术 经方:神农黄帝食禁"),
 }
 
+# Repositories outside Britain among those in Kestemont's English table.
+ENGLISH_ABROAD = ("Copenhagen, Danish Royal Library", "Dublin, Trinity College", "Naples, Biblioteca Nazionale", "New Haven, Beinecke Library",
+                  "New York, Pierpont Morgan Library", "Philadelphia, Rosenbach Foundation", "Princeton University Library",
+                  "San Marino, Huntington Library", "Tokyo, Takamiya")
+
 # Alkwai, Nelson & Weigle, ACM TOIS (2017), Table XXVIII: share of crawled URIs with at least one archived copy.
 ALKWAI = [("英语", "English", 137950, 99384), ("阿拉伯语", "Arabic", 297742, 158904), ("丹麦语", "Danish", 99019, 35539), ("韩语", "Korean", 7965, 2614)]
 
@@ -91,6 +99,7 @@ TOMBS = [
     ("y", "孙子兵法", "Sunzi", "yes", "《吴孙子兵法》", "Art of War of Sunzi of Wu"),
     ("y", "孙膑兵法", "Sun Bin", "yes", "《齐孙子》", "Sunzi of Qi"),
     ("y", "地典", "Di Dian", "yes", "兵阴阳《地典》", "Di Dian (military yin-yang)"),
+    ("y", "唐勒", "Tang Le", "maybe", "整理者疑非唐勒作，或为宋玉赋", "Editors doubt it is Tang Le’s; maybe Song Yu’s"),
     ("y", "守法守令等十三篇", "Laws and ordinances (13 chapters)", "no", "书目中找不到对应", "Nothing corresponds"),
     ("y", "论政论兵诸篇", "Essays on government and war", "maybe", "或散在诸家，无从认定", "May belong anywhere"),
     ("y", "阴阳时令占候诸书", "Calendrical and divination texts", "maybe", "书目同类很多，对不上具体书", "Many like it, none certain"),

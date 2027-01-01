@@ -117,6 +117,16 @@ def sensitivity(sets):
     return out
 
 
+def abroad(raw):
+    """English records in the Kestemont table whose manuscript is now held outside Britain."""
+    ws = openpyxl.load_workbook(raw / "kestemont/english.xlsx", read_only=True).worksheets[0]
+    held = collections.Counter(r[2] for r in list(ws.iter_rows(values_only=True))[1:] if r and r[0])
+    missing = [x for x in facts.ENGLISH_ABROAD if x not in held]
+    if missing:
+        raise SystemExit(f"English repositories not in the table: {missing}")
+    return {"records": sum(held.values()), "abroad": sum(held[x] for x in facts.ENGLISH_ABROAD)}
+
+
 def han(raw):
     rows, stated, rev = hanzhi.rows(raw)
     lue_order = ["六藝略", "諸子略", "詩賦略", "兵書略", "術數略", "方技略"]
@@ -187,9 +197,9 @@ def sui(raw):
     for c in cats:
         c["zh"] = simp(c.pop("sec")).replace("暦", "历").replace("从横", "纵横")
     write_csv("book_of_sui_by_category.csv", ["division", "category", "entries_held", "lost_titles_named", "stated_held", "stated_including_lost"],
-              [[c["part"], c["zh"], c["held"], c["lost"], *(c["stated"] or ["", ""])] for c in cats])
+              [[c["part"], c["zh"], c["held"], c["lost"], *(c["stated"] or [c["held_only"] or "", ""])] for c in cats])
     stated = [(c["zh"], c["held"] + c["lost"] - c["stated"][1]) for c in cats if c["stated"]]
-    check = {"cats": len(stated), "within5": sum(abs(d) <= 5 for _, d in stated), "worst": sorted(stated, key=lambda x: -abs(x[1]))[:3]}
+    check = {"cats": len(stated), "within5": sum(abs(d) <= 5 for _, d in stated), "worst": sorted(stated, key=lambda x: -abs(x[1]))[:3], "grand": list(suizhi.GRAND)}
     return {"cats": cats, "entries": len(rows), "lost": sum(len(r["lost"]) for r in rows), "revisions": revs, "check": check}
 
 
@@ -277,7 +287,7 @@ def halves(k, h, s_rows, w, v):
         ["data", "论文的原始数据", "Raw data behind papers", round(v["half"]), None, "web"],
         ["film", "美国无声长片（约 90 年）", "US silent features (about 90 years)", half(1 - 7608 / 10919, 90), None, "web"],
         ["yongle", "《永乐大典》册（1567 年至今）", "Yongle encyclopedia volumes (since 1567)", half(facts.YONGLE["now"] / facts.YONGLE["volumes"], 2026 - 1567), None, "old"],
-        ["bie", "个人文集（梁至隋）", "Individual collections (Liang to Sui)", half(bie["stated"][0] / bie["stated"][1], 130), None, "old"],
+        ["bie", "个人文集（梁至唐初）", "Individual collections (Liang to early Tang)", half(bie["stated"][0] / bie["stated"][1], 130), None, "old"],
         ["docs", "中世纪叙事抄本（约 600 年）", "Medieval narrative manuscripts (about 600 years)", half(union["docs"], 600), None, "old"],
         ["han1", "《汉志》书目（公元前 6 年至 656 年）", "Han titles, to 656", half(h["rates"]["s1"], h["rates"]["t1"]), None, "old"],
         ["siku", "《四库》抄本（1787 年至今）", "Four Treasuries sets (since 1787)", half(full / 7, 2026 - 1787), None, "old"],
@@ -326,7 +336,7 @@ def main():
     s_rows, web_fit, vine = sui(raw), web(), vines(raw)
     s_rows["fields"] = replaced(raw, h, s_rows)
     sim = {"none": small_world(6), "some": small_world(6, recopy=0.3), "most": small_world(6, recopy=0.8), "many": small_world(30)}
-    data = {"sim": sim, "gushi": gushi(h["rows"]), "kestemont": rows, "sensitivity": sens, "subsample": curves, "abundance": abundance, "han": h, "sui": s_rows, "vines": vine, "web": web_fit, "films": films(), "halves": halves(rows, h, s_rows, web_fit, vine),
+    data = {"sim": sim, "gushi": gushi(h["rows"]), "english": abroad(raw), "kestemont": rows, "sensitivity": sens, "subsample": curves, "abundance": abundance, "han": h, "sui": s_rows, "vines": vine, "web": web_fit, "films": films(), "halves": halves(rows, h, s_rows, web_fit, vine),
             "tombs": tombs(h["total"]["n"]), "holdings": holdings(), "siku": [dict(zip(("zh", "en", "at", "atEn", "fate", "note", "noteEn"), s)) for s in facts.SIKU], "yongle": facts.YONGLE}
     OUT_JSON.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(json.dumps({k: data[k] for k in ("kestemont",)}, ensure_ascii=False)[:600])

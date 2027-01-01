@@ -32,8 +32,8 @@ export const lostWorks: Study = {
   hero: [
     { text: { zh: `汉代书单上的 ${T.n} 部书，今天还能读到 ${T.now} 部。`, en: `Of ${T.n} books on the Han list, ${T.now} can still be read.` }, from: { zh: "汉书·艺文志", en: "Book of Han, bibliography" } },
     { text: { zh: `头六百多年，每百年丢掉约 ${pct(R.per_century1)}%；之后一千三百多年，每百年约 ${(R.per_century2 * 100).toFixed(1)}%。`, en: `About ${pct(R.per_century1)}% went each century for the first six hundred years, about ${(R.per_century2 * 100).toFixed(1)}% a century since.` }, from: { zh: "两次清点", en: "Two counts" } },
-    { text: { zh: `梁到隋一百三十年，个人文集从 ${bie.stated![1]} 部剩下 ${bie.stated![0]} 部。`, en: `In 130 years from the Liang to the Sui, ${bie.stated![1]} individual collections became ${bie.stated![0]}.` }, from: { zh: "隋书·经籍志", en: "Book of Sui, bibliography" } },
-    { text: { zh: `中世纪的骑士与英雄叙事，估计还有 ${pct(union.works)}% 的作品、${pct(union.docs)}% 的抄本在世。`, en: `About ${pct(union.works)}% of medieval tales of chivalry and heroes survive, and ${pct(union.docs)}% of their manuscripts.` }, from: { zh: "像数物种一样", en: "Counted like species" } },
+    { text: { zh: `《隋志》著录和注出的个人文集共 ${bie.stated![1]} 部，唐初朝廷书库里只有 ${bie.stated![0]} 部。`, en: `Of ${bie.stated![1]} individual collections the Sui bibliography lists or notes, the Tang court library held ${bie.stated![0]}.` }, from: { zh: "隋书·经籍志", en: "Book of Sui, bibliography" } },
+    { text: { zh: `中世纪的骑士与英雄叙事，估计至多还有 ${pct(union.works)}% 的作品、${pct(union.docs)}% 的抄本在世。`, en: `At most about ${pct(union.works)}% of medieval tales of chivalry and heroes survive, and ${pct(union.docs)}% of their manuscripts.` }, from: { zh: "像数物种一样", en: "Counted like species" } },
     { text: { zh: "2013 年存在的网页，十年后有 38% 打不开了。", en: "Ten years on, 38% of the web pages of 2013 no longer load." }, from: { zh: "皮尤研究中心，2024", en: "Pew Research Center, 2024" } },
   ],
   intro: {
@@ -80,7 +80,7 @@ export const lostWorks: Study = {
       more: "even",
       title: { zh: "复本分得匀、放得远，活下来的就多", en: "Spread copies evenly and far apart, and more survives" },
       deck: [],
-      body: [{ zh: `法语叙事作品若把抄本平均分配，按单件存活率算应当能留下 ${pct(D.kestemont[0].even)}%，实际约 ${pct(D.kestemont[0].works)}%。四库七阁毁掉三座，分处别地的几部传了下来。`, en: `Had French narrative manuscripts been shared equally among works, about ${pct(D.kestemont[0].even)}% would have kept a copy; about ${pct(D.kestemont[0].works)}% did. Of the seven Four Treasuries sets, three were destroyed; the distant ones came through.` }],
+      body: [{ zh: `法语叙事作品若把抄本平均分配，按单件存活率算应当能留下 ${pct(D.kestemont[0].even)}%，而估计实际至多约 ${pct(D.kestemont[0].works)}%。四库七阁毁掉三座，分处别地的几部传了下来。`, en: `Had French narrative manuscripts been shared equally among works, about ${pct(D.kestemont[0].even)}% would have kept a copy; the estimate is that at most about ${pct(D.kestemont[0].works)}% did. Of the seven Four Treasuries sets, three were destroyed; those kept elsewhere came through.` }],
     },
     {
       id: "web",

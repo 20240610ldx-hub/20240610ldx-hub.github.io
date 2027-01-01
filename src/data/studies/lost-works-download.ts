@@ -43,7 +43,7 @@ export const lostWorksDownload: DownloadInfo = {
       title: { zh: "《隋志》分类重数", en: "The Sui bibliography by class" },
       format: "CSV",
       about: { zh: "各类现存条数、注中所记亡书数，和史官自报的两个总数。", en: "Books held and lost titles named in the notes, per class, beside the compilers’ own two totals." },
-      fields: [["entries_held, lost_titles_named, stated_held, stated_including_lost", { zh: "本研究数出的现存条数、亡书名数；《隋志》自报现存部数、连亡书部数", en: "Counted here: entries held and lost titles named; the treatise’s totals held and including lost" }]],
+      fields: [["entries_held, lost_titles_named, stated_held, stated_including_lost", { zh: "本研究数出的现存条数、亡书名数；《隋志》自报现存部数、连亡书部数（只报现存数的类最后一栏空）", en: "Counted here: entries held and lost titles named; the treatise’s totals held and including lost (the last column is empty where it gives only the number held)" }]],
     },
     {
       path: `${base}/kestemont_recomputed.csv`,
@@ -55,11 +55,11 @@ export const lostWorksDownload: DownloadInfo = {
     { path: `${base}/subsample_test.csv`, title: { zh: "子抽样检验", en: "Subsampling test" }, format: "CSV", about: { zh: "抽取 10%—100% 抄本时的观测作品数与 Chao1 估计（300 次平均及 10/90 分位）。", en: "Works seen and Chao1 when 10% to 100% of manuscripts are drawn (mean of 300 runs, 10th and 90th percentiles)." } },
     { path: `${base}/sensitivity_work_boundaries.csv`, title: { zh: "“一部作品”界线的敏感性", en: "Where one work ends" }, format: "CSV", about: { zh: "把十分之一孤本并入别的作品，或把十分之一多抄本作品拆开后的存世率。", en: "Survival of works after merging a tenth of single-copy works, or splitting a tenth of multi-copy ones." } },
     { path: `${base}/half_lives.csv`, title: { zh: "丢掉一半要多少年", en: "Years to lose half" }, format: "CSV", about: { zh: "由各节比例按均匀丢失换算，只比量级。", en: "Converted from each section’s shares assuming even loss; orders of magnitude only." } },
-    { path: `${base}/court_library_holdings.csv`, title: { zh: "历代国家藏书量", en: "Court library holdings" }, format: "CSV", about: { zh: "《隋志》序与牛弘表所记卷数和灾变。", en: "Scroll counts and disasters from the Sui preface and Niu Hong’s memorial." } },
+    { path: `${base}/court_library_holdings.csv`, title: { zh: "历代国家藏书量", en: "Court library holdings" }, format: "CSV", about: { zh: "《隋志》序与牛弘表所记卷数和灾变；《七略》与 431 年两个数据《古今书最》。", en: "Scroll counts and disasters from the Sui preface and Niu Hong’s memorial; the Seven Summaries and 431 figures from an older table of court catalogues." } },
     { path: `${base}/silent_features_by_studio.csv`, title: { zh: "无声长片，按片厂", en: "Silent features by studio" }, format: "CSV", about: { zh: "Pierce (2013) 表 1 转录，并算存世率。", en: "Table 1 of Pierce (2013), transcribed, with survival shares." } },
     { path: `${base}/web_pages_pew.csv`, title: { zh: "网页失效比例", en: "Web pages no longer accessible" }, format: "CSV", about: { zh: "Pew (2024) 图 1 的逐年数值。", en: "Yearly values read from Pew’s first chart (2024)." } },
     { path: `${base}/research_data_by_age.csv`, title: { zh: "科研数据按论文年龄", en: "Research data by article age" }, format: "CSV", about: { zh: "Vines (2014) 表 1 中得到明确回复的部分。", en: "The informative replies in Table 1 of Vines (2014)." } },
-    { path: `${base}/tomb_texts_against_the_catalogue.csv`, title: { zh: "出土文本与《汉志》", en: "Excavated texts and the Han list" }, format: "CSV", about: { zh: "银雀山一号墓、马王堆三号墓 38 种文本，能否在《汉志》找到及理由。", en: "38 texts from Yinqueshan Tomb 1 and Mawangdui Tomb 3: whether the Han list has them, and why." } },
+    { path: `${base}/tomb_texts_against_the_catalogue.csv`, title: { zh: "出土文本与《汉志》", en: "Excavated texts and the Han list" }, format: "CSV", about: { zh: "银雀山一号墓、马王堆三号墓 39 种文本，能否在《汉志》找到及理由。", en: "39 texts from Yinqueshan Tomb 1 and Mawangdui Tomb 3: whether the Han list has them, and why." } },
   ],
   steps: [
     { zh: "《汉志》的状态是研究者判断。改动任何一条后，重新计算比例即可。", en: "The statuses are the researcher’s judgements. Change any line and recount." },

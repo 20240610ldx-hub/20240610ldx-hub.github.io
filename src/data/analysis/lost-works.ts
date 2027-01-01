@@ -11,7 +11,7 @@ const FINDINGS = [
   ["han", "汉代六百多部书，传到今天的约一成，丢得很偏", "书单", "About a tenth of the Han list survives, and what went was not random", "The list"],
   ["school", "官学会断，被后人选来作注的本子才传下来", "师承", "Official schools died; the text a later commentator chose lived", "Teachers"],
   ["time", "丢得快慢差得很远：最初几百年丢掉大部分", "两次清点", "Most of the loss came in the first few centuries", "Two counts"],
-  ["sui", "一百三十年里，个人文集少了一半", "梁有，亡", "In 130 years, half the individual collections went", "Lost since the Liang"],
+  ["sui", "记过名字的个人文集，唐初朝廷书库里只剩一半", "梁有，亡", "The Tang court library held only half the individual collections on record", "Lost since the Liang"],
   ["count", "只剩一件的书有多少，能推出丢了多少种", "像数物种一样", "How many works survive in one copy says how many are gone", "Like species"],
   ["floor", "这个估计只能当下限", "什么时候会错", "The estimate is only a floor", "Where it fails"],
   ["tombs", "墓里挖出的书，很多不在书单上", "书单之外", "Many books from the tombs are not on the list", "Off the list"],

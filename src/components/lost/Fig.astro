@@ -24,18 +24,18 @@ const divisions = H.by.map((b, i) => {
 });
 
 // ───────── who went on teaching it: from the Book of Sui's short histories ─────────
-const ERAS = t("西汉,东汉,曹魏,西晋,南北朝,隋,今天", "W. Han,E. Han,Wei,W. Jin,N. & S.,Sui,Today").split(",");
+const ERAS = t("西汉,东汉,曹魏,西晋,南北朝,唐初,今天", "W. Han,E. Han,Wei,W. Jin,N. & S.,Early Tang,Today").split(",");
 type Lane = { book: string; name: string; official: boolean; end: number; lives: boolean; note: string };
-// end: the last column the line reaches, 1 = Western Han … 6 = Sui, 7 = still read today
+// end: the last column the line reaches, 1 = Western Han … 6 = early Tang (the Book of Sui), 7 = still read today
 const lane = (book: string, name: string, official: boolean, end: number, note: string): Lane => ({ book, name, official, end, lives: end === 7, note });
 const LANES: Lane[] = [
   lane(t("易", "Changes"), t("施氏、梁丘氏", "Shi, Liangqiu"), true, 4, t("亡于西晋", "lost in the Western Jin")),
-  lane(t("易", "Changes"), t("孟氏、京氏", "Meng, Jing"), true, 6, t("隋时有书无师", "books, no teachers")),
+  lane(t("易", "Changes"), t("孟氏、京氏", "Meng, Jing"), true, 6, t("唐初有书无师", "books, no teachers")),
   lane(t("易", "Changes"), t("费氏（郑玄、王弼作注）", "Fei (Zheng Xuan, Wang Bi)"), false, 7, t("今本《周易》", "today’s text")),
   lane(t("书", "Documents"), t("欧阳、大小夏侯", "Ouyang, Xiahou"), true, 4, t("永嘉之乱俱亡", "lost in 311")),
   lane(t("诗", "Songs"), t("齐诗", "Qi"), true, 3, t("亡于曹魏", "lost under Wei")),
   lane(t("诗", "Songs"), t("鲁诗", "Lu"), true, 4, t("亡于西晋", "lost in W. Jin")),
-  lane(t("诗", "Songs"), t("韩诗", "Han"), true, 6, t("隋时无传者", "no teachers in Sui")),
+  lane(t("诗", "Songs"), t("韩诗", "Han"), true, 6, t("唐初无传者", "no teachers by Tang")),
   lane(t("诗", "Songs"), t("毛诗（郑玄作笺）", "Mao (Zheng Xuan)"), false, 7, t("今本《诗经》", "today’s text")),
   lane(t("春秋", "Annals"), t("公羊（何休作注）", "Gongyang (He Xiu)"), true, 7, t("今本《公羊传》", "today’s text")),
   lane(t("春秋", "Annals"), t("穀梁（范宁作注）", "Guliang (Fan Ning)"), true, 7, t("今本《穀梁传》", "today’s text")),
@@ -60,6 +60,12 @@ const cats = D.sui.cats
   .filter((c) => c.all >= 30)
   .sort((a, b) => b.all - a.all);
 const most = cats[0].all;
+// the masters' classes give only the number held: where does the count made here differ most from it?
+const zi = D.sui.cats
+  .flatMap((c) => (c.part === "子" && c.held_only ? [{ zh: c.zh, gap: c.held - c.held_only }] : []))
+  .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))
+  .slice(0, 2);
+const ziSay = zi.map((c) => (zh ? `${c.zh}（${c.gap > 0 ? "多" : "少"} ${Math.abs(c.gap)} 部）` : `${EN[c.zh].toLowerCase()} (${Math.abs(c.gap)} ${c.gap > 0 ? "more" : "fewer"})`));
 
 // ───────── manuscripts ─────────
 const K = D.kestemont;
@@ -129,7 +135,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
 
 {id === "schools" && (
   <Plate id="fig-schools" title={t("传到今天的，是后来大注家作过注的本子；立过学官并不保险", "What came down is what a later commentator annotated; an official chair was no guarantee")} sub={t("一条线是一家传授。线走到哪里，表示这一家在史书里传到什么时候。", "Each line is a teaching line; it ends where the histories last have it.")}>
-    <ul class="key"><li><i class="sk-off" />{t("西汉立于学官", "Chaired in the Western Han")}</li><li><i class="sk-pri" />{t("未立学官", "No chair")}</li></ul>
+    <ul class="key"><li><i class="sk-off" />{t("元帝时已立学官", "Chaired by Emperor Yuan’s time")}</li><li><i class="sk-pri" />{t("民间传授，或平帝时才立", "Private, or chaired only under Ping")}</li></ul>
     <div class="lanes">
       <div class="lh" aria-hidden="true">{ERAS.map((e) => <span>{e}</span>)}</div>
       {LANES.map((l) => (
@@ -139,7 +145,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
         </div>
       ))}
     </div>
-    <Fragment slot="note">{t("据《隋书·经籍志》经部各类小序[2]。《尚书》今本牵涉后出的古文，未画。", "After the short histories in the Book of Sui bibliography[2]. The received Documents involves a later forgery and is not drawn.")}</Fragment>
+    <Fragment slot="note">{t("据《隋书·经籍志》经部各类小序[2]；《左氏》《毛诗》立学官的时间据《汉书·儒林传》[1]。《尚书》今本牵涉后出的古文，未画。", "After the short histories in the Book of Sui bibliography[2]; the late chairs of the Zuo and Mao texts after the Book of Han[1]. The received Documents involves a later forgery and is not drawn.")}</Fragment>
   </Plate>
 )}
 
@@ -177,13 +183,13 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
         ),
       )}
     </ol>
-    <Fragment slot="note">{t("卷数和事件据《隋书·经籍志》序[2]与《牛弘传》[4]。70,000 为序中“七万余卷”。", "From the preface to the Book of Sui bibliography[2] and the biography of Niu Hong[4].")}</Fragment>
+    <Fragment slot="note">{t("卷数和事件据《隋书·经籍志》序[2]与《牛弘传》[4]；《七略》和 431 年两个数改用《古今书最》[5]，它和《隋志》序另有两处不同，见各行括注。70,000 为序中“七万余卷”。", "From the preface to the Book of Sui bibliography[2] and the biography of Niu Hong[4]; the figures for the Seven Summaries and for 431 follow an older table of court catalogues[5], whose other differences from the preface are noted on their rows.")}</Fragment>
   </Plate>
 )}
 
 {id === "sui" && (
-  <Plate id="fig-sui" title={t("梁到隋的一百三十年，个人文集丢了一半，史书只丢一点", "In the 130 years from Liang to Sui, half the individual collections went, few histories")} sub={t("每一行一个类目：深色是隋时还在的部数，浅色是注中说“梁有，亡”的部数。只列总数三十部以上的类。", "One class a row: dark, books still held; light, books the notes say were in the Liang and lost. Classes of thirty books or more.")}>
-    <ul class="key"><li><i class="sE" />{t("隋时现存", "Held in Sui")}</li><li><i class="sL" />{t("梁有而亡", "In Liang, now lost")}</li></ul>
+  <Plate id="fig-sui" title={t("记过名字的个人文集，唐初朝廷书库里只剩一半；史书大多还在", "The Tang court library held half the individual collections on record, and most of the histories")} sub={t("每一行一个类目：深色是唐初还在的部数，浅色是注中说“梁有，亡”的部数。只列总数三十部以上的类。", "One class a row: dark, books still held; light, books the notes say were in the Liang and lost. Classes of thirty books or more.")}>
+    <ul class="key"><li><i class="sE" />{t("唐初现存", "Held in 656")}</li><li><i class="sL" />{t("梁有而亡", "In Liang, now lost")}</li></ul>
     <ul class="sui">
       {cats.map((c, i) => (
         <li class:list={{ more: i >= 14 }}>
@@ -194,12 +200,12 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
       ))}
     </ul>
     <details class="all"><summary>{t(`展开其余 ${Math.max(0, cats.length - 14)} 类`, `Show the other ${Math.max(0, cats.length - 14)} classes`)}</summary></details>
-    <Fragment slot="note">{t("有自报总数的类用《隋志》原数，带 * 的（子部）用本研究逐条数出的数。两套数字的核对表可下载[2]。", "Where the treatise gives totals they are used; rows marked * (the masters) use the count made here. Both are in the download[2].")}</Fragment>
+    <Fragment slot="note">{t(`报了两个数的类用《隋志》原数；带 * 的类没有连亡书的合计，用本研究逐条数出的数。子部除儒家外《隋志》只报现存部数，和本研究数的差得最多的是${ziSay.join("和")}。两套数字的核对表可下载[2]。`, `Where the treatise gives two totals they are used; rows marked * have no total including lost books and use the count made here. For the masters, the Confucians apart, it gives only the number held; the count here differs most for ${ziSay.join(" and ")}. Both are in the download[2].`)}</Fragment>
   </Plate>
 )}
 
 {id === "forest" && (
-  <Plate id="fig-forest" title={t("抄本丢掉九成，作品却大半还在", "Nine manuscripts in ten are gone, yet most works survive")} sub={t("六种语言的骑士与英雄叙事，存世率估计及 95% 区间。复算值与论文表 1 一致。", "Estimated survival of chivalric and heroic narrative in six languages, with 95% intervals. The recomputation matches Table 1 of the paper.")}>
+  <Plate id="fig-forest" title={t("抄本丢掉九成以上，作品丢的比例小得多", "Over nine manuscripts in ten are gone; works fare far better")} sub={t("六种语言的骑士与英雄叙事，存世率估计（上限）及 95% 区间。复算值与论文表 1 一致。", "Estimated survival (an upper bound) of chivalric and heroic narrative in six languages, with 95% intervals. The recomputation matches Table 1 of the paper.")}>
     <div class="forest">
       {(["works", "docs"] as const).map((m) => (
         <div>
@@ -223,7 +229,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
         </div>
       ))}
     </div>
-    <Fragment slot="note">{t("数据：Kestemont 等[6][7]；区间按 Chao 的自助法自行计算。注意两图横轴不同。", "Data from Kestemont et al.[6][7]; intervals computed here by Chao’s bootstrap. Note the two scales differ.")}</Fragment>
+    <Fragment slot="note">{t("数据：Kestemont 等[7][8]；区间按 Chao 的自助法自行计算。注意两图横轴不同。", "Data from Kestemont et al.[7][8]; intervals computed here by Chao’s bootstrap. Note the two scales differ.")}</Fragment>
   </Plate>
 )}
 
@@ -251,7 +257,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
       ))}
     </ul>
     <ul class="key"><li><i class="own" />{t("片厂自己保下的拷贝", "Copy came from the studio")}</li><li><i class="oth" />{t("别处找回的拷贝", "Copy came from elsewhere")}</li></ul>
-    <Fragment slot="note">{t("Pierce (2013)[9]，总数见第 1、60 页，片厂表见第 41 页。片厂表只含有片厂归属的影片。", "Pierce (2013)[9]: totals pp. 1 and 60, studios p. 41. The studio table covers films with a studio owner.")}</Fragment>
+    <Fragment slot="note">{t("Pierce (2013)[10]，总数见第 1、60 页，片厂表见第 41 页。片厂表只含有片厂归属的影片。", "Pierce (2013)[10]: totals pp. 1 and 60, studios p. 41. The studio table covers films with a studio owner.")}</Fragment>
   </Plate>
 )}
 
@@ -274,7 +280,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
       <div><dt><i class="sP" />{t("偶然幸存", "By chance")}</dt><dd>{ALPHA.map((p) => (zh ? p[1] : p[2])).join(t("、", ", "))}</dd></div>
     </dl>
     <p class="rest">{t("另外约七十部：只剩残句，或连残句也没有。", "Some seventy others: fragments at best.")}</p>
-    <Fragment slot="note">{t("剧目分组见[12]。字母表中省略了没有现存剧目的字母。", "Grouping as in [12]. Letters with no surviving play are left out.")}</Fragment>
+    <Fragment slot="note">{t("剧目分组见[13]。字母表中省略了没有现存剧目的字母。", "Grouping as in [13]. Letters with no surviving play are left out.")}</Fragment>
   </Plate>
 )}
 
@@ -282,7 +288,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
   <Plate id="fig-decay" title={t("网页丢失随年龄放缓，论文数据则一年年照样丢", "Web pages are lost more slowly as they age; research data keep going year after year")} sub={t("左：皮尤逐年抽样（点）与指数拟合（虚线）、威布尔拟合（实线）。右：得到明确回复的论文，按论文年龄。", "Left: Pew’s yearly samples (dots), exponential fit (dashed) and Weibull fit (solid). Right: papers with a clear reply, by age.")}>
     <Fragment set:html={svg({ w: 900, h: 300 }, "wide", t("网页与研究数据的衰减", "Decay of web pages and research data"), decayPlot(900, 300))} />
     <Fragment set:html={svg({ w: 358, h: 560 }, "tall", t("网页与研究数据的衰减", "Decay of web pages and research data"), decayPlot(358, 560))} />
-    <Fragment slot="note">{t("网页年龄按 2023 年 10 月减去当年年中。圆点大小随篇数。[13][15]", "Page age is October 2023 less mid-year. Dot size follows the number of papers.[13][15]")}</Fragment>
+    <Fragment slot="note">{t("网页年龄按 2023 年 10 月减去当年年中。圆点大小随篇数。[14][16]", "Page age is October 2023 less mid-year. Dot size follows the number of papers.[14][16]")}</Fragment>
   </Plate>
 )}
 
@@ -297,7 +303,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
         </li>
       ))}
     </ul>
-    <Fragment slot="note">{t("Alkwai、Nelson、Weigle (2017)，表 XXVIII 的爬取样本。[16]", "Alkwai, Nelson and Weigle (2017), crawled samples of Table XXVIII.[16]")}</Fragment>
+    <Fragment slot="note">{t("Alkwai、Nelson、Weigle (2017)，表 XXVIII 的爬取样本，只算公开的网络档案馆；丹麦的 NetArkive 不对公众开放，没有计入。[17]", "Alkwai, Nelson and Weigle (2017), crawled samples of Table XXVIII, public web archives only; Denmark’s NetArkive is closed to the public and not counted.[17]")}</Fragment>
   </Plate>
 )}
 

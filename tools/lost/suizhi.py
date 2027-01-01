@@ -8,13 +8,17 @@ import json
 import re
 from pathlib import Path
 
-# the treatise's own totals where it gives both: (still held, including lost)
+# The 23 classes that close with two totals of their own: (still held, including lost).
 STATED = {
     "易": (69, 94), "書": (32, 41), "詩": (39, 76), "禮": (136, 211), "樂": (42, 46), "春秋": (97, 130), "孝經": (18, 59),
-    "論語": (73, 116), "經緯": (13, 32), "小學": (108, 135), "正史": (67, 80), "古史": (34, 34), "雜史": (72, 73), "霸史": (27, 33),
-    "起居注": (44, 44), "舊事": (25, 25), "職官": (27, 36), "儀注": (59, 69), "刑法": (35, 38), "雜傳": (217, 219),
-    "地理": (139, 140), "譜系": (41, 53), "簿錄": (30, 30), "楚詞": (10, 11), "別集": (437, 886), "總集": (107, 249),
+    "論語": (73, 116), "經緯": (13, 32), "小學": (108, 135), "正史": (67, 80), "雜史": (72, 73), "霸史": (27, 33), "職官": (27, 36), "儀注": (59, 69), "刑法": (35, 38), "雜傳": (217, 219),
+    "地理": (139, 140), "譜系": (41, 53), "儒": (62, 67), "楚詞": (10, 11), "別集": (437, 886), "總集": (107, 249),
 }
+# classes of the histories and of the masters that give only the number still held
+HELD_ONLY = {"古史": 34, "起居注": 44, "舊事": 25, "簿錄": 30, "道": 78, "法": 6, "名": 4, "墨": 3, "從橫": 2, "雜": 97, "農": 5, "小說": 25, "兵": 133,
+             "天文": 97, "暦數": 100, "五行": 272, "醫方": 256}
+# the closing total of the four divisions: 部 still held, and including those lost
+GRAND = (3127, 4191)
 PART = {"suishu32": "经", "suishu33": "史", "suishu34": "子", "suishu35": "集"}
 TRIGGER = re.compile(r"梁又有|梁有|又有|亦有|復有|梁代有|梁世有|今亡者有")
 
@@ -66,4 +70,5 @@ def categories(rows):
         out[-1]["lost"] += len(r["lost"])
     for c in out:
         c["stated"] = STATED.get(c["sec"])
+        c["held_only"] = HELD_ONLY.get(c["sec"])
     return [c for c in out if c["sec"] != "【結】"]
