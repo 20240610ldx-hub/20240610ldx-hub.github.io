@@ -1,0 +1,216 @@
+---
+import {readFileSync} from 'node:fs';
+import type {Lang} from '../../i18n/ui';
+const {lang,part}=Astro.props as {lang:Lang;part:'file'|'pupils'|'conditions'|'choices'|'drive'|'bus'|'scores'|'enrolment'|'who'};
+const zh=lang==='zh';
+const {chicago:c,detroit,kitakyushu:j,chicagoAfter:after,cpsEnrolment:cps,composition:who}=JSON.parse(readFileSync('public/data/research/shrinking-cities/enrolment.json','utf8'));
+const rows:[string,string[],boolean,number][]=c.pairs;
+const factors=zh?['校舍','距离','安全感','搬家','学区']:['Building','Distance','Safety','Moves','Zone'];
+const groups=zh?[['接收校迁入被撤校原址','接收校留在自己的原址'],['家到接收校不超过半英里','超过半英里'],['接收校安全感高于平均','等于或低于平均'],['家庭没有搬家记录','有搬家记录'],['住在被撤校招生区内','住在招生区外']]:[['Receiving school moved into closed site','Receiving school stayed at its own site'],['Home within half a mile','More than half a mile'],['Above-average perceived safety','Average or below'],['No residential move recorded','Move recorded'],['Inside closed school’s zone','Outside that zone']];
+const comparisons=Object.values(c.figure4Pct) as number[][];
+const destinations=Object.values(c.figure6Pct).slice(1) as number[][];
+const enrolled=c.fallCPS-c.otherCPS;
+const stages=[[c.may,zh?'五月在册':'On roll in May'],[c.fallCPS,zh?'秋季回到学区':'Back in district'],[enrolled,zh?'进入指定校':'At assigned school']] as const;
+const title={file:zh?'同一所接收校，两个出发点':'One receiving school, two starting points',pupils:zh?'六成，还是三分之二？':'Three in five, or two in three?',conditions:zh?'谁更常走进指定的校门？':'Who went to the assigned school?',choices:zh?'不去指定校，还能选什么？':'Beyond the assigned school',drive:zh?'把尺子的终点从最近校移到就读校':'Move the endpoint from nearest to attended',scores:zh?'落在地平线下面的那几年':'The years below the horizon',enrolment:zh?'一扇窗一千名学生':'One window, a thousand pupils',who:zh?'每一百个孩子':'In every hundred pupils',bus:zh?'超过三公里，谁来接？':'Beyond three kilometres, who provides the ride?'};
+const source={file:'A.1 · pp. 41–43',pupils:'Tables 1–3 · pp. 16–21',conditions:'Fig. 4 · p. 20',choices:'Fig. 6 · p. 22',drive:'Motor City Miles · Tables 2, 4, 10',scores:zh?'2018 报告 · 图 13':'2018 report · Figure 13',enrolment:zh?'芝加哥公立学校 · 2012—2026 秋季':'Chicago Public Schools · autumn 2012–2026',who:zh?'2015 报告 · 表 1':'2015 report · Table 1',bus:'北九州市教育委員会 · 2023.07 · p. 20'};
+---
+<section class="out notebook roll" data-roll={part} data-zh={String(zh)}>
+  <small>{part==='drive'||part==='bus'?'':(zh?'芝加哥 · 2013　':'Chicago · 2013　')}{source[part]}</small>
+  <h3>{title[part]}</h3>
+  {part==='file'&&<>
+    <label>{zh?'从开场的名册接着查：':'Continue the opening file: '}<select data-lookup>{rows.map(([name],i)=><option value={i}>{name}</option>)}</select></label>
+    <div class="register" aria-live="polite">{rows.map(([name,names,here,page],i)=><div data-leaf hidden={i!==0}>
+      <div class="pair"><b>{name}</b><span>→</span><b>{names.join(' / ')}</b></div>
+      <div>{here?(zh?'接收校迁入原校舍。':'Receiving school moved into the old building.'):(zh?'此行未记载接收校迁入原校舍。':'No move into this building recorded here.')} <a href={`${c.source}#page=${page+2}`}>{zh?`原表第 ${page} 页`:`Table p. ${page}`} ↗</a></div>
+      {names.map(n=>{const related=rows.filter(([s,list])=>s!==name&&list.includes(n));return related.length>0&&<div>{zh?`${n} 还接收：`:`${n} also served: `}{related.map(([s])=><button type="button" data-related={rows.findIndex(([v])=>v===s)}>{s} ↗</button>)}</div>})}
+    </div>)}</div>
+    <div class="index">{rows.map(([name,,here],i)=><button type="button" aria-pressed={String(i===0)} data-row-index={i} class:list={{here}}>{name}</button>)}</div>
+    <small>{zh?'下划线标出 15 条迁入原址的记录。表中 Williams 小学、初中分列，不能把这 15 行当作 15 栋独立建筑。点校名可追到同一接收校的另一条记录。':'Underlines mark 15 rows recording moves into the closed site. Williams ES and MS are separate rows: do not count 15 distinct buildings. Select a name to trace shared destinations.'}</small>
+  </>}
+  {part==='pupils'&&<div data-switch>
+    <div class="switches">{[0,1].map(i=><button type="button" aria-pressed={String(i===0)}>{zh?['以五月在册为底','只看回到学区的人'][i]:['May cohort','District returners'][i]}</button>)}</div>
+    {[0,1].map(i=><div data-panel hidden={!!i}>
+      <div class="ratio">{(100*enrolled/stages[i][0]).toFixed(1)}% <small>{enrolled.toLocaleString('en-US')} / {stages[i][0].toLocaleString('en-US')}</small></div>
+      {stages.slice(i).map(([n,t])=><div class="rule" tabindex="0"><span>{t}</span><b>{n.toLocaleString('en-US')}</b><div><i style={`width:${100*n/stages[i][0]}%`}></i></div><em>{(100*n/stages[i][0]).toFixed(1)}%</em></div>)}
+      <small>{zh?(i?'另有 3,464 人进了本区其他公校。':'646 人未在秋季的学区记录中出现，不能据此认定辍学。'):(i?'Another 3,464 enrolled elsewhere in the district.':'646 were not on the district’s autumn roll. This is not a dropout count.')}</small>
+    </div>)}
+  </div>}
+  {part==='conditions'&&<div data-switch>
+    <div class="switches">{factors.map((v,i)=><button type="button" aria-pressed={String(!i)}>{v}</button>)}</div>
+    {comparisons.map((r,i)=><div data-panel hidden={!!i}>
+      <div class="ratio">{r[0]-r[1]} <small>{zh?'个百分点之差':'percentage points apart'}</small></div>
+      {r.map((v,k)=><div class="dotrow" tabindex="0"><span>{groups[i][k]}</span><b>{v}%</b><div class="dots" style={`--v:${v}%`}></div></div>)}
+    </div>)}
+    <small>{zh?'每行按 100 格重画指定校入读率，并非 100 名受访者。各项分别分组，不能叠加。安全感来自学校问卷，不是路上事故率。':'Each row normalises a reported rate to 100 marks, not 100 respondents. Separate groupings cannot be added. Safety is a school survey measure, not a traffic statistic.'}</small>
+  </div>}
+  {part==='choices'&&<>
+    <small>{zh?'仅看进入其他公校的学生 · 住所半英里内有无一级学校':'Only pupils enrolled elsewhere in CPS · any Level 1 option within half a mile?'}</small>
+    <div class="ladder">{c.figure6Pct.columns.map((v:string,k:number)=><div tabindex="0"><span>{zh?['一级','二级','三级','未评级'][k]:v}</span><b>{destinations[0][k]}%</b><div class="split"><i style={`width:${destinations[0][k]}%`}></i><i style={`width:${destinations[1][k]}%`}></i></div><b>{destinations[1][k]}%</b></div>)}</div>
+    <small>{zh?'左：附近没有一级学校。右：至少有一所。每侧合计 100%。评级取自撤校以前。':'Left: none nearby. Right: at least one. Each side adds to 100%. Ratings predate the closures.'}</small>
+  </>}
+  {part==='drive'&&<div data-switch>
+    <div class="switches">{detroit.tables2_4_10.map(([grade]:number[],i:number)=><button type="button" aria-pressed={String(!i)}>{zh?`${grade} 年级`:`Grade ${grade}`}</button>)}</div>
+    {detroit.tables2_4_10.map(([grade,n,time,d,nearTime,near,pct,points,absence]:number[],i:number)=><div data-panel hidden={!!i}>
+      <div class="ratio">{pct}% <small>{zh?'就读最近校':'attend the nearest school'} · n = {n.toLocaleString('en-US')}</small></div>
+      {([near,d]).map((v,k)=><div tabindex="0" class="rule"><span>{(zh?['最近校','就读校']:['Nearest','Attended'])[k]}</span><b>{v.toFixed(2)} mi</b><div><i style={`width:${v/6*100}%`}></i></div><em>{[nearTime,time][k]} min</em></div>)}
+      <p>{zh?`平均车程差 ${(time-nearTime).toFixed(2)} 分钟。就读校的问责评分平均高 ${points} 分，长期缺勤率低 ${Math.abs(absence)} 个百分点。`:`Mean drive-time gap: ${(time-nearTime).toFixed(2)} minutes. Attended schools scored ${points} points higher and had ${Math.abs(absence)} percentage points less chronic absence on average.`}</p>
+    </div>)}
+    <small>{zh?'长度按同一把 6 英里尺。用 2015–16 学年就读记录和后来估计的工作日早八点驾车路线。不是同一批孩子升学前后，也不是实际乘车计时。':'Fixed 6-mile scale. 2015–16 enrolment, later weekday 8 am driving estimates. Different cohorts, not timed journeys or a panel.'}</small>
+  </div>}
+  {part==='scores'&&<div class="horizon" data-horizon data-zh={String(zh)} data-series={JSON.stringify(after)}>
+    <div class="switches" role="group" aria-label={zh?'科目':'Subject'}>{(zh?['数学','阅读']:['Maths','Reading']).map((t,i)=><button type="button" data-subject={i} aria-pressed={String(i===0)}>{t}</button>)}</div>
+    <div class="switches" role="group" aria-label={zh?'哪些学生':'Which pupils'}>{(zh?['撤校学生','接收校原有学生']:['From closed schools','Already at receiving schools']).map((t,i)=><button type="button" data-group={i} aria-pressed={String(i===0)}>{t}</button>)}</div>
+    <div class="sky">
+      <span class="zero">{zh?'同类学校没撤的学生':'Similar pupils whose schools stayed open'}</span>
+      <span class="gate">{zh?'学校关门':'Schools close'}</span>
+      {after.years.map((y:string,i:number)=><div class="year" tabindex="0" data-year={i}><i class="thread"></i><i class="bead"></i><b></b><small>{y.replace('-','–')}{i===0?(zh?' 宣布':' announced'):''}</small></div>)}
+    </div>
+    <p class="says" aria-live="polite"></p>
+    <small>{zh?'单位：标准差。实心表示统计显著（p<0.05 及以下），空心表示无法区别于零。这是与对照组的差距，不是分数本身。':'Standard deviations. Filled: statistically significant (p<0.05 or lower). Hollow: indistinguishable from zero. These are gaps to a comparison group, not raw scores.'}</small>
+  </div>}
+  {part==='enrolment'&&<div class="tower" data-tower-fig data-zh={String(zh)} data-series={JSON.stringify(cps.series)}>
+    <div class="read"><b data-n></b><span data-y></span></div>
+    <div class="windows" aria-hidden="true">{Array.from({length:403},()=><i></i>)}</div>
+    <div class="scrub"><button type="button" data-run>{zh?'▶ 逐年熄灯':'▶ Play the years'}</button><label class="sr" for="cps-year">{zh?'年份':'Year'}</label><input id="cps-year" type="range" min="2012" max="2026" step="1" value="2012"/></div>
+    <p class="says" data-note aria-live="polite"></p>
+    <small>{zh?'亮着的窗是当年在校生（每扇 1,000 人，四舍五入），熄掉的是相对 2012 年减少的部分。包含校内学前班。熄灭顺序是示意。':'Lit windows are pupils enrolled that year (1,000 each, rounded); dark ones are the fall since 2012. Includes school-based pre-K. The order of darkening is illustrative.'}</small>
+    <details><summary>{zh?'逐年原数':'Figures by year'}</summary><table><thead><tr><th>{zh?'秋季':'Autumn'}</th><th>{zh?'在校生':'Pupils'}</th></tr></thead><tbody>{cps.series.map(([y,n]:number[])=><tr><th scope="row">{y}</th><td>{n.toLocaleString('en-US')}</td></tr>)}</tbody></table></details>
+  </div>}
+  {part==='who'&&<div class="who" data-who data-zh={String(zh)} data-rows={JSON.stringify(who.rows)}>
+    <div class="switches" role="group" aria-label={zh?'看哪一项':'Which characteristic'}>{(zh?['非裔','拉美裔','特教服务','减免午餐','超龄','上年搬家','数学达标']:['African American','Latino','Special ed','Free lunch','Old for grade','Moved home','Met maths']).map((v,i)=><button type="button" data-row={i} aria-pressed={String(i===0)}>{v}</button>)}</div>
+    <div class="pair-grids">{[1,3].map((col,k)=><div class="group"><div class="hundred" aria-hidden="true">{Array.from({length:100},(_,i)=><i style={`--d:${(i%10)+Math.floor(i/10)}`} class:list={{on:i<who.rows[0][col]}}/>)}</div><p class="cap"><b data-v={k}>{who.rows[0][col]}%</b><span>{(zh?['撤校的 47 所','全学区同年级']:['The 47 closed schools','The whole district'])[k]}</span></p></div>)}</div>
+    <p class="says" data-says aria-live="polite">{zh?'首批考虑撤并的 129 所学校：88%。':'Among the 129 schools first considered: 88%.'}</p>
+    <small>{zh?'每格代表百分之一。两组分别是 2013 年 5 月在 47 所撤校学校就读的 10,708 名幼儿园至七年级学生，与全学区同年级 235,067 名学生。超龄指年龄大于所在年级应有的年龄。':'One square is one per cent: 10,708 kindergarten to grade-7 pupils at the 47 closed schools in May 2013, and all 235,067 pupils in those grades. Old for grade means older than expected for the year.'}</small>
+    <details><summary>{zh?'查看全表':'Inspect the table'}</summary><table><thead><tr>{(zh?['项目','撤校','初选 129 校','全学区']:['Item','Closed','First 129','District']).map(h=><th scope="col">{h}</th>)}</tr></thead><tbody>{who.rows.map(([key,a,b,c]:[string,number,number,number],i:number)=><tr><th scope="row">{(zh?['非裔','拉美裔','特教服务','减免午餐','超龄','上年搬家','数学达标']:['African American','Latino','Special education','Free or reduced lunch','Old for grade','Moved home last summer','Met maths standard'])[i]}</th><td>{a}%</td><td>{b}%</td><td>{c}%</td></tr>)}</tbody></table></details>
+  </div>}
+  {part==='bus'&&<><div class="bus">{j.examples.map(([year,name,type]:[number,string,string])=><div><b>{year}</b><span lang="ja">{name}</span><span>{({taxi:zh?'通学出租车':'School taxi',bus:zh?'校车':'School bus',fare:zh?'公交费补贴':'Bus subsidy'} as Record<string,string>)[type]}</span></div>)}</div><small>{zh?'年份为合并年份。五项是文件所列实例，不是全部学校，也没有乘车人数。':'Years refer to mergers. Five examples in the document, not a census or ridership counts.'}</small></>}
+</section>
+<script>
+  const book=document.querySelector<HTMLElement>('[data-roll=file]');
+  if(book){
+    const selector=book.querySelector<HTMLSelectElement>('[data-lookup]')!;
+    const pages=book.querySelectorAll<HTMLElement>('[data-leaf]');
+    const buttons=book.querySelectorAll<HTMLButtonElement>('[data-row-index]');
+    function turn(){
+      pages.forEach((p,i)=>{p.hidden=i!==selector.selectedIndex;buttons[i].setAttribute('aria-pressed',String(!p.hidden));});
+    }
+    book.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.addEventListener('click',()=>{selector.selectedIndex=Number(b.dataset.rowIndex??b.dataset.related);turn();}));
+    selector.addEventListener('change',turn);turn();
+  }
+  const horizon=document.querySelector<HTMLElement>('[data-horizon]');
+  if(horizon){
+    const d=JSON.parse(horizon.dataset.series!), zh=horizon.dataset.zh==='true';
+    let subject=0, group=0;
+    const years=[...horizon.querySelectorAll<HTMLElement>('.year')];
+    function draw(){
+      const key=subject?'nweaRead':'nweaMath', g=group?'welcoming':'closed';
+      const row:[number,number][]=d[key][g];
+      years.forEach((el,i)=>{
+        const [v,stars]=row[i];
+        el.style.setProperty('--v',String(v));
+        el.toggleAttribute('data-sig',stars>0);
+        el.toggleAttribute('data-up',v>0);
+        el.querySelector('b')!.textContent=(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
+        el.setAttribute('aria-label',`${d.years[i]}: ${v.toFixed(2)} SD${stars?(zh?'，显著':', significant'):(zh?'，不显著':', not significant')}`);
+      });
+      const last=row[4];
+      const who=group?(zh?'接收校原有学生':'pupils already at receiving schools'):(zh?'撤校学生':'displaced pupils');
+      const what=subject?(zh?'阅读':'reading'):(zh?'数学':'maths');
+      horizon!.querySelector('.says')!.textContent=last[1]
+        ?(zh?`四年过去，${who}的${what}仍比对照组低 ${Math.abs(last[0]).toFixed(2)} 个标准差。`:`Four years on, ${who} were still ${Math.abs(last[0]).toFixed(2)} standard deviations behind in ${what}.`)
+        :(zh?`四年过去，${who}的${what}与对照组分不出高下。`:`Four years on, ${who} could not be told apart from the comparison group in ${what}.`);
+      horizon!.querySelectorAll<HTMLButtonElement>('[data-subject]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===subject)));
+      horizon!.querySelectorAll<HTMLButtonElement>('[data-group]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group)));
+    }
+    horizon.querySelectorAll<HTMLButtonElement>('[data-subject]').forEach((b,i)=>b.addEventListener('click',()=>{subject=i;draw();}));
+    horizon.querySelectorAll<HTMLButtonElement>('[data-group]').forEach((b,i)=>b.addEventListener('click',()=>{group=i;draw();}));
+    draw();
+    new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){horizon.dataset.seen='';o.disconnect();}},{threshold:.4}).observe(horizon);
+  }
+  const who=document.querySelector<HTMLElement>('[data-who]');
+  if(who){
+    const rows:[string,number,number,number][]=JSON.parse(who.dataset.rows!), zh=who.dataset.zh==='true';
+    const grids=[...who.querySelectorAll('.hundred')].map(g=>[...g.querySelectorAll('i')]);
+    const buttons=[...who.querySelectorAll<HTMLButtonElement>('[data-row]')];
+    buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+      const [,closed,listed,district]=rows[i];
+      [closed,district].forEach((v,k)=>{
+        grids[k].forEach((cell,j)=>cell.classList.toggle('on',j<v));
+        who!.querySelector(`[data-v="${k}"]`)!.textContent=v+'%';
+      });
+      who!.querySelector('[data-says]')!.textContent=zh?`首批考虑撤并的 129 所学校：${listed}%。`:`Among the 129 schools first considered: ${listed}%.`;
+      buttons.forEach((x,j)=>x.setAttribute('aria-pressed',String(i===j)));
+    }));
+  }
+  const tower=document.querySelector<HTMLElement>('[data-tower-fig]');
+  if(tower){
+    const series:[number,number][]=JSON.parse(tower.dataset.series!), zh=tower.dataset.zh==='true';
+    const cells=[...tower.querySelectorAll<HTMLElement>('.windows i')];
+    const order=cells.map((_,i)=>i).sort((a,b)=>((a*7919)%403)-((b*7919)%403));
+    const slider=tower.querySelector('input')!, run=tower.querySelector<HTMLButtonElement>('[data-run]')!;
+    let timer=0;
+    function show(){
+      const year=Number(slider.value), n=series.find(r=>r[0]===year)![1], lit=Math.round(n/1000);
+      order.forEach((c,rank)=>cells[c].classList.toggle('off',rank<403-lit));
+      tower!.querySelector('[data-n]')!.textContent=n.toLocaleString('en-US');
+      tower!.querySelector('[data-y]')!.textContent=zh?`${year} 年秋季在校生`:`pupils, autumn ${year}`;
+      const drop=series[0][1]-n;
+      tower!.querySelector('[data-note]')!.textContent=year===2012?(zh?'撤校表决前的最后一个秋天。':'The last autumn before the vote.')
+        :year===2013?(zh?'47 所学校关门后的第一个秋天。':'The first autumn after 47 schools closed.')
+        :(zh?`比 2012 年少 ${drop.toLocaleString('en-US')} 人（${(drop/series[0][1]*100).toFixed(1)}%）。`:`${drop.toLocaleString('en-US')} fewer than in 2012 (${(drop/series[0][1]*100).toFixed(1)}%).`);
+    }
+    function stop(){clearInterval(timer);timer=0;run.textContent=zh?'▶ 逐年熄灯':'▶ Play the years';}
+    run.addEventListener('click',()=>{
+      if(timer){stop();return;}
+      if(slider.value==='2026')slider.value='2012';
+      run.textContent=zh?'❚❚ 暂停':'❚❚ Pause';
+      timer=window.setInterval(()=>{slider.value=String(Number(slider.value)+1);show();if(slider.value==='2026')stop();},420);
+    });
+    slider.addEventListener('input',()=>{stop();show();});
+    show();
+  }
+</script>
+<style>
+  .roll{font-variant-numeric:tabular-nums}.roll a,.register button,.here{text-decoration:underline;text-underline-offset:4px}
+  select,.register button,.index button{background:var(--bg-1);color:inherit;font:inherit;cursor:pointer;border:0;padding:6px}select{border-bottom:1px solid}
+  .register{padding:3cqw;margin:18px 0;background:var(--bg-2);border-left:5px solid var(--orange);font-size:14px}.pair{display:flex;gap:3%;align-items:center;justify-content:space-between;margin-bottom:12px;font:500 clamp(18px,4.6cqw,40px)/1.15 var(--font-serif)}.pair b{overflow-wrap:anywhere;flex:1;font-weight:500}.pair b:last-child{text-align:right}
+  .index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,31%),1fr));gap:1px;background:var(--line);margin-bottom:15px}.index button{font-size:clamp(11px,2.6cqw,14px);padding:8px 2px;overflow-wrap:anywhere}.index button:is(:hover,[aria-pressed=true]){color:var(--bg-1);background:var(--fg-1)}
+  .ratio{font:400 clamp(42px,9cqw,76px)/1.18 var(--font-serif);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:18px 0;letter-spacing:-.025em}.ratio small{letter-spacing:normal}
+  .dotrow,.rule{display:grid;grid-template-columns:1fr auto;gap:6px;position:relative;margin-bottom:20px;font-size:clamp(13px,3cqw,16px)}.dots,.rule div{grid-column:1/-1;height:28px;background:linear-gradient(to right,var(--blue) var(--v),var(--line) var(--v));mask:radial-gradient(ellipse closest-side,black 65%,transparent 76%) left center/2% 50%}
+  .dots{mask:none;display:block;background:repeating-linear-gradient(90deg, transparent 0 calc(1% - 1px),var(--bg-1) calc(1% - 1px) 1%),linear-gradient(to right,var(--blue) var(--v),var(--line) var(--v))}
+  .rule div{mask:none;height:12px;background:var(--line-soft)}.rule i{display:block;height:100%;background:var(--blue)}.rule em{font-style:normal;font-size:13px;justify-self:end;grid-column:2}
+  .ladder{margin:24px 0}.ladder>div{display:grid;grid-template-columns:18% 10% 1fr 10%;align-items:center;gap:2%;min-height:42px;font-size:clamp(12px,2.6cqw,16px)}.split{display:flex;align-items:center;justify-content:center;border-inline:1px solid var(--line);height:18px;background:linear-gradient(90deg,transparent 49.8%,var(--line) 50%,transparent 50.2%)}.split i{height:100%;background:var(--blue);position:absolute;right:50%}.split i+i{right:auto;left:50%;background:repeating-linear-gradient(120deg,var(--orange) 0 4px,transparent 4px 6px)}.split{position:relative}
+  .bus{border-top:1px solid var(--line);margin-bottom:14px}.bus>div{display:grid;grid-template-columns:15% 1fr auto;gap:3%;align-items:center;border-bottom:1px solid var(--line);padding:12px 0;font-size:clamp(12px,3cqw,16px)}.bus b{font-weight:500}
+  .roll [tabindex]:is(:hover,:focus-visible){background:var(--bg-2);outline-offset:2px}
+  .pair-grids{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,5cqw,44px);margin:22px 0 8px}.pair-grids .cap{display:flex;flex-direction:column;margin:10px 0 0}
+  .hundred{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(2px,.6cqw,5px)}
+  .hundred i{aspect-ratio:1;background:var(--line);transition:background .25s calc(var(--d)*14ms),transform .25s calc(var(--d)*14ms)}
+  .hundred i.on{background:var(--orange);transform:scale(1.02)}.pair-grids .group+.group .hundred i.on{background:var(--blue)}
+  .pair-grids b{font:400 clamp(34px,8cqw,64px)/1.1 var(--font-serif);letter-spacing:-.025em}.pair-grids span{font-size:13.5px;color:var(--fg-2)}
+  @media(forced-colors:active){.hundred i{border:1px solid CanvasText;background:none}.hundred i.on{background:CanvasText;forced-color-adjust:none}}
+  @media(prefers-reduced-motion:reduce){.hundred i{transition:none}}
+  .horizon .switches{margin-bottom:6px}
+  .sky{position:relative;display:grid;grid-template-columns:repeat(5,1fr);height:clamp(250px,48cqw,360px);margin:30px 0 12px;--zero:28%;--unit:calc(48% / .13)}
+  .sky::before{content:'';position:absolute;left:0;right:0;top:var(--zero);height:3px;background:currentColor}
+  .zero{position:absolute;left:0;bottom:calc(100% - var(--zero) + 8px);font-size:12.5px;color:var(--fg-2)}
+  .gate{position:absolute;left:20%;top:0;bottom:26px;border-left:1px dashed var(--orange);padding-left:6px;font-size:12px;color:var(--orange)}
+  .year{position:relative;outline-offset:-2px}
+  .year .thread{position:absolute;left:50%;width:2px;translate:-50% 0;background:var(--orange);top:var(--zero);height:calc(var(--v,0) * -1 * var(--unit));transition:height .5s var(--ease-out),top .5s var(--ease-out)}
+  .year[data-up] .thread{background:var(--blue);top:calc(var(--zero) - var(--v) * var(--unit));height:calc(var(--v) * var(--unit))}
+  .year .bead{position:absolute;left:50%;top:calc(var(--zero) - var(--v,0) * var(--unit));width:clamp(14px,3.4cqw,22px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:2.5px solid var(--orange);background:var(--bg-1);transition:top .5s var(--ease-out)}
+  .year[data-up] .bead{border-color:var(--blue)}.year[data-sig] .bead{background:var(--orange)}.year[data-up][data-sig] .bead{background:var(--blue)}
+  .year b{position:absolute;left:0;right:0;text-align:center;top:calc(var(--zero) - var(--v,0) * var(--unit) + 14px);font:500 clamp(14px,3cqw,20px) var(--font-serif);transition:top .5s var(--ease-out)}
+  .year[data-up] b{top:calc(var(--zero) - var(--v) * var(--unit) - 36px)}
+  .year small{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11.5px}
+  .horizon:not([data-seen]) .year{--v:0!important}
+  .says{font:500 clamp(17px,3.3cqw,23px)/1.55 var(--font-serif);margin:12px 0;text-wrap:pretty}
+  .tower{--night:#141623}.tower .read{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:12px 0}.tower .read b{font:400 clamp(44px,10cqw,84px)/1.1 var(--font-serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .windows{display:grid;grid-template-columns:repeat(31,1fr);gap:clamp(2px,.55cqw,4px);background:var(--night);padding:clamp(10px,2.4cqw,22px);border-top:8px solid #6b3626}
+  .windows i{aspect-ratio:3/4;background:#ffc06a;box-shadow:0 0 6px #ffb45a66;transition:background .35s,box-shadow .35s}
+  .windows i.off{background:#27304a;box-shadow:none}
+  .scrub{display:flex;gap:16px;align-items:center;margin-top:12px}.scrub input{flex:1;accent-color:var(--orange)}.scrub button{background:none;border:0;border-bottom:1px solid;font:500 14px var(--font-sans);color:inherit;cursor:pointer;padding:6px 0;white-space:nowrap}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  @media(forced-colors:active){.windows i{background:CanvasText;forced-color-adjust:none}.windows i.off{background:none;border:1px solid GrayText}}
+  @media(prefers-reduced-motion:reduce){.year .thread,.year .bead,.year b,.windows i{transition:none}}
+  @media(prefers-reduced-motion:no-preference){.roll :is([data-panel],[data-leaf]):not([hidden]){animation:unfold .32s ease-out}}@keyframes unfold{from{clip-path:inset(0 0 80% 0)}to{clip-path:inset(0)}}
+</style>

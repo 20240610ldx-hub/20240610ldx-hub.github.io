@@ -66,11 +66,11 @@ const square = c.kind === "grid" ? artFor(c.stage, c.slug, "1/1", c.variant) : u
     border-radius: var(--radius-media);
     background: var(--bg-2);
   }
-  /* Keep the outer drops and the last lit window in narrow cards. */
+  /* Keep the detour, its destination and the first ripple in the frame. */
   .pc.full-print :global(.collage img) {
     animation: none;
     scale: 1;
-    object-position: 85% center;
+    object-position: 68% 60%;
   }
   /* tile: the drawing at 82% of the short side, on the tile's own tone */
   .pc.tile {

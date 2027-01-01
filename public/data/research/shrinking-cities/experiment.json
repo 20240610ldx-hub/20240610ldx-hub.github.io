@@ -1,0 +1,449 @@
+{
+  "status": "hypothetical",
+  "distanceUnit": "km one way",
+  "streets": [
+    {
+      "id": "nw",
+      "label": "西北街",
+      "pupils": 120,
+      "distances": {
+        "north": 0.9,
+        "central": 2.2,
+        "east": 3.5
+      }
+    },
+    {
+      "id": "n",
+      "label": "北门里",
+      "pupils": 80,
+      "distances": {
+        "north": 1.1,
+        "central": 1.5,
+        "east": 2.9
+      }
+    },
+    {
+      "id": "w",
+      "label": "西市口",
+      "pupils": 160,
+      "distances": {
+        "north": 1.7,
+        "central": 1.6,
+        "east": 3.1
+      }
+    },
+    {
+      "id": "m",
+      "label": "中街",
+      "pupils": 210,
+      "distances": {
+        "north": 2.1,
+        "central": 0.7,
+        "east": 1.8
+      }
+    },
+    {
+      "id": "e",
+      "label": "东堤",
+      "pupils": 140,
+      "distances": {
+        "north": 3,
+        "central": 1.7,
+        "east": 0.8
+      }
+    },
+    {
+      "id": "s",
+      "label": "南关",
+      "pupils": 190,
+      "distances": {
+        "north": 2.8,
+        "central": 1.6,
+        "east": 1.9
+      }
+    }
+  ],
+  "schools": [
+    {
+      "id": "north",
+      "label": "北校"
+    },
+    {
+      "id": "central",
+      "label": "中校"
+    },
+    {
+      "id": "east",
+      "label": "东校"
+    }
+  ],
+  "scenarios": {
+    "all": [
+      "north",
+      "central",
+      "east"
+    ],
+    "closeNorth": [
+      "central",
+      "east"
+    ],
+    "closeCentral": [
+      "north",
+      "east"
+    ],
+    "closeEast": [
+      "north",
+      "central"
+    ],
+    "centralOnly": [
+      "central"
+    ]
+  },
+  "examples": [
+    {
+      "index": 1,
+      "seats": 600,
+      "objective": "total",
+      "result": {
+        "rows": [
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 120,
+                "distance": 2.2
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 80,
+                "distance": 1.5
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 160,
+                "distance": 1.6
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 210,
+                "distance": 0.7
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 2,
+                "n": 140,
+                "distance": 0.8
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 30,
+                "distance": 1.6
+              },
+              {
+                "school": 2,
+                "n": 160,
+                "distance": 1.9
+              }
+            ],
+            "waiting": 0
+          }
+        ],
+        "loads": [
+          0,
+          600,
+          300
+        ],
+        "shortage": 0,
+        "stats": {
+          "pupilKm": 1251,
+          "addedKm": 236,
+          "mean": 1.39,
+          "longest": 2.2,
+          "rerouted": 360,
+          "beyondNearest": 160
+        }
+      }
+    },
+    {
+      "index": 3,
+      "seats": 450,
+      "objective": "total",
+      "result": {
+        "rows": [
+          {
+            "trips": [
+              {
+                "school": 0,
+                "n": 120,
+                "distance": 0.9
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 0,
+                "n": 80,
+                "distance": 1.1
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 0,
+                "n": 160,
+                "distance": 1.7
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 210,
+                "distance": 0.7
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 140,
+                "distance": 1.7
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 0,
+                "n": 90,
+                "distance": 2.8
+              },
+              {
+                "school": 1,
+                "n": 100,
+                "distance": 1.6
+              }
+            ],
+            "waiting": 0
+          }
+        ],
+        "loads": [
+          450,
+          450,
+          0
+        ],
+        "shortage": 0,
+        "stats": {
+          "pupilKm": 1265,
+          "addedKm": 250,
+          "mean": 1.4055555555555554,
+          "longest": 2.8,
+          "rerouted": 390,
+          "beyondNearest": 250
+        }
+      }
+    },
+    {
+      "index": 3,
+      "seats": 450,
+      "objective": "longest",
+      "result": {
+        "rows": [
+          {
+            "trips": [
+              {
+                "school": 0,
+                "n": 120,
+                "distance": 0.9
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 0,
+                "n": 80,
+                "distance": 1.1
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 0,
+                "n": 160,
+                "distance": 1.7
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 0,
+                "n": 90,
+                "distance": 2.1
+              },
+              {
+                "school": 1,
+                "n": 120,
+                "distance": 0.7
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 140,
+                "distance": 1.7
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 190,
+                "distance": 1.6
+              }
+            ],
+            "waiting": 0
+          }
+        ],
+        "loads": [
+          450,
+          450,
+          0
+        ],
+        "shortage": 0,
+        "stats": {
+          "pupilKm": 1283,
+          "addedKm": 268,
+          "mean": 1.4255555555555555,
+          "longest": 2.1,
+          "rerouted": 390,
+          "beyondNearest": 250
+        }
+      }
+    },
+    {
+      "index": 1,
+      "seats": 400,
+      "objective": "total",
+      "result": {
+        "rows": [
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 20,
+                "distance": 2.2
+              }
+            ],
+            "waiting": 100
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 80,
+                "distance": 1.5
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 160,
+                "distance": 1.6
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 1,
+                "n": 140,
+                "distance": 0.7
+              },
+              {
+                "school": 2,
+                "n": 70,
+                "distance": 1.8
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 2,
+                "n": 140,
+                "distance": 0.8
+              }
+            ],
+            "waiting": 0
+          },
+          {
+            "trips": [
+              {
+                "school": 2,
+                "n": 190,
+                "distance": 1.9
+              }
+            ],
+            "waiting": 0
+          }
+        ],
+        "loads": [
+          0,
+          400,
+          400
+        ],
+        "shortage": 100,
+        "stats": null
+      }
+    }
+  ]
+}

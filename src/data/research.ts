@@ -177,6 +177,7 @@ export interface Study {
   date: string;
   /** the particle scene that stands for it in lists, on a tile of this tone */
   cover: { scene: string; tone: "peach" | "cactus" | "heather" | "gray" };
+  coverLabel?: L;
   title: L;
   /** one line under the title in lists */
   dek: L;
