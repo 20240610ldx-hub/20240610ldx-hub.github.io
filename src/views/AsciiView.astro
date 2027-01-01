@@ -232,10 +232,11 @@ const alsoWins = PEOPLE.map((p) => ({
           <h2 id="made">{zh ? "这幅山水怎么排出来的" : "How the landscape is set"}</h2>
           <p>{zh ? "它不是照片转出来的。山、河和岸先是几条线，然后每一格看自己站在哪里，算出落字的机会、用哪个字、墨多重，再掷一次骰子。骰子是固定的，所以每次打开都是同一幅。" : "It is not a photograph converted. Hills, river and banks begin as a few lines; then each cell works out, from where it stands, how likely it is to hold a character, which one and how dark, and throws a die. The die is fixed, so it is the same picture every time."}</p>
         </header>
-        <div class="steps">
+        <div class="steps" data-steps>
           <ol role="list">
-            {STEPS.map(([name, text]) => (
-              <li data-step>
+            {STEPS.map(([name, text], idx) => (
+              <li data-step data-step-idx={idx}>
+                <span class="step-num">{String(idx + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}</span>
                 <h3>{name}</h3>
                 <p>{text}</p>
               </li>
@@ -243,6 +244,20 @@ const alsoWins = PEOPLE.map((p) => ({
           </ol>
           <div class="stage">
             <canvas data-stage role="img" aria-label={zh ? "山水一层一层排出来的过程" : "The landscape being set, layer by layer"}></canvas>
+            <nav class="made-rail" aria-label={zh ? "排画七步" : "Seven steps"} data-made-rail>
+              {STEPS.map(([name], idx) => (
+                <button
+                  type="button"
+                  class="made-dot"
+                  data-made-goto={idx}
+                  aria-label={`${idx + 1}. ${name}`}
+                  title={`${idx + 1}. ${name}`}
+                  aria-current={idx === 0 ? "step" : "false"}
+                >
+                  <span>{idx + 1}</span>
+                </button>
+              ))}
+            </nav>
             <div class="sixteen" data-sixteen-of>
               <span></span>
               {HOURS.map((h) => <span>{HOUR[h]}</span>)}
@@ -903,7 +918,7 @@ const alsoWins = PEOPLE.map((p) => ({
     transition: none;
   }
   .ascii[data-apart="open"] .leaves {
-    transform: perspective(5200px) translate(var(--over), 0) rotateY(calc(var(--turn) + var(--lean, 0deg))) scale3d(var(--size), var(--size), 1);
+    transform: perspective(5200px) translate(var(--over), 0) rotateY(calc(var(--turn) + var(--lean, 0deg))) scale3d(var(--size), var(--size), var(--size));
   }
   .leaves :global(.leaf) {
     position: absolute;
@@ -978,18 +993,24 @@ const alsoWins = PEOPLE.map((p) => ({
   }
   .leaves[data-hover] :global(.leaf[data-on] .leaf-card) {
     transform:
+      translateZ(calc((var(--half) - var(--i)) * var(--gap)))
       rotateY(calc(-1 * (var(--turn) + var(--lean, 0deg))))
-      translateX(calc((var(--half) - var(--i)) * 16px))
-      translateZ(560px)
-      translateY(-8px)
-      scale(0.94);
-    background: color-mix(in srgb, var(--paper) 96%, transparent);
+      translateZ(640px)
+      translateY(-6px)
+      scale(0.91);
+    background: color-mix(in srgb, var(--paper) 97%, transparent);
     box-shadow:
-      0 24px 60px rgb(0 0 0 / 0.36),
+      0 24px 60px rgb(0 0 0 / 0.28),
       0 0 0 1.5px var(--ink);
   }
   .leaves[data-hover] :global(.leaf[data-on] .leaf-card p) {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
     transform: scaleX(1);
+  }
+  .leaves[data-hover] :global(.leaf[data-on] .leaf-card small) {
+    display: inline;
   }
   .leafnote {
     opacity: 0;
@@ -1112,10 +1133,23 @@ const alsoWins = PEOPLE.map((p) => ({
     align-content: center;
     min-height: 74svh;
     opacity: 0.32;
+    cursor: pointer;
     transition: opacity 500ms ease-in-out;
+  }
+  .steps li:not([data-on]):hover {
+    opacity: 0.58;
   }
   .steps li[data-on] {
     opacity: 1;
+    cursor: default;
+  }
+  .step-num {
+    display: block;
+    margin-bottom: 6px;
+    font: 500 12px/1 var(--font-mono);
+    letter-spacing: 0.06em;
+    opacity: 0.56;
+    font-variant-numeric: tabular-nums;
   }
   .steps h3 {
     font-size: clamp(21px, 1.7vw, 26px);
@@ -1138,6 +1172,57 @@ const alsoWins = PEOPLE.map((p) => ({
     width: 100%;
     height: 100%;
     transition: opacity 600ms ease-in-out;
+  }
+  .made-rail {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 7px 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 78%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+    backdrop-filter: blur(6px);
+  }
+  .ascii .made .made-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    font: 500 11px/1 var(--font-mono);
+    color: var(--ink);
+    opacity: 0.48;
+    transition: opacity 180ms ease, background-color 180ms ease, color 180ms ease;
+  }
+  .ascii .made .made-dot:hover {
+    opacity: 0.88;
+  }
+  .ascii .made .made-dot[aria-current="step"] {
+    opacity: 1;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+  }
+  .ascii .made .made-dot:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  @media (max-width: 999.98px) {
+    .made-rail {
+      right: 10px;
+      gap: 4px;
+      padding: 5px 4px;
+    }
+    .ascii .made .made-dot {
+      width: 20px;
+      height: 20px;
+      font-size: 10px;
+    }
   }
   .sixteen {
     position: absolute;
