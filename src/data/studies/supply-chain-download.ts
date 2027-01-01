@@ -12,8 +12,8 @@ export const supplyDownload: DownloadInfo = {
       en: "These are the study’s computed results: the shortfall, replacement and unit price of every importer-by-commodity cell, the same comparison a year earlier, the 54 results under changed definitions, arrivals by supplier, and the daily and monthly series for the strait and the ports.",
     },
     {
-      zh: "原始贸易记录来自 UN Comtrade 的公开接口，港口与海峡数据来自 IMF PortWatch。两者都可能在事后修订；这里是 2026 年 12 月 31 日读到的版本。下载脚本和写在下载之前的研究规则都在站点仓库的 tools/supply 目录里。",
-      en: "The raw trade records come from UN Comtrade’s public interface and the port and strait series from IMF PortWatch. Both may be revised later; this is what they showed on 31 December 2026. The download script and the rules written before the download are in tools/supply in the site’s repository.",
+      zh: "原始贸易记录来自 UN Comtrade 的公开接口，港口与海峡数据来自 IMF PortWatch。两者都可能在事后修订；这里是 2026 年 12 月 31 日读到的版本。下载脚本和写在全量下载之前的研究规则都在站点仓库的 tools/supply 目录里。",
+      en: "The raw trade records come from UN Comtrade’s public interface and the port and strait series from IMF PortWatch. Both may be revised later; this is what they showed on 31 December 2026. The download script and the rules written before the full download are in tools/supply in the site’s repository.",
     },
   ],
   files: [

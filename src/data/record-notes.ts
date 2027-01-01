@@ -419,8 +419,8 @@ export const recordNotes: Record<string, {
       en: 'IMF PortWatch daily strait and port estimates, monthly import records of 16 importers from UN Comtrade, and EIA’s Global Energy Security Data of November 2026.',
     },
     method: {
-      zh: '规则写在下载贸易数值之前：逐个“进口方×货类”比较 2026 年与 2025 年 4—7 月的进口量，用上一年的同样比较划出平常起伏，再换 54 种量法重判。',
-      en: 'The rules were written before any trade figure was downloaded: each importer and commodity is compared over April–July 2026 and 2025, the same comparison a year earlier sets the ordinary range, and every verdict is judged again under 54 measures.',
+      zh: '规则写在全量下载之前；当时已看过各国报了哪些月份、试查过一格、几条未核原文的搜索摘要。做法是逐个“进口方×货类”比较 2026 年与 2025 年 4—7 月的进口量，用上一年的同样比较划出平常起伏，再换 54 种量法重判。',
+      en: 'The rules were written before the full download; by then I had seen which months each country had filed, queried one cell as a trial and read a few unchecked search summaries. each importer and commodity is compared over April–July 2026 and 2025, the same comparison a year earlier sets the ordinary range, and every verdict is judged again under 54 measures.',
     },
     evidence: {
       fact: {
@@ -428,12 +428,12 @@ export const recordNotes: Record<string, {
         en: 'About 86 ships a day passed the Strait of Hormuz in 2025; on 2 March 2026 ship receivers recorded 4.',
       },
       estimate: {
-        zh: '4—7 月，海湾港口少装的货只有约 15% 经别的出口运走；经海峡份额与各类货缺口的秩相关是负的。',
+        zh: '4—7 月，海湾港口少装的货只有约 15% 经别的出口运走；海湾份额与各类货缺口的秩相关是负的（13 类货，样本小）。',
         en: 'In April–July only about 15% of the tonnage lost at Gulf ports left by another outlet; the rank correlation between Gulf share and shortfall was negative.',
       },
       judgment: {
-        zh: '最脆的环节不是量最大的原油，而是硫磺、氦这类跟着主产品走、没有单独储备的副产品。',
-        en: 'The weakest link was not crude, the largest flow, but by-products such as sulphur and helium that follow their main product and have no stocks of their own.',
+        zh: '按格子中位数，副产品补回比例低于主产品（33% 对 55%）。由此判断，最脆的环节不是量最大的原油，而是硫磺、氦这类跟着主产品走、几乎没有战略储备的副产品。',
+        en: 'In the median cell by-products were replaced less than main products (33% against 55%). My reading is that the weakest link was not crude, the largest flow, but by-products such as sulphur and helium that follow their main product and have little in the way of strategic stocks.',
       },
     },
   },
