@@ -21,6 +21,7 @@ function guess(fig: HTMLElement) {
   const mine = new Map<number, number>();
   const show = $<HTMLButtonElement>(box, "[data-show-truth]"), say = $(box, "[data-say]");
   const svgs = $$<SVGSVGElement>(box, "svg.plot");
+  const opening = say.textContent;
 
   const redraw = () => {
     const years = range(y0, y1);
@@ -40,7 +41,7 @@ function guess(fig: HTMLElement) {
     const far = touched.length ? touched[touched.length - 1] : y0;
     show.disabled = far < 1975;
     if (!box.hasAttribute("data-shown"))
-      say.textContent = far < 1975 ? (zh ? `画到 ${far} 年了，至少画过 1975 年。` : `You are at ${far}; draw at least past 1975.`) : zh ? "可以看实测了，也可以继续画到 1991 年。" : "You can see the figures now, or go on to 1991.";
+      say.textContent = !touched.length ? opening : far < 1975 ? (zh ? `画到 ${far} 年了，至少画过 1975 年。` : `You are at ${far}; draw at least past 1975.`) : zh ? "可以看实测了，也可以继续画到 1991 年。" : "You can see the figures now, or go on to 1991.";
   };
 
   for (const svg of svgs) {

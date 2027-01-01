@@ -1,5 +1,5 @@
 ---
-/** Figure 12. How the deficit grew: revenue and spending of the state budget as shares of GDP, year by year. */
+/** How the deficit grew: revenue and spending of the state budget as shares of GDP, year by year. */
 import Fig from "./Fig.astro";
 import type { Lang } from "../../i18n/ui";
 import D from "../../data/studies/soviet-collapse-data.json";
@@ -24,19 +24,19 @@ const views = [
 
 <Fig lang={lang} id="fig-budget" n={n} title={zh ? "收入往下，支出不降：赤字从 2% 到 9%" : "Revenue falls, spending does not: the deficit goes from 2% to 9%"} sub={zh ? "国家预算占 GDP 的百分比。下面一行是补贴和流通中现金增速：价格不动，缺口就靠印钱。" : "The state budget as a share of GDP. Below: subsidies and the growth of currency in circulation. With prices fixed, the gap was printed."}>
   {views.map((v) => {
-    const x = (i: number) => v.l + (i + 0.5) * ((v.w - v.l - v.r) / years.length), y = scale(30, 56, v.h - v.b, v.t);
+    const x = (i: number) => v.l + (i + 0.5) * ((v.w - v.l - v.r) / years.length), y = scale(0, 55, v.h - v.b, v.t);
     const bw = Math.min(64, (v.w - v.l - v.r) / years.length - (v.k === "wide" ? 26 : 12));
     return (
       <svg class:list={["plot", v.k]} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={zh ? "预算收入占 GDP 从 1985 年的 47.3% 降到 1989 年的 41.0%，支出约 50%，赤字从 2.4% 升到 8.5%。" : "Budget revenue fell from 47.3% of GDP in 1985 to 41.0% in 1989 while spending stayed near 50%; the deficit rose from 2.4% to 8.5%."}>
-        {[30, 40, 50].map((t) => (<><path class="grid" d={`M${v.l} ${f1(y(t))}H${v.w - v.r}`} /><text class="dim" x={v.l - 5} y={y(t) + 4} text-anchor="end">{t}</text></>))}
+        {[0, 10, 20, 30, 40, 50].map((t) => (<><path class="grid" d={`M${v.l} ${f1(y(t))}H${v.w - v.r}`} /><text class="dim" x={v.l - 5} y={y(t) + 4} text-anchor="end">{t}</text></>))}
         {years.map((yr, i) => {
           const rev = get("revenue", yr), exp = get("expenditure", yr), gap = get("balance", yr);
           return (
             <g class={yr === 1990 ? "plan" : ""}>
-              <rect class="rev" x={f1(x(i) - bw / 2)} width={f1(bw)} y={f1(y(rev))} height={f1(y(30) - y(rev))} />
+              <rect class="rev" x={f1(x(i) - bw / 2)} width={f1(bw)} y={f1(y(rev))} height={f1(y(0) - y(rev))} />
               <rect class="gap" x={f1(x(i) - bw / 2)} width={f1(bw)} y={f1(y(exp))} height={f1(y(rev) - y(exp))} />
               <text class="b fill red" x={x(i)} y={y(exp) - 7} text-anchor="middle">{gap}</text>
-              <text class="in" x={x(i)} y={y(30) - 8} text-anchor="middle">{rev}</text>
+              <text class="in" x={x(i)} y={y(0) - 8} text-anchor="middle">{rev}</text>
               <text class="dim" x={x(i)} y={v.h - 8} text-anchor="middle">{yr === 1990 ? (zh ? "1990 计划" : "1990 plan") : yr}</text>
             </g>
           );

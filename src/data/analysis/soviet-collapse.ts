@@ -32,7 +32,7 @@ export const sovietCollapseLayout: Record<Lang, AnalysisLayout> = {
   zh: {
     intro: "why",
     patterns: [
-      "<b>追得快过，只到三分之一多一点。</b>苏联对美国的人均产出比值从 1928 年的 19% 到 1975 年的 37.7%，此后回落。",
+      "<b>追得快过，停在了半路。</b>苏联对美国的人均产出比值在 1975 年到顶，此后回落；顶点有多高，下面第一张图先请你画。",
       "<b>停滞很常见。</b>1975—1989 年，142 个经济体里有 65 个人均增速比苏联还慢，多数国家并没有解体。",
       "<b>慢下来是资本不再顶用。</b>按弹性 0.37 的估计，生产率增速基本没变，增长放缓来自资本的递减回报；这一估计有争议。",
       "<b>钱袋子先破。</b>1985—89 年预算赤字从 2.4% 到 8.5%，油价下跌和放权不放价叠在一起。",
@@ -46,7 +46,7 @@ export const sovietCollapseLayout: Record<Lang, AnalysisLayout> = {
       { note: "文中把“事实”（可核对的记录和数字）、“估计”（依赖模型或口径的推算）和“判断”（本文的看法）分开说。判断一律用“本文认为”开头。", title: "三种话分开说" },
     ],
     findings: [
-      { id: "race", kicker: "长跑", h: "追得快过，也只追到了美国的三分之一多一点" },
+      { id: "race", kicker: "长跑", h: "追了半个世纪，它到底追到了哪里" },
       { id: "start", kicker: "起点", h: "一次退却，一次急转弯：后来的毛病从第一天就在" },
       { id: "slowdown", kicker: "放缓", h: "同一组数字，换一个生产函数，“生产率崩溃”就变成了“资本越堆越不顶用”" },
       { id: "plan", kicker: "计划内部", h: "指标、棘轮和不会倒闭的工厂：藏产能、囤物资都是理性的" },
@@ -75,7 +75,7 @@ export const sovietCollapseLayout: Record<Lang, AnalysisLayout> = {
   en: {
     intro: "why",
     patterns: [
-      "<b>It gained fast and got just past a third.</b> Soviet output per head went from 19% of the American level in 1928 to 37.7% in 1975, and then slid.",
+      "<b>It gained fast and stopped half way.</b> The ratio of Soviet to American output per head peaked in 1975 and then slid; the first figure below asks you to draw how high it got.",
       "<b>Stagnation is ordinary.</b> In 1975–89, 65 of 142 economies grew more slowly per head than the Soviet one, and most states did not break up.",
       "<b>The slowdown is capital that no longer paid.</b> On an estimate with elasticity 0.37, productivity growth hardly changed and diminishing returns did the work; the estimate is disputed.",
       "<b>The purse gave way first.</b> The deficit went from 2.4% of GDP in 1985 to 8.5% in 1989 as the oil price fell and enterprises were freed without prices.",
@@ -89,7 +89,7 @@ export const sovietCollapseLayout: Record<Lang, AnalysisLayout> = {
       { note: "Facts (records and figures that can be checked), estimates (which depend on a model or a basis) and judgments (this study’s view) are kept apart. Judgments begin with “this study’s view is”.", title: "Three kinds of statement" },
     ],
     findings: [
-      { id: "race", kicker: "The race", h: "It gained fast and still got only a little past a third" },
+      { id: "race", kicker: "The race", h: "After half a century of chasing, how close did it get?" },
       { id: "start", kicker: "The start", h: "One retreat, one sharp turn: the later ailments were there from the first day" },
       { id: "slowdown", kicker: "Slowing", h: "The same figures, another production function, and a collapse of productivity becomes capital that no longer paid" },
       { id: "plan", kicker: "Inside the plan", h: "Targets, the ratchet and factories that cannot fail: hiding and hoarding were rational" },

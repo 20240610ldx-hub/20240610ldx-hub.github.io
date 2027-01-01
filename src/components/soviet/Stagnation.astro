@@ -1,6 +1,6 @@
 ---
 /**
- * Figure 8. Guess how many economies grew more slowly than the Soviet one in 1975–89, then see all of them as dots
+ * Guess how many economies grew more slowly than the Soviet one in 1975–89, then see all of them as dots
  * stacked by growth rate.
  */
 import Fig from "./Fig.astro";
@@ -45,7 +45,7 @@ const below = S.slower;
     <label>{zh ? "我猜：" : "My guess: "}<output class="num" data-guess-out>10</output>{zh ? " 个" : ""}
       <input type="range" min="0" max={S.n} value="10" data-guess /></label>
     <button type="button" class="primary" data-reveal-btn>{zh ? "揭晓" : "Show me"}</button>
-    <p class="say" data-say aria-live="polite" data-answer={below} data-n={S.n}></p>
+    <p class="say" data-say aria-live="polite" data-answer={below} data-n={S.n}>{zh ? "先猜一个数，再点揭晓。" : "Make a guess, then show the answer."}</p>
   </div>
   <div data-hide data-reveal>
     {views.map((v) => {
@@ -73,6 +73,22 @@ const below = S.slower;
 </Fig>
 
 <style>
+  :global(html[data-su-js]) [data-reveal]:not([data-show]) {
+    display: none;
+  }
+  [data-reveal][data-show] {
+    animation: shown 600ms var(--ease-out);
+  }
+  @keyframes shown {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-reveal][data-show] {
+      animation: none;
+    }
+  }
   .ask {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
