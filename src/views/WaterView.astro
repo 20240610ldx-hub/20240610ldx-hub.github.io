@@ -23,6 +23,10 @@ import Stress from "../components/water/figs/Stress.astro";
 import Dalles from "../components/water/figs/Dalles.astro";
 import Ireland from "../components/water/figs/Ireland.astro";
 import Label from "../components/water/figs/Label.astro";
+import Guess from "../components/water/figs/Guess.astro";
+import Draws from "../components/water/figs/Draws.astro";
+import Council from "../components/water/figs/Council.astro";
+import Claims from "../components/water/figs/Claims.astro";
 import type { Lang } from "../i18n/ui";
 import { STUDIES, type Study } from "../data/research";
 
@@ -37,7 +41,7 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
   <article class="water-study" data-water-study>
     <StudyBar name={zh ? "一瓶水，还是五滴" : "A bottle or five drops"} slug={slug} lang={lang} current="overview" />
     <Opening lang={lang} study={s} />
-    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "20 份报告、论文与官方数据" : "20 reports, papers and official series" }]}>
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "22 份报告、论文与官方数据" : "22 reports, papers and official series" }]}>
       <Ruler slot="ruler" lang={lang} />
       <Waterfall slot="waterfall" lang={lang} />
       <Rack slot="rack" lang={lang} />
@@ -54,6 +58,10 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
       <Dalles slot="dalles" lang={lang} />
       <Ireland slot="ireland" lang={lang} />
       <Label slot="label" lang={lang} />
+      <Guess slot="guess" lang={lang} />
+      <Draws slot="draws" lang={lang} />
+      <Council slot="council" lang={lang} />
+      <Claims slot="claims" lang={lang} />
     </StudyReport>
   </article>
 </Base>

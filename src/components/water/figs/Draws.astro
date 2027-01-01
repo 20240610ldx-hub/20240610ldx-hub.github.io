@@ -1,0 +1,185 @@
+---
+/** Draw it yourself: pick a reservoir rule and an evaporation figure at random and reckon the water behind the year's
+    power, again and again. The spread does not close. Either source of spread can be switched off to see which holds it. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const hydro = W.fuels[0] as { gal: number; lo: number; hi: number };
+const data = { twh: W.lbnl.twh, rules: W.grid.rules, lo: hydro.lo / hydro.gal, hi: hydro.hi / hydro.gal };
+---
+
+<Fig id="draws" n={10} lang={lang} wide kinds={["s"]} title={zh ? "亲手抽样：抽得再多，区间为什么不变窄" : "Draw it yourself: why more draws do not narrow the range"}>
+  <div class="dr" data-draws data-d={JSON.stringify(data)} data-lang={lang}>
+    <div class="ctl">
+      <div class="btns">
+        <button type="button" data-n="1">{zh ? "抽 1 次" : "Draw once"}</button>
+        <button type="button" data-n="100">{zh ? "抽 100 次" : "Draw 100"}</button>
+        <button type="button" data-n="10000">{zh ? "抽 10,000 次" : "Draw 10,000"}</button>
+        <button type="button" data-clear class="ghost">{zh ? "清空" : "Clear"}</button>
+      </div>
+      <fieldset>
+        <legend>{zh ? "关掉一种不确定性看看" : "Switch one source of spread off"}</legend>
+        <label>{zh ? "记账规则" : "Rule"}
+          <select data-rule>
+            <option value="">{zh ? "每次随机" : "random each time"}</option>
+            <option value="0">{zh ? "固定：全记给发电" : "fixed: all charged"}</option>
+            <option value="1">{zh ? "固定：按用途分摊" : "fixed: shared by use"}</option>
+            <option value="2">{zh ? "固定：一滴不记" : "fixed: none charged"}</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" data-coef /> {zh ? "蒸发系数固定在中值" : "evaporation held at the median"}</label>
+      </fieldset>
+    </div>
+    <p class="last" data-last aria-live="polite">{zh ? "还没有抽。" : "Nothing drawn yet."}</p>
+    <canvas data-hist role="img" aria-label={zh ? "抽样结果的直方图，横轴为发电端耗水（对数刻度）" : "Histogram of draws; water used making the power, on a log scale"}></canvas>
+    <p class="key"><span><i class="r0"></i>{zh ? "全记" : "all"}</span><span><i class="r1"></i>{zh ? "分摊" : "shared"}</span><span><i class="r2"></i>{zh ? "不记" : "none"}</span><span class="stat" data-stat></span></p>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "每次抽样：从三条规则里任取一条，再从水电蒸发系数的范围里任取一个倍数（Macknick 等 2012 汇总：1,425—18,000 加仑/MWh，中值 4,491；分布形状为本文假设的对数三角分布），乘以 Lee 等的全美电网系数和 176 TWh。这是情景抽样，不是测量误差估计。"
+      : "Each draw takes one of the three rules at random and a multiple of the hydro evaporation figure from its published range (Macknick et al. 2012: 1,425 to 18,000 gal/MWh, median 4,491; the log-triangular shape is our assumption), then applies Lee et al.'s US grid factors to 176 TWh. A scenario exercise, not an estimate of measurement error."}
+  </Fragment>
+</Fig>
+
+<style>
+  .ctl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
+  button { padding: 7px 14px; border: 1px solid var(--ink); border-radius: 3px; background: var(--ink); color: var(--ground); font: 500 13px/1.2 var(--font-sans); cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--hair); }
+  fieldset { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; font-size: 13px; color: var(--ink-2); }
+  legend { margin-bottom: 4px; font-size: 11.5px; color: var(--ink-3); letter-spacing: 0.04em; }
+  select { margin-left: 6px; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--hair); border-radius: 3px; padding: 3px 6px; }
+  .chk { display: flex; align-items: center; gap: 6px; }
+  .last { min-height: 1.7em; margin: 12px 0 4px; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  canvas { display: block; width: 100%; height: 260px; }
+  .key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0 0; font-size: 12px; color: var(--ink-3); }
+  .key i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; }
+  .r0 { background: var(--amber); }
+  .r1 { background: var(--water); }
+  .r2 { background: var(--ink-3); }
+  .stat { margin-left: auto; color: var(--ink); font-size: 13px; }
+  @media (max-width: 520px) { .stat { margin-left: 0; width: 100%; } }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-draws]")) {
+    const zh = root.dataset.lang === "zh";
+    const D: { twh: number; rules: number[]; lo: number; hi: number } = JSON.parse(root.dataset.d!);
+    const none = D.rules[2], hydro = D.rules.map((r) => r - none);
+    const BINS = 46, A = Math.log10(150), B = Math.log10(3600);
+    let counts = [0, 1, 2].map(() => new Float64Array(BINS)), values: number[] = [], lastBin = -1, pending = 0, raf = 0;
+    const rule = root.querySelector<HTMLSelectElement>("[data-rule]")!, coef = root.querySelector<HTMLInputElement>("[data-coef]")!;
+    const canvas = root.querySelector<HTMLCanvasElement>("[data-hist]")!, last = root.querySelector<HTMLElement>("[data-last]")!, stat = root.querySelector<HTMLElement>("[data-stat]")!;
+    /** a multiple of the median between lo and hi, most often near 1, even in its logarithm */
+    const multiple = () => {
+      if (coef.checked) return 1;
+      const a = Math.log(D.lo), b = Math.log(D.hi), c = 0, u = Math.random();
+      return Math.exp(u < (c - a) / (b - a) ? a + Math.sqrt(u * (b - a) * (c - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - c)));
+    };
+    const names = zh ? ["全记给发电", "按用途分摊", "一滴不记"] : ["all charged", "shared by use", "none charged"];
+    const water = (bn: number) => (zh ? `${Math.round(bn * 10).toLocaleString("zh-CN")} 亿升` : `${Math.round(bn).toLocaleString("en-US")} bn L`);
+    function one() {
+      const r = rule.value === "" ? Math.floor(Math.random() * 3) : Number(rule.value), k = multiple();
+      const v = D.twh * (none + hydro[r] * k);
+      const i = Math.max(0, Math.min(BINS - 1, Math.floor(((Math.log10(v) - A) / (B - A)) * BINS)));
+      counts[r][i]++;
+      values.push(v);
+      lastBin = i;
+      return { r, k, v };
+    }
+    function paint() {
+      const dpr = Math.min(2, devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * dpr)) (canvas.width = Math.round(w * dpr)), (canvas.height = Math.round(h * dpr));
+      const c = canvas.getContext("2d")!;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, w, h);
+      const css = getComputedStyle(root);
+      const col = ["--amber", "--water", "--ink-3"].map((v) => css.getPropertyValue(v).trim());
+      const ink = css.getPropertyValue("--ink-3").trim(), hair = css.getPropertyValue("--hair").trim();
+      const base = h - 24, top = 10;
+      const most = Math.max(4, ...Array.from({ length: BINS }, (_, i) => counts[0][i] + counts[1][i] + counts[2][i]));
+      c.strokeStyle = hair;
+      c.beginPath(); c.moveTo(0, base + 0.5); c.lineTo(w, base + 0.5); c.stroke();
+      c.font = "11px ui-monospace, monospace";
+      c.fillStyle = ink;
+      for (const t of w < 560 ? [200, 500, 1000, 2000] : [200, 500, 1000, 2000, 3000]) {
+        const x = ((Math.log10(t) - A) / (B - A)) * w;
+        c.fillRect(x, base, 1, 4);
+        c.textAlign = "center";
+        c.fillText(zh ? `${t * 10}` : `${t}`, x, h - 7);
+      }
+      c.textAlign = "right";
+      c.fillText(zh ? "亿升" : "bn L", w, h - 7);
+      const bw = w / BINS;
+      for (let i = 0; i < BINS; i++) {
+        let y = base;
+        for (const r of [2, 1, 0]) {
+          const n = counts[r][i];
+          if (!n) continue;
+          const bh = (n / most) * (base - top);
+          c.fillStyle = col[r];
+          c.fillRect(i * bw + 0.5, y - bh, Math.max(1, bw - 1), bh);
+          y -= bh;
+        }
+        if (i === lastBin && values.length < 60) {
+          c.strokeStyle = css.getPropertyValue("--ink").trim();
+          c.lineWidth = 1.5;
+          c.strokeRect(i * bw + 0.5, y - 2, Math.max(1, bw - 1), base - y + 2);
+          c.lineWidth = 1;
+        }
+      }
+      if (values.length) {
+        const s = [...values].sort((x, y) => x - y);
+        const q = (f: number) => s[Math.min(s.length - 1, Math.floor(f * s.length))];
+        const lo = q(0.05), mid = q(0.5), hi = q(0.95);
+        for (const [v, dash] of [[lo, [3, 3]], [mid, []], [hi, [3, 3]]] as [number, number[]][]) {
+          const x = ((Math.log10(v) - A) / (B - A)) * w;
+          c.strokeStyle = css.getPropertyValue("--ink").trim();
+          c.setLineDash(dash);
+          c.beginPath(); c.moveTo(x, top - 6); c.lineTo(x, base); c.stroke();
+          c.setLineDash([]);
+        }
+        stat.textContent = zh
+          ? `已抽 ${values.length.toLocaleString("zh-CN")} 次；中位 ${water(mid)}；九成落在 ${water(lo)}—${water(hi)}`
+          : `${values.length.toLocaleString("en-US")} draws; median ${water(mid)}; 90% between ${water(lo)} and ${water(hi)}`;
+      } else stat.textContent = "";
+    }
+    function run() {
+      raf = 0;
+      const step = Math.min(pending, Math.max(1, Math.ceil(pending / 12)));
+      let got = null;
+      for (let i = 0; i < step; i++) got = one();
+      pending -= step;
+      if (got) last.textContent = zh ? `最近一次：${names[got.r]}，蒸发系数 ×${got.k.toFixed(2)} → ${water(got.v)}` : `Latest: ${names[got.r]}, evaporation ×${got.k.toFixed(2)} → ${water(got.v)}`;
+      paint();
+      if (pending > 0) raf = requestAnimationFrame(run);
+    }
+    const reset = () => {
+      counts = [0, 1, 2].map(() => new Float64Array(BINS));
+      values = [];
+      lastBin = -1;
+      pending = 0;
+      last.textContent = zh ? "还没有抽。" : "Nothing drawn yet.";
+      paint();
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-n]").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (values.length + pending > 200000) return;
+        pending += Number(b.dataset.n);
+        raf ||= requestAnimationFrame(run);
+      }),
+    );
+    root.querySelector("[data-clear]")!.addEventListener("click", reset);
+    rule.addEventListener("change", () => {
+      const n = values.length;
+      reset();
+      if (n > 1) (pending = Math.min(n, 10000)), (raf ||= requestAnimationFrame(run));
+    });
+    coef.addEventListener("change", () => rule.dispatchEvent(new Event("change")));
+    new ResizeObserver(paint).observe(canvas);
+    new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
+  }
+</script>

@@ -1,6 +1,6 @@
 ---
 /**
- * The water study's opening: one journey in real time, from a single transistor to the night side of the Earth and
+ * The water study's opening: one journey, from a single transistor to the night side of the Earth and
  * back to two halls of one megawatt each. scripts/water/opening.ts scrolls it; the sets are in scripts/water/world/.
  * Without WebGL the words follow one another, each set with a still (public/water/still-*.avif).
  */
@@ -45,9 +45,9 @@ const beats: Beat[] = [
     body: T("中间是计算芯片，两侧是叠起来的高带宽内存。热经导热层进铜冷板，冷却液从细密的翅片间穿过，把它带走。", "The compute die sits between stacks of high-bandwidth memory. Heat crosses a thermal layer into a copper cold plate, and coolant threads its fine fins to carry it away.") },
   { scene: "silicon", p: [0, 1], run: 1.7, still: 0.95, scale: 6e-1, act: act.chip, fig: "load", h: T("一块托盘，八颗芯片", "Eight chips on one tray"),
     body: T("热像扫过，八颗芯片是八团热斑。拖动负载，看托盘升温。液冷把热带出机箱；热量一点没少，只是换了地方。", "The thermal scan shows eight hot spots. Drag the load and watch the tray warm. Liquid carries the heat out of the box; none of it disappears, it only moves.") },
-  { scene: "boundary", p: [0, 0.42], run: 1.15, still: 0.18, scale: 1.4e1, act: act.edge, h: T("机房里：水在打转", "Inside: water going round"),
+  { scene: "room", p: [0, 1], run: 1.9, still: 0.95, scale: 1.4e1, act: act.edge, h: T("机房里：水在打转", "Inside: water going round"),
     body: T("蓝色冷液进机柜，红色热液回换热器，同一批水反复循环。流过不等于用掉。", "Cold liquid goes into the racks, warm liquid returns to the exchanger, the same water round and round. Flowing past is not using up.") },
-  { scene: "boundary", p: [0.42, 1], run: 1.25, still: 0.72, scale: 2.5e1, act: act.edge, h: T("机房外：蒸发才算耗水", "Outside: what evaporates is consumed"),
+  { scene: "yard", p: [0, 1], run: 1.7, still: 0.5, scale: 2.5e1, act: act.edge, h: T("机房外：蒸发才算耗水", "Outside: what evaporates is consumed"),
     body: T("热交给冷却塔，一部分水蒸发进空气，不再回到当地水系。进水总表记的是取水量；减去排回的，才是耗水量。", "The heat goes to a cooling tower, and part of the water leaves as vapour, not to return to the local system. The intake meter records withdrawal; subtract what is sent back and you have consumption.") },
   { scene: "meter", p: [0, 1], run: 1.3, still: 0.7, scale: 3e2, act: act.wire, fig: "power", h: T("2023 年，美国这本电账是 176 TWh", "In 2023 the US meter read 176 TWh"),
     body: T("这是全部数据中心的估计，占全国用电 4.4%。视频、网页、云存储和 AI 共用一本账，AI 加速服务器只是其中一部分。", "That is all data centres, 4.4% of US electricity. Video, web pages, storage and AI share the one account; accelerated AI servers are only part of it."),
@@ -74,7 +74,7 @@ const beats: Beat[] = [
   { scene: "earth", p: [0.68, 1], run: 1.2, still: 0.92, scale: 1.3e7, act: act.world, fig: "stress", h: T("34% 的 AI 容量在缺水的地方", "34% of AI capacity sits where water is short"),
     body: T("分母是兆瓦，不是用水量。这批数据不知道各处用什么冷却，推不出蒸发了多少水。", "The denominator is megawatts, not litres. The data do not say how each site is cooled, so they cannot say how much evaporated."),
     src: T("IEA《Powering Artificial Intelligence》2026，p.31。", "IEA, Powering Artificial Intelligence, 2026, p. 31.") },
-  { scene: "twins", p: [0, 0.45], run: 1.2, still: 0.25, scale: 2e2, act: act.choose, h: T("沙漠：省下水，多用电", "In the desert: less water, more power"),
+  { scene: "dry", p: [0, 1], run: 1.2, still: 0.5, scale: 2e2, act: act.choose, h: T("沙漠：省下水，多用电", "In the desert: less water, more power"),
     body: T("微软称亚利桑那西谷最新的 AI 数据中心冷却不用水。热改由风扇和压缩机排走，天越热越费电。", "Microsoft says its newest AI data centres in Arizona's West Valley use no water for cooling. Fans and compressors shed the heat instead, and draw more power the hotter it gets."),
     src: T("微软 West Valley 社区说明（运营商声明，无取水序列）。", "Microsoft's West Valley community page (an operator's claim; no withdrawal series).") },
   { scene: "twins", p: [0.45, 1], run: 1.25, still: 0.62, scale: 2e2, act: act.choose, h: T("海边：借海水散热，把余热送出去", "By the sea: cool with seawater, send the heat on"),
@@ -93,13 +93,15 @@ const labels: Record<string, Lab[]> = {
   wires: [["base", "晶体管层", "transistors"], ["copper", "铜互连", "copper wiring"], ["bump", "焊球", "solder bumps", 0.3, 1]],
   chip: [["die", "计算芯片", "compute die"], ["hbm", "高带宽内存", "memory stacks"], ["tim", "导热层", "thermal layer", 0.3, 1], ["plate", "铜冷板", "cold plate", 0.3, 1], ["substrate", "基板", "substrate"]],
   silicon: [["die", "计算芯片", "compute die", 0.45, 1], ["plate", "掀开的冷板", "cold plate, lifted", 0, 0.8], ["supply", "供液歧管", "supply manifold", 0.2, 0.9]],
-  boundary: [["loop", "闭式回路", "closed loop", 0.05, 0.55], ["unit", "换热器", "exchanger", 0.2, 0.6], ["intake", "取水表", "intake meter", 0.45, 1], ["drain", "排水表", "discharge", 0.45, 1], ["plume", "蒸发：离开当地水系", "vapour: gone from here", 0.55, 1]],
+  room: [["loop", "冷水进机柜", "cold supply", 0, 0.55], ["return", "热水回换热器", "warm return", 0.08, 0.55], ["rack", "机柜", "server racks", 0, 0.3], ["unit", "换热器", "heat exchanger", 0.6, 1], ["pumps", "循环泵", "circulation pumps", 0.75, 1]],
+  yard: [["intake", "进水总表：取水量", "intake meter: withdrawal", 0, 1], ["drain", "排水表：排回去的", "discharge meter: returned", 0.25, 1], ["towers", "冷却塔", "cooling towers", 0.35, 1], ["plume", "蒸发：离开当地水系", "vapour: gone from here", 0.55, 1]],
   meter: [["substation", "变电站", "substation"], ["halls", "机房", "data halls", 0.4, 1]],
   onsite: [["cooling", "冷却塔阵列", "cooling towers", 0.2, 1]],
-  grid: [["line", "输电线", "power line", 0.1, 0.6], ["station", "电厂冷却塔", "cooling towers", 0.6, 1], ["turbine", "汽机房", "turbine hall", 0.65, 1], ["river", "取水河道", "river intake", 0.7, 1]],
-  dam: [["dam", "拱坝", "arch dam", 0.2, 0.6], ["gates", "泄洪闸", "spillway", 0.2, 0.5], ["lake", "水库湖面", "reservoir", 0.3, 0.7]],
+  grid: [["line", "输电线", "power line", 0.1, 0.6], ["station", "电厂冷却塔", "cooling towers", 0.6, 1], ["turbine", "汽机房", "turbine hall", 0.65, 1]],
+  dam: [["dam", "拱坝", "arch dam", 0.05, 0.6], ["gates", "泄洪道", "spillway", 0.05, 0.45], ["power", "电站厂房", "powerhouse", 0, 0.35], ["ring", "原来的水位", "old waterline", 0.2, 0.62], ["lake", "水库湖面", "reservoir", 0.3, 0.72]],
   earth: [["arizona", "亚利桑那", "Arizona"], ["virginia", "弗吉尼亚", "Virginia"], ["dalles", "达尔斯", "The Dalles", 0, 0.4], ["ireland", "爱尔兰", "Ireland", 0.3, 1], ["hamina", "哈米纳", "Hamina", 0.55, 1]],
-  twins: [["desert", "干冷机房", "air-cooled hall", 0, 0.5], ["dry", "风冷散热器", "dry coolers", 0.05, 0.5], ["coast", "海水冷却机房", "seawater-cooled hall", 0.5, 1], ["intake", "海水取水", "seawater in", 0.5, 1], ["outfall", "温水排回", "warm water out", 0.5, 1], ["heat", "余热供暖", "heat to homes", 0.55, 1]],
+  dry: [["desert", "干冷机房", "air-cooled hall"], ["dry", "屋顶上的风冷散热器", "dry coolers on the roof", 0.05, 1]],
+  twins: [["coast", "海水冷却机房", "seawater-cooled hall", 0.5, 1], ["intake", "海水取水", "seawater in", 0.5, 1], ["outfall", "温水排回", "warm water out", 0.5, 1], ["heat", "余热供暖", "heat to homes", 0.55, 1]],
   duel: [["a", "甲", "A"], ["b", "乙", "B"], ["aHall", "风冷干冷器", "dry cooler", 0, 0.5], ["bHall", "冷却塔", "cooling tower", 0, 0.5]],
 };
 
@@ -122,14 +124,15 @@ const L = W.lbnl, G = W.grid;
       <source media="(max-width: 759.98px)" srcset="/water/first-tall.avif" />
       <img class="lt" src="/water/first.avif" width="1280" height="720" alt="" fetchpriority="high" />
     </picture>
-    <canvas role="img" aria-label={zh ? "实时渲染的三维场景，随滚动从晶体管推进到地球" : "A real-time 3D scene that travels from a transistor to the Earth as you scroll"}></canvas>
+    <canvas role="img" aria-label={zh ? "三维场景，随滚动从晶体管推进到地球" : "A 3D scene that travels from a transistor to the Earth as you scroll"}></canvas>
     <Waiting lang={lang} until="[data-water][data-full],[data-water]:not([data-live])" kb={70} say={zh ? "正在搭建三维场景" : "Building the scene"} class="small" read={["report", zh ? "先看报告" : "Read the report first"]}>
       <span class="wait-drop"></span>
     </Waiting>
+    <p class="fetch" data-fetch aria-hidden="true">{zh ? "正在取这一幕的画面" : "Fetching this scene"}<i></i><i></i><i></i></p>
     <div class="labels" data-labels aria-hidden="true"></div>
     <nav class="ladder" aria-label={zh ? "尺度" : "Scale"}>
       <span class="ladder-line"></span>
-      {ticks.map(([v, t]) => <button type="button" data-tick={v} style={`--at:${rank(v)}`}><i></i><span>{t}</span></button>)}
+      {ticks.map(([v, t]) => <button type="button" data-tick={v} style={`--at:${rank(v)}`}><span>{t}</span><i></i></button>)}
       <b data-marker></b>
     </nav>
 
@@ -188,8 +191,8 @@ const L = W.lbnl, G = W.grid;
               )}
               {b.fig === "stress" && (
                 <figure class="mini split">
-                  <div class="bar"><span class="k-gen" style="--w:67"><em>{zh ? "发电与一次能源 ≈2/3" : "energy supply ≈2/3"}</em></span><span class="k-cool" style="--w:25"><em>{zh ? "现场冷却 ≈1/4" : "cooling ≈1/4"}</em></span><span class="k-chip" style="--w:8"><em>{zh ? "造芯片" : "chips"}</em></span></div>
-                  <figcaption>{zh ? "全球数据中心耗水的去处（含芯片制造）" : "Where data-centre water goes, worldwide (chipmaking included)"}</figcaption>
+                  <div class="bar">{W.iea.stressDonut.map((v, k) => <span class={`k-s${k}`} style={`--w:${v}`}>{(k === 0 || k === 2 || k === 3) && <em>{k === 0 ? T(`低与低至中 ${v + W.iea.stressDonut[1]}%`, `low ${v + W.iea.stressDonut[1]}%`) : k === 2 ? T(`中至高 ${v}%`, `medium ${v}%`) : T(`高与极高 ${v + W.iea.stressDonut[4]}%`, `high ${v + W.iea.stressDonut[4]}%`)}</em>}</span>)}</div>
+                  <figcaption>{zh ? "全球已识别的 AI 专用容量，按所在地水压力分（按兆瓦）" : "Identified AI-dedicated capacity by water stress where it stands (by megawatt)"}</figcaption>
                 </figure>
               )}
               {b.fig === "duel" && (
@@ -232,7 +235,7 @@ const L = W.lbnl, G = W.grid;
 
 <style>
   .wa {
-    --card: color-mix(in srgb, var(--ground) 80%, transparent);
+    --card: color-mix(in srgb, var(--ground) 89%, transparent);
     position: relative;
   }
   .wa[data-live] {
@@ -287,6 +290,50 @@ const L = W.lbnl, G = W.grid;
     rotate: 45deg;
     background: linear-gradient(to top, var(--water) calc(var(--p, 0) * 100%), transparent 0);
     border: 1.5px solid var(--water);
+  }
+
+  .fetch {
+    position: absolute;
+    right: var(--page-margin, 24px);
+    bottom: 22px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--ink-2);
+    font: 500 12px/1.2 var(--font-sans);
+    opacity: 0;
+    transition: opacity 0.3s ease 0.25s;
+    pointer-events: none;
+  }
+  .fetch[data-on] {
+    opacity: 1;
+  }
+  .fetch i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: wa-fetch 1.1s ease-in-out infinite;
+  }
+  .fetch i:nth-of-type(2) {
+    animation-delay: 0.18s;
+  }
+  .fetch i:nth-of-type(3) {
+    animation-delay: 0.36s;
+  }
+  @keyframes wa-fetch {
+    0%, 70%, 100% { opacity: 0.25; translate: 0 0; }
+    35% { opacity: 1; translate: 0 -3px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fetch i {
+      animation: none;
+    }
   }
 
   /* ---------- the words ---------- */
@@ -412,9 +459,9 @@ const L = W.lbnl, G = W.grid;
   .scroll::after {
     content: " ↓";
     display: inline-block;
-    animation: bob 1.8s ease-in-out infinite;
+    animation: wa-bob 1.8s ease-in-out infinite;
   }
-  @keyframes bob {
+  @keyframes wa-bob {
     50% {
       translate: 0 4px;
     }
@@ -452,7 +499,7 @@ const L = W.lbnl, G = W.grid;
   }
   .stack,
   .split {
-    padding-bottom: 24px;
+    padding-bottom: 2px;
   }
   .stack figcaption,
   .split figcaption {
@@ -470,14 +517,20 @@ const L = W.lbnl, G = W.grid;
   .k-rest {
     background: color-mix(in srgb, var(--ink) 18%, transparent);
   }
-  .k-gen {
+  .k-s0 {
+    background: color-mix(in srgb, var(--water) 55%, transparent);
+  }
+  .k-s1 {
+    background: color-mix(in srgb, var(--water) 30%, transparent);
+  }
+  .k-s2 {
+    background: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+  .k-s3 {
+    background: color-mix(in srgb, var(--amber) 72%, transparent);
+  }
+  .k-s4 {
     background: var(--amber);
-  }
-  .k-cool {
-    background: var(--water);
-  }
-  .k-chip {
-    background: color-mix(in srgb, var(--ink) 40%, transparent);
   }
   .big {
     display: flex;
@@ -558,12 +611,12 @@ const L = W.lbnl, G = W.grid;
     animation: none;
   }
   .say[data-on] .cols i {
-    animation: rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: wa-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .cols div + div i {
     background: repeating-linear-gradient(45deg, var(--amber) 0 4px, color-mix(in srgb, var(--amber) 45%, transparent) 4px 8px);
   }
-  @keyframes rise {
+  @keyframes wa-rise {
     from {
       transform: scaleY(0.02);
     }
@@ -822,7 +875,18 @@ const L = W.lbnl, G = W.grid;
     width: 76px;
     z-index: 2;
     font: 500 10.5px/1 var(--font-mono), "PingFang SC", monospace;
-    color: var(--ink-3);
+    color: var(--ink-2);
+  }
+  /* a pane behind the scale: the scenes under it run from black space to bright desert */
+  .ladder::before {
+    content: "";
+    position: absolute;
+    inset: -14px -8px -14px 4px;
+    z-index: -1;
+    border-radius: 10px;
+    background: var(--card);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
   .ladder-line {
     position: absolute;
@@ -846,7 +910,7 @@ const L = W.lbnl, G = W.grid;
     color: inherit;
     font: inherit;
     cursor: pointer;
-    text-shadow: 0 0 8px var(--ground), 0 0 4px var(--ground);
+    white-space: nowrap;
   }
   .ladder i {
     width: 9px;
@@ -908,6 +972,11 @@ const L = W.lbnl, G = W.grid;
     }
     .ladder button span {
       display: none;
+    }
+    .ladder::before {
+      left: auto;
+      width: 24px;
+      right: -6px;
     }
     .labels :global(.lb span) {
       font-size: 11px;

@@ -1,5 +1,5 @@
 ---
-/** Figure 10: the two halls' yearly water as the water behind the power changes. Where A's line is below B's, A saves
+/** Figure 12: the two halls' yearly water as the water behind the power changes. Where A's line is below B's, A saves
     water; the markers are the three reservoir rules and the gas plant at the margin. Follows the opening's console. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
@@ -17,7 +17,7 @@ const marks: [number, string][] = [
 ];
 ---
 
-<Fig id="phase" n={10} lang={lang} wide kinds={["s"]} title={zh ? "两座 1 兆瓦机房：发电端系数过了分界，胜负就换" : "Two 1 MW halls: past the line, the winner changes"}>
+<Fig id="phase" n={12} lang={lang} wide kinds={["s"]} title={zh ? "两座 1 兆瓦机房：发电端系数过了分界，胜负就换" : "Two 1 MW halls: past the line, the winner changes"}>
   <div class="phase" data-phase data-d={JSON.stringify(D)}>
     <div class="ctl">
       {(["a", "b"] as const).map((k, j) => (

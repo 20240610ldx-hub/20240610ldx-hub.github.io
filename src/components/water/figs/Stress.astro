@@ -1,5 +1,5 @@
 ---
-/** Figure 13: AI-dedicated capacity by the water stress where it stands, as a hundred cabinets; below, what three ways
+/** Figure 16: AI-dedicated capacity by the water stress where it stands, as a hundred cabinets; below, what three ways
     of cooling draw for a gigawatt. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
@@ -13,7 +13,7 @@ const cells = I.stressDonut.flatMap((n, k) => Array.from({ length: n }, () => k)
 const maxMw = Math.max(...I.panel1GW.map((p) => p.mw)), maxMl = Math.max(...I.panel1GW.map((p) => p.mlDay));
 ---
 
-<Fig id="stress" n={13} lang={lang} kinds={["e"]} title={zh ? "AI 专用容量在哪种水压力的地方" : "Where AI-dedicated capacity stands on water stress"}>
+<Fig id="stress" n={16} lang={lang} kinds={["e"]} title={zh ? "AI 专用容量在哪种水压力的地方" : "Where AI-dedicated capacity stands on water stress"}>
   <div class="stress">
     <div class="racks" role="img" aria-label={zh ? "每格代表 1% 容量；高与极高合计 34%" : "Each square is 1% of capacity; high and extreme add up to 34%"}>
       {cells.map((k) => <i class={`l${k}`}></i>)}

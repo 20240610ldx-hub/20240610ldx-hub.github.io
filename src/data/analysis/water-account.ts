@@ -51,6 +51,10 @@ const zh: Block[] = [
   { side: "训练一个模型也要用电用水。李和任估算，在美国的微软机房训练 GPT-3 共耗水约 540 万升，其中现场约 70 万升[^li]。Mistral 的生命周期评估称，Large 2 模型训练加上 18 个月使用，耗水 28.1 万立方米，其中包含硬件制造[^mistral]。两个数的边界不同，不能相减。", title: "训练的水账" },
   { note: "尺上各点来自不同产品、不同任务、不同年份。把它们放在一起，是为了看方法的差别，不能用来给模型排名。引用旧数时请连同日期。", title: "不要拿这张图比产品" },
 
+  "看下一节的数字之前，先猜一个。数据中心耗的水有两处：一处在机房里，冷却时当场蒸发；一处在发电厂和水库，替机房用的电蒸发。讨论大多盯着前一处，因为冷却塔就立在机房旁边。",
+  { slot: "guess" },
+  "揭晓的三个百分比，分子相同，分母不同。分子是机房现场的 660 亿升；分母里发电那一端，随水库规则从约 2,000 亿升变到约 9,000 亿升。现场的数有一份全国报告直接支撑，发电端的数里藏着一个选择。下一节从直接支撑的那个数讲起。",
+
   // ---------------------------------------------------------------- 2
   { h: "机房里的水只是小头", id: "site" },
   `美国劳伦斯伯克利国家实验室（LBNL）2024 年底的报告给出了全国的账[^lbnl]。2023 年，数据中心用电约 176 太瓦时（1 太瓦时等于 10 亿度），占全国用电的 4.4%。机房现场直接耗水约 660 亿升，而 2014 年只有 212 亿升。发这些电耗掉的水接近 8,000 亿升，约为现场的十二倍。${E}`,
@@ -83,6 +87,12 @@ const zh: Block[] = [
   "数据中心研究里的规则也不统一。弗吉尼亚理工和 LBNL 的 Siddik 等人 2024 年发布的逐小时数据，把蒸发记给水库的第一用途：第一用途是发电的水库，蒸发全记给电；否则一点不记[^siddik24]。LBNL 报告里美国数据中心的 4.52 升，用的就是这套数据。作者同时给出两端的情形：在各电网之间调入调出的电里，全部记给电约每度 26 到 30 升，按第一用途约 9 到 12 升，一点不记约 1 到 2 升（从原图读出）。",
   "他们 2021 年对全美数据中心的估计同样敏感：改变蒸发记账方式，数据中心的平均耗水强度在每度 3.25 到 12 升之间变动，基线取 7.1 升；水电只占用电的约 11.5%，却占间接用水的近七成[^siddik21]。",
 
+  { h3: "如果不挑规则呢" },
+  "到这里，每个数都要先指定一条规则才算得出来。换一种做法：承认我们不知道哪条规则对，把三条都当作可能，再把水电蒸发系数本身的不确定性放进去，反复抽样。抽样是处理不确定性的常用办法，抽得越多，结果通常越稳。",
+  { slot: "draws" },
+  `抽几次试试。开头几次忽左忽右；抽到几千次，直方图的轮廓定下来了，但它很宽，而且分成几团颜色。把记账规则固定住，分布立刻收窄；把蒸发系数固定住，只剩三根柱子。${S}`,
+  "两种不确定性的性质不同。蒸发系数可以靠更好的测量缩小：更准的水面蒸发、更细的逐坝数据。规则的分歧靠测量缩不掉，只能靠约定。把两者合成一个“误差范围”写给读者，读者会以为只要再测准一些，答案就出来了。",
+
   // ---------------------------------------------------------------- 4
   { h: "换一条规则，排名就换", id: "rules" },
   "Lee 等人按北美电力可靠性委员会（NERC）的八个区域给出了水电系数和发电结构[^lee]。我们用同一套表做了三种算法：水库蒸发全部记给发电；按原文的经济收益分摊；一点不记。美国电网平均每度电耗水分别是 5.15 升、2.18 升和 1.12 升。中间那个是原文结果，另外两个是本文换算。",
@@ -101,6 +111,12 @@ const zh: Block[] = [
   "这组参数是特意挑在分界附近的：现场水差 0.68 升，PUE 差 0.15，接近部分时间开湿式冷却的混合方案。换成 LBNL 的中位数，结论会不一样。中型机房里风冷机组对水冷机组，打平点约 9.1 升每度，只有西部和得州在“全记”规则下超过它。大型机房里干冷器对冷却塔水侧节能，打平点在 24 到 43 升之间，任何一种规则下都是干冷方案总耗水更少[^lbnl]。",
   "所以胜负会不会翻转，要看两套方案的差距长什么样：干冷方案多费的电越多、省下的现场水越少，规则的影响就越大。凡是写着“换成某种冷却能省水”的结论，应当同时写出它假设的发电端系数和水库规则。",
   { note: "PUE 和现场耗水随气候、季节和负载变化。本节的数值是为了说明分界怎样移动而设的假想组合。真实选址要按当地全年逐时气象和实际供电来源计算。", title: "这是情景，不是实测" },
+
+  { h3: "换成一个真实的决定" },
+  "分界线画出来容易，落到一个地方，就要回答谁来承担。下面把问题放进一个缺水的小镇。参数沿用前面两座机房，规模放大一百倍，再加一个再生水的选项。",
+  { slot: "council" },
+  `选哪一个都有人付账。风冷把水留在镇上，代价是一年多用约 1.3 亿度电，相当于一万两千户左右美国家庭的用量[^eia]，远处电厂和水库的水照样在耗。自来水冷却塔最省电，压力落在居民的供水上：按 USGS 的公共供水人均生活用水（每天 82 加仑，约 310 升）[^usgs]，5 万人的镇一年用水约 566 万立方米，这座塔一年蒸发约 61 万立方米，相当于一成多。再生水看起来两全，实际是把本来回到河里的水蒸发掉了。${S}`,
+  "真实的镇议会还要问三件这里没算的事：旱年的取水上限写进了谁的合同；机房能不能在限水期切换到干冷运行；这些再生水是否早已许诺给了别的用户。三个问题都不需要先知道哪条水库规则正确，就能在今天问清。",
 
   // ---------------------------------------------------------------- 6
   { h: "平均的一度电，不是多用的那一度", id: "marginal" },
@@ -139,6 +155,9 @@ const zh: Block[] = [
   // ---------------------------------------------------------------- 9
   { h: "一张水标签应当写什么", id: "label" },
   `${J}食品包装上写着每份多少、含什么、按什么算。AI 用水的数字也需要这样一张标签。下面是一个建议：任何单次回答或单座机房的水数字，旁边应当列出这几项。`,
+  "读到这里，可以回头检验几句话。下面放着六个说法，换一换边界和水库规则，看哪几句站得住。",
+  { slot: "claims" },
+  `六句话里，没有一句在所有设置下都成立。“机房用掉一半以上的水”只在只算现场时成立，“一年超过 5,000 亿升”只在水库全记时成立，“得州比西部省水”只在分摊时成立。每一句话都默默带着一套设置，引用时把设置写出来，争论就能落到实处。${J}`,
   { slot: "label" },
   "写全这些不会让数字变小，但会让它能被检查。读者能看出两条新闻为什么打架；做选址的人能分开责任账和决策账；做冷却设计的人能知道自己的结论在哪条规则下成立；监管者可以要求同一张表，比较不同公司时不再比定义。",
   "看到下面几种说法时，值得多问一句：",
@@ -218,6 +237,9 @@ const en: Block[] = [
   { side: "Training uses power and water too. Li and Ren estimate that training GPT-3 in Microsoft's US data centres consumed about 5.4 million litres, some 700,000 of them on site[^li]. Mistral's life-cycle assessment puts training Large 2 plus 18 months of use at 281,000 m³, hardware included[^mistral]. The boundaries differ, so the two cannot be subtracted.", title: "The water of training" },
   { note: "The points on the ruler come from different products, tasks and years. They are plotted together to show differences of method, not to rank models. Quote old figures with their dates.", title: "Do not use this chart to compare products" },
 
+  "Before the next section's numbers, a guess. A data centre's water goes in two places: in the hall, evaporated by its cooling, and at power stations and reservoirs, evaporated on its behalf. Most talk is about the first, because the towers stand next to the building.",
+  { slot: "guess" },
+  "The three percentages share a numerator and differ in the denominator. The numerator is the 66 billion litres evaporated on site; the generation side of the denominator runs from about 200 to about 900 billion litres as the reservoir rule changes. A national report supports the site figure directly; the other one carries a choice inside it. The next section starts with the direct one.",
   { h: "The water in the hall is the smaller part", id: "site" },
   `Lawrence Berkeley National Laboratory's report of late 2024 gives the national account[^lbnl]. In 2023 US data centres used about 176 TWh (1 TWh is a billion kWh), 4.4% of the country's electricity. They consumed about 66 billion litres on site, up from 21.2 billion in 2014. Generating their electricity consumed nearly 800 billion litres, about twelve times as much. ${e}`,
   { slot: "account" },
@@ -248,6 +270,11 @@ const en: Block[] = [
   "Data-centre studies do not share one rule either. Siddik and colleagues at Virginia Tech and LBNL released hourly data in 2024 that charge evaporation to each dam's primary purpose: all of it to power where power comes first, none otherwise[^siddik24]. The 4.52 L/kWh for US data centres in LBNL's report uses these data. They also give both ends: for electricity traded between grid regions, about 26 to 30 L/kWh if all is charged, 9 to 12 by primary purpose, 1 to 2 if none (read from their chart).",
   "Their 2021 estimate of US data centres was as sensitive: depending on how evaporation is counted, average water intensity moves between 3.25 and 12 L/kWh, against a baseline of 7.1. Hydro supplied only about 11.5% of the electricity yet nearly 70% of the indirect water[^siddik21].",
 
+  { h3: "What if no rule is picked" },
+  "So far every figure needs a rule before it can be computed. Try the other way: admit we do not know which rule is right, treat all three as possible, add the uncertainty in the hydro evaporation figure itself, and draw at random again and again. Sampling is the usual tool for uncertainty, and more draws usually settle things.",
+  { slot: "draws" },
+  `Draw a few. The first results jump about; after some thousands the histogram holds its shape, but it is wide and falls into bands of colour. Fix the accounting rule and the spread closes at once; fix the evaporation figure and three columns remain. ${S}`,
+  "The two uncertainties are different in kind. Better measurement can shrink the evaporation figure: better open-water evaporation, dam-by-dam data. No measurement shrinks the disagreement over the rule; only a convention can. Folding both into one error bar invites the reader to think that a finer measurement would give the answer.",
   { h: "Change the rule and the ranking changes", id: "rules" },
   "Lee and colleagues give hydro factors and generation mixes for the eight regions of the North American Electric Reliability Corporation (NERC)[^lee]. We computed each three ways from their tables: all evaporation to power; their economic shares; none. The US grid average is 5.15, 2.18 and 1.12 L/kWh. The middle figure is theirs; the other two are our recalculation.",
   { slot: "rules" },
@@ -265,6 +292,11 @@ const en: Block[] = [
   "Whether the winner flips depends on the gap between the designs: the more extra power the dry option needs and the less site water it saves, the more the rule matters. Any claim that switching cooling saves water should state the power factor and reservoir rule it assumes.",
   { note: "PUE and water use vary with climate, season and load. These are hypothetical values chosen to show how the line moves. A real siting study needs hourly weather and the actual supply.", title: "A scenario, not a measurement" },
 
+  { h3: "Turn it into a decision" },
+  "A tie line is easy to draw; in a particular place someone has to carry the cost. Put the question to a small town short of water. The parameters are those of the two halls above, a hundred times larger, with reclaimed water added as a third option.",
+  { slot: "council" },
+  `Every choice sends a bill to someone. Dry coolers leave the town's water alone at the price of about 130 GWh more power a year, what some twelve thousand American homes use[^eia], and the water still goes at distant plants and reservoirs. Towers on tap water use the least power and put the weight on residents: at the USGS public-supply figure of 82 gallons (310 L) per person per day[^usgs], a town of 50,000 uses about 5.66 million cubic metres a year, and the towers evaporate about 610,000, a tenth as much again. Reclaimed water looks like both, but it evaporates water that would have returned to the river. ${S}`,
+  "A real council would ask three more things the model leaves out: whose contract carries the drought-year withdrawal limit; whether the hall can switch to dry running when water is rationed; and whether the reclaimed water was already promised to someone else. None of them needs the reservoir question settled first.",
   { h: "The average kilowatt-hour is not the extra one", id: "marginal" },
   "Every factor so far is an average: a grid's water for the year spread over its electricity. It answers a question of responsibility: how much of today's consumption is the data centre's.",
   "Building a new hall asks something else: where will the extra electricity it draws evaporate more water, and how much? Hydro behaves oddly here. What most storage and run-of-river plants make in a year is set by inflow, not by whether a data centre connects; extra demand mostly falls to plants that can be called on. The US EPA's AVERT tool, which estimates the effect of saving energy, treats wind, sun and river flow as must-take sources whose output follows nature, while fossil units mostly follow load[^avert].",
@@ -298,6 +330,9 @@ const en: Block[] = [
 
   { h: "What a water label should say", id: "label" },
   `${j} A food label says how much per serving, of what, and on what basis. A water figure for AI needs one too. A proposal: any water figure for an answer or a data centre should list these lines.`,
+  "With this in hand, test some sayings. Six are set out below; change the boundary and the reservoir rule and see which stand.",
+  { slot: "claims" },
+  `None of the six holds under every setting. "More than half of the water is used in the building" holds only when the site alone is counted; "over 500 billion litres a year" only when every reservoir litre is charged; "Texas is thriftier than the West" only when evaporation is shared by use. Each saying carries a setting it does not state. Write the setting down and the argument can begin. ${J}`,
   { slot: "label" },
   "Filling them in will not make numbers smaller, but it makes them checkable. Readers can see why two headlines disagree; planners can keep responsibility and decision apart; designers can see under which rule their conclusion holds; regulators can ask for the same table and stop comparing definitions.",
   "Four claims worth a second question:",
@@ -345,6 +380,8 @@ export const SOURCES: Record<string, { url: string; zh: string; en: string; name
   li: { name: "Li, Yang, Islam, Ren, Making AI Less “Thirsty” (arXiv 2304.03271v5, 2025)", url: "https://arxiv.org/abs/2304.03271", zh: "表 1（按地点的每请求耗水、假设能耗 4 瓦时）；训练用水见引言；2027 年全球估计见附录。", en: "Table 1 (water per request by location, 4 Wh assumed); training in the introduction; the 2027 estimate in the appendix." },
   mistral: { name: "Mistral AI, Our contribution to a global environmental standard for AI (2025-07-22)", url: "https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai", zh: "400 词元回答 45 毫升（含硬件上游，不含用户终端）；Large 2 训练 28.1 万立方米。", en: "45 mL for a 400-token answer (hardware upstream in, user devices out); 281,000 m³ for Large 2." },
   wri: { name: "Reig et al., Guidance for calculating water use embedded in purchased electricity (WRI, 2020)", url: "https://www.wri.org/research/guidance-calculating-water-use-embedded-purchased-electricity", zh: "附录 1；水电按库面蒸发计，不分摊。", en: "Appendix 1; hydro counted as reservoir evaporation, unallocated." },
+  usgs: { name: "Dieter et al., Estimated use of water in the United States in 2015, USGS Circular 1441 (2018)", url: "https://pubs.usgs.gov/publication/cir1441", zh: "公共供水人均生活用水 82 加仑/天（经二手转述核对）。", en: "Public-supply domestic use of 82 gallons per person per day (checked against a secondary report)." },
+  eia: { name: "U.S. EIA, FAQ: How much electricity does an American home use?", url: "https://www.eia.gov/tools/faqs/faq.php?id=97", zh: "2022 年居民用户平均 10,791 kWh。", en: "Average residential customer, 10,791 kWh in 2022." },
   lbnl: { name: "Shehabi et al., 2024 United States Data Center Energy Usage Report (LBNL-2001637)", url: "https://escholarship.org/uc/item/32d6m0d1", zh: "p.5、p.47—50（图 4.4 为读图值）、p.55—58。", en: "Pages 5, 47–50 (Figure 4.4 read from the chart), 55–58." },
   macknick: { name: "Macknick et al., Operational water consumption and withdrawal factors for electricity generating technologies, ERL 7 045802 (2012)", url: "https://doi.org/10.1088/1748-9326/7/4/045802", zh: "表 1、2（由 gal/MWh 换算）。", en: "Tables 1 and 2 (converted from gal/MWh)." },
   bakken: { name: "Bakken et al., Water consumption from hydropower plants, HESS 17, 3983 (2013)", url: "https://hess.copernicus.org/articles/17/3983/2013/", zh: "表 4、6（p.3995—3996）及第 2—3 节。", en: "Tables 4 and 6 (pp. 3995–3996) and sections 2–3." },
@@ -435,13 +472,13 @@ const layout = (z: boolean): AnalysisLayout => ({
         "材料分四层。第一层是公开的“每次回答”数字，逐条读原文，记下任务、模型、能耗和是否算发电。第二层是美国数据中心的总账（LBNL）和各类发电的耗水系数（Macknick 等的汇总、阿贡实验室的区域表）。第三层是水库分摊的方法研究（Bakken、Lee、Siddik）。第四层是地点与时间的记录：爱尔兰电表、达尔斯市政供水、国际能源署的水压力叠图和政策汇编。",
         "本文自己做的计算有三类，都能用下载页的数字复算：把 Lee 等人的区域表按“全记”和“不记”重新合成电网系数；两座假想机房的年耗水和打平点；站点表的加权平均与逐一剔除。凡是换算，都在正文或复算表里写出算式。",
         "核对时，凡是能拿到原文的，都打开原文查页码和表号；只读到二手资料的两处（报纸的邮件估计、国际能源署 2026 年总量）在注释里写明。",
-        "开场的三维场景是示意，用来说明尺度和流向，不对应任何具体工厂、机房或水库。地球上的城市灯光按主要城市位置绘制，海岸线是手绘草图，不能用来量距离。",
+        "开场的三维场景是示意，用来说明尺度和流向，不对应任何具体工厂、机房或水库。机房、院子、沙漠园区和水库几幕是离线光线追踪渲染的画面，随滚动在浏览器里推进；蒸汽、扬尘、水流、湖面蒸发和电线由浏览器实时绘制。地球上的城市灯光按主要城市位置绘制，海岸线是手绘草图，不能用来量距离。",
       ]
     : [
         "The material comes in four layers. First, public per-answer figures, each read at source for task, model, energy and whether generation counts. Second, the US account for data centres (LBNL) and water factors by fuel (Macknick's synthesis and Argonne's regional tables). Third, work on dividing reservoir evaporation (Bakken, Lee, Siddik). Fourth, records of place and time: Irish meters, The Dalles' water, the IEA's water-stress overlay and policy survey.",
         "The study's own calculations are of three kinds, all reproducible from the download page: grid factors rebuilt from Lee et al.'s tables with all or none of the evaporation charged; yearly water and the tie point for two hypothetical halls; a weighted average and leave-one-out on the site table. Every conversion is written out in the text or the recalculation table.",
         "Wherever the original could be obtained it was opened and checked for page and table; the two places read only second-hand (the newspaper's email estimate and the IEA's 2026 totals) say so in the notes.",
-        "The opening's 3D scenes are schematic, showing scale and flow, not any actual plant, hall or reservoir. City lights on the globe are painted at the places of large cities; coastlines are a hand sketch, not for measuring.",
+        "The opening's 3D scenes are schematic, showing scale and flow, not any actual plant, hall or reservoir. The machine hall, its yard, the desert campus and the reservoir are path-traced offline and moved through in the browser as you scroll; vapour, dust, water flow, lake evaporation and wires are drawn live. City lights on the globe are painted at the places of large cities; coastlines are a hand sketch, not for measuring.",
       ],
   findings: findings(z),
   after: ["limits", "judgment"],

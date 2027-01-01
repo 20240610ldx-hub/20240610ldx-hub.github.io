@@ -168,15 +168,6 @@ export function pipe(g: Geo, pts: V3[], r: number, col: V3, o: { every?: number;
     }
   }
 }
-export function valve(g: Geo, at: V3, r: number, col: V3 = C.red) {
-  g.cyl([at[0], at[1], at[2]], [at[0], at[1] + r * 2.6, at[2]], r * 0.22, r * 0.22, 8, C.steel, M.metal);
-  const ring: V3[] = Array.from({ length: 25 }, (_, i) => [at[0] + Math.cos((i / 24) * 6.283) * r * 1.2, at[1] + r * 2.6, at[2] + Math.sin((i / 24) * 6.283) * r * 1.2]);
-  g.tube(ring, r * 0.14, 8, col, M.paint, false);
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI;
-    g.cyl([at[0] - Math.cos(a) * r * 1.15, at[1] + r * 2.6, at[2] - Math.sin(a) * r * 1.15], [at[0] + Math.cos(a) * r * 1.15, at[1] + r * 2.6, at[2] + Math.sin(a) * r * 1.15], r * 0.08, r * 0.08, 6, col, M.paint);
-  }
-}
 export function railing(g: Geo, pts: V3[], h: number, col: V3 = C.yellow, post = 1.5, r = 0.035) {
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1];
@@ -195,22 +186,6 @@ export function person(g: Geo, at: V3, col: V3 = C.dark, h = 1.75, hat?: V3) {
   for (const s of [-1, 1]) g.cyl([at[0] + s * 0.24 * k, at[1] + 1.42 * k, at[2]], [at[0] + s * 0.29 * k, at[1] + 0.86 * k, at[2]], 0.055 * k, 0.045 * k, 6, col);
   g.ball([at[0], at[1] + 1.64 * k, at[2]], 0.115 * k, 10, 8, hex("#c89c80"));
   if (hat) g.ball([at[0], at[1] + 1.71 * k, at[2]], [0.14 * k, 0.09 * k, 0.14 * k], 10, 6, hat, M.paint);
-}
-export function car(col: V3) {
-  const g = new Geo();
-  g.box([0, 0.62, 0], [1.85, 0.62, 4.4], col, M.paint, 0.26);
-  g.box([0, 1.13, -0.25], [1.68, 0.56, 2.3], col, M.paint, 0.24);
-  g.box([0, 1.16, -0.25], [1.72, 0.36, 2.0], hex("#1b2530"), M.window, 0.05);
-  for (const x of [-0.86, 0.86])
-    for (const z of [-1.45, 1.45]) {
-      g.cyl([x - 0.13, 0.34, z], [x + 0.13, 0.34, z], 0.34, 0.34, 16, C.rubber);
-      g.cyl([x - 0.14, 0.34, z], [x + 0.14, 0.34, z], 0.18, 0.18, 10, C.steel, M.metal);
-    }
-  g.box([-0.6, 0.66, 2.21], [0.34, 0.14, 0.02], [1.6, 1.5, 1.2], M.glow);
-  g.box([0.6, 0.66, 2.21], [0.34, 0.14, 0.02], [1.6, 1.5, 1.2], M.glow);
-  g.box([-0.62, 0.7, -2.21], [0.3, 0.12, 0.02], [1.2, 0.08, 0.04], M.glow);
-  g.box([0.62, 0.7, -2.21], [0.3, 0.12, 0.02], [1.2, 0.08, 0.04], M.glow);
-  return g;
 }
 export function house(seed: number) {
   const g = new Geo(), R = rng(seed);
@@ -249,16 +224,6 @@ export function conifer(seed = 1) {
   }
   return g;
 }
-export function broadleaf(seed = 2) {
-  const g = new Geo(), R = rng(seed);
-  g.cyl([0, 0, 0], [0, 0.4, 0], 0.045, 0.03, 6, hex("#4a3526"), M.matte, false);
-  for (let i = 0; i < 16; i++) {
-    const p: V3 = [(R() - 0.5) * 0.46, 0.46 + R() * 0.42, (R() - 0.5) * 0.46];
-    g.ball(p, 0.09 + R() * 0.085, 8, 6, mix3(hex("#3c5a22"), hex("#7e8a34"), R()), M.foliage);
-  }
-  return g;
-}
-
 /** a server rack, 0.6 wide, 1.1 deep, 2.2 tall, facing +z, with its lamps */
 export function rack(g: Geo, at: V3, yaw: number, seed: number, lit = true) {
   const R = rng(seed);
@@ -331,14 +296,6 @@ export function wires(g: Geo, spots: [V3, number][], ends: V3[], radius: number,
     });
   return lines;
 }
-/** a cheaper broad tree, for woods seen from afar */
-export function broadLite(seed = 4) {
-  const g = new Geo(), R = rng(seed);
-  g.cyl([0, 0, 0], [0, 0.4, 0], 0.045, 0.03, 5, hex("#4a3526"), M.matte, false);
-  for (let i = 0; i < 5; i++) g.ball([(R() - 0.5) * 0.34, 0.52 + R() * 0.3, (R() - 0.5) * 0.34], 0.17 + R() * 0.09, 7, 5, mix3(hex("#3c5a22"), hex("#7e8a34"), R()), M.foliage);
-  return g;
-}
-
 /** a windowless data hall with plant on its roof and louvres down its long sides */
 export function hall(g: Geo, at: V3, w: number, h: number, d: number, o: { units?: boolean; louvres?: boolean; col?: V3; band?: V3 } = {}) {
   const col = o.col ?? C.ivory;

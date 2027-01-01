@@ -1,5 +1,5 @@
 ---
-/** Figure 7: one reservoir, eight rules. A cut through the dam; the amber layer is the share of the evaporation the
+/** Figure 8: one reservoir, eight rules. A cut through the dam; the amber layer is the share of the evaporation the
     chosen rule writes off to electricity. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
@@ -12,7 +12,7 @@ const all = B.rules[B.rules.length - 1].l;
 const start = 2;
 ---
 
-<Fig id="bakken" n={7} lang={lang} kinds={["e"]} title={zh ? "同一座水库，八条规则，从 0 到 3248 升" : "One reservoir, eight rules, from 0 to 3,248 litres"}>
+<Fig id="bakken" n={8} lang={lang} kinds={["e"]} title={zh ? "同一座水库，八条规则，从 0 到 3248 升" : "One reservoir, eight rules, from 0 to 3,248 litres"}>
   <div class="dam" data-dam data-rules={JSON.stringify(B.rules.map((r) => [r.l, r[lang]]))} data-all={all}>
     <div class="section" aria-hidden="true">
       <div class="sun"></div>
@@ -122,9 +122,9 @@ const start = 2;
     border-radius: 50%;
     background: var(--water);
     opacity: 0;
-    animation: rise 3.2s linear var(--d) infinite;
+    animation: bk-rise 3.2s linear var(--d) infinite;
   }
-  @keyframes rise {
+  @keyframes bk-rise {
     0% {
       transform: translateY(0) scale(0.6);
       opacity: 0;

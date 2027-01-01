@@ -1,0 +1,110 @@
+---
+/** Guess first, then look: the share of a data centre's water that evaporates in its own hall, under each of the three
+    reservoir rules. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const on = W.lbnl.onsiteBnL;
+const gen = W.grid.rules.map((r) => r * W.lbnl.twh);
+const max = on + gen[0];
+const share = gen.map((g) => (on / (on + g)) * 100);
+const names = zh ? ["全记给发电", "按用途分摊", "一滴不记"] : ["All charged to power", "Shared by use", "None charged"];
+const fmt = (bn: number) => (zh ? `${Math.round(bn * 10).toLocaleString("zh-CN")} 亿升` : `${Math.round(bn)} bn L`);
+---
+
+<Fig id="guess" n={4} lang={lang} kinds={["e", "s"]} title={zh ? "先猜：数据中心耗掉的水，几成是在机房里蒸发的？" : "Guess first: how much of a data centre's water evaporates in the hall itself?"}>
+  <div class="gs" data-guess data-share={JSON.stringify(share)} data-lang={lang}>
+    <p class="q">{zh ? "把机房冷却蒸发的水，和为它发电耗掉的水加在一起。机房现场占几成？拖到你认为对的位置。" : "Add the water the halls evaporate for cooling to the water used making their power. What share is the halls'? Drag to where you think it is."}</p>
+    <div class="row">
+      <input type="range" min="0" max="100" step="1" value="50" data-g aria-label={zh ? "你的猜测（百分比）" : "Your guess, per cent"} />
+      <output data-gv>50%</output>
+      <button type="button" data-reveal disabled>{zh ? "揭晓" : "Show me"}</button>
+    </div>
+    <div class="answer" data-answer>
+      <div class="bars" aria-hidden="true">
+        {names.map((n, i) => (
+          <div class="b">
+            <span class="n">{n}</span>
+            <span class="t"><i class="on" style={`--w:${(on / max) * 100}%`}></i><i class="off" style={`--w:${(gen[i] / max) * 100}%`}></i></span>
+            <span class="v"><b>{share[i].toFixed(0)}%</b></span>
+          </div>
+        ))}
+        <p class="key"><span><i class="on"></i>{zh ? `机房现场 ${fmt(on)}` : `In the halls ${fmt(on)}`}</span><span><i class="off"></i>{zh ? `发电端 ${fmt(gen[2])}—${fmt(gen[0])}` : `Making the power ${fmt(gen[2])} to ${fmt(gen[0])}`}</span></p>
+      </div>
+      <p class="say" data-say aria-live="polite"></p>
+    </div>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "现场 660 亿升：LBNL 2024（2023 年）。发电端：176 TWh 乘以按 Lee 等 2018 区域表重算的全美系数 5.15、2.18、1.12 L/kWh（两端为本文换算）。LBNL 自己的发电端估计接近 8,000 亿升，用的是另一套数据和“第一用途”规则，现场占比约 8%。"
+      : "On site, 66 bn L: LBNL 2024, for 2023. Generation: 176 TWh times the US factor rebuilt from Lee et al. 2018's regional tables, 5.15, 2.18 or 1.12 L/kWh (the two ends are our recalculation). LBNL's own generation figure, about 800 bn L, uses other data and a first-use rule; on that basis the halls are about 8%."}
+  </Fragment>
+</Fig>
+
+<style>
+  .q { margin: 0 0 14px; font-size: 15px; line-height: 1.75; color: var(--ink-2); }
+  .row { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; }
+  input[type="range"] { width: 100%; accent-color: var(--water-ink); }
+  output { min-width: 3.4em; font: 600 22px/1 var(--font-serif); font-variant-numeric: tabular-nums; text-align: right; }
+  button { padding: 8px 18px; border: 1px solid var(--ink); border-radius: 3px; background: var(--ink); color: var(--ground); font: 500 14px/1.2 var(--font-sans); cursor: pointer; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  .answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .answer > * { min-height: 0; overflow: hidden; }
+  .gs[data-open] .answer { grid-template-rows: auto; }
+  .bars { padding-top: 18px; position: relative; }
+  .gs:not([data-open]) .answer > * { visibility: hidden; height: 0; }
+  .b { display: grid; grid-template-columns: 7.2em 1fr 3.2em; gap: 10px; align-items: center; margin: 7px 0; }
+  .n { font-size: 12.5px; color: var(--ink-2); }
+  .t { position: relative; display: flex; height: 22px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .t::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: var(--guess, -10%); width: 2px; background: var(--amber); }
+  i.on, i.off { display: block; height: 100%; }
+  .t i { width: 0; transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+  .gs[data-open] .t i { width: var(--w); }
+  i.on { background: var(--amber); }
+  i.off { background: color-mix(in srgb, var(--water) 78%, transparent); }
+  .v b { font: 600 17px/1 var(--font-serif); font-variant-numeric: tabular-nums; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; font-size: 12px; color: var(--ink-3); }
+  .key i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+  .say { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 15px; line-height: 1.75; }
+  @media (max-width: 520px) {
+    .row { grid-template-columns: 1fr auto; }
+    .row button { grid-column: 1 / -1; }
+    .b { grid-template-columns: 6em 1fr 3em; }
+  }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-guess]")) {
+    const zh = root.dataset.lang === "zh";
+    const share: number[] = JSON.parse(root.dataset.share!);
+    const g = root.querySelector<HTMLInputElement>("[data-g]")!;
+    const out = root.querySelector<HTMLElement>("[data-gv]")!;
+    const btn = root.querySelector<HTMLButtonElement>("[data-reveal]")!;
+    const say = root.querySelector<HTMLElement>("[data-say]")!;
+    const speak = () => {
+      const v = g.valueAsNumber;
+      root.style.setProperty("--guess", `${v}%`);
+      const near = share.reduce((b, s, i) => (Math.abs(s - v) < Math.abs(share[b] - v) ? i : b), 0);
+      const rule = zh ? ["全记给发电", "按用途分摊", "一滴不记"][near] : ["all charged", "shared by use", "none charged"][near];
+      const [a, b, c] = share.map((s) => Math.round(s));
+      let text: string;
+      if (v > Math.round(share[2]) + 3) text = zh ? `你猜 ${v}%，比哪一种算法都高。冷却塔冒的白汽看得见，发电厂和水库离得远，很容易高估机房那一份。` : `You guessed ${v}%, higher than any of the three. The towers' vapour is easy to see and the power stations and reservoirs are far away, so the halls' share is easy to overrate.`;
+      else if (v < Math.round(share[0]) - 3) text = zh ? `你猜 ${v}%，比哪一种算法都低。即使把水库蒸发全算上，机房现场仍有 ${a}%。` : `You guessed ${v}%, below all three. Even with every litre of reservoir evaporation counted, the halls still make ${a}%.`;
+      else text = zh ? `你猜 ${v}%，最接近“${rule}”这一种。` : `You guessed ${v}%, closest to "${rule}".`;
+      say.textContent = `${text} ${zh ? `答案在 ${a}%、${b}%、${c}% 之间挪，挪它的只有一条记账规则。` : `The answer moves between ${a}%, ${b}% and ${c}%, and all that moves it is one accounting rule.`}`;
+    };
+    g.addEventListener("input", () => {
+      out.textContent = `${g.value}%`;
+      btn.disabled = false;
+      if (root.hasAttribute("data-open")) speak();
+    });
+    btn.addEventListener("click", () => {
+      root.setAttribute("data-open", "");
+      btn.textContent = zh ? "已揭晓" : "Shown";
+      speak();
+    });
+  }
+</script>

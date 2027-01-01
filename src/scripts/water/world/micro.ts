@@ -1,7 +1,7 @@
 /** The small end of the journey, on a studio sweep: the fins and gates of transistors with their electrons; the copper
     wiring stacked above them; the whole package of an accelerator taken apart layer by layer. */
 import { World, type Puff, type Renderer } from "../engine";
-import { C, E, Geo, M, frame, hex, mix3, motes, move, night, day, place, rng, screw, streaks, type Scene, type V3 } from "./kit";
+import { C, Geo, M, frame, hex, mix3, motes, move, night, day, place, rng, screw, streaks, type Scene, type V3 } from "./kit";
 
 export function sweep(r: Renderer, w: World, y: number, fade: number) {
   const g = new Geo();

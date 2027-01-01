@@ -1,5 +1,5 @@
 ---
-/** Figure 5: cooling systems on a plane of electricity (PUE) against site water (WUE). Lines of equal total water tilt
+/** Figure 6: cooling systems on a plane of electricity (PUE) against site water (WUE). Lines of equal total water tilt
     as the water behind the power changes, and the thriftiest system changes with them. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
@@ -12,7 +12,7 @@ const X = (pue: number) => 46 + ((pue - 1.05) / 0.5) * 520;
 const Y = (wue: number) => 270 - (wue / 3.2) * 250;
 ---
 
-<Fig id="systems" n={5} lang={lang} wide kinds={["e"]} title={zh ? "省电和省水不是一回事：八种冷却方案" : "Saving power is not saving water: eight cooling systems"}>
+<Fig id="systems" n={6} lang={lang} wide kinds={["e"]} title={zh ? "省电和省水不是一回事：八种冷却方案" : "Saving power is not saving water: eight cooling systems"}>
   <div class="sys" data-sys data-s={JSON.stringify(S.map((s) => [s.pue, s.wue]))}>
     <label class="grid-pick"><span>{zh ? "发电端耗水" : "Water behind the power"} <output data-g>2.18</output> L/kWh</span><input type="range" min="0" max="10" step="0.01" value="2.18" data-range /></label>
     <div class="plot">

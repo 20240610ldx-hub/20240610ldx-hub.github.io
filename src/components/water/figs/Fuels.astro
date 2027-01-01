@@ -1,5 +1,5 @@
 ---
-/** Figure 6: water behind a kilowatt-hour by fuel, as capillaries on a logarithmic scale; hydro carries its range. */
+/** Figure 7: water behind a kilowatt-hour by fuel, as capillaries on a logarithmic scale; hydro carries its range. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
 import type { Lang } from "../../../i18n/ui";
@@ -11,7 +11,7 @@ const h = (v: number) => (v <= 0.001 ? 0 : Math.min(1, (Math.log10(v) + 3) / 5))
 const show = (v: number) => (v === 0 ? "≈0" : v < 0.01 ? v.toFixed(3) : v < 1 ? v.toFixed(2) : v.toFixed(1));
 ---
 
-<Fig id="fuels" n={6} lang={lang} wide kinds={["e"]} title={zh ? "每发一度电耗多少水：水电比其他电源高出一个数量级" : "Water per kilowatt-hour by source: hydro stands a whole order above"}>
+<Fig id="fuels" n={7} lang={lang} wide kinds={["e"]} title={zh ? "每发一度电耗多少水：水电比其他电源高出一个数量级" : "Water per kilowatt-hour by source: hydro stands a whole order above"}>
   <div class="tubes">
     <div class="axis" aria-hidden="true">{[0.01, 0.1, 1, 10, 100].map((v) => <span style={`--y:${h(v)}`}>{v} L</span>)}</div>
     {W.fuels.map((f, i) => {
@@ -120,11 +120,11 @@ const show = (v: number) => (v === 0 ? "≈0" : v < 0.01 ? v.toFixed(3) : v < 1 
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .water {
-        animation: fill linear both;
+        animation: fu-fill linear both;
         animation-timeline: view();
         animation-range: entry 10% cover 40%;
       }
-      @keyframes fill {
+      @keyframes fu-fill {
         from {
           height: 0;
         }

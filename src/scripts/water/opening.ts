@@ -4,12 +4,12 @@ import { Renderer, type Look, type World } from "./engine";
 import { boardTexture, dieTexture } from "./textures";
 import { initial, type Scene, type State } from "./world/kit";
 import { gate, wires, chip } from "./world/micro";
-import { silicon, boundary } from "./world/act1";
-import { meter, onsite, grid, dam } from "./world/land";
+import { silicon } from "./world/act1";
+import { room, yard, meter, onsite, grid, dry, dam } from "./world/campus";
 import { earth, twins, duel, year } from "./world/act3";
 import type { V3 } from "./geo";
 
-const SCENES: Record<string, Scene> = { gate, wires, chip, silicon, boundary, meter, onsite, grid, dam: { ...dam, wipe: 7, edge: [1.2, 1.9, 2.4] }, earth, twins, duel };
+const SCENES: Record<string, Scene> = { gate, wires, chip, silicon, room, yard, meter, onsite, grid, dry, dam, earth, twins, duel };
 interface Beat { scene: string; p: [number, number]; run: number; still: number; scale: number }
 interface Label { mark: string; text: string; from: number; to: number }
 
@@ -24,7 +24,7 @@ export async function initWater(root: HTMLElement) {
   const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector<T>(q)!;
   const all = <T extends Element = HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
   const zh = root.dataset.lang === "zh";
-  const stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("canvas"), box = $("[data-labels]"), marker = $("[data-marker]");
+  const stage = $("[data-stage]"), canvas = $<HTMLCanvasElement>("canvas"), box = $("[data-labels]"), marker = $("[data-marker]"), fetching = $("[data-fetch]");
   const data: { beats: Beat[]; labels: Record<string, Label[]> } = JSON.parse($("[data-water-json]").textContent!);
   const beats = data.beats, says = all("[data-say]");
   const starts: number[] = [];
@@ -174,10 +174,15 @@ export async function initWater(root: HTMLElement) {
       R.present({ mix: 0, wipe: 0, at: [0.5, 0.5, 0, 0], edge: [0, 0, 0] }, L, t);
     }
     if (!root.hasAttribute("data-full")) root.setAttribute("data-full", "");
+    // a path-traced set whose pictures are still on their way says so
+    const plate = world(b.scene).plate;
+    fetching.toggleAttribute("data-on", !!plate && !plate.ready);
 
     // the words, the names, the ladder
     if (i !== shownBeat) {
       shownBeat = i;
+      // frames of the path-traced sets just ahead are fetched before they are wanted: a few of each, enough to start on
+      for (let k = i + 1; k < Math.min(beats.length, i + 3); k++) if (SCENES[beats[k].scene].world.startsWith("plate:")) world(beats[k].scene).plate!.want(0, 40 - (k - i) * 10, k === i + 1 ? 2 : 1);
       says.forEach((s, k) => s.toggleAttribute("data-on", k === i));
     }
     const card = says[i].querySelector(".card")?.getBoundingClientRect() ?? null;
@@ -262,6 +267,7 @@ export async function initWater(root: HTMLElement) {
 
   // ------------------------------------------------ when to draw
   addEventListener("scroll", kick, { passive: true });
+  addEventListener("water:kick", kick);
   addEventListener("resize", () => ((W = 0), kick()), { passive: true });
   document.addEventListener("visibilitychange", () => !document.hidden && kick());
   new MutationObserver(kick).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode", "data-focus"] });

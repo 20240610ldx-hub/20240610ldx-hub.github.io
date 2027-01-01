@@ -1,0 +1,160 @@
+---
+/** Six statements one hears, judged under the boundary and reservoir rule the reader sets: which of them flip. */
+import Fig from "./Fig.astro";
+import W from "../../../data/studies/water-account-data.json";
+import type { Lang } from "../../../i18n/ui";
+
+const { lang } = Astro.props as { lang: Lang };
+const zh = lang === "zh";
+const reg = Object.fromEntries(W.grid.regions.map((r) => [r.id, r]));
+const d = {
+  twh: W.lbnl.twh, on: W.lbnl.onsiteBnL, rules: W.grid.rules,
+  google: { ml: W.answers[0].ml, wh: W.answers[0].wh }, duel: W.duel,
+  west: [reg.WECC.all, reg.WECC.split, reg.WECC.none], mid: [reg.RFC.all, reg.RFC.split, reg.RFC.none], tex: [reg.TRE.all, reg.TRE.split, reg.TRE.none],
+};
+const claims = zh
+  ? [
+      ["answer", "“问一次 AI，用水不到 1 毫升。”", "谷歌中位提问：0.24 Wh，现场 0.26 mL"],
+      ["year", "“美国数据中心一年耗水超过 5,000 亿升。”", "2023 年，176 TWh"],
+      ["half", "“数据中心的水，一半以上花在机房里。”", "现场 660 亿升"],
+      ["air", "“风冷机房比带冷却塔的机房省水。”", "两座 1 MW 机房，参数同下文"],
+      ["west", "“在美国西部用一度电，比在中东部费水。”", "WECC 对 RFC"],
+      ["texas", "“得州的电比西部的电省水。”", "TRE 对 WECC"],
+    ]
+  : [
+      ["answer", "“An AI question uses less than a millilitre of water.”", "Google's median prompt: 0.24 Wh, 0.26 mL on site"],
+      ["year", "“US data centres consume over 500 billion litres a year.”", "2023, 176 TWh"],
+      ["half", "“More than half of a data centre's water is used in the building.”", "66 bn L on site"],
+      ["air", "“An air-cooled hall saves water over one with cooling towers.”", "two 1 MW halls, as below"],
+      ["west", "“A kilowatt-hour in the US West costs more water than one in the Mid-Atlantic.”", "WECC against RFC"],
+      ["texas", "“Texas power is thriftier with water than western power.”", "TRE against WECC"],
+    ];
+---
+
+<Fig id="claims" n={19} lang={lang} wide kinds={["e", "s"]} title={zh ? "换边界、换规则：哪几句话会翻" : "Change the boundary, change the rule: which sayings flip"}>
+  <div class="cl" data-claims data-d={JSON.stringify(d)} data-lang={lang}>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label={zh ? "边界" : "Boundary"}>
+        <span>{zh ? "边界" : "Boundary"}</span>
+        <button type="button" data-b="site" aria-pressed="false">{zh ? "只算现场" : "On site only"}</button>
+        <button type="button" data-b="all" aria-pressed="true">{zh ? "连发电一起" : "With power"}</button>
+      </div>
+      <div class="seg" role="group" aria-label={zh ? "水库规则" : "Reservoir rule"}>
+        <span>{zh ? "水库蒸发" : "Reservoirs"}</span>
+        {(zh ? ["全记", "分摊", "不记"] : ["All", "Shared", "None"]).map((t, i) => <button type="button" data-r={i} aria-pressed={i === 1 ? "true" : "false"}>{t}</button>)}
+      </div>
+    </div>
+    <ul>
+      {claims.map(([k, c, basis]) => (
+        <li data-k={k}>
+          <p class="c">{c}</p>
+          <p class="basis">{basis}</p>
+          <p class="why" data-why></p>
+          <span class="mark" data-mark></span>
+        </li>
+      ))}
+    </ul>
+    <p class="sum" data-sum aria-live="polite"></p>
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "现场与发电：LBNL 2024；每次提问：Google 2025（发电端另算：0.24 Wh × 电网系数）；区域电网系数按 Lee 等 2018 重算；两座机房为假想情景。"
+      : "On site and generation: LBNL 2024. The prompt: Google 2025, with generation added as 0.24 Wh times the grid factor. Regional factors rebuilt from Lee et al. 2018. The two halls are hypothetical."}
+  </Fragment>
+</Fig>
+
+<style>
+  .ctl { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 14px; }
+  .seg { display: flex; align-items: center; flex-wrap: wrap; }
+  .seg span { margin-right: 10px; font-size: 12px; color: var(--ink-3); }
+  .seg button { padding: 6px 12px; border: 1px solid var(--hair); border-left-width: 0; background: transparent; color: var(--ink-2); font: 500 13px/1.3 var(--font-sans); cursor: pointer; }
+  .seg button:first-of-type { border-left-width: 1px; border-radius: 3px 0 0 3px; }
+  .seg button:last-of-type { border-radius: 0 3px 3px 0; }
+  .seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+  .cl[data-site] [data-r] { opacity: 0.35; }
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  li { position: relative; margin: 0; padding: 14px 16px 36px; border: 1px solid var(--hair); border-radius: 4px; transition: border-color 0.4s, background-color 0.4s; }
+  li p { margin: 0; }
+  .c { font: 500 15.5px/1.6 var(--font-serif); }
+  .basis { margin-top: 4px; font-size: 11.5px; color: var(--ink-3); }
+  .why { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .mark { position: absolute; left: 16px; bottom: 11px; font: 600 12px/1 var(--font-mono), "PingFang SC", "Microsoft YaHei", monospace; letter-spacing: 0.08em; }
+  li[data-v="yes"] { border-color: color-mix(in srgb, var(--water) 70%, var(--hair)); background: color-mix(in srgb, var(--water) 9%, transparent); }
+  li[data-v="yes"] .mark { color: var(--water-ink); }
+  li[data-v="no"] { background: color-mix(in srgb, var(--amber) 8%, transparent); border-color: color-mix(in srgb, var(--amber) 55%, var(--hair)); }
+  li[data-v="no"] .mark { color: var(--amber); }
+  li[data-v="na"] .mark { color: var(--ink-3); }
+  li[data-flip] { animation: cl-flip 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes cl-flip { 30% { transform: rotateX(16deg) scale(0.98); } }
+  .sum { margin: 14px 0 0; font-size: 14px; color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { li[data-flip] { animation: none; } }
+</style>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-claims]")) {
+    const zh = root.dataset.lang === "zh";
+    const D: any = JSON.parse(root.dataset.d!);
+    let boundary: "site" | "all" = "all", rule = 1;
+    const water = (bn: number) => (zh ? `${Math.round(bn * 10).toLocaleString("zh-CN")} 亿升` : `${Math.round(bn)} bn L`);
+    const judge = (k: string): [boolean | null, string] => {
+      const g = D.rules[rule], site = boundary === "site";
+      if (k === "answer") {
+        const ml = D.google.ml + (site ? 0 : D.google.wh * g);
+        return [ml < 1, zh ? `现场 ${D.google.ml} mL${site ? "" : ` + 发电 ${(D.google.wh * g).toFixed(2)} mL`} = ${ml.toFixed(2)} mL` : `${D.google.ml} mL on site${site ? "" : ` + ${(D.google.wh * g).toFixed(2)} mL power`} = ${ml.toFixed(2)} mL`];
+      }
+      if (k === "year") {
+        const total = D.on + (site ? 0 : D.twh * g);
+        return [total > 500, water(total)];
+      }
+      if (k === "half") {
+        const p = site ? 100 : (D.on / (D.on + D.twh * g)) * 100;
+        return [p > 50, zh ? `机房占 ${p.toFixed(0)}%` : `the halls: ${p.toFixed(0)}%`];
+      }
+      if (k === "air") {
+        const hall = (s: { pue: number; wue: number }) => (D.duel.itMw * D.duel.hours * 1000 * (s.wue + (site ? 0 : s.pue * g))) / 1e6; // thousand m3
+        const a = hall(D.duel.a), b = hall(D.duel.b);
+        return [a < b, zh ? `风冷 ${a.toFixed(1)}，冷却塔 ${b.toFixed(1)}（千立方米/年）` : `air ${a.toFixed(1)}, tower ${b.toFixed(1)} (thousand m³ a year)`];
+      }
+      if (site) return [null, zh ? "只算现场时，这句话谈的是电网，无从判断。" : "Counting the site only, a claim about grids cannot be judged."];
+      if (k === "west") return [D.west[rule] > D.mid[rule], zh ? `西部 ${D.west[rule]}，中东部 ${D.mid[rule]} L/kWh` : `West ${D.west[rule]}, Mid-Atlantic ${D.mid[rule]} L/kWh`];
+      return [D.tex[rule] < D.west[rule], zh ? `得州 ${D.tex[rule]}，西部 ${D.west[rule]} L/kWh` : `Texas ${D.tex[rule]}, West ${D.west[rule]} L/kWh`];
+    };
+    const items = [...root.querySelectorAll<HTMLElement>("li[data-k]")];
+    const baseline = items.map((li) => judge(li.dataset.k!)[0]);
+    const sum = root.querySelector<HTMLElement>("[data-sum]")!;
+    function show(animate: boolean) {
+      root.toggleAttribute("data-site", boundary === "site");
+      let flipped = 0;
+      items.forEach((li, i) => {
+        const [v, why] = judge(li.dataset.k!);
+        const key = v === null ? "na" : v ? "yes" : "no";
+        if (animate && li.dataset.v && li.dataset.v !== key) {
+          li.removeAttribute("data-flip");
+          void li.offsetWidth;
+          li.setAttribute("data-flip", "");
+        }
+        li.dataset.v = key;
+        li.querySelector("[data-why]")!.textContent = why;
+        li.querySelector("[data-mark]")!.textContent = v === null ? (zh ? "— 不适用" : "— N/A") : v ? (zh ? "✓ 成立" : "✓ HOLDS") : zh ? "✗ 不成立" : "✗ FAILS";
+        if (v !== null && v !== baseline[i]) flipped++;
+      });
+      sum.textContent = zh ? `和起始设置（连发电一起、按用途分摊）相比，有 ${flipped} 句翻了。` : `Against the starting setting (with power, shared by use), ${flipped} of these flip.`;
+    }
+    root.querySelectorAll<HTMLButtonElement>("[data-b]").forEach((b) =>
+      b.addEventListener("click", () => {
+        boundary = b.dataset.b as "site" | "all";
+        root.querySelectorAll("[data-b]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        show(true);
+      }),
+    );
+    root.querySelectorAll<HTMLButtonElement>("[data-r]").forEach((b) =>
+      b.addEventListener("click", () => {
+        rule = Number(b.dataset.r);
+        if (boundary === "site") root.querySelector<HTMLButtonElement>('[data-b="all"]')!.click();
+        root.querySelectorAll("[data-r]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        show(true);
+      }),
+    );
+    show(false);
+  }
+</script>

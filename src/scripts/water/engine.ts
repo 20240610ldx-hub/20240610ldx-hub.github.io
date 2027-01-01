@@ -2,8 +2,9 @@
     world, water, light and vapour; then shade in the corners, glow, soft focus and shafts; and between two sets, the
     change from one into the other. */
 import { ahead, camera, mul, program, sunView, type Prog } from "../gl";
-import { AO_F, DEPTH_F, DEVELOP_F, DOF_F, DOWN_F, EVAP_F, EVAP_V, FINAL_F, FLOW_F, GLASS_F, POST_V, PUFF_F, PUFF_V, RAYS_F, SKY_F, SKY_V, SOLID_F, SOLID_V, UP_F, WATER_F } from "./glsl";
+import { AO_F, DEPTH_F, DEVELOP_F, DOF_F, DOWN_F, EVAP_F, EVAP_V, FINAL_F, FLOW_F, GLASS_F, LINE_F, LINE_V, PDEV_F, PLATE_F, PLATE_V, PMIX_F, POST_V, PUFF_F, PUFF_V, RAYS_F, SKY_F, SKY_V, SOLID_F, SOLID_V, UP_F, WATER_F } from "./glsl";
 import { Geo, INST, STRIDE, crossv, norm, place, rng, sub, type V3 } from "./geo";
+import type { Frame, PlateStage } from "./plates";
 
 export interface Look {
   sun: V3; sunCol: V3; sky: V3; gnd: V3; fog: V3;
@@ -25,8 +26,9 @@ export interface Lamp { p: V3; s: number; c: V3 }
 export type Kind = "solid" | "glass" | "water" | "flow";
 export interface Batch { vao: WebGLVertexArrayObject; count: number; n: number; inst: WebGLBuffer; kind: Kind; visible: boolean; cast: boolean; name?: string }
 export interface PuffBatch { vao: WebGLVertexArrayObject; n: number; visible: boolean; amount: number; name?: string }
-/** a particle: kind 0 vapour (from a, pushed by b - a, up to c), 1 a streak on a curve a b c, 2 a mote near a (reach c) */
-export interface Puff { a: V3; b: V3; c: V3; col: V3; phase: number; size: number; speed: number; kind: 0 | 1 | 2 }
+/** a particle: kind 0 vapour (from a, pushed by b - a, up to c), 1 a streak on a curve a b c, 2 a mote near a (reach c),
+ *  3 dust turning about a, as high as c.y */
+export interface Puff { a: V3; b: V3; c: V3; col: V3; phase: number; size: number; speed: number; kind: 0 | 1 | 2 | 3 }
 
 const CONTEXT: WebGLContextAttributes = { antialias: false, alpha: false, depth: false, powerPreference: "high-performance" };
 let ids = 0;
@@ -51,12 +53,20 @@ export class World {
   /** water ruled into cells: share charged, strength, cell size, _ */
   paint: [number, number, number, number] = [0, 0, 1, 0];
   dirty = true;
+  /** a path-traced set: the frames to show, the lines to draw over them */
+  plate: PlateStage | null = null;
+  lines: { vao: WebGLVertexArrayObject; n: number } | null = null;
+  /** how far a plate is turned towards dusk */
+  dusk = 0;
   /** things a scene moves or shows from frame to frame */
   parts: Record<string, any> = {};
 }
 
 interface Tex { fb: WebGLFramebuffer; t: WebGLTexture; w: number; h: number }
+interface Layer { col: Tex; dep: Tex }
 interface Target {
+  /** a path-traced set paints each keyframe apart before the two are made one */
+  layers?: Layer[];
   w: number; h: number;
   ms: WebGLFramebuffer; msC: WebGLRenderbuffer; msD: WebGLRenderbuffer;
   col: Tex; dep: Tex; occ: Tex; mips: Tex[]; dof: Tex; rays: Tex; out: Tex;
@@ -87,7 +97,7 @@ export class Renderer {
     await ahead(gl, [
       [SOLID_V, SOLID_F, loc], [SOLID_V, DEPTH_F, loc], [SOLID_V, GLASS_F, loc], [SOLID_V, WATER_F, loc], [SOLID_V, FLOW_F, loc],
       [SKY_V, SKY_F], [PUFF_V, PUFF_F, ["c", "a0", "a1", "a2", "a3"]], [POST_V, AO_F], [POST_V, DOWN_F], [POST_V, UP_F], [POST_V, DOF_F],
-      [POST_V, RAYS_F], [POST_V, DEVELOP_F], [POST_V, FINAL_F], [EVAP_V, EVAP_F, ["c"]],
+      [POST_V, RAYS_F], [POST_V, DEVELOP_F], [POST_V, FINAL_F], [EVAP_V, EVAP_F, ["c"]], [PLATE_V, PLATE_F, ["p", "uv"]], [LINE_V, LINE_F, ["c", "a", "b", "r", "tint"]], [POST_V, PDEV_F], [POST_V, PMIX_F],
     ]);
     return new Renderer(canvas, art());
   }
@@ -115,6 +125,10 @@ export class Renderer {
     P.dev = program(gl, POST_V, DEVELOP_F);
     P.fin = program(gl, POST_V, FINAL_F);
     P.evap = program(gl, EVAP_V, EVAP_F, ["c"]);
+    P.plate = program(gl, PLATE_V, PLATE_F, ["p", "uv"]);
+    P.line = program(gl, LINE_V, LINE_F, ["c", "a", "b", "r", "tint"]);
+    P.pdev = program(gl, POST_V, PDEV_F);
+    P.pmix = program(gl, POST_V, PMIX_F);
     this.quad = gl.createVertexArray()!;
     this.corner = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.corner);
@@ -216,6 +230,25 @@ export class Renderer {
     return pb;
   }
 
+  /** lines for a plate: eight numbers each, two ends, a radius and a tint */
+  lines(w: World, data: number[]) {
+    const gl = this.gl;
+    const vao = gl.createVertexArray()!;
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.corner);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()!);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    [[1, 3, 0], [2, 3, 12], [3, 1, 24], [4, 1, 28]].forEach(([i, n, off]) => {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, n, gl.FLOAT, false, 32, off);
+      gl.vertexAttribDivisor(i, 1);
+    });
+    gl.bindVertexArray(null);
+    w.lines = { vao, n: data.length / 8 };
+  }
+
   // ---------------------------------------------------------------- the surfaces drawn on
   private tex(w: number, h: number, internal: number, format: number, type: number, filter: number): Tex {
     const gl = this.gl;
@@ -283,9 +316,19 @@ export class Renderer {
     };
   }
 
+  private layer(w: number, h: number): Layer {
+    const gl = this.gl;
+    const col = this.tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST);
+    const dep = this.tex(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, col.fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, dep.t, 0);
+    return { col, dep };
+  }
+
   private drop() {
     const gl = this.gl;
     for (const t of this.T) {
+      for (const l of t.layers ?? []) for (const x of [l.col, l.dep]) { gl.deleteFramebuffer(x.fb); gl.deleteTexture(x.t); }
       gl.deleteFramebuffer(t.ms);
       for (const r of [t.msC, t.msD, t.reflD]) gl.deleteRenderbuffer(r);
       for (const x of [t.col, t.dep, t.occ, t.dof, t.rays, t.out, t.refl, t.shadow, ...t.mips]) { gl.deleteFramebuffer(x.fb); gl.deleteTexture(x.t); }
@@ -359,8 +402,161 @@ export class Renderer {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
+  private particles(w: World, L: Look, cam: Cam, M: Float32Array, T: Target, time: number) {
+    const gl = this.gl, live = w.puffs.filter((b) => b.visible && b.n && b.amount * w.flow > 0.002);
+    if (!live.length) return;
+    const p = this.P.puff;
+    this.common(p, L, cam.eye, time);
+    const f = norm(sub(cam.at, cam.eye)), r = norm(crossv(f, [0, 1, 0])), u = crossv(r, f);
+    gl.uniformMatrix4fv(p.u.uVP, false, M);
+    gl.uniform3fv(p.u.uCamR, r);
+    gl.uniform3fv(p.u.uCamU, u);
+    gl.uniform4f(p.u.uScreen, 1 / T.w, 1 / T.h, cam.near, cam.far);
+    gl.uniform1f(p.u.uSoft, w.psoft);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, T.dep.t);
+    gl.uniform1i(p.u.uDepth, 1);
+    for (const b of live) {
+      gl.uniform1f(p.u.uFlow, b.amount * w.flow);
+      gl.bindVertexArray(b.vao);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.n);
+    }
+    gl.bindVertexArray(null);
+  }
+
+  /** a path-traced set into slot 0 or 1. False while there is nothing of it to show yet (the slot keeps what it had) */
+  private plate(slot: 0 | 1, w: World, L: Look, cam: Cam, time: number): boolean {
+    const gl = this.gl, T = this.T[slot], stage = w.plate!;
+    const M = camera(cam.eye, cam.at, cam.fov, T.w / T.h, 0, 0, cam.near, cam.far) as Float32Array;
+    this.M[slot] = M;
+    const got = stage.pick(stage.p);
+    const p = this.P.plate;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms);
+    gl.viewport(0, 0, T.w, T.h);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.clearBufferfv(gl.DEPTH, 0, [1]);
+    gl.clearBufferfv(gl.COLOR, 0, [...L.fog, 1]);
+    if (!got) {
+      // the small picture of the set, until its first frame is here; before that, a plain ground of the set's colour
+      if (!stage.still) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, T.out.fb);
+        gl.clearBufferfv(gl.COLOR, 0, [L.fog[0] * 0.5, L.fog[1] * 0.5, L.fog[2] * 0.5, 1]);
+        return false;
+      }
+      const still = this.P.pdev, over = (16 / 9) / (T.w / T.h);
+      gl.useProgram(still.p);
+      gl.activeTexture(gl.TEXTURE8);
+      gl.bindTexture(gl.TEXTURE_2D, this.noise);
+      gl.uniform1i(still.u.uNoise, 8);
+      gl.uniform1i(still.u.uDepth, 8);
+      gl.uniform2f(still.u.uCover, over > 1 ? 1 / over : 1, over < 1 ? -over : -1);
+      gl.disable(gl.DEPTH_TEST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.out.fb);
+      gl.viewport(0, 0, T.w, T.h);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, stage.still);
+      gl.uniform1i(this.P.pdev.u.uTex, 2);
+      gl.uniform4f(this.P.pdev.u.uCam, cam.near, cam.far, time, 0);
+      gl.bindVertexArray(this.quad);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return true;
+    }
+    T.layers ??= [this.layer(T.w, T.h), this.layer(T.w, T.h)];
+    const { a, b, s: along } = got;
+    const two = !!b && along > 0.002 && along < 0.998;
+    gl.useProgram(p.p);
+    gl.uniformMatrix4fv(p.u.uVP, false, M);
+    gl.uniform1i(p.u.uTex, 2);
+    gl.uniform1i(p.u.uMask, 3);
+    gl.uniform1i(p.u.uHalo, 4);
+    gl.uniform1f(p.u.uDusk, w.dusk);
+    /** one keyframe into its layer */
+    const paint = (f: Frame, layer: Layer) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, layer.col.fb);
+      gl.clearBufferfv(gl.DEPTH, 0, [1]);
+      gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, f.tex);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, f.mask ?? f.tex);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, f.halo);
+      gl.uniform4f(p.u.uPaint, w.paint[0], w.paint[1], w.paint[2], f.mask ? 1 : 0);
+      gl.bindVertexArray(f.vao);
+      let from = 0;
+      [f.plain, f.front, f.back].forEach((n, side) => {
+        gl.uniform1f(p.u.uSide, side);
+        if (n) gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, from * 4);
+        from += n;
+      });
+    };
+    paint(two || !b || along < 0.5 ? a : b, T.layers[0]);
+    if (two) paint(b!, T.layers[1]);
+    const m = this.P.pmix, x = Math.min(1, Math.max(0, (along - 0.18) / 0.64));
+    gl.useProgram(m.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms);
+    gl.depthFunc(gl.ALWAYS);
+    ([["uA", T.layers[0].col, 2], ["uB", T.layers[1].col, 3], ["uDA", T.layers[0].dep, 4], ["uDB", T.layers[1].dep, 5]] as [string, Tex, number][]).forEach(([name, t, unit]) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, t.t);
+      gl.uniform1i(m.u[name], unit);
+    });
+    gl.uniform4f(m.u.uCam, cam.near, cam.far, x * x * (3 - 2 * x), two ? 1 : 0);
+    gl.uniform3fv(m.u.uBack, L.fog);
+    gl.bindVertexArray(this.quad);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.depthFunc(gl.LEQUAL);
+    gl.bindVertexArray(null);
+    const resolveDepth = () => {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.dep.fb);
+      gl.blitFramebuffer(0, 0, T.w, T.h, 0, 0, T.w, T.h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms);
+    };
+    resolveDepth();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    if (w.lines) {
+      const l = this.P.line;
+      gl.useProgram(l.p);
+      gl.uniformMatrix4fv(l.u.uVP, false, M);
+      gl.uniform2f(l.u.uView, T.w, T.h);
+      gl.uniform1f(l.u.uFocal, T.h / 2 / Math.tan(cam.fov / 2));
+      gl.uniform3fv(l.u.uSun, norm(L.sun));
+      gl.uniform3fv(l.u.uEye, cam.eye);
+      gl.uniform3fv(l.u.uHaze, L.fog);
+      gl.uniform1f(l.u.uDusk, w.dusk);
+      gl.bindVertexArray(w.lines.vao);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, w.lines.n);
+      gl.bindVertexArray(null);
+    }
+    this.particles(w, L, cam, M, T, time);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.col.fb);
+    gl.blitFramebuffer(0, 0, T.w, T.h, 0, 0, T.w, T.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
+    const d = this.P.pdev;
+    gl.useProgram(d.p);
+    gl.uniform4f(d.u.uCam, cam.near, cam.far, time, 1 - w.dusk);
+    gl.uniform2f(d.u.uCover, 1, 1);
+    gl.activeTexture(gl.TEXTURE8);
+    gl.bindTexture(gl.TEXTURE_2D, this.noise);
+    gl.uniform1i(d.u.uNoise, 8);
+    this.pass(d, T.out, [["uTex", T.col, 2], ["uDepth", T.dep, 1]]);
+    gl.depthMask(true);
+    return true;
+  }
+
   /** the world as seen, developed, into slot 0 or 1 */
-  render(slot: 0 | 1, w: World, L: Look, cam: Cam, time: number) {
+  render(slot: 0 | 1, w: World, L: Look, cam: Cam, time: number): boolean {
+    if (w.plate) return this.plate(slot, w, L, cam, time);
     const gl = this.gl, T = this.T[slot];
     const aspect = T.w / T.h;
     const M = camera(cam.eye, cam.at, cam.fov, aspect, cam.ox, cam.oy, cam.near, cam.far) as Float32Array;
@@ -450,32 +646,14 @@ export class Renderer {
       if (p.u.uClipY) gl.uniform1f(p.u.uClipY, -1e9);
       this.draw(w, kind);
     }
-    const live = w.puffs.filter((b) => b.visible && b.n && b.amount * w.flow > 0.002);
-    if (live.length) {
-      const p = this.P.puff;
-      this.common(p, L, cam.eye, time);
-      const f = norm(sub(cam.at, cam.eye)), r = norm(crossv(f, [0, 1, 0])), u = crossv(r, f);
-      gl.uniformMatrix4fv(p.u.uVP, false, M);
-      gl.uniform3fv(p.u.uCamR, r);
-      gl.uniform3fv(p.u.uCamU, u);
-      gl.uniform4f(p.u.uScreen, 1 / T.w, 1 / T.h, cam.near, cam.far);
-      gl.uniform1f(p.u.uSoft, w.psoft);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, T.dep.t);
-      gl.uniform1i(p.u.uDepth, 1);
-      for (const b of live) {
-        gl.uniform1f(p.u.uFlow, b.amount * w.flow);
-        gl.bindVertexArray(b.vao);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.n);
-      }
-      gl.bindVertexArray(null);
-    }
+    this.particles(w, L, cam, M, T, time);
     gl.disable(gl.BLEND);
     gl.depthMask(true);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.col.fb);
     gl.blitFramebuffer(0, 0, T.w, T.h, 0, 0, T.w, T.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     this.develop(T, slot, L, cam);
+    return true;
   }
 
   private pass(p: Prog, out: Tex | null, binds: [string, Tex, number][]) {
@@ -532,6 +710,7 @@ export class Renderer {
     }
     const d = P.dev;
     gl.useProgram(d.p);
+    this.grade(d, L);
     gl.uniform4f(d.u.uCam, cam.near, cam.far, cam.focus, cam.blur > 0.001 ? cam.blur : 0);
     gl.uniform3f(d.u.uMixes, L.ao[0], L.glow, shafts);
     this.pass(d, T.out, [["uTex", T.col, 2], ["uGlow", T.mips[0], 3], ["uDof", T.dof, 4], ["uOcc", T.occ, 5], ["uRays", T.rays, 6], ["uDepth", T.dep, 1]]);
@@ -551,7 +730,6 @@ export class Renderer {
     const gl = this.gl, P = this.P;
     const p = P.fin;
     gl.useProgram(p.p);
-    this.grade(p, L);
     gl.uniform1f(p.u.uMix, c.mix);
     gl.uniform1i(p.u.uWipe, c.wipe);
     gl.uniform4fv(p.u.uWipeAt, c.at);
@@ -565,8 +743,7 @@ export class Renderer {
     if (c.wipe === 7 && c.mix > 0) {
       const e = P.evap;
       gl.useProgram(e.p);
-      this.grade(e, L);
-      const nx = Math.round(96 * Math.min(1.6, this.W / this.H)), ny = Math.round(nx / (this.W / this.H));
+      const nx = Math.round(170 * Math.min(1.6, Math.max(0.7, this.W / this.H))), ny = Math.round(nx / (this.W / this.H));
       gl.uniform2i(e.u.uGrid, nx, ny);
       gl.uniform1f(e.u.uMix, c.mix);
       gl.uniform1f(e.u.uTime, time);

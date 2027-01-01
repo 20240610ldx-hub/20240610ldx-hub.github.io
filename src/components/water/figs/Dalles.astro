@@ -1,5 +1,5 @@
 ---
-/** Figure 14: one town's water, 2012 and 2024: two water towers, the share going to the data centres tinted. */
+/** Figure 17: one town's water, 2012 and 2024: two water towers, the share going to the data centres tinted. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
 import type { Lang } from "../../../i18n/ui";
@@ -13,7 +13,7 @@ const towers = [
 ];
 ---
 
-<Fig id="dalles" n={14} lang={lang} kinds={["f"]} title={zh ? "达尔斯：谷歌数据中心占城市供水的份额" : "The Dalles: the data centres' share of the town's water"}>
+<Fig id="dalles" n={17} lang={lang} kinds={["f"]} title={zh ? "达尔斯：谷歌数据中心占城市供水的份额" : "The Dalles: the data centres' share of the town's water"}>
   <div class="towns">
     {towers.map((t) => (
       <div class="town">

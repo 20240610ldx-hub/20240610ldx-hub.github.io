@@ -1,5 +1,5 @@
 ---
-/** Figure 9: eight grid regions ranked by water per kWh under three rules; the lines cross. Follows the rule chosen in
+/** Figure 11: eight grid regions ranked by water per kWh under three rules; the lines cross. Follows the rule chosen in
     the opening (event water:rule). */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
@@ -16,7 +16,7 @@ const Y = (i: number) => 40 + i * 34;
 const us = W.grid.regions[0];
 ---
 
-<Fig id="rules" n={9} lang={lang} wide kinds={["e"]} title={zh ? "换一条规则，八个电网区重新排队" : "Change the rule and eight grid regions change places"}>
+<Fig id="rules" n={11} lang={lang} wide kinds={["e"]} title={zh ? "换一条规则，八个电网区重新排队" : "Change the rule and eight grid regions change places"}>
   <div class="bump" data-bump>
     <svg viewBox="0 0 640 320" role="img" aria-label={zh ? "八个地区在三种规则下按耗水从少到多排名" : "Ranks of eight regions under three rules, least water first"}>
       {heads.map((h, i) => <text class="col" x={X[i]} y="16" data-head={i}>{h}</text>)}

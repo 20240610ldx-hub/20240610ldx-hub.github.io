@@ -1,5 +1,5 @@
-"""Stills of the opening, taken from the built site (astro build first): the first picture, and one per set for readers
-without WebGL. They go to public/water/.
+"""Stills of the opening, taken from the built site (astro build first): the first picture, and one per real-time set
+for readers without WebGL. They go to public/water/. The path-traced sets get theirs from film/pack.py.
 
     python -I tools/water/stills.py [set ...]
 """
@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 DIST, OUT = ROOT / "dist", ROOT / "public/water"
 ORIGIN = "http://site.test"
+PLATES = {"room", "yard", "meter", "onsite", "grid", "dry", "dam"}
 HIDE = "[data-water] .says,[data-water] .labels,[data-water] .ladder,[data-waiting],astro-dev-toolbar{display:none!important}"
 
 
@@ -50,7 +51,7 @@ def main():
                 start += bt["run"]
             box = pg.query_selector("[data-water] [data-stage]")
             for i, (scene, y) in enumerate(at):
-                if scene in done or (want and scene not in want):
+                if scene in done or (want and scene not in want) or (i and scene in PLATES):
                     continue
                 if sizes == "tall" and i:
                     break

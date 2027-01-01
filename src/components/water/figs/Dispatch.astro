@@ -1,5 +1,5 @@
 ---
-/** Figure 11: a new megawatt plugged into a grid. The average mix sets one water figure; the plant that answers the new
+/** Figure 14: a new megawatt plugged into a grid. The average mix sets one water figure; the plant that answers the new
     load sets another. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
@@ -21,7 +21,7 @@ const margin = L(F.gas);
 const data = regions.map((r) => [r.mix, r.all, r.none]);
 ---
 
-<Fig id="dispatch" n={11} lang={lang} wide kinds={["e"]} title={zh ? "插上一兆瓦：账面平均和实际多开的机组" : "Plug in a megawatt: the average, and the plant that answers"}>
+<Fig id="dispatch" n={14} lang={lang} wide kinds={["e"]} title={zh ? "插上一兆瓦：账面平均和实际多开的机组" : "Plug in a megawatt: the average, and the plant that answers"}>
   <div class="disp" data-disp data-d={JSON.stringify(data)} data-margin={margin.toFixed(2)}>
     <div class="chips" role="group" aria-label={zh ? "电网子区域" : "Grid subregion"}>
       {regions.map((r, i) => <button type="button" data-g={i} aria-pressed={i === 0 ? "true" : "false"}>{(r as any)[lang]}</button>)}
@@ -127,14 +127,14 @@ const data = regions.map((r) => [r.mix, r.all, r.none]);
     background: color-mix(in srgb, var(--amber) 22%, transparent);
     display: grid;
     place-items: center;
-    animation: plug 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    animation: dp-plug 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) both;
   }
   .plug em {
     position: static;
     font: 600 13px var(--font-sans);
     color: var(--amber);
   }
-  @keyframes plug {
+  @keyframes dp-plug {
     from {
       transform: translateX(46px);
       opacity: 0;

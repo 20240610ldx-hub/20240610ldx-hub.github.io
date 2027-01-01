@@ -1,5 +1,5 @@
 ---
-/** Figure 4: the national account as blocks of water: every block 6.6 billion litres, ten of them on site, about 121 at
+/** Figure 5: the national account as blocks of water: every block 6.6 billion litres, ten of them on site, about 121 at
     the power stations; the split of electricity underneath. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
@@ -18,7 +18,7 @@ const split = [
 ];
 ---
 
-<Fig id="account" n={4} lang={lang} wide kinds={["e"]} title={zh ? "美国数据中心 2023 年的水：现场一小堆，发电端一大片" : "US data centres' water in 2023: a small heap on site, a field at the power stations"}>
+<Fig id="account" n={5} lang={lang} wide kinds={["e"]} title={zh ? "美国数据中心 2023 年的水：现场一小堆，发电端一大片" : "US data centres' water in 2023: a small heap on site, a field at the power stations"}>
   <div class="acc">
     <div class="side">
       <h4>{zh ? "机房现场" : "On site"}<b>{zh ? "660 亿升" : "66 bn L"}</b></h4>

@@ -29,7 +29,7 @@ export const waterStudy: Study = {
   ],
   intro: {
     before: t("一项研究，", "One study, "),
-    count: "20",
+    count: "22",
     after: t(" 份材料", " sources"),
     tail: t("从晶体管到水库。", "From transistor to reservoir."),
   },

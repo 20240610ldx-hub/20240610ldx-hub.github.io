@@ -475,6 +475,13 @@ void main(){
     p += (R * c.x * size * 5.0 + U * c.y * size);
     vC = c; vCol = vec4(a3.rgb, alpha); vKind = kind; vW = p; vSeed = a0.w;
     gl_Position = uVP * vec4(p, 1.0); return;
+  } else if (kind > 2.5) {
+    float h = t, ang = uTime*(0.9 + s) + a0.w*6.2831*7.0;
+    float rad = size*(0.5 + 3.5*h) * (0.75 + 0.5*s);
+    p = a0.xyz + vec3(cos(ang)*rad + sin(h*5.0 + uTime*0.6)*size, h*a2.y, sin(ang)*rad);
+    size *= 0.7 + 1.6*h;
+    alpha = smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.55, 1.0, t)) * uFlow;
+    kind = 0.0;
   } else {
     p = a0.xyz + vec3(sin(uTime*a2.w*3.0 + s*30.0), sin(uTime*a2.w*2.0 + s*17.0), cos(uTime*a2.w*2.6 + s*11.0)) * a2.xyz;
     alpha = 0.35 + 0.65*abs(sin(uTime*a2.w*4.0 + s*50.0));
@@ -664,6 +671,29 @@ void main(){
 }
 `;
 
+/** the film: a filmic curve with soft shoulders (AgX), the look's own grade */
+const TONE = /* glsl */ `
+uniform vec3 uLift, uGain;
+uniform float uExposure, uSat, uContrast;
+vec3 agxCurve(vec3 x){ vec3 x2 = x*x, x4 = x2*x2; return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
+vec3 film(vec3 c){
+  c *= uExposure;
+  const mat3 A = mat3(0.842479, 0.042328, 0.042376, 0.078434, 0.878469, 0.078434, 0.079224, 0.079166, 0.879143);
+  const mat3 B = mat3(1.196879, -0.052897, -0.052972, -0.098021, 1.151903, -0.098043, -0.099030, -0.098961, 1.151074);
+  c = A * max(c, vec3(1e-5));
+  c = clamp(log2(c), -12.47393, 4.026069);
+  c = (c + 12.47393) / 16.499999;
+  c = agxCurve(c);
+  c = pow(max(c, 0.0), vec3(uContrast));
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = l + (c - l) * uSat;
+  c = B * c;
+  c = clamp(c, 0.0, 1.0);
+  c = c * uGain + uLift * (1.0 - c);
+  return clamp(c, 0.0, 1.0);
+}
+`;
+
 export const DEVELOP_F = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 v;
@@ -671,6 +701,7 @@ uniform sampler2D uTex, uGlow, uDof, uOcc, uRays;
 uniform highp sampler2D uDepth;
 uniform vec4 uCam;    // near, far, focus, soft focus
 uniform vec3 uMixes;  // shade, glow, shafts
+${TONE}
 out vec4 o;
 float lin(float d){ float n = uCam.x, f = uCam.y; return 2.0*n*f/(f+n-(d*2.0-1.0)*(f-n)); }
 void main(){
@@ -696,30 +727,7 @@ void main(){
   }
   c += texture(uGlow, uv).rgb * uMixes.y;
   if (uMixes.z > 0.0) c += texture(uRays, uv).rgb * uMixes.z;
-  o = vec4(c, 1.0);
-}
-`;
-
-/** the film: a filmic curve with soft shoulders (AgX), the look's own grade */
-const TONE = /* glsl */ `
-uniform vec3 uLift, uGain;
-uniform float uExposure, uSat, uContrast;
-vec3 agxCurve(vec3 x){ vec3 x2 = x*x, x4 = x2*x2; return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
-vec3 film(vec3 c){
-  c *= uExposure;
-  const mat3 A = mat3(0.842479, 0.042328, 0.042376, 0.078434, 0.878469, 0.078434, 0.079224, 0.079166, 0.879143);
-  const mat3 B = mat3(1.196879, -0.052897, -0.052972, -0.098021, 1.151903, -0.098043, -0.099030, -0.098961, 1.151074);
-  c = A * max(c, vec3(1e-5));
-  c = clamp(log2(c), -12.47393, 4.026069);
-  c = (c + 12.47393) / 16.499999;
-  c = agxCurve(c);
-  c = pow(max(c, 0.0), vec3(uContrast));
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  c = l + (c - l) * uSat;
-  c = B * c;
-  c = clamp(c, 0.0, 1.0);
-  c = c * uGain + uLift * (1.0 - c);
-  return clamp(c, 0.0, 1.0);
+  o = vec4(film(c), 1.0);
 }
 `;
 
@@ -733,7 +741,6 @@ uniform int uWipe;
 uniform vec4 uWipeAt;
 uniform float uTime, uVignette, uGrain, uAspect, uFade;
 uniform vec3 uEdge;
-${TONE}
 out vec4 o;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
@@ -756,13 +763,14 @@ void main(){
     vec2 q = uWipeAt.xy;
     float e = m*m*(3.0-2.0*m);
     vec2 ua = q + (uv - q) / (1.0 + e*e*7.0);
-    vec2 ub = q + (uv - q) / max(0.08, e);
+    vec2 ub = 0.5 + (uv - 0.5) * mix(0.78, 1.0, e) + (q - 0.5) * (1.0 - e) * 0.18;
     float r = length((uv - q) * vec2(asp, 1.0));
-    float open = smoothstep(e*e*1.9 + 0.04, e*e*1.9 - 0.14, r);
+    float R = e*e*1.9 + e*0.12;
+    float open = smoothstep(R + 0.012, R - 0.045, r);
     vec3 a = vec3(0.0); for (int i = 0; i < 12; i++) a += A(mix(ua, q, float(i)/12.0 * e * 0.16));
     a /= 12.0;
-    c = (ub.x < 0.0 || ub.x > 1.0 || ub.y < 0.0 || ub.y > 1.0) ? a : mix(a, B(ub), open);
-    edge = uEdge * exp(-pow((r - e*e*1.9 + 0.05)*16.0, 2.0)) * e * (1.0-e) * 3.0;
+    c = mix(a, B(ub), open);
+    edge = uEdge * exp(-pow((r - R + 0.016)*55.0, 2.0)) * e * (1.0-e) * 0.55;
   } else if (uWipe == 2) {                     // heat: the picture wavers and rises, the next comes up from below
     float n = vnoise(vec2(uv.x*18.0, uv.y*7.0 - uTime*2.0)), n2 = vnoise(vec2(uv.x*47.0, uv.y*19.0 - uTime*3.5));
     float front = m*1.6 - 0.3;
@@ -846,8 +854,7 @@ void main(){
     c = mix(A(uv), B(uv), smoothstep(0.0, 1.0, m));
     c += uEdge * sin(m*3.14159) * 0.12;
   }
-  c += edge;
-  c = film(c);
+  c += edge / (1.0 + 0.55*edge);
   float vg = smoothstep(1.35, 0.3, length((uv - 0.5) * vec2(asp > 1.0 ? 1.0 : 1.25, 1.0)) * 1.45);
   c *= mix(1.0 - uVignette, 1.0, vg);
   c += (grain(uvec2(gl_FragCoord.xy), uint(uTime*24.0)) - 0.5) * uGrain;
@@ -862,33 +869,34 @@ layout(location=0) in vec2 c;
 uniform sampler2D uA;
 uniform float uMix, uTime, uAspect;
 uniform ivec2 uGrid;
-out vec2 vC; out vec3 vCol; out float vA; out float vR;
+out vec2 vC; out vec2 vUv; out float vA; out float vR;
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main(){
   ivec2 id = ivec2(gl_InstanceID % uGrid.x, gl_InstanceID / uGrid.x);
   vec2 cell = 1.0 / vec2(uGrid);
   vec2 home = (vec2(id) + 0.5) * cell;
   float h = hash(vec2(id)*0.173 + 3.1);
-  float order = home.y*0.42 + h*0.33 + 0.12*sin(home.x*9.0);
-  float t = clamp((uMix*1.75 - order) / 0.72, 0.0, 1.0);
+  float roll = sin(home.x*7.3 + 1.7)*0.5 + sin(home.x*17.9 + uTime*0.6)*0.3 + sin(home.x*41.0 - uTime*1.1)*0.2;
+  float order = home.y*0.78 + roll*0.09 + h*0.09 + 0.06;
+  float t = clamp((uMix*1.62 - order) / 0.5, 0.0, 1.0);
   vec2 p = home;
-  p.y += t*t*(0.45 + 0.55*h) + t*0.05;
-  p.x += sin(t*7.0 + h*31.0)*0.025*t + (h - 0.5)*0.08*t*t;
-  float round = smoothstep(0.0, 0.22, t);
-  float size = mix(1.04, 0.55*(1.0 - t*0.75), smoothstep(0.0, 0.5, t));
+  p.y += t*t*(0.18 + 0.5*h) + t*0.025;
+  p.x += sin(t*6.0 + h*31.0)*0.012*t + (h - 0.5)*0.05*t*t;
+  float round = smoothstep(0.0, 0.07, t);
+  float size = mix(1.06, 0.62*h*h + 0.16, smoothstep(0.0, 0.16, t)) * (1.0 - 0.6*t);
   vec2 q = p + c * cell * 0.5 * size * vec2(1.0, mix(1.0, 1.35, round));
   vC = c; vR = round;
-  vCol = texture(uA, home).rgb;
-  vA = 1.0 - smoothstep(0.6, 1.0, t);
+  vUv = home + c * cell * 0.5;   // each drop carries its own piece of the picture
+  vA = 1.0 - smoothstep(0.3, 0.92, t);
   gl_Position = vec4(q*2.0 - 1.0, 0.0, 1.0);
 }
 `;
 export const EVAP_F = /* glsl */ `#version 300 es
 precision highp float;
-in vec2 vC; in vec3 vCol; in float vA; in float vR;
+in vec2 vC; in vec2 vUv; in float vA; in float vR;
+uniform sampler2D uA;
 uniform float uMix, uVignette;
 uniform vec3 uEdge;
-${TONE}
 out vec4 o;
 void main(){
   float r = length(vC);
@@ -896,8 +904,205 @@ void main(){
   float d = mix(box, r, vR);
   float a = smoothstep(1.02, 0.94, d) * vA;
   if (a <= 0.0) discard;
-  vec3 col = vCol;
-  col += uEdge * vR * (smoothstep(0.55, 1.0, r)*0.35 + exp(-pow(length(vC - vec2(-0.3, 0.35))*4.0, 2.0))*0.9) * sin(uMix*3.14159);
-  o = vec4(film(col) * a, a);
+  vec3 col = texture(uA, vUv).rgb;
+  col += uEdge * vR * (smoothstep(0.55, 1.0, r)*0.18 + exp(-pow(length(vC - vec2(-0.3, 0.35))*4.0, 2.0))*0.45) * sin(uMix*3.14159);
+  o = vec4(col * a, a);
+}
+`;
+
+/** a keyframe's grid stood up in the world and seen from the reader's camera */
+export const PLATE_V = /* glsl */ `#version 300 es
+precision highp float;
+layout(location=0) in vec3 p;
+layout(location=1) in vec2 uv;
+uniform mat4 uVP;
+out vec2 vUv; out vec3 vW;
+void main(){
+  vUv = uv; vW = p;
+  gl_Position = uVP * vec4(p, 1.0);
+}
+`;
+export const PLATE_F = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 vUv; in vec3 vW;
+uniform sampler2D uTex, uMask, uHalo;
+uniform float uDusk, uSide;   // side: 0 take all, 1 the near sheet, 2 the far sheet
+uniform vec4 uPaint;   // share charged, strength, cell size, has mask
+out vec4 o;
+float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+void main(){
+  // the map of silhouettes: 1 belongs on the far sheet, 0.5 the mixed ring just outside the edge
+  float at = uSide > 0.5 ? texture(uHalo, vUv).r : 0.0;
+  if (uSide > 1.5 ? at < 0.75 : at > 0.75) discard;
+  vec3 c = texture(uTex, vUv).rgb;
+  if (uPaint.w > 0.5 && uPaint.y > 0.0) {
+    float m = smoothstep(0.35, 0.65, texture(uMask, vUv).r);
+    if (m > 0.0) {
+      vec2 g = vW.xz / uPaint.z, r = vec2(1.0, 1.7320508), h = r*0.5;
+      vec2 a = mod(g, r) - h, b = mod(g - h, r) - h;
+      vec2 gv = dot(a, a) < dot(b, b) ? a : b, id = g - gv;
+      float edge = 0.5 - max(abs(gv.x), dot(abs(gv), normalize(r)));
+      float line = 1.0 - smoothstep(0.03, 0.07, edge);
+      float charged = step(h21(floor(id*2.0 + 0.5)), uPaint.x - 1e-3);
+      vec3 amber = vec3(0.96, 0.62, 0.16);
+      vec3 lit = mix(c, amber * (0.55 + 0.75*dot(c, vec3(0.333))), charged*0.72);
+      lit = mix(lit, mix(vec3(0.75, 0.85, 0.92), vec3(1.0, 0.86, 0.6), charged), line*0.55);
+      c = mix(c, lit, m*uPaint.y);
+    }
+  }
+  if (uDusk > 0.0) {
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    vec3 d = mix(vec3(l), c, 0.62) * vec3(0.36, 0.46, 0.70);
+    d += vec3(1.0, 0.62, 0.28) * smoothstep(0.78, 0.98, l) * 0.2;
+    c = mix(c, d, uDusk);
+  }
+  float e = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+  o = vec4(c, uSide < 1.5 && at > 0.25 ? 0.3 : 0.5 + 0.5*smoothstep(0.0, 0.045, e));
+}
+`;
+
+/** members and wires drawn as lines that keep their weight: thinner than a pixel, they fade instead of breaking */
+export const LINE_V = /* glsl */ `#version 300 es
+precision highp float;
+layout(location=0) in vec2 c;
+layout(location=1) in vec3 a;
+layout(location=2) in vec3 b;
+layout(location=3) in float r;
+layout(location=4) in float tint;
+uniform mat4 uVP;
+uniform vec2 uView;
+uniform float uFocal;
+uniform vec3 uSun, uEye;
+out float vCov, vSide, vKind, vSun, vDist;
+void main(){
+  vec4 pa = uVP*vec4(a, 1.0), pb = uVP*vec4(b, 1.0);
+  if (pa.w < 2.0 || pb.w < 2.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float t = c.x*0.5 + 0.5;
+  vec4 p = mix(pa, pb, t);
+  vec2 sa = pa.xy/pa.w*uView*0.5, sb = pb.xy/pb.w*uView*0.5;
+  vec2 dir = normalize(sb - sa + vec2(1e-4, 0.0)), n = vec2(-dir.y, dir.x);
+  float px = r * uFocal / p.w, hw = max(px, 0.7);
+  // nothing looms: what comes too near the eye fades out
+  vCov = clamp(px / 0.7, 0.12, 1.0) * smoothstep(5.0, 18.0, min(pa.w, pb.w));
+  vSide = c.y; vKind = tint;
+  vec3 along = normalize(b - a), wp = mix(a, b, t);
+  vec3 across = normalize(cross(along, normalize(uEye - wp)));
+  vSun = dot(across, uSun);
+  vDist = p.w;
+  p.xy += (n*c.y*hw + dir*c.x*min(hw, 1.5)*0.6) / (uView*0.5) * p.w;
+  gl_Position = p;
+}
+`;
+export const LINE_F = /* glsl */ `#version 300 es
+precision highp float;
+in float vCov, vSide, vKind, vSun, vDist;
+uniform vec3 uHaze;
+uniform float uDusk;
+out vec4 o;
+void main(){
+  float lit = clamp(vSide*vSun*1.3 + 0.35, 0.0, 1.0);
+  vec3 col = mix(vec3(0.16, 0.14, 0.13), vec3(0.74, 0.58, 0.42), lit*lit);
+  if (vKind > 1.5) col = mix(vec3(0.30, 0.19, 0.05), vec3(0.93, 0.66, 0.18), lit);
+  else if (vKind > 0.5) col = mix(vec3(0.11, 0.06, 0.04), vec3(0.52, 0.27, 0.16), lit);
+  col *= mix(vec3(1.0), vec3(0.36, 0.46, 0.70), uDusk);
+  col = mix(col, uHaze, 1.0 - exp(-vDist/5200.0));
+  float a = vCov * (1.0 - smoothstep(0.75, 1.0, abs(vSide))*0.45);
+  o = vec4(col*a, a);
+}
+`;
+
+/** a finished plate to the screen: the air shimmers over far ground */
+export const PDEV_F = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 v;
+uniform sampler2D uTex;
+uniform highp sampler2D uDepth, uNoise;
+uniform vec4 uCam;    // near, far, time, shimmer
+uniform vec2 uCover;  // how much of the picture the frame shows, about its middle
+out vec4 o;
+float lin(float d){ float n = uCam.x, f = uCam.y; return 2.0*n*f/(f+n-(d*2.0-1.0)*(f-n)); }
+void main(){
+  vec2 uv = v*0.5*uCover+0.5;
+  float z = lin(texture(uDepth, uv).r);
+  float k = uCam.w * smoothstep(260.0, 1500.0, z) * (1.0 - smoothstep(5000.0, 9000.0, z));
+  if (k > 0.0) {
+    vec2 q = uv*vec2(3.0, 9.0) + vec2(0.0, -uCam.z*0.35);
+    vec2 n = vec2(texture(uNoise, q).r, texture(uNoise, q + 0.37).r) - 0.5;
+    uv += n * k * vec2(0.0016, 0.0028);
+  }
+  o = vec4(texture(uTex, uv).rgb, 1.0);
+}
+`;
+
+/** two reprojected keyframes made into one: where both see the same surface they dissolve from the first into the
+ *  second, where one sees something nearer it wins, and where only one sees at all it is taken */
+export const PMIX_F = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 v;
+uniform sampler2D uA, uB;
+uniform highp sampler2D uDA, uDB;
+uniform vec4 uCam;   // near, far, weight of the second, there is a second
+uniform vec3 uBack;
+out vec4 o;
+float lin(float d){ float n = uCam.x, f = uCam.y; return 2.0*n*f/(f+n-(d*2.0-1.0)*(f-n)); }
+/** how much of the ground round a pixel this layer truly saw: its word counts for less towards the edge of what it knows */
+float cover(sampler2D t, vec2 uv, vec2 px){
+  return (step(0.4, texture(t, uv + px*vec2( 5.0,  2.0)).a) + step(0.4, texture(t, uv + px*vec2(-2.0,  5.0)).a)
+        + step(0.4, texture(t, uv + px*vec2(-5.0, -2.0)).a) + step(0.4, texture(t, uv + px*vec2( 2.0, -5.0)).a)
+        + step(0.4, texture(t, uv + px*vec2(13.0, -5.0)).a) + step(0.4, texture(t, uv + px*vec2(-13.0, 5.0)).a)
+        + step(0.4, texture(t, uv + px*vec2( 5.0, 13.0)).a) + step(0.4, texture(t, uv + px*vec2(-5.0,-13.0)).a)) / 8.0;
+}
+/** how much lighter the first frame is than the second round here, on surfaces both see at this distance: water and other
+ *  glossy things catch a different light from each viewpoint */
+vec3 tone(vec2 uv, float z, vec2 px){
+  vec3 sum = vec3(0.0); float n = 0.0;
+  for (int i = 0; i < 20; i++) {
+    float g = float(i)*2.39996, r = 5.0 + 1.9*float(i);
+    vec2 q = uv + vec2(cos(g), sin(g))*r*px;
+    vec4 a = texture(uA, q), b = texture(uB, q);
+    if (a.a < 0.4 || b.a < 0.4) continue;
+    float za = lin(texture(uDA, q).r), zb = lin(texture(uDB, q).r);
+    if (abs(za - z) > 0.08*z || abs(zb - z) > 0.08*z) continue;
+    sum += a.rgb - b.rgb; n += 1.0;
+  }
+  return n > 0.0 ? sum / n : vec3(0.0);
+}
+void main(){
+  vec2 uv = v*0.5+0.5;
+  vec4 a = texture(uA, uv), b = uCam.w > 0.5 ? texture(uB, uv) : vec4(0.0);
+  float da = texture(uDA, uv).r, db = uCam.w > 0.5 ? texture(uDB, uv).r : 1.0;
+  vec3 c; float d;
+  float w = uCam.z;   // how much of the second frame this pixel takes
+  if (a.a > 0.4 && b.a > 0.4) {
+    float za = lin(da), zb = lin(db), tol = 0.02*min(za, zb) + 0.25;
+    vec2 px = 1.0/vec2(textureSize(uA, 0));
+    float ca = cover(uA, uv, px), cb = cover(uB, uv, px);
+    float fa = ((a.a*2.0 - 1.0) + 0.002) * (ca*ca*ca + 0.001), fb = ((b.a*2.0 - 1.0) + 0.002) * (cb*cb*cb + 0.001);
+    w = uCam.z*fb / ((1.0 - uCam.z)*fa + uCam.z*fb);
+    w = mix(w, 1.0, smoothstep(0.6*tol, 1.4*tol, za - zb));
+    w = mix(w, 0.0, smoothstep(0.6*tol, 1.4*tol, zb - za));
+    c = mix(a.rgb, b.rgb, w);
+    d = w > 0.5 ? db : da;
+  } else if (a.a > 0.4) { w = 0.0; c = a.rgb; d = da; }
+  else if (b.a > 0.4) { w = 1.0; c = b.rgb; d = db; }
+  else if (max(a.a, b.a) > 0.1) { bool first = a.a >= b.a; w = first ? 0.0 : 1.0; c = first ? a.rgb : b.rgb; d = first ? da : db; }
+  else {
+    // neither saw behind here: borrow from whatever stands farthest close by
+    vec2 px = 1.0/vec2(textureSize(uA, 0));
+    c = uBack; d = 0.99999;
+    float best = -1.0;
+    for (int r = 1; r <= 7 && best < 0.0; r++) {
+      for (int k = 0; k < 8; k++) {
+        float g = float(k)*0.7854 + float(r)*0.4;
+        vec2 q = uv + vec2(cos(g), sin(g))*float(r*r)*px;
+        vec4 s = texture(uA, q); float z = texture(uDA, q).r;
+        if (s.a > 0.1 && z > best) { best = z; c = s.rgb; d = z; }
+        if (uCam.w > 0.5) { s = texture(uB, q); z = texture(uDB, q).r; if (s.a > 0.1 && z > best) { best = z; c = s.rgb; d = z; } }
+      }
+    }
+  }
+  if (uCam.w > 0.5 && abs(w - uCam.z) > 0.04) c += (w - uCam.z) * tone(uv, lin(d), 1.0/vec2(textureSize(uA, 0)));
+  o = vec4(c, 1.0);
+  gl_FragDepth = d;
 }
 `;

@@ -1,5 +1,5 @@
 ---
-/** Figure 12: thirteen data centres on a beam: each a weight as big as its electricity, hung where its grid's water
+/** Figure 15: thirteen data centres on a beam: each a weight as big as its electricity, hung where its grid's water
     intensity puts it. The pivot sits at the weighted mean; take a site off and the pivot moves. */
 import Fig from "./Fig.astro";
 import W from "../../../data/studies/water-account-data.json";
@@ -21,7 +21,7 @@ order.forEach((i, n) => {
 });
 ---
 
-<Fig id="sites" n={12} lang={lang} wide kinds={["e"]} title={zh ? "拿掉一座机房，全样本的平均数会挪多少" : "Take one site away: how far the sample mean moves"}>
+<Fig id="sites" n={15} lang={lang} wide kinds={["e"]} title={zh ? "拿掉一座机房，全样本的平均数会挪多少" : "Take one site away: how far the sample mean moves"}>
   <div class="beam" data-beam data-s={JSON.stringify(S.map((s) => [s[0], s[1], s[2], s[3]]))}>
     <div class="board">
       {S.map((s, i) => (
