@@ -124,9 +124,13 @@ export function initHall(root: HTMLElement) {
     } else if (s < 6 && k.share > 0.99) {
       number = CELLS.toLocaleString("en-US");
       label = words.desks;
+    } else if (s >= 6 && k.share > 0.049) {
+      // another measure with another base: say its own figure at once, so that no number in between reads as one
+      number = "60.8%";
+      label = words.y2024;
     } else {
-      number = s < 6 ? `${(Math.round(k.share * 1000) / 10).toFixed(1)}%` : `${Math.round(k.share * 1000) / 10}%`;
-      label = s < 6 ? words.y1977 : words.y2024;
+      number = `${(Math.round(k.share * 1000) / 10).toFixed(1)}%`;
+      label = words.y1977;
     }
     const key = number + label.join("");
     if (key === told) return;

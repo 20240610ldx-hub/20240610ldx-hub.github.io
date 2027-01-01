@@ -53,11 +53,11 @@ const lines = [
     en: "By Ho Ping-ti’s reckoning for the Qing, only about one of three lamps is a family without rank: the blue one. Historians have argued about that for sixty years.",
   },
   { zh: "1977 年恢复高考。五百七十万人走进考场，二十七万人被录取。", en: "1977: the gaokao returns. 5.7 million sit; 273,000 get in." },
-  { zh: "今天，高等教育毛入学率超过六成。门开得这么大，还有“寒门”吗？", en: "Today the gross enrolment ratio is over sixty per cent. With a gate this wide, does family still decide who gets through?" },
+  { zh: "今天换一把尺子：高等教育毛入学率超过六成。这个数按适龄人口算，和考生的录取比例不是一回事。门开得这么大，还有“寒门”吗？", en: "Today takes another measure: a gross enrolment ratio of over sixty per cent, reckoned against the age group and not against candidates. With a gate this wide, does family still decide who gets through?" },
 ];
 const tally = zh
-  ? { cells: ["盏灯亮着", "每盏一百人，约两百万应考者"], old: ["盏灯亮着", "约 {p}"], desks: ["张课桌", "按 1977 年考生数，每张约 276 人"], y1977: ["的课桌亮着", "1977 年：570 万人应考，27.3 万人录取"], y2024: ["的课桌亮着", "2024 年高等教育毛入学率"] }
-  : { cells: ["lamps lit", "A hundred candidates each: about two million"], old: ["lamps lit", "about {p}"], desks: ["desks", "each about 276 of 1977’s candidates"], y1977: ["of desks lit", "1977: 5.7 million sat, 273,000 admitted"], y2024: ["of desks lit", "gross enrolment ratio, 2024"] };
+  ? { cells: ["盏灯亮着", "每盏一百人，约两百万应考者"], old: ["盏灯亮着", "约 {p}"], desks: ["张课桌", "按 1977 年考生数，每张约 276 人"], y1977: ["的课桌亮着", "1977 年：570 万人应考，27.3 万人录取"], y2024: ["毛入学率（2024 年）", "分母换成了适龄人口，不是考生，不能和 4.8% 直接比"] }
+  : { cells: ["lamps lit", "A hundred candidates each: about two million"], old: ["lamps lit", "about {p}"], desks: ["desks", "each about 276 of 1977’s candidates"], y1977: ["of desks lit", "1977: 5.7 million sat, 273,000 admitted"], y2024: ["gross enrolment ratio, 2024", "a new base: the age group, not candidates; not comparable with 4.8%"] };
 const stills = [1, 2, 3, 4, 5, 6, 7];
 ---
 

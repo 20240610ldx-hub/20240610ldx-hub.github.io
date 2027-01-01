@@ -41,7 +41,7 @@ export const examinationMobility: Study = {
       from: { zh: "发现 04 · 地域", en: "Finding 04 · Regions" },
     },
     {
-      text: { zh: "高考把门开到了过半。差距移到了学校层级和考场之前。", en: "The gaokao opened the gate to more than half. The gap moved to the tier of university and to before the hall." },
+      text: { zh: "高等教育毛入学率过了六成。差距移到了学校层级和考场之前。", en: "The gross enrolment ratio of higher education has passed sixty per cent. The gap moved to the tier of university and to before the hall." },
       from: { zh: "发现 05 · 今天", en: "Finding 05 · Today" },
     },
     {
