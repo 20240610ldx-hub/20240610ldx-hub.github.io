@@ -10,7 +10,7 @@ import { phrases, words } from "../../lib/text";
 import { COUNTRIES, D, NAME, SHORT, hourName, type Country } from "../../data/forms/birth-hours";
 
 interface Props {
-  kind: "guess" | "weeks" | "paradox" | "rulers" | "bound" | "modes" | "groups" | "facilities" | "shifts" | "fit" | "holidays" | "gest" | "rules" | "switches" | "sampler" | "christmas" | "japangap" | "cshour";
+  kind: "guess" | "weeks" | "paradox" | "rulers" | "bound" | "modes" | "groups" | "facilities" | "shifts" | "fit" | "holidays" | "gest" | "rules" | "switches" | "sampler" | "christmas" | "japangap" | "cshour" | "blocks" | "sixdays" | "cutoff";
   lang: Lang;
 }
 const { kind, lang } = Astro.props;
@@ -37,9 +37,14 @@ const TITLES: Record<Props["kind"], [string, string]> = {
   christmas: [t("圣诞节缺掉的孩子去了哪里", "Where did the Christmas births go?"), t("2023 年 12 月 11—31 日，每天比同一个星期几的平时多了或少了多少例。红色是 23—25 日，蓝色是 18—22 日和 26—28 日。“平时”怎么定会改变答案，可以换着看。", "Each day from 11 to 31 December 2023: births above or below the usual for that weekday. Red for 23–25, blue for 18–22 and 26–28. What counts as usual changes the answer, so try the others.")],
   japangap: [t("剖宫产解释不了的那一块在变大", "The part caesareans cannot explain is growing"), t("红线是实际的周末比，虚线是“剖宫产全排在工作日”能压到的最低值。两线之间是还得靠别的安排来解释的部分。下方是当年 9 月无痛分娩占分娩的比例。", "The red line is the actual weekend ratio; the dashed one is the lowest it could be with every caesarean on a weekday. The space between needs some other arrangement to explain it. Below, epidurals as a share of deliveries that September.")],
   cshour: [t("几点生的，多大可能是剖的", "Born when, and how?"), t("每格是这个钟点出生的孩子里剖宫产的百分比。点一格，看同一个钟点在几套系统里各是多少。", "Each cell: the percentage of births in that hour that were by caesarean. Pick a cell to compare the same hour across systems.")],
+  blocks: [t("缺的是夜里，还是周末？", "Nights or weekends: which go missing?"), t("把一周分成四块：工作日和周末，各分白天和其余时间。先猜周末白天还剩多少，再看四块。", "Split the week in four: weekdays and weekends, each into daytime and the rest. Guess how much of the weekend daytime is left, then look at all four.")],
+  sixdays: [t("大安多生，佛灭少生？", "More births on lucky days?"), t("日本很多日历上印着六曜，它按旧历轮换，和星期几无关：大安宜办喜事，佛灭诸事不宜。2014—2024 年，每一类日子的出生比平时多了还是少了。", "Many Japanese calendars still carry the rokuyō, six labels that follow the old lunar calendar and not the week: Taian is good for celebrations, Butsumetsu for nothing. Births on each kind of day against the usual, 2014–2024.")],
+  cutoff: [t("学年分界线两边", "Either side of the school-year line"), t("日本的学年以 4 月 1 日分界：这天出生的孩子是同级里最小的，4 月 2 日出生的是下一级里最大的。3 月 25 日到 4 月 21 日，每天比平时多或少多少。", "Japan’s school year divides after 1 April: a child born that day is the youngest of a class, one born on 2 April the oldest of the next. Births from 25 March to 21 April against the usual.")],
   sampler: [t("要多少个出生才看得出来", "How many births does it take?"), t("从一个国家的全部出生里随机抽。抽得少时，算出的“换了钟点”比例偏高。", "Draw at random from one country’s births. With few drawn, the share moved comes out too high.")],
 };
 const [title, sub] = TITLES[kind];
+// the larger data sets stay out of the page: the script fetches them as the reader comes near
+const src = kind in F.FETCHED ? `/data/research/birth-hours-figures/${kind}-${lang}.json` : undefined;
 
 // ── what this figure is given, and the few words its script needs
 const data: Record<string, unknown> = { lang };
@@ -142,6 +147,42 @@ if (kind === "cshour") {
 }
 const first = cells.length ? P.csSummary(cells[0]) : null;
 
+const lands = kind === "blocks" ? F.landData(lang) : [];
+if (kind === "blocks") {
+  data.d = lands;
+  const at = lands.map((l) => ({ name: l.name, ...P.blockRatios(l.week, l.natural, 8, 18, false) }));
+  const list = at.map((a) => `${a.name} ${pc(a.ratio[2])}`).join(zh ? "，" : ", ");
+  const [lo, hi] = [Math.min(...at.map((a) => a.night)), Math.max(...at.map((a) => a.night))];
+  data.reveal = t(`周末白天是自然该给的：${list}。少掉的出生里，${pc(lo)}—${pc(hi)} 落在白天以外。`, `Weekend daytime against nature: ${list}. Of the births that go missing, ${pc(lo)} to ${pc(hi)} are outside the daytime.`);
+  for (const [k, w] of widths) parts[k] = P.blocksSVG(lands, { open: false, from: 8, to: 18, flat: false }, w, lang);
+}
+const six = kind === "sixdays" ? F.sixData() : null;
+if (six) {
+  data.d = six;
+  const day = six["medical.day"], night = six["medical.night"];
+  const line = t(`大安那天比平时多 ${pc(day.ratio[0] - 1, 1)}，佛灭少 ${pc(1 - day.ratio[5], 1)}，两者差 ${(day.diff * 100).toFixed(1)} 个百分点。`, `Taian runs ${pc(day.ratio[0] - 1, 1)} above the usual and Butsumetsu ${pc(1 - day.ratio[5], 1)} below, ${(day.diff * 100).toFixed(1)} points apart.`);
+  data.answers = { none: t("差别不大，但看得出来。", "Small, but there. ") + line, two: t("猜对了。", "Right. ") + line, ten: t("没有这么多。", "Not that much. ") + line };
+  data.notes = {
+    "medical.day": line,
+    "medical.night": t(`夜里 0—6 时两者差 ${(night.diff * 100).toFixed(1)} 个百分点，区间跨过零：能挑日子的出生大多不在夜里。`, `Between midnight and six the two differ by ${(night.diff * 100).toFixed(1)} points, with an interval across zero: births whose day can be chosen are mostly not at night.`),
+    "natural.all": t("助产所和自宅的出生少，区间宽到几个百分点，看不出差别。", "Births in birth centres and at home are few; the intervals are several points wide and show no difference."),
+  };
+  for (const [k, w] of widths) parts[k] = P.sixSVG(day, false, w, lang);
+}
+const cut = kind === "cutoff" ? F.cutoffData() : null;
+if (cut) {
+  data.d = cut;
+  const at = (set: F.Chosen, md: string) => cut[set].find((d) => d[0] === md)![1] - 1;
+  const signed = (v: number) => `${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 100)}%`;
+  data.reveal = t(`4 月 1 日白天少 ${pc(-at("medical.day", "4-1"))}，4 月 2 日多 ${pc(at("medical.day", "4-2"))}。`, `1 April runs ${pc(-at("medical.day", "4-1"))} short by day and 2 April ${pc(at("medical.day", "4-2"))} over.`);
+  data.notes = {
+    "medical.day": data.reveal,
+    "medical.night": t(`夜里 0—6 时：4 月 1 日 ${signed(at("medical.night", "4-1"))}，4 月 2 日 ${signed(at("medical.night", "4-2"))}。挪动主要在排得动的白天。`, `Midnight to six: ${signed(at("medical.night", "4-1"))} on 1 April, ${signed(at("medical.night", "4-2"))} on 2 April. The movement is mostly in the hours that can be scheduled.`),
+    "natural.all": t("助产所和自宅每天只有十几个出生，起伏大，看不出 4 月 1 日的缺口。", "Birth centres and homes see about sixteen births a day, so the bars swing widely and show no gap on 1 April."),
+  };
+  for (const [k, w] of widths) parts[k] = P.cutoffSVG(cut["medical.day"], { open: false, guess: 0.1 }, w, lang);
+}
+
 const NOTES: Partial<Record<Props["kind"], string>> = {
   christmas: t("“平时”取 2023 年秋季同一星期几的日均，三种取法：10 月 2 日—12 月 10 日、11 月 6 日—12 月 10 日、9 月 4 日—12 月 17 日（各国法定假日除外）。补回比例 = 前后几天高出平时的部分 ÷ 23—25 日缺掉的部分。四格纵轴刻度各自设定。探索性分析。", "‘Usual’ is the mean for the same weekday in autumn 2023, taken three ways: 2 October to 10 December, 6 November to 10 December, or 4 September to 17 December, national holidays excluded. Made up = the excess just before and after ÷ the shortfall of 23–25. Each panel has its own vertical scale. Exploratory."),
   japangap: t("剖宫产和无痛分娩占比取自厚生劳动省医疗设施调查（每三年一次，当年 9 月一个月），周末比取自同一年全年的人口动态统计。无痛分娩 2020 年起才统计。下限假设其余出生按自然钟点（周末比 96%，取 2014—2024 年助产所和自宅出生合并）或完全均匀（100%）。两线之差按百分点计。", "Caesarean and epidural shares are from the MHLW facility survey (every three years, one September); weekend ratios from the whole year’s vital statistics. Epidurals are counted from 2020. The floor assumes all other births follow nature (weekend ratio 96%, birth-centre and home births pooled over 2014–2024) or are perfectly even (100%). Gaps are in percentage points."),
@@ -159,11 +200,14 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
   gest: t("美国 2023 年按产科估计孕周，巴西和墨西哥按出生证记录。记录口径不同，跨国比较要留余地。", "US 2023 uses the obstetric estimate; Brazil and Mexico the certificate. The bases differ, so compare across countries with care."),
   rules: t("描述性的时间序列，没有对照组：变化不能单独归因于某条规则。巴西 2013 年的出生记录没有 Robson 分组，低风险初产这一项从 2014 年起。", "Descriptive series with no control group: no change can be put down to one rule alone. Brazil’s 2013 records carry no Robson group, so the low-risk measure starts in 2014."),
   switches: t("计数来自同一套登记数据；剩下的一周按同一把自然钟点的尺子量。", "Counts from the same registries; the remaining week is measured with the same nature’s hours."),
+  blocks: t("每一块：实际占全周出生的比例 ÷ 自然钟点应占的比例。“其余”指白天时段以外的全部钟点。探索性分析，看过主要结果以后补的。", "Each block: its share of the week’s births ÷ the share nature’s hours would give. “Rest” is every hour outside the daytime window. Exploratory, added after the main results."),
+  sixdays: t("节假日、年末年始、3 月 26 日—4 月 8 日和 2 月 29 日不计；对照是前后四周同一星期几。竖线是对日子做自助抽样的 95% 区间。大安与佛灭之差的预测在计算前写进了规则文件。", "Holidays, the turn of the year, 26 March to 8 April and 29 February are left out; the usual is the same weekday in the four weeks either side. Whiskers are 95% bootstrap intervals over days. The prediction about Taian against Butsumetsu was written into the rule file before computing."),
+  cutoff: t("日本 2014—2024 年合计。对照是同年 3 月 5—25 日和 4 月 9—28 日同一星期几（不含节假日）。4 月 1 日也是日本的年度交替和人事调动日，缺口里可能有这一部分。", "Japan, 2014–2024 together. The usual is the same weekday on 5–25 March and 9–28 April of that year, holidays excluded. 1 April also opens Japan’s fiscal year, when staff move posts, which may add to the gap."),
   sampler: t("有放回抽样。偏高是这个量法的性质：随机的起伏总会算成“挪动”。正文里每个组都同时算了噪声底。", "Sampling with replacement. The upward bias belongs to the measure: random ups and downs always count as movement, which is why each group also has a chance floor."),
 };
 ---
 
-<figure class:list={["bf", "out", `bf-${kind}`]} id={`fig-${kind}`} data-bf={kind} data-chart>
+<figure class:list={["bf", "out", `bf-${kind}`]} id={`fig-${kind}`} data-bf={kind} data-src={src} data-chart>
   <p class="ttl">{zh ? phrases(title).map((q) => <span class="ph" set:html={words(q)} />) : title}</p>
   <p class="sub">{sub}</p>
 
@@ -359,6 +403,57 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
     </div>
   )}
 
+  {kind === "blocks" && (
+    <div class="bar" data-ask>
+      <span class="ask">{t("日本周末白天（8—18 时）的出生，是自然该给的多少？", "Japan’s weekend daytime births, against what nature would give:")}</span>
+      <button type="button" data-guess="half">{t("一半左右", "about half")}</button>
+      <button type="button" data-guess="some">{t("七成左右", "about 70%")}</button>
+      <button type="button" data-guess="most">{t("九成以上", "over 90%")}</button>
+      <p class="say" data-say aria-live="polite"></p>
+      <div class="after" data-after hidden>
+        <div class="chips" role="group" aria-label={t("白天指几点到几点", "What counts as daytime")}>
+          {[[8, 18], [7, 19], [9, 17]].map(([a, b], i) => <button type="button" data-hours={`${a}-${b}`} aria-pressed={i === 0}>{t(`${a}—${b} 时`, `${a}:00–${b}:00`)}</button>)}
+        </div>
+        <div class="chips" role="group" aria-label={t("和什么比", "Compared with")}>
+          <button type="button" data-flat="0" aria-pressed="true">{t("和自然钟点比", "Nature’s hours")}</button>
+          <button type="button" data-flat="1" aria-pressed="false">{t("和均匀的一周比", "An even week")}</button>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {kind === "sixdays" && (
+    <div class="bar" data-ask>
+      <span class="ask">{t("医院和诊所里，大安的出生比佛灭多多少？", "In hospitals and clinics, Taian beats Butsumetsu by:")}</span>
+      <button type="button" data-guess="none">{t("几乎一样", "next to nothing")}</button>
+      <button type="button" data-guess="two">{t("2% 上下", "about 2%")}</button>
+      <button type="button" data-guess="ten">{t("10% 以上", "over 10%")}</button>
+      <p class="say" data-say aria-live="polite"></p>
+      <div class="after" data-after hidden>
+        <div class="chips" role="group" aria-label={t("哪些出生", "Which births")}>
+          {[["medical.day", t("医院和诊所 8—18 时", "Hospitals and clinics, 8–18")], ["medical.night", t("医院和诊所 0—6 时", "Hospitals and clinics, 0–6")], ["natural.all", t("助产所和自宅", "Birth centres and home")]].map(([k, n], i) => <button type="button" data-set={k} aria-pressed={i === 0}>{n}</button>)}
+        </div>
+      </div>
+    </div>
+  )}
+
+  {kind === "cutoff" && (
+    <div class="bar">
+      <label class="guessrange">
+        <span class="ask">{t("4 月 1 日白天的出生，比平时少多少？", "On 1 April, daytime births fall short by:")}</span>
+        <input type="range" data-guess-range min="0" max="50" step="1" value="10" />
+        <b data-guess-out>−10%</b>
+      </label>
+      <button type="button" class="go" data-show>{t("看实际", "Show what happened")}</button>
+      <p class="say" data-say aria-live="polite">{t("拖动滑块下注，再看实际。", "Set the slider, then look.")}</p>
+      <div class="after" data-after hidden>
+        <div class="chips" role="group" aria-label={t("哪些出生", "Which births")}>
+          {[["medical.day", t("医院和诊所 8—18 时", "Hospitals and clinics, 8–18")], ["medical.night", t("医院和诊所 0—6 时", "Hospitals and clinics, 0–6")], ["natural.all", t("助产所和自宅", "Birth centres and home")]].map(([k, n], i) => <button type="button" data-set={k} aria-pressed={i === 0}>{n}</button>)}
+        </div>
+      </div>
+    </div>
+  )}
+
   {kind === "sampler" && (
     <div class="bar">
       <div class="seg" role="group" aria-label={t("国家", "Country")}>
@@ -392,6 +487,11 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
       <span><i class="m-gap" />{t("阴影：剖宫产解释不了的部分", "Shade: not explained by caesareans")}</span>
     </p>
   )}
+  {kind === "blocks" && (
+    <p class="marks" aria-hidden="true">
+      <span><i class="m-even" />{t("虚线是 100%：和比较对象一样多", "Dotted line: 100%, as many as the comparison")}</span>
+    </p>
+  )}
   {kind === "cshour" && (
     <p class="legend" aria-hidden="true">
       <span>15%</span>
@@ -417,7 +517,7 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
     </p>
   )}
   {NOTES[kind] && <figcaption>{NOTES[kind]}</figcaption>}
-  <script type="application/json" data-json set:html={JSON.stringify(data)} />
+  {!src && <script type="application/json" data-json set:html={JSON.stringify(data)} />}
 </figure>
 
 <style is:global>
@@ -507,6 +607,9 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
   .bf svg text.num.inv { fill: #fff; }
   .bf svg .picked { fill: none; stroke: var(--ink); stroke-width: 2.5; }
   .bf svg .band { fill: color-mix(in srgb, var(--hot) 10%, transparent); }
+  .bf svg .band2 { fill: color-mix(in srgb, var(--nat) 12%, transparent); }
+  .bf svg .whisker.c-no { stroke: var(--ink-3); }
+  .bf svg .dot.c-no { fill: var(--ink-3); }
   .bf svg .gapfill { fill: color-mix(in srgb, var(--hot) 22%, transparent); }
   .bf .sheet {
     fill: transparent;
@@ -517,6 +620,22 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
   }
   .bf-facilities .art .tall {
     aspect-ratio: 358 / 380;
+  }
+  /* on a slow line the dots may still be on their way */
+  .bf-facilities .art :is(.wide, .tall):empty {
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    animation: bf-wait 900ms var(--ease-out) infinite alternate;
+  }
+  @keyframes bf-wait {
+    to {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bf-facilities .art :is(.wide, .tall):empty {
+      animation: none;
+    }
   }
   @media (width < 960px) {
     .bf .art {
@@ -623,6 +742,15 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
   }
   .bf label em {
     font-style: normal;
+  }
+  .bf .after {
+    flex-basis: 100%;
+  }
+  .bf .after .chips {
+    margin-top: 0;
+  }
+  .bf .after .chips + .chips {
+    margin-top: 8px;
   }
   .bf .knobs {
     flex-direction: column;
@@ -800,6 +928,11 @@ const NOTES: Partial<Record<Props["kind"], string>> = {
     width: 14px;
     height: 12px;
     background: color-mix(in srgb, var(--hot) 22%, transparent);
+  }
+  .bf .marks .m-even {
+    width: 18px;
+    height: 0;
+    border-top: 2px dotted var(--ink-3);
   }
   .bf .marks .m-nat {
     width: 18px;

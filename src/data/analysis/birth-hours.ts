@@ -6,8 +6,8 @@
 import type { Lang } from "../../i18n/ui";
 import type { Analysis, Block } from "./types";
 import type { AnalysisLayout } from "./layout";
-import { CS, D } from "../forms/birth-hours";
-import { csSummary } from "../../scripts/birth/draw";
+import { COUNTRIES, CS, D, type Country } from "../forms/birth-hours";
+import { blockRatios, csSummary } from "../../scripts/birth/draw";
 
 const a = (href: string, text: string) => `<a href="${href}" rel="noopener">${text}</a>`;
 const U = {
@@ -89,6 +89,26 @@ const table = (zh: boolean): Block => ({
   },
 });
 
+// where the missing births are missing from, and whether the day can be chosen (tools/birth/luck.py)
+const blocksOf = (c: Country, from = 8, to = 18, flat = false) => blockRatios(D.countries[c].week, D.countries[c].natural, from, to, flat);
+/** the smallest share of the shortfall outside the day, over three ways of drawing the day and two yardsticks */
+const nightLow = Math.min(...COUNTRIES.flatMap((c) => [[8, 18], [7, 19], [9, 17]].flatMap(([a, b]) => [blocksOf(c, a, b).night, blocksOf(c, a, b, true).night])));
+const SIX = D.chosen.sixDays["medical.day"], SIXN = D.chosen.sixDays["medical.night"], SIXH = D.chosen.sixDays["natural.all"];
+const taianExtra = Math.round((SIX.births[0] * (1 - 1 / SIX.ratio[0])) / 11 / 10) * 10;
+const CUT = D.chosen.cutoff["medical.day"], CUTN = D.chosen.cutoff["medical.night"], CUTA = D.chosen.cutoff["medical.all"], CUT0 = D.chosen.cutoff["medical.h0"];
+const CUTH = D.chosen.cutoff["hospital.day"], CUTC = D.chosen.cutoff["clinic.day"];
+const leap = D.chosen.leapDay["medical.day"].years.map(([, births, usual]) => p0(1 - births / usual));
+/** the same share with only 22 to 6 counted as night */
+const nightNarrow = Math.min(...COUNTRIES.flatMap((c) => [blocksOf(c, 6, 22).night, blocksOf(c, 6, 22, true).night]));
+/** births that would have to change cell, as counts (each country's own year) */
+const movedN = (c: Country) => D.countries[c].n * D.countries[c].tv;
+const movedAll = COUNTRIES.reduce((sum, c) => sum + movedN(c), 0);
+const wan = (x: number) => `${Math.round(x / 1e4)} 万`, thousands = (x: number) => n(Math.round(x / 1e3) * 1000);
+const MOON = D.chosen.moon, FIRSTS = D.chosen.firsts;
+const firstApril = FIRSTS.find(([m]) => m === 4)![1], firstLow = Math.min(...FIRSTS.filter(([m]) => m !== 4).map(([, r]) => r));
+const signedPct = (x: number) => `${x < 0 ? "−" : "+"}${p0(Math.abs(x))}`;
+const signedPt = (x: number) => `${x < 0 ? "−" : "+"}${(Math.abs(x) * 100).toFixed(1)}`;
+
 const zhBlocks: Block[] = [
   { h: "问题", id: "why" },
   "同一种技术到了不同的国家，结果常常不一样。这句话几乎人人都同意，可是很难查。农业机械、移动支付、生成式人工智能，换一个国家，使用的人、花的钱、统计的口径全换了，最后只能比几个总数，再讲一个故事。人们常说瓶颈在四个地方：技术本身够不够好，组织会不会用，制度给了什么激励，社会信不信它。四种说法都讲得通，缺的是一个能把它们分开看的场景。",
@@ -101,6 +121,7 @@ const zhBlocks: Block[] = [
   { h3: "四个国家，四套接生的办法" },
   "选这四国，是因为它们的登记都细到钟点或星期，而接生的组织方式差得很远。日本的出生约一半在产科诊所，有分娩业务的诊所平均约 2 名产科医生，医院约 7.6 名[^facility]；正常分娩不走医疗保险，产妇拿一笔定额的“出产育儿一时金”（2023 年 4 月起为 50 万日元）去付给机构，各地价格不一。剖宫产在四国里做得最少。",
   `美国以医院和医生为主，引产很常见（2023 年 ${p0(us.induced!)}），分娩镇痛（硬膜外或腰麻）是常规（${p0(us.epidural!)}），付费方大多是私人保险或面向低收入者的医疗补助（Medicaid）。巴西公私两套并行：公立系统（SUS）照顾多数人，私立部门剖宫产极多，全国剖宫产率 ${p0(CS.br)}。墨西哥按就业身份分了好几个系统：没有社会保险的人去卫生部（SSA）的医院，正式职工去社会保险局（IMSS），公务员去 ISSSTE，付得起的去私立；全国剖宫产率 ${p0(CS.mx)}。`,
+  "为什么没有中国？本研究没有找到公开的、按钟点或星期汇总的全国出生数据。能看到的是单家医院的记录：北京一家三级医院 2013—2023 年的研究发现，阴道分娩的高峰大多在下午 2 时到 3 时[^wang]，而不在自然钟点偏多的夜里和凌晨；那篇研究没有看剖宫产。中国的出生医学证明记着出生时刻，哪天能按机构类型汇总公开，这里的算法可以原样用上。",
   table(true),
 
   { h: "没有人排班的时候", id: "nature" },
@@ -113,7 +134,7 @@ const zhBlocks: Block[] = [
 
   { h: "剖宫产最少的日本，一周挪得最多", id: "four" },
   "怎样把“偏了多少”压成一个数？把实际一周和自然一周的 168 个格子对应相减，取绝对值加总，再除以二。读法很直白：至少要把这么大比例的出生换一个格子，两个一周才会一模一样。打个比方，一周只有两个格子、自然各占一半，实际是 70% 和 30%，就至少要挪 20%。它是下限，不是被干预的人数：两个方向相反的挪动互相抵消掉的部分看不见。",
-  `结果是：日本 ${p1(jp.tv)}（95% 区间 ${p1(jp.ci![0])}—${p1(jp.ci![1])}），巴西 ${p1(br.tv)}（${p1(br.ci![0])}—${p1(br.ci![1])}），墨西哥 ${p1(mx.tv)}（${p1(mx.ci![0])}—${p1(mx.ci![1])}），美国 ${p1(us.tv)}（${p1(us.ci![0])}—${p1(us.ci![1])}）。从自然钟点里随机抽同样多的出生，偶然起伏能造出的“挪动”不到 1%，这些差距远在偶然之上。换一个说法，把一周当成首尾相接的时间轴，让自然的一周变成实际的一周，平均每个孩子至少要沿时间挪 ${D.rulers.emd_hours.jp.toFixed(1)} 小时（日本）、${D.rulers.emd_hours.us.toFixed(1)} 小时（美国）、${D.rulers.emd_hours.br.toFixed(1)} 小时（巴西）、${D.rulers.emd_hours.mx.toFixed(1)} 小时（墨西哥）。`,
+  `结果是：日本 ${p1(jp.tv)}（95% 区间 ${p1(jp.ci![0])}—${p1(jp.ci![1])}），巴西 ${p1(br.tv)}（${p1(br.ci![0])}—${p1(br.ci![1])}），墨西哥 ${p1(mx.tv)}（${p1(mx.ci![0])}—${p1(mx.ci![1])}），美国 ${p1(us.tv)}（${p1(us.ci![0])}—${p1(us.ci![1])}）。从自然钟点里随机抽同样多的出生，偶然起伏能造出的“挪动”不到 1%，这些差距远在偶然之上。换一个说法，把一周当成首尾相接的时间轴，让自然的一周变成实际的一周，平均每个孩子至少要沿时间挪 ${D.rulers.emd_hours.jp.toFixed(1)} 小时（日本）、${D.rulers.emd_hours.us.toFixed(1)} 小时（美国）、${D.rulers.emd_hours.br.toFixed(1)} 小时（巴西）、${D.rulers.emd_hours.mx.toFixed(1)} 小时（墨西哥）。换成人数，按各国所取的那一年算，四国合起来至少有约 ${wan(movedAll)}个出生换了钟点：美国约 ${wan(movedN("us"))}，巴西约 ${wan(movedN("br"))}，墨西哥约 ${wan(movedN("mx"))}，日本约 ${wan(movedN("jp"))}。`,
   `反直觉的地方在剖宫产。四国剖宫产占比大约是：日本 ${p0(CS.jp)}[^facility]，美国 ${p0(CS.us)}，墨西哥 ${p0(CS.mx)}，巴西 ${p0(CS.br)}。做得最少的国家挪得最多；做得最多的两个国家，一个排第二，一个排第三。“钟点偏移就是剖宫产多少的另一种说法”，在国与国之间不成立。`,
   { slot: "paradox" },
   `可是在国内，这条线常常是成立的。日本医院剖宫产 ${p0(D.jpSurvey.hospital.cs / D.jpSurvey.hospital.births)}、挪动 ${p1(g("jp", "place:hospital").tv)}，诊所 ${p0(D.jpSurvey.clinic.cs / D.jpSurvey.clinic.births)}、${p1(g("jp", "place:clinic").tv)}；巴西营利医院剖宫产 ${p0(g("br", "sector:forprofit").cesarean!)}、挪动 ${p1(g("br", "sector:forprofit").tv)}，公立 ${p0(g("br", "sector:public").cesarean!)}、${p1(g("br", "sector:public").tv)}；墨西哥私立医院 ${p0(g("mx", "sector:private").cesarean!)}、${p1(g("mx", "sector:private").tv)}，卫生部医院 ${p0(g("mx", "sector:ssa").cesarean!)}、${p1(g("mx", "sector:ssa").tv)}。同一套登记、同一套行医习惯之下，多做手术确实意味着更多出生被排过时间。一跨国就接不上了：决定一个国家整体位置的，是别的东西。`,
@@ -123,6 +144,11 @@ const zhBlocks: Block[] = [
   "还有一个必须交代的性质：样本越小，挪动比例算出来越大，因为随机的起伏总会被算成“挪动”。一家一年几百个出生的小医院，直接算出的数会虚高。下面可以亲手抽一抽。",
   { slot: "sampler" },
   `抽 20 个时，算出的比例接近九成；抽 200 个时还有四成上下；抽 2,000 个时仍高出一两个百分点；抽到两万个，才和全部出生的数（日本 ${p0(jp.tv)}）重合。所以每一组都同时算了噪声底。后面逐家机构的分析改看工作时段占比，它不会因为样本小而系统偏高，并且只收一年 500 次出生以上的机构。`,
+
+  { h3: "缺掉的主要是夜里" },
+  "说起钟点偏移，常见的数是周末比工作日少生多少，听上去问题出在医生周末不上班。把一周切成四块看一看：工作日和周末，各分成 8—18 时和其余时间。",
+  { slot: "blocks" },
+  `四个国家缺掉的出生，绝大部分在白天以外：日本 ${p0(blocksOf("jp").night)}，美国 ${p0(blocksOf("us").night)}，巴西 ${p0(blocksOf("br").night)}，墨西哥 ${p0(blocksOf("mx").night)}。周末白天缺得很少：日本是自然该给的 ${p0(blocksOf("jp").ratio[2])}，美国 ${p0(blocksOf("us").ratio[2])}，巴西和墨西哥反而多于自然该给的（${p0(blocksOf("br").ratio[2])}、${p0(blocksOf("mx").ratio[2])}）。换成 7—19 时或 9—17 时划白天，或者拿完全均匀的一周当基准，这个比例最低也有 ${p0(nightLow)}；即使只把 22 时到次日 6 时这八个钟头算作夜里，少掉的部分也至少有 ${p0(nightNarrow)} 落在里面。也就是说，出生主要是从夜里搬进了工作日白天。周末比好算、好比较，却只照到了这件事的一角；本研究把 168 格逐格相减，就是为了不漏掉昼夜之间的搬运。`,
 
   { h: "日本的周末", id: "japan" },
   `日本的形状最清楚。2024 年的 ${n(jp.n)} 次出生里，周末日均只有工作日的 ${p0(jp.weekend)}；上午 9 时和下午 1—2 时各有一道墙，周二下午 1、2 时的出生约是自然钟点的 3 倍。这个形状还在变深：2014 年周末比是 ${p0(T0[2])}，挪动比例 ${p1(T0[1])}；到 2024 年是 ${p0(T1[2])} 和 ${p1(T1[1])}。同一时期出生数从 ${(T0[4] / 1e4).toFixed(0)} 万降到 ${(T1[4] / 1e4).toFixed(0)} 万。医院从 65% 降到 55%，诊所从 80% 降到 70%。`,
@@ -141,6 +167,18 @@ const zhBlocks: Block[] = [
   "节日那天少生，不等于总数少了：孩子总要出来，问题是换到了哪一天。把 2023 年 12 月中下旬逐天摊开，和那个秋天同一星期几的平时相比。",
   { slot: "christmas" },
   `按 10—11 月的平时算，巴西营利医院 23—25 日少了 ${n(-xBF.holiday)} 例，前一周和后几天多出 ${n(xBF.before + xBF.after)} 例；墨西哥私立医院少 ${n(-xMP.holiday)} 例，补回 ${p0(xMP.moved)}。换另外两种“平时”，这两组补回的比例在 ${lo(moved("br.forprofit", "mx.private"))} 到 ${hi(moved("br.forprofit", "mx.private"))} 之间：缺掉的那几天，多半就在近旁生掉了。公立部门是另一回事。巴西公立医院补回 ${lo(moved("br.public"))}—${hi(moved("br.public"))}，结论随基线摇摆；墨西哥卫生部医院三种算法都看不到补回，它整个 12 月都在下行，季节变化盖过了节日。加利福尼亚的一项研究用更宽的窗口看到同一件事：节日当天和之后出生少 18%，缺掉的出生挪到节前 11 天到节后 16 天之间，约一半是剖宫产，高风险的更常改期，婴儿健康上几乎看不出坏处[^jole]。本研究只看前后几天，能确认的是营利和私立机构的缺口多半在近旁补上。日本黄金周前后也明显偏多，但那个时节的基线本身在爬升，算不出可靠的比例。`,
+  { h3: "能不能挑日子" },
+  "前面说的都是挑时段。日子本身能不能挑？有些日子不靠星期几和节假日起作用，要紧的是人怎么看它们。计算之前，量法和对六曜的押注已经写进规则文件[^rule]。",
+  "第一类是六曜。日本很多日历至今印着大安、佛灭等六个字样，按旧历推算，和星期几、节假日都不挂钩：大安宜办喜事，佛灭诸事不宜。押的是：医院和诊所的白天，大安比佛灭多出生 1% 以上；夜里以及助产所和自宅，差别不到 1%。",
+  { slot: "sixdays" },
+  `白天这一条押中了。2014—2024 年的 ${n(SIX.days[0])} 个大安日里，医院和诊所 8—18 时的出生比平时多 ${p1(SIX.ratio[0] - 1)}；${n(SIX.days[5])} 个佛灭日里少 ${p1(1 - SIX.ratio[5])}；两者相差 ${pt(SIX.diff)} 个百分点（95% 区间 ${pt(SIX.diffCi[0])}—${pt(SIX.diffCi[1])}）。夜里 0—6 时相差 ${signedPt(SIXN.diff)} 个百分点，区间跨过零，和押的一样。助产所和自宅相差 ${signedPt(SIXH.diff)} 个百分点，也在 1% 以内，可出生太少，区间宽到几个百分点，这一项算不上检验。折成人数，大安日的白天一年合计多出约 ${n(taianExtra)} 个出生。偏移很小，但出现在该出现的地方。`,
+  `六曜按旧历排，有人会怀疑起作用的其实是月相。六种日子在旧历一个月里每六天轮一回，月初、月中、月末都会碰到：大安日有 ${p1(MOON.nearFullShare[0])} 落在初十三到十七，佛灭日是 ${p1(MOON.nearFullShare[5])}。直接按月相分组，满月前后白天的出生是平时的 ${p1(MOON.full.ratio)}，朔日前后是 ${p1(MOON.new.ratio)}。月亮解释不了大安和佛灭的差别。这一项是看过结果以后补查的。`,
+  "第二类日子换来的东西实在得多。日本按 4 月 1 日分学年：4 月 1 日出生的孩子和此前一年里出生的孩子同级，是班里最小的；4 月 2 日出生的晚一年入学，是下一级里最大的。经济学家 Shigeoka 发现，每年有 1,800 多个出生从截止日前一周挪到后一周[^shigeoka]。他的解释是：同级里年纪大的孩子功课占优，有些家长看重这个长期的好处，胜过早一年入学能省下的托育费用。",
+  { slot: "cutoff" },
+  `2014—2024 年的数据里，这件事看得一清二楚。4 月 1 日医院和诊所白天的出生比平时少 ${p0(1 - CUT.apr1)}，11 年里年年偏少；4 月 2 日多 ${p0(CUT.apr2 - 1)}。分开看白天：医院两天是 ${signedPct(CUTH.apr1 - 1)} 和 ${signedPct(CUTH.apr2 - 1)}，诊所是 ${signedPct(CUTC.apr1 - 1)} 和 ${signedPct(CUTC.apr2 - 1)}。夜里动得少（4 月 1 日 ${signedPct(CUTN.apr1 - 1)}，4 月 2 日 ${signedPct(CUTN.apr2 - 1)}），助产所和自宅看不出缺口。算全天，截止日前一周平均每年少 ${n(Math.round(-CUTA.missingPerYear))} 个出生，后一周多 ${n(Math.round(CUTA.extraPerYear))} 个。换一种对照期，少掉的数在 ${n(Math.round(-CUTA.missingMarchOnly))} 到 ${n(Math.round(-CUTA.missingAprilOnly))} 之间。缺掉的没有全部在后一周出现。4 月 1 日也是日本年度交替、医院人事调动的日子，缺口里可能混着这一部分。是不是每个月的 1 日本来就少生？按前后四周同一星期几比较，4 月 1 日白天只有平时的 ${p0(firstApril)}，2 月到 12 月其余各月的 1 日最低也有 ${p0(firstLow)}。这一项也是看过结果以后补查的。`,
+  `4 月 2 日 0 时那一个钟头也比平时多 ${p0(CUT0.apr2 - 1)}，11 年里有 ${CUT0.apr2Above} 年偏多。Takahashi 报告 2001 年以前这个钟头显著偏多，并怀疑出生证上有不实填报[^takahashi]；按本研究的量法，2014—2024 年它仍然偏多。数据分不清是深夜的出生被记到了第二天，还是有人把产程拖过了零点。`,
+  `2 月 29 日四年才轮到一次。2016、2020、2024 年的这一天，医院和诊所白天的出生比同一星期几分别少 ${leap.join("、")}（2020 年那天是周六，本来就少排分娩）。`,
+  `有办法挑日子，不等于有人去挑。美国一项研究没有发现家长为了让孩子早一年入学而调整出生时间，截止日附近的挪动只出现在截止日碰上周末或节假日的时候[^dce]。在日本，大安只让当天白天多出 ${p0(SIX.ratio[0] - 1)} 上下，学年分界让 4 月 1 日白天少了 ${p0(1 - CUT.apr1)}。挑得多厉害，要看这个日子换得来什么。这是作者的判断。`,
 
   { h: "同一个国家里", id: "inside" },
   `把出生按分娩方式拆开，先看到的是技术本身的指纹。美国 2023 年，自然发动的顺产只有 ${p1(M["us.spontaneous"].tv)} 换了钟点，周末是工作日的 ${p0(M["us.spontaneous"].weekend)}；引产后顺产 ${p1(M["us.induced"].tv)}；试产后剖宫产 ${p1(M["us.trial"].tv)}；不经试产直接做的剖宫产 ${p1(M["us.scheduled"].tv)}，周末只有工作日的 ${p0(M["us.scheduled"].weekend)}，单是早上 8 时这一个钟头就占 14%。美国卫生统计中心用 2013 年数据做过同样的观察[^db200]。巴西和墨西哥也一样：剖宫产的钟面鼓向上午和下午，顺产接近圆。`,
@@ -188,7 +226,7 @@ const zhBlocks: Block[] = [
     "<b>技术本身</b>不是瓶颈。在有分娩方式记录的三个国家，同一种方式的钟面形状相近：剖宫产鼓向白天，顺产大体接近圆。",
     "<b>组织与排班</b>的证据最直接。开台时间、换班处的缺口、节日的空白、麻醉人手与计划分娩，都指向“谁在什么时候有空”。",
     "<b>付费方与规则</b>的作用比预想的小：美国两类主要付费方的钟几乎一样；巴西 2016 年的 39 周规定改了孕周，钟点只挪回一点。巴西的所有制、墨西哥的系统归属差别明显得多，但收费、排班和病人构成都缠在里面，这项研究分不开。",
-    "<b>社会信任与偏好</b>这项研究量不到。私立机构的差距里可能有产妇自己选日子的成分，登记数据分不开。",
+    "<b>偏好</b>能量到一部分：六曜、学年分界和 2 月 29 日都让一些出生换了日子，幅度大小看来取决于这个日子换得来什么。私立机构的差距里有多少是产妇自己选的，登记数据仍分不开；社会信任这一项，本研究没有数据。",
   ] },
   `剖宫产率说的是“做多少”，钟点说的是“什么时候做、谁说了算”，两件事可以分开走：日本做得最少，排得最紧；美国引产越来越多，一周反而变平。把“制度差异”落到一张日程表上，比一句笼统的“国情不同”多给了一个可以测、可以改的地方。这是作者的判断。`,
   "怀疑的人还可以问三件事。第一，是不是病人不一样？巴西和墨西哥只看低风险初产妇，差距大半还在；美国本来就没有多少差距可解释；日本没法检查，这是缺口。第二，排时间难道不好吗？把分娩放在人手最足的时段，本身可能是一项安全措施；1978 年那项研究看到周末出生的围产儿死亡率较高，但只做了粗率比较，作者自己说不能下结论[^macfarlane]。本研究不回答好不好，只回答排了多少。第三，尺子是不是歪的？换成四国合并的、美国的、完全均匀的尺子，日本仍是第一。",
@@ -204,7 +242,8 @@ const zhBlocks: Block[] = [
   "<b>挪动比例</b> $= \\tfrac12\\sum_i |p_i - q_i|$，其中 $p$ 是实际分布，$q$ 是自然钟点。<b>噪声底</b>：从 $q$ 重复抽与该组同样多的出生，取距离的 97.5% 分位。<b>区间</b>：对该组和自然组同时做 2,000 次自助抽样，扣除偏差。<b>搬运距离</b>：把一周看成首尾相接的圆，求把 $q$ 变成 $p$ 平均每个出生至少移动的小时数。",
   "<b>排班模型</b>：周钟约等于 $(1-s)\\,q + s\\,u_{[a,b)}$，$u$ 是工作日 $[a,b)$ 时段内的均匀分布，$a$ 在 6—10 时、$b$ 在 14—20 时之间，最小二乘同时选 $a, b, s$。<b>上限推算</b>：剖宫产中份额 $x$、阴道分娩中份额 $y$ 平均落在五个工作日，其余按自然钟点的周末比；对医疗设施调查的四个年份分别做。",
   "<b>节日缺口</b>：节日当天出生数与前后四周同一星期几（不含节日）的平均相比。<b>低风险初产</b>：初产、单胎、足月（美国另要求头位），巴西用出生证上的 Robson 第 1、2 组。",
-  `事先写的规则、两次澄清和看过主要结果以后补做的内容，都记在${a(U.rule, "规则文件")}里[^rule]。两个押注的结果：第一个按严格版本基本不成立，第二个在巴西和墨西哥成立、在美国不成立。探索性的内容（按分娩方式、十五分钟曲线、机构散点、搬运距离、上限推算与分年缺口、节日前后、按钟点的剖宫产占比）在页面上照此标明。`,
+  "<b>能不能挑日子</b>（只用日本的逐日数据）：旧历按日本时间的朔和中气推算（tools/birth/kyureki.py），用已知的闰月、旧历新年和 2024 年 12 月的六曜日历核对过。对照是前后四周同一星期几的平均；学年截止日用 3 月 5—25 日与 4 月 9—28 日。",
+  `事先写的规则、两次澄清、看过主要结果以后补做的内容，以及后来对六曜的押注（算之前写下），都记在${a(U.rule, "规则文件")}里[^rule]。事先写下的预测里，“国内差距大于国别差距”基本不成立；低风险组的差距在巴西和墨西哥成立、在美国不成立；“大安多于佛灭”在医院和诊所的白天成立。探索性的内容（按分娩方式、十五分钟曲线、机构散点、搬运距离、上限推算与分年缺口、节日前后、按钟点的剖宫产占比、昼夜四块）在页面上照此标明。`,
 
   { h: "数据与局限", id: "data" },
   "日本 e-Stat 出生第 7 表[^jp]，美国卫生统计中心出生公开文件[^us]，巴西 DATASUS 的 SINASC 与机构登记 CNES[^br]，墨西哥卫生部的 SINAC 公开数据[^mx]。下载日期是 2026 年 12 月 31 日和 2027 年 1 月 1 日。页面上的汇总数可以在下载页取得。",
@@ -213,6 +252,7 @@ const zhBlocks: Block[] = [
     "巴西和墨西哥的出生时间由填证人记录，整点和半点略有聚集，影响十五分钟曲线的细节，不影响按小时的结论。",
     "自然钟点样本小且自我选择。换尺子可以检验名次，换不掉“什么才算自然”这个定义。",
     "机构、付费方、产妇选择纠缠在一起，本研究不做因果推断，也不评价哪种安排对母婴更好。",
+    "能不能挑日子只用日本的数据检验：六曜和 4 月 1 日分学年是日本的做法，2 月 29 日没有在其他国家做。",
     "机构层面不公开名称和代码，少于 10 例的格子不公开。",
   ] },
 ];
@@ -229,6 +269,7 @@ const enBlocks: Block[] = [
   { h3: "Four countries, four ways of delivering" },
   "These four record the hour or the weekday, and organise birth very differently. In Japan about half of births happen in obstetric clinics, which average about two obstetric doctors against 7.6 in hospitals[^facility]. Normal birth is outside health insurance: mothers receive a fixed childbirth lump sum (500,000 yen since April 2023) and pay the institution, whose prices vary by region. Japan operates least of the four.",
   `The United States relies on hospitals and doctors; induction is common (${p0(us.induced!)} in 2023) and epidural or spinal pain relief routine (${p0(us.epidural!)}), paid for mostly by private insurance or by Medicaid for those on low incomes. Brazil runs a public system (SUS) alongside a private sector that operates on most of its mothers; the national caesarean share is ${p0(CS.br)}. Mexico splits care by employment: those without social insurance go to health ministry (SSA) hospitals, formal workers to the social security institute (IMSS), civil servants to ISSSTE and those who can pay to private hospitals; the caesarean share is ${p0(CS.mx)}.`,
+  "Why not China? The study found no public national tabulation of births by hour or weekday. What can be seen are single-hospital records: a study of one tertiary hospital in Beijing over 2013–2023 found the peak of vaginal births mostly between 2 and 3 p.m.[^wang], not at night and early morning where nature’s hours run high; it did not look at caesareans. China’s birth certificate records the time of birth. Were it tabulated by type of institution, the same method would apply unchanged.",
   table(false),
 
   { h: "When nobody sets a rota", id: "nature" },
@@ -241,7 +282,7 @@ const enBlocks: Block[] = [
 
   { h: "Japan operates least and moves most", id: "four" },
   "How is the skew put into one number? Subtract nature’s week from the actual week cell by cell, add the absolute differences and halve. It reads simply: at least this share of births would have to change cell for the two weeks to match. If a week had two cells that nature splits evenly and births fell 70 to 30, at least 20% would have to move. It is a floor, not a count of interventions: moves in opposite directions that cancel out are invisible.",
-  `Japan comes out at ${p1(jp.tv)} (95% interval ${p1(jp.ci![0])}–${p1(jp.ci![1])}), Brazil at ${p1(br.tv)} (${p1(br.ci![0])}–${p1(br.ci![1])}), Mexico at ${p1(mx.tv)} (${p1(mx.ci![0])}–${p1(mx.ci![1])}) and the United States at ${p1(us.tv)} (${p1(us.ci![0])}–${p1(us.ci![1])}). Drawing the same number of births at random from nature’s hours would fake less than 1% of movement, so these gaps are far beyond chance. Put another way, treating the week as a loop, turning nature’s week into the real one means carrying each birth at least ${D.rulers.emd_hours.jp.toFixed(1)} hours on average in Japan, ${D.rulers.emd_hours.us.toFixed(1)} in the US, ${D.rulers.emd_hours.br.toFixed(1)} in Brazil and ${D.rulers.emd_hours.mx.toFixed(1)} in Mexico.`,
+  `Japan comes out at ${p1(jp.tv)} (95% interval ${p1(jp.ci![0])}–${p1(jp.ci![1])}), Brazil at ${p1(br.tv)} (${p1(br.ci![0])}–${p1(br.ci![1])}), Mexico at ${p1(mx.tv)} (${p1(mx.ci![0])}–${p1(mx.ci![1])}) and the United States at ${p1(us.tv)} (${p1(us.ci![0])}–${p1(us.ci![1])}). Drawing the same number of births at random from nature’s hours would fake less than 1% of movement, so these gaps are far beyond chance. Put another way, treating the week as a loop, turning nature’s week into the real one means carrying each birth at least ${D.rulers.emd_hours.jp.toFixed(1)} hours on average in Japan, ${D.rulers.emd_hours.us.toFixed(1)} in the US, ${D.rulers.emd_hours.br.toFixed(1)} in Brazil and ${D.rulers.emd_hours.mx.toFixed(1)} in Mexico. Counted in births, taking each country’s year, at least ${(movedAll / 1e6).toFixed(2)} million births would have to change hour: about ${thousands(movedN("us"))} in the US, ${thousands(movedN("br"))} in Brazil, ${thousands(movedN("mx"))} in Mexico and ${thousands(movedN("jp"))} in Japan.`,
   `The surprise is in the caesareans. Their shares are about ${p0(CS.jp)} in Japan[^facility], ${p0(CS.us)} in the US, ${p0(CS.mx)} in Mexico and ${p0(CS.br)} in Brazil. The country that operates least moves most; of the two that operate most, one comes second and one third. ‘A shifted clock is just how many caesareans are done’ does not hold between countries.`,
   { slot: "paradox" },
   `Inside a country, though, the line often holds. Japan’s hospitals operate on ${p0(D.jpSurvey.hospital.cs / D.jpSurvey.hospital.births)} and move ${p1(g("jp", "place:hospital").tv)}, its clinics ${p0(D.jpSurvey.clinic.cs / D.jpSurvey.clinic.births)} and ${p1(g("jp", "place:clinic").tv)}; Brazil’s for-profit hospitals ${p0(g("br", "sector:forprofit").cesarean!)} and ${p1(g("br", "sector:forprofit").tv)}, its public ones ${p0(g("br", "sector:public").cesarean!)} and ${p1(g("br", "sector:public").tv)}; Mexico’s private hospitals ${p0(g("mx", "sector:private").cesarean!)} and ${p1(g("mx", "sector:private").tv)}, its ministry ones ${p0(g("mx", "sector:ssa").cesarean!)} and ${p1(g("mx", "sector:ssa").tv)}. Under one registry and one set of habits, more operating does mean more births with a chosen hour. Across borders it breaks: something else decides where a whole country stands.`,
@@ -251,6 +292,11 @@ const enBlocks: Block[] = [
   "One property has to be stated. The smaller the sample, the larger the share moved comes out, because random ups and downs always count as movement. A small hospital with a few hundred births a year would read too high. Try it yourself.",
   { slot: "sampler" },
   `With 20 births drawn the share comes out near nine-tenths; with 200 it is still about four-tenths; with 2,000 it is still a point or two high; only around 20,000 does it meet the figure for all births (${p0(jp.tv)} for Japan). So every group also has a chance floor. The facility-by-facility analysis further down looks at the weekday-daytime share instead, which small samples do not push upward, and takes only facilities with at least 500 births a year.`,
+
+  { h3: "What goes missing is mostly the night" },
+  "The figure most often quoted for a shifted clock is how many fewer births weekends see, which sounds like a matter of doctors not working weekends. Cut the week in four instead: weekdays and weekends, each into 8 to 18 and the rest.",
+  { slot: "blocks" },
+  `In all four countries the missing births are overwhelmingly outside the daytime: Japan ${p0(blocksOf("jp").night)}, the US ${p0(blocksOf("us").night)}, Brazil ${p0(blocksOf("br").night)}, Mexico ${p0(blocksOf("mx").night)}. Weekend daytime is not short by much: Japan’s is ${p0(blocksOf("jp").ratio[2])} of what nature would give and the US ${p0(blocksOf("us").ratio[2])}, while Brazil’s and Mexico’s are above it (${p0(blocksOf("br").ratio[2])} and ${p0(blocksOf("mx").ratio[2])}). Drawing the day as 7 to 19 or 9 to 17, or measuring against a perfectly even week, the share is never below ${p0(nightLow)}; counting only the eight hours from 22 to 6 as night, at least ${p0(nightNarrow)} of the shortfall still falls there. Births have moved mainly from the night into weekday daytime. The weekend ratio is easy to compute and compare, but it sees only a corner of this; subtracting all 168 cells is what catches the movement between night and day.`,
 
   { h: "Japan’s weekends", id: "japan" },
   `Japan’s shape is the clearest. Among ${n(jp.n)} births in 2024, a weekend day saw ${p0(jp.weekend)} as many as a weekday; walls stand at nine and at one to two, and on a Tuesday those two afternoon hours hold about three times nature’s share. The shape is deepening: in 2014 the weekend ratio was ${p0(T0[2])} and the share moved ${p1(T0[1])}; by 2024 they were ${p0(T1[2])} and ${p1(T1[1])}, while births fell from ${(T0[4] / 1e6).toFixed(2)} million to ${(T1[4] / 1e6).toFixed(2)} million. Hospitals went from 65% to 55%, clinics from 80% to 70%.`,
@@ -269,6 +315,18 @@ const enBlocks: Block[] = [
   "Fewer births on a holiday does not mean fewer births in all: the child arrives some day, and the question is which. Lay late December 2023 out day by day against the usual for the same weekday that autumn.",
   { slot: "christmas" },
   `Taking October and November as usual, Brazil’s for-profit hospitals had ${n(-xBF.holiday)} fewer births on 23–25 December and ${n(xBF.before + xBF.after)} extra in the week before and the days after; Mexico’s private hospitals had ${n(-xMP.holiday)} fewer and made up ${p0(xMP.moved)}. With the other two baselines these two groups make up between ${lo(moved("br.forprofit", "mx.private"))} and ${hi(moved("br.forprofit", "mx.private"))}: most of what was missing arrived close by. Public care differs. Brazil’s public hospitals make up ${lo(moved("br.public"))}–${hi(moved("br.public"))}, depending on the baseline; Mexico’s ministry hospitals show none under any of the three, their births falling all through December so that the season swamps the holiday. A study of California, with a wider window, found the same: 18% fewer births on and just after holidays, the missing ones moved to between 11 days before and 16 days after, caesareans about half of them, high-risk births moved more often, and little sign of harm to the babies[^jole]. This study looks only a few days either side; what it can confirm is that in for-profit and private care most of the gap is filled nearby. Japan’s Golden Week is also flanked by busy days, but its baseline is climbing at that time of year, so no reliable share can be given.`,
+  { h3: "Can the day be chosen?" },
+  "So far this is about choosing the hour. Can the day itself be chosen? Some days act through neither the weekday nor the list of holidays; what matters is how people regard them. The measures, and a bet on the rokuyō, were written into the rule file before computing[^rule].",
+  "The first is the rokuyō. Many Japanese calendars still print six labels, Taian and Butsumetsu among them, which follow the old lunar calendar and have nothing to do with weekdays or holidays: Taian is good for celebrations, Butsumetsu bad for everything. The bet: in hospitals and clinics by day, Taian has at least 1% more births than Butsumetsu; at night, and in birth centres and homes, the difference is under 1%.",
+  { slot: "sixdays" },
+  `The daytime bet came off. On the ${n(SIX.days[0])} Taian days of 2014–2024, births in hospitals and clinics between 8 and 18 ran ${p1(SIX.ratio[0] - 1)} above the usual; on the ${n(SIX.days[5])} Butsumetsu days ${p1(1 - SIX.ratio[5])} below: a gap of ${pt(SIX.diff)} points (95% interval ${pt(SIX.diffCi[0])}–${pt(SIX.diffCi[1])}). At night the two differ by ${signedPt(SIXN.diff)} points, with an interval across zero, as bet. In birth centres and homes the difference is ${signedPt(SIXH.diff)} points, also under 1%, but births are too few and the interval too wide for this to count as a test. In numbers, Taian daytimes add about ${n(taianExtra)} births a year. A small shift, and where one would expect it.`,
+  `The labels follow the old lunar calendar, so one may suspect the Moon. Within a lunar month the six come round every six days, at its start, middle and end alike: ${p1(MOON.nearFullShare[0])} of Taian days and ${p1(MOON.nearFullShare[5])} of Butsumetsu days fall on the 13th to 17th of the lunar month. Grouped by phase instead, daytime births near the full moon are ${p1(MOON.full.ratio)} of the usual and near the new moon ${p1(MOON.new.ratio)}. The Moon does not explain the gap. This was checked after seeing the result.`,
+  "The second kind buys something more solid. Japan’s school year divides after 1 April: a child born that day joins those born over the previous year and is the youngest of the class; one born on 2 April starts a year later and is the oldest of the next. The economist Hitoshi Shigeoka found that more than 1,800 births a year are shifted from the week before the cutoff to the week after[^shigeoka]. His reading: older children in a class do better at school, and some parents value that lasting gain above the childcare saved by starting a year earlier.",
+  { slot: "cutoff" },
+  `The data of 2014–2024 show it plainly. On 1 April, daytime births in hospitals and clinics fall ${p0(1 - CUT.apr1)} short of the usual, short in every one of the 11 years; on 2 April they run ${p0(CUT.apr2 - 1)} over. Apart, by day, the two dates are ${signedPct(CUTH.apr1 - 1)} and ${signedPct(CUTH.apr2 - 1)} in hospitals and ${signedPct(CUTC.apr1 - 1)} and ${signedPct(CUTC.apr2 - 1)} in clinics. Nights move little (${signedPct(CUTN.apr1 - 1)} on 1 April, ${signedPct(CUTN.apr2 - 1)} on 2 April), and birth centres and homes show no gap. Counting all hours, the week before the cutoff is short by ${n(Math.round(-CUTA.missingPerYear))} births a year and the week after has ${n(Math.round(CUTA.extraPerYear))} extra; with another choice of comparison period the shortfall lies between ${n(Math.round(-CUTA.missingMarchOnly))} and ${n(Math.round(-CUTA.missingAprilOnly))}. Not all the missing births reappear the following week. 1 April also opens Japan’s fiscal year, when hospital staff move posts, which may be part of the gap. Is the first of any month short? Against the same weekday in the four weeks either side, daytime births on 1 April are ${p0(firstApril)} of the usual, while the first of every other month from February to December is at least ${p0(firstLow)}. This check too was added after seeing the result.`,
+  `The single hour from midnight on 2 April is also ${p0(CUT0.apr2 - 1)} above usual, high in ${CUT0.apr2Above} of 11 years. Takahashi reported that hour as significantly high until 2001 and suspected fictitious reporting on birth certificates[^takahashi]; by this study’s measure it was still high in 2014–2024. The data cannot tell whether births late in the evening are recorded on the next day or some labours are held past midnight.`,
+  `29 February comes round once in four years. On that day in 2016, 2020 and 2024, daytime births in hospitals and clinics were ${leap[0]}, ${leap[1]} and ${leap[2]} below the same weekday (in 2020 it was a Saturday, with few scheduled births anyway).`,
+  `Having the means to choose a day does not mean anyone will. A United States study found no evidence that parents time births so a child can start school a year sooner; shifts near a cutoff appeared only where it fell on a weekend or holiday[^dce]. In Japan, Taian adds about ${p0(SIX.ratio[0] - 1)} to its daytime, while the school-year line takes ${p0(1 - CUT.apr1)} off the daytime of 1 April. How hard people choose depends on what the day buys. That is the author’s judgment.`,
 
   { h: "Inside a country", id: "inside" },
   `Split by way of birth, the technology’s own fingerprint appears. In the US in 2023, only ${p1(M["us.spontaneous"].tv)} of spontaneous vaginal births had moved, with weekends at ${p0(M["us.spontaneous"].weekend)} of weekdays; induced vaginal births ${p1(M["us.induced"].tv)}; caesareans after labour ${p1(M["us.trial"].tv)}; caesareans without labour ${p1(M["us.scheduled"].tv)}, with weekends at ${p0(M["us.scheduled"].weekend)} and 14% of them in the single hour from 8 a.m. The National Center for Health Statistics saw the same in 2013 data[^db200]. Brazil and Mexico look alike: caesarean clocks bulge into morning and afternoon, vaginal ones are nearly round.`,
@@ -316,7 +374,7 @@ const enBlocks: Block[] = [
     "<b>The technology itself</b> is not the bottleneck. In the three countries that record the way of birth, the same way draws a similar clock: caesareans bulge into the day, vaginal births are close to round.",
     "<b>Organisation and rotas</b> have the most direct evidence. Theatre start times, gaps at handovers, empty holidays, anaesthetists and planned delivery all point to who is free when.",
     "<b>Payers and rules</b> matter less than expected: the two main US payers keep almost the same clock, and Brazil’s 39-week rule of 2016 changed the weeks while moving the hours only a little. Ownership in Brazil and system in Mexico matter far more, but fees, rotas and patient mix are bundled inside them and this study cannot separate them.",
-    "<b>Social trust and preference</b> this study cannot measure. Part of the private-care gap may be mothers choosing dates, which registries cannot separate.",
+    "<b>Preference</b> can partly be measured: the rokuyō, the school-year line and 29 February all move some births to other days, by amounts that seem to follow what the day buys. How much of the private-care gap is mothers’ own choice registries still cannot separate, and the study has no data on social trust.",
   ] },
   "The caesarean rate says how much is done; the hour says when and who decides, and the two can part: Japan operates least and schedules hardest; the US induces more and its week grows flatter. Turning ‘institutions differ’ into a timetable gives something that can be measured and changed, beyond ‘each country is different’. That is the author’s judgment.",
   "A sceptic may ask three more things. Are the patients just different? Among low-risk first births most of the gap remains in Brazil and Mexico; the US had little gap to explain; Japan cannot be checked, which is a hole. Is scheduling bad? Putting births where staff are thickest may be a safety measure; the 1978 study saw higher perinatal mortality for weekend births but compared crude rates only and said so[^macfarlane]. This study does not judge good or bad, only how much is scheduled. Is the ruler crooked? Against the four pooled, the US, or a perfectly even week, Japan is still first.",
@@ -332,7 +390,8 @@ const enBlocks: Block[] = [
   "<b>Share moved</b> $= \\tfrac12\\sum_i |p_i - q_i|$, with $p$ the actual and $q$ the natural distribution. <b>Chance floor</b>: the 97.5th percentile of the distance for samples of the group’s size drawn from $q$. <b>Intervals</b>: 2,000 bootstrap draws of both the group and the natural births, bias removed. <b>Carrying distance</b>: with the week as a loop, the least mean hours each birth must move to turn $q$ into $p$.",
   "<b>Schedule model</b>: the week is about $(1-s)\\,q + s\\,u_{[a,b)}$, $u$ uniform on weekdays between $a$ and $b$, with $a$ from 6 to 10 and $b$ from 14 to 20, chosen with $s$ by least squares. <b>Bound</b>: a share $x$ of caesareans and $y$ of vaginal births fall evenly on the five weekdays, the rest follow nature’s weekend ratio; done for each of the four years of the facility survey.",
   "<b>Holiday gap</b>: births on the day against the mean of the same weekday in the four weeks either side, holidays excluded. <b>Low-risk first births</b>: first, single, at term (and head-down in the US); in Brazil the certificate’s Robson groups 1 and 2.",
-  `The rule written beforehand, two clarifications and what was added after seeing the main results are all logged in the ${a(U.rule, "rule file")}[^rule]. The bets: the first largely failed in its strict form; the second held in Brazil and Mexico and failed in the US. Exploratory parts (by way of birth, quarter-hour curves, facility points, carrying distance, the bound and the gap by year, the days round holidays, caesarean share by hour) are marked as such.`,
+  "<b>Choosing the day</b> (Japan’s daily data only): the old calendar is computed from new moons and principal solar terms in Japan time (tools/birth/kyureki.py) and checked against known leap months, lunar new years and a published calendar of December 2024. The usual is the mean of the same weekday in the four weeks either side; for the school cutoff, 5–25 March and 9–28 April.",
+  `The rule written beforehand, two clarifications, what was added after seeing the main results and a later bet on the rokuyō, written before computing it, are all logged in the ${a(U.rule, "rule file")}[^rule]. Of the predictions written beforehand, a wider gap inside countries than between them largely failed; the low-risk gap held in Brazil and Mexico and failed in the US; more births on Taian than on Butsumetsu held in hospitals and clinics by day. Exploratory parts (by way of birth, quarter-hour curves, facility points, carrying distance, the bound and the gap by year, the days round holidays, caesarean share by hour, the day and night blocks) are marked as such.`,
 
   { h: "Data and limits", id: "data" },
   "Japan’s e-Stat birth table 7[^jp], the NCHS natality public-use files[^us], Brazil’s SINASC and facility register CNES from DATASUS[^br], and Mexico’s SINAC open data[^mx], downloaded on 31 December 2026 and 1 January 2027. The aggregates on this page are on the download page.",
@@ -341,30 +400,38 @@ const enBlocks: Block[] = [
     "Times in Brazil and Mexico are written by whoever fills in the certificate, with some heaping on the hour and half hour; it blurs the quarter-hour detail, not the hourly results.",
     "Nature’s hours rest on a small, self-selected group. Changing the ruler tests the ranking, not the definition of what is natural.",
     "Institutions, payers and mothers’ choices are entangled; the study makes no causal claim and does not judge which arrangement is better for mother or child.",
+    "Choosing the day was tested on Japan only: the rokuyō and the 1 April school line are Japanese, and 29 February was not examined elsewhere.",
     "Facilities are not named or coded, and cells with fewer than 10 births are not published.",
   ] },
 ];
 
-const notes = (zh: boolean): Record<string, string> => ({
-  jp: `${a(U.jp, zh ? "e-Stat 人口动态调查 出生 7 表" : "e-Stat, Vital Statistics, birth table 7")}：${zh ? "出生数，按出生场所、月、日、时，2014—2024 年。" : "births by place, month, day and hour, 2014–2024."}`,
-  us: `${a(U.us, zh ? "美国卫生统计中心出生公开文件" : "NCHS Vital Statistics, natality public-use files")}：2014, 2016, 2018, 2020, 2023。`,
+const notes = (zh: boolean): Record<string, string> => {
+  const colon = zh ? "：" : ": ", stop = zh ? "。" : ".", year = (y: string) => (zh ? `（${y}）` : ` (${y})`);
+  return {
+  jp: `${a(U.jp, zh ? "e-Stat 人口动态调查 出生 7 表" : "e-Stat, Vital Statistics, birth table 7")}${colon}${zh ? "出生数，按出生场所、月、日、时，2014—2024 年。" : "births by place, month, day and hour, 2014–2024."}`,
+  us: `${a(U.us, zh ? "美国卫生统计中心出生公开文件" : "NCHS Vital Statistics, natality public-use files")}${colon}2014, 2016, 2018, 2020, 2023${stop}`,
   br: zh ? `巴西卫生部 DATASUS：SINASC（出生）与 CNES（机构登记），文件服务器 ftp.datasus.gov.br/dissemin/publicos，2013—2023 年中的 ${D.brTrend.public.length} 年。` : `Brazil’s DATASUS: SINASC (births) and CNES (facility register), file server ftp.datasus.gov.br/dissemin/publicos, ${D.brTrend.public.length} years of 2013–2023.`,
-  mx: `${a(U.mx, zh ? "墨西哥卫生部 SINAC 公开数据" : "Mexico’s health ministry, SINAC open data")}：2023。`,
-  facility: `${a(U.facility, zh ? "厚生劳动省《令和 5 年医疗设施（静态·动态）调查》上卷，表 14" : "MHLW, Survey of Medical Institutions 2023, table 14")}：${zh ? "2014、2017、2020、2023 年各年 9 月的分娩、剖宫产与无痛分娩件数。" : "deliveries, caesareans and epidurals in September of 2014, 2017, 2020 and 2023."}`,
-  epidural: `${a(U.epidural, zh ? "厚生劳动省《安全的无痛分娩提供体制》资料（2026 年 2 月 18 日）" : "MHLW deck on the safe provision of epidural birth (18 February 2026)")}${zh ? "；网站登记信息截至 2024 年 8 月，不是全数调查。" : "; website listings as of August 2024, not a complete survey."}`,
+  mx: `${a(U.mx, zh ? "墨西哥卫生部 SINAC 公开数据" : "Mexico’s health ministry, SINAC open data")}${colon}2023${stop}`,
+  facility: `${a(U.facility, zh ? "厚生劳动省《令和 5 年医疗设施（静态·动态）调查》上卷，表 14、表 15（印刷页码第 17 页）" : "MHLW, Survey of Medical Institutions 2023, tables 14 and 15 (p. 17)")}${colon}${zh ? "2014、2017、2020、2023 年各年 9 月的分娩、剖宫产与无痛分娩件数，以及 2023 年分娩机构的担当医师数。" : "deliveries, caesareans and epidurals in September of 2014, 2017, 2020 and 2023, and doctors in charge of births in 2023."}`,
+  epidural: `${a(U.epidural, zh ? "厚生劳动省《安全的无痛分娩提供体制》资料（2026 年 2 月 18 日）" : "MHLW deck on the safe provision of epidural birth (18 February 2026)")}${zh ? "，PDF 第 3、13、18 页；网站登记信息截至 2024 年 8 月，不是全数调查。" : ", PDF pages 3, 13 and 18; website listings as of August 2024, not a complete survey."}`,
   macfarlane: `Macfarlane A. ${a(U.macfarlane, "Variations in number of births and perinatal mortality by day of week in England and Wales")}. BMJ 1978;2:1670–3.`,
   martin: `Martin P, Cortina-Borja M, et al. ${a(U.martin, "Timing of singleton births by onset of labour and mode of birth in NHS maternity units in England, 2005–2014")}. PLOS ONE 2018;13:e0198183.`,
   costa: `Costa-Ramón AM, Rodríguez-González A, Serra-Burriel M, Campillo-Artero C. ${a(U.costa, "It’s about time: Cesarean sections and neonatal health")}. J Health Econ 2018;59:46–59.`,
   tita: `Tita ATN, et al. ${a(U.tita, "Timing of elective repeat cesarean delivery at term and neonatal outcomes")}. N Engl J Med 2009;360:111–20.`,
   arrive: `Grobman WA, et al. ${a(U.arrive, "Labor induction versus expectant management in low-risk nulliparous women")}. N Engl J Med 2018;379:513–23.`,
-  cfm: `${a(U.cfm, zh ? "巴西联邦医学委员会第 2.144/2016 号决议的说明" : "Brazil’s Federal Council of Medicine on Resolution 2,144/2016")}（2016）。`,
-  ans: `${a(U.ans, zh ? "巴西健康保险监管局第 368 号规范决议" : "Brazil’s ANS, Normative Resolution 368")}（2015）。`,
-  law: `${a(U.law, zh ? "厚生劳动省医疗保险部会资料：健康保险法等部分修正法（令和 8 年法律第 31 号）概要" : "MHLW insurance committee papers on the 2026 amendment to the Health Insurance Act (Act No. 31)")}（2026 年 10 月）。`,
+  cfm: `${a(U.cfm, zh ? "巴西联邦医学委员会第 2.144/2016 号决议的说明" : "Brazil’s Federal Council of Medicine on Resolution 2,144/2016")}${year("2016")}${stop}`,
+  ans: `${a(U.ans, zh ? "巴西健康保险监管局第 368 号规范决议" : "Brazil’s ANS, Normative Resolution 368")}${year("2015")}${stop}`,
+  law: `${a(U.law, zh ? "厚生劳动省医疗保险部会资料：健康保险法等部分修正法（令和 8 年法律第 31 号）概要" : "MHLW insurance committee papers on the 2026 amendment to the Health Insurance Act (Act No. 31)")}${year(zh ? "2026 年 10 月" : "October 2026")}${zh ? "，PDF 第 3、4、7 页" : ", PDF pages 3, 4 and 7"}${stop}`,
   db200: `Osterman MJK, Martin JA. ${a(U.db200, "Timing of births by method of delivery: United States, 2013")}. NCHS Data Brief 200, 2015.`,
-  rule: `${a(U.rule, zh ? "研究规则与改动记录" : "The study’s rule and change log")} (tools/birth/rule.md).`,
+  rule: `${a(U.rule, zh ? "研究规则与改动记录" : "The study’s rule and change log")}${zh ? "（tools/birth/rule.md）。" : " (tools/birth/rule.md)."}`,
   jole: `Jacobson M, Kogelnik M, Royer H. ${a("https://doi.org/10.1086/712493", "Holiday, just one day out of life: birth timing and postnatal outcomes")}. J Labor Econ 2021;39(S2):S651–S702.`,
+  shigeoka: `Shigeoka H. ${a("https://www.nber.org/papers/w21402", "School entry cutoff date and the timing of births")}. NBER Working Paper 21402, 2015.`,
+  dce: `Dickert-Conlin S, Elder T. ${a("https://ideas.repec.org/a/eee/ecoedu/v29y2010i5p826-841.html", "Suburban legend: school cutoff dates and the timing of births")}. Econ Educ Rev 2010;29(5):826–841.`,
+  takahashi: `Takahashi M. ${a("https://doi.org/10.1007/s12199-016-0560-0", "The distinctive characteristics of the hourly distribution of live births on specific days in Japan")}. Environ Health Prev Med 2016;21:501–522.`,
+  wang: `Wang D, Wei T, Zhao F, Huang J. ${a("https://doi.org/10.1136/bmjopen-2023-076987", "Fertility policy changes, maternal and foetal characteristics and birth timing patterns at a tertiary referral centre in Beijing")}. BMJ Open 2024;14:e076987.`,
   melo: `Melo L. ${a("https://doi.org/10.1590/0101-41615122lbm", "Restricting the timing of elective CS: evidence from Brazil")}. Estudos Econômicos 2021;51(2):245–283.`,
-});
+  };
+};
 
 /** footnotes are written by name; number them in the order the text first calls them */
 function numbered(blocks: Block[], zh: boolean): { blocks: Block[]; notes: string[] } {
@@ -385,14 +452,14 @@ export const birth: Record<Lang, Analysis> = {
     title: "出生的钟点：同一套接生技术，排出了不同的一周",
     dek: "引产和剖宫产在哪里都是同一套东西。把日本、美国、巴西和墨西哥的 835 万次出生按星期和钟点排开，就能看到这套东西被排进了谁的一周。剖宫产做得最少的日本，离“自然的一周”最远。",
     date: "2027 年 1 月",
-    minutes: 38,
+    minutes: 30,
     ...numbered(zhBlocks, true),
   },
   en: {
     title: "The hour of birth: the same tools, a different week",
     dek: "Induction and caesarean section are the same tools everywhere. Lay 8.35 million births in Japan, the United States, Brazil and Mexico out by weekday and hour and you see whose week those tools were fitted into. Japan, which operates least, sits furthest from nature’s week.",
     date: "January 2027",
-    minutes: 40,
+    minutes: 32,
     ...numbered(enBlocks, false),
   },
 };
@@ -418,12 +485,16 @@ const layout = (zh: boolean): AnalysisLayout => ({
         "<b>国内像剖宫产，国际不像。</b>同一国里，做得多的机构挪得多；跨国以后这条线断了。",
         "<b>不只是病人。</b>只看低风险初产妇，巴西和墨西哥营利、私立机构的偏移大半还在。",
         "<b>排班留痕。</b>换班处的缺口、早上 7 时的开台、节日的空白，都指向谁在什么时候有空。",
+        `<b>缺的主要是夜里。</b>四国少掉的出生至少有 ${p0(Math.min(...COUNTRIES.map((c) => blocksOf(c).night)))} 落在 8—18 时以外，只看周末会漏掉大头。`,
+        `<b>日子也会挑。</b>在日本，大安的白天略多，4 月 1 日的白天少 ${p0(1 - CUT.apr1)}。`,
       ]
     : [
         "<b>Little surgery, tight schedule.</b> Japan operates least and moves most; caesareans cannot explain its weekends.",
         "<b>A line inside countries, not across.</b> Within a country, institutions that operate more move more; across borders the line breaks.",
         "<b>Not just the patients.</b> Among low-risk first births, most of the private-care gap in Brazil and Mexico remains.",
         "<b>Rotas leave marks.</b> Gaps at handovers, starts at seven and empty holidays all point to who is free when.",
+        `<b>Mostly the night.</b> At least ${p0(Math.min(...COUNTRIES.map((c) => blocksOf(c).night)))} of each country’s missing births fall outside 8 to 18; weekends alone miss most of it.`,
+        `<b>Days get chosen too.</b> In Japan, Taian draws slightly more daytime births and 1 April loses ${p0(1 - CUT.apr1)} of them.`,
       ],
   setupPlacement: "back",
   setup: [],
@@ -452,8 +523,8 @@ const layout = (zh: boolean): AnalysisLayout => ({
   after: [],
   appendix: ["method", "data"],
   authors: zh
-    ? ["Dongxu Lee 选题与审定。分析、图表和初稿由 AI 助手协助完成，它是 Anthropic 的产品。全部数字由脚本从四国公开的登记文件算出，规则和改动记录公开。"]
-    : ["Dongxu Lee chose and reviewed the study. An AI assistant, a product of Anthropic, helped with the analysis, figures and draft. Every number is computed by script from the four registries’ public files; the rule and its changes are public."],
+    ? ["选题：Dongxu Lee。资料查找、计算、图表与初稿借助了 AI 助手，文中的判断由作者负责。数字由脚本从四国公开的登记文件算出，规则和改动记录公开。"]
+    : ["Topic: Dongxu Lee. An AI assistant helped find sources, do the calculations, draw the figures and draft the text; the judgements are the author’s own. Numbers are computed by script from the four registries’ public files, and the rule and its changes are public."],
 });
 
 export const birthLayout: Record<Lang, AnalysisLayout> = { zh: layout(true), en: layout(false) };

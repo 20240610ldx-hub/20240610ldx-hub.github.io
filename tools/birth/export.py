@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import luck as L  # noqa: E402
 import metrics as M  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -317,6 +318,23 @@ def main(work: str, jp_dir: str, results: str):
         if group == "all" and year == LATEST[country]:
             office[country] = round(float(clock.c[:5, 9:17].sum() / clock.c.sum()), 6)
 
+    # can the day itself be chosen: Japan's six-day labels, the school-year cutoff and 29 February (luck.py)
+    chosen = L.compute(Path(jp_dir))
+    rows = []
+    for key, v in chosen["sixDays"].items():
+        facility, hours = key.split(".")
+        rows += [["six-day label", facility, hours, name, v["births"][i], v["ratio"][i], *v["ci"][i]] for i, name in enumerate(L.kyureki.NAMES)]
+    for key, v in chosen["cutoffProfile"].items():
+        facility, hours = key.split(".")
+        rows += [["school-year cutoff", facility, hours, day, n, ratio, "", ""] for day, ratio, n in v]
+    for key, v in chosen["leapDay"].items():
+        facility, hours = key.split(".")
+        rows += [["29 February", facility, hours, str(year), n, round(n / usual, 6), "", ""] for year, n, usual in v["years"]]
+    rows += [["moon phase", "medical", "day", k, chosen["moon"][k]["births"], chosen["moon"][k]["ratio"], "", ""] for k in ("full", "new")]
+    rows += [["first of the month", "medical", "day", f"{m}-1", n, ratio, "", ""] for m, ratio, n in chosen["firsts"]]
+    write_csv("japan-chosen-days.csv", ["test", "facility", "hours", "item", "births", "ratio_to_usual", "low95", "high95"],
+              [r for r in rows if r[4] >= MIN])
+
     page = {
         "latest": LATEST,
         "countries": {c: {**facts(f"{c}:{y}:all"), "week": week(f"{c}:{y}:all"), "natural": natural[c],
@@ -335,6 +353,7 @@ def main(work: str, jp_dir: str, results: str):
                     for s in ("public", "nonprofit", "forprofit")},
         "csCells": {g: {"n": [int(x) for x in a[0].ravel()], "cs": [int(x) for x in a[1].ravel()]} for g, a in cells.items()},
         "christmas": xmas,
+        "chosen": chosen,
         "modes": modes,
         "shifts": shifts,
         "usTrend": us_trend,

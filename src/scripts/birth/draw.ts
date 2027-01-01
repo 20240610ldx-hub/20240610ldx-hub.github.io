@@ -507,3 +507,101 @@ export function csSummary(g: CsGroup) {
   };
   return { day: take((d, h) => d < 5 && h >= 8 && h < 18), off: take((d, h) => d >= 5 || h < 6 || h >= 22), tue: g.cs[32] / g.n[32], sun: g.cs[147] / g.n[147] };
 }
+
+// ───────────────────────────────────────────── 19 · where the missing births are missing from
+export interface Land { c: string; name: string; week: number[]; natural: number[] }
+/** the four blocks of a week: weekday daytime, weekday the rest, weekend daytime, weekend the rest */
+export function blockRatios(week: number[], natural: number[], from: number, to: number, flat: boolean) {
+  const p = unit(week), q = flat ? Array(168).fill(1 / 168) : unit(natural);
+  const block = (i: number) => (i < 120 ? 0 : 2) + (i % 24 >= from && i % 24 < to ? 0 : 1);
+  const a = [0, 0, 0, 0], b = [0, 0, 0, 0], short = [0, 0, 0, 0];
+  for (let i = 0; i < 168; i++) {
+    const k = block(i);
+    a[k] += p[i];
+    b[k] += q[i];
+    short[k] += Math.max(0, q[i] - p[i]);
+  }
+  return { ratio: a.map((v, k) => v / b[k]), night: (short[1] + short[3]) / sum(short) };
+}
+export function blocksSVG(lands: Land[], st: { open: boolean; from: number; to: number; flat: boolean }, W: number, lang: Lang) {
+  const zh = lang === "zh", cols = W > 600 ? 4 : 2, gap = W > 600 ? 26 : 18, pw = (W - (cols - 1) * gap) / cols, ph = W > 600 ? 300 : 272;
+  const H = Math.ceil(lands.length / cols) * ph, MAX = 2;
+  const names = zh ? ["工作日", "工作日", "周末", "周末"] : ["Wkday", "Wkday", "Wkend", "Wkend"];
+  const times = zh ? ["白天", "其余", "白天", "其余"] : ["day", "rest", "day", "rest"];
+  let out = "";
+  lands.forEach((l, n) => {
+    const x0 = (n % cols) * (pw + gap), y0 = Math.floor(n / cols) * ph, T = y0 + 40, h = ph - 110, bw = pw / 4;
+    const { ratio, night } = blockRatios(l.week, l.natural, st.from, st.to, st.flat);
+    const y = (v: number) => T + h - (Math.min(v, MAX) / MAX) * h;
+    out += tx(x0, y0 + 16, l.name, "b");
+    out += ln(x0, T + h, x0 + pw, T + h, "axis") + ln(x0, y(1), x0 + pw, y(1), "even");
+    names.forEach((nm, i) => {
+      const cx = x0 + (i + 0.5) * bw;
+      out += tx(cx, T + h + 15, nm, "tiny", "middle") + tx(cx, T + h + 29, times[i], "tiny", "middle");
+      if (!st.open) return;
+      const v = ratio[i];
+      out += rc(cx - bw * 0.32, y(v), bw * 0.64, T + h - y(v), v >= 1.005 ? "over" : "under");
+      out += tx(cx, y(v) - 5, pct(v), "tiny on", "middle");
+    });
+    if (st.open) out += tx(x0, T + h + 52, zh ? `缺口的 ${pct(night)} 在白天以外` : `${pct(night)} of the shortfall`, "key") + (zh ? "" : tx(x0, T + h + 68, "is outside the day", "key"));
+    else out += tx(x0 + pw / 2, T + h / 2, "?", "huge", "middle");
+  });
+  return svg(W, H, out, zh ? "一周分成工作日和周末的白天与其余时间，四国各块的出生是自然钟点的多少" : "Births against nature in four blocks of the week: weekday and weekend, daytime and the rest");
+}
+
+// ───────────────────────────────────────────── 20 · the six-day labels of the old Japanese calendar
+export interface SixSet { ratio: number[]; ci: number[][]; days: number[]; diff: number; diffCi: number[] }
+export const SIX = { order: [0, 3, 2, 4, 1, 5], zh: ["大安", "赤口", "先胜", "友引", "先负", "佛灭"], en: ["Taian", "Shakko", "Sensho", "Tomobiki", "Sakimake", "Butsumetsu"] };
+export function sixSVG(d: SixSet, open: boolean, W: number, lang: Lang) {
+  const zh = lang === "zh", wide = W > 600, H = wide ? 340 : 318, L = 44, R = 8, T = 26, B = wide ? 74 : 88, pw = W - L - R, ph = H - T - B, bw = pw / 6;
+  // a symmetrical scale in steps of half a point that holds every interval
+  const reach = Math.max(0.02, Math.ceil(Math.max(...d.ci.flat().map((v) => Math.abs(v - 1))) * 200) / 200);
+  const y = (v: number) => T + ph / 2 - ((v - 1) / reach) * (ph / 2);
+  let out = "";
+  for (const v of [-reach, -reach / 2, 0, reach / 2, reach]) out += ln(L, y(1 + v), W - R, y(1 + v), v ? "grid" : "even") + tx(L - 6, y(1 + v) + 4, `${v > 0 ? "+" : v < 0 ? "−" : ""}${(Math.abs(v) * 100).toFixed(Number.isInteger(Math.round(reach * 10000) / 200) ? 0 : 1)}%`, "small", "end");
+  out += tx(L, 14, zh ? "比同一星期几的平时" : "Against the usual for the weekday", "small");
+  SIX.order.forEach((k, i) => {
+    const cx = L + (i + 0.5) * bw, cls = k === 0 ? "c-jp" : k === 5 ? "c-us" : "c-no";
+    out += tx(cx, H - B + (wide || i % 2 === 0 ? 20 : 34), SIX[lang][k], wide ? "b" : "small", "middle");
+    if (!open) return;
+    const v = d.ratio[k] - 1;
+    out += ln(cx, y(d.ci[k][0]), cx, y(d.ci[k][1]), `whisker ${cls}`) + `<circle class="dot ${cls}" cx="${n1(cx)}" cy="${n1(y(d.ratio[k]))}" r="6"/>`;
+    out += tx(cx, y(d.ci[k][1]) - 7, `${Math.abs(v) < 0.0005 ? "" : v > 0 ? "+" : "−"}${(Math.abs(v) * 100).toFixed(1)}%`, "small on", "middle");
+  });
+  if (!open) return svg(W, H, out + tx(L + pw / 2, T + ph / 2 + 16, "?", "huge", "middle"), zh ? "先猜，再看六种日子" : "Guess first, then see the six kinds of day");
+  const diff = `${d.diff > 0 ? "+" : "−"}${(Math.abs(d.diff) * 100).toFixed(1)}`, ci = d.diffCi.map((v) => (v * 100).toFixed(1).replace("-", "−")).join(" … ");
+  out += tx(L, H - B + 54, zh ? `大安减佛灭：${diff} 个百分点` : `Taian minus Butsumetsu: ${diff} points`, "b");
+  out += tx(L, H - B + 72, zh ? `95% 区间 ${ci}` : `95% interval ${ci}`, "small");
+  return svg(W, H, out, zh ? "六曜各类日子的出生比平时多或少多少" : "Births on each of the six kinds of day against the usual");
+}
+
+// ───────────────────────────────────────────── 21 · either side of the school-year line
+export type Day = [string, number, number]; // "m-d", births ÷ usual, births
+export function cutoffSVG(days: Day[], st: { open: boolean; guess: number }, W: number, lang: Lang) {
+  const zh = lang === "zh", wide = W > 600, H = wide ? 360 : 320, L = 40, R = 8, T = 34, B = 30, pw = W - L - R, ph = H - T - B, bw = pw / days.length;
+  const devs = days.map((d) => d[1] - 1);
+  const lo = Math.floor(Math.min(-0.5, ...devs) * 10) / 10, hi = Math.ceil(Math.max(0.2, ...devs) * 10) / 10;
+  const y = (v: number) => T + ((hi - v) / (hi - lo)) * ph;
+  let out = "";
+  for (let v = Math.round(lo * 10); v <= Math.round(hi * 10); v += wide ? 1 : 2) out += ln(L, y(v / 10), W - R, y(v / 10), v ? "grid" : "axis") + tx(L - 6, y(v / 10) + 4, `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v) * 10}%`, "small", "end");
+  const first = days.findIndex((d) => d[0] === "4-1");
+  const x = (i: number) => L + i * bw;
+  // the week up to 1 April and the week from 2 April
+  out += rc(x(first - 6), T, 7 * bw, ph, "band") + rc(x(first + 1), T, 7 * bw, ph, "band2");
+  out += tx(x(first - 6) + 3.5 * bw, T - 6, zh ? "截止日前一周" : "Week before", "tiny", "middle") + tx(x(first + 1) + 3.5 * bw, T - 6, zh ? "后一周" : "Week after", "tiny", "middle");
+  days.forEach(([md], i) => {
+    const [m, d] = md.split("-").map(Number);
+    if (md === "3-26" || md === "4-1" || md === "4-2" || md === "4-8" || (wide && md === "4-15") || md === "4-21")
+      out += tx(x(i) + bw / 2 + (md === "4-1" ? -4 : md === "4-2" ? 4 : 0), H - 10, zh ? `${m}/${d}` : `${d} ${m === 3 ? "Mar" : "Apr"}`, "tiny", md === "4-1" || md === "4-21" ? "end" : md === "4-2" ? "start" : "middle");
+  });
+  out += ln(x(first + 1), T - 2, x(first + 1), T + ph, "mark");
+  if (st.open) {
+    days.forEach(([, r], i) => (out += rc(x(i) + 1, Math.min(y(0), y(r - 1)), bw - 2, Math.abs(y(r - 1) - y(0)), r >= 1 ? "over" : "under")));
+    const one = days[first][1] - 1, two = days[first + 1][1] - 1;
+    const signed = (v: number) => `${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 100)}%`;
+    out += tx(x(first) + bw / 2 - 4, y(Math.min(0, one)) + 15, signed(one), "b on", "end") + tx(x(first + 1) + bw / 2 + 4, y(Math.max(0, two)) - 6, signed(two), "b on", "start");
+  } else out += tx(L + pw * 0.76, T + ph / 2 + 12, "?", "huge", "middle");
+  // the reader's guess stays on the chart, named on the side where no bar reaches down to it
+  out += ln(x(first) - 2, y(-st.guess), x(first + 1) + 2, y(-st.guess), "guessline") + tx(x(first + 1) + 7, y(-st.guess) + 4, zh ? `你猜 −${Math.round(st.guess * 100)}%` : `yours −${Math.round(st.guess * 100)}%`, "key on");
+  return svg(W, H, out, zh ? "3 月 25 日到 4 月 21 日每天的出生比平时多或少多少，2014—2024 年合计" : "Births on each day from 25 March to 21 April against the usual, 2014–2024 together");
+}

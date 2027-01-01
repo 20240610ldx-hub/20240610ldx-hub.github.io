@@ -42,18 +42,18 @@ export const birthHours: Study = {
     },
     {
       text: { zh: "即使日本的剖宫产全排在工作日，周末也不该这么空。", en: "Even if every caesarean in Japan fell on a weekday, its weekends would not be this empty." },
-      from: { zh: "发现 04 · 上限", en: "Finding 04 · The bound" },
+      from: { zh: "发现 03 · 日本", en: "Finding 03 · Japan" },
     },
     {
       text: {
         zh: `美国的引产率九年里从 ${pct(D.usTrend[0].induced)} 升到 ${pct(D.usTrend.at(-1)!.induced)}，引产孩子的钟点反而更接近自然。`,
         en: `US induction rose from ${pct(D.usTrend[0].induced)} to ${pct(D.usTrend.at(-1)!.induced)} in nine years, and induced births moved closer to nature’s hours.`,
       },
-      from: { zh: "发现 08 · 规则", en: "Finding 08 · Rules" },
+      from: { zh: "发现 07 · 规则", en: "Finding 07 · Rules" },
     },
     {
       text: { zh: "墨西哥私立医院的计划剖宫产，早上 7 点就开台。", en: "In Mexico’s private hospitals the planned caesareans begin at seven in the morning." },
-      from: { zh: "发现 06 · 排班", en: "Finding 06 · Schedules" },
+      from: { zh: "发现 05 · 排班", en: "Finding 05 · Schedules" },
     },
   ],
   intro: {
@@ -115,7 +115,7 @@ export const birthHours: Study = {
     },
     {
       id: "within",
-      more: "within",
+      more: "inside",
       title: { zh: "同一国里，机构类型的差别多半不如国别大", en: "Inside a country, type of institution mostly matters less than the country" },
       deck: [],
       body: [
@@ -175,8 +175,8 @@ export const birthHours: Study = {
   },
   avail: { line: { zh: "每一类机构的 168 格计数、逐日出生数和汇总指标可以下载", en: "The 168-cell counts for every group, the daily births and the summary measures can be downloaded" } },
   caveat: {
-    zh: "钟点记录的是孩子什么时候生下来，本身不说哪种安排更好；凡涉及母婴结局的话都是别人研究里的相关或因果结论，照原样标明。四个国家的登记口径不同：日本的人口动态统计没有分娩方式，剖宫产比例取自 2023 年 9 月的医疗机构调查；美国公开文件只有月份和星期几；“自然钟点”取自人数很少、也经过自我选择的一群出生。协助本研究的 AI 助手是 Anthropic 的产品。",
-    en: "The hour records when a child was born; on its own it does not say which arrangement is better, and anything said about outcomes comes from other studies, marked as correlation or causal as their authors had it. The four registries differ: Japan’s vital statistics do not record the way of birth, so its caesarean share comes from a survey of medical institutions in September 2023; the US public file gives only month and weekday; and nature’s hours rest on a small and self-selected group of births. The AI assistant that helped with this study is a product of Anthropic.",
+    zh: "钟点记录的是孩子什么时候生下来，本身不说哪种安排更好；凡涉及母婴结局的话都是别人研究里的相关或因果结论，照原样标明。四个国家的登记口径不同：日本的人口动态统计没有分娩方式，剖宫产比例取自 2023 年 9 月的医疗机构调查；美国公开文件只有月份和星期几；“自然钟点”取自人数很少、也经过自我选择的一群出生。",
+    en: "The hour records when a child was born; on its own it does not say which arrangement is better, and anything said about outcomes comes from other studies, marked as correlation or causal as their authors had it. The four registries differ: Japan’s vital statistics do not record the way of birth, so its caesarean share comes from a survey of medical institutions in September 2023; the US public file gives only month and weekday; and nature’s hours rest on a small and self-selected group of births.",
   },
   closing: {
     statement: {

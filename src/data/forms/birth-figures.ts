@@ -2,7 +2,7 @@
  *  gets just the piece of the one figure, as JSON inside it). */
 import type { Lang } from "../../i18n/ui";
 import { D, COUNTRIES, CS, GROUP, NAME, SHORT, foldHours, hourName, type Country } from "./birth-hours";
-import type { BoundData, Clock, CsGroup, Fac, GapRow, Gest, GuessData, Lane, Panel, Point, Series, Target, Xmas, Year } from "../../scripts/birth/draw";
+import type { BoundData, Clock, CsGroup, Day, Fac, GapRow, Gest, GuessData, Land, Lane, Panel, Point, Series, SixSet, Target, Xmas, Year } from "../../scripts/birth/draw";
 
 const unit = (a: number[]) => {
   const t = a.reduce((s, x) => s + x, 0);
@@ -232,3 +232,25 @@ export function samplerData(lang: Lang) {
 }
 
 export { hourName };
+
+export function landData(lang: Lang): Land[] {
+  return COUNTRIES.map((c) => ({ c, name: NAME[c][lang], week: D.countries[c].week, natural: D.countries[c].natural }));
+}
+
+/** the three groups of days each of the two "can the day be chosen" figures can show */
+export const CHOSEN = ["medical.day", "medical.night", "natural.all"] as const;
+export type Chosen = (typeof CHOSEN)[number];
+export function sixData(): Record<Chosen, SixSet> {
+  const s = D.chosen.sixDays as unknown as Record<string, SixSet>;
+  return Object.fromEntries(CHOSEN.map((k) => [k, { ratio: s[k].ratio, ci: s[k].ci, days: s[k].days, diff: s[k].diff, diffCi: s[k].diffCi }])) as Record<Chosen, SixSet>;
+}
+export function cutoffData(): Record<Chosen, Day[]> {
+  const s = D.chosen.cutoffProfile as unknown as Record<string, Day[]>;
+  return Object.fromEntries(CHOSEN.map((k) => [k, s[k]])) as Record<Chosen, Day[]>;
+}
+
+/** figures whose numbers the browser fetches instead of carrying in the page (pages/data/research/birth-hours-figures) */
+export const FETCHED: Record<string, (lang: Lang) => unknown> = {
+  weeks: weekPanels, modes: modeTabs, facilities: facData, shifts: shiftSeries, fit: fitTargets,
+  holidays: yearData, switches: switchData, sampler: samplerData, christmas: christmasData, cshour: csData,
+};

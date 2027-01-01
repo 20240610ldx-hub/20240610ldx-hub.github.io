@@ -10,6 +10,8 @@ import * as G from "./glsl";
 interface Country {
   id: string;
   name: string;
+  /** for the narrow column a phone gives each country */
+  short: string;
   week: number[];
   natural: number[];
   tv: number;
@@ -253,7 +255,7 @@ export async function initBirth(root: HTMLElement) {
   const dayL = D.days.map((d, i) => label(i > 4 ? "l day rest" : "l day", d));
   const hourL = [0, 6, 9, 13, 18, 23].map((h) => ({ h, el: label("l hour", D.hour.replace("{h}", String(h))) }));
   const noteL = [label("l note", D.notes.nine), label("l note", D.notes.one), label("l note", D.notes.weekend)];
-  const panelL = D.countries.map((c) => label("l panel", `<b>${c.name}</b><i>${D.moved} ${Math.round(c.tv * 100)}%</i><i>${D.cs} ${Math.round(c.cs * 100)}%</i>`));
+  const panelL = D.countries.map((c) => label("l panel", `<b><span class="long">${c.name}</span><span class="short">${c.short}</span></b><i>${D.moved} ${Math.round(c.tv * 100)}%</i><i>${D.cs} ${Math.round(c.cs * 100)}%</i>`));
 
   // ------------------------------------------------------------------ state
   let cur = 0, override: number | null = null, scene = -1, levelGoal = 0, level = 0, morph = 1;
@@ -574,6 +576,11 @@ export async function initBirth(root: HTMLElement) {
 
   // ------------------------------------------------------------------ words hung in the picture
   const was = new WeakMap<HTMLElement, string>(), wide = new WeakMap<HTMLElement, number>();
+  let spoken = "";
+  // write only on change: a new text node every frame makes the browser re-match every :has() rule on the page
+  const write = (el: Element, text: string) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
   function put(el: HTMLElement, p: { x: number; y: number; w: number } | null, o: number) {
     if (!p || p.w <= 0 || o < 0.03) {
       if (was.get(el) !== "") (el.style.visibility = "hidden"), was.set(el, "");
@@ -604,7 +611,7 @@ export async function initBirth(root: HTMLElement) {
     // among four, the first quarter carries the two scales for all of them
     const four = smooth(0.8, 1, panels);
     dayL.forEach((el, d) => {
-      el.textContent = tall ? D.daysShort[d] : D.days[d];
+      write(el, tall ? D.daysShort[d] : D.days[d]);
       const x = four ? shown.origin[0] : ox, z = four ? shown.origin[1] : oz;
       const q = project(M, tall ? [x + d - 3, TALL, z - 12.6] : [x - 12.7, TALL, z + d - 3]);
       // on a phone "Monday" would sit on the first hour: the weekend pair alone gives the direction
@@ -639,12 +646,12 @@ export async function initBirth(root: HTMLElement) {
     if (shownState !== said) {
       said = shownState;
       meter.hidden = !(at > 1.02 && panels < 0.4);
-      meterName.textContent = levelGoal || level > 0 ? D.left : D.moved;
-      meterShare.textContent = `${Math.round((off / 2 / CELLS) * 100)}%`;
+      write(meterName, levelGoal || level > 0 ? D.left : D.moved);
+      write(meterShare, `${Math.round((off / 2 / CELLS) * 100)}%`);
       controls.toggleAttribute("data-on", at > 1.1);
       controls.toggleAttribute("data-many", panels > 0.4);
       pourButton.disabled = !(morph > 0.95 && panels < 0.05);
-      pourButton.textContent = D.pour[levelGoal];
+      write(pourButton, D.pour[levelGoal]);
       if (override === null) modeButtons.forEach((b) => b.setAttribute("aria-pressed", String((morph > 0.5) === (b.dataset.modeSet === "1"))));
     }
     const lit = hovered ?? picked;
@@ -653,7 +660,8 @@ export async function initBirth(root: HTMLElement) {
       const p = project(M, [ox + x, Math.max(now[cur][i], 1) * TALL, oz + z]);
       const r = c.week[i] / c.natural[i] - 1, more = Math.round(Math.abs(r) * 100);
       readout.hidden = false;
-      readout.innerHTML = `<b>${D.days[lit.d]} ${D.hour.replace("{h}", String(lit.h))}</b><span>${D.actual} ${(c.week[i] / 1000).toFixed(2)}% · ${D.natural} ${(c.natural[i] / 1000).toFixed(2)}%</span><em class="${r > 0 ? "up" : "down"}">${more < 3 ? D.same : (r > 0 ? D.more : D.fewer).replace("{n}", String(more))}</em>`;
+      const words = `<b>${D.days[lit.d]} ${D.hour.replace("{h}", String(lit.h))}</b><span>${D.actual} ${(c.week[i] / 1000).toFixed(2)}% · ${D.natural} ${(c.natural[i] / 1000).toFixed(2)}%</span><em class="${r > 0 ? "up" : "down"}">${more < 3 ? D.same : (r > 0 ? D.more : D.fewer).replace("{n}", String(more))}</em>`;
+      if (words !== spoken) readout.innerHTML = spoken = words;
       readout.style.transform = `translate(${Math.max(8, Math.min(p.x + 14, W - readout.offsetWidth - 8)).toFixed(0)}px, ${Math.max(8, p.y - readout.offsetHeight - 14).toFixed(0)}px)`;
     } else if (!readout.hidden) readout.hidden = true;
   }

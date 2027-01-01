@@ -8,14 +8,24 @@ const $ = <T extends Element = El>(root: Element, q: string) => root.querySelect
 const all = <T extends Element = El>(root: Element, q: string) => [...root.querySelectorAll<T>(q)];
 const press = (buttons: El[], on: El, attr = "aria-pressed") => buttons.forEach((b) => b.setAttribute(attr, String(b === on)));
 const pc = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
+/** only the chart on show is redrawn: the two widths are separate drawings, and the hidden one would cost as much
+ *  again. Crossing the breakpoint redraws from the latest state. */
+const wideQuery = matchMedia("(min-width: 960px)");
+const latest = new Map<Element, (w: number) => string>();
+const show = (scope: Element, draw: (w: number) => string) => {
+  $(scope, wideQuery.matches ? ".wide" : ".tall").innerHTML = draw(wideQuery.matches ? P.WIDE : P.TALL);
+};
+wideQuery.addEventListener("change", () => latest.forEach((draw, scope) => show(scope, draw)));
 const byWidth = (fig: El, draw: (w: number) => string, scope: Element = fig) => {
-  $(scope, ".wide").innerHTML = draw(P.WIDE);
-  $(scope, ".tall").innerHTML = draw(P.TALL);
+  latest.set(scope, draw);
+  show(scope, draw);
 };
 
 function tooltip(fig: El, find: (target: Element, e: PointerEvent) => string | null) {
   const tip = $(fig, "[data-tip]");
-  const hide = () => (tip.hidden = true);
+  const hide = () => {
+    if (!tip.hidden) tip.hidden = true;
+  };
   fig.addEventListener("pointermove", (e) => {
     const text = find(e.target as Element, e);
     if (!text) return hide();
@@ -529,13 +539,130 @@ const cshour: Init = (fig, data, lang) => {
   });
 };
 
-const KINDS: Record<string, Init> = { guess, weeks, paradox, rulers, bound, modes, groups, facilities, shifts, fit, holidays, rules, switches, sampler, christmas, japangap, cshour };
+/** buttons that hide a chart until the reader has said what they expect; returns the words to answer with */
+function askFirst(fig: El, reveal: () => void, say: (choice: string) => string) {
+  const buttons = all(fig, "[data-guess]"), out = $(fig, "[data-say]"), after = fig.querySelector<El>("[data-after]");
+  buttons.forEach((b) =>
+    b.addEventListener("click", () => {
+      press(buttons, b);
+      out.textContent = say(b.dataset.guess!);
+      if (after) after.hidden = false;
+      reveal();
+    }),
+  );
+}
+
+const blocks: Init = (fig, data, lang) => {
+  const zh = lang === "zh", lands: P.Land[] = data.d, say = $(fig, "[data-say]");
+  const st = { open: false, from: 8, to: 18, flat: false };
+  const paint = () => byWidth(fig, (w) => P.blocksSVG(lands, st, w, lang));
+  const shares = () => lands.map((l) => `${l.name} ${pc(P.blockRatios(l.week, l.natural, st.from, st.to, st.flat).night)}`).join(zh ? "，" : ", ");
+  askFirst(
+    fig,
+    () => {
+      st.open = true;
+      paint();
+    },
+    (choice) => (choice === "most" ? (zh ? "猜对了。" : "Right. ") : zh ? "没有那么少。" : "Not that few. ") + data.reveal,
+  );
+  const hours = all(fig, "[data-hours]"), base = all(fig, "[data-flat]");
+  const redraw = () => {
+    paint();
+    say.textContent = (zh ? "少掉的部分落在白天以外的比例：" : "Share of the shortfall outside the day: ") + shares() + (zh ? "。" : ".");
+  };
+  hours.forEach((b) =>
+    b.addEventListener("click", () => {
+      press(hours, b);
+      [st.from, st.to] = b.dataset.hours!.split("-").map(Number);
+      redraw();
+    }),
+  );
+  base.forEach((b) =>
+    b.addEventListener("click", () => {
+      press(base, b);
+      st.flat = b.dataset.flat === "1";
+      redraw();
+    }),
+  );
+};
+
+const sixdays: Init = (fig, data, lang) => {
+  const sets: Record<string, P.SixSet> = data.d, tabs = all(fig, "[data-set]");
+  let set = "medical.day", open = false;
+  const paint = () => byWidth(fig, (w) => P.sixSVG(sets[set], open, w, lang));
+  askFirst(
+    fig,
+    () => {
+      open = true;
+      paint();
+    },
+    (choice) => data.answers[choice],
+  );
+  tabs.forEach((b) =>
+    b.addEventListener("click", () => {
+      press(tabs, b);
+      set = b.dataset.set!;
+      paint();
+      $(fig, "[data-say]").textContent = data.notes[set];
+    }),
+  );
+};
+
+const cutoff: Init = (fig, data, lang) => {
+  const zh = lang === "zh", sets: Record<string, P.Day[]> = data.d, tabs = all(fig, "[data-set]"), say = $(fig, "[data-say]");
+  const slider = $<HTMLInputElement>(fig, "[data-guess-range]"), out = $(fig, "[data-guess-out]"), show = $(fig, "[data-show]");
+  let set = "medical.day";
+  const st = { open: false, guess: Number(slider.value) / 100 };
+  const paint = () => byWidth(fig, (w) => P.cutoffSVG(sets[set], st, w, lang));
+  slider.addEventListener("input", () => {
+    st.guess = Number(slider.value) / 100;
+    out.textContent = `−${slider.value}%`;
+    paint();
+  });
+  show.addEventListener("click", () => {
+    st.open = true;
+    paint();
+    show.hidden = true;
+    $(fig, "[data-after]").hidden = false;
+    const real = 1 - sets["medical.day"].find((d) => d[0] === "4-1")![1], off = st.guess - real;
+    say.textContent =
+      (Math.abs(off) <= 0.05 ? (zh ? "很接近。" : "Close. ") : off < 0 ? (zh ? "实际少得更多。" : "The real drop is larger. ") : zh ? "实际没有少那么多。" : "The real drop is smaller. ") + data.reveal;
+  });
+  tabs.forEach((b) =>
+    b.addEventListener("click", () => {
+      press(tabs, b);
+      set = b.dataset.set!;
+      paint();
+      say.textContent = data.notes[set];
+    }),
+  );
+};
+
+const KINDS: Record<string, Init> = { guess, weeks, paradox, rulers, bound, modes, groups, facilities, shifts, fit, holidays, rules, switches, sampler, christmas, japangap, cshour, blocks, sixdays, cutoff };
+
+const start = (fig: El, data: { lang: Lang }) => KINDS[fig.dataset.bf!](fig, data, data.lang);
 
 export function initBirthFigures(root: El) {
+  // figures with their numbers in a file of their own wake as the reader comes near; until then they stand as built
+  const near = new IntersectionObserver(
+    (seen) => {
+      for (const { isIntersecting, target } of seen) {
+        if (!isIntersecting) continue;
+        const fig = target as El;
+        near.unobserve(fig);
+        fetch(fig.dataset.src!)
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+          .then((data) => start(fig, data))
+          // a lost connection: try again the next time round
+          .catch(() => setTimeout(() => near.observe(fig), 5000));
+      }
+    },
+    { rootMargin: "1500px 0px" },
+  );
   for (const fig of all(root, "[data-bf]")) {
-    const init = KINDS[fig.dataset.bf!], json = fig.querySelector("[data-json]")?.textContent;
-    if (!init || !json) continue;
-    const data = JSON.parse(json);
-    init(fig, data, data.lang as Lang);
+    if (!KINDS[fig.dataset.bf!]) continue;
+    const json = fig.querySelector("[data-json]")?.textContent;
+    if (json) start(fig, JSON.parse(json));
+    else if (fig.dataset.src) near.observe(fig);
   }
 }

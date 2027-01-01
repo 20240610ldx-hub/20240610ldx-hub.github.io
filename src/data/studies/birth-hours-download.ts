@@ -98,6 +98,16 @@ export const birthHoursDownload: DownloadInfo = {
       ],
     },
     {
+      path: `${base}/japan-chosen-days.csv`,
+      title: { zh: "能不能挑日子", en: "Can the day be chosen?" },
+      format: "CSV",
+      about: { zh: "日本 2014—2024 年：六曜各类日子、3 月 25 日至 4 月 21 日每一天、三个 2 月 29 日的出生数与平时之比。", en: "Japan, 2014–2024: births against the usual on each of the six kinds of day, on each day from 25 March to 21 April, and on three 29 Februaries." },
+      fields: [
+        ["test, facility, hours, item", { zh: "检验、机构（medical 是医院加诊所，natural 是助产所加自宅）、时段、哪一类日子或日期", en: "Test, facility set (medical: hospitals and clinics; natural: birth centres and home), hours, and the kind of day or date (大安 Taian, 赤口 Shakko, 先勝 Sensho, 友引 Tomobiki, 先負 Sakimake, 仏滅 Butsumetsu)" }],
+        ["births, ratio_to_usual, low95, high95", { zh: "出生数、与平时之比、95% 区间（只给六曜）", en: "Births, ratio to the usual, and a 95% interval for the six-day test only" }],
+      ],
+    },
+    {
       path: `${base}/rulers.csv`,
       title: { zh: "换一把尺子", en: "Other rulers" },
       format: "CSV",
