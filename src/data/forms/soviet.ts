@@ -73,7 +73,7 @@ export const SLIPS: Slip[] = [
   {
     from: 6.2,
     to: 7.0,
-    text: { zh: "肉为什么不够？向共产主义走得太快，牲口跟不上。", en: "Why is there no meat? We are marching to communism so fast the cattle cannot keep up." },
-    src: { zh: "CIA 解密的苏联笑话汇编", en: "Declassified CIA list of Soviet jokes" },
+    text: { zh: "“听说明天要下雪。”“这个队我可不排。”", en: "“Snow is due tomorrow.” “Well, that is one queue I’m not joining.”" },
+    src: { zh: "Ben Lewis 转述，Prospect，2006", en: "As retold by Ben Lewis, Prospect, 2006" },
   },
 ];

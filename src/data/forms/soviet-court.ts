@@ -14,7 +14,7 @@ export interface Case {
 
 export const CASES: Case[] = [
   {
-    joke: { zh: "列车停了。勃列日涅夫叫人拉上窗帘、摇晃车厢，装作还在开。", en: "The train stops. Brezhnev has the curtains drawn and the carriage rocked so that it seems to be moving." },
+    joke: { zh: "列车停了。勃列日涅夫拉上窗帘，自己前后摇晃，假装车还在开。", en: "The train stops. Brezhnev pulls down the curtains and rocks back and forth, pretending that it is moving." },
     src: { zh: "CIA 解密的苏联笑话汇编", en: "Declassified CIA list of Soviet jokes" },
     claim: { zh: "勃列日涅夫时期经济停下来了，只是在装作还在走。", en: "Under Brezhnev the economy stopped and only pretended to move." },
     verdict: "half",
@@ -25,18 +25,18 @@ export const CASES: Case[] = [
     more: ["fig-guess", { zh: "看实测线", en: "See the series" }],
   },
   {
-    joke: { zh: "向共产主义走得太快了，牲口跟不上，所以没有肉。", en: "We are marching to communism so fast that the cattle cannot keep up, so there is no meat." },
-    src: { zh: "CIA 解密的苏联笑话汇编", en: "Declassified CIA list of Soviet jokes" },
-    claim: { zh: "苏联人缺肉，是因为养不出肉。", en: "The meat ran short because not enough was produced." },
+    joke: { zh: "“听说明天要下雪。”“这个队我可不排。”", en: "“Snow is due tomorrow.” “Well, that is one queue I’m not joining.”" },
+    src: { zh: "Ben Lewis，Prospect，2006 转述（苏联阵营的经济笑话）", en: "As retold by Ben Lewis, Prospect, 2006 (a Soviet-bloc joke about the economy)" },
+    claim: { zh: "店门口排长队，是因为东西生产不出来。", en: "The queues formed because not enough was produced." },
     verdict: "half",
     why: {
-      zh: "按粮农组织口径，1985 年苏联人均肉类供应 65 公斤，是美国 110 公斤的六成，1961 年只有 40 公斤，产量并没有下降。店里买不到，还因为价格定得低、工资涨得快：钱追着肉跑。",
-      en: "On FAO figures the supply of meat in 1985 was 65 kg a head, 60% of the American 110 kg, and up from 40 kg in 1961, so production had not fallen. The empty shops also came from low fixed prices and fast-rising wages: money was chasing the meat.",
+      zh: "以肉为例。按粮农组织口径，1985 年苏联人均肉类供应 65 公斤，是美国 110 公斤的六成，1961 年只有 40 公斤，产量并没有下降。店里买不到，还因为价格定得低、工资涨得快：钱追着肉跑。",
+      en: "Take meat. On FAO figures the supply of meat in 1985 was 65 kg a head, 60% of the American 110 kg, and up from 40 kg in 1961, so production had not fallen. The empty shops also came from low fixed prices and fast-rising wages: money was chasing the meat.",
     },
     more: ["fig-ruler", { zh: "看肉和热量", en: "Meat and calories" }],
   },
   {
-    joke: { zh: "这家店是不卖鱼的那家；不卖肉的那家在马路对面。", en: "This is the shop with no fish. The shop with no meat is across the street." },
+    joke: { zh: "我们是没有鱼的那家；没有肉的那家在马路对面。", en: "This is the shop with no fish. The shop with no meat is across the street." },
     src: { zh: "CIA 解密的苏联笑话汇编", en: "Declassified CIA list of Soviet jokes" },
     claim: { zh: "短缺是普遍的，不是一两样东西。", en: "Shortage was general, not a matter of one or two goods." },
     verdict: "true",

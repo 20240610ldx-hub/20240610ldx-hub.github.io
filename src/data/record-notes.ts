@@ -460,8 +460,8 @@ export const recordNotes: Record<string, {
         en: 'Rerun, Easterly and Fischer’s CES estimate returns output per worker within 0.2 points a year of their table in each of four decades.',
       },
       scenario: {
-        zh: '假设 1985 年起石油外汇收入停在 1984 年的水平、其他一切不变，1985—1989 年累计会多收约 500 亿美元。',
-        en: 'Had hard-currency oil earnings stayed at their 1984 level from 1985, all else unchanged, the five years to 1989 would have brought in about $50 billion more.',
+        zh: '假设 1985 年起石油外汇收入停在 1984 年的水平、其他一切不变，1985—1989 年累计会多收约 500 亿美元（按盖达尔图 5 的读数；他正文的数字更大）。',
+        en: 'Had hard-currency oil earnings stayed at their 1984 level from 1985, all else unchanged, the five years to 1989 would have brought in about $50 billion more (on Gaidar’s Figure 5; the number in his text is larger).',
       },
       judgment: {
         zh: '长期放缓让体制变脆，1985 年后的财政与货币失控让危机到来，联邦结构决定它以解体收场。',
