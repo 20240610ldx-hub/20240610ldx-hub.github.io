@@ -1,0 +1,71 @@
+---
+/** Turn the switches of what counts as a credential, and watch the share of newcomers move. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const exams = D.exams.filter((e) => e.year >= 1430 && e.year <= 1610);
+const data = { years: exams.map((e) => e.year), n: exams.map((e) => e.n), share: exams.map((e) => e.share), pooled: D.pooled };
+const opts = zh
+  ? [["deg", 2, "功名（进士、举人、贡生、监生）"], ["sheng", 4, "生员"], ["honor", 8, "荣衔与散官"], ["bro", 16, "兄弟"]]
+  : [["deg", 2, "Degrees (graduates, tribute and Academy students)"], ["sheng", 4, "Licentiates"], ["honor", 8, "Honorary and prestige titles"], ["bro", 16, "Brothers"]];
+---
+
+<Fig lang={lang} n={n} name="lab" wide title={zh ? "拨一拨：什么算“有身份”" : "Turn the switches: what counts as a credential?"}>
+  <div data-kj="lab">
+    <script type="application/json" data-json set:html={JSON.stringify(data)} />
+    <fieldset class="kf-row">
+      <legend>{zh ? "看几代" : "Which forebears"}</legend>
+      <label class="tick"><input type="radio" name="kj-gens" value="0" /><span>{zh ? "只看父亲" : "Father only"}</span></label>
+      <label class="tick"><input type="radio" name="kj-gens" value="1" checked /><span>{zh ? "父、祖、曾祖" : "Three generations"}</span></label>
+    </fieldset>
+    <fieldset class="kf-row">
+      <legend>{zh ? "官职之外，还算上" : "Besides office, also count"}</legend>
+      {opts.map(([k, bit, label]) => <label class="tick"><input type="checkbox" data-bit={bit} name={`kj-${k}`} /><span>{label}</span></label>)}
+    </fieldset>
+    <div class="lab-read">
+      <div>
+        <p class="kf-note">{zh ? "1430—1610 年进士中的寒门" : "Newcomers among graduates, 1430–1610"}</p>
+        <p class="kf-big c-han" data-big aria-live="polite">{D.pooled[1]}%</p>
+        <p class="kf-note" data-rule></p>
+      </div>
+      <div class="hundred" data-hundred aria-hidden="true">{Array.from({ length: 100 }, (_, i) => <i class={i < Math.round(D.pooled[1]) ? "h" : ""} />)}</div>
+    </div>
+    <div data-chart data-h="220" style="height:220px" role="img" aria-label={zh ? "各科寒门比例折线" : "Share of newcomers by examination"}></div>
+    <div class="kf-key">
+      <span class="c-han"><i></i>{zh ? "现在的定义" : "Current rule"}</span>
+      <span class="c-ink"><i></i>{zh ? "只看三代官职（比较线）" : "Posts over three generations (for comparison)"}</span>
+    </div>
+  </div>
+  <Fragment slot="cap">
+    {zh ? "折线是每一科的比例，点上去看年份和人数。1586 和 1610 年两榜记兄弟和生员最详细，定义一放宽，下降格外大。" : "One point per examination; touch a point for the year and size. The 1586 and 1610 cohort rosters record brothers and licentiates most fully, so wider rules cut them most."}
+  </Fragment>
+</Fig>
+
+<style>
+  fieldset {
+    border: 0;
+    margin: 0 0 12px;
+    padding: 0;
+  }
+  legend {
+    font-size: 12.5px;
+    color: var(--ink-3);
+    margin-bottom: 6px;
+    width: 100%;
+  }
+  .lab-read {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: end;
+    margin: 14px 0 18px;
+  }
+  @media (max-width: 599px) {
+    .lab-read {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

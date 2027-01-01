@@ -1,0 +1,46 @@
+---
+/** Before the numbers: the reader guesses how many of the Ming graduates had no office behind them. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const p = D.pooled[1];
+---
+
+<Fig lang={lang} n={n} name="guess" title={zh ? "先猜一猜：明代进士里，寒门占几成？" : "Guess first: how many Ming graduates were newcomers?"}>
+  <div data-kj="guess" data-real={p}>
+    <p class="kf-note">{zh ? "这里的寒门指父亲、祖父、曾祖父三代都没有做过官。把滑块拨到你估计的位置，再看登科录。" : "Newcomer here means that none of father, grandfather and great-grandfather had held office. Set the slider where you think, then look at the rosters."}</p>
+    <div class="kf-slide">
+      <label for="kj-guess">{zh ? "我猜" : "My guess"}</label><b data-out>30%</b>
+      <input id="kj-guess" type="range" min="0" max="100" value="30" data-in />
+    </div>
+    <p><button type="button" class="go" data-go>{zh ? "揭晓" : "Show the answer"}</button></p>
+    <div class="g-result" data-result aria-live="polite">
+      <div class="hundred" aria-hidden="true">{Array.from({ length: 100 }, () => <i class="off" />)}</div>
+      <p class="kf-note" data-say data-tpl={zh ? "你猜 {g}%，登科录里是 {r}%。" : "You said {g}%. The rosters say {r}%."}></p>
+    </div>
+  </div>
+  <Fragment slot="cap">
+    {zh
+      ? `每格代表 1%。蓝色是三代无官，朱色是三代有官。CBDB 版本 ${D.release} 中 1430—1610 年 ${D.jinshi.toLocaleString("en-US")} 名进士：${p}%。何炳棣算的明代数是 49.5%，分类和样本与这里不同。`
+      : `One square is 1%. Blue: no office in three generations; vermilion: some. ${D.jinshi.toLocaleString("en-US")} graduates of 1430–1610 in CBDB ${D.release}: ${p}%. Ho’s figure for the Ming was 49.5%, on different categories and samples.`}
+    <noscript>{zh ? `答案：${p}%。` : `Answer: ${p}%.`}</noscript>
+  </Fragment>
+</Fig>
+
+<style>
+  .g-result {
+    margin-top: 16px;
+    display: grid;
+    gap: 10px;
+  }
+  .g-result:not([data-shown]) {
+    display: none;
+  }
+  [data-kj="guess"] {
+    display: grid;
+    gap: 12px;
+  }
+</style>

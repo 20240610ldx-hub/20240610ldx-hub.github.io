@@ -1,0 +1,153 @@
+---
+/** One table of A Silent Revolution read three ways: the make-up of the students, the make-up of the working population, and
+ *  the ratio of the two. */
+import Fig from "./Fig.astro";
+import { CAREERS } from "../../data/forms/keju";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const jobs = zh ? ["单位负责人", "专业技术人员", "商业服务人员", "农林牧渔", "生产运输工人"] : ["Heads of organisations", "Professionals", "Commerce and services", "Farming", "Production and transport"];
+const schools = { pku: zh ? "北京大学" : "Peking University", soochow: zh ? "苏州大学" : "Soochow University" };
+const periods = { early: zh ? "1985—1994" : "1985–1994", late: zh ? "1995—1999" : "1995–1999" };
+const views = zh ? { stu: "占学生", pop: "占职业人口", rate: "机会（两者相除）" } : { stu: "Share of students", pop: "Share of workers", rate: "Chance (one over the other)" };
+const first = CAREERS.pku.late.stu;
+---
+
+<Fig lang={lang} n={n} name="careers" title={zh ? "构成和机会：两所大学学生父母的职业" : "Make-up and chance: what students’ parents did"}>
+  <div data-kj="careers" data-lang={lang}>
+    <script type="application/json" data-json set:html={JSON.stringify({ c: CAREERS, schools })} />
+    <div class="kf-row">
+      {Object.entries(schools).map(([k, v]) => <button type="button" data-school={k} aria-pressed={k === "pku" ? "true" : "false"}>{v}</button>)}
+      {Object.entries(periods).map(([k, v]) => <button type="button" data-period={k} aria-pressed={k === "late" ? "true" : "false"}>{v}</button>)}
+    </div>
+    <div class="kf-row">
+      {Object.entries(views).map(([k, v]) => <button type="button" data-view={k} aria-pressed={k === "stu" ? "true" : "false"}>{v}</button>)}
+    </div>
+    <p class="say" data-say aria-live="polite">{zh ? "1995—1999 年北京大学学生父母的职业构成。" : "What the parents of Peking University students of 1995–1999 did."}</p>
+    <div class="cr-box" data-view="stu">
+      {jobs.map((j, i) => (
+        <div class:list={["cr", i === 3 || i === 4 ? "c-han" : "c-zhu"]}>
+          <span class="name">{j}</span>
+          <span class="track"><i style={`width:${(first[i] / 0.8).toFixed(1)}%`}></i><u></u></span>
+          <b>{first[i].toFixed(1)}%</b>
+        </div>
+      ))}
+    </div>
+    <details>
+      <summary>{zh ? "看全部数字" : "All the figures"}</summary>
+      <div class="all">
+        <table>
+          <thead>
+            <tr><th scope="col">{zh ? "职业" : "Occupation"}</th><th scope="col">{zh ? "人口 1990 / 2000" : "Workers 1990 / 2000"}</th><th scope="col">{zh ? "学生 85—94 / 95—99" : "Students 85–94 / 95–99"}</th></tr>
+          </thead>
+          <tbody>
+            {(["pku", "soochow"] as const).map((k) => (
+              <>
+                <tr><th scope="rowgroup" colspan="3">{schools[k]}</th></tr>
+                {jobs.map((j, i) => <tr><td>{j}</td><td>{CAREERS[k].early.pop[i].toFixed(1)}% / {CAREERS[k].late.pop[i].toFixed(1)}%</td><td>{CAREERS[k].early.stu[i].toFixed(1)}% / {CAREERS[k].late.stu[i].toFixed(1)}%</td></tr>)}
+              </>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  <Fragment slot="cap">
+    {zh
+      ? "梁晨、李中清等《无声的革命》表 3-2（第 114—115 页）。北大按父母任一人的职业归类，苏大只看父亲；原表不含办事人员一类。“负责人”按书中编码包括大多数有职务的人（第 106 页）。苏大的人口一栏是江苏的。“机会”即书中的辈出率，这里按原表两个百分比相除。"
+      : "Liang Chen, James Lee and others, A Silent Revolution, table 3-2 (pp. 114–115). Either parent at Peking University, the father at Soochow; clerical staff are not in the table. “Heads” as the book codes them include most people holding a post (p. 106). Soochow’s population column is Jiangsu’s. “Chance” is the book’s production rate, here one percentage over the other."}
+  </Fragment>
+</Fig>
+
+<style>
+  [data-kj="careers"] {
+    display: grid;
+    gap: 12px;
+  }
+  .say {
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 4.8em;
+  }
+  .cr-box {
+    display: grid;
+    gap: 8px;
+  }
+  .cr {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr) 4.2em;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  :global(html:lang(en)) .cr {
+    grid-template-columns: 10.5em minmax(0, 1fr) 3.6em;
+  }
+  .name {
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+  .track {
+    position: relative;
+    height: 16px;
+    background: color-mix(in srgb, var(--hair) 50%, transparent);
+    border-radius: 2px;
+  }
+  .track i {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    background: currentColor;
+    border-radius: 2px;
+    transition:
+      left 620ms var(--ease-out),
+      width 620ms var(--ease-out);
+  }
+  /* parity: the rate of 1, where a group's share of students equals its share of workers */
+  .track u {
+    position: absolute;
+    inset-block: -5px;
+    left: var(--one, 0);
+    width: 1.5px;
+    background: var(--ink);
+    opacity: 0;
+    transition: opacity 300ms var(--ease-out);
+  }
+  .cr-box[data-view="rate"] .track u {
+    opacity: 1;
+  }
+  .cr b {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    text-align: right;
+  }
+  summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .all {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: 4px 8px 4px 0;
+    border-bottom: 1px solid var(--hair);
+    text-align: left;
+    font-weight: 400;
+  }
+  thead th {
+    color: var(--ink-3);
+  }
+  tbody th {
+    font-weight: 600;
+  }
+</style>

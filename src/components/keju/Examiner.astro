@@ -1,0 +1,79 @@
+---
+/** Take the chief examiner's seat and share out three hundred places among the three rolls. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const free = D.regions.filter((r) => r.year >= 1404 && r.year <= 1424);
+const wavg = (k: "s" | "n_" | "c") => free.reduce((t, r) => t + r[k] * r.known, 0) / free.reduce((t, r) => t + r.known, 0);
+const data = { pop: D.pop1393, free: [wavg("s"), wavg("n_"), wavg("c")] };
+const presets = zh
+  ? [["不分卷（1404—1424 年实况）", "free"], ["洪熙：南六北四", "64"], ["宣德：55 / 35 / 10", "5535"], ["按 1393 年人口", "pop"]]
+  : [["No rolls (as in 1404–1424)", "free"], ["1425: six to four", "64"], ["Xuande: 55 / 35 / 10", "5535"], ["By population, 1393", "pop"]];
+---
+
+<Fig lang={lang} n={n} name="examiner" wide title={zh ? "当一回主考官：三百个名额怎么分" : "Sit as chief examiner: share out three hundred places"}>
+  <div data-kj="examiner" data-lang={lang}>
+    <script type="application/json" data-json set:html={JSON.stringify(data)} />
+    <div class="kf-row presets">{presets.map(([label, k]) => <button type="button" data-preset={k}>{label}</button>)}</div>
+    <div class="sliders">
+      <label class="kf-slide"><span>{zh ? "南卷名额" : "Places for the south"}</span><b data-s-out></b><input type="range" min="0" max="300" step="1" data-s /></label>
+      <label class="kf-slide"><span>{zh ? "中卷名额（其余归北卷）" : "Places for the centre (the rest go north)"}</span><b data-c-out></b><input type="range" min="0" max="90" step="1" data-c /></label>
+    </div>
+    <div class="ex">
+      <table>
+        <thead><tr><th></th><th scope="col">{zh ? "南" : "South"}</th><th scope="col">{zh ? "北" : "North"}</th><th scope="col">{zh ? "中" : "Centre"}</th></tr></thead>
+        <tbody>
+          <tr data-row="places"><th scope="row">{zh ? "名额" : "Places"}</th><td></td><td></td><td></td></tr>
+          <tr data-row="per"><th scope="row">{zh ? "每百万人名额" : "Places per million people"}</th><td></td><td></td><td></td></tr>
+          <tr data-row="line"><th scope="row">{zh ? "录取线（情景分）" : "Pass mark (scenario)"}</th><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+      <p class="kf-note verdict" data-say aria-live="polite"></p>
+    </div>
+  </div>
+  <Fragment slot="cap">{zh ? "录取线是情景推算：三百人从三千名会试考生中取，考生人数按 1393 年人口分配，卷面分服从正态分布（标准差 10），北方均值定为 60，南、中均值由“不分卷时的南北中占比”反推。它说明取舍的方向，不是当年的分数。" : "The pass marks are a scenario: 300 places from 3,000 candidates, split among regions by the 1393 population, with normally distributed marks (standard deviation 10), the northern mean fixed at 60 and the others worked back from the shares without rolls. It shows the direction of the trade, not any real marks."}</Fragment>
+</Fig>
+
+<style>
+  .presets {
+    margin-bottom: 16px;
+  }
+  .sliders {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  th,
+  td {
+    padding: 7px 6px;
+    border-bottom: 1px solid var(--hair);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  th[scope="row"] {
+    text-align: left;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  thead th:nth-child(2) {
+    color: var(--zhu);
+  }
+  thead th:nth-child(3) {
+    color: var(--han);
+  }
+  thead th:nth-child(4) {
+    color: var(--lamp);
+  }
+  .verdict {
+    min-height: 3.2em;
+  }
+</style>

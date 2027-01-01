@@ -1,0 +1,79 @@
+---
+/** Three levers: how many families already hold the credential, how much likelier their sons are, how wide the gate is. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const presets = zh
+  ? [["明代（作者估计）", 0.01, 75, 0.0001], ["父母一代一成上过大学", 0.1, 5, 0.05], ["父母一代近半上过大学", 0.48, 5, 0.05], ["机会完全相同", 0.01, 1, 0.0001]]
+  : [["The Ming (my estimate)", 0.01, 75, 0.0001], ["A tenth of parents had degrees", 0.1, 5, 0.05], ["Half of parents had degrees", 0.48, 5, 0.05], ["Identical chances", 0.01, 1, 0.0001]];
+---
+
+<Fig lang={lang} n={n} name="levers" wide title={zh ? "三个旋钮：榜上寒门有多少" : "Three levers: how many newcomers make the list?"}>
+  <div data-kj="levers" data-lang={lang}>
+    <div class="kf-row presets">
+      {presets.map(([label, f, r, g]) => <button type="button" data-preset data-f={f} data-r={r} data-g={g}>{label}</button>)}
+    </div>
+    <div class="lv">
+      <div class="sliders">
+        <label class="kf-slide"><span>{zh ? "有功名（学历）的人家占全部人家" : "Families that already hold the credential"}</span><b data-f-out></b><input type="range" min="0" max="1000" data-f aria-label={zh ? "有功名人家占比" : "Share of credentialed families"} /></label>
+        <label class="kf-slide"><span>{zh ? "他们的孩子考中概率是别人家的几倍" : "How many times likelier their children pass"}</span><b data-r-out></b><input type="range" min="0" max="1000" data-r aria-label={zh ? "相对机会" : "Relative chance"} /></label>
+        <label class="kf-slide"><span>{zh ? "门宽：全部考生里考中的比例" : "Width of the gate: share of all candidates who pass"}</span><b data-g-out></b><input type="range" min="0" max="1000" data-g aria-label={zh ? "门宽" : "Gate width"} /></label>
+      </div>
+      <div class="res">
+        <p class="kf-note">{zh ? "榜上的寒门" : "Newcomers on the list"}</p>
+        <p class="kf-big c-han" data-share aria-live="polite">—</p>
+        <dl>
+          <dt>{zh ? "寒门孩子考中" : "A newcomer’s child passes"}</dt><dd data-p0></dd>
+          <dt>{zh ? "有功名人家的孩子考中" : "A credentialed family’s child passes"}</dt><dd data-p1></dd>
+        </dl>
+        <p class="kf-note warn" data-cap></p>
+      </div>
+    </div>
+    <div data-chart data-h="210" style="height:210px" role="img" aria-label={zh ? "寒门占比随有功名人家占比的曲线" : "Share of newcomers against the share of credentialed families"}></div>
+  </div>
+  <Fragment slot="cap">{zh ? "寒门占比 =（1 − F）÷（1 − F + R × F），F 是有功名人家的份额，R 是相对机会。门宽只改变两类孩子各自考中的概率，不改变榜上的比例。曲线是当前 R 下的情形，横轴为对数刻度。情景计算，不是数据。" : "Share of newcomers = (1 − F) ÷ (1 − F + R × F), where F is the share of credentialed families and R the relative chance. The width of the gate changes each child’s chance, not the make-up of the list. The curve is for the current R, on a log scale. A scenario, not data."}</Fragment>
+</Fig>
+
+<style>
+  .presets {
+    margin-bottom: 16px;
+  }
+  .lv {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 24px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 639px) {
+    .lv {
+      grid-template-columns: 1fr;
+    }
+  }
+  .sliders {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+  .res dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    margin: 10px 0;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .res dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .warn:empty {
+    display: none;
+  }
+  .warn {
+    color: var(--zhu);
+  }
+</style>

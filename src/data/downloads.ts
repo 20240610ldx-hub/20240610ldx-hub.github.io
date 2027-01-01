@@ -15,6 +15,7 @@ import { kaifengDownload } from "./studies/kaifeng-download";
 import { yellowRiverSiltDownload } from "./studies/yellow-river-silt-download";
 import { grainMovesNorthDownload } from "./studies/grain-moves-north-download";
 import { switchboardDownload } from "./studies/switchboard-operators-download";
+import { examinationMobilityDownload } from "./studies/examination-mobility-download";
 
 export interface DataFile {
   /** under public/ */
@@ -33,6 +34,8 @@ export interface DownloadInfo {
   left: L[];
   version: L;
   bibtex: string;
+  /** a licence other than the page's usual CC BY 4.0, where the source data require one */
+  licence?: { text: L; label: L; href: L };
 }
 
 const upaBase = "/data/research/urban-agriculture-cooling";
@@ -255,4 +258,5 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
   "yellow-river-silt": yellowRiverSiltDownload,
   "grain-moves-north": grainMovesNorthDownload,
   "switchboard-operators": switchboardDownload,
+  "examination-mobility": examinationMobilityDownload,
 };

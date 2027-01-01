@@ -150,6 +150,12 @@ const toc = [
 
     <section id="licence" class="dl-sec">
       <h2>{zh ? "许可" : "Licence"}</h2>
+      {d.licence ? (
+        <p>
+          {d.licence.text[lang]}
+          <a href={d.licence.href[lang]} rel="license noopener">{d.licence.label[lang]}</a>
+        </p>
+      ) : (
       <p>
         {
           ["ai-water-energy", "shrinking-cities", "urban-agriculture-cooling"].includes(slug)
@@ -160,6 +166,7 @@ const toc = [
         }
         <a href={`https://creativecommons.org/licenses/by/4.0/${zh ? "deed.zh-hans" : ""}`} rel="license noopener">{zh ? "许可全文（CC BY 4.0）" : "Read the licence (CC BY 4.0)"}</a>
       </p>
+      )}
     </section>
 
     <section id="cite" class="dl-sec">

@@ -1,0 +1,42 @@
+---
+/** A scenario: the share of first-generation students as parents with degrees become common. */
+import Fig from "./Fig.astro";
+import { GENERATION, GER } from "../../data/forms/keju";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+---
+
+<Fig lang={lang} n={n} name="next" wide title={zh ? "情景：名校里的“第一代大学生”会变少多少" : "Scenario: how far first-generation students might thin out"}>
+  <div data-kj="next" data-lang={lang}>
+    <script type="application/json" data-json set:html={JSON.stringify({ ger: GER, gap: GENERATION })} />
+    <label class="kf-slide"><span>{zh ? "父母上过大学的孩子，进名校的机会是别人的几倍" : "How many times likelier a graduate’s child reaches a leading university"}</span><b data-r-out></b><input type="range" min="10" max="120" step="5" value="40" data-r /></label>
+    <fieldset class="kf-row">
+      <legend>{zh ? "一个孩子至少有一位大学学历父母的比例" : "Share of children with at least one parent who studied"}</legend>
+      <label class="tick"><input type="radio" name="kj-mate" value="same" checked /><span>{zh ? "父母学历相近（约等于毛入学率）" : "Parents alike (about the ratio)"}</span></label>
+      <label class="tick"><input type="radio" name="kj-mate" value="indep" /><span>{zh ? "父母学历互不相关" : "Parents unrelated"}</span></label>
+    </fieldset>
+    <div data-chart data-h="260" style="height:260px" role="img" aria-label={zh ? "按入学年份推算的第一代大学生比例" : "Projected share of first-generation students by admission year"}></div>
+    <div class="kf-key">
+      <span class="c-han"><i></i>{zh ? "按你设的机会" : "At your relative chance"}</span>
+      <span class="c-ink"><i></i>{zh ? "机会完全相同（虚线）" : "Identical chances (dashed)"}</span>
+    </div>
+    <p class="kf-note" data-say aria-live="polite"></p>
+  </div>
+  <Fragment slot="cap">{zh ? "父母一代大学学历份额取其十八岁前后（子女入学年份往前 27 年）的高等教育毛入学率。假定招生规模稳定、相对机会不变。情景，不是预测。" : "The parents’ share with degrees is the gross enrolment ratio 27 years before the child’s admission, when they were about eighteen. Places and relative chance are held fixed. A scenario, not a forecast."}</Fragment>
+</Fig>
+
+<style>
+  fieldset {
+    border: 0;
+    margin: 10px 0 14px;
+    padding: 0;
+  }
+  legend {
+    font-size: 12.5px;
+    color: var(--ink-3);
+    margin-bottom: 6px;
+    width: 100%;
+  }
+</style>

@@ -413,4 +413,32 @@ export const recordNotes: Record<string, {
       },
     },
   },
+  'examination-mobility': {
+    source: {
+      zh: '计数取自中国历代人物传记资料库里的明代登科录与同年录，名额与人口取自《明史》《清史稿》；清代朱墨卷引潘光旦、费孝通（1947），两所大学学籍引《无声的革命》，当代数字取自国家统计局年鉴和公开研究。',
+      en: 'Counts come from the Ming examination and cohort rosters in the China Biographical Database, quotas and population from the histories of the Ming and Qing; the Qing examination papers are counted by Pan and Fei (1947), the two universities’ files by A Silent Revolution, and modern figures come from the statistical yearbook and published studies.',
+    },
+    method: {
+      zh: '一个进士的父、祖、曾祖和兄弟只取同一份录里的记载，官职、功名、荣衔、兄弟分开设开关，逐种定义计算寒门比例，再与按进士存量推算的模型比较。',
+      en: 'For each graduate only the kin recorded by the same roster count; posts, degrees, titles and brothers are switched separately, the share of newcomers is counted under each rule, and it is set against a model of the accumulating stock of official families.',
+    },
+    evidence: {
+      fact: {
+        zh: '1397 年南北榜之后，洪熙元年定南人十分之六、北人十分之四；景泰二年取消分卷的当科，北方进士占比降到 17.9%。',
+        en: 'After the 1397 lists the court fixed six in ten for the south in 1425; in 1451, when the rolls were dropped, the northern share fell to 17.9%.',
+      },
+      estimate: {
+        zh: '1430—1610 年的登科录里，父、祖、曾祖都没有官职的进士约占 57%，把兄弟、功名和荣衔也算上约占 39%。',
+        en: 'In rosters of 1430–1610, about 57% of graduates had no office in three generations, and about 39% once brothers, degrees and titles count.',
+      },
+      scenario: {
+        zh: '按父母一代的高等教育毛入学率推算，即使相对机会不变，名校里第一代大学生的比例在 2040 年代也会明显低于今天。',
+        en: 'Taking parents’ degrees from past enrolment ratios, the share of first-generation students at top universities would be far lower in the 2040s even with relative chances unchanged.',
+      },
+      judgment: {
+        zh: '榜上寒门比例下降本身不能说明考试变得不公平，要分清名额、官宦人家存量和相对机会。',
+        en: 'A falling share of newcomers does not by itself show unfairness: places, the stock of official families and relative chance have to be told apart.',
+      },
+    },
+  },
 };

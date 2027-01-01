@@ -1,0 +1,370 @@
+---
+/**
+ * The examinations study: an opening over the examination hall of Nanjing, cell by cell and lamp by lamp
+ * (scripts/keju/), then the report, whose figures ask the reader to guess, to change the rule, to draw a graduate,
+ * to share out the places and to walk a family down the generations.
+ */
+import Base from "../layouts/Base.astro";
+import Waiting from "../components/Waiting.astro";
+import Opening from "../components/Opening.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Guess from "../components/keju/Guess.astro";
+import Lab from "../components/keju/Lab.astro";
+import Draw from "../components/keju/Draw.astro";
+import PanFei from "../components/keju/PanFei.astro";
+import Careers from "../components/keju/Careers.astro";
+import Eligibility from "../components/keju/Eligibility.astro";
+import Family from "../components/keju/Family.astro";
+import Lineage from "../components/keju/Lineage.astro";
+import Trend from "../components/keju/Trend.astro";
+import Levers from "../components/keju/Levers.astro";
+import Shares from "../components/keju/Shares.astro";
+import Examiner from "../components/keju/Examiner.astro";
+import Qing from "../components/keju/Qing.astro";
+import Gate from "../components/keju/Gate.astro";
+import Intake from "../components/keju/Intake.astro";
+import Compare from "../components/keju/Compare.astro";
+import Next from "../components/keju/Next.astro";
+import Walk from "../components/keju/Walk.astro";
+import D from "../data/studies/examination-mobility-data.json";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+const n0 = (x: number) => x.toLocaleString("en-US");
+
+const lines = [
+  {
+    zh: "1873 年的江南贡院有 20,644 间号舍。把每间当作一百个应考的童生，大致装下清代后期一次应试的两百万人。",
+    en: "In 1873 the Jiangnan hall had 20,644 cells. Let each stand for a hundred candidates and it holds the two million who sat in one late-Qing round.",
+  },
+  { zh: "三万人考过童试，成为生员。", en: "Thirty thousand pass the first examinations and become licentiates." },
+  { zh: "一千五百人过了乡试，成为举人。", en: "Fifteen hundred pass the provincial examinations." },
+  { zh: "三百人过了会试，成为进士。两百万人里，大约六千七百人出一个。", en: "Three hundred pass in the capital: about one in 6,700." },
+  {
+    zh: "按何炳棣算的清代比例，三盏灯里大约只有一盏是“寒门”（蓝色那盏）。这个算法对不对，争了六十年。",
+    en: "By Ho Ping-ti’s reckoning for the Qing, only about one of three lamps is a family without rank: the blue one. Historians have argued about that for sixty years.",
+  },
+  { zh: "1977 年恢复高考。五百七十万人走进考场，二十七万人被录取。", en: "1977: the gaokao returns. 5.7 million sit; 273,000 get in." },
+  { zh: "今天换一把尺子：高等教育毛入学率超过六成。这个数按适龄人口算，和考生的录取比例不是一回事。门开得这么大，还有“寒门”吗？", en: "Today takes another measure: a gross enrolment ratio of over sixty per cent, reckoned against the age group and not against candidates. With a gate this wide, does family still decide who gets through?" },
+];
+const tally = zh
+  ? { cells: ["盏灯亮着", "每盏一百人，约两百万应考者"], old: ["盏灯亮着", "约 {p}"], desks: ["张课桌", "按 1977 年考生数，每张约 276 人"], y1977: ["的课桌亮着", "1977 年：570 万人应考，27.3 万人录取"], y2024: ["毛入学率（2024 年）", "分母换成了适龄人口，不是考生，不能和 4.8% 直接比"] }
+  : { cells: ["lamps lit", "A hundred candidates each: about two million"], old: ["lamps lit", "about {p}"], desks: ["desks", "each about 276 of 1977’s candidates"], y1977: ["of desks lit", "1977: 5.7 million sat, 273,000 admitted"], y2024: ["gross enrolment ratio, 2024", "a new base: the age group, not candidates; not comparable with 4.8%"] };
+const stills = [1, 2, 3, 4, 5, 6, 7];
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="serif" first="/keju/first.avif" night="/keju/first-night.avif" shapes={[["(max-width: 767.98px)", "/keju/first-tall.avif", "/keju/first-tall-night.avif"]]}>
+  <article class="kj-study" data-kj-study>
+    <StudyBar name={zh ? "寒门出贵子吗" : "Who gets through"} slug={slug} lang={lang} current="overview" />
+    <Opening lang={lang} study={s} kind="keju" lines={lines}>
+      <Fragment slot="art">
+        <picture class="first">
+          <source media="(max-width: 767.98px)" data-srcset="/keju/first-tall.avif" />
+          <img data-src="/keju/first.avif" width="1440" height="900" alt="" aria-hidden="true" fetchpriority="high" />
+        </picture>
+        <script is:inline>
+          {
+            const pic = document.currentScript.previousElementSibling, [small, img] = pic.children;
+            // named here and not in the tag, or the browser would fetch the dusk picture for the night as well
+            const its = (f) => (document.documentElement.dataset.mode === "dark" ? f.replace(".avif", "-night.avif") : f);
+            small.srcset = its(small.dataset.srcset);
+            img.src = its(img.dataset.src);
+          }
+        </script>
+        <noscript><img class="first" src="/keju/first.avif" width="1440" height="900" alt="" /></noscript>
+        <canvas role="img" aria-label={zh ? "从高处看一座贡院：两万多间号舍排成一列列，每间一盏灯" : "An examination hall seen from above: twenty thousand cells in rows, a lamp in each"}></canvas>
+        <Waiting lang={lang} until="[data-opening=keju][data-ready],[data-opening=keju][data-flat]" kb={200} say={zh ? "正在点灯" : "Lighting the lamps"} class="beside">
+          <span class="lamps">{Array.from({ length: 9 }, (_, i) => <i style={`--i:${i}`} />)}</span>
+        </Waiting>
+        <div class="hud" data-hud data-words={JSON.stringify(tally)} aria-live="off">
+          <p class="big" data-num>20,644</p>
+          <p class="unit" data-unit>{tally.cells[0]}</p>
+          <p class="sub" data-sub>{tally.cells[1]}</p>
+        </div>
+        <span class="tag" data-tag aria-hidden="true">{zh ? "寒门" : "no rank"}</span>
+        <span class="tag zhu" data-tag aria-hidden="true">{zh ? "有功名人家" : "degree or office"}</span>
+        <span class="tag zhu" data-tag aria-hidden="true">{zh ? "有功名人家" : "degree or office"}</span>
+        <div class="stills" aria-hidden="true">
+          {stills.map((i) => <img data-still={`/keju/still-${i}.avif`} alt="" width="960" height="600" />)}
+        </div>
+      </Fragment>
+      <ul class="kj-legend" role="list" slot="legend">
+        <li><i class="k-lamp" />{zh ? "一盏灯一百人" : "A lamp: a hundred people"}</li>
+        <li><i class="k-zhu" />{zh ? "有功名人家" : "Degree or office"}</li>
+        <li><i class="k-han" />{zh ? "寒门" : "No rank"}</li>
+      </ul>
+    </Opening>
+    <!--soon-->
+    <script>
+      import { initHall } from "../scripts/keju/opening";
+      const root = document.querySelector<HTMLElement>('[data-opening="keju"]');
+      if (root) {
+        initHall(root);
+        // without motion, or without WebGL, the lines come with their pictures
+        const fill = () => {
+          if (!root.hasAttribute("data-flat")) return false;
+          const night = document.documentElement.dataset.mode === "dark";
+          const lines = root.querySelectorAll<HTMLElement>("[data-step]");
+          root.querySelectorAll<HTMLImageElement>("[data-still]").forEach((img, i) => {
+            img.src = night ? img.dataset.still!.replace(".avif", "-night.avif") : img.dataset.still!;
+            img.loading = "lazy";
+            lines[i]?.prepend(img);
+          });
+          return true;
+        };
+        if (!fill()) new MutationObserver((_, o) => fill() && o.disconnect()).observe(root, { attributes: true, attributeFilter: ["data-flat"] });
+      }
+    </script>
+    <StudyReport
+      lang={lang}
+      study={s}
+      facts={[
+        { label: zh ? "名单" : "Rosters", value: zh ? `${D.rosters} 场考试，${n0(D.jinshi)} 名进士` : `${D.rosters} examinations, ${n0(D.jinshi)} graduates` },
+        { label: zh ? "数据" : "Data", value: "CBDB" },
+      ]}
+    >
+      <Guess lang={lang} n={1} slot="guess" />
+      <Eligibility lang={lang} n={2} slot="who" />
+      <Lab lang={lang} n={3} slot="lab" />
+      <Draw lang={lang} n={4} slot="draw" />
+      <PanFei lang={lang} n={5} slot="panfei" />
+      <Family lang={lang} n={6} slot="family" />
+      <Lineage lang={lang} n={7} slot="lineage" />
+      <Trend lang={lang} n={8} slot="trend" />
+      <Levers lang={lang} n={9} slot="levers" />
+      <Shares lang={lang} n={10} slot="shares" />
+      <Examiner lang={lang} n={11} slot="examiner" />
+      <Qing lang={lang} n={12} slot="qing" />
+      <Gate lang={lang} n={13} slot="gate" />
+      <Intake lang={lang} n={14} slot="intake" />
+      <Careers lang={lang} n={15} slot="careers" />
+      <Compare lang={lang} n={16} slot="compare" />
+      <Next lang={lang} n={17} slot="next" />
+      <Walk lang={lang} n={18} slot="walk" />
+    </StudyReport>
+  </article>
+</Base>
+
+<script>
+  // the figures come once the opening stands, so that they never hold it up
+  const report = document.querySelector<HTMLElement>("[data-kj-study] .study-report"), html = document.documentElement;
+  const go = () => report && import("../scripts/keju/figures").then((m) => m.initFigures(report));
+  if (!html.hasAttribute("data-wait")) go();
+  else new MutationObserver((_, o) => { if (!html.hasAttribute("data-wait")) o.disconnect(), go(); }).observe(html, { attributes: true, attributeFilter: ["data-wait"] });
+</script>
+
+<style is:global>
+  html:has(.kj-study) {
+    --ground: #ece6d8;
+    --card: #f5f1e6;
+    --ink: #1d1a15;
+    --ink-2: #4a453a;
+    --ink-3: #6a6355;
+    --hair: #cdc2a9;
+    --han: #25627a;
+    --zhu: #a4402a;
+    --lamp: #a9761c;
+  }
+  html[data-mode="dark"]:has(.kj-study) {
+    --ground: #14151b;
+    --card: #1c1e26;
+    --ink: #ece7da;
+    --ink-2: #c0b9a8;
+    --ink-3: #99917f;
+    --hair: #363844;
+    --han: #7fbfd6;
+    --zhu: #e5805d;
+    --lamp: #ecb254;
+  }
+</style>
+<style>
+  .kj-study {
+    --bg-1: var(--ground);
+    background: var(--ground);
+  }
+  .kj-study :global(.studybar),
+  :global(body:has([data-kj-study]) .site-header) {
+    background: var(--ground);
+  }
+  .kj-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--hair);
+  }
+  .kj-study :global(.study-report) {
+    border-top-color: var(--hair);
+  }
+
+  /* the opening is night (dusk in the light theme), so its words are light in both */
+  .kj-study :global([data-opening="keju"]) {
+    --ground-paper: #1a2038;
+    --fg-1: #f4efe2;
+    --fg-2: #d7d2c6;
+    --fg-3: #b6b3ac;
+    --line: rgb(244 239 226 / 0.26);
+    --veil: radial-gradient(ellipse 46% 38% at 100% 0%, rgb(10 12 24 / 0.5), rgb(10 12 24 / 0) 100%), linear-gradient(90deg, rgb(10 12 24 / 0.78) 0%, rgb(10 12 24 / 0.5) 30%, rgb(10 12 24 / 0) 52%), linear-gradient(0deg, rgb(10 12 24 / 0.72) 0%, rgb(10 12 24 / 0) 15%);
+    margin-top: 0;
+    color: var(--fg-1);
+  }
+  :global(html[data-mode="dark"]) .kj-study :global([data-opening="keju"]) {
+    --ground-paper: #0a0c17;
+  }
+  /* the desks of today are brighter than the cells: a deeper veil under the last two lines */
+  .kj-study :global([data-opening="keju"][data-late]) {
+    --veil: radial-gradient(ellipse 46% 38% at 100% 0%, rgb(10 12 24 / 0.5), rgb(10 12 24 / 0) 100%), linear-gradient(90deg, rgb(10 12 24 / 0.9) 0%, rgb(10 12 24 / 0.74) 32%, rgb(10 12 24 / 0) 58%), linear-gradient(0deg, rgb(10 12 24 / 0.72) 0%, rgb(10 12 24 / 0) 15%);
+  }
+  @media (max-width: 767.98px) {
+    .kj-study :global([data-opening="keju"][data-late]) {
+      --veil: linear-gradient(180deg, rgb(10 12 24 / 0.9) 0%, rgb(10 12 24 / 0.74) 36%, rgb(10 12 24 / 0) 56%), linear-gradient(0deg, rgb(10 12 24 / 0.9) 0%, rgb(10 12 24 / 0.66) 17%, rgb(10 12 24 / 0) 30%);
+    }
+    .kj-study :global([data-opening="keju"]) {
+      --veil: linear-gradient(180deg, rgb(10 12 24 / 0.82) 0%, rgb(10 12 24 / 0.55) 34%, rgb(10 12 24 / 0) 52%), linear-gradient(0deg, rgb(10 12 24 / 0.9) 0%, rgb(10 12 24 / 0.66) 17%, rgb(10 12 24 / 0) 30%);
+    }
+  }
+  .first,
+  canvas,
+  .first :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  canvas {
+    opacity: 0;
+  }
+  :global([data-opening="keju"][data-ready]) canvas {
+    opacity: 1;
+  }
+  :global([data-opening="keju"][data-ready]) .first {
+    visibility: hidden;
+    transition: visibility 0s 900ms;
+  }
+  .hud {
+    position: absolute;
+    right: max(var(--grid-margin), 24px);
+    top: 80px;
+    z-index: 3;
+    text-align: right;
+    font-family: var(--font-sans);
+    color: var(--fg-1);
+    pointer-events: none;
+    text-shadow: 0 0 2px rgb(6 8 16 / 0.9), 0 1px 10px rgb(6 8 16 / 0.95);
+    opacity: clamp(0, calc(1 - var(--exit, 0) * 2), 1);
+  }
+  .hud p {
+    margin: 0;
+  }
+  .hud .big {
+    font-family: var(--font-serif);
+    font-size: clamp(30px, 3.4vw, 52px);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+  .hud .unit {
+    font-size: 14px;
+  }
+  .hud .sub {
+    font-size: 12.5px;
+    color: var(--fg-2);
+  }
+  @media (max-width: 767.98px) {
+    .hud {
+      top: auto;
+      bottom: 64px;
+      right: 16px;
+    }
+    .hud .big {
+      font-size: 28px;
+    }
+  }
+  .tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    translate: -50% -100%;
+    padding: 3px 9px;
+    border: 1px solid #8fd0ff;
+    border-radius: 999px;
+    background: rgb(10 14 30 / 0.78);
+    color: #dff1ff;
+    font: 600 12.5px/1.4 var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .tag.zhu {
+    border-color: #ff8a62;
+    color: #ffe3d8;
+  }
+  .lamps {
+    display: flex;
+    gap: 5px;
+  }
+  .lamps i {
+    width: 8px;
+    height: 12px;
+    border-radius: 2px 2px 1px 1px;
+    background: #f0b35a;
+    opacity: clamp(0.14, calc((var(--p) * 10 - var(--i)) * 1), 1);
+  }
+  .kj-study :global([data-opening="keju"] .waiting) {
+    --wait-ink: #e8e2d2;
+  }
+  .kj-legend {
+    display: flex;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kj-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .kj-legend i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f0b35a;
+    box-shadow: 0 0 6px currentColor;
+  }
+  .kj-legend .k-zhu {
+    background: #ff7a50;
+  }
+  .kj-legend .k-han {
+    background: #8fd0ff;
+  }
+  .stills {
+    display: none;
+  }
+
+  /* without motion: the pictures run down the page with their lines */
+  :global([data-opening="keju"][data-flat]) {
+    --veil: none;
+  }
+  :global([data-opening="keju"][data-flat]) canvas,
+  :global([data-opening="keju"][data-flat]) .hud,
+  :global([data-opening="keju"][data-flat]) .tag {
+    display: none;
+  }
+  :global([data-opening="keju"][data-flat]) .first {
+    visibility: visible;
+    height: 58svh;
+  }
+  :global([data-opening="keju"][data-flat] .lines li img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-bottom: 12px;
+    border-radius: 6px;
+  }
+</style>
