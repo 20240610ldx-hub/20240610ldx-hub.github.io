@@ -1,6 +1,6 @@
 /** What the supply study's download page offers (data/downloads.ts). The CSV files are written by
  *  tools/supply/analyse.py from the files tools/supply/fetch.py downloads; the rules are tools/supply/rule.md. */
-import type { DownloadInfo } from "../downloads";
+import type { DataFile, DownloadInfo } from "../downloads";
 import D from "./supply-chain-data.json";
 
 const base = "/data/research/supply-chain";
@@ -94,7 +94,7 @@ export const supplyDownload: DownloadInfo = {
       about: { zh: "高压酸浸产品的下游：印尼逐月出口的镍冶炼中间品、镍锍和硫酸镍（吨）。", en: "Downstream of sulphur: Indonesia’s monthly exports of nickel intermediates, matte and sulphate, tonnes." },
       fields: [["month, hs750110_t, hs750120_t, hs750300_t, hs282540_t", { zh: "月份与四个税号的出口吨数", en: "Month and tonnes under four tariff codes" }]],
     },
-        ]
+        ] satisfies DataFile[]
       : []),
   ],
   steps: [
