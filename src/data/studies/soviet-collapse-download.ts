@@ -121,7 +121,7 @@ export const sovietCollapseDownload: DownloadInfo = {
   author = {Lee, Dongxu},
   title  = {Why the Soviet line ran out: a long race between two systems},
   year   = {2026},
-  note   = {Version 1. Sources read by 31 December 2026},
+  note   = {Version 1. Sources read by 1 January 2027},
   url    = {https://20240610ldx-hub.github.io/en/research/soviet-collapse/download}
 }`,
 };
