@@ -6,8 +6,8 @@ const base = "/data/research/birth-hours";
 export const birthHoursDownload: DownloadInfo = {
   intro: [
     {
-      zh: "这里是研究用到的全部汇总数：每一组出生在一周 168 个钟点里的分布、每组的几个指标、节日和逐日的出生数、按十五分钟细分的几条曲线，以及巴西和墨西哥逐家机构的点（不含名称和代码）。",
-      en: "Every aggregate the study uses: how each group of births spreads over the 168 hours of a week, the measures for each group, births on holidays and day by day, some curves cut to the quarter hour, and one unnamed point per facility for Brazil and Mexico.",
+      zh: "这里是研究用到的主要汇总数（日本 2014—2024 年逐日分时的计数请从 e-Stat 取）：每一组出生在一周 168 个钟点里的分布、每组的几个指标、节日和逐日的出生数、按十五分钟细分的几条曲线，以及巴西和墨西哥逐家机构的点（不含名称和代码）。",
+      en: "The main aggregates the study uses (Japan’s counts by day and hour for 2014–2024 are at e-Stat): how each group of births spreads over the 168 hours of a week, the measures for each group, births on holidays and day by day, some curves cut to the quarter hour, and one unnamed point per facility for Brazil and Mexico.",
     },
     {
       zh: "原始记录来自日本 e-Stat、美国国家卫生统计中心（NCHS）、巴西 DATASUS 和墨西哥卫生部（DGIS）的公开文件，下载于 2026 年 12 月 31 日和 2027 年 1 月 1 日。少于 10 例的格子不发布。",
@@ -31,6 +31,7 @@ export const birthHoursDownload: DownloadInfo = {
       format: "CSV",
       about: { zh: "挪动比例、周末与工作日之比、工作时段占比、排班份额模型的参数，以及剖宫产、引产、硬膜外的占比。", en: "Share moved, weekend-to-weekday ratio, weekday daytime share, the schedule model’s parameters and the caesarean, induction and epidural shares." },
       fields: [
+        ["births_hour_unknown", { zh: "出生时刻不详的例数；1—9 例时留空", en: "Births with no hour; left blank when 1 to 9" }],
         ["shifted_share, chance_floor", { zh: "挪动比例；从自然钟点随机抽同样多出生会有的 97.5% 上限", en: "Share moved, and the 97.5th percentile that chance alone would give" }],
         ["shifted_low95, shifted_high95", { zh: "自助抽样的 95% 区间（只给各国总体）", en: "Bootstrap 95% interval, whole countries only" }],
         ["scheduled_share, window_start, window_end, schedule_r2", { zh: "“其余按自然钟点、这部分排在工作日某时段”的最小二乘解和拟合优度", en: "Least-squares share scheduled into a weekday window, the window and the fit" }],
@@ -54,7 +55,7 @@ export const birthHoursDownload: DownloadInfo = {
       path: `${base}/gestational-weeks.csv`,
       title: { zh: "孕周分布", en: "Weeks of gestation" },
       format: "CSV",
-      about: { zh: "美国、巴西、墨西哥各组出生的孕周构成。日本的这张表没有孕周。", en: "Gestational age by group for the United States, Brazil and Mexico; Japan’s table has no weeks." },
+      about: { zh: "美国、巴西、墨西哥各组出生的孕周构成（不足 1,000 例、或有格子少于 10 例的组不收）。日本的这张表没有孕周。", en: "Gestational age by group for the United States, Brazil and Mexico, leaving out groups under 1,000 births or with a cell under 10; Japan’s table has no weeks." },
       fields: [["weeks, share", { zh: "lt34、34-36、37—42 周和各自占比", en: "lt34, 34–36, then single weeks, and their shares" }]],
     },
     {

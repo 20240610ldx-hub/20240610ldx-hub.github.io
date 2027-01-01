@@ -37,7 +37,7 @@ export const birthHours: Study = {
   period: { zh: "2014—2024 年", en: "2014–2024" },
   hero: [
     {
-      text: { zh: `${NAME.jp.zh}有 ${moved(jp.tv)}% 的出生，换掉了自然会给它的钟点。`, en: `In ${NAME.jp.en}, ${moved(jp.tv)}% of births sit at an hour other than the one nature would have given them.` },
+      text: { zh: `${NAME.jp.zh}至少有 ${moved(jp.tv)}% 的出生要换一个钟点，一周才和自然的一周一样。`, en: `In ${NAME.jp.en}, at least ${moved(jp.tv)}% of births would have to change hour for its week to match nature’s.` },
       from: { zh: "发现 02 · 四国", en: "Finding 02 · Four countries" },
     },
     {
@@ -84,12 +84,12 @@ export const birthHours: Study = {
     {
       id: "nature",
       more: "nature",
-      title: { zh: "没有人排班的时候，一周几乎是平的", en: "When nobody schedules, the week is nearly flat" },
+      title: { zh: "没有人排班的时候，七天几乎一样", en: "When nobody schedules, the seven days are nearly alike" },
       deck: [],
       body: [
         {
-          zh: `助产所、计划在家和医疗机构以外的出生，周末和工作日几乎一样多，一天里夜间和清晨略多。这就是本研究用来比较的“自然钟点”。`,
-          en: `Births in birth centres, planned home births and births outside health facilities are almost as frequent on weekends as on weekdays, with slightly more at night and early morning. That is the yardstick this study calls nature’s hours.`,
+          zh: `助产所、计划在家和医疗机构以外的出生，周末和工作日几乎一样多；一天之内夜里高、下午低。这就是本研究用来比较的“自然钟点”。`,
+          en: `Births in birth centres, planned home births and births outside health facilities are almost as frequent on weekends as on weekdays; within a day there are more at night and fewer in the afternoon. That is the yardstick this study calls nature’s hours.`,
         },
       ],
     },
@@ -120,24 +120,24 @@ export const birthHours: Study = {
     {
       id: "within",
       more: "inside",
-      title: { zh: "同一国里，机构类型的差别多半不如国别大", en: "Inside a country, type of institution mostly matters less than the country" },
+      title: { zh: "同一国里，医院类型的差别多半不如国别大", en: "Inside a country, type of hospital mostly matters less than the country" },
       deck: [],
       body: [
         {
-          zh: "事先押的是反过来。按支付方分，美国医疗补助与私人保险的钟几乎一样；只有墨西哥几个系统之间的差别超过了国与国之间。",
-          en: "The bet had been the other way round. By payer, US Medicaid and private insurance keep almost the same week; only Mexico’s health systems differ by more than the countries do.",
+          zh: "事先押的是反过来。按原话（含助产所、自宅）它在日、美、墨成立；按后来收紧、只比医院类分组的版本，多半不成立。按支付方分，美国医疗补助与私人保险的钟几乎一样；只有墨西哥几个系统之间的差别超过了国与国之间。",
+          en: "The bet had been the other way round. As first written, counting birth centres and homes, it holds in Japan, the US and Mexico; in the stricter, hospital-only version adopted later it mostly fails. By payer, US Medicaid and private insurance keep almost the same week; only Mexico’s health systems differ by more than the countries do.",
         },
       ],
     },
     {
       id: "rules",
       more: "rules",
-      title: { zh: "规则变了，钟点跟着动，但不一定朝一个方向", en: "When the rules change the week moves, not always the same way" },
+      title: { zh: "规则变了以后，钟点有动，但不一定朝一个方向", en: "After the rules changed the week moved, not always the same way" },
       deck: [],
       body: [
         {
-          zh: "美国引产增加以后，引产的孩子反而分散到了更多钟点；巴西限制了 39 周以前的按需剖宫产，营利医院的一周只挪回一点。",
-          en: "As induction grew in the United States, induced births spread over more hours; after Brazil limited caesareans on request before 39 weeks, the week in for-profit hospitals moved back only a little.",
+          zh: "美国引产增加以后，引产的孩子反而分散到了更多钟点；巴西限制 39 周以前的按需剖宫产以后，营利医院的一周只挪回一点；这些序列没有对照组。",
+          en: "As induction grew in the United States, induced births spread over more hours; after Brazil limited caesareans on request before 39 weeks, the week in for-profit hospitals moved back only a little; these series have no control group.",
         },
       ],
     },
