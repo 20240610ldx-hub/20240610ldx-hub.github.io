@@ -1,0 +1,200 @@
+---
+/**
+ * Change how things are measured and watch what still holds: the window, weight or value, the smallest Gulf share that
+ * counts, and how far out "ordinary" reaches. All 54 combinations are computed ahead (tools/supply/analyse.py).
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { pct } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+type V = Record<string, any>;
+const variants = (D.variants as V[]).map((v) => ({
+  w: v.window, m: v.metric, s: v.share, p: v.pctl, n: v.cells, big: v.big, cut: v.cut,
+  h2: v.h2 ? [v.h2.commodity, v.h2.reporter, v.h2.holds] : null,
+  h3: v.h3 ? [v.h3.byproduct, v.h3.main, v.h3.holds] : null,
+  h4: v.h4 ? [v.h4.jumped, v.h4.flat, v.h4.n, v.h4.holds] : null,
+  h5: v.h5 ? [v.h5.rho, v.h5.holds] : null,
+  h6: v.h6 ? [v.h6.up, v.h6.n, v.h6.holds] : null,
+}));
+const hyp = [
+  { id: "h2", zh: "缺口看货，不看是哪国", en: "The shortfall depends on the good, not the country" },
+  { id: "h3", zh: "副产品（硫、稀有气体）更难补", en: "By-products (sulphur, rare gases) are harder to replace" },
+  { id: "h4", zh: "有“买不到”也有“不买了”", en: "Some could not buy; some did not" },
+  { id: "h5", zh: "“经海峡份额”排不出缺口次序", en: "The Gulf share does not rank the shortfalls" },
+  { id: "h6", zh: "补回来的货换了对象，依赖更集中", en: "Replacement concentrates dependence elsewhere" },
+];
+const count = (id: string) => variants.filter((v) => (v as any)[id]?.at(-1) === true).length;
+const possible = (id: string) => variants.filter((v) => (v as any)[id] !== null && (v as any)[id]?.at(-1) !== null).length;
+const groups = [
+  { key: "w", label: zh ? "窗口" : "Window", opts: [["apr-jul", zh ? "4—7 月" : "April–July"], ["mar-jul", zh ? "3—7 月" : "March–July"], ["apr-last", zh ? "4 月到最新" : "April to latest"]] },
+  { key: "m", label: zh ? "计量" : "Measure", opts: [["kg", zh ? "按重量" : "By weight"], ["usd", zh ? "按金额" : "By value"]] },
+  { key: "s", label: zh ? "海湾份额门槛" : "Gulf-share floor", opts: [["0.05", "5%"], ["0.1", "10%"], ["0.2", "20%"]] },
+  { key: "p", label: zh ? "“平常”的边界" : "“Ordinary” reaches", opts: [["90", zh ? "第 90 百分位" : "90th pct"], ["95", zh ? "第 95" : "95th"], ["99", zh ? "第 99" : "99th"]] },
+];
+const chosen: Record<string, string> = { w: "apr-jul", m: "kg", s: "0.1", p: "95" };
+---
+
+<Plate
+  id="definitions"
+  title={zh ? "换一种量法，结论翻不翻" : "Measure it another way: what survives"}
+  sub={zh ? "下面的开关改变量法。五条假设写在看到数据之前；每换一次，重新判一次。右边的条是 54 种组合里它成立的次数。" : "The switches change how things are measured. All five hypotheses were written before the data; each is judged again at every change. The bars count how many of the 54 combinations it holds in."}
+  layer={zh ? "稳健性" : "Robustness"}
+>
+  {groups.map((g) => (
+    <div class="ctl" role="group" aria-label={g.label}>
+      <span class="lab">{g.label}</span>
+      {g.opts.map(([v, t]) => <button type="button" data-key={g.key} data-value={v} aria-pressed={chosen[g.key] === v ? "true" : "false"}>{t}</button>)}
+    </div>
+  ))}
+  <p class="base" data-base></p>
+  <ul class="list">
+    {hyp.map((h) => (
+      <li data-h={h.id}>
+        <span class="mark" data-mark></span>
+        <span class="what">
+          <b>{zh ? h.zh : h.en}</b>
+          <small data-num></small>
+        </span>
+        <span class="tally">
+          <i style={`width:${(count(h.id) / 54) * 100}%`}></i>
+          <em>{count(h.id)}/{possible(h.id)}</em>
+        </span>
+      </li>
+    ))}
+  </ul>
+  <script type="application/json" data-variants set:html={JSON.stringify(variants)} />
+  <Fragment slot="note">
+    {zh
+      ? "H1（绕行补回不到一半）单独在装船量上判定，见图“装船量”。按金额算时，“缺口”是进口金额的变化，会把涨价抵掉一部分。3—7 月窗口和“4 月到最新”窗口的进口方个数可能少于主窗口。H6 只在主窗口判。"
+      : "H1 (bypass wins back under half) is judged on the loadings alone. Measured by value, the shortfall nets out some of the price rise. The other windows may have fewer importers than the main one; H6 is judged only in the main window."}
+  </Fragment>
+</Plate>
+
+<script>
+  import { pct } from "../../lib/supply-chart";
+  const root = document.getElementById("definitions");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    type V = { w: string; m: string; s: number; p: number; n: number; big?: number; cut?: number; h2: any[] | null; h3: any[] | null; h4: any[] | null; h5: any[] | null; h6: any[] | null };
+    const variants = JSON.parse(root.querySelector("[data-variants]")!.textContent!) as V[];
+    const chosen: Record<string, string> = { w: "apr-jul", m: "kg", s: "0.1", p: "95" };
+    const num: Record<string, (a: any[]) => string> = {
+      h2: ([c, r]) => (zh ? `只看货类能解释 ${c?.toFixed(2)}，只看进口方 ${r?.toFixed(2)}（调整 R²）` : `Commodity explains ${c?.toFixed(2)}, importer ${r?.toFixed(2)} (adjusted R²)`),
+      h3: ([b, m]) => (b === null || m === null ? "—" : zh ? `副产品替代率中位数 ${pct(b)}，主产品 ${pct(m)}` : `Median replacement: by-products ${pct(b)}, main products ${pct(m)}`),
+      h4: ([j, f, n]) => (zh ? `超出平常的 ${n} 格里，单价涨两成以上 ${j} 格，持平 ${f} 格` : `Of ${n} cells beyond ordinary, price up over 20% in ${j}, flat in ${f}`),
+      h5: ([rho]) => (rho === null ? "—" : zh ? `秩相关 ${rho.toFixed(2)}（低于 0.6 即成立）` : `Rank correlation ${rho.toFixed(2)} (holds below 0.6)`),
+      h6: ([u, n]) => (zh ? `补回四分之一以上的 ${n} 格里，来源更集中的 ${u} 格` : `Of ${n} cells that replaced a quarter or more, ${u} grew more concentrated`),
+    };
+    const paint = () => {
+      const v = variants.find((q) => q.w === chosen.w && q.m === chosen.m && String(q.s) === chosen.s && String(q.p) === chosen.p);
+      const base = root.querySelector<HTMLElement>("[data-base]")!;
+      if (!v) return;
+      base.textContent =
+        v.cut === undefined || v.cut === null
+          ? zh ? `这一组合下只有 ${v.n} 个格子，不足以判断。` : `Only ${v.n} cells under this combination: too few to judge.`
+          : zh ? `进表 ${v.n} 格；平常起伏的上限 ${pct(v.cut)}；超出的 ${v.big} 格。` : `${v.n} cells; the ordinary range ends at ${pct(v.cut)}; ${v.big} beyond it.`;
+      root.querySelectorAll<HTMLElement>("[data-h]").forEach((li) => {
+        const a = (v as unknown as Record<string, any[] | null>)[li.dataset.h!];
+        const holds = a ? a[a.length - 1] : null;
+        li.dataset.holds = holds === true ? "yes" : holds === false ? "no" : "na";
+        li.querySelector("[data-mark]")!.textContent = holds === true ? (zh ? "成立" : "Holds") : holds === false ? (zh ? "不成立" : "Fails") : "—";
+        li.querySelector("[data-num]")!.textContent = a ? num[li.dataset.h!](a) : zh ? "这一组合下不判" : "Not judged here";
+      });
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-key]").forEach((b) =>
+      b.addEventListener("click", () => {
+        chosen[b.dataset.key!] = b.dataset.value!;
+        root.querySelectorAll(`[data-key="${b.dataset.key}"]`).forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        paint();
+      }),
+    );
+    paint();
+  }
+</script>
+
+<style>
+  .ctl .lab {
+    min-width: 96px;
+  }
+  .base {
+    margin: 4px 0 8px !important;
+    font-size: 13.5px !important;
+    color: var(--fg-2);
+  }
+  .list li {
+    display: grid;
+    grid-template-columns: 64px 1fr 150px;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0 !important;
+    border-top: 1px solid var(--line-soft);
+  }
+  .mark {
+    justify-self: start;
+    padding: 2px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: background-color 250ms var(--ease-out), color 250ms var(--ease-out);
+  }
+  [data-holds="yes"] .mark {
+    color: #fff;
+    background: var(--sc-other);
+  }
+  [data-holds="no"] .mark {
+    color: #fff;
+    background: var(--sc-gulf);
+  }
+  [data-holds="na"] .mark {
+    color: var(--fg-3);
+  }
+  .what {
+    display: grid;
+  }
+  .what b {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .what small {
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  .tally {
+    position: relative;
+    display: block;
+    height: 18px;
+    background: var(--line-faint, var(--line-soft));
+    border-radius: 2px;
+  }
+  .tally i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: color-mix(in srgb, var(--sc-other) 45%, transparent);
+    border-radius: 2px;
+  }
+  .tally em {
+    position: absolute;
+    right: 6px;
+    font-style: normal;
+    font-size: 11.5px;
+    line-height: 18px;
+  }
+  @media (max-width: 600px) {
+    .list li {
+      grid-template-columns: 60px 1fr;
+    }
+    .tally {
+      grid-column: 2;
+    }
+    .ctl .lab {
+      width: 100%;
+    }
+  }
+</style>

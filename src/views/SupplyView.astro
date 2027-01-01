@@ -1,0 +1,72 @@
+---
+/**
+ * The supply study: the long take from a berth to the strait (components/supply/Opening.astro), then the report on the
+ * long-form page, its figures the study's own.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/supply/Opening.astro";
+import Guess from "../components/supply/Guess.astro";
+import Transits from "../components/supply/Transits.astro";
+import Readings from "../components/supply/Readings.astro";
+import Outlets from "../components/supply/Outlets.astro";
+import Dispatch from "../components/supply/Dispatch.astro";
+import Matrix from "../components/supply/Matrix.astro";
+import Stepped from "../components/supply/Stepped.astro";
+import Sampler from "../components/supply/Sampler.astro";
+import ShareScatter from "../components/supply/ShareScatter.astro";
+import PriceScatter from "../components/supply/PriceScatter.astro";
+import Sulphur from "../components/supply/Sulphur.astro";
+import Definitions from "../components/supply/Definitions.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="" first="/supply/first.avif" night="/supply/first-night.avif" shapes={[["(max-width: 759.98px)", "/supply/first-tall.avif", "/supply/first-tall-night.avif"]]}>
+  <article class="supply-study" data-supply-study>
+    <StudyBar name={zh ? "海峡关上以后" : "After the strait shut"} slug={slug} lang={lang} current="overview" />
+    <Opening lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "16 个进口方的海关记录，两年的港口与海峡船舶信号" : "Customs records of 16 importers; two years of port and strait signals" }]}>
+      <Guess slot="guess" lang={lang} />
+      <Transits slot="transits" lang={lang} />
+      <Readings slot="readings" lang={lang} />
+      <Outlets slot="outlets" lang={lang} />
+      <Dispatch slot="dispatch" lang={lang} />
+      <Matrix slot="matrix" lang={lang} />
+      <Stepped slot="stepped" lang={lang} />
+      <Sampler slot="sampler" lang={lang} />
+      <ShareScatter slot="share" lang={lang} />
+      <PriceScatter slot="price" lang={lang} />
+      <Sulphur slot="sulphur" lang={lang} />
+      <Definitions slot="definitions" lang={lang} />
+    </StudyReport>
+  </article>
+</Base>
+
+<style is:global>
+  /* over the film the header and the study's bar lie on the picture itself */
+  body:has([data-supply-study]) .site-header,
+  .supply-study .studybar {
+    transition:
+      background-color 400ms var(--ease-out),
+      color 400ms var(--ease-out);
+  }
+  html:not([data-past-opening]):not([data-focus]) body:has([data-supply-study]) .site-header.site-header.site-header,
+  html:not([data-past-opening]):not([data-focus]) .supply-study .studybar.studybar {
+    background: transparent;
+    border-bottom-color: transparent;
+  }
+  html:not([data-past-opening]):not([data-focus]) .supply-study .studybar.studybar :is(.sb-nav a, .sb-name) {
+    color: #fbf6ea;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 0.55);
+  }
+</style>

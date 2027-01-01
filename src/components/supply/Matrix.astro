@@ -1,0 +1,318 @@
+---
+/**
+ * Every importer-by-commodity cell in the sample: how much less arrived, April–July against the year before. Pick a
+ * cell to see what it lost from the Gulf, what arrived from elsewhere, from whom, and at what price.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { COMMODITY, IMPORTER, PARTNER, GULF_CODES } from "../../data/forms/supply-labels";
+import { pct } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+type Cell = (typeof D.cells)[number];
+const cells = D.cells as Cell[];
+const com = D.commodities as Record<string, { share: number }>;
+const rows = Object.keys(com).sort((a, b) => com[b].share - com[a].share);
+const order = ["EUR", "IND", "JPN", "USA", "GBR", "TUR", "EGY", "BRA", "IDN", "MYS", "PHL", "AUS"];
+const cols = order.filter((r) => cells.some((c) => c.r === r));
+const at = new Map(cells.map((c) => [`${c.r}|${c.c}`, c]));
+const hue = (s: number) => {
+  const k = Math.min(1, Math.abs(s) / 0.6);
+  const base = s > 0 ? "var(--sc-gulf)" : "var(--sc-other)";
+  return `color-mix(in srgb, ${base} ${Math.round(12 + k * 78)}%, var(--bg-1))`;
+};
+const deep = (s: number) => Math.min(1, Math.abs(s) / 0.6) > 0.45;
+const first = [...cells].sort((a, b) => (b.short ?? 0) * Math.log(b.w0 + 1) - (a.short ?? 0) * Math.log(a.w0 + 1))[0];
+const names = Object.fromEntries(Object.entries(PARTNER).map(([k, v]) => [k, v[lang]]));
+const data = {
+  cells: Object.fromEntries(cells.map((c) => [`${c.r}|${c.c}`, c])),
+  flows: D.cellFlows,
+  names,
+  gulf: GULF_CODES,
+  commodity: Object.fromEntries(Object.entries(COMMODITY).map(([k, v]) => [k, v[lang]])),
+  importer: Object.fromEntries(Object.entries(IMPORTER).map(([k, v]) => [k, v[lang]])),
+  first: `${first.r}|${first.c}`,
+};
+---
+
+<Plate
+  id="matrix"
+  title={zh ? "谁少收了什么：一格一个进口方、一类货" : "Who received less of what: one cell for each importer and commodity"}
+  sub={zh ? "数字是缺口：4—7 月进口量比上年同期少了百分之几（负数是多了）。空白是基期不靠海湾、或数据缺失。点一格，看它的货从哪里来。" : "The number is the shortfall: how many per cent less arrived in April–July than a year earlier (negative means more). Blank cells did not rely on the Gulf, or lack data. Pick a cell to see where its cargo came from."}
+  layer={zh ? "海关记录计算" : "From customs records"}
+>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          {cols.map((r) => <th scope="col"><span>{IMPORTER[r][lang]}</span></th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((c) => (
+          <tr>
+            <th scope="row">{COMMODITY[c][lang]}</th>
+            {cols.map((r) => {
+              const d = at.get(`${r}|${c}`);
+              return (
+                <td>
+                  {d ? (
+                    <button type="button" data-cell={`${r}|${c}`} style={`background:${hue(d.short ?? 0)}`} class:list={{ deep: deep(d.short ?? 0) }} aria-label={`${IMPORTER[r][lang]} ${COMMODITY[c][lang]} ${pct(d.short ?? 0)}`}>
+                      <span>{Math.round((d.short ?? 0) * 100)}</span>
+                    </button>
+                  ) : (
+                    <i aria-hidden="true">·</i>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="keys">
+    <span class="k less">{zh ? "少收" : "Less"}</span>
+    <span class="k more">{zh ? "多收" : "More"}</span>
+    <span>{zh ? "颜色越深，变化越大（六成以上封顶）" : "Deeper means a larger change (capped at 60%)"}</span>
+  </p>
+  <div class="detail" data-detail aria-live="polite"></div>
+  <script type="application/json" data-matrix set:html={JSON.stringify(data)} />
+  <Fragment slot="note">
+    {zh
+      ? "缺口 = 1 − 本期总进口 / 基期总进口（净重）。替代率 = 非海湾进口增量 / 海湾进口减量。单价 = 进口金额 / 净重（美国为报关价值）。供应方只列最大的十个，其余合为“其他”。来源：UN Comtrade 月度数据。"
+      : "Shortfall = 1 − current imports / base imports (net weight). Replacement = rise in non-Gulf imports / fall in Gulf imports. Unit price = import value / net weight (customs value for the US). The ten largest suppliers are shown, the rest as “others”. Source: UN Comtrade monthly data."}
+  </Fragment>
+</Plate>
+
+<script>
+  import { pct, tonnes } from "../../lib/supply-chart";
+  const root = document.getElementById("matrix");
+  if (root) {
+    const zh = document.documentElement.lang.startsWith("zh");
+    const D = JSON.parse(root.querySelector("[data-matrix]")!.textContent!) as {
+      cells: Record<string, { r: string; c: string; w0: number; w1: number; g0: number; g1: number; share: number; short: number; repl: number | null; price: number | null }>;
+      flows: Record<string, [number, number, number][]>;
+      names: Record<string, string>;
+      gulf: string[];
+      commodity: Record<string, string>;
+      importer: Record<string, string>;
+      first: string;
+    };
+    const box = root.querySelector<HTMLElement>("[data-detail]")!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const show = (key: string) => {
+      const d = D.cells[key];
+      if (!d) return;
+      root.querySelectorAll<HTMLButtonElement>("[data-cell]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cell === key)));
+      const value = d.c === "raregas";
+      const fmt = (v: number) => (value ? (zh ? `${(v / 1e4).toFixed(0)} 万美元` : `$${(v / 1e6).toFixed(1)}m`) : tonnes(v, zh));
+      const flows = D.flows[key] ?? [];
+      const top = Math.max(1, ...flows.flatMap(([, a, b]) => [a, b]));
+      const share1 = d.w1 ? d.g1 / d.w1 : 0;
+      const facts = zh
+        ? [["总进口", `${fmt(d.w0)} → ${fmt(d.w1)}`], ["缺口", pct(d.short)], ["海湾份额", `${pct(d.share)} → ${pct(share1)}`], ["替代率", d.repl === null ? "—" : pct(d.repl)], ["单价", d.price === null ? "—" : pct(d.price, true)]]
+        : [["Imports", `${fmt(d.w0)} → ${fmt(d.w1)}`], ["Shortfall", pct(d.short)], ["Gulf share", `${pct(d.share)} → ${pct(share1)}`], ["Replaced", d.repl === null ? "—" : pct(d.repl)], ["Unit price", d.price === null ? "—" : pct(d.price, true)]];
+      box.innerHTML =
+        `<p class="dt">${esc(D.importer[d.r])} · ${esc(D.commodity[d.c])}</p>` +
+        `<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` +
+        `<div class="sup"><p class="sh"><span></span><span>${zh ? "2025 年 4—7 月" : "Apr–Jul 2025"}</span><span>${zh ? "2026 年 4—7 月" : "Apr–Jul 2026"}</span></p>` +
+        flows
+          .filter(([, a, b]) => Math.max(a, b) > top * 0.015)
+          .map(([q, a, b]) => {
+            const g = D.gulf.includes(String(q));
+            return `<p class="sr${g ? " gulf" : ""}"><span>${esc(D.names[String(q)] ?? String(q))}</span><span><i style="width:${(a / top) * 100}%"></i><em>${fmt(a)}</em></span><span><i style="width:${(b / top) * 100}%"></i><em>${fmt(b)}</em></span></p>`;
+          })
+          .join("") +
+        `</div>`;
+    };
+    root.querySelectorAll<HTMLButtonElement>("[data-cell]").forEach((b) => b.addEventListener("click", () => show(b.dataset.cell!)));
+    show(D.first);
+  }
+</script>
+
+<style>
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 2px;
+    table-layout: fixed;
+  }
+  thead th:first-child {
+    width: 112px;
+  }
+  th {
+    padding: 0;
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--fg-2);
+  }
+  thead th span {
+    display: block;
+    padding-bottom: 4px;
+    line-height: 1.25;
+    text-align: center;
+  }
+  tbody th {
+    text-align: right;
+    padding-right: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  td {
+    padding: 0;
+    text-align: center;
+  }
+  td button {
+    display: block;
+    width: 100%;
+    height: 27px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    font: 12px var(--font-sans);
+    color: var(--sc-ink);
+    cursor: pointer;
+  }
+  td button.deep {
+    color: #fff;
+  }
+  :global(html[data-mode="dark"]) td button.deep {
+    color: #15151a;
+  }
+  td button[aria-pressed="true"] {
+    outline: 2px solid var(--sc-ink);
+    outline-offset: 1px;
+  }
+  td i {
+    font-style: normal;
+    color: var(--line);
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 8px !important;
+    font-size: 12px !important;
+    color: var(--fg-3);
+  }
+  .k::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 5px;
+    vertical-align: -1px;
+    background: var(--sc-gulf);
+  }
+  .k.more::before {
+    background: var(--sc-other);
+  }
+  .detail {
+    margin-top: 18px;
+    padding: 16px 18px;
+    background: color-mix(in srgb, var(--sc-sand) 36%, var(--bg-1));
+    border-radius: 6px;
+  }
+  .detail :global(.dt) {
+    font-family: var(--font-serif) !important;
+    font-size: 20px !important;
+  }
+  .detail :global(dl) {
+    display: grid;
+    grid-template-columns: 2fr repeat(4, 1fr);
+    gap: 10px 14px;
+    margin: 10px 0 14px !important;
+  }
+  .detail :global(dt) {
+    font-size: 11.5px !important;
+    color: var(--fg-3);
+  }
+  .detail :global(dd) {
+    font-size: 15px !important;
+  }
+  .detail :global(.sr),
+  .detail :global(.sh) {
+    display: grid;
+    grid-template-columns: minmax(72px, 130px) 1fr 1fr;
+    gap: 12px;
+    align-items: center;
+    min-height: 22px;
+  }
+  .detail :global(.sh) {
+    font-size: 11.5px !important;
+    color: var(--fg-3);
+  }
+  .detail :global(.sr span:not(:first-child)) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .detail :global(.sr i) {
+    display: block;
+    height: 10px;
+    min-width: 1px;
+    background: var(--sc-other);
+    max-width: 68%;
+  }
+  .detail :global(.sr.gulf i) {
+    background: var(--sc-gulf);
+  }
+  .detail :global(.sr em) {
+    font-style: normal;
+    font-size: 11.5px;
+    color: var(--fg-2);
+    white-space: nowrap;
+  }
+  .detail :global(.sr.gulf span:first-child) {
+    color: var(--sc-gulf);
+    font-weight: 600;
+  }
+  @media (max-width: 700px) {
+    thead th:first-child {
+      width: 72px;
+    }
+    tbody th {
+      font-size: 10.5px;
+      padding-right: 4px;
+    }
+    thead th span {
+      writing-mode: vertical-rl;
+      margin: 0 auto;
+      font-size: 11px;
+    }
+    td button {
+      height: 22px;
+      font-size: 0;
+    }
+    .detail {
+      padding: 12px;
+    }
+    .detail :global(dl) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .detail :global(dl div:first-child) {
+      grid-column: 1 / -1;
+    }
+    .detail :global(.sr),
+    .detail :global(.sh) {
+      grid-template-columns: 70px 1fr 1fr;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .detail :global(.sr em) {
+      font-size: 10.5px;
+    }
+  }
+</style>

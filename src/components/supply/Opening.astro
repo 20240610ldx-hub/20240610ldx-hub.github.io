@@ -1,0 +1,738 @@
+---
+/**
+ * The opening of the supply study as a single long take: a carrier at a berth in the low sun, up through the cloud
+ * to the Gulf and the strait, the war, the other doors, the ships no receiver sees, and a guess to carry into the
+ * report (scripts/supply/opening.ts draws it; the scroll and lines are components/Opening.astro).
+ */
+import Base from "../Opening.astro";
+import Waiting from "../Waiting.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import EIA from "../../../tools/supply/eia.json";
+import { PORTS, SEAS } from "../../data/forms/supply";
+import { OPEN } from "../../data/forms/supply-figures";
+import { phrases } from "../../lib/text";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study } = Astro.props;
+const zh = lang === "zh";
+
+// the daily series from 2025 on
+const h = D.hormuz, t0 = Date.parse(h.start), from = Math.round((Date.parse("2025-01-01") - t0) / 864e5);
+const cut = (a: number[]) => a.slice(from);
+const sum = (a: number[]) => a.reduce((s, x) => s + x, 0);
+// the daily transits of the same quarter of 2025, which EIA's share of each 2026 quarter is applied to
+const quarter = (a: string, b: string) => {
+  const part = h.total.slice(Math.round((Date.parse(a) - t0) / 864e5), Math.round((Date.parse(b) - t0) / 864e5));
+  return sum(part) / part.length;
+};
+const base = { "2Q26": quarter("2025-04-01", "2025-07-01"), "3Q26": quarter("2025-07-01", "2025-10-01") };
+const eiaShare = (q: string) => EIA.oil_mbd.hormuz[EIA.quarters.indexOf(q)] / EIA.oil_mbd.hormuz[EIA.quarters.indexOf(q.replace("26", "25"))];
+const ports = Object.fromEntries(
+  PORTS.filter((p) => p.portwatch || p.id === "ceyhan").map((p) => {
+    const ids = p.portwatch ?? [];
+    const rows = D.ports.by.filter((r) => ids.includes(r.id) || (p.id === "ceyhan" && r.name === "Botas"));
+    return [p.id, [sum(rows.map((r) => r["base.export"] ?? 0)), sum(rows.map((r) => r["cur.export"] ?? 0))]];
+  }),
+);
+const data = {
+  start: "2025-01-01",
+  total: cut(h.total),
+  tanker: cut(h.tanker),
+  container: cut(h.container),
+  dry: cut(h.dry),
+  outlets: D.outlets,
+  ports,
+  // PortWatch's estimate of tanker cargo per tanker transit, April–June 2025 (tonnes)
+  perShip: D.readings.portwatch.hormuz["2Q25"][2] / D.readings.portwatch.hormuz["2Q25"][1],
+  eia: [["2026-04-01", eiaShare("2Q26")], ["2026-07-01", eiaShare("3Q26")], ["2026-10-01", 0]],
+  base,
+};
+const lines = OPEN.lines(zh);
+const notes = OPEN.notes(zh);
+---
+
+<Base lang={lang} study={study} kind="supply" lines={lines.map((t) => ({ zh: t, en: t }))}>
+  <Fragment slot="art">
+    <script is:inline>document.currentScript.closest("section").dataset.theme = "slate";</script>
+    <div class="sc-art">
+      <picture>
+        <source media="(max-width: 759.98px)" data-srcset="/supply/first-tall.avif" />
+        <img class="first" data-src="/supply/first.avif" alt="" aria-hidden="true" fetchpriority="high" />
+      </picture>
+      <script is:inline>
+        {
+          const art = document.currentScript.parentNode, all = art.querySelector("picture").children, img = all[all.length - 1];
+          const its = (f) => (document.documentElement.dataset.mode === "dark" ? f.replace(".avif", "-night.avif") : f);
+          for (const i of all) i === img ? (i.src = its(i.dataset.src)) : (i.srcset = its(i.dataset.srcset));
+          img.onerror = () => img.remove();
+        }
+      </script>
+      <canvas data-relief role="img" aria-label={zh ? "从拉斯坦努拉泊位上的超级油轮拉远到波斯湾与阿拉伯半岛的长镜头" : "A long take from a supertanker at a Ras Tanura berth out to the Persian Gulf and the Arabian Peninsula"}></canvas>
+      <div class="places" aria-hidden="true">
+        {PORTS.map((p) => (
+          <span class:list={["tag", { out: p.out }]} data-place={p.id}>
+            <i></i>
+            <span><em>{zh ? p.zh : p.en}</em><b data-val></b></span>
+          </span>
+        ))}
+        {SEAS.map((s, i) => (
+          <span class="sea" data-place={`sea-${i}`}>
+            <i></i>
+            <span><em>{zh ? s.zh : s.en}</em></span>
+          </span>
+        ))}
+      </div>
+      <Waiting lang={lang} until="[data-opening=supply][data-ready],[data-opening=supply][data-nogl]" kb={260} needs={["fetch:/supply/port.avif", "fetch:/supply/coast.avif"]} say={zh ? "船正在靠泊" : "Bringing the ship alongside"}>
+        <svg class="wait-ship" viewBox="0 0 120 26" width="120" height="26">
+          <path class="lane" d="M2 21H118" />
+          <path class="hull" d="M6 13h34l8 6-5 3H9z" />
+          <path class="house" d="M9 6h8v7H9z" />
+        </svg>
+      </Waiting>
+    </div>
+    <div class="bars" aria-hidden="true"><i></i><i></i></div>
+    <div class="sc-read">
+      <p class="when"><span data-date></span></p>
+      <p class="many"><b data-count></b> <span>{zh ? "艘过峡（船舶定位信号）" : "transits seen by AIS"}</span></p>
+      <button type="button" class="dark-toggle" data-dark aria-pressed="false">
+        <span class="off">{zh ? "补画 EIA 估计的暗船" : "Add the dark ships EIA infers"}</span>
+        <span class="on">{zh ? "只看定位信号" : "Show AIS only"}</span>
+      </button>
+    </div>
+    <div class="sc-strip">
+      <p class="cap">
+        <span>{zh ? "海峡每天过船数，2025 年 1 月至 2026 年 12 月" : "Daily transits, January 2025 to December 2026"}</span>
+        <span class="drag">{zh ? "拖动看任意一天" : "drag to pick a day"}</span>
+      </p>
+      <canvas data-timeline role="slider" tabindex="0" aria-label={zh ? "日期" : "Date"} aria-valuemin="0" aria-valuemax={data.total.length - 1} aria-valuenow="0"></canvas>
+      <div class="marks" aria-hidden="true">
+        {OPEN.marks.map((m) => (
+          <span style={`left:${(((Date.parse(m.day) - Date.parse("2025-01-01")) / 864e5 / (data.total.length - 1)) * 100).toFixed(2)}%`}>{zh ? m.zh : m.en}</span>
+        ))}
+      </div>
+    </div>
+    <p class="note" data-note hidden>
+      {notes.map((n, i) => <span data-note-for={i} hidden>{n}</span>)}
+    </p>
+    <p class="credit">
+      {zh ? "卫星影像" : "Imagery"}: <a href="https://cloudless.eox.at">EOxCloudless 2016</a> © <a href="https://eox.at/">EOX</a>{zh ? "，含经修改的哥白尼哨兵数据，CC BY 4.0" : ", modified Copernicus Sentinel data, CC BY 4.0"}
+    </p>
+    <div class="sc-guess" data-guess inert>
+      <p>{zh ? phrases("4 到 7 月，和上年同期比，样本里的进口国少收得最多的，是下面哪一类货？").map((p) => <span class="ph">{p}</span>) : "From April to July, which of these did the importers in the sample receive least of, compared with a year earlier?"}</p>
+      <div class="chips">
+        {OPEN.choices.map((c) => <button type="button" data-guess-pick={c.id}>{zh ? c.zh : c.en}</button>)}
+      </div>
+      <p class="small">{zh ? "选一个，答案在报告开头。" : "Pick one; the answer is at the start of the report."}</p>
+    </div>
+    <script type="application/json" data-supply set:html={JSON.stringify(data)} />
+  </Fragment>
+  <Fragment slot="legend">
+    <span class="key"><i class="k-tanker"></i>{zh ? "油轮" : "Tankers"}</span>
+    <span class="key"><i class="k-box"></i>{zh ? "集装箱船" : "Container"}</span>
+    <span class="key"><i class="k-bulk"></i>{zh ? "散货与其他" : "Dry bulk and other"}</span>
+    <span class="key"><i class="k-dark"></i>{zh ? "暗船（按 EIA 推算）" : "Dark ships (from EIA)"}</span>
+  </Fragment>
+</Base>
+
+<!--soon-->
+<script>
+  import { initSupply } from "../../scripts/supply/opening";
+  const root = document.querySelector<HTMLElement>("[data-opening=supply]");
+  if (root) void initSupply(root);
+  // the bar above the film is dark while the film is on screen
+  const bar = document.querySelector<HTMLElement>(".supply-study [data-studybar]");
+  if (bar) {
+    const tone = () => (bar.dataset.theme = document.documentElement.hasAttribute("data-past-opening") || document.documentElement.hasAttribute("data-focus") ? "ivory" : "slate");
+    new MutationObserver(tone).observe(document.documentElement, { attributes: true, attributeFilter: ["data-past-opening", "data-focus"] });
+    tone();
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-guess-pick]").forEach((b) =>
+    b.addEventListener("click", () => {
+      try {
+        sessionStorage.setItem("supply-guess", b.dataset.guessPick!);
+      } catch {}
+      document.dispatchEvent(new CustomEvent("supply-guess", { detail: b.dataset.guessPick }));
+      document.getElementById("guess")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    }),
+  );
+</script>
+
+<style>
+  .sc-art,
+  .sc-art canvas,
+  .places,
+  .sc-art .first {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .sc-art .first {
+    object-fit: cover;
+  }
+  .sc-art .first:not([src]) {
+    display: none;
+  }
+  :global([data-opening="supply"][data-ready]) .first {
+    visibility: hidden;
+    transition: visibility 0s 700ms;
+  }
+  .sc-art canvas {
+    opacity: 0;
+    transition: opacity 700ms var(--ease-out);
+  }
+  :global([data-opening="supply"][data-ready]) .sc-art canvas {
+    opacity: 1;
+  }
+  .places {
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .places > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    visibility: hidden;
+    will-change: transform, opacity;
+  }
+  .places i {
+    position: absolute;
+    left: -1px;
+    bottom: 0;
+    width: 1px;
+    height: var(--stem, 26px);
+    background: currentColor;
+    opacity: 0.75;
+  }
+  .places .tag > span,
+  .places .sea > span {
+    position: absolute;
+    left: 0;
+    bottom: var(--stem, 26px);
+    display: grid;
+    white-space: nowrap;
+    padding: 3px 7px 4px;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    line-height: 1.3;
+    color: #f6f2e8;
+    background: rgb(10 13 18 / 0.62);
+    border-radius: 3px;
+  }
+  .places em {
+    font-style: normal;
+    font-weight: 600;
+  }
+  .places b {
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  .places b:empty {
+    display: none;
+  }
+  .places .tag {
+    color: #ff9d7c;
+  }
+  .places .tag.out {
+    color: #ffc56b;
+  }
+  .places .sea i {
+    display: none;
+  }
+  .places .sea > span {
+    bottom: 0;
+    background: none;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 15px;
+    color: #eef6fa;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.55), 0 0 12px rgb(0 0 0 / 0.35);
+  }
+  .places .sea em {
+    font-weight: 400;
+    font-style: italic;
+  }
+
+  /* the letterbox of a film, only while the camera is near */
+  .bars {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .bars i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(var(--film, 1) * 6.5svh);
+    background: #07080b;
+  }
+  .bars i:first-child {
+    top: 0;
+  }
+  .bars i:last-child {
+    bottom: 0;
+  }
+
+  .credit {
+    position: absolute;
+    z-index: 5;
+    right: var(--grid-margin);
+    bottom: 4px;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    line-height: 1.4;
+    color: rgb(246 242 232 / 0.6);
+    text-shadow: 0 0 3px rgb(0 0 0 / 0.7);
+    opacity: 0;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .credit a {
+    color: inherit;
+  }
+  :global([data-opening="supply"][data-begun]) .credit,
+  :global([data-opening="supply"][data-flat]) .credit {
+    opacity: clamp(0, calc(1 - var(--exit, 0) * 2.2), 1);
+  }
+
+  .sc-read,
+  .sc-strip,
+  .note {
+    opacity: 0;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .sc-read {
+    position: absolute;
+    z-index: 5;
+    top: calc(var(--header-h) + 18px);
+    right: var(--grid-margin);
+    text-align: right;
+    font-family: var(--font-sans);
+    color: #f6f2e8;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.6), 0 0 2px rgb(0 0 0 / 0.5);
+    pointer-events: none;
+  }
+  :global([data-opening="supply"][data-hud]) :is(.sc-read, .sc-strip) {
+    opacity: clamp(0, calc(1 - var(--exit, 0) * 2.2), 1);
+  }
+  :global([data-opening="supply"][data-hud]) .note {
+    bottom: 200px;
+    max-width: 440px;
+  }
+  :global([data-opening="supply"][data-hud]) .sc-read {
+    pointer-events: auto;
+  }
+  :global([data-opening="supply"]:not([data-hud])) :is(.sc-read, .sc-strip) {
+    visibility: hidden;
+  }
+  .sc-read .when {
+    font-size: 13px;
+    opacity: 0.85;
+  }
+  .sc-read .many {
+    font-size: 12.5px;
+    opacity: 0.95;
+  }
+  .sc-read .many b {
+    font-family: var(--font-serif);
+    font-size: 44px;
+    font-weight: 400;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+  .dark-toggle {
+    margin-top: 8px;
+    padding: 6px 12px;
+    font: 12.5px var(--font-sans);
+    color: #f6f2e8;
+    background: rgb(10 13 18 / 0.55);
+    border: 1px solid rgb(246 242 232 / 0.35);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .dark-toggle .on,
+  .dark-toggle[aria-pressed="true"] .off {
+    display: none;
+  }
+  .dark-toggle[aria-pressed="true"] .on {
+    display: inline;
+  }
+
+  .sc-strip {
+    position: absolute;
+    z-index: 5;
+    right: var(--grid-margin);
+    bottom: 76px;
+    width: min(560px, 44vw);
+    font-family: var(--font-sans);
+    color: #f6f2e8;
+  }
+  .sc-strip .cap {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    font-size: 11.5px;
+    opacity: 0.85;
+    text-shadow: 0 0 6px rgb(0 0 0 / 0.7);
+  }
+  .sc-strip .drag {
+    opacity: 0.7;
+  }
+  canvas[data-timeline] {
+    display: block;
+    width: 100%;
+    height: 58px;
+    color: #f6f2e8;
+    background: rgb(10 13 18 / 0.5);
+    border-radius: 3px;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .marks {
+    position: relative;
+    height: 29px;
+  }
+  .marks span {
+    position: absolute;
+    top: 0;
+    padding-left: 3px;
+    border-left: 1px solid rgb(246 242 232 / 0.6);
+    font-size: 10px;
+    line-height: 14px;
+    white-space: nowrap;
+    text-shadow: 0 0 4px rgb(0 0 0 / 0.8);
+  }
+  .marks span:nth-child(-n + 3):nth-child(n + 2),
+  .marks span:nth-child(5) {
+    display: none;
+  }
+  .marks span:nth-child(6) {
+    padding-top: 14px;
+  }
+  .note {
+    position: absolute;
+    z-index: 5;
+    right: var(--grid-margin);
+    bottom: calc(64px + var(--film, 1) * 6.5svh);
+    max-width: 300px;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    line-height: 1.55;
+    text-align: right;
+    color: rgb(246 242 232 / 0.82);
+    text-shadow: 0 0 6px rgb(0 0 0 / 0.75), 0 0 2px rgb(0 0 0 / 0.6);
+    opacity: clamp(0, calc(1 - var(--exit, 0) * 2.2), 1);
+  }
+
+  .sc-guess {
+    position: absolute;
+    z-index: 6;
+    right: max(var(--grid-margin), 12vw);
+    top: 50%;
+    width: min(500px, calc(100% - 32px));
+    padding: 24px 26px;
+    font-family: var(--font-sans);
+    text-align: center;
+    color: #f6f2e8;
+    background: rgb(12 15 20 / 0.9);
+    border: 1px solid rgb(246 242 232 / 0.18);
+    border-radius: 12px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-46%);
+    transition: opacity 350ms var(--ease-out), transform 450ms var(--ease-out), visibility 0s 350ms;
+  }
+  .sc-guess[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%);
+    transition-delay: 0s;
+  }
+  .sc-guess .ph {
+    display: inline-block;
+  }
+  .sc-guess p {
+    text-wrap: balance;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    line-height: 1.55;
+  }
+  .sc-guess .chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px 0 10px;
+  }
+  .sc-guess button {
+    padding: 7px 15px;
+    font: 14px var(--font-sans);
+    color: #f6f2e8;
+    background: transparent;
+    border: 1px solid rgb(246 242 232 / 0.5);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .sc-guess button:hover {
+    background: #f6f2e8;
+    color: #14161b;
+  }
+  .sc-guess .small {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    opacity: 0.6;
+  }
+
+  .key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .key i {
+    width: 14px;
+    height: 5px;
+    border-radius: 0 3px 3px 0;
+  }
+  .k-tanker {
+    background: #c0553a;
+  }
+  .k-box {
+    background: #ecebe3;
+  }
+  .k-bulk {
+    background: #9c7a52;
+  }
+  .key i.k-dark {
+    border: 1.5px solid #ffc56b;
+  }
+
+  /* the film fills the window from the very top, under the header and the study's bar */
+  :global(section[data-opening="supply"].opening) {
+    margin-top: calc((var(--header-h) + 60px) * -1);
+  }
+
+  /* ---------- the words, as a film's: the title over the first picture, then captions low on the left ---------- */
+  /* the long selectors outweigh the shared opening's own scoped ones */
+  :global(section[data-opening="supply"][data-lang] .stage) {
+    --veil: linear-gradient(0deg, rgb(6 8 12 / 0.72) 0, rgb(6 8 12 / 0.38) 190px, transparent 370px),
+      radial-gradient(120% 90% at 0% 100%, rgb(6 8 12 / 0.45), transparent 55%);
+    background: #0c1016;
+  }
+  /* The stage leaves by a sheet of the page's ground coming over it, not by fading itself: with a canvas this size
+     under it, opacity and scale on the whole stage held the compositor for hundreds of milliseconds. */
+  :global(section[data-opening="supply"][data-lang] .stage) {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+  :global(section[data-opening="supply"][data-lang] .stage)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    background: var(--ground-paper);
+    opacity: clamp(0, calc(var(--exit, 0) * 1.15), 1);
+    will-change: opacity;
+  }
+  /* a corner of shade behind the date and the count */
+  :global(section[data-opening="supply"][data-lang][data-hud] .stage) {
+    --veil: linear-gradient(0deg, rgb(6 8 12 / 0.74) 0, rgb(6 8 12 / 0.4) 200px, transparent 390px),
+      radial-gradient(46% 44% at 100% 0%, rgb(6 8 12 / 0.66), transparent 74%),
+      radial-gradient(120% 90% at 0% 100%, rgb(6 8 12 / 0.42), transparent 55%);
+  }
+  :global(section[data-opening="supply"][data-lang]:not([data-begun]) .stage) {
+    --veil: radial-gradient(64% 34% at 50% 27%, rgb(24 10 6 / 0.4), transparent 72%), linear-gradient(0deg, rgb(6 8 12 / 0.55) 0, transparent 240px);
+  }
+  :global([data-opening="supply"] .legend) {
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out);
+  }
+  :global([data-opening="supply"][data-hud] .legend) {
+    opacity: 1;
+  }
+  :global(section[data-opening="supply"][data-lang] .words) {
+    align-items: end;
+    padding-bottom: calc(104px + var(--film, 1) * 2.5svh);
+  }
+  :global(section[data-opening="supply"][data-lang] .words > .lines) {
+    max-width: 540px;
+  }
+  :global(section[data-opening="supply"][data-lang] .words > .title) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 19svh;
+    max-width: none;
+    text-align: center;
+    color: #fbf6ea;
+    text-shadow: 0 2px 34px rgb(20 8 0 / 0.7), 0 1px 3px rgb(20 8 0 / 0.55);
+  }
+  :global(section[data-opening="supply"][data-lang] .words .title .date) {
+    margin-bottom: 14px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: #fdf3e2;
+  }
+  :global(section[data-opening="supply"][data-lang] h1 .lead) {
+    font-size: clamp(46px, 6.4vw, 104px);
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+  }
+  :global(section[data-opening="supply"][data-lang] h1 .rest) {
+    font-size: clamp(19px, 1.8vw, 28px);
+    letter-spacing: 0.2em;
+    color: #fffaf0;
+  }
+  :global(section[data-opening="supply"][data-lang] .words .lines li) {
+    align-self: end;
+    color: #fbf7ee;
+    font-size: clamp(20px, 1.6vw, 24px);
+    line-height: 1.62;
+    text-shadow: 0 1px 14px rgb(0 0 0 / 0.7), 0 0 3px rgb(0 0 0 / 0.5);
+    text-wrap: pretty;
+  }
+  :global(section[data-opening="supply"][data-lang] .words .lines .tagline) {
+    margin-bottom: 6px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: #ffc56b;
+    text-transform: uppercase;
+  }
+  :global([data-opening="supply"] .under) {
+    z-index: 5;
+    color: #f6f2e8;
+    bottom: 22px;
+  }
+  :global([data-opening="supply"] .ticks i) {
+    background: rgb(246 242 232 / 0.28);
+  }
+  :global([data-opening="supply"] .ticks i)::after {
+    background: #f6f2e8;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(section[data-opening="supply"][data-lang][data-ready] h1 .lead) {
+      animation: sc-title 2800ms cubic-bezier(0.16, 0.8, 0.24, 1) both;
+    }
+    :global(section[data-opening="supply"][data-lang][data-ready] h1 .rest) {
+      animation: sc-rest 1600ms cubic-bezier(0.16, 0.8, 0.24, 1) 900ms both;
+    }
+  }
+  @keyframes -global-sc-title {
+    from {
+      letter-spacing: 0.01em;
+      filter: blur(5px);
+    }
+  }
+  @keyframes -global-sc-rest {
+    from {
+      opacity: 0;
+      letter-spacing: 0.05em;
+    }
+  }
+
+  :global([data-opening="supply"][data-flat]) .sc-art {
+    height: 100svh;
+  }
+  :global([data-opening="supply"][data-flat]) :is(.sc-read, .sc-strip, .sc-guess, .places, .note, .bars) {
+    display: none;
+  }
+  :global(section[data-opening="supply"][data-lang][data-flat] .words > .title) {
+    position: static;
+    min-height: 0;
+    padding-bottom: 40svh;
+  }
+
+  @media (max-width: 767px) {
+    :global(section[data-opening="supply"][data-lang] .stage) {
+      --veil: linear-gradient(0deg, rgb(6 8 12 / 0.82) 0, rgb(6 8 12 / 0.55) 250px, transparent 450px);
+    }
+    :global(section[data-opening="supply"][data-lang] .words) {
+      align-items: end;
+      padding-top: 0;
+      padding-bottom: 74px;
+    }
+    :global(section[data-opening="supply"][data-lang][data-hud] .words) {
+      padding-bottom: 168px;
+    }
+    :global(section[data-opening="supply"][data-lang] .words > .title) {
+      top: 20svh;
+      padding: 0 var(--grid-margin);
+    }
+    :global(section[data-opening="supply"][data-lang] h1 .lead) {
+      font-size: 40px;
+    }
+    :global(section[data-opening="supply"][data-lang] .words .lines li) {
+      font-size: 17.5px;
+    }
+    /* an upright frame has no use for a letterbox, and it would cut through the header and the controls */
+    .bars {
+      display: none;
+    }
+    .sc-read {
+      top: calc(var(--header-h) + 70px);
+    }
+    .sc-read .many b {
+      font-size: 32px;
+    }
+    .sc-read .many span,
+    .note {
+      display: none;
+    }
+    .sc-strip {
+      left: var(--grid-margin);
+      width: auto;
+      bottom: 66px;
+    }
+    .sc-strip .drag,
+    .marks span:nth-child(n + 4) {
+      display: none;
+    }
+    canvas[data-timeline] {
+      height: 40px;
+    }
+    .sc-guess {
+      right: 16px;
+      top: auto;
+      bottom: 70px;
+      transform: translateY(8px);
+      padding: 16px;
+    }
+    .sc-guess[data-on] {
+      transform: translateY(0);
+    }
+    .sc-guess p {
+      font-size: 16px;
+    }
+    .places .tag > span {
+      font-size: 11.5px;
+    }
+  }
+</style>
+<style is:global>
+  [data-opening="supply"] {
+    --sc-deep: #0c1d38;
+  }
+  html[data-mode="dark"] [data-opening="supply"] {
+    --sc-deep: #050a15;
+  }
+  .wait-ship .lane {
+    fill: none;
+    stroke: rgb(246 242 232 / 0.35);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 4;
+  }
+  .wait-ship :is(.hull, .house) {
+    fill: #e8a45a;
+    translate: calc(var(--p, 0) * 66px) 0;
+  }
+</style>

@@ -22,6 +22,8 @@ interface Props {
 }
 const { lang, study: s, kind, lines } = Astro.props;
 const zh = lang === "zh";
+// a line that begins with its place or date, a line break, then the words
+const tagged = (t: string) => (t.includes("\n") ? t.split("\n") : null);
 const cut = s.title[lang].search(/[：]|: /);
 const head = cut < 0 ? s.title[lang] : s.title[lang].slice(0, cut);
 const sub = cut < 0 ? "" : s.title[lang].slice(cut + 1).trim();
@@ -42,7 +44,21 @@ const rest = sub.charAt(0).toUpperCase() + sub.slice(1);
         </h1>
       </header>
       <ol class="lines" role="list">
-        {lines.map((t) => <li data-step>{t[lang]}</li>)}
+        {lines.map((t) => {
+          const two = tagged(t[lang]);
+          return (
+            <li data-step>
+              {two ? (
+                <>
+                  <span class="tagline">{two[0]}</span>
+                  {zh ? phrases(two[1]).map((p) => <span class="ph">{p}</span>) : two[1]}
+                </>
+              ) : (
+                t[lang]
+              )}
+            </li>
+          );
+        })}
       </ol>
     </div>
     <div class="under container">
@@ -145,6 +161,9 @@ const rest = sub.charAt(0).toUpperCase() + sub.slice(1);
   }
   .lines li:lang(zh) {
     line-height: 1.6;
+  }
+  .lines .tagline {
+    display: block;
   }
 
   /* ---------- controls and legend ---------- */

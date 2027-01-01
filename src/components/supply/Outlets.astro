@@ -1,0 +1,241 @@
+---
+/**
+ * Where the Gulf producers loaded, month by month: inside the strait, at the outlets that avoid it, and in Oman; and
+ * which ports gained or lost the most, April–July against the year before.
+ */
+import Plate from "./Plate.astro";
+import D from "../../data/studies/supply-chain-data.json";
+import { PORTS } from "../../data/forms/supply";
+import { band, linear, path, tonnes } from "../../lib/supply-chart";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const M = D.ports.monthly as Record<string, Record<string, number>>;
+const months = Object.keys(M).filter((m) => m <= "2026-11").sort();
+const get = (m: string, k: string) => (M[m][`${k}.export`] ?? 0) / 1e6;
+const W = 1000, H = 300, L = 40, R = 8, T = 16, B = 26;
+const x = linear(0, months.length - 1, L, W - R);
+const top = Math.max(...months.map((m) => get(m, "in") + get(m, "out") + get(m, "oman")));
+const y = linear(0, Math.ceil(top / 20) * 20, H - B, T);
+const layer = (keys: string[]) => months.map((m, i) => [x(i), y(keys.reduce((s, k) => s + get(m, k), 0))] as [number, number]);
+const zero = months.map((_, i) => [x(i), y(0)] as [number, number]);
+const L1 = layer(["out"]), L2 = layer(["out", "oman"]), L3 = layer(["out", "oman", "in"]);
+const idx = (m: string) => months.indexOf(m);
+const ys = [0, 20, 40, 60, 80, 100].filter((v) => v <= Math.ceil(top / 20) * 20);
+
+// the port table: April–July, the largest gains and losses among the ports shown
+const names: Record<string, [string, string]> = {
+  "Yanbu (King Fahd Port)": ["延布", "Yanbu"], "Basrah Oil Terminal": ["巴士拉油码头", "Basrah oil terminal"], Juaymah: ["朱艾马", "Juaymah"],
+  "Bandar-E Pars Terminal": ["帕尔斯码头（伊朗）", "Bandar-e Pars (Iran)"], "Ras Laffan": ["拉斯拉凡", "Ras Laffan"], "Ras Tanura": ["拉斯坦努拉", "Ras Tanura"],
+  Fujairah: ["富查伊拉", "Fujairah"], "Jebel Ali": ["杰贝阿里", "Jebel Ali"], "Jabal Az Zannah-Ruways": ["鲁韦斯", "Ruwais"], Jubail: ["朱拜勒", "Jubail"],
+  "Mina Al Ahmadi": ["艾哈迈迪港", "Mina Al Ahmadi"], Salalah: ["塞拉莱（阿曼）", "Salalah (Oman)"], "Mina Saqr": ["萨格尔港", "Mina Saqr"],
+  Botas: ["杰伊汉", "Ceyhan"], Rabigh: ["拉比格", "Rabigh"], "Abu Dhabi": ["阿布扎比", "Abu Dhabi"], "Qalhat LNG Terminal": ["盖勒哈特（阿曼 LNG）", "Qalhat LNG (Oman)"],
+};
+const ports = D.ports.by
+  .map((p) => ({ name: names[p.name]?.[zh ? 0 : 1] ?? p.name, a: (p as Record<string, number | string>)["base.export"] as number ?? 0, b: (p as Record<string, number | string>)["cur.export"] as number ?? 0, side: p.side }))
+  .map((p) => ({ ...p, d: p.b - p.a }))
+  .filter((p) => Math.abs(p.d) > 1.5e6)
+  .sort((a, b) => b.d - a.d);
+const show = [...ports.filter((p) => p.d > 0).slice(0, 4), ...ports.filter((p) => p.d < 0).sort((a, b) => a.d - b.d).slice(0, 7)].sort((a, b) => b.d - a.d);
+const big = Math.max(...show.map((p) => Math.abs(p.d)));
+const sideName = { in: zh ? "海峡内" : "inside", out: zh ? "海峡外" : "outside", oman: zh ? "阿曼" : "Oman", other: zh ? "其他" : "other" } as Record<string, string>;
+---
+
+<Plate
+  id="outlets"
+  title={zh ? "海湾产油国的装船量：海峡里和海峡外" : "Cargo loaded by Gulf producers, inside the strait and outside it"}
+  sub={zh ? "按月，百万吨，PortWatch 用船舶吃水和信号估算。斜线区：延布等红海港口的油轮关闭了应答器，这几个月的数偏低很多。" : "Monthly, million tonnes, as PortWatch estimates from ships’ signals and draughts. Hatched: tankers at Yanbu and other Red Sea ports sailed with transponders off, so these months read far too low."}
+  layer={zh ? "观测记录" : "Observed"}
+>
+  <svg viewBox={`0 0 ${W} ${H}`} class="stack" role="img" aria-label={zh ? "2024 至 2026 年装船量：2026 年 3 月起海峡内的装船量大幅下降，海峡外只增加了一小部分" : "Loadings 2024 to 2026: inside the strait they collapse from March 2026; outside they rise only a little"}>
+    <defs>
+      <pattern id="sc-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="8" class="hatch" />
+      </pattern>
+    </defs>
+    {ys.map((v) => (
+      <g>
+        <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} class="grid" />
+        <text x={L - 6} y={y(v) + 4} class="yl">{v}</text>
+      </g>
+    ))}
+    <path class="outer" d={band(L1, zero)} />
+    <path class="oman" d={band(L2, L1)} />
+    <path class="in" d={band(L3, L2)} />
+    <path class="edge" d={path(L3)} />
+    <rect x={x(idx("2026-08") - 0.5)} y={T} width={x(idx("2026-11")) - x(idx("2026-08") - 0.5)} height={y(0) - T} fill="url(#sc-hatch)" />
+    <text x={x(idx("2026-08") - 0.4)} y={T + 12} class="note">{zh ? "应答器关闭" : "Signals off"}</text>
+    <line x1={x(idx("2026-02") + 0.5)} x2={x(idx("2026-02") + 0.5)} y1={T} y2={y(0)} class="war" />
+    <text x={x(idx("2026-02") + 0.5) - 5} y={T + 12} class="wart">{zh ? "开战" : "War"}</text>
+    {["2024-01", "2025-01", "2026-01"].map((m) => <text x={x(idx(m))} y={H - 6} class="xl">{m.slice(0, 4)}</text>)}
+    {months.map((m, i) => (
+      <rect class="hit" x={x(i - 0.5)} y={T} width={x(1) - x(0)} height={y(0) - T}>
+        <title>{`${m} · ${sideName.in} ${get(m, "in").toFixed(0)} · ${sideName.out} ${get(m, "out").toFixed(0)} · ${sideName.oman} ${get(m, "oman").toFixed(0)} ${zh ? "百万吨" : "Mt"}`}</title>
+      </rect>
+    ))}
+  </svg>
+  <p class="keys">
+    <span class="k in">{sideName.in}</span>
+    <span class="k oman">{zh ? "阿曼" : "Oman"}</span>
+    <span class="k outer">{zh ? "海峡外（延布、富查伊拉、杰伊汉等）" : "outside (Yanbu, Fujairah, Ceyhan and others)"}</span>
+  </p>
+  <div class="ports" role="table" aria-label={zh ? "4 至 7 月装船量增减最大的港口" : "Ports with the largest changes in April–July loadings"}>
+    <p class="cap">{zh ? "4 至 7 月装船量变化最大的港口（对 2025 年同期）" : "Largest changes in April–July loadings against 2025"}</p>
+    {show.map((p) => (
+      <div class="row" role="row">
+        <span role="cell">{p.name}<small>{sideName[p.side]}</small></span>
+        <span class="track" role="cell">
+          <i class:list={["b", p.d > 0 ? "up" : "down"]} style={p.d > 0 ? `left:50%;width:${(p.d / big) * 50}%` : `right:50%;width:${(-p.d / big) * 50}%`}></i>
+          <i class="mid"></i>
+        </span>
+        <span class="num" role="cell">{p.d > 0 ? "+" : "−"}{tonnes(Math.abs(p.d) * 1000, zh)}</span>
+      </div>
+    ))}
+  </div>
+  <Fragment slot="note">
+    {zh
+      ? "来源：IMF PortWatch《Daily Ports Data》按月汇总，读取日 2026 年 12 月 31 日。海峡内外按港口位置划分；杰伊汉在 PortWatch 中记作 Botas。PortWatch 的装船量是由船舶信号和吃水推算的估计，应答器关闭时会漏记。"
+      : "Source: IMF PortWatch, Daily Ports Data summed by month, read 31 December 2026. Ports are sorted by whether they lie inside the strait; PortWatch lists Ceyhan as Botas. Its loadings are estimates from ships’ signals and draughts and miss ships that switch off."}
+  </Fragment>
+</Plate>
+
+<style>
+  .grid {
+    stroke: var(--line-soft);
+  }
+  .yl {
+    font-size: 11px;
+    fill: var(--fg-3);
+    text-anchor: end;
+  }
+  .xl {
+    font-size: 11px;
+    fill: var(--fg-3);
+  }
+  .outer {
+    fill: var(--sc-door);
+  }
+  .oman {
+    fill: color-mix(in srgb, var(--sc-other) 55%, var(--bg-1));
+  }
+  .in {
+    fill: var(--sc-gulf);
+    opacity: 0.85;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--sc-ink);
+    stroke-width: 0.8;
+    opacity: 0.4;
+  }
+  .hatch {
+    stroke: var(--sc-ink);
+    stroke-width: 1.5;
+    opacity: 0.28;
+  }
+  .note {
+    font-size: 11.5px;
+    fill: var(--sc-ink);
+  }
+  .war {
+    stroke: var(--sc-ink);
+    stroke-dasharray: 3 3;
+  }
+  .wart {
+    font-size: 11.5px;
+    fill: var(--sc-ink);
+    text-anchor: end;
+  }
+  .hit {
+    fill: transparent;
+  }
+  .hit:hover {
+    fill: color-mix(in srgb, var(--sc-ink) 8%, transparent);
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 8px !important;
+    font-size: 12px !important;
+    color: var(--fg-2);
+  }
+  .k::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 10px;
+    margin-right: 6px;
+    background: var(--sc-gulf);
+  }
+  .k.oman::before {
+    background: color-mix(in srgb, var(--sc-other) 55%, var(--bg-1));
+  }
+  .k.outer::before {
+    background: var(--sc-door);
+  }
+  .ports {
+    margin-top: var(--space-32);
+  }
+  .cap {
+    margin-bottom: 8px !important;
+    font-weight: 600;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(130px, 210px) 1fr 92px;
+    align-items: center;
+    gap: 10px;
+    min-height: 25px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .row small {
+    margin-left: 6px;
+    font-size: 11px;
+    color: var(--fg-3);
+  }
+  .track {
+    position: relative;
+    height: 16px;
+  }
+  .b {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+  }
+  .b.up {
+    background: var(--sc-door);
+  }
+  .b.down {
+    background: var(--sc-gulf);
+  }
+  .mid {
+    position: absolute;
+    left: 50%;
+    top: -2px;
+    bottom: -2px;
+    width: 1px;
+    background: var(--fg-3);
+  }
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  @media (max-width: 600px) {
+    .row {
+      grid-template-columns: 118px 1fr 74px;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .row small {
+      display: none;
+    }
+    .stack text {
+      font-size: 22px;
+    }
+  }
+</style>
