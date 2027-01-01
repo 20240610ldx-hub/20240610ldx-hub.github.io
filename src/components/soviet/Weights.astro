@@ -1,0 +1,125 @@
+---
+/**
+ * Five explanations of the collapse: the reader shares out a hundred points, then sees what each explains
+ * well and what it fails to explain.
+ */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const list = zh
+  ? [
+      { k: "system", name: "体制本身", who: "科尔奈的短缺与软预算；Easterly 与 Fischer 的低替代弹性", fit: "解释得好：长期放缓、创新乏力、短缺。", miss: "解释不了时点：同样的体制撑了几十年。" },
+      { k: "oil", name: "外部冲击", who: "盖达尔：粮食与油价", fit: "解释得好：1986 年后的财政与外汇困境。", miss: "解释不了为什么别的产油国没有解体。" },
+      { k: "gorb", name: "改革与决策", who: "Zubok；Miller：既得利益挡住了学来的中国式改革", fit: "解释得好：1985—91 年财政和货币如何失控、为什么偏偏是这几年。", miss: "解释不了长期的放缓。" },
+      { k: "nation", name: "民族与联邦", who: "Beissinger：民族动员的连锁；Bunce：制度把民族身份固定下来", fit: "解释得好：为什么结局是解体而不只是换政府。", miss: "解释不了经济为什么先崩。" },
+      { k: "elite", name: "精英与机构", who: "Solnick：官员像挤兑一样瓜分机构资产；Kotz 与 Weir：精英主动弃船", fit: "解释得好：机器为什么停得这样快、为什么少有抵抗。", miss: "解释不了最初的危机。" },
+    ]
+  : [
+      { k: "system", name: "The system itself", who: "Kornai on shortage and soft budgets; Easterly and Fischer on low substitution", fit: "Explains well: the long slowdown, weak innovation, shortage.", miss: "Does not explain the timing: the same system had stood for decades." },
+      { k: "oil", name: "Outside shocks", who: "Gaidar: grain and oil", fit: "Explains well: the fiscal and currency squeeze after 1986.", miss: "Does not explain why other oil exporters did not break up." },
+      { k: "gorb", name: "Reform and decisions", who: "Zubok on choices; Miller on vested interests that blocked a Chinese-style reform", fit: "Explains well: how money and budget ran out of control in 1985–91, and why then.", miss: "Does not explain the long slowdown." },
+      { k: "nation", name: "Nations and federation", who: "Beissinger on a tide of mobilisation; Bunce on institutions that fixed national identity", fit: "Explains well: why it ended in break-up and not just a change of government.", miss: "Does not explain why the economy gave way first." },
+      { k: "elite", name: "Elites and institutions", who: "Solnick on officials seizing assets as in a bank run; Kotz and Weir on elites leaving the ship", fit: "Explains well: why the machine stopped so fast and with so little resistance.", miss: "Does not explain how the crisis began." },
+    ];
+---
+
+<Fig lang={lang} id="fig-weights" n={n} game="weights" title={zh ? "给五种解释分一百分" : "Share a hundred points among five explanations"} sub={zh ? "研究者的分歧多半不在事实，而在谁更要紧。先分，再看每一种解释到哪里为止。" : "Scholars disagree less about what happened than about what mattered most. Share out the points, then see how far each explanation goes."}>
+  <div class="ws">
+    {list.map((e) => (
+      <div class="w card" data-key={e.k}>
+        <p class="nm">{e.name}</p>
+        <p class="who">{e.who}</p>
+        <div class="slide" data-js>
+          <input type="range" min="0" max="100" step="5" value="20" data-weight aria-label={e.name} />
+          <output data-weight-out>20</output>
+        </div>
+        <div class="verdict" data-hide data-verdict>
+          <p class="fit">{e.fit}</p>
+          <p class="miss">{e.miss}</p>
+        </div>
+      </div>
+    ))}
+  </div>
+  <div class="bar" data-js>
+    <button type="button" class="primary" data-compare>{zh ? "看每种解释到哪里为止" : "See how far each goes"}</button>
+    <button type="button" data-even>{zh ? "平均分" : "Share evenly"}</button>
+  </div>
+  <p class="say" data-js data-say aria-live="polite">{zh ? "加起来是 100 分。" : "The points add up to 100."}</p>
+  <Fragment slot="source">
+    {zh ? "各解释的代表性著作见正文与注释。权重是读者自己的判断，页面不替你打分；正文结尾给出本文的看法，并把它标为判断。" : "The works behind each explanation are named in the text and notes. The weights are your own judgment and the page does not score them; the study states its view at the end and marks it as a judgment."}
+  </Fragment>
+</Fig>
+
+<style>
+  .ws {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .w {
+    display: grid;
+    gap: 6px;
+  }
+  .nm {
+    font-weight: 780;
+    font-size: 16px;
+  }
+  .who {
+    font-size: 12.5px;
+    color: var(--su-ink-3);
+  }
+  .slide {
+    display: grid;
+    grid-template-columns: 1fr 3em;
+    gap: 10px;
+    align-items: center;
+  }
+  output {
+    text-align: right;
+    font-weight: 800;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  .verdict {
+    display: grid;
+    gap: 4px;
+    font-size: 13.5px;
+    border-top: 1px solid var(--su-hair);
+    padding-top: 8px;
+  }
+  .fit {
+    color: var(--su-ink);
+  }
+  .miss {
+    color: var(--su-red);
+  }
+  html[data-su-js] .verdict:not([data-show]) {
+    display: none;
+  }
+  @media (min-width: 900px) {
+    .w {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      column-gap: 24px;
+    }
+    .nm,
+    .who {
+      grid-column: 1;
+    }
+    .slide {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+    .verdict {
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+  }
+</style>

@@ -1,0 +1,97 @@
+---
+/** Estimates of the Soviet defence burden, as far apart as they are. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+import { scale, path, f1, range } from "../../lib/soviet-plot";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const T = D.ef.defence as Array<Record<string, number | null>>;
+const years = range(1960, 1987);
+const col = (k: string) => years.map((y) => T.find((r) => r.year === y)?.[k] ?? null);
+const views = [
+  { k: "wide", w: 720, h: 320, l: 34, r: 96, t: 12, b: 28 },
+  { k: "tall", w: 358, h: 320, l: 26, r: 12, t: 12, b: 28 },
+];
+const set = [
+  { k: "brada_graves_high", tone: "red", zh: "Brada 与 Graves（高）", en: "Brada & Graves, high" },
+  { k: "steinberg1990", tone: "ochre", zh: "Steinberg", en: "Steinberg" },
+  { k: "brada_graves_low", tone: "gray", zh: "Brada 与 Graves（低）", en: "Brada & Graves, low" },
+];
+const ofer = T.filter((r) => r.ofer1987_current != null && (r.year as number) >= 1960).map((r) => [r.year as number, r.ofer1987_current as number]);
+---
+
+<Fig lang={lang} id="fig-defence" n={n} title={zh ? "军费到底多重：同一个国家，几种估计" : "How heavy was the military burden? Estimates of one country"} sub={zh ? "占 GDP 百分比。估计之间差三四个百分点，但没有一家认为它轻：同期美国大约 5%—9%。" : "Per cent of GDP. The estimates differ by three or four points, and none says it was light: the American figure was then about 5–9%."}>
+  {views.map((v) => {
+    const x = scale(1960, 1987, v.l, v.w - v.r), y = scale(0, 18, v.h - v.b, v.t);
+    return (
+      <svg class:list={["plot", v.k]} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={zh ? "苏联军费占 GDP 估计，多在 11% 至 16% 之间。" : "Estimates of Soviet defence spending, mostly between 11% and 16% of GDP."}>
+        {[0, 4, 8, 12, 16].map((t) => (<><path class="grid" d={`M${v.l} ${f1(y(t))}H${v.w - v.r}`} /><text class="dim" x={v.l - 5} y={y(t) + 4} text-anchor="end">{t}</text></>))}
+        {[1960, 1970, 1980, 1987].map((t) => <text class="dim" x={x(t)} y={v.h - 8} text-anchor={t === 1960 ? "start" : t === 1987 ? "end" : "middle"}>{t}</text>)}
+        {set.map((s) => <path class:list={["line", s.tone, "thin"]} d={path(years, col(s.k), x, y)} />)}
+        {ofer.map(([yr, val]) => <circle class="fill inkc" cx={x(yr)} cy={y(val)} r="4.5" />)}
+        {v.k === "wide" && set.map((s, i) => {
+          const c = col(s.k);
+          let j = c.length - 1;
+          while (j >= 0 && c[j] == null) j--;
+          return <text class:list={["b", "fill", s.tone]} x={x(years[j]) + 8} y={y(c[j] as number) + 4 + (i === 0 ? -6 : i === 2 ? 8 : 0)}>{s.k === "steinberg1990" ? "Steinberg" : zh ? (s.k.endsWith("high") ? "BG 高" : "BG 低") : s.k.endsWith("high") ? "BG high" : "BG low"}</text>;
+        })}
+        {v.k === "wide" && (<><circle class="fill inkc" cx={v.l + 8} cy={v.h - v.b - 10} r="4.5" /><text x={v.l + 18} y={v.h - v.b - 6}>Ofer 1987</text></>)}
+      </svg>
+    );
+  })}
+  <ul class="lg">
+    {set.map((s) => <li><i class={s.tone} />{s[lang]}</li>)}
+    <li><i class="dot" />Ofer 1987</li>
+  </ul>
+  <Fragment slot="source">
+    {zh ? "来源：Easterly 与 Fischer（1995）表 3，汇总 Ofer（1987）、Brada 与 Graves（1988）、Steinberg（1990）。CIA 1987 年按 1982 年价格估约 15%；1990 年预算自报约 7%，四机构研究认为加上内务与研发会超过 9%。本文不评判哪个对。" : "Source: Table 3 of Easterly and Fischer (1995), bringing together Ofer (1987), Brada and Graves (1988) and Steinberg (1990). The CIA put it at about 15% in 1987 at 1982 prices; the 1990 budget showed about 7%, which the four-institution study thought would exceed 9% with internal security and research. No estimate is preferred here."}
+  </Fragment>
+</Fig>
+
+<style>
+  .lg {
+    display: none;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+  }
+  @media (max-width: 759.98px) {
+    .lg {
+      display: flex;
+    }
+  }
+  .lg li {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
+  }
+  .lg i {
+    width: 14px;
+    height: 3px;
+    background: var(--su-ink);
+  }
+  .lg i.red {
+    background: var(--su-red);
+  }
+  .lg i.ochre {
+    background: var(--su-ochre);
+  }
+  .lg i.gray {
+    background: var(--su-gray);
+  }
+  .lg i.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+</style>

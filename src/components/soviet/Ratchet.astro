@@ -1,0 +1,83 @@
+---
+/** Six years as a factory director whose next target follows this year's output. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+---
+
+<Fig lang={lang} id="fig-ratchet" n={n} game="ratchet" title={zh ? "当一回厂长：今年超额多少" : "Six years as a director: how much do you overshoot?"} sub={zh ? "你的厂每年最多能产 130。第一年指标 100。完成指标拿基本奖金，超额按比例加奖；但上级按“达到水平”定明年指标：超出部分的八成，永远加进指标里。" : "Your works can make at most 130 a year. The first target is 100. Meeting it earns the bonus and beating it earns more, but the ministry plans ‘from the achieved level’: eight tenths of whatever you overshoot joins next year’s target for good."}>
+  <div class="ratchet" data-js>
+    <div class="play card">
+      <p class="now"><span data-year-label></span> · {zh ? "指标" : "Target"} <b class="num" data-target>100</b></p>
+      <label>{zh ? "今年产量" : "This year’s output"} <output class="big num" data-out>112</output>
+        <input type="range" min="85" max="130" step="1" value="112" data-output /></label>
+      <p class="fine" data-preview></p>
+      <div class="bar">
+        <button type="button" class="primary" data-submit>{zh ? "上报" : "Report"}</button>
+        <button type="button" data-reset>{zh ? "从头再来" : "Start over"}</button>
+      </div>
+    </div>
+    <div>
+      <svg class="plot" viewBox="0 0 420 220" data-chart-r role="img" aria-label={zh ? "各年指标和上报产量。" : "Targets and reported output by year."}></svg>
+      <dl class="sum">
+        <div><dt>{zh ? "六年奖金合计" : "Six years of bonuses"}</dt><dd class="big num" data-bonus>0</dd></div>
+        <div><dt>{zh ? "藏起来没报的产能" : "Capacity you never showed"}</dt><dd class="big num" data-hidden-cap>0</dd></div>
+      </dl>
+    </div>
+  </div>
+  <p class="say" data-js data-say aria-live="polite">{zh ? "试着每年都开足马力，再从头来一次，每年只超一点点。" : "Try flat out every year, then start over and overshoot only a little."}</p>
+  <noscript><p class="say">{zh ? "开足马力的厂长第二年就要背上更高的指标，之后只要发挥不出全部产能就拿不到奖金；理性的做法是每年只超一点点，把产能藏起来。" : "The director who goes flat out carries a higher target next year and loses the bonus whenever the works falls short of it; the sensible move is to overshoot by a little and keep the rest hidden."}</p></noscript>
+  <Fragment slot="source">
+    {zh ? "示意模型：奖金规则和“超额的 80% 进入下期指标”是为说明机制设定的。棘轮问题见 M. L. Weitzman，《“棘轮原则”与绩效激励》，Bell Journal of Economics 11(1)，1980。" : "Illustrative model: the bonus rule and the 80% carried into the next target are chosen to show the mechanism. On the ratchet see M. L. Weitzman, ‘The “ratchet principle” and performance incentives’, Bell Journal of Economics 11(1), 1980."}
+  </Fragment>
+</Fig>
+
+<style>
+  .ratchet {
+    display: grid;
+    gap: 20px;
+  }
+  @media (min-width: 760px) {
+    .ratchet {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 30px;
+    }
+  }
+  .now {
+    margin-bottom: 8px !important;
+    font-weight: 650;
+  }
+  .play output {
+    display: block;
+    margin: 2px 0;
+  }
+  .play .bar {
+    margin: 12px 0 0;
+  }
+  .sum {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px !important;
+  }
+  .sum div {
+    padding-top: 6px;
+    border-top: 2px solid var(--su-ink);
+  }
+  .sum dt {
+    font-size: 12.5px;
+    color: var(--su-ink-2);
+  }
+  .sum dd {
+    margin: 0;
+  }
+  svg.plot :global(text) {
+    font-size: 15px;
+  }
+</style>

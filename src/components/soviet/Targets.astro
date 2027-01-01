@@ -1,0 +1,74 @@
+---
+/** Choose what the nail factory is judged by, and see what it makes. A model, not a record of any works. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const metrics = zh
+  ? [["tons", "按吨数"], ["count", "按件数"], ["value", "按产值"], ["sales", "按卖出多少"]]
+  : [["tons", "By weight"], ["count", "By number"], ["value", "By value"], ["sales", "By what sells"]];
+---
+
+<Fig lang={lang} id="fig-nails" n={n} game="nails" title={zh ? "钉子厂：考核什么，就生产什么" : "The nail works: you get what you measure"} sub={zh ? "一家钉子厂每班有 1,000 公斤钢。买家要三种钉子。你当上级，决定按什么考核厂长；厂长会挑让指标最好看的生产方案。" : "A nail works gets 1,000 kg of steel a shift. Its customers want three kinds of nail. You are the ministry: choose the measure, and the manager picks whatever makes that number look best."}>
+  <div class="bar" data-js role="group" aria-label={zh ? "考核指标" : "Measure"}>
+    {metrics.map(([k, label], i) => <button type="button" data-metric={k} aria-pressed={i === 0 ? "true" : "false"}>{label}</button>)}
+  </div>
+  <div class="yard" data-js>
+    <svg class="plot" viewBox="0 0 640 260" data-yard role="img" aria-label={zh ? "按所选指标生产出来的钉子。" : "The nails made under the chosen measure."}></svg>
+    <div class="scores">
+      <dl data-scores>
+        <div><dt>{zh ? "指标完成" : "Plan reported"}</dt><dd class="big num" data-rep></dd></div>
+        <div><dt>{zh ? "钉子根数" : "Nails made"}</dt><dd class="big num" data-cnt></dd></div>
+        <div><dt>{zh ? "买家要的钉子，到手了几成" : "Customers’ needs met"}</dt><dd class="big num" data-met></dd></div>
+      </dl>
+    </div>
+  </div>
+  <p class="say" data-js data-say aria-live="polite"></p>
+  <noscript><p class="say">{zh ? "按吨考核，厂长造又大又重的钉子；按件数，造数不清的小钉；按产值，挑加价最高的；按卖出多少，才会跟着买家走。" : "Judged by weight, the works makes a few huge nails; by number, masses of tiny ones; by value, whatever carries the highest price; only by sales does it follow the buyer."}</p></noscript>
+  <Fragment slot="source">
+    {zh ? "示意模型：规格、价格和需求是为说明机制设定的。苏联的“成功指标”问题见 Alec Nove，《苏联工业中的“成功指标”问题》，Economica 25(97)，1958。漫画里那颗被起重机吊着的大钉子是时代笑料，并没有可靠的史料说哪家工厂真这么干过。" : "Illustrative model: the sizes, prices and demand are set to show the mechanism. On Soviet ‘success indicators’ see Alec Nove, ‘The problem of “success indicators” in Soviet industry’, Economica 25(97), 1958. The famous giant nail hanging from a crane is a satirist’s joke; no reliable record shows a works that made it."}
+  </Fragment>
+</Fig>
+
+<style>
+  .yard {
+    display: grid;
+    gap: 18px;
+    align-items: end;
+  }
+  @media (min-width: 760px) {
+    .yard {
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+      gap: 28px;
+    }
+  }
+  /* the drawing is 640 units wide and shown narrower than that, so its type is set larger */
+  .yard svg :global(text) {
+    font-size: 21px;
+  }
+  .yard svg {
+    overflow: hidden;
+    background: var(--su-card);
+    border: 1px solid var(--su-hair);
+  }
+  .scores dl {
+    display: grid;
+    gap: 10px;
+  }
+  .scores dl div {
+    padding-top: 6px;
+    border-top: 2px solid var(--su-ink);
+  }
+  .scores dt {
+    font-size: 12.5px;
+    color: var(--su-ink-2);
+  }
+  .scores dd {
+    margin: 0;
+  }
+</style>

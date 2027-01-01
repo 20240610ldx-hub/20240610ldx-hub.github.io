@@ -1,0 +1,123 @@
+﻿item,entity,year_or_period,value,unit,basis
+growth_per_head_per_year,SUN,1928-1959,3.23,per cent,Maddison 2023
+growth_per_head_per_year,USA,1928-1959,1.45,per cent,Maddison 2023
+growth_per_head_per_year,JPN,1928-1959,1.52,per cent,Maddison 2023
+growth_per_head_per_year,DEU,1928-1959,1.83,per cent,Maddison 2023
+lowest_against_1990,RUS,1996,-31.6,per cent,Maddison 2023
+first_year_back_to_1990,RUS,2003,2003,year,Maddison 2023
+level_2022_over_1990,RUS,2022,2.05,times,Maddison 2023
+lowest_against_1990,UKR,1997,-52.0,per cent,Maddison 2023
+first_year_back_to_1990,UKR,2007,2007,year,Maddison 2023
+level_2022_over_1990,UKR,2022,0.81,times,Maddison 2023
+lowest_against_1990,EST,1994,-30.0,per cent,Maddison 2023
+first_year_back_to_1990,EST,2001,2001,year,Maddison 2023
+level_2022_over_1990,EST,2022,1.74,times,Maddison 2023
+lowest_against_1990,TJK,1997,-67.7,per cent,Maddison 2023
+first_year_back_to_1990,TJK,2020,2020,year,Maddison 2023
+level_2022_over_1990,TJK,2022,1.15,times,Maddison 2023
+lowest_against_1990,KAZ,1995,-35.4,per cent,Maddison 2023
+first_year_back_to_1990,KAZ,2003,2003,year,Maddison 2023
+level_2022_over_1990,KAZ,2022,2.23,times,Maddison 2023
+lowest_against_1990,UZB,1996,-34.4,per cent,Maddison 2023
+first_year_back_to_1990,UZB,2010,2010,year,Maddison 2023
+level_2022_over_1990,UZB,2022,1.85,times,Maddison 2023
+lowest_against_1990,BLR,1995,-39.0,per cent,Maddison 2023
+first_year_back_to_1990,BLR,2004,2004,year,Maddison 2023
+level_2022_over_1990,BLR,2022,1.63,times,Maddison 2023
+lowest_against_1990,POL,1991,-6.4,per cent,Maddison 2023
+first_year_back_to_1990,POL,1993,1993,year,Maddison 2023
+level_2022_over_1990,POL,2022,3.98,times,Maddison 2023
+lowest_against_1990,HUN,1992,-11.1,per cent,Maddison 2023
+first_year_back_to_1990,HUN,1996,1996,year,Maddison 2023
+level_2022_over_1990,HUN,2022,2.86,times,Maddison 2023
+lowest_against_1990,CZE,1991,-10.3,per cent,Maddison 2023
+first_year_back_to_1990,CZE,1995,1995,year,Maddison 2023
+level_2022_over_1990,CZE,2022,2.27,times,Maddison 2023
+lowest_against_1990,CHN,1990,0.0,per cent,Maddison 2023
+first_year_back_to_1990,CHN,1991,1991,year,Maddison 2023
+level_2022_over_1990,CHN,2022,6.45,times,Maddison 2023
+lowest_against_1990,VNM,1990,0.0,per cent,Maddison 2023
+first_year_back_to_1990,VNM,1991,1991,year,Maddison 2023
+level_2022_over_1990,VNM,2022,4.93,times,Maddison 2023
+change_1989_1993,CUB,1989-1993,-46.8,per cent,Maddison 2023
+first_year_back_to_1985_peak,CUB,2006,2006,year,Maddison 2023
+change_1990_1998,PRK,1990-1998,-35.7,per cent,Maddison 2023 (rough)
+level_2022_over_1990,PRK,2022,0.64,times,Maddison 2023 (rough)
+china_over_russia_gdp_per_head,CHN/RUS,1990,24,per cent,Maddison 2023
+china_over_russia_gdp_per_head,CHN/RUS,2010,44,per cent,Maddison 2023
+china_over_russia_gdp_per_head,CHN/RUS,2022,76,per cent,Maddison 2023
+output_gain_from_doubling_capital_per_worker,SUN (CES),1950,55,per cent,"Easterly and Fischer 1995, Appendix 2 parameters and Table 1 capital growth"
+output_gain_from_doubling_capital_per_worker,"SUN (Cobb-Douglas, capital share 0.4)",1950,32,per cent,same
+output_gain_from_doubling_capital_per_worker,SUN (CES),1960,26,per cent,"Easterly and Fischer 1995, Appendix 2 parameters and Table 1 capital growth"
+output_gain_from_doubling_capital_per_worker,"SUN (Cobb-Douglas, capital share 0.4)",1960,32,per cent,same
+output_gain_from_doubling_capital_per_worker,SUN (CES),1970,13,per cent,"Easterly and Fischer 1995, Appendix 2 parameters and Table 1 capital growth"
+output_gain_from_doubling_capital_per_worker,"SUN (Cobb-Douglas, capital share 0.4)",1970,32,per cent,same
+output_gain_from_doubling_capital_per_worker,SUN (CES),1980,6,per cent,"Easterly and Fischer 1995, Appendix 2 parameters and Table 1 capital growth"
+output_gain_from_doubling_capital_per_worker,"SUN (Cobb-Douglas, capital share 0.4)",1980,32,per cent,same
+output_gain_from_doubling_capital_per_worker,SUN (CES),1987,4,per cent,"Easterly and Fischer 1995, Appendix 2 parameters and Table 1 capital growth"
+output_gain_from_doubling_capital_per_worker,"SUN (Cobb-Douglas, capital share 0.4)",1987,32,per cent,same
+life_expectancy_at_birth,RUS,1959,67.4,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,RUS,1987,70.1,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,RUS,1990,69.3,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,RUS,1994,63.8,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,EST,1959,68.7,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,EST,1987,70.9,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,EST,1990,69.9,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,EST,1994,66.7,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,POL,1959,66.4,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,POL,1987,70.8,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,POL,1990,70.6,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,POL,1994,71.7,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,CHN,1959,40.2,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,CHN,1987,67.3,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,CHN,1990,68.2,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,CHN,1994,69.8,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,VNM,1959,57.4,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,VNM,1987,68.0,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,VNM,1990,69.0,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,VNM,1994,70.4,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,CUB,1959,62.8,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,CUB,1987,73.6,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,CUB,1990,73.8,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,CUB,1994,74.1,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,USA,1959,69.9,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,USA,1987,74.9,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,USA,1990,75.4,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,USA,1994,75.7,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,JPN,1959,67.5,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,JPN,1987,78.6,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,JPN,1990,79.0,years,Our World in Data (mainly UN WPP)
+life_expectancy_at_birth,JPN,1994,79.8,years,Our World in Data (mainly UN WPP)
+growth_per_head_per_year_by_decade,SUN,1950-1960,3.34,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,SUN,1970-1980,1.43,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,SUN,1980-1989,1.13,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,USA,1950-1960,1.71,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,USA,1970-1980,2.14,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,USA,1980-1989,2.43,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,JPN,1950-1960,7.57,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,JPN,1970-1980,3.29,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,JPN,1980-1989,3.27,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,DEU,1950-1960,7.1,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,DEU,1970-1980,2.68,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,DEU,1980-1989,1.79,per cent,Maddison 2023
+gap_usa_minus_ussr_per_head,USA-SUN,1928,9267,2011 dollars,Maddison 2023
+gap_usa_minus_ussr_per_head,USA-SUN,1975,16177,2011 dollars,Maddison 2023
+first_year_above_the_ussr,JPN,1960,1960,year,Maddison 2023
+first_year_above_the_ussr,KOR,1988,1988,year,Maddison 2023
+first_year_at_the_soviet_level_of_1975,CHN,2011,2011,year,Maddison 2023
+gdp_per_head_as_share_of_usa,CHN,2022,32.9,per cent,Maddison 2023
+economies_growing_more_slowly_than_the_ussr,of 142,1973-1985,55,economies,Maddison 2023
+economies_growing_more_slowly_than_the_ussr,of 142,1975-1989,65,economies,Maddison 2023
+economies_growing_more_slowly_than_the_ussr,of 142,1980-1989,79,economies,Maddison 2023
+oil_earnings_below_the_1984_level,SUN,1985-1989,50.2,billion dollars,summed from readings of Figure 5 in Gaidar 2007
+growth_per_head_per_year,"WEU (16 countries, population-weighted)",1928-1959,1.58,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,"WEU (16 countries, population-weighted)",1950-1960,4.21,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,"WEU (16 countries, population-weighted)",1970-1980,2.63,per cent,Maddison 2023
+growth_per_head_per_year_by_decade,"WEU (16 countries, population-weighted)",1980-1989,2.11,per cent,Maddison 2023
+ussr_as_share_of_western_europe,SUN/WEU,1950,63,per cent,Maddison 2023
+ussr_as_share_of_western_europe,SUN/WEU,1989,45,per cent,Maddison 2023
+against_the_programme,SUN/USA gdp per head,1970,37.1,per cent,Maddison 2023
+against_the_programme,"SUN total gdp, level over 1960",1970,1.6,times,Maddison 2023
+against_the_programme,SUN meat supply per head,1961,39.7,kg,Our World in Data (FAO)
+against_the_programme,SUN meat supply per head,1970,48.8,kg,Our World in Data (FAO)
+against_the_programme,"SUN meat supply in total, level over 1961",1970,1.37,times,FAO supply per head times Maddison population

@@ -1,0 +1,79 @@
+---
+/**
+ * Turn off the fall in the oil price: what would five more years at 1984's oil earnings have meant, set
+ * against the current account in convertible currency of the same years.
+ */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+import { scale, path, f1, range } from "../../lib/soviet-plot";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+// Soviet income from oil sold to developed capitalist countries, $ bn, read from Figure 5 of Gaidar (2007): good to about half a billion
+const income: Record<number, number> = { 1972: 2.2, 1973: 3.9, 1974: 7.4, 1975: 9.7, 1976: 13.1, 1977: 14.0, 1978: 13.8, 1979: 20.9, 1980: 24.0, 1981: 21.2, 1982: 24.7, 1983: 25.1, 1984: 23.2, 1985: 16.6, 1986: 9.9, 1987: 14.1, 1988: 13.2, 1989: 12.0 };
+const years = range(1972, 1989);
+const price = D.oil_real1990 as Record<string, number>;
+const bop = D.study90.bop as Array<Record<string, number | string>>;
+const cur = bop.find((r) => r.item === "cc_current_account_usd_bn")!;
+const data = { years, income: years.map((y) => income[y]), price: years.map((y) => price[String(y)]), current: [1986, 1987, 1988, 1989].map((y) => cur[`y${y}`]) };
+const views = [
+  { k: "wide", w: 720, h: 300, l: 36, r: 36, t: 24, b: 28 },
+  { k: "tall", w: 358, h: 290, l: 28, r: 30, t: 24, b: 28 },
+];
+---
+
+<Fig lang={lang} id="fig-oil" n={n} game="oil" title={zh ? "关掉油价下跌这一项" : "Switch off the fall in the oil price"} sub={zh ? "柱是苏联向西方卖油挣的美元（按盖达尔的图读出），线是国际油价（1990 年美元）。拨一下开关，让 1985 年起的收入停在 1984 年。" : "Bars are dollars earned from oil sold to the West (read off Gaidar’s chart); the line is the world price in 1990 dollars. Flip the switch to hold earnings at their 1984 level from 1985."}>
+  <div class="bar" data-js>
+    <button type="button" data-oil aria-pressed="false">{zh ? "假设油价没跌" : "Suppose the price had not fallen"}</button>
+  </div>
+  {views.map((v) => {
+    const x = (y: number) => v.l + ((y - 1972) / 18) * (v.w - v.l - v.r), bw = (v.w - v.l - v.r) / 18 - (v.k === "wide" ? 6 : 3);
+    const y = scale(0, 30, v.h - v.b, v.t), yp = scale(0, 75, v.h - v.b, v.t);
+    return (
+      <svg class:list={["plot", v.k]} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={zh ? "苏联对西方石油出口收入 1984 年约 232 亿美元，1986 年约 99 亿美元；实际油价从 1984 年的 35 美元左右掉到 1986 年的 18 美元。" : "Soviet oil earnings from the West fell from about $23bn in 1984 to $10bn in 1986; the real oil price fell from about $35 to $18."}>
+        {[0, 10, 20, 30].map((t) => (<><path class="grid" d={`M${v.l} ${f1(y(t))}H${v.w - v.r}`} /><text class="dim" x={v.l - 5} y={y(t) + 4} text-anchor="end">{t}</text></>))}
+        {[0, 25, 50, 75].map((t) => <text class="dim p" x={v.w - v.r + 5} y={yp(t) + 4}>${t}</text>)}
+        {years.map((yr) => (
+          <g>
+            {yr >= 1985 && <rect class="ghost" data-ghost={yr} x={f1(x(yr) + (v.k === "wide" ? 3 : 1.5))} width={f1(bw)} y={f1(y(income[1984]))} height={f1(y(0) - y(income[1984]))} />}
+            <rect class="earn" x={f1(x(yr) + (v.k === "wide" ? 3 : 1.5))} width={f1(bw)} y={f1(y(income[yr]))} height={f1(y(0) - y(income[yr]))} />
+          </g>
+        ))}
+        <path class="line inkc thin" d={path(years, years.map((yr) => price[String(yr)]), (yr) => x(yr) + bw / 2 + 3, yp)} />
+        {[1972, 1980, 1984, 1986, 1989].map((yr) => <text class="dim" x={x(yr) + bw / 2 + 2} y={v.h - 8} text-anchor="middle">{v.k === "tall" && yr === 1984 ? "" : yr}</text>)}
+        <rect class="earn" x={v.l} y="4" width="12" height="12" /><text x={v.l + 18} y="14">{zh ? "石油收入，10 亿美元" : "Oil earnings, $bn"}</text>
+        <path class="line inkc thin" d={`M${v.w - (v.k === "wide" ? 160 : 112)} 10h18`} /><text x={v.w - (v.k === "wide" ? 136 : 90)} y="14">{zh ? "油价" : "Oil price"}</text>
+      </svg>
+    );
+  })}
+  <script type="application/json" data-json set:html={JSON.stringify(data)} />
+  <p class="say" data-say aria-live="polite">{zh ? "先猜一猜：如果石油收入停在 1984 年的水平，五年能多出多少钱？再按上面的开关。" : "Guess first: had oil earnings stayed at their 1984 level, how much more would five years have brought in? Then flip the switch."}</p>
+  <Fragment slot="source">
+    {zh ? "来源：Y. Gaidar，The Soviet Collapse: Grain and Oil（AEI，2007）图 5 读数（误差约 5 亿美元）；油价为 WTI 现货年均价（FRED），按美国 CPI 折成 1990 年美元；经常账户见 IMF 等四机构 1990 年研究表 3。反事实只改石油收入，其他一概不变，是上限式的粗算。盖达尔称损失“每年约 200 亿美元”。" : "Source: read from Figure 5 of Y. Gaidar, ‘The Soviet Collapse: Grain and Oil’ (AEI, 2007), to within about half a billion dollars; the oil price is the annual mean WTI spot price (FRED) in 1990 dollars by the US CPI; the current account is Table 3 of the 1990 study. The counterfactual changes only oil earnings and is a rough upper reading. Gaidar puts the loss at about $20bn a year."}
+  </Fragment>
+</Fig>
+
+<style>
+  .earn {
+    fill: var(--su-ochre);
+  }
+  .ghost {
+    fill: transparent;
+    stroke: var(--su-red);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    opacity: 0;
+    transition: opacity 500ms var(--ease-out);
+  }
+  :global(.su-fig[data-on]) .ghost {
+    opacity: 1;
+  }
+  .p {
+    text-anchor: start;
+  }
+</style>

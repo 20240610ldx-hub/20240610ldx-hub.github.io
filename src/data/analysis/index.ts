@@ -16,6 +16,7 @@ import { yellowRiverSilt } from "./yellow-river-silt";
 import { grainMovesNorth } from "./grain-moves-north";
 import { switchboard } from "./switchboard-operators";
 import { examinationMobility } from "./examination-mobility";
+import { sovietCollapse } from "./soviet-collapse";
 
 import { featureReports } from "../studies/city-measures";
 
@@ -37,4 +38,5 @@ export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "grain-moves-north": grainMovesNorth,
   "switchboard-operators": switchboard,
   "examination-mobility": examinationMobility,
+  "soviet-collapse": sovietCollapse,
 };

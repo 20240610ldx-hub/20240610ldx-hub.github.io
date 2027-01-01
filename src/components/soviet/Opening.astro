@@ -1,0 +1,440 @@
+---
+/**
+ * The study's opening: a race of two railway lines to a red sun on the horizon, drawn on a canvas and keyed to the
+ * scroll (scripts/soviet/opening.ts). The words are the lines of data/forms/soviet.ts; the figures on the board come
+ * from the Maddison Project. Without scripts the text stands alone; without motion each line gets its own still.
+ */
+import Opening from "../Opening.astro";
+import Waiting from "../Waiting.astro";
+import type { Lang } from "../../i18n/ui";
+import type { Study } from "../../data/research";
+import { LINES, SLIPS } from "../../data/forms/soviet";
+import D from "../../data/studies/soviet-collapse-data.json";
+
+interface Props {
+  lang: Lang;
+  study: Study;
+}
+const { lang, study } = Astro.props;
+const zh = lang === "zh";
+const series = { years: D.maddison.years, su: D.maddison.gdp.SUN, us: D.maddison.gdp.USA, cn: D.maddison.gdp.CHN };
+const label = zh
+  ? "两条铁轨伸向地平线上的红日。近处红色的苏联列车和远处蓝色的美国列车，各自走过的距离按当年人均产出画出；画面随滚动经过工厂、战争、莫斯科的样板厨房、拉上窗帘的车厢、铁轨尽头和降旗，最后一列中国的绿皮车开过。"
+  : "Two railway lines run to a red sun on the horizon. A red Soviet train near at hand and a blue American train far ahead have each gone as far as their output per head that year. Scrolling passes factories, the war, a model kitchen in Moscow, a compartment with drawn curtains, the end of the rails and a flag coming down, and at last a green Chinese train goes by.";
+---
+
+<div class="su-open">
+  <Opening lang={lang} study={study} kind="soviet" lines={LINES}>
+    <div slot="art" class="su-art" data-su-art>
+      <canvas role="img" aria-label={label}></canvas>
+      <div class="su-tags" aria-hidden="true">
+        <span class="su-tag" data-tag="su"><i></i><b>{zh ? "苏联" : "USSR"}</b></span>
+        <span class="su-tag us" data-tag="us"><i></i><b>{zh ? "美国" : "USA"}</b></span>
+        <span class="su-tag cn" data-tag="cn"><i></i><b>{zh ? "中国" : "China"}</b></span>
+        <span class="su-tag sun" data-tag="sun"><i></i><b>{zh ? "地平线：共产主义" : "The horizon: communism"}</b></span>
+      </div>
+      <div class="su-hud" data-hud aria-hidden="true">
+        <p class="yr" data-hud-year>1928</p>
+        <dl>
+          <div class="su"><dt>{zh ? "苏联" : "USSR"}</dt><dd data-hud-su>$2,180</dd><span class="bar" data-bar="su"></span></div>
+          <div class="us"><dt>{zh ? "美国" : "USA"}</dt><dd data-hud-us>$11,450</dd><span class="bar" data-bar="us"></span></div>
+          <div class="cn"><dt>{zh ? "中国" : "China"}</dt><dd data-hud-cn>—</dd><span class="bar" data-bar="cn"></span></div>
+        </dl>
+        <p class="ratio"><span data-hud-ratio-k>{zh ? "苏联对美国" : "USSR to US"}</span><b data-hud-ratio>19.1%</b></p>
+        <p class="unit">{zh ? "人均 GDP，2011 年美元，Maddison 2023" : "GDP per head, 2011 $, Maddison 2023"}</p>
+      </div>
+      {
+        SLIPS.map((s, i) => (
+          <aside class="su-slip" data-slip={i} data-from={s.from} data-to={s.to}>
+            <span class="stamp">{zh ? "笑话" : "Joke"}</span>
+            <p>{s.text[lang]}</p>
+            <small>{s.src[lang]}</small>
+          </aside>
+        ))
+      }
+      <Waiting lang={lang} until="[data-su-art][data-drawn]" kb={120} say={zh ? "列车进站中" : "The train is coming in"} class="small">
+        <svg width="72" height="22" viewBox="0 0 72 22">
+          <path d="M2 20H70" stroke="currentColor" stroke-width="1.5" fill="none" />
+          <g class="loco">
+            <rect x="4" y="7" width="15" height="9" fill="currentColor" />
+            <rect x="19" y="4" width="8" height="12" fill="currentColor" />
+            <rect x="7" y="2" width="3" height="5" fill="currentColor" />
+            <circle cx="8" cy="17.5" r="2.6" fill="currentColor" />
+            <circle cx="15" cy="17.5" r="2.6" fill="currentColor" />
+            <circle cx="23" cy="17.5" r="2.6" fill="currentColor" />
+          </g>
+        </svg>
+      </Waiting>
+      <script type="application/json" data-su-series set:html={JSON.stringify(series)} />
+    </div>
+    <p slot="legend">{zh ? "列车走过的距离按当年人均 GDP 画出" : "Each train has gone as far as its output per head"}</p>
+  </Opening>
+</div>
+
+<!--soon-->
+<script>
+  import { initSovietOpening } from "../../scripts/soviet/opening";
+  document.querySelectorAll<HTMLElement>('[data-opening="soviet"]').forEach(initSovietOpening);
+</script>
+
+<style>
+  .su-open :global(.opening) {
+    --ground-paper: var(--su-paper);
+    /* what keeps the words clear darkens with the scene */
+    --su-veil: color-mix(in srgb, var(--su-paper) calc(100% - var(--su-night, 0) * 100%), var(--su-night-c, #191411));
+    --veil: linear-gradient(90deg, var(--su-veil) 0, color-mix(in srgb, var(--su-veil) 92%, transparent) 30%, color-mix(in srgb, var(--su-veil) 62%, transparent) 40%, transparent 52%);
+  }
+  .su-open :global(.lines li),
+  .su-open :global(.title),
+  .su-open :global(.title .date),
+  .su-open :global(.under) {
+    color: color-mix(in srgb, var(--su-ink) calc(100% - var(--su-night, 0) * 100%), #f4ecd8);
+  }
+  .su-art {
+    position: absolute;
+    inset: 0;
+    --su-sky: #e9d9b6;
+    --su-sky2: #efe3c6;
+    --su-ground: #c9a86a;
+    --su-field: #bd9a5c;
+    --su-far: #9b8460;
+    --su-wall: #6d5a3e;
+    --su-cream: #f6eedb;
+    --su-snow: #f4f1e8;
+    --su-red2: #8f2618;
+    --su-dome: #3d6e58;
+  }
+  :global(html[data-mode="dark"]) .su-art {
+    --su-sky: #1f1a17;
+    --su-sky2: #2a211b;
+    --su-ground: #352a1d;
+    --su-field: #3d3022;
+    --su-far: #4b3d2b;
+    --su-wall: #1c140d;
+    --su-cream: #e9dfc9;
+    --su-snow: #b9b4a8;
+    --su-red2: #7c2a1d;
+  }
+  .su-art canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .su-open :global(.opening[data-flat]) .su-art {
+    bottom: auto;
+    height: 100svh;
+  }
+  /* the storyboard starts below the first picture, which is one screen high */
+  .su-open :global(.opening[data-flat] .title) {
+    min-height: calc(66svh + 40px);
+  }
+  /* without motion the still pictures run as a storyboard, two to a row where there is room */
+  @media (min-width: 900px) {
+    .su-open :global(.opening[data-flat] .lines) {
+      max-width: 1120px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 36px 32px;
+    }
+    .su-open :global(.opening[data-flat] .lines li) {
+      align-self: start;
+      font-size: 18px;
+    }
+  }
+  /* the words over the canvas */
+  .su-open :global(.words) {
+    z-index: 4;
+  }
+  .su-open :global(h1 .lead) {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .su-open :global(h1 .rest) {
+    font-family: var(--font-sans);
+    font-weight: 560;
+    color: var(--su-red);
+  }
+  .su-open :global(.lines li) {
+    font-size: clamp(20px, 1.7vw, 25px);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .su-open :global(.lines li:lang(zh)) {
+    line-height: 1.75;
+  }
+  .su-open :global(.legend) p {
+    margin: 0;
+    padding: 3px 8px;
+    background: color-mix(in srgb, var(--su-card) 82%, transparent);
+    color: var(--su-ink-2);
+  }
+
+  .su-tags {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .su-tag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    visibility: hidden;
+    will-change: transform;
+    font: 700 13px/1 var(--font-sans);
+  }
+  .su-tag i {
+    position: absolute;
+    left: -1px;
+    bottom: 0;
+    width: 2px;
+    height: 22px;
+    background: var(--su-ink);
+  }
+  .su-tag b {
+    position: absolute;
+    left: 0;
+    bottom: 22px;
+    padding: 5px 9px 6px;
+    background: var(--su-red);
+    color: #fbf3e2;
+    white-space: nowrap;
+  }
+  .su-tag.us b {
+    background: var(--su-steel);
+  }
+  .su-tag.cn b {
+    background: var(--su-olive);
+  }
+  .su-tag.sun i {
+    height: 30px;
+  }
+  .su-tag.sun b {
+    bottom: 30px;
+    background: var(--su-ink);
+    color: var(--su-paper);
+  }
+
+  /* the board that counts */
+  .su-hud {
+    position: absolute;
+    z-index: 3;
+    top: calc(var(--header-h) + 8px);
+    right: max(var(--grid-margin), 24px);
+    width: 232px;
+    padding: 12px 14px 10px;
+    border: 2px solid var(--su-ink);
+    background: color-mix(in srgb, var(--su-card) 92%, transparent);
+    font-family: var(--font-sans);
+    color: var(--su-ink);
+    opacity: clamp(0, calc(1 - var(--exit, 0) * 2.2), 1);
+  }
+  .su-hud p,
+  .su-hud dl,
+  .su-hud dd {
+    margin: 0;
+  }
+  .yr {
+    font-size: 44px;
+    font-weight: 820;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    border-bottom: 6px solid var(--su-red);
+    padding-bottom: 6px;
+  }
+  .su-hud dl {
+    display: grid;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .su-hud dl > div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 10px;
+    font-size: 13px;
+  }
+  .su-hud dt {
+    font-weight: 560;
+  }
+  .su-hud dd {
+    text-align: right;
+    font-weight: 720;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar {
+    grid-column: 1 / -1;
+    height: 5px;
+    width: var(--w, 0%);
+    background: var(--su-red);
+  }
+  .us .bar {
+    background: var(--su-steel);
+  }
+  .cn .bar {
+    background: var(--su-olive);
+  }
+  .su-hud dl > .cn,
+  .su-hud[data-cn] dl > .su {
+    display: none;
+  }
+  .su-hud[data-cn] dl > .cn {
+    display: grid;
+  }
+  .ratio {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 10px !important;
+    padding-top: 8px;
+    border-top: 1px solid var(--su-hair);
+    font-size: 13px;
+  }
+  .ratio b {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--su-red);
+  }
+  .unit {
+    margin-top: 4px !important;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--su-ink-3);
+  }
+
+  /* jokes, as slips from a file, laid under the narration */
+  .su-slip {
+    position: absolute;
+    z-index: 5;
+    left: max(var(--grid-margin), 24px);
+    bottom: 88px;
+    width: min(330px, 34vw);
+    margin: 0;
+    padding: 14px 16px 12px;
+    background: var(--su-card);
+    border: 1px solid var(--su-hair);
+    box-shadow: 6px 7px 0 rgb(0 0 0 / 0.18);
+    rotate: -1.4deg;
+    visibility: hidden;
+    opacity: 0;
+    font-family: var(--font-mono), "PingFang SC", "Microsoft YaHei", monospace;
+    color: var(--su-ink);
+  }
+  .su-slip p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .su-slip small {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--su-ink-3);
+  }
+  .stamp {
+    position: absolute;
+    right: 10px;
+    top: -12px;
+    padding: 2px 9px;
+    border: 2px solid var(--su-red);
+    background: var(--su-card);
+    color: var(--su-red);
+    font: 800 12px/1.5 var(--font-sans);
+    letter-spacing: 0.1em;
+    rotate: 6deg;
+  }
+  .su-art :global(.waiting.small) {
+    color: var(--su-ink);
+  }
+  .su-art :global(.waiting .loco) {
+    translate: calc(var(--p) * 44px) 0;
+  }
+
+  .su-open :global(.su-still) {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0 0 14px;
+    border: 2px solid var(--su-ink);
+  }
+
+  @media (max-width: 767.98px) {
+    .su-open :global(.opening) {
+      --veil: linear-gradient(180deg, color-mix(in srgb, var(--su-veil) 95%, transparent) 0, color-mix(in srgb, var(--su-veil) 88%, transparent) calc(40% - var(--su-high, 0) * 16%), transparent calc(58% - var(--su-high, 0) * 27%));
+    }
+    .su-open :global(.ctl) {
+      padding: 3px 9px;
+      margin-left: -9px;
+      background: color-mix(in srgb, var(--su-veil) 84%, transparent);
+    }
+    .su-hud {
+      top: auto;
+      bottom: 62px;
+      left: var(--grid-margin);
+      right: var(--grid-margin);
+      width: auto;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0 14px;
+      align-items: end;
+      padding: 8px 10px;
+    }
+    .yr {
+      font-size: 28px;
+      border-bottom-width: 4px;
+      padding-bottom: 3px;
+    }
+    .su-hud dl {
+      margin-top: 0;
+      gap: 3px;
+    }
+    .su-hud dl > div {
+      font-size: 11.5px;
+    }
+    .bar {
+      height: 3px;
+    }
+    .ratio {
+      display: block;
+      margin-top: 0 !important;
+      padding: 0;
+      border: 0;
+      text-align: right;
+      font-size: 10.5px;
+    }
+    .ratio span {
+      display: block;
+    }
+    .ratio b {
+      font-size: 20px;
+    }
+    .unit {
+      display: none;
+    }
+    .su-slip {
+      right: var(--grid-margin);
+      left: auto;
+      bottom: 150px;
+      width: min(270px, 74vw);
+      padding: 10px 12px 8px;
+    }
+    .su-slip p {
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    .su-tag b {
+      font-size: 12px;
+    }
+  }
+  .su-open :global(.opening[data-flat]) .su-hud,
+  .su-open :global(.opening[data-flat]) .su-slip,
+  .su-open :global(.opening[data-flat]) .su-tags {
+    display: none;
+  }
+  @media print {
+    .su-art {
+      display: none;
+    }
+  }
+</style>

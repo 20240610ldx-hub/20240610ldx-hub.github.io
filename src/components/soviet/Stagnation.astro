@@ -1,0 +1,116 @@
+---
+/**
+ * Guess how many economies grew more slowly than the Soviet one in 1975–89, then see all of them as dots
+ * stacked by growth rate.
+ */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+import { scale, f1 } from "../../lib/soviet-plot";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const S = D.stagnation;
+const name: Record<string, [string, string]> = {
+  ARG: ["阿根廷", "Argentina"], NGA: ["尼日利亚", "Nigeria"], IRN: ["伊朗", "Iran"], POL: ["波兰", "Poland"], CHN: ["中国", "China"],
+  USA: ["美国", "US"], JPN: ["日本", "Japan"], KOR: ["韩国", "Korea"], IND: ["印度", "India"], BRA: ["巴西", "Brazil"],
+};
+const named = S.named as Record<string, number>;
+const views = [
+  { k: "wide", w: 720, h: 290, l: 14, r: 14, base: 222, r0: 5.6, lab: ["ARG", "NGA", "POL", "BRA", "USA", "IND", "JPN", "CHN"] },
+  { k: "tall", w: 358, h: 300, l: 10, r: 10, base: 236, r0: 3.1, lab: ["ARG", "POL", "USA", "CHN"] },
+];
+const LO = -5, HI = 9;
+const stack = (width: number, l: number, r: number, base: number, r0: number) => {
+  const x = scale(LO, HI, l, width - r);
+  const bin = (2 * r0 + 0.8) / (x(1) - x(0));
+  const count = new Map<number, number>();
+  return S.all.map((v) => {
+    const c = Math.max(LO, Math.min(HI, v));
+    const k = Math.round(c / bin);
+    const h = count.get(k) ?? 0;
+    count.set(k, h + 1);
+    return { v, cx: x(k * bin), cy: base - r0 - h * (2 * r0 + 0.8) };
+  });
+};
+const below = S.slower;
+---
+
+<Fig lang={lang} id="fig-stagnation" n={n} game="stagnation" title={zh ? "停滞很常见：比苏联慢的国家有几个" : "Stagnation is common: how many grew more slowly?"} sub={zh ? `1975 到 1989 年，苏联人均 GDP 年增 ${S.ussr}%。在有数可比的 ${S.n} 个经济体里，你猜有几个比它更慢？` : `From 1975 to 1989 Soviet GDP per head grew ${S.ussr}% a year. Of ${S.n} economies with figures, how many do you think grew more slowly?`}>
+  <div class="ask" data-js>
+    <label>{zh ? "我猜：" : "My guess: "}<output class="num" data-guess-out>10</output>{zh ? " 个" : ""}
+      <input type="range" min="0" max={S.n} value="10" data-guess /></label>
+    <button type="button" class="primary" data-reveal-btn>{zh ? "揭晓" : "Show me"}</button>
+    <p class="say" data-say aria-live="polite" data-answer={below} data-n={S.n}>{zh ? "先猜一个数，再点揭晓。" : "Make a guess, then show the answer."}</p>
+  </div>
+  <div data-hide data-reveal>
+    {views.map((v) => {
+      const dots = stack(v.w, v.l, v.r, v.base, v.r0), x = scale(LO, HI, v.l, v.w - v.r);
+      return (
+        <svg class:list={["plot", v.k]} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={zh ? `${S.n} 个经济体 1975—1989 年人均增速的分布，其中 ${below} 个低于苏联的 ${S.ussr}%。` : `Growth per head of ${S.n} economies in 1975–89; ${below} are below the Soviet ${S.ussr}%.`}>
+          {[-4, -2, 0, 2, 4, 6, 8].map((t) => <text class="dim" x={x(t)} y={v.base + 18} text-anchor="middle">{t}%</text>)}
+          <path class="axis" d={`M${v.l} ${v.base + 1}H${v.w - v.r}`} />
+          <path class="su" d={`M${f1(x(S.ussr))} 16V${v.base + 4}`} />
+          <text class="b fill red" x={x(S.ussr) + 6} y="24">{zh ? `苏联 ${S.ussr}%` : `USSR ${S.ussr}%`}</text>
+          {dots.map((d) => <circle class:list={["dot", d.v < S.ussr ? "slow" : ""]} cx={f1(d.cx)} cy={f1(d.cy)} r={v.r0} />)}
+          {v.lab.map((c, i) => named[c] != null && (
+            <g>
+              <path class="grid" d={`M${f1(x(named[c]))} ${v.base + 22}V${v.base + 30 + (i % 2) * 14}`} />
+              <text class="dim" x={x(named[c])} y={v.base + 42 + (i % 2) * 14} text-anchor="middle">{name[c][zh ? 0 : 1]}</text>
+            </g>
+          ))}
+        </svg>
+      );
+    })}
+  </div>
+  <Fragment slot="source">
+    {zh ? "来源：Maddison Project Database 2023，两端点年均增速。已解体的苏联、南斯拉夫、捷克斯洛伐克各继承国不单列；极端值收在两端。两端点法对起止年敏感：换成 1973—1985 年，比苏联慢的是 142 个里的 55 个；换成 1980—1989 年是 79 个。" : "Source: Maddison Project Database 2023, growth between the two end points. Successor states of the USSR, Yugoslavia and Czechoslovakia are left out; extremes are held at the edges. The end years matter: for 1973–85 the number is 55 of 142, for 1980–89 it is 79."}
+  </Fragment>
+</Fig>
+
+<style>
+  :global(html[data-su-js]) [data-reveal]:not([data-show]) {
+    display: none;
+  }
+  [data-reveal][data-show] {
+    animation: shown 600ms var(--ease-out);
+  }
+  @keyframes shown {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-reveal][data-show] {
+      animation: none;
+    }
+  }
+  .ask {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 18px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .ask label {
+    display: block;
+  }
+  .ask .say {
+    grid-column: 1 / -1;
+    min-height: 1.6em;
+  }
+  .dot {
+    fill: var(--su-gray);
+  }
+  .dot.slow {
+    fill: var(--su-red);
+  }
+  .su {
+    stroke: var(--su-red);
+    stroke-width: 2;
+  }
+</style>

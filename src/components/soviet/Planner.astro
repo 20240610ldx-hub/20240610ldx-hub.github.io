@@ -1,0 +1,115 @@
+---
+/**
+ * The reader is the planning commission: for each of four decades, how fast to pile up capital per worker.
+ * Output follows Easterly and Fischer's estimated function (elasticity 0.37) or its twin with an elasticity of one; the
+ * investment it takes comes out of consumption.
+ */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const P = D.planner;
+const names = zh ? ["1950 年代", "1960 年代", "1970 年代", "1980—87"] : ["1950s", "1960s", "1970s", "1980–87"];
+const data = { rho: P.rho, c6: P.c6, tfp: P.tfp, k0: P.k0, share50: P.share50, gk: P.gk_actual, gy: P.gy_actual, years: P.years, ky1985: P.ky1985, names, n: P.periods.length };
+---
+
+<Fig lang={lang} id="fig-planner" n={n} game="planner" title={zh ? "当一回国家计委：你把钱投多快" : "Be Gosplan: how fast will you invest?"} sub={zh ? "给四个时期各定一个“劳均资本每年增长多少”。快一点，产出多一点，但投资要从消费里挤出来。预设是苏联实际走的路。" : "Set how fast capital per worker is to grow in each of four periods. Faster means more output, but the investment comes out of consumption. The sliders start where the Soviet Union actually went."}>
+  <div class="plan" data-js>
+    <div class="controls">
+      {names.map((nm, i) => (
+        <label class="row">
+          <span>{nm}</span>
+          <input type="range" min="0" max="10" step="0.1" value={(P.gk_actual[i] * 100).toFixed(1)} data-gk={i} aria-label={zh ? `${nm}劳均资本年增速` : `${nm} growth of capital per worker`} />
+          <output data-gk-out={i}>{(P.gk_actual[i] * 100).toFixed(1)}%</output>
+        </label>
+      ))}
+      <div class="bar">
+        <button type="button" data-preset="actual">{zh ? "苏联实际" : "As it was"}</button>
+        <button type="button" data-preset="steady">{zh ? "一直 3%" : "3% throughout"}</button>
+        <button type="button" data-preset="rush">{zh ? "大干快上 9%" : "All out: 9%"}</button>
+      </div>
+      <div class="bar" role="group" aria-label={zh ? "资本和劳动的替代弹性" : "Elasticity of substitution"}>
+        <button type="button" data-sigma="ces" aria-pressed="true">{zh ? "苏联式：弹性 0.37" : "Soviet: elasticity 0.37"}</button>
+        <button type="button" data-sigma="cd" aria-pressed="false">{zh ? "假如弹性是 1" : "If it were 1"}</button>
+      </div>
+    </div>
+    <div class="res">
+      <dl class="meters">
+        <div><dt>{zh ? "1987 年劳均产出（1950 年 = 100）" : "Output per worker, 1987 (1950 = 100)"}</dt><dd class="big num" data-y></dd></div>
+        <div><dt>{zh ? "资本产出比" : "Capital–output ratio"}</dt><dd class="big num" data-ky></dd></div>
+        <div><dt>{zh ? "最后一期要拿多少产出去投资" : "Share of output invested at the end"}</dt><dd class="big num" data-inv></dd></div>
+        <div><dt>{zh ? "留给消费和其他（1950 年 = 100）" : "Left for consumption and the rest (1950 = 100)"}</dt><dd class="big num" data-c></dd></div>
+      </dl>
+      <p class="lg">{zh ? "劳均产出（1950 = 100）：红线是你的方案，灰色虚线是实际" : "Output per worker (1950 = 100): the red line is your plan, the dashed grey one what happened"}</p>
+      <svg class="plot" viewBox="0 0 420 210" data-chart-y role="img" aria-label={zh ? "劳均产出的路径，和苏联实际对比。" : "Path of output per worker against the actual one."}></svg>
+    </div>
+  </div>
+  <p class="say" data-js data-say aria-live="polite"></p>
+  <noscript><p class="say">{zh ? "这台模拟需要脚本。结论是：在弹性 0.37 下，把资本增速翻倍，1987 年的产出多出不到两成，投资占比却高出一大截。" : "The simulation needs scripts. In short: at an elasticity of 0.37, doubling the growth of capital adds little to output in 1987 and a great deal to the share that has to be invested."}</p></noscript>
+  <script type="application/json" data-json set:html={JSON.stringify(data)} />
+  <Fragment slot="source">
+    {zh ? "模型：ln(Y/L) = 0.011·t + (1/ρ)·ln(0.96·(K/L)^ρ + 0.04)，ρ = −1.68，即 Easterly 与 Fischer（1995）附录 2 对 1950—87 年西方 GNP 序列的估计。1950 年的单位按该文表 1 的产出与资本路径反推。投资占比按“资本增速加 1.3% 的劳动增长加 1% 折旧，乘资本产出比”估算，资本产出比以 1985 年约 4.9 标定。照实际走时，模型给出的投资占比从 1950 年代的两成左右升到 1987 年的三成多，与该文图 5（约 15% 升到 32%）大体一致。后三个数是示意性推算，不是史料。弹性为 1 的版本取相同的 1950 年资本份额和生产率增速。" : "Model: ln(Y/L) = 0.011·t + (1/ρ)·ln(0.96·(K/L)^ρ + 0.04) with ρ = −1.68, the estimate in Appendix 2 of Easterly and Fischer (1995) for the Western GNP series of 1950–87. The 1950 units are backed out from the output and capital paths of their Table 1. The share invested is capital growth plus 1.3% for the labour force plus 1% depreciation, times the capital–output ratio, anchored at about 4.9 in 1985. On the actual path the model takes it from about a fifth in the 1950s to a little over three tenths in 1987, close to their Figure 5 (from about 15% to 32%). The last three figures are illustrative workings, not records. The version with an elasticity of one keeps the same 1950 capital share and productivity growth."}
+  </Fragment>
+</Fig>
+
+<style>
+  .plan {
+    display: grid;
+    gap: 22px;
+  }
+  @media (min-width: 760px) {
+    .plan {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: 36px;
+    }
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 5.6em 1fr 3.6em;
+    gap: 10px;
+    align-items: center;
+    padding: 4px 0;
+    font-size: 13.5px;
+  }
+  .lg {
+    margin: 14px 0 4px;
+    font-size: 12.5px;
+    color: var(--su-ink-2);
+  }
+  .row output {
+    text-align: right;
+    font-weight: 760;
+    font-variant-numeric: tabular-nums;
+  }
+  .controls .bar {
+    margin: 14px 0 0;
+  }
+  .meters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 18px;
+  }
+  .meters div {
+    padding-top: 6px;
+    border-top: 2px solid var(--su-ink);
+  }
+  .meters dt {
+    font-size: 12.5px;
+    color: var(--su-ink-2);
+  }
+  .meters dd {
+    margin: 2px 0 0;
+  }
+  .res svg {
+    margin-top: 16px;
+  }
+  svg.plot :global(text) {
+    font-size: 14.5px;
+  }
+</style>

@@ -1,0 +1,127 @@
+---
+/** The jokes on trial: the reader votes first, then sees the verdict and what it rests on. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import { CASES } from "../../data/forms/soviet-court";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const votes = zh ? [["true", "像是真的"], ["half", "半真半假"], ["open", "说不准"]] : [["true", "True"], ["half", "Half true"], ["open", "Cannot say"]];
+const stamp: Record<string, [string, string]> = { true: ["属实", "Borne out"], half: ["半属实", "Partly"], open: ["存疑", "Open"] };
+---
+
+<Fig lang={lang} id="fig-court" n={n} game="court" title={zh ? "笑话法庭：把段子当假设来审" : "The joke court: each joke as a hypothesis"} sub={zh ? "五条时代笑话，先投票，再看证据怎么判。笑话对准那个时代本身，饥荒和清洗不在其中。" : "Five jokes of the period. Vote first, then see what the evidence says. They are aimed at the era itself; famine and terror are not in them."}>
+  <ol class="cases">
+    {CASES.map((c, i) => (
+      <li class="case card" data-case={i} data-verdict={c.verdict}>
+        <p class="file">{zh ? `第 ${i + 1} 号卷宗` : `File no. ${i + 1}`}</p>
+        <p class="joke">{c.joke[lang]}</p>
+        <p class="src">{c.src[lang]}</p>
+        <p class="claim"><b>{zh ? "所指：" : "The charge: "}</b>{c.claim[lang]}</p>
+        <div class="bar vote" data-js role="group" aria-label={zh ? "投票" : "Vote"}>
+          {votes.map(([v, label]) => <button type="button" data-vote={v} aria-pressed="false">{label}</button>)}
+        </div>
+        <div class="ruling" data-hide data-ruling>
+          <p><span class="stamp">{stamp[c.verdict][zh ? 0 : 1]}</span> <span class="you" data-you></span></p>
+          <p class="why">{c.why[lang]}</p>
+          {c.more && <p class="more"><a href={`#${c.more[0]}`}>{c.more[1][lang]} →</a></p>}
+        </div>
+      </li>
+    ))}
+  </ol>
+  <p class="say" data-js data-score aria-live="polite">{zh ? "投完五票看看自己和证据差几条。" : "Cast all five votes and see how far you and the evidence differ."}</p>
+  <Fragment slot="source">
+    {zh ? "笑话用自己的话转述。来源：CIA 解密文件 CIA-RDP89G00720R000800040003-6（两页苏联笑话清单）；Ben Lewis，“Hammer & tickle”，Prospect，2006 年 5 月。判词依据见各条与相应图表。" : "The jokes are retold in our own words. Sources: the declassified CIA document CIA-RDP89G00720R000800040003-6, a two-page list of Soviet jokes; Ben Lewis, ‘Hammer & tickle’, Prospect, May 2006. Each verdict rests on the figures named."}
+  </Fragment>
+</Fig>
+
+<style>
+  .cases {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 900px) {
+    .cases {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .case {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+  }
+  .file {
+    font: 700 11.5px/1 var(--font-mono), monospace;
+    letter-spacing: 0.1em;
+    color: var(--su-ink-3);
+    border-bottom: 1px solid var(--su-hair);
+    padding-bottom: 8px;
+  }
+  .joke {
+    font-family: var(--font-mono), "PingFang SC", "Microsoft YaHei", monospace;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  .src {
+    font-size: 11.5px;
+    color: var(--su-ink-3);
+  }
+  .claim {
+    font-size: 13.5px;
+  }
+  .vote {
+    margin: 4px 0 0;
+  }
+  .ruling {
+    border-top: 2px solid var(--su-ink);
+    padding-top: 10px;
+    font-size: 13.5px;
+  }
+  /* the ruling takes no room until the vote is cast; opening it follows a press, so nothing jumps unasked */
+  :global(html[data-su-js]) .ruling:not([data-show]) {
+    display: none;
+  }
+  .ruling[data-show] {
+    animation: ruled 500ms var(--ease-out);
+  }
+  @keyframes ruled {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ruling[data-show] {
+      animation: none;
+    }
+  }
+  .stamp {
+    display: inline-block;
+    padding: 0 10px;
+    border: 2.5px solid var(--su-red);
+    color: var(--su-red);
+    font-weight: 850;
+    letter-spacing: 0.12em;
+    rotate: -3deg;
+  }
+  .you {
+    margin-left: 10px;
+    color: var(--su-ink-3);
+    font-size: 12.5px;
+  }
+  .why {
+    margin-top: 8px !important;
+  }
+  .more a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+</style>

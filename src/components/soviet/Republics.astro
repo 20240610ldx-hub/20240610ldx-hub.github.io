@@ -1,0 +1,126 @@
+---
+/**
+ * The fifteen republics: how much of what each made went to the others, and how much abroad. Pick the
+ * order. A grid of bars rather than a map: borders are not the point here.
+ */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const zhName: Record<string, string> = { Armenia: "亚美尼亚", Azerbaijan: "阿塞拜疆", Belorussia: "白俄罗斯", Estonia: "爱沙尼亚", Georgia: "格鲁吉亚", Kazakhstan: "哈萨克", Kirgizia: "吉尔吉斯", Latvia: "拉脱维亚", Lithuania: "立陶宛", Moldavia: "摩尔达维亚", RSFSR: "俄罗斯联邦", Tadzhikistan: "塔吉克", Turkmenistan: "土库曼", Ukraine: "乌克兰", Uzbekistan: "乌兹别克" };
+const rows = D.study90.republics.map((r) => ({
+  name: zh ? zhName[r.republic] : r.republic === "RSFSR" ? "Russian SFSR" : r.republic,
+  pop: r.pop_pct_1989, out: r.nmp_total_pct_1988, keep: r.budget_retained_pct_1990plan, inter: r.deliveries_to_other_republics_pct_nmp, abroad: r.exports_abroad_pct_nmp,
+}));
+const sorted = [...rows].sort((a, b) => b.inter - a.inter);
+const MAX = 80;
+---
+
+<Fig lang={lang} id="fig-republics" n={n} game="sortable" title={zh ? "各共和国离不开彼此，而不是离不开世界市场" : "The republics depended on one another, not on the world market"} sub={zh ? "红条是“运给其他共和国的货”占本国物质产品净值的百分比；蓝条是“卖到苏联以外”的百分比。中央指令一停，多数共和国的订单就跟着断了。" : "Red: deliveries to other republics as a share of each republic’s net material product. Blue: exports abroad. When the central orders stopped, most of the order book went with them."}>
+  <div class="bar" data-js role="group" aria-label={zh ? "排序" : "Order by"}>
+    <button type="button" data-sort="inter" aria-pressed="true">{zh ? "按区际调拨" : "By deliveries"}</button>
+    <button type="button" data-sort="pop" aria-pressed="false">{zh ? "按人口" : "By population"}</button>
+    <button type="button" data-sort="keep" aria-pressed="false">{zh ? "按预算留成" : "By revenue kept"}</button>
+  </div>
+  <div class="reps" role="table" aria-label={zh ? "十五个加盟共和国" : "The fifteen republics"}>
+    <div class="head" role="row">
+      <span role="columnheader">{zh ? "共和国" : "Republic"}</span>
+      <span role="columnheader"><span class="long">{zh ? "占苏联人口" : "Population"}</span><span class="short">{zh ? "人口" : "Pop."}</span></span>
+      <span role="columnheader">{zh ? "运给其他共和国 / 出口国外" : "To other republics / abroad"}</span>
+      <span role="columnheader"><span class="long">{zh ? "1990 预算留成" : "Revenue kept 1990"}</span><span class="short">{zh ? "留成" : "Kept"}</span></span>
+    </div>
+    {sorted.map((r) => (
+      <div class="row" role="row" data-pop={r.pop} data-inter={r.inter} data-keep={r.keep}>
+        <span class="nm" role="cell">{r.name}</span>
+        <span class="pop" role="cell">{r.pop}%</span>
+        <span class="bars" role="cell">
+          <i class="a" style={`width:${(r.inter / MAX) * 100}%`} /><b>{r.inter}%</b>
+          <i class="b" style={`width:${(r.abroad / MAX) * 100}%`} /><b class="s">{r.abroad}%</b>
+        </span>
+        <span class="keep" role="cell">{r.keep}%</span>
+      </div>
+    ))}
+  </div>
+  <Fragment slot="source">
+    {zh ? "来源：同上 1990 年研究附表 III（运给其他共和国与出口国外为 1987 年按国内价格估算；原表注明最高达 70%）。预算留成为 1990 年计划中归本共和国的比例。俄罗斯联邦的农业份额原表印作 18.0，按全表合计应为 48.0。" : "Source: Appendix Table III of the 1990 study. Deliveries and exports are 1987 estimates at domestic prices; budget shares are those planned for 1990. The table prints 18.0 for the Russian share of agriculture, which adds up only as 48.0."}
+  </Fragment>
+</Fig>
+
+<style>
+  .reps {
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .head,
+  .row {
+    display: grid;
+    grid-template-columns: 7.6em 5.4em minmax(0, 1fr) 6.4em;
+    gap: 12px;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--su-hair);
+  }
+  .head {
+    color: var(--su-ink-2);
+    font-weight: 650;
+    font-size: 12.5px;
+  }
+  .head .short {
+    display: none;
+  }
+  .nm {
+    font-weight: 700;
+  }
+  .pop,
+  .keep {
+    text-align: right;
+  }
+  .bars {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 3.2em;
+    gap: 2px 8px;
+    align-items: center;
+  }
+  .bars i {
+    display: block;
+    height: 11px;
+    background: var(--su-red);
+  }
+  .bars i.b {
+    height: 6px;
+    background: var(--su-steel);
+  }
+  .bars b {
+    font-weight: 700;
+    font-size: 12.5px;
+    line-height: 1;
+  }
+  .bars b.s {
+    font-weight: 400;
+    color: var(--su-ink-3);
+    font-size: 11px;
+  }
+  @media (max-width: 759.98px) {
+    .head,
+    .row {
+      grid-template-columns: 5.2em 3.4em minmax(0, 1fr) 3.4em;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .head {
+      font-size: 11px;
+    }
+    .head .long {
+      display: none;
+    }
+    .head .short {
+      display: inline;
+    }
+  }
+</style>
