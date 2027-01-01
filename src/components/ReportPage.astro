@@ -198,6 +198,12 @@ const words = (s: string) => (lang === "zh" ? phrases(s) : [s]);
     .report-facts {
       display: block;
       grid-column: 11 / span 2;
+      /* Figures of class "out" reach into this column, and a later grid item paints
+         over an earlier one: let clicks through the column's empty length. */
+      pointer-events: none;
+    }
+    .report-facts > :global(*) {
+      pointer-events: auto;
     }
     /* a figure of class "out" breaks out symmetrically (1.5 cols each side = 9 cols total,
        keeping the exact designed plate width while staying centred on the prose axis) */
