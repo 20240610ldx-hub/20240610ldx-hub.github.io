@@ -1,0 +1,251 @@
+---
+/** One figure of the examinations study: a title, the drawing or control (default slot) and a caption with its number. */
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+  title: string;
+  name: string;
+  wide?: boolean;
+}
+const { lang, n, title, name, wide = false } = Astro.props;
+---
+
+<figure class:list={["kfig", `k-${name}`, { out: wide }]} id={`fig-${name}`}>
+  <p class="kf-title">{title}</p>
+  <div class="kf-body"><slot /></div>
+  <figcaption class="kf-cap">
+    <a href={`#fig-${name}`} class="kf-n">{lang === "zh" ? `图 ${n}.` : `Figure ${n}.`}</a>
+    <slot name="cap" />
+  </figcaption>
+</figure>
+
+<style is:global>
+  .kfig {
+    margin: var(--space-48) 0;
+    font-family: var(--font-sans);
+    color: var(--ink);
+  }
+  /* the report justifies its paragraphs; a figure's short lines must not be stretched */
+  .kfig,
+  .kfig :where(p, li, th, td, label, figcaption) {
+    text-align: start;
+  }
+  .kfig p {
+    margin: 0;
+  }
+  .kf-title {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.45;
+    margin-bottom: 14px !important;
+    text-wrap: balance;
+  }
+  .kf-body {
+    padding: 18px 0 4px;
+    border-top: 1.5px solid var(--ink);
+  }
+  /* these figures carry their own number, so the report's counter stays out of them */
+  .prose figure.kfig {
+    counter-increment: none;
+  }
+  .kfig figcaption.kf-cap {
+    margin-top: 12px;
+    padding: 10px 0 0;
+    border-top: 1px solid var(--hair);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink-3);
+  }
+  .kfig figcaption.kf-cap::before {
+    content: none;
+  }
+  .kf-n {
+    margin-right: 0.5em;
+    color: var(--ink-2);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .kfig button {
+    min-height: 36px;
+    padding: 7px 14px;
+    border: 1px solid var(--ink-3);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font: 500 14px/1.2 var(--font-sans);
+    cursor: pointer;
+  }
+  .kfig button:hover {
+    border-color: var(--ink);
+  }
+  .kfig button[aria-pressed="true"],
+  .kfig button.go {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .kfig button:focus-visible,
+  .kfig input:focus-visible + span,
+  .kfig input[type="range"]:focus-visible {
+    outline: 2px solid var(--zhu);
+    outline-offset: 2px;
+  }
+  .kf-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+  .kfig label.tick {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+  }
+  .kfig label.tick input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .kfig label.tick span {
+    display: inline-block;
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--ink-2);
+  }
+  .kfig label.tick input:checked + span {
+    border-color: var(--ink);
+    color: var(--ink);
+    background: var(--card);
+  }
+  .kfig label.tick input:checked + span::before {
+    content: "✓ ";
+  }
+  .kf-slide {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    align-items: baseline;
+    font-size: 14px;
+  }
+  .kf-slide b {
+    font: 600 18px/1.2 var(--font-serif);
+    font-variant-numeric: tabular-nums;
+  }
+  .kf-slide input {
+    grid-column: 1 / -1;
+    width: 100%;
+    accent-color: var(--zhu);
+    min-height: 28px;
+  }
+  .kf-big {
+    font-family: var(--font-serif);
+    font-size: clamp(44px, 9vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .kf-note {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .kf-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+  .kf-key i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    border-radius: 2px;
+    background: currentColor;
+    vertical-align: -1px;
+  }
+  .c-han {
+    color: var(--han);
+  }
+  .c-zhu {
+    color: var(--zhu);
+  }
+  .c-lamp {
+    color: var(--lamp);
+  }
+  .c-ink {
+    color: var(--ink-3);
+  }
+  .kfig svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .kfig svg text {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    fill: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .kfig svg text.strong {
+    fill: var(--ink);
+    font-weight: 600;
+  }
+  .kfig svg .grid {
+    stroke: var(--hair);
+    stroke-width: 1;
+    fill: none;
+  }
+  .kfig svg .axis {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    fill: none;
+  }
+  .kfig svg .ln {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .kfig svg .dash {
+    stroke-dasharray: 5 4;
+  }
+  .kfig .hundred {
+    display: grid;
+    grid-template-columns: repeat(20, 1fr);
+    gap: 3px;
+    max-width: 420px;
+  }
+  .kfig .hundred i {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--zhu);
+    transition: background-color 300ms var(--ease-out);
+  }
+  .kfig .hundred i.h {
+    background: var(--han);
+  }
+  .kfig .hundred i.off {
+    background: var(--hair);
+  }
+  .kfig .hundred i.mark {
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+  @media (max-width: 479px) {
+    .kfig .hundred {
+      grid-template-columns: repeat(10, 1fr);
+      max-width: 260px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kfig * {
+      transition: none !important;
+    }
+  }
+</style>

@@ -1,0 +1,23 @@
+---
+/** The share of newcomers examination by examination, against what piling-up families alone would give. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const data = { rows: D.stock.rows };
+---
+
+<Fig lang={lang} n={n} name="trend" wide title={zh ? "寒门比例先降后平；只算存量的推算降得更多" : "The share fell, then levelled off; accumulation alone would have cut it further"}>
+  <div data-kj="trend">
+    <script type="application/json" data-json set:html={JSON.stringify(data)} />
+    <div data-chart data-h="300" style="height:300px" role="img" aria-label={zh ? "1430 到 1610 年各科寒门比例与模型推算" : "Share of newcomers, 1430–1610, with the model"}></div>
+    <div data-chart2 data-h="110" style="height:110px" role="img" aria-label={zh ? "前九十年进士累计数" : "Graduates of the previous ninety years"}></div>
+    <div class="kf-key">
+      <span class="c-han"><i></i>{zh ? "登科录：三代无官的比例" : "Rosters: no office in three generations"}</span>
+      <span class="c-ink"><i></i>{zh ? "推算：只按前九十年进士存量累积（虚线）" : "Model: accumulation of graduate families alone (dashed)"}</span>
+    </div>
+  </div>
+  <Fragment slot="cap">{zh ? `推算用一个参数：官宦出身与否的比值正比于前九十年的进士数。它说明“算术”足以让比例下降，但降得比实际更多，均方根误差 ${D.stock.rmse} 个百分点。下图是这个存量。` : `One parameter: the odds of an official background are proportional to the graduates of the previous ninety years. It shows arithmetic can produce a fall, though a steeper one than happened (root mean square error ${D.stock.rmse} points). Below, that stock.`}</Fragment>
+</Fig>

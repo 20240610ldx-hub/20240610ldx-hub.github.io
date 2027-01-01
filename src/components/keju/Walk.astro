@@ -1,0 +1,68 @@
+---
+/** Draw a family and walk down it, one generation at a time; then a thousand families at once. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const presets = zh
+  ? [["明代：官宦占百分之一，机会 75 倍", 0.01, 75], ["门很宽：六成能过，机会 1.5 倍", 0.6, 1.5], ["一成人家有学历，机会 5 倍", 0.1, 5]]
+  : [["Ming: 1% official, 75 times likelier", 0.01, 75], ["A wide gate: six in ten pass, 1.5 times", 0.6, 1.5], ["One family in ten has a degree, 5 times", 0.1, 5]];
+---
+
+<Fig lang={lang} n={n} name="walk" wide title={zh ? "抽一个家庭，沿着世代往下走" : "Draw a family and walk down the generations"}>
+  <div data-kj="walk" data-lang={lang}>
+    <div class="kf-row">
+      {presets.map(([label, f, r], i) => <button type="button" data-preset aria-pressed={i === 0 ? "true" : "false"} data-f={f} data-r={r}>{label}</button>)}
+    </div>
+    <p class="kf-note" data-odds></p>
+    <div class="kf-row">
+      <button type="button" class="go" data-step>{zh ? "往下走一代" : "Next generation"}</button>
+      <button type="button" data-new="1">{zh ? "换一个有功名的家庭" : "A new credentialed family"}</button>
+      <button type="button" data-new="0">{zh ? "换一个寒门" : "A new family without"}</button>
+    </div>
+    <ol class="line" data-line></ol>
+    <p class="kf-note" data-say aria-live="polite"></p>
+    <div class="kf-row"><button type="button" data-thousand>{zh ? "一千个有功名的家庭各走八代" : "Walk a thousand credentialed families eight generations"}</button></div>
+    <div data-chart data-h="170" style="height:170px" role="img" aria-label={zh ? "一千个家庭连续保住功名的代数" : "Generations each of a thousand families kept the credential"}></div>
+  </div>
+  <Fragment slot="cap">{zh ? "模拟，不是数据。假定每代一个继承人，考中机会只看父亲一代；两类人家考中的概率由“有功名人家占比”和“相对机会”解出，使占比稳定。" : "A simulation, not data. One heir per generation; chance depends only on the father. The two chances are solved from the credentialed share and the relative chance so that the share holds steady."}</Fragment>
+</Fig>
+
+<style>
+  [data-kj="walk"] {
+    display: grid;
+    gap: 12px;
+  }
+  .line {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 64px;
+  }
+  .line :global(li) {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    width: 54px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .line :global(li i) {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    border: 2px solid var(--hair);
+  }
+  .line :global(li.on i) {
+    background: var(--zhu);
+    border-color: var(--zhu);
+  }
+  .line :global(li.off i) {
+    background: transparent;
+    border-color: var(--han);
+  }
+</style>

@@ -1,0 +1,28 @@
+---
+/** Where the Ming graduates came from, examination by examination, and the rules that moved them. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const pop = D.pop1393, total = pop.s + pop.n + pop.c;
+const events = zh
+  ? [[1397, "南北榜"], [1425, "南六北四"], [1451, "废分卷"], [1454, "复分卷"], [1487, "中卷增额"]]
+  : [[1397, "South and North lists"], [1425, "6:4 quota"], [1451, "rolls dropped"], [1454, "rolls back"], [1487, "centre +4"]];
+const data = { rows: D.regions, popS: Math.round((1000 * pop.s) / total) / 10, events };
+---
+
+<Fig lang={lang} n={n} name="shares" wide title={zh ? "规定一改，榜上的地域立刻跟着变" : "When the rule changes, the map of the list changes with it"}>
+  <div data-kj="shares" data-lang={lang}>
+    <script type="application/json" data-json set:html={JSON.stringify(data)} />
+    <div data-chart data-h="320" style="height:320px" role="img" aria-label={zh ? "1371 到 1643 年南北中卷进士占比" : "Shares of southern, northern and central graduates, 1371–1643"}></div>
+    <div class="kf-key">
+      <span class="c-zhu"><i></i>{zh ? "南卷地区" : "Southern roll"}</span>
+      <span class="c-han"><i></i>{zh ? "北卷地区" : "Northern roll"}</span>
+      <span class="c-lamp"><i></i>{zh ? "中卷地区" : "Central roll"}</span>
+      <span class="c-ink"><i style="background:none;border-top:2px dashed currentColor;height:0;vertical-align:3px"></i>{zh ? `虚线：南卷人口份额 ${data.popS}%（1393）` : `Dashed: the south’s share of people, ${data.popS}% (1393)`}</span>
+    </div>
+  </div>
+  <Fragment slot="cap">{zh ? "按每场进士的籍贯归卷，取进士 40 人以上的年份。1397 年两榜合计。点上去看各年数字。" : "Graduates placed by native place, years with at least 40. The two lists of 1397 are taken together. Touch a bar for the year."}</Fragment>
+</Fig>

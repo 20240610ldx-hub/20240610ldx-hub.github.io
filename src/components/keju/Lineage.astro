@@ -1,0 +1,67 @@
+---
+/** Namesakes from the same county who passed within ninety years, against chance. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const L = D.lineage;
+const rows = [
+  { k: zh ? "三代无官的进士" : "No office in three generations", v: L.humble, c: "c-han" },
+  { k: zh ? "三代有官的进士" : "Office in three generations", v: L.office, c: "c-zhu" },
+];
+---
+
+<Fig lang={lang} n={n} name="lineage" title={zh ? "同县同姓的前辈进士：实际与碰巧" : "A graduate namesake from the same county: observed and by chance"}>
+  {rows.map((r) => (
+    <div class="lrow">
+      <p class="lname">{r.k}<span>{zh ? `（${r.v.n.toLocaleString("en-US")} 人）` : ` (${r.v.n.toLocaleString("en-US")})`}</span></p>
+      <div class:list={["bar", r.c]}><span><i style={`width:${(r.v.observed / 0.55).toFixed(1)}%`}></i></span><b>{r.v.observed}%</b><em>{zh ? "实际" : "observed"}</em></div>
+      <div class="bar c-ink"><span><i class="hatch" style={`width:${(r.v.chance / 0.55).toFixed(1)}%`}></i></span><b>{r.v.chance}%</b><em>{zh ? "碰巧" : "by chance"}</em></div>
+    </div>
+  ))}
+  <Fragment slot="cap">{zh ? "“碰巧”按这个姓在本省明代进士里的比例和该县前九十年的进士人数推算。1430—1610 年，籍贯可定到县的进士。" : "Chance is worked from the surname’s share among the province’s Ming graduates and the number of graduates from the county in the previous ninety years. Graduates of 1430–1610 with a county."}</Fragment>
+</Fig>
+
+<style>
+  .lrow {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .lname {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .lname span {
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4em 4.5em;
+    align-items: center;
+    gap: 10px;
+  }
+  .bar i {
+    display: block;
+    height: 18px;
+    background: currentColor;
+    border-radius: 2px;
+    min-width: 2px;
+  }
+  .bar i.hatch {
+    background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px);
+  }
+  .bar b {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .bar em {
+    font-style: normal;
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+</style>

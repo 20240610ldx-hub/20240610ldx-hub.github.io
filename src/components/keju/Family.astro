@@ -1,0 +1,99 @@
+---
+/** The jinshi among the descendants of one graduate, one row each, set out by year. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const all = [{ name: "孫燧", year: 1493, gen: 0 }, ...D.sun];
+const from = 1480, to = 1660;
+const x = (y: number) => ((100 * (y - from)) / (to - from)).toFixed(1);
+const label = (g: number) => (zh ? ["起点", "子", "孙", "曾孙", "玄孙", "五世孙"][g] : ["start", "son", "grandson", "great-grandson", "4th generation", "5th generation"][g]);
+---
+
+<Fig lang={lang} n={n} name="family" title={zh ? "一条记录之后：孙燧的后代里考中进士的人" : "After one entry: the jinshi among Sun Sui’s descendants"}>
+  <ol class="fam">
+    {all.map((p) => (
+      <li class:list={{ self: p.gen === 0 }}>
+        <span class="who"><b>{p.name}</b> <em>{label(p.gen)}</em></span>
+        <span class="track">
+          <i style={`left:${x(p.year)}%`} />
+          <span class="yr" style={`left:${x(p.year)}%`}>{p.year}</span>
+        </span>
+      </li>
+    ))}
+  </ol>
+  <div class="axis" aria-hidden="true">
+    <span />
+    <span class="track">{[1500, 1550, 1600, 1650].map((y) => <span style={`left:${x(y)}%`}>{y}</span>)}</span>
+  </div>
+  <Fragment slot="cap">{zh ? "姓名与年份据 CBDB 中孙燧的亲属记录（繁体）。一户挑出来的例子，不代表一般情形。" : "Names (in Chinese) and years from Sun Sui’s kin in CBDB. One family picked as an example, not a typical case."}</Fragment>
+</Fig>
+
+<style>
+  .fam {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li,
+  .axis {
+    display: grid;
+    grid-template-columns: 11em minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  li {
+    min-height: 30px;
+    border-bottom: 1px solid color-mix(in srgb, var(--hair) 60%, transparent);
+  }
+  .who b {
+    font: 600 14px/1.4 var(--font-serif);
+  }
+  .who em {
+    font-style: normal;
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-left: 4px;
+  }
+  .track {
+    position: relative;
+    display: block;
+    height: 20px;
+    margin-right: 3em;
+  }
+  .track i {
+    position: absolute;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--zhu);
+    translate: -50% -50%;
+  }
+  .self .track i {
+    background: var(--han);
+  }
+  .yr {
+    position: absolute;
+    top: 50%;
+    translate: 9px -50%;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .axis .track span {
+    position: absolute;
+    translate: -50% 0;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  @media (max-width: 479px) {
+    li,
+    .axis {
+      grid-template-columns: 8.6em minmax(0, 1fr);
+      gap: 6px;
+    }
+  }
+</style>

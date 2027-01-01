@@ -1,0 +1,84 @@
+---
+/** Draw a graduate from the sample and read his three generations under the switches set above. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+---
+
+<Fig lang={lang} n={n} name="draw" title={zh ? "抽一位进士" : "Draw a graduate"}>
+  <div data-kj="draw" data-src="/data/research/examination-mobility/sample.json" data-lang={lang}>
+    <div class="kf-row">
+      <button type="button" class="go" data-one>{zh ? "抽一位" : "Draw one"}</button>
+      <button type="button" data-many>{zh ? "一次抽 30 位，数一数" : "Draw 30 and count"}</button>
+    </div>
+    <div class="card" data-card aria-live="polite">
+      <p class="kf-note">{zh ? `样本是从 ${D.rosters} 场考试里各抽若干，共 ${D.sampleN} 人。按上面开关的当前定义判断。` : `${D.sampleN} graduates, a few from each of ${D.rosters} examinations. Each is judged under the rule set above.`}</p>
+    </div>
+    <div class="tally" data-tally></div>
+  </div>
+  <Fragment slot="cap">{zh ? "姓名、官职和功名照录 CBDB 所记登科录原文（繁体）。抽样只用于看个案，比例以图 3 的全体为准。" : "Names, posts and degrees are as the database records the rosters, in Chinese. The sample is for looking at cases; the shares come from the whole set in Figure 3."}</Fragment>
+</Fig>
+
+<style>
+  [data-kj="draw"] {
+    display: grid;
+    gap: 14px;
+  }
+  .card {
+    min-height: 236px;
+    padding: 18px;
+    border: 1px solid var(--hair);
+    border-radius: 6px;
+    background: var(--card);
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .card :global(.who) {
+    font: 600 24px/1.3 var(--font-serif);
+    letter-spacing: 0.02em;
+  }
+  .card :global(.meta) {
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .card :global(dl) {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 14px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .card :global(dt) {
+    color: var(--ink-3);
+  }
+  .card :global(dd) {
+    margin: 0;
+  }
+  .card :global(.verdict) {
+    justify-self: start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1.5px solid currentColor;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .tally :global(.tl) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+  .tally :global(.tl i) {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--zhu);
+  }
+  .tally :global(.tl i.h) {
+    background: var(--han);
+  }
+</style>

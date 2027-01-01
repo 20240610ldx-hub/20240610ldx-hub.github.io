@@ -18,6 +18,7 @@ import { kaifengLayout } from "./kaifeng";
 import { yellowRiverSiltLayout } from "./yellow-river-silt";
 import { grainMovesNorthLayout } from "./grain-moves-north";
 import { switchboardLayout } from "./switchboard-operators";
+import { examinationMobilityLayout } from "./examination-mobility";
 
 export interface AnalysisLayout {
   /** the section that opens the page */
@@ -359,4 +360,5 @@ export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "yellow-river-silt": yellowRiverSiltLayout,
   "grain-moves-north": grainMovesNorthLayout,
   "switchboard-operators": switchboardLayout,
+  "examination-mobility": examinationMobilityLayout,
 };

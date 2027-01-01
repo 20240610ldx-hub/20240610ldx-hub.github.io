@@ -1,0 +1,20 @@
+---
+/** The intake of colleges and the gross enrolment ratio since the gaokao returned. */
+import Fig from "./Fig.astro";
+import { GER, INTAKE } from "../../data/forms/keju";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+---
+
+<Fig lang={lang} n={n} name="intake" title={zh ? "招生人数和毛入学率" : "Intake and the gross enrolment ratio"}>
+  <div data-kj="intake" data-lang={lang}>
+    <script type="application/json" data-json set:html={JSON.stringify({ intake: INTAKE, ger: GER })} />
+    <p class="kf-note">{zh ? "普通、职业本专科招生（万人）" : "Intake of undergraduate and junior-college students (millions)"}</p>
+    <div data-chart data-h="190" style="height:190px" role="img" aria-label={zh ? "招生人数折线" : "Intake line"}></div>
+    <p class="kf-note">{zh ? "高等教育毛入学率（%）" : "Gross enrolment ratio of higher education (%)"}</p>
+    <div data-chart2 data-h="160" style="height:160px" role="img" aria-label={zh ? "毛入学率折线" : "Enrolment ratio line"}></div>
+  </div>
+  <Fragment slot="cap">{zh ? "国家统计局《中国统计年鉴 2025》表 21-9、21-13。1978—1990 年为间隔年份。" : "China Statistical Yearbook 2025, tables 21-9 and 21-13. Years before 1995 are spaced."}</Fragment>
+</Fig>

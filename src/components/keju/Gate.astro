@@ -1,0 +1,97 @@
+---
+/** How wide the gate was, then and now, on one log scale. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const rows: { k: string; v: number; note: string; c: string }[] = zh
+  ? [
+      { k: "清代后期：童生 → 生员", v: 1.5, note: "200 万人里 3 万", c: "c-zhu" },
+      { k: "生员 → 举人", v: 5, note: "3 万人里 1500", c: "c-zhu" },
+      { k: "举人 → 进士", v: 20, note: "1500 人里 300", c: "c-zhu" },
+      { k: "童生 → 进士（全程）", v: 0.015, note: "约 6700 人里 1 个", c: "c-zhu" },
+      { k: "1977 年高考", v: 4.8, note: "570 万应考，27.3 万录取", c: "c-han" },
+      { k: "2024 年高等教育毛入学率", v: 60.8, note: "在学人数相当于适龄人口的六成", c: "c-han" },
+    ]
+  : [
+      { k: "Late Qing: candidate → licentiate", v: 1.5, note: "30,000 of 2 million", c: "c-zhu" },
+      { k: "Licentiate → provincial graduate", v: 5, note: "1,500 of 30,000", c: "c-zhu" },
+      { k: "Provincial → metropolitan", v: 20, note: "300 of 1,500", c: "c-zhu" },
+      { k: "Candidate → jinshi, all the way", v: 0.015, note: "about one in 6,700", c: "c-zhu" },
+      { k: "Gaokao of 1977", v: 4.8, note: "5.7 million sat, 273,000 admitted", c: "c-han" },
+      { k: "Gross enrolment ratio, 2024", v: 60.8, note: "enrolment equal to six in ten of the age group", c: "c-han" },
+    ];
+const x = (v: number) => (Math.log10(v) + 2) / 4;
+---
+
+<Fig lang={lang} n={n} name="gate" title={zh ? "门宽：从万分之几到过半" : "The width of the gate: from a few in ten thousand to over half"}>
+  <div class="gate">
+    {rows.map((r) => (
+      <div class="g">
+        <p class="gk">{r.k}<span>{r.note}</span></p>
+        <div class:list={["track", r.c]}><i style={`width:${(100 * x(r.v)).toFixed(1)}%`}></i><b style={`left:${(100 * x(r.v)).toFixed(1)}%`}>{r.v}%</b></div>
+      </div>
+    ))}
+    <div class="scale" aria-hidden="true">{["0.01%", "0.1%", "1%", "10%", "100%"].map((t, i) => <span style={`left:${i * 25}%`}>{t}</span>)}</div>
+  </div>
+  <Fragment slot="cap">{zh ? "对数刻度，每一格是十倍。清代数字是 Elman 对 1850 年前后的估计；毛入学率是在校人数与适龄人口之比，不等于录取率。" : "Log scale: each step is tenfold. The Qing figures are Elman’s estimate for about 1850; the gross enrolment ratio is students over the age group, not an admission rate."}</Fragment>
+</Fig>
+
+<style>
+  .gate {
+    display: grid;
+    gap: 12px;
+  }
+  .g {
+    display: grid;
+    gap: 4px;
+  }
+  .gk {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    font-size: 14px;
+  }
+  .gk span {
+    color: var(--ink-3);
+    font-size: 12.5px;
+  }
+  .track {
+    position: relative;
+    height: 14px;
+    margin-right: 4.4em;
+    background: color-mix(in srgb, var(--hair) 50%, transparent);
+    border-radius: 2px;
+  }
+  .track i {
+    display: block;
+    height: 100%;
+    background: currentColor;
+    border-radius: 2px;
+    min-width: 2px;
+  }
+  .track b {
+    position: absolute;
+    top: 50%;
+    translate: 6px -50%;
+    color: var(--ink);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .scale {
+    position: relative;
+    height: 16px;
+    margin-right: 4.4em;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .scale span {
+    position: absolute;
+    translate: -50% 0;
+  }
+  .scale span:first-child {
+    translate: 0 0;
+  }
+</style>

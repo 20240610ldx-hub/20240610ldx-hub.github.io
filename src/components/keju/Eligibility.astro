@@ -1,0 +1,90 @@
+---
+/** Who could sit? The reader judges nine people, then reads the rule that decided each case. */
+import Fig from "./Fig.astro";
+import D from "../../data/studies/examination-mobility-data.json";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const house = (k: string) => D.household.find((h) => h[0] === k)?.[1] ?? 0;
+const mil = house("軍戶").toLocaleString("en-US"), art = house("匠戶").toLocaleString("en-US");
+const cases: { who: string; ok: boolean; why: string }[] = zh
+  ? [
+      { who: "军户家的儿子，在县学读书", ok: true, why: `户籍不挡人。本研究的名单里有 ${mil} 名军户出身的进士。` },
+      { who: "匠户的儿子，跟着先生读了十年书", ok: true, why: `同样可以。名单里有 ${art} 名匠户出身的进士。` },
+      { who: "唱戏人家的儿子，四书背得很熟", ok: false, why: "“倡优之家”不许入试。身份上的禁令比才学更先起作用。" },
+      { who: "正在为母亲守丧的生员", ok: false, why: "“居父母丧者”不许入试，要等丧期过去。" },
+      { who: "丢了官、闲居在家的前知县", ok: false, why: "“罢闲官吏”不许入试。考场是给还没做官的人进入官场用的。" },
+      { who: "县学里教书的训导", ok: false, why: "“学校训导专教生徒”，也不许入试。" },
+      { who: "没做过官的读书人，还不是生员", ok: true, why: "“儒士之未仕者”可以应试，但要由官府申举，实际只收少数特别出色的（《明史》称“充场儒士”）。" },
+      { who: "品级以外的小官", ok: true, why: "“官之未入流者”可以应试。" },
+      { who: "一位熟读经史的女子", ok: false, why: "应试者只限男子。《明史》列的条件里没有提她，因为在当时这不需要写。榜上的比例，从头就只算了一半人。" },
+    ]
+  : [
+      { who: "A soldier household’s son, studying at the county school", ok: true, why: `Household category did not bar him. The rosters used here hold ${mil} graduates from military households.` },
+      { who: "An artisan’s son who has read with a tutor for ten years", ok: true, why: `He could. The rosters hold ${art} graduates from artisan households.` },
+      { who: "A theatre family’s son who knows the Four Books by heart", ok: false, why: "Households of entertainers were barred. Status came before learning." },
+      { who: "A licentiate in mourning for his mother", ok: false, why: "Those in mourning for a parent could not sit until it was over." },
+      { who: "A dismissed county magistrate living at home", ok: false, why: "Dismissed officials were barred. The hall was a way into office for those not yet in it." },
+      { who: "An instructor teaching at the county school", ok: false, why: "School instructors, whose work was teaching the students, were barred too." },
+      { who: "A scholar who holds no office and is not a licentiate", ok: true, why: "Scholars without office could sit if the authorities put them forward; in practice only a few outstanding ones were taken." },
+      { who: "A petty officer outside the nine ranks", ok: true, why: "Officers outside the ranks could sit." },
+      { who: "A woman deeply read in the classics and histories", ok: false, why: "Only men could sit. The History does not say so among its conditions because then nobody needed to. The shares on the list counted half the people from the start." },
+    ];
+---
+
+<Fig lang={lang} n={n} name="who" title={zh ? "这些人能不能进考场？先判断，再看规定" : "Could they sit? Judge first, then read the rule"}>
+  <ol class="cases" data-kj="who" data-lang={lang}>
+    {cases.map((c) => (
+      <li data-ok={c.ok ? "1" : "0"}>
+        <p class="who">{c.who}</p>
+        <div class="kf-row">
+          <button type="button" data-a="1">{zh ? "能考" : "Could sit"}</button>
+          <button type="button" data-a="0">{zh ? "不能" : "Barred"}</button>
+        </div>
+        <p class="why" hidden><b data-mark></b> <span>{c.why}</span></p>
+      </li>
+    ))}
+  </ol>
+  <p class="kf-note score" data-score aria-live="polite"></p>
+  <noscript><ul class="kf-note">{cases.map((c) => <li>{c.who}：{c.ok ? (zh ? "能考" : "could sit") : zh ? "不能" : "barred"}。{c.why}</li>)}</ul></noscript>
+  <Fragment slot="cap">{zh ? "明代乡试的应试条件，据《明史》卷六十九、七十·选举。女子一条是作者的说明。" : "Conditions for the Ming provincial examination after the History of the Ming, chapters 69 and 70; the note on women is mine."}</Fragment>
+</Fig>
+
+<style>
+  .cases {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: c;
+  }
+  .cases li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+  .who {
+    font-size: 15px;
+  }
+  .why {
+    grid-column: 1 / -1;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .why b {
+    color: var(--ink);
+  }
+  .score {
+    margin-top: 12px !important;
+    min-height: 1.6em;
+  }
+  @media (max-width: 479px) {
+    .cases li {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
