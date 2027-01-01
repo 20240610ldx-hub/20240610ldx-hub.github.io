@@ -21,9 +21,68 @@ OUT = ROOT / "public" / "data" / "research" / "birth-hours"
 DATA = ROOT / "src" / "data" / "studies" / "birth-hours-data.json"
 LATEST = {"jp": 2024, "us": 2023, "br": 2023, "mx": 2023}
 MIN = M.MIN_CELL
-# September 2023, 令和5年医療施設調査 (静態) 上巻, table of deliveries by hospital and clinic
-JP_SURVEY = {"hospital": {"births": 32691, "cs": 9523, "epidural": 4306},
-             "clinic": {"births": 26335, "cs": 4028, "epidural": 3834}}
+# 令和5(2023)年医療施設(静態・動態)調査 概況 上巻 表14 (p.17): deliveries, caesareans and epidurals in the
+# September of each survey year, general hospitals and general clinics; epidurals counted from 2020
+JP_YEARS = {
+    2014: {"hospital": {"births": 46451, "cs": 11543, "epidural": None}, "clinic": {"births": 38765, "cs": 5254, "epidural": None}},
+    2017: {"hospital": {"births": 41778, "cs": 10761, "epidural": None}, "clinic": {"births": 35175, "cs": 4926, "epidural": None}},
+    2020: {"hospital": {"births": 38086, "cs": 10417, "epidural": 3578}, "clinic": {"births": 31847, "cs": 4671, "epidural": 2430}},
+    2023: {"hospital": {"births": 32691, "cs": 9523, "epidural": 4306}, "clinic": {"births": 26335, "cs": 4028, "epidural": 3834}},
+}
+JP_SURVEY = JP_YEARS[2023]
+
+
+def caesareans_by_cell(work: Path):
+    """Births and caesareans in each of the 168 cells, for the groups that record the way of birth."""
+    out = {k: np.zeros((2, 7, 24)) for k in ("us.hospital", "br.public", "br.forprofit", "mx.ssa", "mx.private")}
+
+    def add(name, day, hour, cs, n):
+        if hour >= 0 and cs is not None:
+            out[name][0, day, hour] += n
+            out[name][1, day, hour] += n if cs else 0
+
+    for r in M.read(work / "us-2023.csv.gz"):
+        if r["place"] == "hospital":
+            add("us.hospital", M.monday_first(int(r["dow"])), int(r["hour"]), {"Y": 1, "N": 0}.get(r["cesarean"]), int(r["births"]))
+    for r in M.read(work / "br-cube-2023.csv.gz"):
+        if r["sector"] in ("public", "forprofit"):
+            add(f"br.{r['sector']}", M.monday_first(int(r["dow"])), int(r["hour"]), {"C": 1, "V": 0}.get(r["parto"]), int(r["births"]))
+    for r in M.read(work / "mx-cube-2023.csv.gz"):
+        if r["sector"] in ("ssa", "private"):
+            add(f"mx.{r['sector']}", M.monday_first(int(r["dow"])), int(r["hour"]), {"C": 1, "V": 0}.get(r["parto"]), int(r["births"]))
+    return out
+
+
+def christmas(daily: dict):
+    """Births round Christmas 2023 against the usual for the same weekday, and how many of the missing
+    turn up in the days before and after. The usual is taken from three different stretches of autumn."""
+    first = dt.date(2023, 1, 1)
+    holidays = {"br": {dt.date(2023, 9, 7), dt.date(2023, 10, 12), dt.date(2023, 11, 2), dt.date(2023, 11, 15)},
+                "mx": {dt.date(2023, 9, 16), dt.date(2023, 11, 2), dt.date(2023, 11, 20), dt.date(2023, 12, 12)}}
+    bases = {"oct-nov": (dt.date(2023, 10, 2), dt.date(2023, 12, 10)), "nov": (dt.date(2023, 11, 6), dt.date(2023, 12, 10)),
+             "sep-dec": (dt.date(2023, 9, 4), dt.date(2023, 12, 17))}
+    parts = {"before": (18, 22), "holiday": (23, 25), "after": (26, 28)}
+    out = {}
+    for key, name in (("br.public", "br:2023:public"), ("br.forprofit", "br:2023:forprofit"), ("mx.ssa", "mx:2023:ssa"),
+                      ("mx.private", "mx:2023:private")):
+        series = {first + dt.timedelta(i): n for i, n in enumerate(daily[name])}
+        skip = holidays[key[:2]]
+        entry = {"alt": {}, "usual": {}, "days": [series[dt.date(2023, 12, i)] for i in range(11, 32)]}
+        for label, (a, b) in bases.items():
+            by = collections.defaultdict(list)
+            d = a
+            while d <= b:
+                if d not in skip:
+                    by[d.weekday()].append(series[d])
+                d += dt.timedelta(1)
+            usual = {w: float(np.mean(v)) for w, v in by.items()}
+            totals = {p: round(sum(series[dt.date(2023, 12, i)] - usual[dt.date(2023, 12, i).weekday()] for i in range(x, y + 1)))
+                      for p, (x, y) in parts.items()}
+            moved = (max(0, totals["before"]) + max(0, totals["after"])) / max(1, -totals["holiday"])
+            entry["alt"][label] = {**totals, "moved": round(moved, 4)}
+            entry["usual"][label] = [round(usual[w], 1) for w in range(7)]
+        out[key] = entry
+    return out
 
 
 def per100k(week) -> list[int]:
@@ -119,6 +178,14 @@ def main(work: str, jp_dir: str, results: str):
     write_csv("facilities.csv", ["country", "owner", "births_rounded", "cesarean_share", "weekday_8_18_share",
                                  "weekend_to_weekday"], fac_rows)
 
+    cells = caesareans_by_cell(work)
+    write_csv("caesarean-by-hour.csv", ["group", "weekday", "hour", "births", "caesareans"],
+              [[g, day + 1, hour, int(a[0, day, hour]), int(a[1, day, hour])] for g, a in cells.items() for day in range(7)
+               for hour in range(24) if a[0, day, hour] >= MIN])
+    xmas = christmas(d["daily"])
+    write_csv("christmas.csv", ["group", "baseline", "before_18_22", "holiday_23_25", "after_26_28", "made_up_share"],
+              [[g, label, v["before"], v["holiday"], v["after"], v["moved"]] for g, e in xmas.items() for label, v in e["alt"].items()])
+
     rulers = d["robust"]
     write_csv("rulers.csv", ["measure", "jp", "us", "br", "mx"],
               [[k, *[v.get(c, "") for c in ("jp", "us", "br", "mx")]] for k, v in rulers.items()])
@@ -213,7 +280,8 @@ def main(work: str, jp_dir: str, results: str):
     us_trend = [{"y": y, **facts(f"us:{y}:all"), "weeks": gest(f"us:{y}:all"),
                  "inducedVaginal": {k: G[f"us:{y}:mode:induced_vaginal"][k] for k in ("tv", "weekend")},
                  "inducedHours": hours(f"us:{y}:mode:induced_vaginal")} for y in years]
-    br_trend = {s: [{"y": y, **facts(f"br:{y}:sector:{s}"), "weeks": gest(f"br:{y}:sector:{s}")} for y in years]
+    br_years = sorted(int(k.split(":")[1]) for k in G if k.startswith("br:") and k.endswith(":sector:public"))
+    br_trend = {s: [{"y": y, **facts(f"br:{y}:sector:{s}"), "weeks": gest(f"br:{y}:sector:{s}")} for y in br_years]
                 for s in ("public", "nonprofit", "forprofit")}
 
     components = {k: v for k, v in d["components"].items()}
@@ -229,6 +297,26 @@ def main(work: str, jp_dir: str, results: str):
     natural_facts = {c: {"n": N[f"{c}:{y}"]["n"], "weekend": N[f"{c}:{y}"]["weekend"], "hours": N[f"{c}:{y}"]["hours"],
                          "years": N[f"{c}:{y}"]["years"]} for c, y in LATEST.items()}
 
+    # Japan by survey year: how low caesareans alone could take the weekend, and what was seen
+    years_out = []
+    for y, v in JP_YEARS.items():
+        for place in ("all", "hospital", "clinic"):
+            got = [v["hospital"], v["clinic"]] if place == "all" else [v[place]]
+            n, cs = sum(g["births"] for g in got), sum(g["cs"] for g in got)
+            ep = None if got[0]["epidural"] is None else sum(g["epidural"] for g in got)
+            observed = G[f"jp:{y}:all" if place == "all" else f"jp:{y}:place:{place}"]["weekend"]
+            years_out.append({"y": y, "place": place, "births": n, "cs": round(cs / n, 6), "epidural": None if ep is None else round(ep / n, 6),
+                              "bound": bound(cs / n, jp_nat_weekend), "boundEven": bound(cs / n, 1), "observed": observed})
+    write_csv("japan-survey.csv", ["year", "facility", "september_deliveries", "cesarean_share", "epidural_share", "weekend_floor_from_cesareans",
+                                   "weekend_floor_even_nature", "weekend_observed_whole_year"],
+              [[r["y"], r["place"], r["births"], r["cs"], r["epidural"] if r["epidural"] is not None else "", r["bound"], r["boundEven"],
+                r["observed"]] for r in years_out])
+    # the share of all births in weekday office hours, 9 to 17: a plain count, as the study of England gives it
+    office = {}
+    for country, year, group, clock in clocks_by_year(work, jp_dir):
+        if group == "all" and year == LATEST[country]:
+            office[country] = round(float(clock.c[:5, 9:17].sum() / clock.c.sum()), 6)
+
     page = {
         "latest": LATEST,
         "countries": {c: {**facts(f"{c}:{y}:all"), "week": week(f"{c}:{y}:all"), "natural": natural[c],
@@ -240,6 +328,13 @@ def main(work: str, jp_dir: str, results: str):
         "jpTrend": jp_trend,
         "jpSurvey": survey,
         "bounds": bounds,
+        "jpYears": years_out,
+        "office": office,
+        "brFirst": {s: [[y, round(d["weeks"][f"br:{y}:sector_first:{s}"].get("37", 0) + d["weeks"][f"br:{y}:sector_first:{s}"].get("38", 0), 6),
+                         d["weeks"][f"br:{y}:sector_first:{s}"]["n"]] for y in br_years if f"br:{y}:sector_first:{s}" in d["weeks"]]
+                    for s in ("public", "nonprofit", "forprofit")},
+        "csCells": {g: {"n": [int(x) for x in a[0].ravel()], "cs": [int(x) for x in a[1].ravel()]} for g, a in cells.items()},
+        "christmas": xmas,
         "modes": modes,
         "shifts": shifts,
         "usTrend": us_trend,

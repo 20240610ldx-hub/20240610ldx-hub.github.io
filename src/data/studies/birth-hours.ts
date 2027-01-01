@@ -18,7 +18,7 @@ export const birthHours: Study = {
   slug: "birth-hours",
   field: "social",
   topic: "development",
-  date: "2026-12-31",
+  date: "2027-01-01",
   cover: { scene: "gv-rules", tone: "peach" },
   pages: ["overview", "download"],
   crowd: "folk",

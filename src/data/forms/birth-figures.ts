@@ -2,7 +2,7 @@
  *  gets just the piece of the one figure, as JSON inside it). */
 import type { Lang } from "../../i18n/ui";
 import { D, COUNTRIES, CS, GROUP, NAME, SHORT, foldHours, hourName, type Country } from "./birth-hours";
-import type { BoundData, Clock, Fac, Gest, GuessData, Lane, Panel, Point, Series, Target, Year } from "../../scripts/birth/draw";
+import type { BoundData, Clock, CsGroup, Fac, GapRow, Gest, GuessData, Lane, Panel, Point, Series, Target, Xmas, Year } from "../../scripts/birth/draw";
 
 const unit = (a: number[]) => {
   const t = a.reduce((s, x) => s + x, 0);
@@ -40,7 +40,8 @@ export function paradoxPoints(lang: Lang): Point[] {
       const cs = survey ? survey.cs / survey.births : (g as { cesarean?: number }).cesarean;
       if (cs === undefined) continue;
       const name = c === "jp" ? (lang === "zh" ? `日本·${g.k === "place:clinic" ? "诊所" : "医院"}` : `Japan · ${g.k === "place:clinic" ? "clinics" : "hospitals"}`) : gname(c, g.k, lang).replace(lang === "zh" ? "医院" : " hospital", "").replace(/（[^）]*）| \([^)]*\)/, "");
-      pts.push({ c, name, cs, tv: g.tv });
+      // mid-label the group name is not capitalised, which the tags in paradoxSVG rely on
+      pts.push({ c, name: name.replace(/ · [A-Z]/, (m) => m.toLowerCase()), cs, tv: g.tv });
     }
   return pts;
 }
@@ -174,6 +175,24 @@ export function gestData(lang: Lang): Gest[] {
   return rows.map(([k, name]) => ({ name, share: keys.map((w) => (D.gest[k] as unknown as Record<string, number>)[w] ?? 0) }));
 }
 
+export function christmasData(lang: Lang): Xmas[] {
+  const zh = lang === "zh";
+  const names = { "br.forprofit": zh ? "巴西·营利医院" : "Brazil · for-profit", "br.public": zh ? "巴西·公立医院" : "Brazil · public", "mx.private": zh ? "墨西哥·私立" : "Mexico · private", "mx.ssa": zh ? "墨西哥·卫生部医院" : "Mexico · ministry hospitals" };
+  const C = D.christmas as unknown as Record<string, Omit<Xmas, "name">>;
+  return (Object.keys(names) as (keyof typeof names)[]).map((k) => ({ name: names[k], days: C[k].days, usual: C[k].usual, alt: C[k].alt }));
+}
+
+export function gapData(): GapRow[] {
+  return D.jpYears.filter((r) => r.place !== "all").map((r) => ({ y: r.y, place: r.place as "hospital" | "clinic", observed: r.observed, bound: r.bound, boundEven: r.boundEven, epidural: r.epidural }));
+}
+
+export function csData(lang: Lang): CsGroup[] {
+  const zh = lang === "zh";
+  const names = { "us.hospital": zh ? "美国·医院" : "US · hospitals", "br.public": zh ? "巴西·公立" : "Brazil · public", "br.forprofit": zh ? "巴西·营利" : "Brazil · for-profit", "mx.ssa": zh ? "墨西哥·卫生部医院" : "Mexico · ministry", "mx.private": zh ? "墨西哥·私立" : "Mexico · private" };
+  const C = D.csCells as Record<string, { n: number[]; cs: number[] }>;
+  return (Object.keys(names) as (keyof typeof names)[]).map((k) => ({ key: k, name: names[k], n: C[k].n, cs: C[k].cs }));
+}
+
 export function ruleData(lang: Lang) {
   const zh = lang === "zh";
   const years = D.usTrend.map((r) => r.y);
@@ -181,19 +200,19 @@ export function ruleData(lang: Lang) {
   type Row = (typeof D.usTrend)[number];
   const us = [
     { key: "induced", name: zh ? "引产率" : "Induction", unit: "", range: [0, 0.4], lines: [{ name: zh ? "引产率" : "Induced", cls: "c-us", v: D.usTrend.map((r: Row) => r.induced!) }] },
-    { key: "wk", name: zh ? "周末比" : "Weekend ratio", range: [0.3, 0.8], lines: [{ name: zh ? "引产后顺产" : "Induced vaginal", cls: "c-us", v: D.usTrend.map((r: Row) => r.inducedVaginal.weekend) }, { name: zh ? "全部出生" : "All births", cls: "c-jp", v: D.usTrend.map((r: Row) => r.weekend) }] },
-    { key: "early", name: zh ? "37—38 周占比" : "Born at 37–38 weeks", range: [0.2, 0.34], lines: [{ name: zh ? "37—38 周" : "Weeks 37–38", cls: "c-us", v: D.usTrend.map((r: Row) => share(r as unknown as { weeks: Record<string, number> }, "37", "38")) }] },
+    { key: "wk", name: zh ? "周末比" : "Weekend ratio", range: [0.4, 0.8], lines: [{ name: zh ? "引产后顺产" : "Induced vaginal", cls: "c-us", v: D.usTrend.map((r: Row) => r.inducedVaginal.weekend) }, { name: zh ? "全部出生" : "All births", cls: "c-jp", v: D.usTrend.map((r: Row) => r.weekend) }] },
+    { key: "early", name: zh ? "37—38 周占比" : "Born at 37–38 weeks", range: [0.2, 0.32], lines: [{ name: zh ? "37—38 周" : "Weeks 37–38", cls: "c-us", v: D.usTrend.map((r: Row) => share(r as unknown as { weeks: Record<string, number> }, "37", "38")) }] },
   ];
   const sectors = [["public", zh ? "公立" : "Public", "c-jp"], ["nonprofit", zh ? "非营利" : "Non-profit", "c-mx"], ["forprofit", zh ? "营利" : "For-profit", "c-br"]] as const;
   const br = [
     { key: "cs", name: zh ? "剖宫产率" : "Caesarean share", range: [0.3, 0.9], lines: sectors.map(([k, n, cls]) => ({ name: n, cls, v: D.brTrend[k].map((r) => r.cesarean!) })) },
-    { key: "wk", name: zh ? "周末比" : "Weekend ratio", range: [0.4, 0.9], lines: sectors.map(([k, n, cls]) => ({ name: n, cls, v: D.brTrend[k].map((r) => r.weekend) })) },
-    { key: "w38", name: zh ? "38 周占比" : "Born at 38 weeks", range: [0.1, 0.35], lines: sectors.map(([k, n, cls]) => ({ name: n, cls, v: D.brTrend[k].map((r) => (r.weeks as Record<string, number>)["38"]) })) },
+    { key: "wk", name: zh ? "周末比" : "Weekend ratio", range: [0.5, 0.9], lines: sectors.map(([k, n, cls]) => ({ name: n, cls, v: D.brTrend[k].map((r) => r.weekend) })) },
+    { key: "w38", name: zh ? "38 周占比" : "Born at 38 weeks", range: [0.12, 0.32], lines: sectors.map(([k, n, cls]) => ({ name: n, cls, v: D.brTrend[k].map((r) => (r.weeks as Record<string, number>)["38"]) })) },
+    { key: "low", name: zh ? "低风险初产的 37—38 周占比" : "Low-risk first births at 37–38 weeks", range: [0.24, 0.48], lines: sectors.map(([k, n, cls]) => ({ name: n, cls, v: D.brTrend[k].map((r) => (D.brFirst[k] as number[][]).find((f) => f[0] === r.y)?.[1] ?? null) })) },
   ];
   return {
-    years,
-    us: { name: NAME.us[lang], metrics: us, events: [{ at: 2018.6, name: zh ? "ARRIVE 试验发表" : "ARRIVE published" }] },
-    br: { name: NAME.br[lang], metrics: br, events: [{ at: 2015, name: zh ? "监管局第 368 号决议" : "ANS rule 368" }, { at: 2016.4, name: zh ? "按需剖宫产须满 39 周" : "39 weeks on request" }] },
+    us: { name: NAME.us[lang], years, metrics: us, events: [{ at: 2018.6, name: zh ? "ARRIVE 试验发表" : "ARRIVE published" }] },
+    br: { name: NAME.br[lang], years: D.brTrend.public.map((r) => r.y), metrics: br, events: [{ at: 2015, name: zh ? "监管局第 368 号决议" : "ANS rule 368" }, { at: 2016.4, name: zh ? "按需剖宫产须满 39 周" : "39 weeks on request" }] },
   };
 }
 

@@ -415,8 +415,8 @@ export const recordNotes: Record<string, {
   },
   'birth-hours': {
     source: {
-      zh: '日本 e-Stat 出生表 7（2014—2024 年），美国 NCHS 出生公开文件（2014—2023 年），巴西 SINASC 与 CNES（2014—2023 年），墨西哥 SINAC（2023 年）。',
-      en: 'Japan’s e-Stat birth table 7 (2014–2024), the NCHS natality public-use files (2014–2023), Brazil’s SINASC and CNES (2014–2023) and Mexico’s SINAC (2023).',
+      zh: '日本 e-Stat 出生表 7（2014—2024 年），美国 NCHS 出生公开文件（2014—2023 年），巴西 SINASC 与 CNES（2013—2023 年），墨西哥 SINAC（2023 年）。',
+      en: 'Japan’s e-Stat birth table 7 (2014–2024), the NCHS natality public-use files (2014–2023), Brazil’s SINASC and CNES (2013–2023) and Mexico’s SINAC (2023).',
     },
     method: {
       zh: '把出生按星期几和小时排进 168 格，与同国干预最少出生的钟点逐格比较；规则在下载微观数据前写好。',

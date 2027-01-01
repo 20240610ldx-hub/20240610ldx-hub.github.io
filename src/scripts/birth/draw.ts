@@ -144,14 +144,15 @@ export function paradoxSVG(points: Point[], st: { inst: boolean; open: boolean }
       tag(zh ? "巴西·营利" : "Brazil · for-profit", 8, -6);
       tag(zh ? "墨西哥·卫生部" : "Mexico · health ministry", 2, 22);
       tag(zh ? "墨西哥·私立" : "Mexico · private", 10, 14);
-      tag(zh ? "墨西哥·公务员保险" : "Mexico · civil servants", 8, -8);
+      tag(zh ? "墨西哥·公务员保险" : "Mexico · civil servants", -8, -6, "end");
     }
   }
   for (const p of points.filter((q) => q.country)) {
     if (p.ci) out += ln(x(p.cs), y(p.ci[0]), x(p.cs), y(p.ci[1]), `whisker c-${p.c}`);
     out += `<circle class="dot c-${p.c}" cx="${n1(x(p.cs))}" cy="${n1(y(p.tv))}" r="${st.inst ? 9 : 11}"><title>${esc(p.name)} · ${pct(p.cs)} · ${pct(p.tv, 1)}</title></circle>`;
-    const up = p.c === "jp" || p.c === "br" ? -18 : 28;
-    out += tx(x(p.cs), y(p.tv) + up, `${p.name} ${pct(p.tv)}`, "b on", "middle");
+    const up = p.c === "jp" || p.c === "br" ? -18 : 28, label = `${p.name} ${pct(p.tv)}`;
+    // with the institution dots drawn, the space under the US dot is taken: label it on the left
+    out += p.c === "us" && st.inst ? tx(x(p.cs) - 15, y(p.tv) + 4, label, "b on", "end") : tx(x(p.cs), y(p.tv) + up, label, "b on", "middle");
   }
   return svg(W, H, out, zh ? "剖宫产占比与换了钟点的出生比例：四个国家，以及国内各类机构" : "Caesarean share against the share of births moved: four countries and their institutions");
 }
@@ -189,7 +190,7 @@ export function modesSVG(clocks: Clock[], natural: number[], W: number, lang: La
   const H = Math.ceil(clocks.length / cols) * ph, MAX = 3.6;
   let out = "";
   clocks.forEach((c, k) => {
-    const cx = (k % cols) * pw + pw / 2, top = Math.floor(k / cols) * ph, R = Math.min(pw / 2 - 14, (ph - 78) / 2), cy = top + 58 + R;
+    const cx = (k % cols) * pw + pw / 2, top = Math.floor(k / cols) * ph, R = Math.min(pw / 2 - 20, (ph - 78) / 2), cy = top + 58 + R;
     const at = (h: number, v: number): [number, number] => {
       const a = (h / 24) * 2 * Math.PI - Math.PI / 2, r = (Math.min(v * 24, MAX) / MAX) * R;
       return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
@@ -224,7 +225,7 @@ export function groupsSVG(lanes: Lane[], low: boolean, W: number, lang: Lang) {
       const yy = y + head + i * rh + 6, v = low && r.low !== undefined ? r.low : r.all, dim = low && r.low === undefined;
       out += tx(L - 10, yy + 4, r.name, dim ? "small faint" : "small", "end") + ln(L, yy, W - R, yy, "lane");
       if (low && r.low !== undefined) out += `<circle class="ghost c-${l.c}" cx="${n1(x(r.all))}" cy="${n1(yy)}" r="5"/>` + ln(x(r.all), yy, x(r.low), yy, `trail c-${l.c}`);
-      out += `<circle class="dot c-${l.c}${dim ? " faint" : ""}" cx="${n1(x(v))}" cy="${n1(yy)}" r="6"/>` + tx(W - R + 8, yy + 4, dim ? (zh ? "无" : "n/a") : pct(v, 1), dim ? "small faint" : "small");
+      out += `<circle class="dot c-${l.c}${dim ? " faint" : ""}" cx="${n1(x(v))}" cy="${n1(yy)}" r="6"/>` + tx(W - R + 8, yy + 4, dim ? (zh ? "无数据" : "no data") : pct(v, 1), dim ? "small faint" : "small");
     });
     y += head + l.rows.length * rh + 10;
   }
@@ -251,13 +252,20 @@ export function facilitiesSVG(d: Fac, on: number, W: number, lang: Lang) {
 // ───────────────────────────────────────────── 9 · the quarter hours of a day
 export interface Series { name: string; q: number[]; ref?: boolean }
 export function shiftsSVG(series: Series[], on: boolean[], W: number, lang: Lang, marks: number[]) {
-  const zh = lang === "zh", H = W > 600 ? 400 : 310, L = 34, R = 8, T = 24, B = 30, pw = W - L - R, ph = H - T - B;
+  const zh = lang === "zh", H = W > 600 ? 400 : 320, L = 34, R = 8, T = W > 600 ? 24 : 36, B = 30, pw = W - L - R, ph = H - T - B;
   const x = (i: number) => L + (i / 96) * pw, y = (v: number) => T + ph - (Math.min(v, 5) / 5) * ph;
   let out = "";
   for (const v of [0, 1, 2, 3, 4, 5]) out += ln(L, y(v), W - R, y(v), v === 1 ? "even" : v ? "grid" : "axis") + tx(L - 6, y(v) + 4, `${v}×`, "small", "end");
-  out += tx(W - R, y(1) - 5, zh ? "均匀分布" : "even", "small on", "end");
+  // under the line at the quiet early hours, where every curve runs well below it
+  out += tx(L + 4, y(1) + 13, zh ? "均匀分布" : "even", "small on");
   for (let h = 0; h <= 24; h += W > 600 ? 2 : 4) out += tx(x(h * 4), H - 10, `${h}`, "small", "middle");
-  for (const m of marks) out += ln(x(m * 4), T, x(m * 4), T + ph, "mark") + tx(x(m * 4), T - 7, `${m}:00`, "key", "middle");
+  let before = -99, raised = false;
+  for (const m of [...marks].sort((a, b) => a - b)) {
+    const px = x(m * 4);
+    raised = px - before < 34 && !raised;
+    before = px;
+    out += ln(px, raised ? T - 13 : T, px, T + ph, "mark") + tx(px, T - (raised ? 18 : 5), `${m}:00`, "key", "middle");
+  }
   series.forEach((s, k) => {
     if (!on[k]) return;
     out += `<path class="trace t${k}${s.ref ? " ref" : ""}" d="${s.q.map((v, i) => `${i ? "L" : "M"}${n1(x(i + 0.5))} ${n1(y(v * 96))}`).join("")}"/>`;
@@ -281,7 +289,7 @@ export function fitSVG(t: Target, p: Plan, W: number, lang: Lang) {
   const act = unit(t.week), model = planWeek(t.natural, p), nat = unit(t.natural);
   let out = "";
   [[0, 5, zh ? "工作日平均" : "Average weekday"], [5, 7, zh ? "周末平均" : "Average weekend day"]].forEach(([a, b, title], k) => {
-    const x0 = two ? k * (pw + 40) : 0, y0 = two ? 0 : k * (ph + 10), L = x0 + 30, T = y0 + 26, w = pw - 34, h = ph - 52;
+    const x0 = two ? k * (pw + 40) : 0, y0 = two ? 0 : k * (ph + 10), L = x0 + 30, T = y0 + 26, w = pw - 38, h = ph - 52;
     const hours = (v: number[]) => Array.from({ length: 24 }, (_, hh) => {
       let s = 0;
       for (let d = a as number; d < (b as number); d++) s += v[d * 24 + hh];
@@ -305,7 +313,7 @@ export const dayDate = (year: number, i: number) => new Date(Date.UTC(year, 0, 1
 export function holidaysSVG(s: Year, W: number, lang: Lang) {
   const zh = lang === "zh", wide = W > 600, mean = sum(s.days) / s.days.length;
   const first = (new Date(Date.UTC(s.year, 0, 1)).getUTCDay() + 6) % 7, weeks = Math.ceil((s.days.length + first) / 7);
-  const left = 24, top = 18, cw = wide ? (W - left) / weeks : (W - left - 6) / 7, ch = wide ? cw : 9.6;
+  const left = wide ? 24 : 30, top = 18, cw = wide ? (W - left) / weeks : (W - left - 6) / 7, ch = wide ? cw : 9.6;
   const H = wide ? top + 7 * ch + 6 : top + weeks * ch + 6;
   let out = "";
   SHORT[lang].forEach((n, d) => (out += wide ? tx(left - 6, top + d * ch + ch - 4, n, d > 4 ? "tiny red" : "tiny", "end") : tx(left + d * cw + cw / 2, 11, n, d > 4 ? "tiny red" : "tiny", "middle")));
@@ -339,7 +347,7 @@ export function gestSVG(groups: Gest[], W: number, lang: Lang) {
     g.share.forEach((v, i) => {
       const bh = (v / MAX) * h;
       out += rc(x0 + i * bw + 2, T + h - bh, bw - 4, bh, i === 2 || i === 3 ? "model" : "plain");
-      out += tx(x0 + i * bw + bw / 2, T + h + 13, names[i], "tiny", "middle", i === 1 && cols > 2 ? "" : "");
+      out += tx(x0 + i * bw + bw / 2, T + h + (i === 1 && cols < 3 ? 24 : 13), names[i], "tiny", "middle");
       if (v >= 0.2) out += tx(x0 + i * bw + bw / 2, T + h - bh - 4, pct(v), "tiny on", "middle");
     });
   });
@@ -347,23 +355,27 @@ export function gestSVG(groups: Gest[], W: number, lang: Lang) {
 }
 
 // ───────────────────────────────────────────── 13 · when the rules changed
-export interface Trend { name: string; v: number[]; cls: string }
+/** one value per year of the axis; null where a year has no such measure */
+export interface Trend { name: string; v: (number | null)[]; cls: string }
 export function rulesSVG(years: number[], lines: Trend[], events: { at: number; name: string }[], W: number, lang: Lang, range: [number, number]) {
-  const zh = lang === "zh", H = W > 600 ? 360 : 300, L = 40, R = W > 600 ? 150 : 16, T = 40, B = 26, pw = W - L - R, ph = H - T - B;
+  const zh = lang === "zh", wide = W > 600, base = wide ? 360 : 290, L = 40, R = wide ? 150 : 16, T = 40, B = 26, pw = W - L - R, ph = base - T - B;
+  const H = wide ? base : base + 6 + lines.length * 18;
   const [lo, hi] = range, x = (yr: number) => L + ((yr - years[0]) / (years[years.length - 1] - years[0])) * pw, y = (v: number) => T + ph - ((v - lo) / (hi - lo)) * ph;
   let out = "";
   for (let i = 0; i <= 4; i++) {
     const v = lo + ((hi - lo) * i) / 4;
     out += ln(L, y(v), L + pw, y(v), i ? "grid" : "axis") + tx(L - 6, y(v) + 4, pct(v), "small", "end");
   }
-  years.forEach((yr) => (out += tx(x(yr), H - 8, String(yr), "small", "middle")));
+  // consecutive survey years sit close together on a phone: two digits there
+  years.forEach((yr) => (out += tx(x(yr), base - 8, wide ? String(yr) : `’${String(yr).slice(2)}`, "small", "middle")));
   events.forEach((e, i) => (out += ln(x(e.at), T - 6, x(e.at), T + ph, "mark") + tx(x(e.at) + 4, 12 + (i % 2) * 15, e.name, "key")));
   lines.forEach((l, k) => {
-    out += `<path class="trace ${l.cls}" d="${l.v.map((v, i) => `${i ? "L" : "M"}${n1(x(years[i]))} ${n1(y(v))}`).join("")}"/>`;
-    l.v.forEach((v, i) => (out += `<circle class="dot ${l.cls}" cx="${n1(x(years[i]))}" cy="${n1(y(v))}" r="3.5"><title>${esc(l.name)} ${years[i]}: ${pct(v, 1)}</title></circle>`));
-    const last = l.v[l.v.length - 1];
-    if (W > 600) out += tx(L + pw + 10, y(last) + 4, `${l.name} ${pct(last)}`, `small ${l.cls}-t`);
-    else out += tx(L + 4, T + 4 + k * 15, `${l.name} ${pct(l.v[0])} → ${pct(last)}`, `small on ${l.cls}-t`);
+    const got = l.v.flatMap((v, i) => (v === null ? [] : [{ yr: years[i], v }]));
+    out += `<path class="trace ${l.cls}" d="${got.map((p, i) => `${i ? "L" : "M"}${n1(x(p.yr))} ${n1(y(p.v))}`).join("")}"/>`;
+    got.forEach((p) => (out += `<circle class="dot ${l.cls}" cx="${n1(x(p.yr))}" cy="${n1(y(p.v))}" r="3.5"><title>${esc(l.name)} ${p.yr}: ${pct(p.v, 1)}</title></circle>`));
+    const last = got[got.length - 1].v;
+    if (wide) out += tx(L + pw + 10, y(last) + 4, `${l.name} ${pct(last)}`, `small ${l.cls}-t`);
+    else out += tx(L, base + 16 + k * 18, zh ? `${l.name}：${got[0].yr} 年 ${pct(got[0].v)}，${years[years.length - 1]} 年 ${pct(last)}` : `${l.name}: ${pct(got[0].v)} in ${got[0].yr}, ${pct(last)} in ${years[years.length - 1]}`, `small ${l.cls}-t`);
   });
   return svg(W, H, out, zh ? "规则变化前后几项指标的走势" : "How the measures moved as the rules changed");
 }
@@ -382,7 +394,7 @@ export function switchesSVG(week: number[], natural: number[], W: number, lang: 
 // ───────────────────────────────────────────── 15 · draw births one handful at a time
 export function samplerSVG(counts: number[], natural: number[], history: { n: number; tv: number }[], truth: number, W: number, lang: Lang) {
   const zh = lang === "zh", two = W > 600, gw = two ? W * 0.56 : W, left = 22, cw = (gw - left) / 24, ch = two ? 24 : 15;
-  const gh = 7 * ch + 22, cx = two ? gw + 46 : 30, cy = two ? 22 : gh + 34, pw = two ? W - cx - 10 : W - 40, ph = two ? gh - 50 : 150;
+  const gh = 7 * ch + 22, cx = two ? gw + 46 : 30, cy = two ? 22 : gh + 34, pw = two ? W - cx - 15 : W - 45, ph = two ? gh - 50 : 150;
   const H = two ? gh + 8 : cy + ph + 30, n = sum(counts);
   const nat = unit(natural);
   let out = "";
@@ -395,9 +407,9 @@ export function samplerSVG(counts: number[], natural: number[], history: { n: nu
     }
   out += set.draw();
   for (let h = 0; h < 24; h += 3) out += tx(left + (h + 0.5) * cw, gh - 5, String(h), "tiny", "middle");
-  const lx = (v: number) => cx + (Math.log10(Math.max(v, 10)) - 1) / 4 * pw, y = (v: number) => cy + ph - (Math.min(v, 0.8) / 0.8) * ph;
-  for (const v of [0, 0.2, 0.4, 0.6, 0.8]) out += ln(cx, y(v), cx + pw, y(v), v ? "grid" : "axis") + tx(cx - 5, y(v) + 4, pct(v), "tiny", "end");
-  for (const v of [10, 100, 1000, 10000, 100000]) out += tx(lx(v), cy + ph + 15, v >= 10000 ? (zh ? `${v / 10000}万` : `${v / 1000}k`) : String(v), "tiny", "middle");
+  const lx = (v: number) => cx + (Math.log10(Math.max(v, 10)) - 1) / 4 * pw, y = (v: number) => cy + ph - Math.min(v, 1) * ph;
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) out += ln(cx, y(v), cx + pw, y(v), v ? "grid" : "axis") + tx(cx - 5, y(v) + 4, pct(v), "tiny", "end");
+  for (const v of [10, 100, 1000, 10000, 100000]) out += tx(lx(v), cy + ph + 15, zh && v >= 10000 ? `${v / 10000}万` : !zh && v >= 1000 ? `${v / 1000}k` : String(v), "tiny", "middle");
   out += tx(cx, cy - 10, zh ? "算出来的“换了钟点”比例" : "Share moved, as estimated", "small");
   out += ln(cx, y(truth), cx + pw, y(truth), "seen") + tx(cx + pw, y(truth) - 5, `${zh ? "全部出生" : "all births"} ${pct(truth)}`, "key on", "end");
   if (history.length) {
@@ -406,4 +418,92 @@ export function samplerSVG(counts: number[], natural: number[], history: { n: nu
     out += `<circle class="dot c-jp" cx="${n1(lx(last.n))}" cy="${n1(y(last.tv))}" r="4.5"/>`;
   }
   return svg(W, H, out, zh ? "抽到的出生落在一周的哪些格子，以及估计值随抽样数量的变化" : "Where the sampled births fall, and how the estimate changes as more are drawn");
+}
+
+// ───────────────────────────────────────────── 16 · the days round Christmas
+export interface Xmas { name: string; days: number[]; usual: Record<string, number[]>; alt: Record<string, { before: number; holiday: number; after: number; moved: number }> }
+export function christmasSVG(groups: Xmas[], base: string, W: number, lang: Lang) {
+  const zh = lang === "zh", cols = W > 600 ? 2 : 1, gap = 34, pw = (W - (cols - 1) * gap) / cols, ph = W > 600 ? 210 : 178;
+  const H = Math.ceil(groups.length / cols) * ph + 2;
+  let out = "";
+  groups.forEach((g, k) => {
+    const x0 = (k % cols) * (pw + gap), y0 = Math.floor(k / cols) * ph, L = x0 + 40, w = pw - 48, T = y0 + 44, h = ph - 68;
+    const usual = g.usual[base], a = g.alt[base];
+    const dev = g.days.map((n, i) => n - usual[(new Date(Date.UTC(2023, 11, 11 + i)).getUTCDay() + 6) % 7]);
+    const top = Math.max(...dev.map(Math.abs)) * 1.08, mid = T + h / 2, y = (v: number) => mid - (v / top) * (h / 2), bw = w / g.days.length;
+    out += tx(x0, y0 + 16, g.name, "b") + tx(x0, y0 + 34, zh ? `23—25 日少 ${fmt(-a.holiday, lang)} 例，前后补回 ${pct(a.moved)}` : `${fmt(-a.holiday, lang)} fewer on 23–25; ${pct(a.moved)} made up on nearby days`, "key");
+    // one round tick each side, far enough from zero that the labels never touch
+    const tick = [5000, 2000, 1000, 500, 200, 100, 50].find((s) => s <= top * 0.8) ?? 20;
+    for (const v of [-tick, tick]) out += ln(L, y(v), L + w, y(v), "grid") + tx(L - 5, y(v) + 4, `${v > 0 ? "+" : "−"}${fmt(Math.abs(v), lang)}`, "tiny", "end");
+    out += rc(L + 12 * bw, T - 4, 3 * bw, h + 8, "band");
+    dev.forEach((v, i) => {
+      const day = 11 + i, cls = day >= 23 && day <= 25 ? "over" : (day >= 18 && day <= 22) || (day >= 26 && day <= 28) ? "under" : "plain";
+      out += rc(L + i * bw + 1, Math.min(mid, y(v)), bw - 2, Math.abs(y(v) - mid), cls, `data-k="${k}" data-d="${i}"`);
+      if (day === 11 || day === 18 || day === 25 || day === 31) out += tx(L + (i + 0.5) * bw, y0 + ph - 10, zh ? `${day} 日` : String(day), "tiny", "middle");
+    });
+    out += ln(L, mid, L + w, mid, "axis") + tx(L - 5, mid + 4, "0", "tiny", "end");
+  });
+  return svg(W, H, out, zh ? "2023 年 12 月 11—31 日每天的出生数比平时多或少多少" : "Births on each day from 11 to 31 December 2023 against the usual for that weekday");
+}
+
+// ───────────────────────────────────────────── 17 · what caesareans cannot explain, by survey year
+export interface GapRow { y: number; place: "hospital" | "clinic"; observed: number; bound: number; boundEven: number; epidural: number | null }
+export function gapSVG(rows: GapRow[], even: boolean, W: number, lang: Lang) {
+  const zh = lang === "zh", cols = W > 600 ? 2 : 1, gap = 40, pw = (W - (cols - 1) * gap) / cols, ph = W > 600 ? 300 : 250;
+  const H = cols * 0 + (cols === 2 ? ph : ph * 2);
+  const lo = 0.5, hi = 0.85;
+  let out = "";
+  (["hospital", "clinic"] as const).forEach((place, k) => {
+    const x0 = cols === 2 ? k * (pw + gap) : 0, y0 = cols === 2 ? 0 : k * ph, L = x0 + 36, w = pw - 52, T = y0 + 34, h = ph - 82;
+    const mine = rows.filter((r) => r.place === place).sort((a, b) => a.y - b.y);
+    const x = (yr: number) => L + 14 + ((yr - 2014) / 9) * (w - 28), y = (v: number) => T + h - ((v - lo) / (hi - lo)) * h;
+    const floor = (r: GapRow) => (even ? r.boundEven : r.bound);
+    out += tx(x0, y0 + 16, place === "hospital" ? (zh ? "医院" : "Hospitals") : zh ? "诊所" : "Clinics", "b");
+    for (const v of [0.5, 0.6, 0.7, 0.8]) out += ln(L, y(v), L + w, y(v), "grid") + tx(L - 5, y(v) + 4, pct(v), "tiny", "end");
+    out += `<path class="gapfill" d="${mine.map((r, i) => `${i ? "L" : "M"}${n1(x(r.y))} ${n1(y(floor(r)))}`).join("")}${[...mine].reverse().map((r) => `L${n1(x(r.y))} ${n1(y(Math.min(floor(r), r.observed)))}`).join("")}Z"/>`;
+    const line = (f: (r: GapRow) => number, cls: string) => `<path class="${cls}" d="${mine.map((r, i) => `${i ? "L" : "M"}${n1(x(r.y))} ${n1(y(f(r)))}`).join("")}"/>`;
+    out += line(floor, "natline") + line((r) => r.observed, "seenline");
+    for (const r of mine) {
+      const d = (floor(r) - r.observed) * 100;
+      out += `<circle class="dot c-jp" cx="${n1(x(r.y))}" cy="${n1(y(r.observed))}" r="4"><title>${r.y}: ${pct(r.observed, 1)}</title></circle>`;
+      out += tx(x(r.y), y(Math.min(r.observed, floor(r))) + 17, d > 0.5 ? (zh ? `差 ${d.toFixed(1)} 点` : `${d.toFixed(1)} pts`) : zh ? "对得上" : "fits", d > 0.5 ? "key" : "tiny", "middle");
+      out += tx(x(r.y), T + h + 16, String(r.y), "small", "middle");
+      out += tx(x(r.y), T + h + 34, r.epidural === null ? "—" : pct(r.epidural, 1), "small", "middle");
+    }
+    out += tx(x0, T + h + 34, zh ? "无痛" : "Epid.", "tiny");
+  });
+  return svg(W, H, out, zh ? "日本医院和诊所的周末比：实际值与只靠剖宫产能达到的最低值，2014—2023 年" : "Japan’s weekend ratio in hospitals and clinics: actual against the lowest that caesareans alone could bring, 2014–2023");
+}
+
+// ───────────────────────────────────────────── 18 · the hour and the way of birth
+export interface CsGroup { key: string; name: string; n: number[]; cs: number[] }
+export const CS_STEPS = [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85];
+export const csStep = (v: number) => {
+  let i = 0;
+  while (i < CS_STEPS.length && v > CS_STEPS[i]) i++;
+  return i;
+};
+export function csSVG(g: CsGroup, pick: number, W: number, lang: Lang) {
+  const zh = lang === "zh", left = 30, cw = (W - left) / 24, ch = W > 600 ? 30 : 19, H = 7 * ch + 22;
+  let out = "";
+  DAYS[lang].forEach((s, d) => (out += tx(left - 6, d * ch + ch / 2 + 4, W > 600 ? s : SHORT[lang][d], d > 4 ? "tiny red" : "tiny", "end")));
+  const set = cellSet();
+  for (let i = 0; i < 168; i++) {
+    const d = Math.floor(i / 24), h = i % 24, share = g.n[i] ? g.cs[i] / g.n[i] : 0;
+    set.add(g.n[i] ? `q q${csStep(share)}` : "s empty", left + h * cw, d * ch, cw - 1.2, ch - 1.2);
+  }
+  out += set.draw();
+  if (W > 600) for (let i = 0; i < 168; i++) out += tx(left + (i % 24) * cw + (cw - 1.2) / 2, Math.floor(i / 24) * ch + ch / 2 + 3, String(Math.round((100 * g.cs[i]) / (g.n[i] || 1))), csStep(g.cs[i] / (g.n[i] || 1)) > 4 ? "num inv" : "num", "middle");
+  if (pick >= 0) out += rc(left + (pick % 24) * cw - 1, Math.floor(pick / 24) * ch - 1, cw + 0.8, ch + 0.8, "picked");
+  for (let h = 0; h < 24; h += 3) out += tx(left + (h + 0.5) * cw, H - 5, String(h), "tiny", "middle");
+  out += sheet(left, 0, 24, 7, cw, ch, "data-cs");
+  return svg(W, H, out, zh ? `${g.name}：一周每个钟点出生的孩子里剖宫产的占比` : `${g.name}: the share of births by caesarean in each hour of the week`);
+}
+export function csSummary(g: CsGroup) {
+  const take = (want: (d: number, h: number) => boolean) => {
+    let n = 0, cs = 0;
+    for (let i = 0; i < 168; i++) if (want(Math.floor(i / 24), i % 24)) (n += g.n[i]), (cs += g.cs[i]);
+    return cs / n;
+  };
+  return { day: take((d, h) => d < 5 && h >= 8 && h < 18), off: take((d, h) => d >= 5 || h < 6 || h >= 22), tue: g.cs[32] / g.n[32], sun: g.cs[147] / g.n[147] };
 }

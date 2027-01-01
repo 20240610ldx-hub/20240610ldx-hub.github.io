@@ -97,8 +97,8 @@ const guess: Init = (fig, data, lang) => {
     say.textContent = !touched
       ? zh ? `你留着一条平线。实际最高的是 ${top(d.actual)} 时，占 ${pc(Math.max(...d.actual), 1)}，是均匀分布的 ${(Math.max(...d.actual) * 24).toFixed(1)} 倍。` : `You left it flat. In fact the peak is ${top(d.actual)}:00 with ${pc(Math.max(...d.actual), 1)}, ${(Math.max(...d.actual) * 24).toFixed(1)} times an even share.`
       : zh
-        ? `你画的曲线要挪 ${pc(off)} 的出生才能和实际对上（自然钟点那条虚线要挪 ${pc(flat)}）。你画的最高点在 ${top(st.guess)} 时，实际在 ${top(d.actual)} 时。${Math.abs(total - 1) > 0.05 ? `你画的合计是 ${pc(total)}，比较时已按比例缩放。` : ""}`
-        : `To turn your curve into the real one, ${pc(off)} of births would have to move (from the dashed line of nature, ${pc(flat)}). Your peak is at ${top(st.guess)}:00; the real one is at ${top(d.actual)}:00.${Math.abs(total - 1) > 0.05 ? ` Your curve adds to ${pc(total)}; it was rescaled for the comparison.` : ""}`;
+        ? `你画的曲线要挪 ${pc(off)} 的出生才能和实际对上；直接拿虚线（自然钟点）当答案，要挪 ${pc(flat)}。你画的最高点在 ${top(st.guess)} 时，实际在 ${top(d.actual)} 时。${Math.abs(total - 1) > 0.05 ? `你画的合计是 ${pc(total)}，比较时已按比例缩放。` : ""}`
+        : `To turn your curve into the real one, ${pc(off)} of births would have to move; nature’s dashed line would need ${pc(flat)}. Your peak is at ${top(st.guess)}:00; the real one is at ${top(d.actual)}:00.${Math.abs(total - 1) > 0.05 ? ` Your curve adds to ${pc(total)}; it was rescaled for the comparison.` : ""}`;
   });
   again.addEventListener("click", () => {
     st.shown = false;
@@ -200,7 +200,7 @@ const bound: Init = (fig, data, lang) => {
     const need = pc(lo);
     say.textContent =
       model > group.observed + 0.005
-        ? zh ? `模型周末比 ${pc(model)}，实际 ${pc(group.observed)}，还差一截。剖宫产全排在工作日时，还要约 ${need} 的阴道分娩也排进工作日才对得上。` : `The model gives ${pc(model)}, the fact is ${pc(group.observed)}. Even with every caesarean on a weekday, about ${need} of vaginal births would have to be scheduled there too.`
+        ? zh ? `模型周末比 ${pc(model)}，实际 ${pc(group.observed)}，还差一截。剖宫产全排在工作日时，还要约 ${need} 的阴道分娩也排进工作日才对得上。` : `The model gives ${pc(model)}; the actual figure is ${pc(group.observed)}. Even with every caesarean on a weekday, about ${need} of vaginal births would have to be scheduled there too.`
         : zh ? `模型周末比 ${pc(model)}，和实际 ${pc(group.observed)} 对上了。要做到这一步，光靠剖宫产不够。` : `The model gives ${pc(model)}, matching the actual ${pc(group.observed)}. Caesareans alone cannot get there.`;
   };
   seg.forEach((b) =>
@@ -362,7 +362,7 @@ const rules: Init = (fig, data, lang) => {
   let c: "us" | "br" = "us", m = 0;
   const paint = () => {
     const x = R[c], k = x.metrics[m];
-    byWidth(fig, (w) => P.rulesSVG(R.years, k.lines, x.events, w, lang, k.range));
+    byWidth(fig, (w) => P.rulesSVG(x.years, k.lines, x.events, w, lang, k.range));
   };
   const seg = all(fig, "[data-c]");
   seg.forEach((b) =>
@@ -466,7 +466,70 @@ const sampler: Init = (fig, data, lang) => {
   reset();
 };
 
-const KINDS: Record<string, Init> = { guess, weeks, paradox, rulers, bound, modes, groups, facilities, shifts, fit, holidays, rules, switches, sampler };
+const christmas: Init = (fig, data, lang) => {
+  const zh = lang === "zh", G: P.Xmas[] = data.d, buttons = all(fig, "[data-base]"), say = $(fig, "[data-say]");
+  let base = "oct-nov";
+  buttons.forEach((b) =>
+    b.addEventListener("click", () => {
+      press(buttons, b);
+      base = b.dataset.base!;
+      byWidth(fig, (w) => P.christmasSVG(G, base, w, lang));
+      say.textContent = (zh ? "补回比例：" : "Made up: ") + G.map((g) => `${g.name} ${pc(g.alt[base].moved)}`).join(zh ? "，" : ", ") + (zh ? "。" : ".");
+    }),
+  );
+  tooltip(fig, (el) => {
+    const k = el.getAttribute("data-k"), i = el.getAttribute("data-d");
+    if (k === null || i === null) return null;
+    const g = G[Number(k)], day = 11 + Number(i), usual = g.usual[base][(new Date(Date.UTC(2023, 11, day)).getUTCDay() + 6) % 7];
+    return zh
+      ? `${g.name}\n12 月 ${day} 日 ${g.days[Number(i)].toLocaleString("zh-CN")} 例，平时约 ${Math.round(usual).toLocaleString("zh-CN")} 例`
+      : `${g.name}\n${day} December: ${g.days[Number(i)].toLocaleString("en-US")} births, usually about ${Math.round(usual).toLocaleString("en-US")}`;
+  });
+};
+
+const japangap: Init = (fig, data, lang) => {
+  const buttons = all(fig, "[data-even]");
+  buttons.forEach((b) =>
+    b.addEventListener("click", () => {
+      press(buttons, b);
+      byWidth(fig, (w) => P.gapSVG(data.d, b.dataset.even === "1", w, lang));
+    }),
+  );
+};
+
+const cshour: Init = (fig, data, lang) => {
+  const zh = lang === "zh", G: P.CsGroup[] = data.d, buttons = all(fig, "[data-g]"), say = $(fig, "[data-say]"), art = $(fig, ".art");
+  let g = 0, pick = -1;
+  const paint = () => byWidth(fig, (w) => P.csSVG(G[g], pick, w, lang));
+  const tell = () => {
+    if (pick < 0) {
+      const s = P.csSummary(G[g]);
+      say.textContent = zh ? `工作日 8—18 时出生的，${pc(s.day)} 是剖宫产；夜里和周末出生的，${pc(s.off)}。` : `Born weekdays 8 to 18: ${pc(s.day)} by caesarean; nights and weekends: ${pc(s.off)}.`;
+      return;
+    }
+    const d = Math.floor(pick / 24), h = pick % 24, when = zh ? `${P.DAYS.zh[d]} ${h} 时` : `${P.DAYS.en[d]} ${h}:00`;
+    const list = G.map((x) => `${x.name} ${pc(x.cs[pick] / x.n[pick])}`).join(zh ? "，" : ", ");
+    say.textContent = zh ? `如果生在${when}，是剖宫产的可能：${list}。` : `Born ${when}, the chance it was a caesarean: ${list}.`;
+  };
+  buttons.forEach((b) =>
+    b.addEventListener("click", () => {
+      press(buttons, b);
+      g = Number(b.dataset.g);
+      paint();
+      tell();
+    }),
+  );
+  art.addEventListener("click", (e) => {
+    const c = cellUnder(e as PointerEvent, e.target as Element);
+    if (!c) return;
+    const i = c.row * 24 + c.col;
+    pick = i === pick ? -1 : i;
+    paint();
+    tell();
+  });
+};
+
+const KINDS: Record<string, Init> = { guess, weeks, paradox, rulers, bound, modes, groups, facilities, shifts, fit, holidays, rules, switches, sampler, christmas, japangap, cshour };
 
 export function initBirthFigures(root: El) {
   for (const fig of all(root, "[data-bf]")) {
