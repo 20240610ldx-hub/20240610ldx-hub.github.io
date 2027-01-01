@@ -1,0 +1,570 @@
+---
+/**
+ * The geography page's own instrument: three blocks cut from the three studies of the field, seen with
+ * one eye and lit by one sun (tools/terrain-blocks). Each asks the reader something and answers it on the
+ * block itself (scripts/field/specimens.ts). Without scripts the pictures stand with their findings.
+ * The page opens with all three set out on one table, each leading to its own question below.
+ */
+import silt from "../../data/studies/yellow-river-silt-data.json";
+import { localize, type Lang } from "../../i18n/ui";
+import { icon } from "../../lib/icons";
+import geo from "../../data/forms/geography.json";
+
+interface Props {
+  lang: Lang;
+  name: string;
+  desc: string;
+}
+const { lang, name, desc } = Astro.props;
+const zh = lang === "zh";
+const t = (a: string, b: string) => (zh ? a : b);
+const { bend, kaifeng, river } = geo;
+const need = river.need;
+const years = silt.years as unknown as [number, number, number][];
+const total = (from: number) => years.filter((r) => r[0] >= from).reduce((s, r) => s + r[2], 0);
+const slab = years.find((r) => r[0] === 1958)![2];
+const sum = total(2026 - need).toFixed(1);
+/** hundred million tonnes, said in millions */
+const mt = (v: number) => Math.round(v * 100).toLocaleString("en-US");
+const dir = "/field/geography";
+/** a place on the trench face, in the picture: metres from its west end, metres down */
+const onFace = (x: number, d: number) => {
+  const { west0, west15, east0, east15 } = kaifeng.face;
+  const u = x / 46, v = d / 15;
+  return [0, 1].map((i) => (west0[i] * (1 - u) + east0[i] * u) * (1 - v) + (west15[i] * (1 - u) + east15[i] * u) * v);
+};
+/** in the header the column stands part way, six years in: the question stays open. The same outline the script cuts */
+const column = (() => {
+  const { base: [cx, cy], rx, ry, per } = river.stack;
+  const lift = river.layers[5].z1 * per, w = rx * 1.02;
+  const foot = Array.from({ length: 13 }, (_, i) => Math.PI - (Math.PI * i) / 12).map((a) => [cx + w * Math.cos(a), cy + ry * 1.02 * Math.sin(a)]);
+  const outline = [[cx - w, cy - lift], ...foot, [cx + w, cy - lift]];
+  return {
+    cut: `clip-path:polygon(${outline.map(([x, y]) => `${((x / river.size[0]) * 100).toFixed(2)}% ${((y / river.size[1]) * 100).toFixed(2)}%`).join(",")})`,
+    cap: `translate:0 ${((-lift / river.size[1]) * 100).toFixed(2)}%`,
+  };
+})();
+const pct = (p: number[], size: number[]) => `left:${((p[0] / size[0]) * 100).toFixed(2)}%;top:${((p[1] / size[1]) * 100).toFixed(2)}%`;
+const specimens = [
+  {
+    id: "bend",
+    slug: "first-bend",
+    study: t("长江第一湾", "The First Bend"),
+    title: t("江为什么不往南走？", "Why doesn’t the river go south?"),
+    ask: t("1930 年代有人认为，金沙江原来过了石鼓一直往南流。在下游的虎跳峡上口筑一道坝，水位要抬到海拔多少米，江水才会重新翻向南边？拖动水位试试。", "In the 1930s it was argued that the Jinsha once ran straight on south past Shigu. Dam it at the head of Tiger Leaping Gorge: how high must the water stand, in metres above the sea, before it spills south again? Raise it and see."),
+    finding: t("水位抬到约 2398 米，水才翻过宽谷最高处往南流，比石鼓的江面高 581 米。", "Not before about 2,398 m does the water cross the highest point of the wide valley and run south, 581 m above the river at Shigu."),
+    note: t("高度放大 2.6 倍。侧面的岩层是画的，不是实测剖面。", "Heights are drawn 2.6 times taller. The beds on the sides are drawn, not surveyed."),
+    credit: "Elevation: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Land cover: © ESA WorldCover project 2021, CC BY 4.0; contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.",
+    alt: t("长江第一湾一带的立体地形：深切的峡谷、宽阔的南北向谷地和玉龙雪山。", "The land around the First Bend cut as a block: deep gorges, a wide north–south valley and a snow peak."),
+    size: bend.size,
+  },
+  {
+    id: "kaifeng",
+    slug: "kaifeng",
+    study: t("开封，城下六座城", "Six cities beneath Kaifeng"),
+    title: t("宋代在地下多深？", "How far down is the Song dynasty?"),
+    ask: t("一条探沟横穿北宋外城的西墙。先猜：在墙外和墙里，各要向下挖多少米，才见到宋代的地层？", "One trench crossed the west wall of the Song city’s outer ring. First guess: how deep must you dig, outside the wall and inside it, to meet Song deposits?"),
+    finding: t("墙外约 8 米，墙里近 11 米。两个数各从自己那一侧的地面量起。", "About 8 m outside, nearly 11 m inside, each measured from the ground on its own side."),
+    note: t("剖面按本研究的同一张图：颜色实的是发掘记录量到的，淡的是补画的。右端侧面是示意，地表、树木、人物和标杆只为显出尺度。", "The face is the study’s own section: full strength for what the excavation recorded, pale for what is filled in. The end face is illustrative; surface, trees, people and staff are only for scale."),
+    alt: t("一块切开的土地，正面是城墙探沟的剖面，地面上站着几个人。", "A block of ground; its front face is the section of the trench across the wall, with a few people on top."),
+    size: kaifeng.size,
+  },
+  {
+    id: "river",
+    slug: "yellow-river-silt",
+    study: t("黄河还黄吗", "Is the Yellow River still yellow?"),
+    title: t("1958 年一年的沙，现在要几年？", "How long now to carry what 1958 carried?"),
+    ask: t(`左边是 1958 年一年流过潼关的沙，${slab.toFixed(1)} 亿吨。右边从 2025 年往回一年叠一层。先猜：要叠多少年才追得上？`, `On the left, the silt that passed Tongguan in 1958 alone: ${mt(slab)} million tonnes. On the right, add one layer a year, counting back from 2025. First guess: how many years does it take to match?`),
+    finding: t(`要叠 ${need} 年：${2026 - need}—2025 年合计 ${sum} 亿吨。`, `${need} years: ${2026 - need}–2025 add up to ${mt(total(2026 - need))} million tonnes.`),
+    note: t("层厚按当年输沙量，颜色按含沙量，越深越浑。数字取自本研究的逐年表（含水利部《中国河流泥沙公报》）。", "Thickness is the year’s load, colour its concentration: darker is muddier. Figures from the study’s yearly table, which draws on the ministry’s sediment bulletins."),
+    alt: t("两根沙柱：左边是 1958 年一年的沙，右边是近年逐年叠起的薄层。", "Two columns of silt: 1958 alone on the left, recent years stacked layer on layer on the right."),
+    size: river.size,
+  },
+];
+---
+
+<div class="specimens" data-theme="slate" data-specimens data-lang={lang}>
+  <header class="hall">
+    <div class="container">
+      <h1>{name}</h1>
+      <p>{desc}</p>
+      <ol role="list">
+        {specimens.map((s, i) => (
+          <li style={`--ratio:${s.size[0] / s.size[1]};--i:${i}`}>
+            <a href={`#sp-${s.id}`}>
+              <span class="pic">
+                <img src={`${dir}/${s.id}.avif`} width={s.size[0]} height={s.size[1]} alt="" decoding="async" fetchpriority={i === 0 ? "high" : undefined} />
+                {s.id === "river" && <img class="on" src={`${dir}/river-col.avif`} width={s.size[0]} height={s.size[1]} alt="" decoding="async" style={column.cut} />}
+                {s.id === "river" && <img class="on" src={`${dir}/river-cap.avif`} width={s.size[0]} height={s.size[1]} alt="" decoding="async" style={column.cap} />}
+              </span>
+              <span class="q">{zh ? s.title.split(/(?<=，)/).map((part) => <span>{part}</span>) : s.title}</span>
+              <span class="from">{s.study}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </header>
+  {
+    specimens.map((s) => (
+      <section class="specimen" id={`sp-${s.id}`} data-specimen={s.id} style={`--ratio:${s.size[0] / s.size[1]}`}>
+        <script type="application/json" is:inline data-geo set:html={JSON.stringify(geo[s.id as keyof typeof geo])} />
+        <div class="container row">
+          <div class="words">
+            <p class="of">{s.study}</p>
+            <h2>{zh ? s.title.split(/(?<=，)/).map((part) => <span>{part}</span>) : s.title}</h2>
+            <p class="ask">{s.ask}</p>
+
+            {s.id === "bend" && (
+              <div class="ctl" data-ctl hidden>
+                <label>
+                  <span>{t("坝前水位", "Water level")}</span>
+                  <output data-level>{t("1817 米", "1,817 m")}</output>
+                  <input type="range" min="1817" max="2400" step="1" value="1817" data-range />
+                </label>
+                <button type="button" class="go" data-rise>{t("慢慢抬高水位", "Raise it slowly")}</button>
+              </div>
+            )}
+            {s.id === "kaifeng" && (
+              <div class="ctl" data-ctl hidden>
+                <label>
+                  <span>{t("墙外挖到", "Outside, dig to")}</span>
+                  <output data-out>5 m</output>
+                  <input type="range" min="0" max="15" step="0.5" value="5" data-g-out />
+                </label>
+                <label>
+                  <span>{t("墙里挖到", "Inside, dig to")}</span>
+                  <output data-in>5 m</output>
+                  <input type="range" min="0" max="15" step="0.5" value="5" data-g-in />
+                </label>
+                <button type="button" class="go" data-dig>{t("猜好了，开挖", "That’s my guess: dig")}</button>
+              </div>
+            )}
+            {s.id === "river" && (
+              <div class="ctl" data-ctl hidden>
+                <label>
+                  <span>{t("我猜要", "My guess")}</span>
+                  <output data-years>5</output>
+                  <input type="range" min="1" max={river.layers.length} step="1" value="5" data-range />
+                </label>
+                <button type="button" class="go" data-pour>{t("开始叠", "Start stacking")}</button>
+              </div>
+            )}
+
+            <p class="answer" data-answer aria-live="polite">{s.finding}</p>
+            <p class="note">{s.note}</p>
+            {"credit" in s && <p class="credit" lang="en">{s.credit}</p>}
+            <a class="more" href={localize(`/research/${s.slug}`, lang)}>
+              {t("读这项研究", "Read the study")}
+              <Fragment set:html={icon("arrow-right", { size: 14 })} />
+            </a>
+          </div>
+
+          <div class="block">
+            <div class="frame" data-frame style={s.id === "river" ? `--lift:${((river.stack.ry / river.size[0]) * 100).toFixed(2)}cqi` : undefined}>
+              <img src={`${dir}/${s.id}.avif`} width={s.size[0]} height={s.size[1]} alt={s.alt} loading={s.id === "bend" ? "eager" : "lazy"} decoding="async" fetchpriority={s.id === "bend" ? "high" : undefined} />
+              <canvas width={s.size[0]} height={s.size[1]} aria-hidden="true" />
+              {s.id === "bend" && (
+                <>
+                  <b class="pin" style={pct(bend.shigu, bend.size)}>{t("石鼓 1817 米", "Shigu 1,817 m")}</b>
+                  <b class="pin spill" style={pct(bend.valley[bend.sill], bend.size)} data-sill data-height={t("最高处 2398 米", "Highest point 2,398 m")}>{t("宽谷最高处", "Top of the valley")}</b>
+                  <b class="pin dam" style={pct(bend.dam!, bend.size)}>{t("设想的坝", "The dam")}</b>
+                </>
+              )}
+              {s.id === "kaifeng" && (
+                <>
+                  <b class="depth" data-mark-out>{t("墙外", "Outside")}</b>
+                  <b class="depth" data-mark-in>{t("墙里", "Inside")}</b>
+                  <b class="wallname" style={pct(onFace(23, 4.1), kaifeng.size)}>{t("外城西墙", "The outer west wall")}</b>
+                </>
+              )}
+              {s.id === "river" && (
+                <>
+                  <b class="tag" style={pct(river.slab.top, river.size)}>{t(`1958 年 · ${slab.toFixed(1)} 亿吨`, `1958: ${mt(slab)} Mt`)}</b>
+                  <b class="tag sum" data-sum />
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    ))
+  }
+</div>
+
+<script>import "../../scripts/field/specimens";</script>
+
+<style is:global>
+  .specimens {
+    background: var(--bg-1);
+    color: var(--fg-1);
+    --lake: #58b7d8;
+    --found: #ffc273;
+    margin-top: calc(var(--header-h) * -1);
+  }
+  .hall {
+    padding-block: calc(var(--header-h) + var(--space-48)) var(--space-32);
+  }
+  .hall h1 {
+    margin: 0;
+    font: 500 clamp(44px, calc(44px + 52 * (100vw - 390px) / 1050), 96px) / 1.12 var(--font-serif);
+  }
+  .hall p {
+    text-wrap: balance;
+    margin: var(--space-12) 0 0;
+    max-width: 32em;
+    font: 400 clamp(17px, calc(17px + 5 * (100vw - 390px) / 1050), 22px) / 1.7 var(--font-serif);
+    color: var(--fg-2);
+  }
+  .hall ol {
+    list-style: none;
+    margin: var(--space-32) 0 0;
+    padding: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: clamp(12px, 2.4vw, 40px);
+  }
+  .hall li {
+    flex: var(--ratio) 1 0;
+    min-width: 0;
+  }
+  .hall a {
+    display: grid;
+    gap: 6px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .hall .pic {
+    display: block;
+    position: relative;
+    transition: translate 0.45s var(--ease-out);
+  }
+  .hall img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .hall img.on {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+  .hall a:hover .pic,
+  .hall a:focus-visible .pic {
+    translate: 0 -10px;
+  }
+  .hall .q span {
+    display: inline-block;
+  }
+  .hall .q {
+    min-height: 2lh;
+    margin-top: var(--space-8);
+    font: 500 clamp(16px, 1.45vw, 21px) / 1.4 var(--font-serif);
+    text-wrap: balance;
+  }
+  .hall a:hover .q {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  .hall .from {
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .hall :focus-visible {
+    outline: 2px solid var(--found);
+    outline-offset: 4px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hall li {
+      animation: hall-set 0.9s var(--ease-out) calc(var(--i) * 0.14s) both;
+    }
+  }
+  @keyframes hall-set {
+    from {
+      opacity: 0;
+      translate: 0 28px;
+    }
+  }
+  @media (max-width: 759px) {
+    .hall ol {
+      display: grid;
+      gap: var(--space-24);
+    }
+    .hall a {
+      grid-template-columns: 132px 1fr;
+      grid-template-rows: auto auto;
+      align-items: center;
+      column-gap: var(--space-16);
+    }
+    .hall .pic {
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+    .hall li:last-child .pic {
+      width: 62%;
+      justify-self: center;
+    }
+    .hall .q {
+      min-height: 0;
+      margin: 0;
+      align-self: end;
+    }
+    .hall .from {
+      align-self: start;
+    }
+  }
+  .specimen {
+    border-top: 1px solid var(--line-soft);
+  }
+  .specimen .row {
+    display: grid;
+    gap: var(--space-32);
+    padding-block: var(--space-48) 64px;
+  }
+  .specimen .words {
+    display: grid;
+    gap: var(--space-16);
+    align-content: center;
+  }
+  .specimen .of {
+    margin: 0;
+    font-size: var(--fs-caption);
+    color: var(--fg-3);
+  }
+  .specimen h2 {
+    margin: 0;
+    font: 500 clamp(28px, calc(28px + 22 * (100vw - 390px) / 1050), 46px) / 1.18 var(--font-serif);
+    text-wrap: balance;
+  }
+  .specimen .ask,
+  .specimen .answer {
+    margin: 0;
+    font-size: var(--fs-body-3);
+    line-height: 1.75;
+    text-wrap: pretty;
+  }
+  .specimen .answer {
+    font: 400 clamp(20px, calc(20px + 6 * (100vw - 390px) / 1050), 25px) / 1.55 var(--font-serif);
+    color: var(--found);
+  }
+  .specimen .note {
+    margin: 0;
+    font-size: var(--fs-caption);
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+  .specimen .credit {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--fg-3);
+    opacity: 0.8;
+  }
+  .specimen .frame:not([data-live]) .depth {
+    display: none;
+  }
+  .hall .pic[data-loading]::after,
+  .specimen .frame[data-loading]::after {
+    content: attr(data-loading);
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    translate: -50% 0;
+    font: 500 12px var(--font-sans);
+    color: var(--fg-3);
+    white-space: nowrap;
+    animation: sp-wait 1s ease-in-out infinite alternate;
+  }
+  @keyframes sp-wait {
+    from {
+      opacity: 0.25;
+    }
+  }
+  .specimen .more {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    font-weight: 600;
+    border-bottom: 1px solid currentColor;
+    padding-block: 4px;
+  }
+  .specimen .ctl {
+    display: grid;
+    gap: var(--space-12);
+    justify-items: start;
+  }
+  .specimen .ctl[hidden] {
+    display: none;
+  }
+  .specimen label {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 2px var(--space-16);
+    width: 100%;
+    font-size: var(--fs-caption);
+  }
+  .specimen output {
+    font: 500 26px/1.1 var(--font-serif);
+    font-variant-numeric: tabular-nums;
+  }
+  .specimen input[type="range"] {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 32px;
+    accent-color: var(--found);
+    cursor: pointer;
+  }
+  .specimen .go {
+    background: var(--fg-1);
+    color: var(--bg-1);
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 20px;
+    font: 600 15px var(--font-sans);
+    cursor: pointer;
+  }
+  .specimen :focus-visible {
+    outline: 2px solid var(--found);
+    outline-offset: 3px;
+  }
+  .specimen .frame {
+    position: relative;
+    width: 100%;
+    max-width: calc(min(84svh, 780px) * var(--ratio));
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+  .specimen .frame img,
+  .specimen .frame canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .specimen .frame canvas {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .specimen .frame[data-live] canvas {
+    opacity: 1;
+  }
+  .specimen .frame[data-live] img {
+    opacity: 0;
+  }
+  .specimen h2 span {
+    display: inline-block;
+  }
+  .specimen .frame b {
+    position: absolute;
+    translate: -50% -100%;
+    padding: 2px 9px;
+    background: rgb(20 20 19 / 0.84);
+    border: 1px solid rgb(250 249 245 / 0.24);
+    color: var(--fg-1);
+    font: 600 clamp(11px, 1.7cqi, 14px) / 1.45 var(--font-sans);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  /* a pin stands on its point: a stem and a dot between the label and the place */
+  .specimen .frame .pin {
+    translate: -50% calc(-100% - 20px);
+  }
+  .specimen .pin::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 1px;
+    height: 21px;
+    background: var(--fg-1);
+  }
+  .specimen .pin::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - 3px);
+    top: calc(100% + 18px);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--fg-1);
+  }
+  .specimen .frame .pin.below {
+    translate: -50% 20px;
+  }
+  .specimen .pin.below::after {
+    top: auto;
+    bottom: 100%;
+  }
+  .specimen .pin.below::before {
+    top: auto;
+    bottom: calc(100% + 18px);
+  }
+  /* the highest point is named from its right on a level leader: the water runs off to the lower left */
+  .specimen .frame .spill {
+    translate: 22px -50%;
+  }
+  .specimen .spill::after {
+    left: -22px;
+    top: 50%;
+    width: 22px;
+    height: 1px;
+  }
+  .specimen .spill::before {
+    left: -26px;
+    top: calc(50% - 3px);
+  }
+  .specimen .frame .spill[data-over] {
+    color: var(--found);
+    border-color: var(--found);
+  }
+  .specimen .frame .depth[data-mark-out] {
+    translate: 0 6px;
+  }
+  .specimen .frame .depth[data-mark-in] {
+    translate: -100% 6px;
+  }
+  .specimen .frame .wallname {
+    translate: -50% -50%;
+  }
+  .specimen .frame .depth[data-found],
+  .specimen .frame .sum {
+    color: var(--found);
+    border-color: var(--found);
+  }
+  .specimen .frame .tag {
+    translate: -50% calc(-100% - var(--lift) - 6px);
+  }
+  .specimen .frame .sum:empty {
+    display: none;
+  }
+  .specimen[data-specimen="river"] .frame {
+    max-width: calc(min(78svh, 720px) * var(--ratio));
+  }
+  /* under 1024px the controls follow the block: keep the tall columns and them on one screen */
+  @media (max-width: 1023px) {
+    .specimen[data-specimen="river"] .frame {
+      max-width: calc(min(42svh, 420px) * var(--ratio));
+    }
+  }
+  @media (min-width: 1024px) {
+    .specimen .row {
+      grid-template-columns: minmax(300px, 4fr) 8fr;
+      align-items: center;
+      min-height: min(92svh, 860px);
+      padding-block: var(--space-48);
+    }
+    .specimen:nth-of-type(even) .words {
+      order: 2;
+    }
+    .specimen:nth-of-type(even) .row {
+      grid-template-columns: 8fr minmax(300px, 4fr);
+    }
+  }
+  @media (max-width: 1023px) {
+    .specimen .block {
+      order: -1;
+    }
+  }
+</style>

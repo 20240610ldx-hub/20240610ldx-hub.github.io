@@ -14,6 +14,9 @@ import PostIndex from "../components/PostIndex.astro";
 import FieldIcon from "../components/FieldIcon.astro";
 import FieldStrip from "../components/home/FieldStrip.astro";
 import CollageArt from "../components/CollageArt.astro";
+import Specimens from "../components/field/Specimens.astro";
+import Pegboard from "../components/field/Pegboard.astro";
+import CopyStack from "../components/field/CopyStack.astro";
 import { icon } from "../lib/icons";
 import { FIELDS, FIELD_NOTES, STUDIES, type FieldId } from "../data/research";
 import { posts } from "../lib/posts";
@@ -39,6 +42,8 @@ const PICTURES: Partial<Record<FieldId, { zh: string; en: string }>> = {
   technology: { zh: "半架旧水车，一条折线从轮边逐级而下，落到一轮黄色半圆上", en: "Half of an old waterwheel; a line steps down from its rim to a yellow half-disc" },
 };
 const picture = studies.length === 0 ? collages[`field-${id}`] : undefined;
+/** a field with an instrument of its own shows its studies there, instead of the row of covers */
+const Instrument = { geography: Specimens, development: Pegboard, sources: CopyStack }[id as "geography" | "development" | "sources"];
 
 const copy = zh
   ? {
@@ -77,14 +82,20 @@ const copy = zh
     };
 ---
 
-<Base title={copy.title} description={field.desc[lang]}>
-  <section class="container head">
-    <h1 class="statement" data-fi-host>
-      <span class="lead">{field.name[lang]}</span>
-      <span class="mark" aria-hidden="true"><FieldIcon id={id} size={44} /></span>
-      <span class="desc serif">{field.desc[lang]}</span>
-    </h1>
-  </section>
+<Base title={copy.title} description={field.desc[lang]} headerTheme={Instrument ? "slate" : "ivory"}>
+  {
+    Instrument ? (
+      <Instrument lang={lang} name={field.name[lang]} desc={field.desc[lang]} />
+    ) : (
+      <section class="container head">
+        <h1 class="statement" data-fi-host>
+          <span class="lead">{field.name[lang]}</span>
+          <span class="mark" aria-hidden="true"><FieldIcon id={id} size={44} /></span>
+          <span class="desc serif">{field.desc[lang]}</span>
+        </h1>
+      </section>
+    )
+  }
 
   <section class="container grid info">
     <dl class="fields" aria-label={copy.fieldsLabel}>
@@ -112,7 +123,7 @@ const copy = zh
     </div>
   </section>
 
-  {studies.length > 0 && <InsetCarousel posts={studies} lang={lang} label={copy.featured} more={copy.more} />}
+  {!Instrument && studies.length > 0 && <InsetCarousel posts={studies} lang={lang} label={copy.featured} more={copy.more} />}
 
   <div class="container index">
     {
