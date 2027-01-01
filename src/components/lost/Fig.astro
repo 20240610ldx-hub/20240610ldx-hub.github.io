@@ -100,7 +100,7 @@ const decayPlot = (w: number, h: number) => {
   const webG = `<text class="b" x="12" y="16">${t("网页：还能打开的比例", "Web pages still loading")}</text>${axes(f, [[0, "0"], [5, "5"], [10, t("10 年", "10 yr")]], [[0, "0"], [0.5, "50%"], [1, "100%"]])}<path class="ln kw dash" d="${curve((a) => Math.exp(-a / W.exp.tau), 11)}"/><path class="ln kw" d="${curve((a) => Math.exp(-((a / W.weibull.tau) ** W.weibull.k)), 11)}"/>${W.pew.map(([y, g]) => `<circle class="dot" cx="${sx(f, 2023.79 - (y + 0.5)).toFixed(1)}" cy="${sy(f, 1 - g / 100).toFixed(1)}" r="4.5" fill="var(--web)"><title>${y}: ${g}%</title></circle>`).join("")}`;
   const g: Frame = { ...f, x: [0, 23] };
   const fit = (a: number) => 1 / (1 + Math.exp(-(V.b0 + V.b1 * a)));
-  const dataG = `<text class="b" x="12" y="16">${t("论文数据：仍然存在的比例", "Research data still extant")}</text>${axes(g, [[0, "0"], [10, "10"], [20, t("20 年", "20 yr")]], [[0, "0"], [0.5, "50%"], [1, "100%"]])}<path class="ln k1" d="${path(g, Array.from({ length: 45 }, (_, i) => [1 + i * 0.5, fit(1 + i * 0.5)]))}"/>${V.rows.filter(([, l, e]) => l + e > 0).map(([a, l, e]) => `<circle class="dot" cx="${sx(g, a).toFixed(1)}" cy="${sy(g, e / (l + e)).toFixed(1)}" r="${(2.5 + Math.sqrt(l + e)).toFixed(1)}" fill="var(--keep)"><title>${a} ${t("年", "yr")}: ${e}/${l + e}</title></circle>`).join("")}`;
+  const dataG = `<text class="b" x="12" y="16">${t("形态测量论文的数据：仍在的比例", "Morphometric papers: data extant")}</text>${axes(g, [[0, "0"], [10, "10"], [20, t("20 年", "20 yr")]], [[0, "0"], [0.5, "50%"], [1, "100%"]])}<path class="ln k1" d="${path(g, Array.from({ length: 45 }, (_, i) => [1 + i * 0.5, fit(1 + i * 0.5)]))}"/>${V.rows.filter(([, l, e]) => l + e > 0).map(([a, l, e]) => `<circle class="dot" cx="${sx(g, a).toFixed(1)}" cy="${sy(g, e / (l + e)).toFixed(1)}" r="${(2.5 + Math.sqrt(l + e)).toFixed(1)}" fill="var(--keep)"><title>${a} ${t("年", "yr")}: ${e}/${l + e}</title></circle>`).join("")}`;
   return `<g>${webG}</g><g transform="translate(${two ? pw : 0} ${two ? 0 : ph})">${dataG}</g>`;
 };
 
@@ -285,7 +285,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
 )}
 
 {id === "decay" && (
-  <Plate id="fig-decay" title={t("网页丢失随年龄放缓，论文数据则一年年照样丢", "Web pages are lost more slowly as they age; research data keep going year after year")} sub={t("左：皮尤逐年抽样（点）与指数拟合（虚线）、威布尔拟合（实线）。右：得到明确回复的论文，按论文年龄。", "Left: Pew’s yearly samples (dots), exponential fit (dashed) and Weibull fit (solid). Right: papers with a clear reply, by age.")}>
+  <Plate id="fig-decay" title={t("网页丢失随年龄放缓；动植物形态测量论文的数据则一年年照样丢", "Web pages are lost more slowly as they age; data behind morphometric papers keep going")} sub={t("左：皮尤逐年抽样（点）与指数拟合（虚线）、威布尔拟合（实线）。右：得到明确回复的论文，按论文年龄。", "Left: Pew’s yearly samples (dots), exponential fit (dashed) and Weibull fit (solid). Right: papers with a clear reply, by age.")}>
     <Fragment set:html={svg({ w: 900, h: 300 }, "wide", t("网页与研究数据的衰减", "Decay of web pages and research data"), decayPlot(900, 300))} />
     <Fragment set:html={svg({ w: 358, h: 560 }, "tall", t("网页与研究数据的衰减", "Decay of web pages and research data"), decayPlot(358, 560))} />
     <Fragment slot="note">{t("网页年龄按 2023 年 10 月减去当年年中。圆点大小随篇数。[14][16]", "Page age is October 2023 less mid-year. Dot size follows the number of papers.[14][16]")}</Fragment>
@@ -293,7 +293,7 @@ const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100
 )}
 
 {id === "langs" && (
-  <Plate id="fig-langs" title={t("网络存档也分高下：韩语网页只有三分之一留过副本", "Archives are uneven too: only a third of Korean pages ever had a copy")} sub={t("抽查的网页里，在公开网络档案馆中至少有一份存档的比例。", "Share of sampled pages with at least one copy in a public web archive.")}>
+  <Plate id="fig-langs" title={t("网络存档也分高下：韩语网页只有三分之一留过副本", "Archives are uneven too: only a third of Korean pages ever had a copy")} sub={t("2014—2016 年抽查的网页里，在公开网络档案馆中至少有一份存档的比例。", "Share of pages sampled in 2014–16 with at least one copy in a public web archive.")}>
     <ul class="langs">
       {W.languages.map(([a, b, n, got, s]) => (
         <li>

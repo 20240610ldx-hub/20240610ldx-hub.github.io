@@ -58,7 +58,7 @@ export const lostWorksDownload: DownloadInfo = {
     { path: `${base}/court_library_holdings.csv`, title: { zh: "历代国家藏书量", en: "Court library holdings" }, format: "CSV", about: { zh: "《隋志》序与牛弘表所记卷数和灾变；《七略》与 431 年两个数据《古今书最》。", en: "Scroll counts and disasters from the Sui preface and Niu Hong’s memorial; the Seven Summaries and 431 figures from an older table of court catalogues." } },
     { path: `${base}/silent_features_by_studio.csv`, title: { zh: "无声长片，按片厂", en: "Silent features by studio" }, format: "CSV", about: { zh: "Pierce (2013) 表 1 转录，并算存世率。", en: "Table 1 of Pierce (2013), transcribed, with survival shares." } },
     { path: `${base}/web_pages_pew.csv`, title: { zh: "网页失效比例", en: "Web pages no longer accessible" }, format: "CSV", about: { zh: "Pew (2024) 图 1 的逐年数值。", en: "Yearly values read from Pew’s first chart (2024)." } },
-    { path: `${base}/research_data_by_age.csv`, title: { zh: "科研数据按论文年龄", en: "Research data by article age" }, format: "CSV", about: { zh: "Vines (2014) 表 1 中得到明确回复的部分。", en: "The informative replies in Table 1 of Vines (2014)." } },
+    { path: `${base}/research_data_by_age.csv`, title: { zh: "动植物形态测量论文的数据，按论文年龄", en: "Research data by article age" }, format: "CSV", about: { zh: "Vines (2014) 表 1 中得到明确回复的部分。", en: "The informative replies in Table 1 of Vines (2014)." } },
     { path: `${base}/tomb_texts_against_the_catalogue.csv`, title: { zh: "出土文本与《汉志》", en: "Excavated texts and the Han list" }, format: "CSV", about: { zh: "银雀山一号墓、马王堆三号墓 39 种文本，能否在《汉志》找到及理由。", en: "39 texts from Yinqueshan Tomb 1 and Mawangdui Tomb 3: whether the Han list has them, and why." } },
   ],
   steps: [
