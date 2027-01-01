@@ -38,5 +38,12 @@ write("today_2026.csv", ["iso", "country", "debt_2025_pct", "primary_2026_pct", 
       [[t["iso"], t["en"], t["d"], t["pb"], t["interest"], t["r"], t["g"], t["pi"], t["real"], t["stable"]] for t in D["today"]])
 write("gold_yuan_rates.csv", ["date", "per_usd", "market", "about_or_over", "frus_document"],
       [[q["d"], q["v"], q["how"], "over" if q.get("over") else "about" if q.get("about") else "", q["doc"]] for q in D["jyq"]])
+write("wheat_egypt_points.csv", ["year_ad", "drachmas_per_artaba", "source"], [[y, v, "Harper 2016, Figure 2 (read from the plot)"] for y, v in D["wheat_points"]])
+write("china_1948_49.csv", ["date", "shanghai_wholesale_index", "base", "source"],
+      [[d, v, "Jan-Jun 1937 = 100, old yuan" if d <= "1948-07" else "Jan-Jun 1937 = 100, gold yuan", "Chang 1958, Table A-4"] for d, v in D["gold"]["shanghai"]])
+write("china_gold_yuan_notes.csv", ["date", "notes_million_gold_yuan", "official_per_usd", "market_per_usd", "source"],
+      [[r["d"], r["notes"], r["official"] or "", r["market"] or "", "Chang 1958, Table 26"] for r in D["gold"]["rows"]])
+write("china_finance_1937_48.csv", ["year", "spending_million_fabi", "money_revenue", "deficit_as_printed", "land_tax_in_kind_value", "notes_outstanding_year_end", "source"],
+      [[r["y"], r["spend"], r["rev"], r["deficit"], r["grain"] or "", r["notes"], "Chang 1958, Tables B-1 and B-3 (1948: January to June)"] for r in D["finance"]])
 write("britain_debt.csv", ["year", "debt_pct_gdp", "source"],
       [[y, v, "Bank of England" if y < 1830 else "IMF"] for y, v in D["uk_debt"]])

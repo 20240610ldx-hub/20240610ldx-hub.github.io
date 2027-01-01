@@ -156,7 +156,7 @@ function yuan(r: Element) {
   const show = (year: number) => {
     const y = Math.round(clamp(year, 1260, 1355)), v = issue.find((q) => q[0] === y)![1];
     const s = silver.find((q) => q[0] === y);
-    const era = y <= 1276 ? (zh ? "银本位" : "silver standard") : y <= 1309 ? (zh ? "名义银本位" : "nominal silver") : zh ? "纯纸币" : "fiat";
+    const era = y <= 1275 ? (zh ? "银本位" : "silver standard") : y <= 1309 ? (zh ? "名义银本位" : "nominal silver") : zh ? "纯纸币" : "fiat";
     const n = zh ? `${(v / 10).toLocaleString("zh-CN", { maximumFractionDigits: 1 })} 万锭` : `${(v * 1000).toLocaleString("en-US")} ding`;
     const price = s && s[2] !== null ? (zh ? `；民间一两银合 ${s[2]} 贯` : `; a liang of silver ${s[2]} strings on the market`) : "";
     told.textContent = zh ? `${y} 年（${era}）发钞 ${n}${price}。` : `${y} (${era}): ${n} issued${price}.`;

@@ -16,6 +16,10 @@ from pathlib import Path
 
 import openpyxl
 
+# run with python -I, which leaves the script's folder off the path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from chang import CAP, FINANCE, GOLD, NOTES, SHANGHAI  # noqa: E402
+
 data, cache, work, out = (Path(a) for a in sys.argv[1:5])
 J = json.loads((cache / "jst.json").read_text())
 P = {(r["iso"], r["year"]): r for r in J}
@@ -64,6 +68,12 @@ WHEAT = [
     dict(a=250, b=274, mean=16.6, lo=12, hi=24, n=13),
     dict(a=275, b=290, mean=240, lo=None, hi=None, n=1, doubtful=True),
 ]
+# every price plotted in Harper (2016), Figure 2 (p. 816), read from the vector marks of the journal PDF:
+# (year AD, drachmas an artaba). They give back the three period means and counts above (10, 10 and 13).
+WHEAT_POINTS = [(44.9, 6.8), (46, 8.73), (46.4, 6), (78.5, 10.72), (100, 5), (115, 7), (124, 9), (127.9, 12), (138.4, 5.6), (159.9, 10),
+                (187.4, 12), (187.4, 18), (187.4, 20), (191.9, 18.7), (216, 16.4), (216.4, 16), (216.4, 20), (217.5, 14.6), (234, 12), (248.9, 24),
+                (250, 20), (251, 20), (251.9, 24), (253, 16), (254, 12), (254.9, 16), (257, 12), (257.5, 16), (259, 16), (260, 12), (260, 16),
+                (263, 12), (269.9, 24)]
 
 # ── Wang Mang's coins, Han shu 24B: weight in zhu (24 zhu = 1 liang), face value in cash ──────────
 WANGMANG = [
@@ -332,6 +342,9 @@ uk = {f"{a}": debt["paths"][k] for k, a in (("GBR-1946", 1946),)}
 result = dict(
     accessed="2026-12-31",
     roman=[dict(y=y, study=s, ag=a, n=n, zh=z, en=e) for y, s, a, n, z, e in ROMAN], surface=SURFACE, wheat=WHEAT,
+    wheat_points=WHEAT_POINTS,
+    gold=dict(cap=CAP, shanghai=SHANGHAI, rows=[dict(d=d, notes=n, official=o, market=m, printed=p) for d, n, o, m, p in GOLD]),
+    finance=[dict(y=y, spend=s, rev=r, deficit=df, grain=g, notes=NOTES[y]) for y, s, r, df, g in FINANCE],
     wangmang=WANGMANG, huizi=HUIZI, huizi_value=HUIZI_VALUE,
     yuan_issue=[[int(y), v] for y, v in sorted(yuan.items(), key=lambda kv: int(kv[0]))], yuan_silver=YUAN_SILVER, yuan_budget=YUAN_BUDGET,
     ming=MING, jyq=JYQ,

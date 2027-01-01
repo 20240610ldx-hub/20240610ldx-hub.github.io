@@ -415,8 +415,8 @@ export const recordNotes: Record<string, {
   },
   'thinning-money': {
     source: {
-      zh: '钱币成色取自钻孔与化学分析（Butcher、Ponting 等），麦价取自 Harper（2016），中国材料引《汉书》《宋史》《元史》《明史》，元代发钞量取自 Guan、Palma 与 Wu，金圆券汇价引美国外交文件，长期数据用 IMF、JST 与英格兰银行。',
-      en: 'Coin fineness from drilled and chemical analyses (Butcher, Ponting and others), wheat prices from Harper (2016), Chinese cases from the Han, Song, Yuan and Ming histories, Yuan note issues from Guan, Palma and Wu, gold yuan rates from US diplomatic cables, long-run data from the IMF, JST and the Bank of England.',
+      zh: '钱币成色取自钻孔与化学分析（Butcher、Ponting 等），麦价取自 Harper（2016），中国材料引《汉书》《宋史》《元史》《明史》，元代发钞量取自 Guan、Palma 与 Wu，金圆券汇价引美国外交文件，民国物价与财政取自张公权（1958），长期数据用 IMF、JST 与英格兰银行。',
+      en: 'Coin fineness from drilled and chemical analyses (Butcher, Ponting and others), wheat prices from Harper (2016), Chinese cases from the Han, Song, Yuan and Ming histories, Yuan note issues from Guan, Palma and Wu, gold yuan rates from US diplomatic cables, Republican prices and finance from Chang Kia-ngau (1958), long-run data from the IMF, JST and the Bank of England.',
     },
     method: {
       zh: '规则先写定：把每一段大幅降债的逐年变化拆成利息、增长、通胀、基本盈余和其他，并换阈值、价格指标、收支数据来源和记法复算。',

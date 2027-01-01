@@ -6,8 +6,8 @@ const base = "/data/research/thinning-money";
 export const thinningMoneyDownload: DownloadInfo = {
   intro: [
     {
-      zh: "这里是图表背后的数据：钱币成色与麦价，43 段大幅降债的拆账，18 国每十年的货币增速与通胀，九个国家 2026 年的利率、增速和财政余额，金圆券汇价和英国三百年的债务率。",
-      en: "The data behind the figures: coin fineness and wheat prices, the split of 43 large falls in debt, money growth and inflation by decade for 18 countries, rates, growth and balances for nine countries in 2026, gold yuan exchange rates and three centuries of British debt.",
+      zh: "这里是图表背后的数据：钱币成色与麦价，43 段大幅降债的拆账，18 国每十年的货币增速与通胀，九个国家 2026 年的利率、增速和财政余额，金圆券汇价，1937—1949 年中国的物价、发钞和财政，以及英国三百年的债务率。",
+      en: "The data behind the figures: coin fineness and wheat prices, the split of 43 large falls in debt, money growth and inflation by decade for 18 countries, rates, growth and balances for nine countries in 2026, gold yuan exchange rates, China’s prices, notes and public finance in 1937–49, and three centuries of British debt.",
     },
     {
       zh: "古代数字从已发表的研究中转录，每行带出处；现代数字由脚本从国际货币基金组织、JST 宏观历史数据库和英格兰银行的公开文件计算。取数日期 2026 年 12 月 31 日。",
@@ -56,6 +56,13 @@ export const thinningMoneyDownload: DownloadInfo = {
       fields: [["from, to, mean_drachmas, low, high, n", { zh: "时段、每阿塔巴均价、范围和条数（德拉克马）", en: "Span, mean price per artaba, range and number of prices (drachmas)" }]],
     },
     {
+      path: `${base}/wheat_egypt_points.csv`,
+      title: { zh: "单个麦价", en: "Single wheat prices" },
+      format: "CSV",
+      about: { zh: "从 Harper（2016）图 2 读出的 33 个价格。", en: "The 33 prices read from Harper (2016), Figure 2." },
+      fields: [["year_ad, drachmas_per_artaba, source", { zh: "年份、每阿塔巴价格（德拉克马）、出处", en: "Year, price per artaba (drachmas), source" }]],
+    },
+    {
       path: `${base}/today_2026.csv`,
       title: { zh: "九个国家，2026 年", en: "Nine countries in 2026" },
       format: "CSV",
@@ -73,6 +80,27 @@ export const thinningMoneyDownload: DownloadInfo = {
       format: "CSV",
       about: { zh: "《美国对外关系文件》所收电报中的汇价。", en: "Rates from cables printed in Foreign Relations of the United States." },
       fields: [["date, per_usd, market, frus_document", { zh: "日期、汇价、官价或市价、文件号", en: "Date, rate, official or market, document" }]],
+    },
+    {
+      path: `${base}/china_gold_yuan_notes.csv`,
+      title: { zh: "金圆券发行额", en: "Gold yuan notes" },
+      format: "CSV",
+      about: { zh: "转录自张公权（1958）表 26。", en: "Transcribed from Chang (1958), Table 26." },
+      fields: [["date, notes_million_gold_yuan, official_per_usd, market_per_usd, source", { zh: "日期、发行额（百万元）、官价与市价", en: "Date, notes outstanding (millions), official and market rates" }]],
+    },
+    {
+      path: `${base}/china_1948_49.csv`,
+      title: { zh: "上海批发物价指数，1948—1949", en: "Shanghai wholesale prices, 1948–49" },
+      format: "CSV",
+      about: { zh: "张公权（1958）表 A-4。", en: "Chang (1958), Table A-4." },
+      fields: [["date, shanghai_wholesale_index, base, source", { zh: "月份、指数（1937 年 1—6 月 = 100）、币种", en: "Month, index (January–June 1937 = 100), currency" }]],
+    },
+    {
+      path: `${base}/china_finance_1937_48.csv`,
+      title: { zh: "民国财政与发钞，1937—1948", en: "China’s public finance and notes, 1937–48" },
+      format: "CSV",
+      about: { zh: "张公权（1958）表 B-1 与 B-3；原表数字照录，1948 年为 1—6 月。", en: "Chang (1958), Tables B-1 and B-3, as printed; 1948 is January to June." },
+      fields: [["year, spending_million_fabi, money_revenue, deficit_as_printed, land_tax_in_kind_value, notes_outstanding_year_end, source", { zh: "支出、货币收入、原表赤字、田赋征实折价、年末发行额（百万元法币）", en: "Spending, money revenue, printed deficit, grain tax value, notes at year end (million fabi)" }]],
     },
     {
       path: `${base}/britain_debt.csv`,

@@ -100,7 +100,7 @@ export const thinningMoney: Study = {
     steps: [
       {
         title: { zh: "钱币与史料", en: "Coins and texts" },
-        body: [{ zh: "罗马成色只用钻孔或溶解取样的化学分析；中国材料引正史原文；金圆券汇价引美国外交文件里的电报。", en: "Roman fineness only from drilled or dissolved samples; Chinese cases from the dynastic histories; gold yuan rates from cables printed in Foreign Relations of the United States." }],
+        body: [{ zh: "罗马成色只用钻孔或溶解取样的化学分析；中国材料引正史原文；金圆券汇价引美国外交文件里的电报，发行量与物价据张公权（1958）。", en: "Roman fineness only from drilled or dissolved samples; Chinese cases from the dynastic histories; gold yuan rates from cables printed in Foreign Relations of the United States, note issue and prices from Chang Kia-ngau (1958)." }],
       },
       {
         title: { zh: "降债分段与拆账", en: "Cutting and splitting the falls" },

@@ -24,15 +24,15 @@ const HEAD: Record<FigureId, [kind: string, title: string, sub: string, note: st
   weigh: [L("示意模型", "Model"), L("两枚看上去一样的钱", "Two coins that look alike"), L("一枚含银八成，一枚五成。选几种办法试一试，再判断哪一枚银多", "One is 80% silver, one 50%. Try some tests, then say which is richer"),
     L("按银和铜的密度（10.49 与 8.96 克每立方厘米）和同样的体积计算；手工打制的重量参差与表层富银是示意值。", "Built on the densities of silver and copper (10.49 and 8.96 g/cm³) at equal volume; the scatter of hand-struck weights and the rich surface are illustrative.")],
   price: [L("实测 + 情景", "Measured + scenario"), L("麦价没有跟着银子走，直到它跟上了", "Wheat did not follow the silver, until it did"), L("罗马埃及，一阿塔巴小麦（德拉克马，对数刻度）", "Roman Egypt, one artaba of wheat (drachmas, log scale)"),
-    L("分期均价与范围：Harper 2016。274 年以后按 Harper 说的“约十倍”推算，画成点线。长虚线是情景：假设麦价随第纳尔含银量反比变化（以 8.1 为起点）。埃及用自己的铸币，这条线不是检验。另有一张纸草记 240，作物不确定，Harper 未计入，图上不画。", "Period means and ranges: Harper 2016. After 274 the level is Harper’s “about tenfold”, drawn dotted. The long dashes are a scenario: price in inverse proportion to denarius silver, from 8.1. Egypt had its own coinage; that line is not a test. One papyrus gives 240, but the crop is uncertain; Harper leaves it out, and so do we.")],
+    L("圆点是单个价格（33 条），横线是分期均价，浅色带是价格范围（上方数字是均价），据 Harper 2016 图 2。274 年以后按 Harper 说的“约十倍”推算，画成点线。长虚线是情景：假设麦价随第纳尔含银量反比变化（以 8.1 为起点）。埃及用自己的铸币，这条线不是检验。另有一张纸草记 240，作物不确定，Harper 未计入，图上不画。", "Dots are single prices (33), lines the period averages (figures above), bands the ranges, after Harper 2016, Figure 2. After 274 the level is Harper’s “about tenfold”, drawn dotted. The long dashes are a scenario: price in inverse proportion to denarius silver, from 8.1. Egypt had its own coinage; that line is not a test. One papyrus gives 240, but the crop is uncertain; Harper leaves it out, and so do we.")],
   wangmang: [L("史书记载", "From the record"), L("王莽的钱：面值涨得比重量快得多", "Wang Mang’s money: face value rose far faster than weight"), L("横轴重量（铢），纵轴面值（文，对数刻度）", "Weight in zhu across, face value in cash up (log scale)"),
     L("面值与重量据《汉书·食货志下》。虚线是“一铢当一文”。刀币与金银龟贝没有列入。", "Faces and weights from the History of Han. The dashed line is one cash to the zhu. Knife coins, metals, shells and cowries are left out.")],
   yuan: [L("整理数据", "Compiled data"), L("元朝：发钞量和白银的价钱", "The Yuan: notes issued and the price of silver"), L("上：每年发钞（中统钞，锭）；下：一两白银合多少贯钞", "Above: yearly issues (ding of Zhongtong notes). Below: strings of notes to a liang of silver"),
     L("发钞量是 Guan、Palma 与 Wu 据《元史》等估算的年发钞量，折合中统钞，1331 年起把准备钞也计入（附表 A1）；银价据其表 2，只有几个年份有记录，之间的连线只示走势。移动指针看某一年。", "Issues are Guan, Palma and Wu’s yearly estimates in Zhongtong notes, counting reserve notes from 1331 (Table A1); silver prices from their Table 2, which records only some years, so the lines between them only show the drift. Point to read a year.")],
   ming: [L("史书记载", "From the record"), L("一贯宝钞还能顶多少", "What a one-string note still bought"), L("相对面值的购买力（对数刻度）", "Buying power against face value (log scale)"),
     L("各点用的尺子不同（铜钱、米、银），只能看数量级；1393 年的 16% 是两浙、江西、闽、广一带的行市。据《明史·食货志五》。", "The yardstick differs by point (cash, rice, silver); read orders of magnitude only. The 16% of 1393 is the rate in the south-east. From the History of Ming.")],
-  jyq: [L("电报原文", "From cables"), L("金圆券：拖一拖日期", "The gold yuan: move the date"), L("一美元合多少金圆券（对数刻度）", "Gold yuan to the US dollar (log scale)"),
-    L("官价与市价混合，均出自《美国对外关系文件》所收电报；两点之间的连线只为看走势。", "Official and market rates together, all from cables in Foreign Relations of the United States; lines between points only show the drift.")],
+  jyq: [L("电报 + 表格", "Cables + tables"), L("金圆券：拖一拖日期", "The gold yuan: move the date"), L("汇价、发行量和物价，都以 1948 年 8 月为 1（对数刻度）", "Exchange rate, notes and prices, each as a multiple of August 1948 (log scale)"),
+    L("汇价出自《美国对外关系文件》所收电报（官价与市价混合）；发行量与上海批发物价指数据张公权《The Inflationary Spiral》表 26 与表 A-4（月度值画在月中）。表 26 印的 4 月指数 112,490 与表 A-4 相差一百倍，图用表 A-4。8 到 10 月限价期间指数记的是管制价，低估了涨价。连线只为看走势。", "Rates from cables in Foreign Relations of the United States (official and market together); notes and the Shanghai wholesale index from Chang Kia-ngau, The Inflationary Spiral, Tables 26 and A-4 (monthly values drawn mid-month). Table 26 prints 112,490 for April, a hundredth of what Table A-4 gives; the chart follows A-4. From August to October prices were frozen, so the index records controlled prices and understates the rise. Lines only show the drift.")],
   twodebts: [L("计算", "Computed"), L("两笔大债是怎样降下来的", "How two great debts came down"), L("对债务率变化的贡献（国民收入的百分点）", "Contribution to the change in the debt ratio (points of GDP)"),
     L("记账拆分，不是因果。向左的条压低债务率，向右的抬高。", "Accounting, not causation. Bars to the left lower the ratio, to the right raise it.")],
   episodes: [L("计算", "Computed"), L("四十三段大幅降债，各靠什么", "Forty-three large falls, and what drove them"), L("每个方块是一段，颜色是最大的压低项；点开看拆分。换换规则试试", "Each square is one fall, coloured by its largest item. Open one; change the rules"),
@@ -40,7 +40,7 @@ const HEAD: Record<FigureId, [kind: string, title: string, sub: string, note: st
   scatter: [L("计算", "Computed"), L("货币增速与通胀，每十年一个点", "Money growth and inflation, one point a decade"), L("18 国 1870—2020 年；横轴广义货币年均增速，纵轴消费价格年均涨幅（%）", "18 countries, 1870–2020: yearly broad money growth across, consumer price rise up (%)"),
     L("超出坐标的点画在边上。德国 1920 年代的恶性通胀不参与拟合。数据：JST 第 6 版。", "Points off the scale sit on its edge; Germany’s hyperinflation of the 1920s is left out of the fit. Data: JST release 6.")],
   newmoney: [L("计算", "Computed"), L("新钱相当于多少财政收入", "New money as a share of public revenue"), L("当年新增货币 ÷ 当年收入", "The year’s new money ÷ the year’s revenue"),
-    L("元朝是当年新发纸钞（未扣回收），英国是基础货币的年增量，两者口径不同。", "The Yuan figure is gross new notes; Britain’s is the yearly change in the monetary base. The bases differ.")],
+    L("元朝是当年新发纸钞（未扣回收）；民国是钞票的年净增，除以货币收入加田赋征实折价（张公权表 B-1、B-3）；英国是基础货币的年增量。三者口径不同。", "The Yuan figure is gross new notes; China’s is the net rise in notes over money revenue plus the grain tax at its value (Chang, Tables B-1 and B-3); Britain’s is the yearly change in the monetary base. The bases differ.")],
   sim: [L("情景", "Scenario"), L("债务自己会变重还是变轻", "Does the debt grow heavier or lighter on its own?"), L("调利率、名义增速和基本财政余额，看二十年后的债务率", "Set the rate, nominal growth and primary balance; see the ratio twenty years on"),
     L("按 d₍ₜ₊₁₎ = d₍ₜ₎(1+r)/(1+g) − 盈余 逐年推算，参数二十年不变。预设值取 IMF 对 2026 年的估计，其中利率是净利息支出除以总债务；让它们二十年不变只是情景，算出来的数不能当预测读。", "d₍ₜ₊₁₎ = d₍ₜ₎(1+r)/(1+g) − surplus, with the settings held for twenty years. Presets are the IMF’s figures for 2026, with the rate as net interest over gross debt; holding them for twenty years is a scenario, not a forecast.")],
   recent: [L("计算", "Computed"), L("2021—2024：这一轮通胀帮了谁", "2021–2024: whom this inflation helped"), L("四年里债务率变化的拆分（百分点）", "The change in debt ratios over four years, split (points)"),
@@ -156,12 +156,13 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
             <path class="obs" d={path(obs.map(([y, v]) => [X(y), Y(v)]))} />
             <path class="obs est" d={path(est.map(([y, v]) => [X(y), Y(v)]))} />
           </svg>
+          {D.wheat_points.map(([y, v]) => <i class="pt one" style={`left:${pc(X(y))};top:${Y(v)}%`} />)}
           {[10, 30, 100, 300].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{v}</span>)}
           {[1, 100, 200, 300].map((y) => <span class="xl" style={`left:${pc(X(y))}`}>{y === 1 ? L("公元 1", "AD 1") : y}</span>)}
-          <span class="at over" style={`left:${pc(X(98))};top:${Y(8.1)}%`}>8.1</span>
-          <span class="at over" style={`left:${pc(X(207))};top:${Y(17.2)}%`}>17.2</span>
-          <span class="at under" style={`left:${pc(X(262))};top:${Y(16.6)}%`}>16.6</span>
-          <span class="at left jump" style={`left:${pc(X(280.5))};top:${Y(105)}%`}>{L("约 170", "≈170")}</span>
+          <span class="at over" style={`left:${pc(X(98))};top:${Y(12)}%`}>8.1</span>
+          <span class="at over" style={`left:${pc(X(207))};top:${Y(24)}%`}>17.2</span>
+          <span class="at over" style={`left:${pc(X(262))};top:${Y(24)}%`}>16.6</span>
+          <span class="at over jump" style={`left:${pc(X(290))};top:${Y(170)}%`}>≈170</span>
           <span class="at law-t" style={`left:${pc(X(255))};top:${Y(150)}%`}>{L("按银子算", "by silver")}</span>
         </div>
         <p class="act"><button type="button" class="btn" data-law aria-pressed="false">{L("假如麦价按钱里的银子走", "What if wheat had followed the silver?")}</button></p>
@@ -196,7 +197,7 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
     const X = scale(1259.5, 1355.5), top = 52000, H = (v: number) => (v / top) * 100;
     const silver = D.yuan_silver as [number, number | null, number | null][];
     const P = (v: number) => 100 - (v / 58) * 100;
-    const eras = [[1260, 1276, L("银本位", "Silver")], [1277, 1309, L("名义银本位", "Nominal silver")], [1310, 1355, L("纯纸币", "Fiat")]] as [number, number, string][];
+    const eras = [[1260, 1275, L("银本位", "Silver")], [1276, 1309, L("名义银本位", "Nominal silver")], [1310, 1355, L("纯纸币", "Fiat")]] as [number, number, string][];
     return (
       <div data-yuan>
         <div class="eras">{eras.map(([a, b, n]) => <span style={`left:${pc(X(a - 0.5))};width:${pc(X(b + 0.5) - X(a - 0.5))}`}>{n}</span>)}</div>
@@ -253,29 +254,42 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
 
   {id === "jyq" && (() => {
     const day = (d: string) => (Date.parse(d) - Date.parse("1948-08-19")) / 864e5;
-    const X = scale(-6, 232), Y = (v: number) => 100 - ((lg(v) - lg(2.5)) / (lg(30000) - lg(2.5))) * 100;
-    const pts = D.jyq.map((q) => [X(day(q.d)), Y(q.v)]);
-    const months = [["1948-09-01", L("9 月", "Sep")], ["1948-11-01", L("11 月", "Nov")], ["1949-01-01", L("1949", "1949")], ["1949-03-01", L("3 月", "Mar")]];
+    const X = scale(-6, 262), Y = (v: number) => 100 - ((lg(v) - lg(0.6)) / (lg(300000) - lg(0.6))) * 100;
+    // everything as "times the level of late August 1948": 4 yuan to the dollar, 296.8 million notes, that month's prices
+    const ix = D.gold.shanghai as [string, number][];
+    const base = ix.find(([m]) => m === "1948-08")![1];
+    const prices = ix.filter(([m]) => m >= "1948-08").map(([m, v]) => [m === "1948-08" ? 12 : day(`${m}-15`), v / base]);
+    const n0 = D.gold.rows[0].notes;
+    const notes = D.gold.rows.filter((r) => r.d <= "1949-04-30").map((r) => [day(r.d), r.notes / n0]);
+    const rate = D.jyq.map((q) => [day(q.d), q.v / 4]);
+    const line = (p: number[][]) => path(p.map(([t, v]) => [X(t), Y(v)]));
+    const months = [["1948-09-01", L("9 月", "Sep")], ["1948-11-01", L("11 月", "Nov")], ["1949-01-01", "1949"], ["1949-03-01", L("3 月", "Mar")]];
     return (
       <div data-jyq>
-        <div class="plot">
+        <div class="plot tall">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {[10, 100, 1000, 10000].map((v) => <path class="grid" d={`M0 ${Y(v)}H100`} />)}
-            <path class="obs" d={path(pts)} />
+            {[1, 10, 100, 1000, 10000, 100000].map((v) => <path class="grid" d={`M0 ${Y(v)}H100`} />)}
+            <path class="cap" d={`M0 ${Y(D.gold.cap / n0)}H100`} />
+            <path class="prices" d={line(prices)} />
+            <path class="issue" d={line(notes)} />
+            <path class="obs" d={line(rate)} />
           </svg>
-          {[4, 10, 100, 1000, 10000].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{fmt(v)}</span>)}
+          {[1, 10, 100, 1000, 10000, 100000].map((v) => <span class="yl" style={`top:${Y(v)}%`}>{zh ? (v >= 10000 ? `${v / 10000}万` : v) : v >= 1000 ? `${v / 1000}k` : v}</span>)}
           {months.map(([d, t]) => <span class="xl" style={`left:${pc(X(day(d)))}`}>{t}</span>)}
-          {D.jyq.map((q, i) => <i class:list={["pt", q.how === "official" ? "open" : ""]} data-i={i} style={`left:${pc(pts[i][0])};top:${pts[i][1]}%`} />)}
-          <i class="cursor" data-cursor style={`left:${pc(pts[0][0])}`} />
+          {prices.map(([t, v]) => <i class="pt prices" style={`left:${pc(X(t))};top:${Y(v)}%`} />)}
+          {notes.map(([t, v]) => <i class="pt sq issue" style={`left:${pc(X(t))};top:${Y(v)}%`} />)}
+          {rate.map(([t, v], i) => <i class:list={["pt", D.jyq[i].how === "official" ? "open" : ""]} data-i={i} style={`left:${pc(X(t))};top:${Y(v)}%`} />)}
+          <span class="at cap-t" style={`left:99%;top:${Y(D.gold.cap / n0)}%`}>{L("发行上限 20 亿元", "Cap: 2 billion notes")}</span>
+          <i class="cursor" data-cursor style={`left:${pc(X(0))}`} />
         </div>
-        <p class="legend"><span><i class="dot open" /> {L("官价", "Official")}</span><span><i class="dot" /> {L("市价", "Market")}</span></p>
+        <p class="legend"><span><i class="sw ln rate" /> {L("1 美元合多少元（空心为官价）", "Yuan to the dollar (hollow: official)")}</span><span><i class="sw ln issue" /> {L("发行量", "Notes issued")}</span><span><i class="sw ln prices" /> {L("上海批发物价", "Shanghai wholesale prices")}</span></p>
         <label class="scrub">
-          <span class="sr">{L("日期", "Date")}</span>
+          <span class="sr">{L("汇价记录的日期", "Date of an exchange rate")}</span>
           <input type="range" min="0" max={D.jyq.length - 1} value="0" step="1" data-range />
         </label>
         <div class="readout" aria-live="polite">
           <p><span data-date>1948-08-19</span> <b data-rate>4</b> {L("元合 1 美元", "yuan to the dollar")}</p>
-          <p class="worth">{L("当天用 100 美元换来的 400 元，现在值", "The 400 yuan bought with 100 dollars that day is now worth")} <b data-worth>100</b> {L("美元", "dollars")}</p>
+          <p class="worth">{L("当天用 100 美元换来的 400 元，现在值", "The 400 yuan bought with 100 dollars that day is now worth")} <span class="keep"><b data-worth>100</b> {L("美元", "dollars")}</span></p>
         </div>
         <script type="application/json" data-json set:html={JSON.stringify(D.jyq)} />
       </div>
@@ -371,8 +385,15 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
   })()}
 
   {id === "newmoney" && (() => {
+    // Republic of China: the year’s net new notes over money revenue plus the grain tax at its value
+    const roc = (y: number) => {
+      const i = D.finance.findIndex((r) => r.y === y), r = D.finance[i];
+      return (100 * (r.notes - D.finance[i - 1].notes)) / (r.rev + (r.grain ?? 0));
+    };
+    const MAX = 560;
     const rows = [
       ...D.new_money.yuan.map(([y, v]) => ({ t: L(`元 ${y}`, `Yuan ${y}`), v: v!, k: "yuan" })),
+      ...[1939, 1941, 1943, 1947].map((y) => ({ t: L(`民国 ${y}`, `China ${y}`), v: roc(y), k: "roc" })),
       ...D.new_money.britain.top.filter(([y]) => [1914, 2009, 1918].includes(y as number)).map(([y, v]) => ({ t: y === 2009 ? L("英国 2009 量化宽松", "Britain 2009 (QE)") : L(`英国 ${y}`, `Britain ${y}`), v: v!, k: "gb" })),
       { t: L("英国 1901—2016 中位数", "Britain 1901–2016 median"), v: D.new_money.britain.median!, k: "gb" },
     ];
@@ -381,7 +402,7 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
         {rows.map((r) => (
           <div class="hrow">
             <span>{r.t}</span>
-            <div class="htrack"><i class={`fill ${r.k}`} style={`width:${(r.v / 280) * 100}%`} /><b style={`left:${(r.v / 280) * 100}%`}>{r.v.toFixed(r.v < 10 ? 1 : 0)}%</b></div>
+            <div class="htrack"><i class={`fill ${r.k}`} style={`width:${(r.v / MAX) * 100}%`} /><b style={`left:${(r.v / MAX) * 100}%`}>{r.v.toFixed(r.v < 10 ? 1 : 0)}%</b></div>
           </div>
         ))}
       </div>
@@ -570,6 +591,7 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
   .tmf .at.left { translate: calc(-100% - 8px) -50%; }
   .tmf .at.under { translate: -50% 6px; }
   .tmf .pt { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--ink); }
+  .tmf .pt.one { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--ink-3); opacity: 0.75; }
   .tmf .pt.big { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--copper); }
   .tmf .pt.sq { border-radius: 1px; background: var(--copper); }
   .tmf .pt.open { background: var(--ground); border: 2px solid var(--ink); }
@@ -635,7 +657,7 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
   /* wheat */
   .tmf .plot .law, .tmf .law-t { opacity: 0; transition: opacity 500ms; }
   .tmf [data-shown] .law, .tmf[data-shown] .law, .tmf[data-shown] .law-t, .tmf [data-shown] .law-t { opacity: 1; }
-  .tmf .at.jump { color: var(--copper); font-weight: 700; }
+  .tmf .at.jump { color: var(--copper); font-weight: 700; text-shadow: 0 0 4px var(--ground), 0 0 4px var(--ground); }
   .tmf .at.over { translate: -50% calc(-100% - 6px); }
   .tmf .at.law-t { color: var(--copper); translate: -100% -50%; }
   .tmf .at.ref-t { color: var(--ink-3); translate: 6px 6px; }
@@ -660,6 +682,16 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
 
   /* gold yuan */
   .tmf [data-jyq] .plot { margin-left: 50px; }
+  .tmf [data-jyq] .pt[data-on] { background: var(--ink); box-shadow: 0 0 0 2px var(--ground), 0 0 0 3.5px var(--ink); }
+  .tmf [data-jyq] .cursor { background: var(--ink-3); }
+  .tmf .plot path.prices { stroke: var(--copper); stroke-width: 2; }
+  .tmf .plot path.issue { stroke: var(--surplus); stroke-width: 2; }
+  .tmf .plot path.cap { stroke: var(--seal); stroke-width: 1.2; stroke-dasharray: 5 5; }
+  .tmf .pt.prices { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: var(--copper); }
+  .tmf .pt.sq.issue { background: var(--surplus); }
+  .tmf .at.cap-t { color: var(--seal); translate: -100% calc(-100% - 2px); }
+  .tmf .sw.ln.issue { border-top-color: var(--surplus); }
+  .tmf .sw.ln.prices { border-top-color: var(--copper); }
   .tmf .scrub { display: block; margin: 0 14px 0 50px; }
   .tmf input[type="range"] { width: 100%; height: 34px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
   .tmf input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--hair); }
@@ -667,6 +699,7 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
   .tmf input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; border: 2px solid var(--ground); background: var(--copper); box-shadow: 0 0 0 1px var(--copper); }
   .tmf input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ground); background: var(--copper); }
   .tmf .readout { margin-top: 6px; }
+  .tmf .readout .keep { white-space: nowrap; }
   .tmf .readout p { margin: 4px 0 0; font-size: 14.5px; }
   .tmf .readout b { font-family: var(--font-serif); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0 4px; }
   .tmf .pt[data-on] { width: 14px; height: 14px; margin: -7px 0 0 -7px; background: var(--copper); }
@@ -723,6 +756,7 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
   .tmf .htrack { position: relative; height: 28px; margin-right: 44px; }
   .tmf .htrack i { position: absolute; left: 0; top: 7px; bottom: 7px; min-width: 2px; }
   .tmf .htrack .yuan { background: var(--copper); }
+  .tmf .htrack .roc { background: var(--seal); }
   .tmf .htrack .gb { background: var(--ink); opacity: 0.62; }
   .tmf .htrack b { position: absolute; top: 5px; padding-left: 6px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -793,7 +827,7 @@ const ROUTES = { interest: L("利息", "Interest"), growth: L("增长", "Growth"
     .tmf [data-jyq] .plot, .tmf .scrub { margin-left: 44px; }
     .tmf .plot { margin-left: 36px; margin-right: 16px; }
     .tmf [data-yuan] .plot, .tmf .eras { margin-left: 46px; margin-right: 16px; }
-    .tmf .scrub { margin-left: 36px; margin-right: 8px; }
+    .tmf .scrub { margin-left: 44px; margin-right: 16px; }
     .tmf .sliders { grid-template-columns: 1fr; }
     .tmf .gstate { grid-template-columns: 1fr 1fr; }
     .tmf .choices { grid-template-columns: 1fr 1fr; }
