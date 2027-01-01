@@ -1,0 +1,119 @@
+---
+/**
+ * The study of the Soviet economy: a race of two railway lines opens it (components/soviet/Opening.astro), then the
+ * long report, its figures set between the paragraphs. The palette is that of a poster: paper, a printer's black, one
+ * red, one ochre, one steel blue.
+ */
+import Base from "../layouts/Base.astro";
+import StudyBar from "../components/StudyBar.astro";
+import StudyReport from "../components/StudyReport.astro";
+import Opening from "../components/soviet/Opening.astro";
+import Guess from "../components/soviet/Guess.astro";
+import Levels from "../components/soviet/Levels.astro";
+import Elasticity from "../components/soviet/Elasticity.astro";
+import Planner from "../components/soviet/Planner.astro";
+import Defence from "../components/soviet/Defence.astro";
+import Targets from "../components/soviet/Targets.astro";
+import Ratchet from "../components/soviet/Ratchet.astro";
+import SoftBudget from "../components/soviet/SoftBudget.astro";
+import Stagnation from "../components/soviet/Stagnation.astro";
+import Life from "../components/soviet/Life.astro";
+import Grain from "../components/soviet/Grain.astro";
+import Budget from "../components/soviet/Budget.astro";
+import Oil from "../components/soviet/Oil.astro";
+import Republics from "../components/soviet/Republics.astro";
+import Weights from "../components/soviet/Weights.astro";
+import Ruler from "../components/soviet/Ruler.astro";
+import Sequence from "../components/soviet/Sequence.astro";
+import Court from "../components/soviet/Court.astro";
+import type { Lang } from "../i18n/ui";
+import { STUDIES, type Study } from "../data/research";
+
+interface Props {
+  lang: Lang;
+  slug: string;
+}
+const { lang, slug } = Astro.props;
+const zh = lang === "zh";
+const s = STUDIES.find((x) => x.slug === slug) as Study;
+---
+
+<Base title={`${s.title[lang]} · ${zh ? "研究" : "Research"} · Dongxu Lee`} description={s.dek[lang]} type="article" headerPinned={false} focusable wait="">
+  <article class="su-study" data-su-study>
+    <StudyBar name={zh ? "苏联为什么走到头" : "The Soviet line"} slug={slug} lang={lang} current="overview" />
+    <Opening lang={lang} study={s} />
+    <StudyReport lang={lang} study={s} facts={[{ label: zh ? "材料" : "Sources", value: zh ? "Maddison、Easterly–Fischer、1990 年四机构研究、USDA 等" : "Maddison, Easterly–Fischer, the 1990 four-institution study, USDA and others" }]}>
+      <Guess lang={lang} n={1} slot="guess" />
+      <Levels lang={lang} n={2} slot="levels" />
+      <Elasticity lang={lang} n={3} slot="elasticity" />
+      <Planner lang={lang} n={4} slot="planner" />
+      <Defence lang={lang} n={5} slot="defence" />
+      <Targets lang={lang} n={6} slot="nails" />
+      <Ratchet lang={lang} n={7} slot="ratchet" />
+      <SoftBudget lang={lang} n={8} slot="bailout" />
+      <Stagnation lang={lang} n={9} slot="stagnation" />
+      <Life lang={lang} n={10} slot="life" />
+      <Grain lang={lang} n={11} slot="grain" />
+      <Budget lang={lang} n={12} slot="budget" />
+      <Oil lang={lang} n={13} slot="oil" />
+      <Republics lang={lang} n={14} slot="republics" />
+      <Weights lang={lang} n={15} slot="weights" />
+      <Ruler lang={lang} n={16} slot="ruler" />
+      <Sequence lang={lang} n={17} slot="sequence" />
+      <Court lang={lang} n={18} slot="court" />
+    </StudyReport>
+  </article>
+</Base>
+
+<script>
+  // the machines of the report come once the opening stands, so that they never hold it up
+  const report = document.querySelector<HTMLElement>("[data-su-study] .study-report"), html = document.documentElement;
+  const go = () => report && import("../scripts/soviet/figures").then((m) => m.initSovietFigures(report));
+  if (!html.hasAttribute("data-wait")) go();
+  else new MutationObserver((_, o) => { if (!html.hasAttribute("data-wait")) o.disconnect(), go(); }).observe(html, { attributes: true, attributeFilter: ["data-wait"] });
+</script>
+
+<style is:global>
+  html:has(.su-study) {
+    --su-paper: #ede4d1;
+    --su-card: #f6efe0;
+    --su-ink: #1c1915;
+    --su-ink-2: #48413a;
+    --su-ink-3: #6f665a;
+    --su-hair: #cfc3a9;
+    --su-red: #b4311d;
+    --su-ochre: #c48a1c;
+    --su-steel: #3b5d78;
+    --su-olive: #59683a;
+    --su-gray: #948a79;
+  }
+  html[data-mode="dark"]:has(.su-study) {
+    --su-paper: #17130f;
+    --su-card: #221d17;
+    --su-ink: #efe6d3;
+    --su-ink-2: #c5baa4;
+    --su-ink-3: #968c7a;
+    --su-hair: #3f362c;
+    --su-red: #e8593f;
+    --su-ochre: #e2ae4a;
+    --su-steel: #8fb3cd;
+    --su-olive: #a3b577;
+    --su-gray: #7c7365;
+  }
+</style>
+<style>
+  .su-study {
+    --bg-1: var(--su-paper);
+    background: var(--su-paper);
+  }
+  .su-study :global(.studybar),
+  :global(body:has([data-su-study]) .site-header) {
+    background: var(--su-paper);
+  }
+  .su-study :global(.studybar[data-stuck]) {
+    border-bottom-color: var(--su-hair);
+  }
+  .su-study :global(.study-report) {
+    border-top-color: var(--su-hair);
+  }
+</style>

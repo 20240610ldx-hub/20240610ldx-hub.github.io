@@ -1,0 +1,115 @@
+---
+/**
+ * Figure 15. The order of reform: the reader puts six steps in an order, then sets it beside the order the Soviet
+ * Union and China actually took.
+ */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const steps = zh
+  ? [
+      { k: "farm", t: "农村：包产到户，交够定额其余归己" },
+      { k: "dual", t: "价格双轨：计划内按旧价，计划外按市价" },
+      { k: "firm", t: "国营企业自主经营，可以自定工资" },
+      { k: "trade", t: "对外开放：特区、外资、出口" },
+      { k: "coop", t: "允许个体与合作经济" },
+      { k: "vote", t: "政治开放：公开性与竞争性选举" },
+    ]
+  : [
+      { k: "farm", t: "Farms: contract the land, keep what is over the quota" },
+      { k: "dual", t: "Dual-track prices: old prices within the plan, market prices beyond" },
+      { k: "firm", t: "State firms run themselves and set their own wages" },
+      { k: "trade", t: "Opening: special zones, foreign capital, exports" },
+      { k: "coop", t: "Private and co-operative business allowed" },
+      { k: "vote", t: "Political opening: glasnost and contested elections" },
+    ];
+const china = zh
+  ? { farm: "1978—84", coop: "1980 起", trade: "1980 设特区", firm: "1984 起", dual: "1984—85 确立", vote: "未实行" }
+  : { farm: "1978–84", coop: "from 1980", trade: "zones in 1980", firm: "from 1984", dual: "set up 1984–85", vote: "not done" };
+const ussr = zh
+  ? { farm: "1989 年起租赁，推得很少", coop: "1988 合作社法", trade: "1987 起合资", firm: "1987 国营企业法（1988 生效）", dual: "只有零星的“协议价”", vote: "1986 公开性；1989 竞争性选举" }
+  : { farm: "leasing from 1989, little taken up", coop: "Law on Co-operatives, 1988", trade: "joint ventures from 1987", firm: "Law on State Enterprise, 1987 (in force 1988)", dual: "only scattered ‘contract prices’", vote: "glasnost 1986; contested elections 1989" };
+const orderChina = ["farm", "coop", "trade", "firm", "dual", "vote"];
+const orderUssr = ["vote", "trade", "firm", "coop", "dual", "farm"];
+---
+
+<Fig lang={lang} id="fig-sequence" n={n} game="sequence" title={zh ? "改革顺序排一排" : "Put the reforms in order"} sub={zh ? "你是 1985 年的苏联改革者。按你认为合适的先后给这六件事排序（用上下箭头），再和中苏实际走的顺序对照。" : "You are a Soviet reformer in 1985. Put these six steps in the order you would take them, using the arrows, then compare with what China and the USSR did."}>
+  <ol class="steps" data-steps>
+    {steps.map((s) => (
+      <li class="step card" data-k={s.k}>
+        <span class="t">{s.t}</span>
+        <span class="move" data-js><button type="button" data-up aria-label={zh ? `上移：${s.t}` : `Move up: ${s.t}`}>↑</button><button type="button" data-down aria-label={zh ? `下移：${s.t}` : `Move down: ${s.t}`}>↓</button></span>
+        <span class="did" data-hide data-did>
+          <span class="cn"><b>{zh ? "中国" : "China"}</b> {(china as Record<string, string>)[s.k]}</span>
+          <span class="su"><b>{zh ? "苏联" : "USSR"}</b> {(ussr as Record<string, string>)[s.k]}</span>
+        </span>
+      </li>
+    ))}
+  </ol>
+  <div class="bar" data-js>
+    <button type="button" class="primary" data-compare>{zh ? "和实际对照" : "Compare with what happened"}</button>
+  </div>
+  <p class="say" data-js data-say aria-live="polite" data-china={JSON.stringify(orderChina)} data-ussr={JSON.stringify(orderUssr)}>{zh ? "没有标准答案，只看你更像谁。" : "There is no right answer, only whom you resemble."}</p>
+  <Fragment slot="source">
+    {zh ? "时间节点见 1990 年四机构研究（苏联企业与合作社法）与 Naughton《摆脱计划的成长》、Lau、Qian 与 Roland（2000）的论述；中国的顺序是简化的概括，实际各项交叠进行。苏联顺序里“农村”放在最后，指推行程度极低。" : "Dates follow the 1990 study for the Soviet enterprise and co-operative laws, and Naughton, Growing Out of the Plan, and Lau, Qian and Roland (2000) for China; China’s order is a simplification of steps that overlapped. Farming stands last in the Soviet order because so little came of it."}
+  </Fragment>
+</Fig>
+
+<style>
+  .steps {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 14px !important;
+    padding: 0;
+    list-style: none;
+    counter-reset: s;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 2.2em minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    align-items: center;
+    counter-increment: s;
+    margin: 0;
+    padding: 10px 14px;
+  }
+  .step::before {
+    content: counter(s);
+    font-size: 22px;
+    font-weight: 850;
+    color: var(--su-red);
+  }
+  .t {
+    font-weight: 650;
+  }
+  .move {
+    display: flex;
+    gap: 4px;
+  }
+  .move button {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+  }
+  .did {
+    grid-column: 2 / -1;
+    display: grid;
+    gap: 2px;
+    font-size: 12.5px;
+  }
+  .did .cn {
+    color: var(--su-olive);
+  }
+  .did .su {
+    color: var(--su-red);
+  }
+  html[data-su-js] .did:not([data-show]) {
+    display: none;
+  }
+</style>

@@ -1,0 +1,91 @@
+---
+/** Figure 1. The reader draws where Soviet output per head stood against the American, then sees the series. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+import { scale, path, f1 } from "../../lib/soviet-plot";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const { years, sun_usa } = D.maddison.ratio;
+const byYear = new Map(years.map((y, i) => [y, sun_usa[i]]));
+const first = byYear.get(1928)!;
+// every year on the axis; the years without a figure stay empty and the line breaks there
+const all = Array.from({ length: 1991 - 1928 + 1 }, (_, i) => 1928 + i);
+const series = all.map((y) => byYear.get(y) ?? null);
+const views = [
+  { k: "wide", w: 720, h: 380, l: 44, r: 16, t: 14, b: 30 },
+  { k: "tall", w: 358, h: 360, l: 36, r: 10, t: 14, b: 28 },
+].map((v) => ({ ...v, x: scale(1928, 1991, v.l, v.w - v.r), y: scale(0, 100, v.h - v.b, v.t) }));
+const ticks = [0, 20, 40, 60, 80, 100];
+---
+
+<Fig lang={lang} id="fig-guess" n={n} game="guess" title={zh ? "先画一条线：苏联追到了美国的百分之几" : "Draw it first: how close did the Soviet Union get?"} sub={zh ? "纵轴是苏联人均 GDP 占美国的百分比。起点 1928 年给定，约 19%。用鼠标或手指往右画到 1991 年，再看实测。" : "The scale is Soviet GDP per head as a percentage of the American. It starts at 1928, about 19%. Draw to the right as far as 1991 with a mouse or a finger, then see the figures."}>
+  <div class="guess" data-years="[1928,1991]" data-values={JSON.stringify([...byYear])}>
+    {views.map((v) => (
+      <svg class:list={["plot", v.k]} viewBox={`0 0 ${v.w} ${v.h}`} data-box={JSON.stringify([v.l, v.w - v.r, v.t, v.h - v.b, v.w])} role="img" aria-label={zh ? `苏联人均 GDP 占美国百分比：1928 年 ${first}%，1975 年最高 37.7%，1991 年 28.5%。` : `Soviet GDP per head as a percentage of the American: ${first}% in 1928, a peak of 37.7% in 1975 and 28.5% in 1991.`}>
+        {ticks.map((t) => (<><path class="grid" d={`M${v.l} ${f1(v.y(t))}H${v.w - v.r}`} /><text class="dim" x={v.l - 6} y={v.y(t) + 4} text-anchor="end">{t}%</text></>))}
+        {[1928, 1940, 1950, 1960, 1970, 1980, 1991].map((y) => <text class="dim" x={v.x(y)} y={v.h - 8} text-anchor={y === 1928 ? "start" : y === 1991 ? "end" : "middle"}>{y}</text>)}
+        <path class="grid gap" d={`M${f1(v.x(1941))} ${v.t}H${f1(v.x(1945.9))}V${v.h - v.b}H${f1(v.x(1941))}Z`} />
+        <text class="dim" x={v.x(1943.5)} y={v.t + 14} text-anchor="middle">{zh ? "战时" : "war"}</text>
+        <circle cx={v.x(1928)} cy={v.y(first)} r="6" class="fill red" />
+        <path class="line dash gray mine" data-mine d="" />
+        <g class="truth" data-hide data-reveal>
+          <path class="line red" data-truth d={path(all, series, v.x, v.y)} />
+          {[1928, 1975, 1991].map((yr) => (
+            <g><circle cx={v.x(yr)} cy={v.y(byYear.get(yr)!)} r="4" class="fill red" /><text class="b" x={v.x(yr)} y={v.y(byYear.get(yr)!) + (yr === 1975 ? -10 : 20)} text-anchor={yr === 1928 ? "start" : yr === 1991 ? "end" : "middle"}>{byYear.get(yr)}%</text></g>
+          ))}
+        </g>
+        <rect class="pad" data-pad x={v.l} y={v.t} width={v.w - v.l - v.r} height={v.h - v.t - v.b} />
+      </svg>
+    ))}
+    <div class="bar" data-js>
+      <button type="button" class="primary" data-show-truth disabled>{zh ? "看实测" : "Show the figures"}</button>
+      <button type="button" data-again>{zh ? "重画" : "Start again"}</button>
+      <label class="kb">{zh ? "不方便画？拖滑块猜 1975 年：" : "Cannot draw? Guess 1975 with the slider:"}
+        <input type="range" min="0" max="100" value="50" data-kb aria-label={zh ? "猜 1975 年苏联占美国的百分比" : "Guess the Soviet percentage in 1975"} />
+        <output data-kb-out>50%</output>
+      </label>
+    </div>
+    <p class="say" data-say aria-live="polite">{zh ? "画到哪里算哪里。多数人凭印象会画得比实际高或低很多。" : "Go as far as you like. Memory usually puts the line well above or below where it was."}</p>
+  </div>
+  <Fragment slot="source">
+    {zh ? "来源：Maddison Project Database 2023，2011 年美元购买力平价；1941—1945 年数据库没有苏联数。CIA 当年的估计更高：1981—83 年苏联 GNP 约为美国的 55%（总量，口径不同）。" : "Source: Maddison Project Database 2023, 2011 dollars at purchasing power parity; the database has no Soviet figures for 1941–45. The CIA’s estimates of the time were higher, at about 55% for total GNP in 1981–83, on another basis."}
+  </Fragment>
+</Fig>
+
+<style>
+  .pad {
+    fill: transparent;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .guess[data-shown] .pad {
+    display: none;
+  }
+  .gap {
+    stroke-dasharray: 3 4;
+    fill: color-mix(in srgb, var(--su-ink) 4%, transparent);
+  }
+  .kb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--su-ink-2);
+  }
+  .kb input {
+    width: 140px;
+  }
+  output {
+    min-width: 3.2em;
+    font-weight: 760;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

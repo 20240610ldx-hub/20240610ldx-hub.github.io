@@ -15,6 +15,7 @@ import { kaifengDownload } from "./studies/kaifeng-download";
 import { yellowRiverSiltDownload } from "./studies/yellow-river-silt-download";
 import { grainMovesNorthDownload } from "./studies/grain-moves-north-download";
 import { switchboardDownload } from "./studies/switchboard-operators-download";
+import { sovietCollapseDownload } from "./studies/soviet-collapse-download";
 
 export interface DataFile {
   /** under public/ */
@@ -255,4 +256,5 @@ export const DOWNLOADS: Record<string, DownloadInfo> = {
   "yellow-river-silt": yellowRiverSiltDownload,
   "grain-moves-north": grainMovesNorthDownload,
   "switchboard-operators": switchboardDownload,
+  "soviet-collapse": sovietCollapseDownload,
 };

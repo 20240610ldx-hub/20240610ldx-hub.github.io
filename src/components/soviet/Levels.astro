@@ -1,0 +1,79 @@
+---
+/** Figure 2. GDP per head of five economies, 1928–2022, on a ratio scale or in dollars. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+import { scale, logScale, path, f1 } from "../../lib/soviet-plot";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const { years, gdp } = D.maddison;
+const names: Record<string, [string, string]> = { USA: ["美国", "United States"], DEU: ["德国", "Germany"], JPN: ["日本", "Japan"], SUN: ["苏联", "USSR"], CHN: ["中国", "China"] };
+const tone: Record<string, string> = { USA: "steel", DEU: "gray", JPN: "ochre", SUN: "red", CHN: "olive" };
+const keys = ["USA", "DEU", "JPN", "SUN", "CHN"] as const;
+const views = [
+  { k: "wide", w: 720, h: 400, l: 52, r: zh ? 66 : 96, t: 12, b: 30 },
+  { k: "tall", w: 358, h: 380, l: 38, r: zh ? 46 : 64, t: 12, b: 28 },
+];
+const all = Array.from({ length: years[years.length - 1] - years[0] + 1 }, (_, i) => years[0] + i);
+const at = new Map(years.map((y, i) => [y, i]));
+const series = (k: string) => all.map((y) => (k === "SUN" && y > 1991) || !at.has(y) ? null : (gdp as Record<string, (number | null)[]>)[k][at.get(y)!]);
+const end = (k: string) => {
+  const s = series(k);
+  let i = s.length - 1;
+  while (i >= 0 && s[i] == null) i--;
+  return { y: all[i], v: s[i]! };
+};
+/** end labels pushed apart so that they never sit on one another */
+const labels = (y: (v: number) => number) => {
+  const l = keys.filter((k) => k !== "SUN").map((k) => ({ k, at: y(end(k).v) })).sort((a, b) => a.at - b.at);
+  for (let i = 1; i < l.length; i++) l[i].at = Math.max(l[i].at, l[i - 1].at + 15);
+  return l;
+};
+const logTicks = [1000, 2000, 5000, 10000, 20000, 50000];
+const linTicks = [0, 10000, 20000, 30000, 40000, 50000, 60000];
+const money = (v: number) => `$${v >= 1000 ? `${v / 1000}k` : v}`;
+---
+
+<Fig lang={lang} id="fig-levels" n={n} game="switch" title={zh ? "同一把尺子：五个经济体，九十四年" : "One ruler: five economies over ninety-four years"} sub={zh ? "人均 GDP，2011 年美元。对数坐标看增速：线越陡长得越快；等距坐标看差距：线隔得越开，每人每年差的钱越多。" : "GDP per head in 2011 dollars. On the ratio scale a steeper line grows faster; on the even scale a wider space means more dollars per person a year."}>
+  <div class="bar" data-js role="group" aria-label={zh ? "坐标" : "Scale"}>
+    <button type="button" data-view="log" aria-pressed="true">{zh ? "对数坐标：看增速" : "Ratio scale: growth"}</button>
+    <button type="button" data-view="lin" aria-pressed="false">{zh ? "等距坐标：看差距" : "Even scale: the gap"}</button>
+  </div>
+  {(["log", "lin"] as const).map((mode) => (
+    <div data-pane={mode} hidden={mode !== "log"}>
+      {views.map((v) => {
+        const x = scale(1928, 2022, v.l, v.w - v.r);
+        const y = mode === "log" ? logScale(700, 70000, v.h - v.b, v.t) : scale(0, 62000, v.h - v.b, v.t);
+        const ticks = mode === "log" ? logTicks : linTicks;
+        return (
+          <svg class:list={["plot", v.k]} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={zh ? "五个经济体的人均 GDP 曲线。苏联 1928 年约 2,200 美元，1989 年 11,300 美元；美国同期从 11,500 到 36,800 美元；中国 2022 年 19,200 美元。" : "GDP per head of five economies. The USSR went from about $2,200 in 1928 to $11,300 in 1989, the United States from $11,500 to $36,800; China reached $19,200 in 2022."}>
+            {ticks.map((t) => (<><path class="grid" d={`M${v.l} ${f1(y(t))}H${v.w - v.r}`} /><text class="dim" x={v.l - 6} y={y(t) + 4} text-anchor="end">{money(t)}</text></>))}
+            {[1928, 1950, 1970, 1991, 2022].map((yr) => <text class="dim" x={x(yr)} y={v.h - 8} text-anchor={yr === 1928 ? "start" : yr === 2022 ? "end" : "middle"}>{yr}</text>)}
+            <path class="grid fall" d={`M${f1(x(1991))} ${v.t}V${v.h - v.b}`} />
+            {keys.map((k) => <path class:list={["line", tone[k], k === "SUN" ? "" : "thin"]} d={path(all, series(k), x, y)} />)}
+            {labels(y).map(({ k, at }) => <text class:list={["b", "fill", tone[k]]} x={x(2022) + 6} y={at + 4}>{!zh && v.k === "tall" && k === "USA" ? "US" : names[k][zh ? 0 : 1]}</text>)}
+            <text class="b fill red" x={x(1991) - 5} y={y(end("SUN").v) - 10} text-anchor="end">{names.SUN[zh ? 0 : 1]}</text>
+          </svg>
+        );
+      })}
+    </div>
+  ))}
+  <Fragment slot="source">
+    {zh ? "来源：Maddison Project Database 2023（Bolt 与 van Zanden，2024）。苏联线画到 1991 年；战时缺值处断开。“德国”为数据库对今德国范围的回溯估计。" : "Source: Maddison Project Database 2023 (Bolt and van Zanden, 2024). The Soviet line stops at 1991 and breaks where wartime figures are missing. “Germany” is the database’s estimate for today’s territory."}
+  </Fragment>
+</Fig>
+
+<style>
+  .fall {
+    stroke-dasharray: 3 4;
+    stroke: var(--su-ink-3);
+  }
+  [data-pane][hidden] {
+    display: none;
+  }
+</style>

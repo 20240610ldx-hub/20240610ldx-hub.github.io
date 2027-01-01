@@ -413,4 +413,32 @@ export const recordNotes: Record<string, {
       },
     },
   },
+  'soviet-collapse': {
+    source: {
+      zh: 'Maddison Project 2023；Easterly 与 Fischer（1995）的增长核算表；IMF、世界银行、OECD 与欧洲复兴开发银行 1990 年的联合研究；美国农业部 PSD 数据库；解密的 CIA 文件。',
+      en: 'The Maddison Project 2023; the growth-accounting tables of Easterly and Fischer (1995); the 1990 joint study by the IMF, World Bank, OECD and EBRD; the USDA PSD database; declassified CIA documents.',
+    },
+    method: {
+      zh: '用长期人均 GDP 比较苏联与其他经济体，复算增长核算和 CES 生产函数，再把 1985—1990 年的财政、货币和外汇账逐项对照，用简化模型演示计划内部的激励。',
+      en: 'Soviet output per head is set against other economies over the long run; the growth accounting and CES production function are recomputed; the budget, money and foreign-currency accounts of 1985–90 are checked item by item; simplified models show the incentives inside the plan.',
+    },
+    evidence: {
+      fact: {
+        zh: '1991 年 3 月 17 日全联盟公投，约 80% 的选民投票，76.4% 赞成保留联盟，六个共和国抵制。',
+        en: 'In the all-union referendum of 17 March 1991 about 80% voted, 76.4% of them to keep the union; six republics boycotted it.',
+      },
+      estimate: {
+        zh: '复算 Easterly 与 Fischer 的 CES 估计，四个十年的劳均产出增速与原表相差不到 0.2 个百分点（年均）。',
+        en: 'Rerun, Easterly and Fischer’s CES estimate returns output per worker within 0.2 points a year of their table in each of four decades.',
+      },
+      scenario: {
+        zh: '假设 1985 年起石油外汇收入停在 1984 年的水平、其他一切不变，1985—1989 年累计会多收约 500 亿美元。',
+        en: 'Had hard-currency oil earnings stayed at their 1984 level from 1985, all else unchanged, the five years to 1989 would have brought in about $50 billion more.',
+      },
+      judgment: {
+        zh: '长期放缓让体制变脆，1985 年后的财政与货币失控让危机到来，联邦结构决定它以解体收场。',
+        en: 'The long slowdown made the system brittle, the loss of fiscal and monetary control after 1985 brought on the crisis, and the federal structure settled that it would end in break-up.',
+      },
+    },
+  },
 };

@@ -1,0 +1,82 @@
+---
+/** Figure 7. The ministry's dilemma: a loss-making plant asks for money, and every answer teaches the others. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+---
+
+<Fig lang={lang} id="fig-bailout" n={n} game="bailout" title={zh ? "救不救：部长的两难" : "Bail it out or not: the minister’s dilemma"} sub={zh ? "每一轮有一家厂亏损求援。钱已经花出去一大半，现在停掉要赔进更多；可你一松手，其他厂都在看着。连做六轮。" : "Each round a plant runs at a loss and asks for help. Most of the money is already sunk and stopping now costs more, but every other plant is watching. Play six rounds."}>
+  <div class="soft" data-js>
+    <div class="play card">
+      <p class="now" data-case aria-live="polite"></p>
+      <ul class="facts" data-facts></ul>
+      <div class="bar">
+        <button type="button" class="primary" data-save>{zh ? "拨款，先保住" : "Pay up and keep it going"}</button>
+        <button type="button" data-shut>{zh ? "让它停掉" : "Let it close"}</button>
+        <button type="button" data-reset>{zh ? "重来" : "Start over"}</button>
+      </div>
+    </div>
+    <div class="board">
+      <p class="fine">{zh ? "全国 40 家厂里，敢于蛮干的有多少（红色）" : "Of 40 plants, how many now gamble with your money (red)"}</p>
+      <svg class="plot" viewBox="0 0 400 190" data-plants role="img" aria-label={zh ? "四十家工厂。" : "Forty plants."}></svg>
+      <dl class="sum">
+        <div><dt>{zh ? "累计财政支出" : "Spent from the budget"}</dt><dd class="big num" data-spent>0</dd></div>
+        <div><dt>{zh ? "停工与失业的代价" : "Cost of closures and lay-offs"}</dt><dd class="big num" data-lost>0</dd></div>
+      </dl>
+    </div>
+  </div>
+  <p class="say" data-js data-say aria-live="polite">{zh ? "单看每一轮，拨款都划算。把六轮加起来再看。" : "Round by round, paying is the better choice. Add up six rounds and look again."}</p>
+  <noscript><p class="say">{zh ? "单看一家厂，沉没成本之后继续拨款总比停掉划算；正因如此，“不救”的威胁没人信，亏损的项目会越来越多。" : "For any one plant, once the money is sunk, paying beats closing, which is why the threat not to pay is not believed and loss-making projects multiply."}</p></noscript>
+  <Fragment slot="source">
+    {zh ? "示意模型。软预算约束见 J. Kornai，“The soft budget constraint”，Kyklos 39(1)，1986；事后救助为何事前难以拒绝，见 M. Dewatripont 与 E. Maskin，Review of Economic Studies 62(4)，1995：信贷分散、掌权者分开的经济更容易做到说停就停。" : "Illustrative model. On the soft budget constraint see J. Kornai, Kyklos 39(1), 1986; on why refusing a bailout is so hard to commit to, M. Dewatripont and E. Maskin, Review of Economic Studies 62(4), 1995: where credit is dispersed among separate lenders, a threat to stop is easier to believe."}
+  </Fragment>
+</Fig>
+
+<style>
+  .soft {
+    display: grid;
+    gap: 20px;
+  }
+  @media (min-width: 760px) {
+    .soft {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 30px;
+    }
+  }
+  .now {
+    min-height: 3.2em;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .facts {
+    margin: 8px 0 14px !important;
+    padding-left: 1.1em;
+    min-height: 6.6em;
+  }
+  .play .bar {
+    margin: 0;
+  }
+  .sum {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 10px !important;
+  }
+  .sum div {
+    padding-top: 6px;
+    border-top: 2px solid var(--su-ink);
+  }
+  .sum dt {
+    font-size: 12.5px;
+    color: var(--su-ink-2);
+  }
+  .sum dd {
+    margin: 0;
+  }
+</style>

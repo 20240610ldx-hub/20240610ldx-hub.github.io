@@ -1,0 +1,57 @@
+---
+/** Figure 11. Grain harvested and grain bought abroad, 1960–1986: the years the union-wide series covers. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+import { scale, f1, range } from "../../lib/soviet-plot";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const G = D.grain as Record<string, number[]>;
+const years = range(1960, 1986), N = years.length;
+const views = [
+  { k: "wide", w: 720, h: 350, l: 36, r: 6, t: 26, b: 28, gap: 5 },
+  { k: "tall", w: 358, h: 340, l: 30, r: 4, t: 26, b: 28, gap: 2.4 },
+];
+---
+
+<Fig lang={lang} id="fig-grain" n={n} title={zh ? "丰收也好歉收也好，进口越来越多" : "Good harvest or bad, the imports grew"} sub={zh ? "百万吨。柱高是当年收成，红色部分是进口。1963 年第一次大规模买粮；1980—1984 年每年进口都在三千万吨以上。" : "Million tonnes. Each bar is a year’s harvest, with imports in red on top. The first large purchase was in 1963; in every year from 1980 to 1984 imports were above 30 million tonnes."}>
+  {views.map((v) => {
+    const x = (y: number) => v.l + ((y - 1960) / N) * (v.w - v.l - v.r), bw = (v.w - v.l - v.r) / N - v.gap;
+    const y = scale(0, 260, v.h - v.b, v.t);
+    return (
+      <svg class:list={["plot", v.k]} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={zh ? "苏联粮食产量和进口 1960—1986。进口从 1960 年的不到 100 万吨升到 1984 年的 5510 万吨。" : "Soviet grain harvests and imports, 1960–1986: imports rose from under a million tonnes in 1960 to 55.1 million in 1984."}>
+        {[0, 50, 100, 150, 200, 250].map((t) => (<><path class="grid" d={`M${v.l} ${f1(y(t))}H${v.w - v.r}`} /><text class="dim" x={v.l - 5} y={y(t) + 4} text-anchor="end">{t}</text></>))}
+        {years.map((yr) => {
+          const [p, m] = G[String(yr)];
+          return (
+            <g>
+              <rect class="prod" x={f1(x(yr) + v.gap / 2)} width={f1(bw)} y={f1(y(p))} height={f1(y(0) - y(p))} />
+              <rect class="imp" x={f1(x(yr) + v.gap / 2)} width={f1(bw)} y={f1(y(p + m))} height={f1(y(p) - y(p + m))} />
+            </g>
+          );
+        })}
+        {[1960, 1970, 1980, 1986].map((yr) => <text class="dim" x={x(yr) + (yr === 1986 ? v.gap / 2 + bw : bw / 2)} y={v.h - 8} text-anchor={yr === 1986 ? "end" : "middle"}>{yr}</text>)}
+        {[1963, 1972, 1984].map((yr) => <text class="b fill red" x={x(yr) + bw / 2 + v.gap / 2} y={y(G[String(yr)][0] + G[String(yr)][1]) - 7} text-anchor="middle">{G[String(yr)][1].toFixed(0)}</text>)}
+        <rect class="prod" x={v.l} y="4" width="12" height="12" /><text x={v.l + 18} y="14">{zh ? "国内产量" : "Harvest"}</text>
+        <rect class="imp" x={v.l + 100} y="4" width="12" height="12" /><text x={v.l + 118} y="14">{zh ? "进口" : "Imports"}</text>
+      </svg>
+    );
+  })}
+  <Fragment slot="source">
+    {zh ? "来源：美国农业部 PSD 数据库，九种谷物合计，按市场年度。全苏联序列到 1986 年为止；1987 年起数据库只分列十五个继承国，其中的“进口”含共和国之间的调运，不能相加，所以图停在 1986 年。" : "Source: USDA PSD database, nine cereals, marketing years. The union-wide series ends in 1986. From 1987 the database reports only the fifteen successor states, whose imports include shipments between republics and cannot be added up, so the figure stops in 1986."}
+  </Fragment>
+</Fig>
+
+<style>
+  .prod {
+    fill: var(--su-ochre);
+  }
+  .imp {
+    fill: var(--su-red);
+  }
+</style>

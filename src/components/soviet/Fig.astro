@@ -1,0 +1,323 @@
+---
+/**
+ * How a figure sits in this study's report: a bar of poster red, the number, a title and a line or two, then the
+ * drawing or the machine on the page's own ground, and the source under it. `id` is also the anchor.
+ */
+import { phrases, words } from "../../lib/text";
+import type { Lang } from "../../i18n/ui";
+
+interface Props {
+  lang: Lang;
+  id: string;
+  n: number;
+  title: string;
+  sub?: string;
+  /** a machine the reader works, marked so that a script finds it */
+  game?: string;
+  wide?: boolean;
+}
+const { lang, id, n, title, sub, game, wide = true } = Astro.props;
+const zh = lang === "zh";
+---
+
+<figure class:list={["su-fig", { out: wide }]} id={id} data-su-fig={game} data-lang={lang}>
+  <p class="no"><span>{zh ? `图 ${n}` : `Figure ${n}`}</span>{game && <span class="try">{zh ? "动手" : "Try it"}</span>}</p>
+  <p class="ttl">{zh ? phrases(title).map((p) => <span class="ph" set:html={words(p)} />) : title}</p>
+  {sub && <p class="sub">{sub}</p>}
+  <div class="art"><slot /></div>
+  <figcaption><slot name="source" /></figcaption>
+</figure>
+
+<style is:global>
+  .su-fig {
+    margin: clamp(48px, 7vw, 88px) 0 !important;
+    padding-top: 14px;
+    border-top: 4px solid var(--su-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--su-ink);
+    text-align: start;
+    scroll-margin-top: 84px;
+  }
+  .su-fig .no {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 760;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--su-red);
+  }
+  .su-fig .try {
+    padding: 1px 8px;
+    border: 1.5px solid var(--su-red);
+    letter-spacing: 0.1em;
+  }
+  .su-fig .ttl {
+    max-width: 26em;
+    margin: 0;
+    font-size: clamp(21px, calc(20px + 0.7vw), 28px);
+    line-height: 1.28;
+    font-weight: 780;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .su-fig .ttl:lang(zh) {
+    line-height: 1.42;
+    letter-spacing: 0;
+  }
+  .su-fig .ph {
+    display: inline-block;
+  }
+  .su-fig .sub {
+    max-width: 40em;
+    margin: 8px 0 0;
+    color: var(--su-ink-2);
+    text-wrap: pretty;
+  }
+  .su-fig .art {
+    margin-top: 22px;
+  }
+  .su-fig .art :is(p, ol, ul, dl, dd) {
+    margin: 0;
+  }
+  .su-fig figcaption {
+    margin-top: 16px;
+    max-width: 62em;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--su-ink-3) !important;
+    text-wrap: pretty;
+  }
+  .su-fig figcaption a {
+    color: inherit;
+  }
+  /* the report numbers its own figures: keep the prose counter off these */
+  .prose figure.su-fig {
+    counter-increment: none;
+  }
+  .prose figure.su-fig figcaption {
+    padding-left: 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--su-ink-3);
+  }
+  .prose figure.su-fig figcaption::before {
+    content: none;
+  }
+
+  /* drawings */
+  .su-fig svg.plot {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    overflow: visible;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .su-fig svg.plot.tall {
+    display: none;
+  }
+  @media (max-width: 759.98px) {
+    .su-fig svg.plot.wide {
+      display: none;
+    }
+    .su-fig svg.plot.tall {
+      display: block;
+    }
+  }
+  .su-fig svg text {
+    font-size: 13px;
+    fill: var(--su-ink);
+  }
+  .su-fig svg .dim {
+    fill: var(--su-ink-3);
+    font-size: 12px;
+  }
+  .su-fig svg .b {
+    font-weight: 760;
+  }
+  .su-fig svg .grid {
+    stroke: var(--su-hair);
+    stroke-width: 1;
+    fill: none;
+  }
+  .su-fig svg .axis {
+    stroke: var(--su-ink);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .su-fig svg .line {
+    fill: none;
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .su-fig svg .thin {
+    stroke-width: 1.75;
+  }
+  .su-fig svg .dash {
+    stroke-dasharray: 6 5;
+  }
+  .su-fig .red {
+    --c: var(--su-red);
+  }
+  .su-fig .steel {
+    --c: var(--su-steel);
+  }
+  .su-fig .olive {
+    --c: var(--su-olive);
+  }
+  .su-fig .ochre {
+    --c: var(--su-ochre);
+  }
+  .su-fig .gray {
+    --c: var(--su-gray);
+  }
+  .su-fig .inkc {
+    --c: var(--su-ink);
+  }
+  .su-fig svg :is(.line, .hollow) {
+    stroke: var(--c, var(--su-ink));
+  }
+  .su-fig svg :is(.fill) {
+    fill: var(--c, var(--su-ink));
+  }
+  .su-fig svg text.fill {
+    fill: var(--c);
+  }
+
+  /* what the reader works */
+  .su-fig .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .su-fig button {
+    min-height: 40px;
+    padding: 7px 14px;
+    border: 1.5px solid var(--su-ink);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--su-ink);
+    font: 650 14px/1.35 var(--font-sans);
+    text-align: center;
+    cursor: pointer;
+    transition: background 160ms, color 160ms, translate 160ms;
+  }
+  .su-fig button:hover {
+    background: color-mix(in srgb, var(--su-ink) 8%, transparent);
+  }
+  .su-fig button:active {
+    translate: 0 1px;
+  }
+  .su-fig button[aria-pressed="true"],
+  .su-fig button.primary {
+    background: var(--su-ink);
+    color: var(--su-paper);
+  }
+  .su-fig button.primary {
+    border-color: var(--su-red);
+    background: var(--su-red);
+    color: #fbf3e2;
+  }
+  .su-fig button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .su-fig button:focus-visible,
+  .su-fig input:focus-visible,
+  .su-fig select:focus-visible {
+    outline: 3px solid var(--su-ochre);
+    outline-offset: 2px;
+  }
+  .su-fig .card {
+    padding: 16px 18px;
+    border: 1px solid var(--su-hair);
+    background: var(--su-card);
+  }
+  .su-fig .say {
+    min-height: 3.1em;
+    margin-top: 14px !important;
+    padding-left: 12px;
+    border-left: 4px solid var(--su-red);
+    text-wrap: pretty;
+  }
+  .su-fig .fine {
+    font-size: 12.5px;
+    color: var(--su-ink-3);
+  }
+  .su-fig .num {
+    font-variant-numeric: tabular-nums;
+    font-weight: 780;
+  }
+  .su-fig .big {
+    font-size: clamp(30px, 4vw, 44px);
+    font-weight: 820;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+  .su-fig label {
+    font-weight: 650;
+  }
+  .su-fig input[type="range"] {
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    accent-color: var(--su-red);
+  }
+  .su-fig .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* parts that stay out of the way until the reader has had a guess; without scripts they are simply there */
+  html:not([data-su-js]) .su-fig [data-hide] {
+    display: revert;
+  }
+  html:not([data-su-js]) .su-fig [data-js] {
+    display: none !important;
+  }
+  html[data-su-js] .su-fig [data-hide]:not([data-show]) {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .su-fig [data-hide] {
+    transition: opacity 700ms var(--ease-out), visibility 0s;
+  }
+  .su-fig table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .su-fig th,
+  .su-fig td {
+    padding: 7px 10px 7px 0;
+    border-bottom: 1px solid var(--su-hair);
+    text-align: right;
+  }
+  .su-fig th:first-child,
+  .su-fig td:first-child {
+    text-align: left;
+  }
+  .su-fig th {
+    font-weight: 650;
+    color: var(--su-ink-2);
+  }
+  @media print {
+    .su-fig [data-js] {
+      display: none !important;
+    }
+  }
+</style>

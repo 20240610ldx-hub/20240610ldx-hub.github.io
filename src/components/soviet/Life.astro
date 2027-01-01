@@ -1,0 +1,51 @@
+---
+/** Figure 9. Life expectancy at birth, 1950–2000. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+import { scale, path, f1 } from "../../lib/soviet-plot";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const L = D.life as unknown as Record<string, (number | null)[]> & { years: number[] };
+const set = [
+  { k: "Japan", zh: "日本", tone: "ochre" },
+  { k: "United States", zh: "美国", tone: "steel" },
+  { k: "Russia", zh: "俄罗斯", tone: "red" },
+  { k: "Ukraine", zh: "乌克兰", tone: "gray" },
+  { k: "China", zh: "中国", tone: "olive" },
+];
+const views = [
+  { k: "wide", w: 720, h: 360, l: 34, r: 78, t: 10, b: 28 },
+  { k: "tall", w: 358, h: 360, l: 26, r: 60, t: 10, b: 28 },
+];
+const label: Record<string, number> = { Japan: 0, "United States": 0, Russia: 4, Ukraine: 0, China: 0 };
+---
+
+<Fig lang={lang} id="fig-life" n={n} title={zh ? "别国还在变长，俄罗斯的寿命在 1965 年后停住了" : "Elsewhere lives kept getting longer; in Russia they stopped after 1965"} sub={zh ? "出生时预期寿命（岁）。俄罗斯是苏联人口最多的共和国；1985 年起的短暂回升对应反酒精运动，之后又掉下去。" : "Life expectancy at birth, in years. Russia was the largest Soviet republic. The short rise from 1985 coincides with the anti-alcohol campaign; the fall that followed did not."}>
+  {views.map((v) => {
+    const x = scale(1950, 2000, v.l, v.w - v.r), y = scale(30, 84, v.h - v.b, v.t);
+    return (
+      <svg class:list={["plot", v.k]} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={zh ? "五国预期寿命 1950—2000。俄罗斯 1965 年 69.3 岁，1980 年 67.5 岁，1987 年 70.1 岁，1994 年 63.8 岁。" : "Life expectancy in five countries, 1950–2000. Russia: 69.3 in 1965, 67.5 in 1980, 70.1 in 1987, 63.8 in 1994."}>
+        <rect class="band" x={x(1985)} y={v.t} width={x(1988) - x(1985)} height={v.h - v.t - v.b} />
+        {[30, 40, 50, 60, 70, 80].map((t) => (<><path class="grid" d={`M${v.l} ${f1(y(t))}H${v.w - v.r}`} /><text class="dim" x={v.l - 5} y={y(t) + 4} text-anchor="end">{t}</text></>))}
+        {[1950, 1965, 1980, 1990, 2000].map((t) => <text class="dim" x={x(t)} y={v.h - 8} text-anchor={t === 2000 ? "end" : "middle"}>{t}</text>)}
+        <text class="dim" x={x(1986.5)} y={v.h - v.b - 6} text-anchor="middle">{zh ? "禁酒" : "campaign"}</text>
+        {set.map((c) => (<><path class:list={["line", c.tone, c.k === "Russia" ? "" : "thin"]} d={path(L.years, L[c.k], x, y)} /><text class:list={["b", "fill", c.tone]} x={x(2000) + 6} y={y(L[c.k][L.years.length - 1]!) + 4 + label[c.k]}>{zh ? c.zh : c.k === "United States" ? "US" : c.k}</text></>))}
+      </svg>
+    );
+  })}
+  <Fragment slot="source">
+    {zh ? "来源：Our World in Data 整理的预期寿命序列（主要取自联合国《世界人口展望》与 Human Mortality Database 等）。1959—1961 年中国的下陷是大饥荒，这里只记录，不评论。反酒精运动与死亡率见 Bhattacharya、Gathmann 与 Miller（2013）。" : "Source: the life-expectancy series compiled by Our World in Data (chiefly UN World Population Prospects and the Human Mortality Database). China’s trough in 1959–61 is the great famine, recorded here without comment. On the campaign and mortality see Bhattacharya, Gathmann and Miller (2013)."}
+  </Fragment>
+</Fig>
+
+<style>
+  .band {
+    fill: color-mix(in srgb, var(--su-ochre) 22%, transparent);
+  }
+</style>

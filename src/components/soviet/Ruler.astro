@@ -1,0 +1,100 @@
+---
+/** Figure 17. Two systems on one ruler: choose the measure, and the gap between them changes size. */
+import Fig from "./Fig.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/soviet-collapse-data.json";
+
+interface Props {
+  lang: Lang;
+  n: number;
+}
+const { lang, n } = Astro.props;
+const zh = lang === "zh";
+const M = D.maddison, at = (c: "SUN" | "USA", y: number) => (M.gdp[c][M.years.indexOf(y)] as number);
+const food = D.food as { years: number[]; kcal: Record<string, number[]>; meat: Record<string, number[]> };
+const f85 = food.years.indexOf(1985);
+const life = D.life as unknown as Record<string, number[]> & { years: number[] };
+const l85 = life.years.indexOf(1985);
+const oil: Record<number, number> = {};
+const rows = [
+  { k: "gdp", zh: "人均 GDP（2011 年美元）", en: "GDP per head, 2011 $", su: at("SUN", 1985), us: at("USA", 1985), unit: "$", note: zh ? "Maddison 2023。CIA 当年估计 1981—83 年苏联 GNP 约为美国的 55%（总量），口径不同。" : "Maddison 2023. The CIA put total Soviet GNP at about 55% of the American in 1981–83, on another basis." },
+  { k: "kcal", zh: "人均每日热量（千卡）", en: "Calories a day per person", su: food.kcal.USSR[f85], us: food.kcal["United States"][f85], unit: "", note: zh ? "热量几乎持平：短缺并不等于饥饿。" : "Calories are almost level: shortage is not the same as hunger." },
+  { k: "meat", zh: "人均每年肉类（公斤）", en: "Meat per person a year, kg", su: food.meat.USSR[f85], us: food.meat["United States"][f85], unit: "", note: zh ? "吃得够热量，吃不上好肉。" : "Enough calories, less good meat." },
+  { k: "life", zh: "出生时预期寿命（岁，俄罗斯对美国）", en: "Life expectancy at birth, Russia against the US", su: life.Russia[l85], us: life["United States"][l85], unit: "", note: zh ? "这一项用俄罗斯联邦代表苏联。" : "The Russian republic stands for the USSR here." },
+  { k: "defence", zh: "军费占 GDP（%）", en: "Defence as % of GDP", su: 15, us: D.military_sipri["United States"]["1985"], unit: "%", note: zh ? "苏联取 CIA 1987 年的约 15%（按 1982 年价格），美国取 SIPRI。苏联各家估计从 12% 到 17% 不等。" : "Soviet: the CIA’s 1987 figure of about 15% (1982 prices). American: SIPRI. Estimates for the USSR run from 12% to 17%." },
+];
+---
+
+<Fig lang={lang} id="fig-ruler" n={n} game="ruler" title={zh ? "同一把尺子，差距因量什么而变" : "One ruler: the gap depends on what you measure"} sub={zh ? "1985 年，苏联相对美国。换一个指标，差距可以从落后三分之二变成几乎没有。" : "1985, the Soviet Union against the United States. Change the measure and the gap goes from two-thirds to almost nothing."}>
+  <div class="bar" data-js role="group" aria-label={zh ? "指标" : "Measure"}>
+    {rows.map((r, i) => <button type="button" data-pick={r.k} aria-pressed={i === 0 ? "true" : "false"}>{(zh ? r.zh : r.en).replace(/（.*）|, .*$| per person.*$/g, "")}</button>)}
+  </div>
+  <div class="rows">
+    {rows.map((r, i) => {
+      const max = Math.max(r.su, r.us);
+      return (
+        <div class="m" data-row={r.k} data-on={i === 0 ? "" : undefined}>
+          <p class="mt">{zh ? r.zh : r.en}</p>
+          <div class="line su"><span>{zh ? "苏联" : "USSR"}</span><i style={`--w:${(100 * r.su) / max}%`} /><b>{r.unit === "$" ? `$${Math.round(r.su).toLocaleString("en-US")}` : `${Math.round(r.su * 10) / 10}${r.unit}`}</b></div>
+          <div class="line us"><span>{zh ? "美国" : "US"}</span><i style={`--w:${(100 * r.us) / max}%`} /><b>{r.unit === "$" ? `$${Math.round(r.us).toLocaleString("en-US")}` : `${Math.round(r.us * 10) / 10}${r.unit}`}</b></div>
+          <p class="ratio">{zh ? "苏联是美国的" : "Soviet as share of American: "}<b>{Math.round((100 * r.su) / r.us)}%</b></p>
+          <p class="note">{r.note}</p>
+        </div>
+      );
+    })}
+  </div>
+  <Fragment slot="source">
+    {zh ? "来源：Maddison Project 2023；粮农组织膳食供应（经 Our World in Data）；联合国与 HMD 预期寿命；CIA，Estimated Soviet Defense Expenditures, 1965–90（1987）；SIPRI。" : "Sources: Maddison Project 2023; FAO food supply (through Our World in Data); UN and HMD life expectancy; CIA, Estimated Soviet Defense Expenditures, 1965–90 (1987); SIPRI."}
+  </Fragment>
+</Fig>
+
+<style>
+  .m {
+    display: grid;
+    gap: 8px;
+  }
+  html[data-su-js] .m:not([data-on]) {
+    display: none;
+  }
+  html:not([data-su-js]) .m + .m {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--su-hair);
+  }
+  .mt {
+    font-weight: 780;
+    font-size: 16px;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: 3.6em minmax(0, 1fr) 5.4em;
+    gap: 12px;
+    align-items: center;
+  }
+  .line i {
+    display: block;
+    height: 30px;
+    width: var(--w);
+    background: var(--su-red);
+    transition: width 500ms var(--ease-out);
+  }
+  .line.us i {
+    background: var(--su-steel);
+  }
+  .line b {
+    font-variant-numeric: tabular-nums;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .ratio b {
+    font-size: 26px;
+    font-weight: 820;
+    margin-left: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .note {
+    font-size: 13px;
+    color: var(--su-ink-2);
+    min-height: 3.2em;
+  }
+</style>
