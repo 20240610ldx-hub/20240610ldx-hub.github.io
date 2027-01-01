@@ -22,6 +22,7 @@ import { examinationMobilityLayout } from "./examination-mobility";
 import { sovietCollapseLayout } from "./soviet-collapse";
 import { birthLayout } from "./birth-hours";
 import { thinningMoneyLayout } from "./thinning-money";
+import { lostWorksLayout } from "./lost-works";
 
 export interface AnalysisLayout {
   /** the section that opens the page */
@@ -370,4 +371,5 @@ export const LAYOUTS: Record<string, Record<Lang, AnalysisLayout>> = {
   "thinning-money": thinningMoneyLayout,
   // rebuilt: takes the place of the one city-measures.ts still writes for it
   "ai-water-energy": waterAccountLayout,
+  "lost-works": lostWorksLayout,
 };

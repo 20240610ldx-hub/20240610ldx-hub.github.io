@@ -19,6 +19,7 @@ import { examinationMobility } from "./examination-mobility";
 import { sovietCollapse } from "./soviet-collapse";
 import { birth } from "./birth-hours";
 import { thinningMoneyReport } from "./thinning-money";
+import { lostWorks } from "./lost-works";
 
 import { featureReports } from "../studies/city-measures";
 import { waterAccount } from "./water-account";
@@ -46,4 +47,5 @@ export const ANALYSES: Record<string, Record<Lang, Analysis>> = {
   "thinning-money": thinningMoneyReport,
   // rebuilt: takes the place of the entry city-measures.ts still writes for it
   "ai-water-energy": waterAccount,
+  "lost-works": lostWorks,
 };

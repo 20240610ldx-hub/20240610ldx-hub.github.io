@@ -1,0 +1,475 @@
+---
+/** The report's figures that are read, not played: drawn at build time from the study's checked data. */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/lost-works-data.json";
+import { axes, path, svg, sx, sy, type Frame } from "../../scripts/lost/chart";
+
+interface Props {
+  lang: Lang;
+  id: "ledger" | "schools" | "twocount" | "holdings" | "sui" | "forest" | "subsample" | "films" | "euripides" | "decay" | "langs" | "half";
+}
+const { lang, id } = Astro.props;
+const zh = lang === "zh";
+const t = (a: string, b: string) => (zh ? a : b);
+const num = (x: number) => x.toLocaleString("en-US");
+const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
+const H = D.han;
+const STAT: Record<string, string> = { E: t("传世", "Transmitted"), P: t("部分传世", "Partly"), X: t("出土重见", "Excavated"), Q: t("存疑", "Disputed"), L: t("佚", "Lost") };
+const KEY = ["E", "P", "X", "Q", "L"] as const;
+const divisions = H.by.map((b, i) => {
+  const rows = H.rows.filter((r) => r[0] === i);
+  const classes = [...new Set(rows.map((r) => r[1] as string))].map((c) => ({ c, rows: rows.filter((r) => r[1] === c) }));
+  return { ...b, classes };
+});
+
+// ───────── who went on teaching it: from the Book of Sui's short histories ─────────
+const ERAS = t("西汉,东汉,曹魏,西晋,南北朝,唐初,今天", "W. Han,E. Han,Wei,W. Jin,N. & S.,Early Tang,Today").split(",");
+type Lane = { book: string; name: string; official: boolean; end: number; lives: boolean; note: string };
+// end: the last column the line reaches, 1 = Western Han … 6 = early Tang (the Book of Sui), 7 = still read today
+const lane = (book: string, name: string, official: boolean, end: number, note: string): Lane => ({ book, name, official, end, lives: end === 7, note });
+const LANES: Lane[] = [
+  lane(t("易", "Changes"), t("施氏、梁丘氏", "Shi, Liangqiu"), true, 4, t("亡于西晋", "lost in the Western Jin")),
+  lane(t("易", "Changes"), t("孟氏、京氏", "Meng, Jing"), true, 6, t("唐初有书无师", "books, no teachers")),
+  lane(t("易", "Changes"), t("费氏（郑玄、王弼作注）", "Fei (Zheng Xuan, Wang Bi)"), false, 7, t("今本《周易》", "today’s text")),
+  lane(t("书", "Documents"), t("欧阳、大小夏侯", "Ouyang, Xiahou"), true, 4, t("永嘉之乱俱亡", "lost in 311")),
+  lane(t("诗", "Songs"), t("齐诗", "Qi"), true, 3, t("亡于曹魏", "lost under Wei")),
+  lane(t("诗", "Songs"), t("鲁诗", "Lu"), true, 4, t("亡于西晋", "lost in W. Jin")),
+  lane(t("诗", "Songs"), t("韩诗", "Han"), true, 6, t("唐初无传者", "no teachers by Tang")),
+  lane(t("诗", "Songs"), t("毛诗（郑玄作笺）", "Mao (Zheng Xuan)"), false, 7, t("今本《诗经》", "today’s text")),
+  lane(t("春秋", "Annals"), t("公羊（何休作注）", "Gongyang (He Xiu)"), true, 7, t("今本《公羊传》", "today’s text")),
+  lane(t("春秋", "Annals"), t("穀梁（范宁作注）", "Guliang (Fan Ning)"), true, 7, t("今本《穀梁传》", "today’s text")),
+  lane(t("春秋", "Annals"), t("左氏（杜预作注）", "Zuo (Du Yu)"), false, 7, t("今本《左传》", "today’s text")),
+  lane(t("春秋", "Annals"), t("邹氏、夹氏", "Zou, Jia"), false, 1, t("王莽时断绝", "ended under Wang Mang")),
+  lane(t("论语", "Analects"), t("齐论", "Qi Analects"), false, 3, t("张禹删两篇后渐亡", "faded after Zhang Yu")),
+  lane(t("论语", "Analects"), t("张侯论（鲁论为底）", "Zhang Yu’s text"), false, 7, t("今本《论语》", "today’s text")),
+];
+
+// ───────── court libraries ─────────
+const lib = D.holdings as [number, number | null, string, string, string][];
+const top = 80000;
+const yr = (y: number) => (y < 0 ? t(`前 ${-y}`, `${-y} BC`) : String(y));
+
+// ───────── the Sui bibliography by class ─────────
+const EN: Record<string, string> = { 易: "Changes", 书: "Documents", 诗: "Songs", 礼: "Rites", 乐: "Music", 春秋: "Spring & Autumn", 孝经: "Filial Piety", 论语: "Analects", 经纬: "Apocrypha", 小学: "Philology", 正史: "Standard histories", 古史: "Annals", 杂史: "Miscellaneous histories", 霸史: "Rival states", 起居注: "Court diaries", 旧事: "Precedents", 职官: "Offices", 仪注: "Ceremonial", 刑法: "Law", 杂传: "Biographies", 地理: "Geography", 谱系: "Genealogies", 簿录: "Bibliographies", 儒: "Confucians", 道: "Daoists", 法: "Legalists", 名: "Logicians", 墨: "Mohists", 纵横: "Diplomats", 杂: "Miscellaneous", 农: "Farming", 小说: "Small talk", 兵: "Military", 天文: "Astronomy", 历数: "Calendars", 五行: "Five phases", 医方: "Medicine", 楚词: "Chu songs", 别集: "Individual collections", 总集: "Anthologies" };
+const cats = D.sui.cats
+  .map((c) => {
+    const [held, all] = c.stated ?? [c.held, c.held + c.lost];
+    return { name: zh ? c.zh : (EN[c.zh] ?? c.zh), part: c.part, held, all, ch: [c.held, c.held + c.lost], stated: !!c.stated };
+  })
+  .filter((c) => c.all >= 30)
+  .sort((a, b) => b.all - a.all);
+const most = cats[0].all;
+// the masters' classes give only the number held: where does the count made here differ most from it?
+const zi = D.sui.cats
+  .flatMap((c) => (c.part === "子" && c.held_only ? [{ zh: c.zh, gap: c.held - c.held_only }] : []))
+  .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))
+  .slice(0, 2);
+const ziSay = zi.map((c) => (zh ? `${c.zh}（${c.gap > 0 ? "多" : "少"} ${Math.abs(c.gap)} 部）` : `${EN[c.zh].toLowerCase()} (${Math.abs(c.gap)} ${c.gap > 0 ? "more" : "fewer"})`));
+
+// ───────── manuscripts ─────────
+const K = D.kestemont;
+// ───────── subsampling ─────────
+const SUB = [["french", t("法语", "French")], ["german", t("德语", "German")], ["irish", t("爱尔兰语", "Irish")]] as const;
+const subPlot = (w: number, h: number) => {
+  const cols = w > 500 ? 3 : 1, pw = w / cols, ph = cols === 3 ? h : h / 3;
+  return SUB.map(([key, name], i) => {
+    const rows = D.subsample[key], max = Math.ceil(Math.max(...rows.map((r) => r.hi)) / 100) * 100;
+    const f: Frame = { w: pw, h: ph, l: 40, r: 14, t: 34, b: 30, x: [0, 1], y: [0, max] };
+    const band = `${path(f, rows.map((r) => [r.share, r.hi]))}L${[...rows].reverse().map((r) => `${sx(f, r.share).toFixed(1)} ${sy(f, r.lo).toFixed(1)}`).join("L")}Z`;
+    const last = rows[rows.length - 1];
+    return `<g transform="translate(${cols === 3 ? i * pw : 0} ${cols === 3 ? 0 : i * ph})"><text class="b" x="${f.l - 30}" y="16">${name}</text>${axes(f, [[0.1, "10%"], [0.5, "50%"], [1, "100%"]], [[0, "0"], [max / 2, String(max / 2)], [max, String(max)]])}<path d="${band}" fill="var(--keep-2)" opacity="0.22"/><path class="ln k1" d="${path(f, rows.map((r) => [r.share, r.est]))}"/><path class="ln k2 dash" d="${path(f, rows.map((r) => [r.share, r.seen]))}"/><text class="b" x="${sx(f, 1)}" y="${sy(f, last.est) - 8}" text-anchor="end">${Math.round(last.est)}</text><text class="dim" x="${sx(f, 1)}" y="${sy(f, last.seen) + 16}" text-anchor="end">${Math.round(last.seen)}</text></g>`;
+  }).join("");
+};
+
+// ───────── silent film ─────────
+const F = D.films;
+const formCls = ["f0", "f1", "f2", "f3", "f4"];
+
+// ───────── Euripides: the initial of each surviving play in Greek ─────────
+const GREEK = ["Α", "Β", "Ε", "Η", "Ι", "Κ", "Μ", "Ο", "Ρ", "Τ", "Φ"];
+const SELECT: [string, string, string][] = [["Α", "阿尔刻斯提斯", "Alcestis"], ["Α", "安德洛玛刻", "Andromache"], ["Β", "酒神的伴侣", "Bacchae"], ["Ε", "赫卡柏", "Hecuba"], ["Ι", "希波吕托斯", "Hippolytus"], ["Μ", "美狄亚", "Medea"], ["Ο", "俄瑞斯忒斯", "Orestes"], ["Ρ", "瑞索斯（归属存疑）", "Rhesus (doubted)"], ["Τ", "特洛伊妇女", "Trojan Women"], ["Φ", "腓尼基妇女", "Phoenician Women"]];
+const ALPHA: [string, string, string][] = [["Ε", "海伦", "Helen"], ["Η", "厄勒克特拉", "Electra"], ["Η", "赫拉克勒斯", "Heracles"], ["Η", "赫拉克勒斯的儿女", "Children of Heracles"], ["Ι", "请愿的妇女", "Suppliants"], ["Ι", "伊昂", "Ion"], ["Ι", "伊菲革涅亚在奥利斯", "Iphigenia in Aulis"], ["Ι", "伊菲革涅亚在陶里斯", "Iphigenia in Tauris"], ["Κ", "圆目巨人", "Cyclops"]];
+
+// ───────── web and data ─────────
+const W = D.web, V = D.vines;
+const decayPlot = (w: number, h: number) => {
+  const two = w > 500, pw = two ? w / 2 : w, ph = two ? h : h / 2;
+  const f: Frame = { w: pw, h: ph, l: 42, r: 16, t: 34, b: 34, x: [0, 11], y: [0, 1] };
+  const curve = (fn: (a: number) => number, to: number) => path(f, Array.from({ length: 56 }, (_, i) => [(i / 55) * to, fn((i / 55) * to)]));
+  const webG = `<text class="b" x="12" y="16">${t("网页：还能打开的比例", "Web pages still loading")}</text>${axes(f, [[0, "0"], [5, "5"], [10, t("10 年", "10 yr")]], [[0, "0"], [0.5, "50%"], [1, "100%"]])}<path class="ln kw dash" d="${curve((a) => Math.exp(-a / W.exp.tau), 11)}"/><path class="ln kw" d="${curve((a) => Math.exp(-((a / W.weibull.tau) ** W.weibull.k)), 11)}"/>${W.pew.map(([y, g]) => `<circle class="dot" cx="${sx(f, 2023.79 - (y + 0.5)).toFixed(1)}" cy="${sy(f, 1 - g / 100).toFixed(1)}" r="4.5" fill="var(--web)"><title>${y}: ${g}%</title></circle>`).join("")}`;
+  const g: Frame = { ...f, x: [0, 23] };
+  const fit = (a: number) => 1 / (1 + Math.exp(-(V.b0 + V.b1 * a)));
+  const dataG = `<text class="b" x="12" y="16">${t("论文数据：仍然存在的比例", "Research data still extant")}</text>${axes(g, [[0, "0"], [10, "10"], [20, t("20 年", "20 yr")]], [[0, "0"], [0.5, "50%"], [1, "100%"]])}<path class="ln k1" d="${path(g, Array.from({ length: 45 }, (_, i) => [1 + i * 0.5, fit(1 + i * 0.5)]))}"/>${V.rows.filter(([, l, e]) => l + e > 0).map(([a, l, e]) => `<circle class="dot" cx="${sx(g, a).toFixed(1)}" cy="${sy(g, e / (l + e)).toFixed(1)}" r="${(2.5 + Math.sqrt(l + e)).toFixed(1)}" fill="var(--keep)"><title>${a} ${t("年", "yr")}: ${e}/${l + e}</title></circle>`).join("")}`;
+  return `<g>${webG}</g><g transform="translate(${two ? pw : 0} ${two ? 0 : ph})">${dataG}</g>`;
+};
+
+// ───────── years to lose half ─────────
+const HL = D.halves as [string, string, string, number, number | null, string][];
+const logx = (v: number) => ((Math.log10(v) - 1) / (Math.log10(6000) - 1)) * 100;
+---
+
+{id === "ledger" && (
+  <Plate id="fig-ledger" title={t(`一部一格：${H.total.n} 部书里，今天读得到的只有 ${H.total.now} 部`, `One square a book: ${H.total.now} of ${H.total.n} can still be read`)} sub={t("按《汉志》的六略和三十八种排列。指向或点一个方格看书名。", "Arranged by the six divisions and thirty-eight classes of the Han list. Point at or tap a square for its title.")}>
+    <div class="ledger" data-fig="ledger">
+      <ul class="key">{KEY.map((k) => <li><i class={`s${k}`} />{STAT[k]}</li>)}</ul>
+      <p class="told" data-told aria-live="polite">{t("—", "—")}</p>
+      {divisions.map((d) => (
+        <div class="div">
+          <p class="dh"><b>{zh ? d.zh : d.en}</b><span>{t(`${d.now} / ${d.n} 部`, `${d.now} of ${d.n}`)}</span></p>
+          <div class="cells">
+            {d.classes.map((c) => (
+              <span class="cls">{c.rows.map((r) => <i class={`s${r[5]}`} data-t={`${zh ? "《" + r[2] + "》" : r[2]} · ${c.c} · ${STAT[r[5] as string]}${r[7] ? (zh ? "：" + r[7] : "") : ""}`} />)}</span>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div class="visually-hidden"><table>
+        <caption>{t("《汉志》各略存佚", "Survival by division")}</caption>
+        <tbody>{divisions.map((d) => <tr><th>{zh ? d.zh : d.en}</th><td>{d.n}</td><td>{d.held656}</td><td>{d.now}</td></tr>)}</tbody>
+      </table></div>
+    </div>
+    <Fragment slot="note">{t("编码见下载页；“部分”指只传下部分篇章。《汉书·艺文志》原分六略三十八种[1]，本研究按书名拆为 629 条。", "Coding on the download page; “partly” means only some chapters came down. The list has six divisions and thirty-eight classes[1]; split by title it has 629 entries.")}</Fragment>
+  </Plate>
+)}
+
+{id === "schools" && (
+  <Plate id="fig-schools" title={t("传到今天的，是后来大注家作过注的本子；立过学官并不保险", "What came down is what a later commentator annotated; an official chair was no guarantee")} sub={t("一条线是一家传授。线走到哪里，表示这一家在史书里传到什么时候。", "Each line is a teaching line; it ends where the histories last have it.")}>
+    <ul class="key"><li><i class="sk-off" />{t("元帝时已立学官", "Chaired by Emperor Yuan’s time")}</li><li><i class="sk-pri" />{t("民间传授，或平帝时才立", "Private, or chaired only under Ping")}</li></ul>
+    <div class="lanes">
+      <div class="lh" aria-hidden="true">{ERAS.map((e) => <span>{e}</span>)}</div>
+      {LANES.map((l) => (
+        <div class:list={["lane", { off: l.official, dead: !l.lives }]}>
+          <p class="ln-name"><b>{l.book}</b> {l.name}</p>
+          <div class="bar"><i style={`--end:${l.end}`} /><span style={`--end:${l.end}`}>{l.note}</span></div>
+        </div>
+      ))}
+    </div>
+    <Fragment slot="note">{t("据《隋书·经籍志》经部各类小序[2]；《左氏》《毛诗》立学官的时间据《汉书·儒林传》[1]。《尚书》今本牵涉后出的古文，未画。", "After the short histories in the Book of Sui bibliography[2]; the late chairs of the Zuo and Mao texts after the Book of Han[1]. The received Documents involves a later forgery and is not drawn.")}</Fragment>
+  </Plate>
+)}
+
+{id === "twocount" && (
+  <Plate id="fig-twocount" title={t("两次清点：大头丢在前六百年", "Two counts: most of the loss came in the first six centuries")} sub={t("每一条是一略：浅色是《汉志》著录的全部，中间色是 656 年《隋志》里还有的，深色是今天还读得到的。", "Each bar is a division: the whole Han list, then what the Sui bibliography still had in 656, then what can be read today.")}>
+    <ul class="key"><li><i class="sL" />{t("汉代著录", "Listed in Han")}</li><li><i class="sP" />{t("656 年仍著录", "Listed in 656")}</li><li><i class="sE" />{t("今天还在", "Surviving today")}</li></ul>
+    <ul class="two">
+      {H.by.map((b) => (
+        <li>
+          <span class="nm">{zh ? b.zh : b.en}</span>
+          <span class="track" role="img" aria-label={t(`${b.zh}：汉 ${b.n}，656 年 ${b.held656}，今 ${b.now}`, `${b.en}: ${b.n}, ${b.held656} in 656, ${b.now} today`)}>
+            <i class="sP" style={`width:${(b.held656 / b.n) * 100}%`} />
+            <i class="sE" style={`width:${(b.now / b.n) * 100}%`} />
+          </span>
+          <span class="vals">{b.n} → {b.held656} → <b>{b.now}</b></span>
+        </li>
+      ))}
+    </ul>
+    <dl class="rates">
+      <div><dt class="lab">{t(`公元前 6 年—656 年，每百年丢`, "6 BC – 656, lost per century")}</dt><dd class="num">{pct(H.rates.per_century1)}</dd></div>
+      <div><dt class="lab">{t("656 年—今天，每百年丢", "656 – today, lost per century")}</dt><dd class="num">{pct(H.rates.per_century2, 1)}</dd></div>
+    </dl>
+    <Fragment slot="note">{t("每百年的比例按段内均匀丢失换算。编码与匹配见下载页。", "Per-century rates assume even loss within each stretch. Codes and matches on the download page.")}</Fragment>
+  </Plate>
+)}
+
+{id === "holdings" && (
+  <Plate id="fig-holdings" title={t("书架上的书，聚了又散", "The shelves fill, empty and fill again")} sub={t("历代皇家藏书的卷数（记录）和几次大劫。各家算法不同，只比量级。", "Scroll counts of court libraries as recorded, and the great losses. Methods differ; compare orders of magnitude.")}>
+    <ol class="hold">
+      {lib.map(([y, v, kind, a, b]) =>
+        kind === "loss" ? (
+          <li class="loss"><span class="y">{yr(y)}</span><span class="what">{t(a, b)}</span></li>
+        ) : (
+          <li><span class="y">{yr(y)}</span><span class="bar"><i style={`width:${((v ?? 0) / top) * 100}%`} /><b>{num(v ?? 0)}</b></span><span class="what">{t(a, b)}</span></li>
+        ),
+      )}
+    </ol>
+    <Fragment slot="note">{t("卷数和事件据《隋书·经籍志》序[2]与《牛弘传》[4]；《七略》和 431 年两个数改用《古今书最》[5]，它和《隋志》序另有两处不同，见各行括注。70,000 为序中“七万余卷”。", "From the preface to the Book of Sui bibliography[2] and the biography of Niu Hong[4]; the figures for the Seven Summaries and for 431 follow an older table of court catalogues[5], whose other differences from the preface are noted on their rows.")}</Fragment>
+  </Plate>
+)}
+
+{id === "sui" && (
+  <Plate id="fig-sui" title={t("记过名字的个人文集，唐初朝廷书库里只剩一半；史书大多还在", "The Tang court library held half the individual collections on record, and most of the histories")} sub={t("每一行一个类目：深色是唐初还在的部数，浅色是注中说“梁有，亡”的部数。只列总数三十部以上的类。", "One class a row: dark, books still held; light, books the notes say were in the Liang and lost. Classes of thirty books or more.")}>
+    <ul class="key"><li><i class="sE" />{t("唐初现存", "Held in 656")}</li><li><i class="sL" />{t("梁有而亡", "In Liang, now lost")}</li></ul>
+    <ul class="sui">
+      {cats.map((c, i) => (
+        <li class:list={{ more: i >= 14 }}>
+          <span class="nm">{c.name}</span>
+          <span class="track"><i class="sL" style={`width:${(c.all / most) * 100}%`} /><i class="sE" style={`width:${(c.held / most) * 100}%`} /></span>
+          <span class="vals"><b>{c.held}</b> / {c.all}{c.stated ? "" : "*"}</span>
+        </li>
+      ))}
+    </ul>
+    <details class="all"><summary>{t(`展开其余 ${Math.max(0, cats.length - 14)} 类`, `Show the other ${Math.max(0, cats.length - 14)} classes`)}</summary></details>
+    <Fragment slot="note">{t(`报了两个数的类用《隋志》原数；带 * 的类没有连亡书的合计，用本研究逐条数出的数。子部除儒家外《隋志》只报现存部数，和本研究数的差得最多的是${ziSay.join("和")}。两套数字的核对表可下载[2]。`, `Where the treatise gives two totals they are used; rows marked * have no total including lost books and use the count made here. For the masters, the Confucians apart, it gives only the number held; the count here differs most for ${ziSay.join(" and ")}. Both are in the download[2].`)}</Fragment>
+  </Plate>
+)}
+
+{id === "forest" && (
+  <Plate id="fig-forest" title={t("抄本丢掉九成以上，作品丢的比例小得多", "Over nine manuscripts in ten are gone; works fare far better")} sub={t("六种语言的骑士与英雄叙事，存世率估计（上限）及 95% 区间。复算值与论文表 1 一致。", "Estimated survival (an upper bound) of chivalric and heroic narrative in six languages, with 95% intervals. The recomputation matches Table 1 of the paper.")}>
+    <div class="forest">
+      {(["works", "docs"] as const).map((m) => (
+        <div>
+          <p class="fh">{m === "works" ? t("作品存世率", "Works surviving") : t("抄本存世率", "Manuscripts surviving")}</p>
+          <ul>
+            {K.map((r) => {
+              const v = r[m], [lo, hi] = m === "works" ? r.worksCI : r.docsCI, scale = m === "works" ? 1 : 0.35;
+              return (
+                <li class:list={{ union: r.key === "union" }}>
+                  <span class="nm">{zh ? r.zh : r.en}</span>
+                  <span class="track" role="img" aria-label={`${pct(v, 1)} (${pct(lo, 1)}–${pct(hi, 1)})`}>
+                    <i class="ci" style={`left:${(lo / scale) * 100}%;width:${((hi - lo) / scale) * 100}%`} />
+                    <i class="pt" style={`left:${(v / scale) * 100}%`} />
+                  </span>
+                  <span class="vals">{pct(v, m === "works" ? 0 : 1)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p class="axis-l" aria-hidden="true"><span>0</span><span>{m === "works" ? "50%" : "17.5%"}</span><span>{m === "works" ? "100%" : "35%"}</span></p>
+        </div>
+      ))}
+    </div>
+    <Fragment slot="note">{t("数据：Kestemont 等[7][8]；区间按 Chao 的自助法自行计算。注意两图横轴不同。", "Data from Kestemont et al.[7][8]; intervals computed here by Chao’s bootstrap. Note the two scales differ.")}</Fragment>
+  </Plate>
+)}
+
+{id === "subsample" && (
+  <Plate id="fig-subsample" title={t("手里的抄本越少，估出的原有作品就越少", "The fewer manuscripts you hold, the smaller the estimated original")} sub={t("从现存抄本中随机抽 10% 到 100%，每档重复 300 次。实线是 Chao1 估计，虚线是见到的作品数，浅带是 10%—90% 区间。", "Draw 10% to 100% of the surviving manuscripts at random, 300 times each. Solid: Chao1; dashed: works seen; band: 10th to 90th percentile.")}>
+    <ul class="key"><li><i class="sE" />{t("估计原有作品数", "Estimated works")}</li><li><i class="sP" />{t("抽到的作品数", "Works seen")}</li></ul>
+    <Fragment set:html={svg({ w: 900, h: 260 }, "wide", t("子抽样检验：三种语言", "Subsampling in three languages"), subPlot(900, 260))} />
+    <Fragment set:html={svg({ w: 358, h: 660 }, "tall", t("子抽样检验：三种语言", "Subsampling in three languages"), subPlot(358, 660))} />
+    <Fragment slot="note">{t("法语到 100% 仍在明显上升，说明现有抄本远不够让估计稳定，它只是下限；爱尔兰语早早走平。", "The French estimate is still climbing at 100%: the manuscripts are too few for it to settle. The Irish one levels off early.")}</Fragment>
+  </Plate>
+)}
+
+{id === "films" && (
+  <Plate id="fig-films" title={t("有完整底账的一例：美国无声长片，七成一点不剩", "A complete ledger: seven in ten American silent features are completely gone")} sub={t("10,919 部无声长片现在的状态，以及各片厂的存世率。", "The state of 10,919 silent features, and survival by studio.")}>
+    <ul class="key">{F.forms.map((f, i) => <li><i class={formCls[i]} />{zh ? f[0] : f[1]} {num(f[2] as number)}</li>)}</ul>
+    <div class="forms" role="img" aria-label={F.forms.map((f) => `${zh ? f[0] : f[1]} ${f[2]}`).join("; ")}>{F.forms.map((f, i) => <i class={formCls[i]} style={`flex:${f[2]}`} />)}</div>
+    <p class="fh">{t("片厂（含其前身）的存世率", "Survival by studio and predecessors")}</p>
+    <ul class="studios">
+      {[...F.studios].sort((a, b) => b.share - a.share).map((s) => (
+        <li>
+          <span class="nm">{s.name}</span>
+          <span class="track"><i class="own" style={`width:${(s.own / (s.own + s.other + s.lost)) * 100}%`} /><i class="oth" style={`width:${(s.other / (s.own + s.other + s.lost)) * 100}%`} /></span>
+          <span class="vals">{pct(s.share)}</span>
+        </li>
+      ))}
+    </ul>
+    <ul class="key"><li><i class="own" />{t("片厂自己保下的拷贝", "Copy came from the studio")}</li><li><i class="oth" />{t("别处找回的拷贝", "Copy came from elsewhere")}</li></ul>
+    <Fragment slot="note">{t("Pierce (2013)[10]，总数见第 1、60 页，片厂表见第 41 页。片厂表只含有片厂归属的影片。", "Pierce (2013)[10]: totals pp. 1 and 60, studios p. 41. The studio table covers films with a studio owner.")}</Fragment>
+  </Plate>
+)}
+
+{id === "euripides" && (
+  <Plate id="fig-euripides" title={t("被老师挑过的散在整个字母表，碰巧幸存的挤在一小段", "The chosen plays scatter over the alphabet; the lucky ones cluster")} sub={t("欧里庇得斯现存剧目，按希腊文剧名首字母排列。", "Surviving plays of Euripides by the initial of their Greek titles.")}>
+    <ul class="key"><li><i class="sE" />{t("学校选读本（10）", "Select, read in schools (10)")}</li><li><i class="sP" />{t("全集残卷碰巧留下（9）", "Alphabetical, survived by chance (9)")}</li></ul>
+    <div class="greek">
+      {GREEK.map((g) => (
+        <div class:list={["col", { run: "ΕΗΙΚ".includes(g) }]}>
+          <div class="stack">
+            {SELECT.filter((p) => p[0] === g).map((p) => <span class="play sel" title={zh ? p[1] : p[2]}><span>{zh ? p[1] : p[2]}</span></span>)}
+            {ALPHA.filter((p) => p[0] === g).map((p) => <span class="play alp" title={zh ? p[1] : p[2]}><span>{zh ? p[1] : p[2]}</span></span>)}
+          </div>
+          <b>{g}</b>
+        </div>
+      ))}
+    </div>
+    <dl class="plays">
+      <div><dt><i class="sE" />{t("选读本", "Select")}</dt><dd>{SELECT.map((p) => (zh ? p[1] : p[2])).join(t("、", ", "))}</dd></div>
+      <div><dt><i class="sP" />{t("偶然幸存", "By chance")}</dt><dd>{ALPHA.map((p) => (zh ? p[1] : p[2])).join(t("、", ", "))}</dd></div>
+    </dl>
+    <p class="rest">{t("另外约七十部：只剩残句，或连残句也没有。", "Some seventy others: fragments at best.")}</p>
+    <Fragment slot="note">{t("剧目分组见[13]。字母表中省略了没有现存剧目的字母。", "Grouping as in [13]. Letters with no surviving play are left out.")}</Fragment>
+  </Plate>
+)}
+
+{id === "decay" && (
+  <Plate id="fig-decay" title={t("网页丢失随年龄放缓，论文数据则一年年照样丢", "Web pages are lost more slowly as they age; research data keep going year after year")} sub={t("左：皮尤逐年抽样（点）与指数拟合（虚线）、威布尔拟合（实线）。右：得到明确回复的论文，按论文年龄。", "Left: Pew’s yearly samples (dots), exponential fit (dashed) and Weibull fit (solid). Right: papers with a clear reply, by age.")}>
+    <Fragment set:html={svg({ w: 900, h: 300 }, "wide", t("网页与研究数据的衰减", "Decay of web pages and research data"), decayPlot(900, 300))} />
+    <Fragment set:html={svg({ w: 358, h: 560 }, "tall", t("网页与研究数据的衰减", "Decay of web pages and research data"), decayPlot(358, 560))} />
+    <Fragment slot="note">{t("网页年龄按 2023 年 10 月减去当年年中。圆点大小随篇数。[14][16]", "Page age is October 2023 less mid-year. Dot size follows the number of papers.[14][16]")}</Fragment>
+  </Plate>
+)}
+
+{id === "langs" && (
+  <Plate id="fig-langs" title={t("网络存档也分高下：韩语网页只有三分之一留过副本", "Archives are uneven too: only a third of Korean pages ever had a copy")} sub={t("抽查的网页里，在公开网络档案馆中至少有一份存档的比例。", "Share of sampled pages with at least one copy in a public web archive.")}>
+    <ul class="langs">
+      {W.languages.map(([a, b, n, got, s]) => (
+        <li>
+          <span class="nm">{t(a as string, b as string)}</span>
+          <span class="track"><i class="sE" style={`width:${(s as number) * 100}%`} /></span>
+          <span class="vals"><b>{pct(s as number)}</b><small>{num(got as number)} / {num(n as number)}</small></span>
+        </li>
+      ))}
+    </ul>
+    <Fragment slot="note">{t("Alkwai、Nelson、Weigle (2017)，表 XXVIII 的爬取样本，只算公开的网络档案馆；丹麦的 NetArkive 不对公众开放，没有计入。[17]", "Alkwai, Nelson and Weigle (2017), crawled samples of Table XXVIII, public web archives only; Denmark’s NetArkive is closed to the public and not counted.[17]")}</Fragment>
+  </Plate>
+)}
+
+{id === "half" && (
+  <Plate id="fig-half" title={t("丢掉一半要多少年：从十几年到几千年", "Years to lose half: from a dozen to thousands")} sub={t("对数坐标。假定每段时间里丢失比例均匀，只能比量级。蓝色是今天的材料。", "A logarithmic scale, assuming even loss within each period: orders of magnitude only. Blue marks today’s materials.")}>
+    <ol class="half">
+      {HL.map(([, a, b, v, v2, kind]) => (
+        <li class={kind}>
+          <span class="nm">{t(a, b)}</span>
+          <span class="track">
+            {v2 && <i class="range" style={`left:${logx(v)}%;width:${logx(v2) - logx(v)}%`} />}
+            <i class="pt" style={`left:${logx(v)}%`} />
+          </span>
+          <span class="vals">{v2 ? `${v}–${v2}` : num(v)} {t("年", "yr")}</span>
+        </li>
+      ))}
+      <li class="ax" aria-hidden="true"><span class="nm" /><span class="track">{[10, 100, 1000].map((v) => <b style={`left:${logx(v)}%`}>{v}</b>)}</span><span /></li>
+    </ol>
+    <Fragment slot="note">{t("由本研究各节的比例换算（half_lives.csv）。网页用指数与威布尔两种拟合给出范围，后者是外推。", "Converted from the shares in each section (half_lives.csv). Web pages give a range from the two fits; the longer one is an extrapolation.")}</Fragment>
+  </Plate>
+)}
+
+<style>
+  /* the colours of a title's fate */
+  i.sE, i.own { background: var(--keep); }
+  i.sP, i.oth { background: var(--keep-2); }
+  i.sX { background: var(--web); }
+  i.sQ { background: repeating-linear-gradient(135deg, var(--keep-2) 0 2px, transparent 2px 4px); box-shadow: inset 0 0 0 1px var(--keep-2); }
+  i.sL { background: var(--gone); }
+
+  .ledger .told { min-height: 3.2em; margin-bottom: 10px; padding: 6px 0; border-block: 1px solid var(--hair); font-size: 13.5px; color: var(--ink-2); }
+  .div { display: grid; gap: 6px; margin-top: 12px; }
+  .dh { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+  .dh span { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .cells { display: flex; flex-wrap: wrap; gap: 6px 9px; }
+  .cls { display: flex; flex-wrap: wrap; gap: 2px; }
+  .cls i { width: 9px; height: 15px; border-radius: 1.5px; cursor: pointer; }
+  .cls i:is(:hover, .on) { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  .lanes { display: grid; gap: 7px; }
+  .lh, .bar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .lh { font-size: 12px; color: var(--ink-3); }
+  .lh span { overflow-wrap: anywhere; line-height: 1.3; }
+  .lane { display: grid; gap: 2px; }
+  .ln-name { font-size: 13px; color: var(--ink-2); }
+  .ln-name b { margin-right: 6px; color: var(--ink); }
+  .bar { position: relative; height: 26px; align-items: center; }
+  .bar i { grid-row: 1; grid-column: 1 / span var(--end); height: 6px; border-radius: 3px; background: var(--keep-2); }
+  .lane:not(.off) .bar i { background: var(--web); }
+  .dead .bar i { opacity: 0.75; }
+  .bar span { grid-row: 1; grid-column: var(--end) / -1; justify-self: start; margin-left: calc(100% / (8 - var(--end)) + 6px); font-size: 12px; white-space: nowrap; color: var(--ink-3); }
+  .dead .bar span::before { content: "× "; color: var(--rust); font-weight: 700; }
+  .lane:not(.dead) .bar span { grid-column: 1 / -1; margin-left: 0; justify-self: end; z-index: 1; padding: 0 7px; border: 1px solid var(--web); border-radius: 999px; background: var(--ground); color: var(--ink); font-weight: 600; line-height: 1.7; }
+  @media (max-width: 639px) {
+    .lanes .lane .bar span { grid-column: 1 / -1; justify-self: end; margin-left: 0; translate: 0 -20px; }
+    .lanes .lane { margin-top: 3px; }
+  }
+  i.sk-off { background: var(--keep-2); }
+  i.sk-pri { background: var(--web); }
+
+  .two, .sui, .studios, .langs, .half { display: grid; gap: 9px; }
+  .two li, .sui li, .studios li, .langs li { display: grid; grid-template-columns: minmax(5.5em, 9em) minmax(0, 1fr) minmax(7.5em, auto); gap: 12px; align-items: center; }
+  .nm { font-size: 13px; line-height: 1.35; }
+  .track { position: relative; display: block; height: 14px; }
+  .two .track, .sui .track { height: 16px; background: transparent; }
+  .two .track { background: var(--gone); border-radius: 2px; }
+  .track i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; }
+  .vals { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .vals b { color: var(--ink); }
+  .rates { display: flex; flex-wrap: wrap; gap: 16px 48px; margin-top: 26px; }
+  .rates div { display: grid; gap: 8px; }
+  .rates dd { margin: 0; }
+  .sui li.more { display: none; }
+  .sui:has(+ .all[open]) li.more { display: grid; }
+  .all { margin-top: 10px; font-size: 13px; }
+  .all summary { cursor: pointer; color: var(--ink-2); }
+
+  .hold { display: grid; gap: 5px; }
+  .hold li { display: grid; grid-template-columns: 3.6em minmax(0, 1fr) minmax(0, 1.1fr); gap: 10px; align-items: center; }
+  .hold .y { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .hold .bar { display: flex; height: 18px; align-items: center; gap: 6px; }
+  .hold .bar i { height: 100%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--keep); }
+  .hold .bar b { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .hold .what { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+  .hold .loss { grid-template-columns: 3.6em minmax(0, 1fr); padding: 3px 0; }
+  .hold .loss .what { border-left: 3px solid var(--rust); padding-left: 10px; color: var(--rust); font-weight: 600; }
+  @media (max-width: 599px) {
+    .hold li:not(.loss) { grid-template-columns: 3.6em minmax(0, 1fr); row-gap: 1px; }
+    .hold li:not(.loss) .what { grid-column: 2; }
+  }
+
+  .forest { display: grid; gap: 28px; }
+  @media (min-width: 720px) { .forest { grid-template-columns: 1fr 1fr; } }
+  .fh { margin: 18px 0 10px !important; font-weight: 700; font-size: 13.5px; }
+  .forest .fh { margin-top: 0 !important; }
+  .forest ul { display: grid; gap: 6px; }
+  .forest li { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 3.4em; gap: 8px; align-items: center; }
+  .forest li.union { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--hair); font-weight: 700; }
+  .forest .track { height: 18px; border-bottom: 1px solid var(--hair); }
+  .forest .ci { inset: 8px auto 8px; height: 2px; border-radius: 1px; background: var(--keep-2); }
+  .forest .pt, .half .pt { inset: 50% auto auto; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--keep); }
+  .axis-l { display: flex; justify-content: space-between; margin: 4px 3.4em 0 5.2em !important; padding-inline: 8px; font-size: 11.5px; color: var(--ink-3); }
+
+  .forms { display: flex; height: 34px; gap: 2px; border-radius: 4px; overflow: hidden; }
+  .forms i { display: block; }
+  i.f0 { background: var(--keep); }
+  i.f1 { background: color-mix(in srgb, var(--keep) 62%, var(--keep-2)); }
+  i.f2 { background: var(--keep-2); }
+  i.f3 { background: color-mix(in srgb, var(--keep-2) 55%, var(--gone)); }
+  i.f4 { background: var(--gone); }
+  .studios li { grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) 3em; }
+  .studios .track { display: flex; background: var(--gone); border-radius: 2px; }
+  .studios .track i { position: static; border-radius: 0; }
+  .studios + .key { margin-top: 12px; }
+
+  .greek { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; align-items: end; }
+  .col { display: grid; gap: 6px; text-align: center; }
+  .col b { padding-top: 4px; border-top: 1px solid var(--hair); font-family: var(--font-serif); font-size: 17px; font-weight: 400; }
+  .col.run b { border-top: 3px solid var(--keep-2); font-weight: 700; }
+  .stack { display: flex; flex-direction: column-reverse; gap: 3px; }
+  .play { display: grid; place-items: center; min-height: 26px; padding: 2px; border-radius: 3px; font-size: 10.5px; line-height: 1.2; color: #fff; }
+  .play span { overflow: hidden; }
+  .play.sel { background: var(--keep); }
+  .play.alp { background: var(--keep-2); color: #221a11; }
+  @media (max-width: 759px) { .play span { display: none; } .play { min-height: 18px; } }
+  .rest { margin-top: 10px !important; font-size: 13px; color: var(--ink-3); }
+  .plays { display: none; margin-top: 12px; font-size: 13px; }
+  .plays div { display: grid; gap: 2px; margin-top: 6px; }
+  .plays dt { font-weight: 700; }
+  .plays dt i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 2px; }
+  @media (max-width: 759px) { .plays { display: block; } }
+
+  .langs li { grid-template-columns: 6em minmax(0, 1fr) 8.5em; }
+  .langs .track { height: 20px; background: var(--gone); border-radius: 2px; }
+  .langs .vals b { display: inline-block; min-width: 2.8em; font-size: 16px; }
+  .langs .vals small { display: block; font-size: 11px; color: var(--ink-3); }
+
+  .half li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 5.6em; gap: 12px; align-items: center; }
+  .half .track { height: 16px; border-bottom: 1px solid var(--hair); }
+  .half .range { inset: 7px auto 7px; height: 2px; background: var(--web); opacity: 0.55; }
+  .half .web .pt { background: var(--web); }
+  .half .web .nm, .half .web .vals { color: var(--web); }
+  .half .ax .track { border-bottom: 0; }
+  .half .ax b { position: absolute; translate: -50% 0; font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+  .half .ax b:first-child { translate: 0 0; }
+  @media (max-width: 599px) {
+    .half li { grid-template-columns: minmax(0, 1fr) 5.6em; row-gap: 0; }
+    .half .track { grid-row: 2; grid-column: 1 / -1; }
+    .half .ax .nm { display: none; }
+    .two li, .sui li { grid-template-columns: 5.5em minmax(0, 1fr); }
+    .two .vals, .sui .vals { grid-column: 2; }
+  }
+</style>
+<script>
+  // a square of the ledger says which book it is
+  for (const root of document.querySelectorAll<HTMLElement>('[data-fig="ledger"]')) {
+    const told = root.querySelector<HTMLElement>("[data-told]")!;
+    let on: Element | null = null;
+    const say = (e: Event) => {
+      const i = (e.target as Element).closest("i[data-t]");
+      if (!i || i === on) return;
+      on?.classList.remove("on");
+      (on = i).classList.add("on");
+      told.textContent = i.getAttribute("data-t");
+    };
+    root.addEventListener("pointerover", say);
+    root.addEventListener("click", say);
+  }
+</script>

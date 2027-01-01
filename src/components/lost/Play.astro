@@ -1,0 +1,254 @@
+---
+/** The figures the reader plays: guess, draw manuscripts, re-judge the tombs, share out copies, run a library. */
+import Plate from "./Plate.astro";
+import type { Lang } from "../../i18n/ui";
+import D from "../../data/studies/lost-works-data.json";
+
+interface Props {
+  lang: Lang;
+  id: "guess" | "draw" | "tombs" | "even" | "copies" | "pavilion" | "drawweb";
+}
+const { lang, id } = Astro.props;
+const zh = lang === "zh";
+const t = (a: string, b: string) => (zh ? a : b);
+const data = {
+  guess: null,
+  draw: { sets: D.abundance, rows: D.kestemont.map((r) => [r.key, zh ? r.zh : r.en, r.S, r.estWorks]) },
+  tombs: { n: D.tombs.catalogue },
+  even: (() => {
+    const f = D.kestemont[0];
+    return { works: f.estWorks, docs: f.estDocs, p: f.docs, est: f.works };
+  })(),
+  copies: null,
+  pavilion: null,
+  drawweb: { pew: D.web.pew, wei: D.web.weibull },
+}[id];
+const K = D.kestemont;
+---
+
+{id === "guess" && (
+  <Plate id="fig-guess" title={t("先猜一猜：汉代那六类书，今天各还能读到几成？", "Guess first: how much of each of the six kinds of Han books can still be read?")} sub={t("拖动每一条，猜完点“揭晓”。", "Set each bar, then press reveal.")}>
+    <div class="guess" data-fig="guess">
+      {D.han.by.map((b, i) => (
+        <label>
+          <span class="nm">{zh ? b.zh : b.en}<small>{t(`${b.n} 部`, `${b.n} titles`)}</small></span>
+          <span class="slot">
+            <input type="range" min="0" max="100" step="1" value="50" data-g={i} data-real={((b.now / b.n) * 100).toFixed(1)} aria-label={zh ? `${b.zh}还能读到的比例` : `Share of ${b.en} surviving`} />
+            <i class="truth" style={`--v:${(b.now / b.n) * 100}`} />
+          </span>
+          <output>50%</output>
+        </label>
+      ))}
+      <p class="ctl"><button type="button" class="go" data-reveal>{t("揭晓", "Reveal")}</button><button type="button" data-again hidden>{t("重猜", "Guess again")}</button></p>
+      <p class="verdict" data-verdict aria-live="polite" />
+    </div>
+    <Fragment slot="note">{t("“读得到”指传世或部分传世。红线是实际比例。", "“Read” means transmitted wholly or partly. The red mark is the actual share.")}</Fragment>
+  </Plate>
+)}
+
+{id === "draw" && (
+  <Plate id="fig-draw" title={t("亲手撒网：一件件抽出抄本，看“没见过的”怎样被估出来", "Cast the net: draw manuscripts one by one and watch the unseen being estimated")} sub={t("从这种语言现存的抄本里不放回地抽。每个方格是一部抽到过的作品，颜色越深见到次数越多。", "Draw, without replacement, from the surviving manuscripts of a language. Each square is a work met; darker means met more often.")}>
+    <div class="draw" data-fig="draw">
+      <script type="application/json" set:html={JSON.stringify(data)} />
+      <div class="ctl" role="group" aria-label={t("语言", "Language")}>
+        {K.map((r) => <button type="button" data-set={r.key} aria-pressed={r.key === "german" ? "true" : "false"}>{zh ? r.zh : r.en}</button>)}
+      </div>
+      <div class="ctl">
+        <button type="button" class="go" data-take="1">{t("抽 1 件", "Draw 1")}</button>
+        <button type="button" data-take="25">{t("抽 25 件", "Draw 25")}</button>
+        <button type="button" data-take="all">{t("全部抽完", "Draw all")}</button>
+        <button type="button" data-reset>{t("重来", "Start over")}</button>
+      </div>
+      <dl class="stats" aria-live="polite">
+        <div><dt class="lab">{t("抽出抄本", "Manuscripts drawn")}</dt><dd><b data-s="n">0</b> <small data-s="of" /></dd></div>
+        <div><dt class="lab">{t("见过的作品", "Works seen")}</dt><dd><b data-s="S">0</b></dd></div>
+        <div><dt class="lab">{t("只见过一次 f₁", "Seen once, f₁")}</dt><dd><b data-s="f1">0</b></dd></div>
+        <div><dt class="lab">{t("见过两次 f₂", "Seen twice, f₂")}</dt><dd><b data-s="f2">0</b></dd></div>
+        <div class="est"><dt class="lab">{t("估计原有作品（下限）", "Estimated works (lower bound)")}</dt><dd><b data-s="est">—</b></dd></div>
+      </dl>
+      <div data-plot />
+      <p class="net" data-net aria-hidden="true" />
+      <p class="last" data-last />
+    </div>
+    <Fragment slot="note">{t("抽样来自 Kestemont 团队公开的抄本计数[8]。虚线是抽到过的作品数，实线是 Chao1 估计，横线是用全部抄本算出的估计。", "Samples from the Kestemont team’s counts[8]. Dashed: works seen; solid: Chao1; level line: the estimate from all the manuscripts.")}</Fragment>
+  </Plate>
+)}
+
+{id === "tombs" && (
+  <Plate id="fig-tombs" title={t("逐种改判：墓里的书，有多少在汉代书单上？", "Judge them yourself: how many books from the tombs are on the Han list?")} sub={t(`${D.tombs.found} 种出土文本的认定是本研究给的初值，可以逐条改。下面的总数按标记重捕公式实时重算。`, `The ${D.tombs.found} judgements are the study’s starting values; change any. The total below is recomputed by mark-and-recapture.`)}>
+    <div class="tombs" data-fig="tombs">
+      <script type="application/json" set:html={JSON.stringify(data)} />
+      <div class="sum">
+        <div><span class="lab">{t("当时的书，估计共有", "Books in circulation, estimated")}</span><span class="num" data-total aria-live="polite">—</span></div>
+        <label class="maybe"><input type="checkbox" data-maybe /> {t("“拿不准”的也算对上", "Count the doubtful ones as matches")}</label>
+      </div>
+      <div class="whole" data-whole aria-hidden="true"><i class="w-only" /><i class="w-both" /><i class="w-tomb" /><i class="w-never" /></div>
+      <ul class="key"><li><i class="w-only" />{t("只在书单上", "List only")}</li><li><i class="w-both" />{t("两边都有", "Both")}</li><li><i class="w-tomb" />{t("只在墓里", "Tombs only")}</li><li><i class="w-never" />{t("两边都没见到（推算）", "Seen by neither (inferred)")}</li></ul>
+      {(["y", "m"] as const).map((tomb) => (
+        <details class="tomb" open={tomb === "y"}>
+          <summary class="fh">{tomb === "y" ? t(`银雀山一号墓（1972）· ${D.tombs.items.filter((x) => x.tomb === "y").length} 种`, `Yinqueshan Tomb 1 (1972) · ${D.tombs.items.filter((x) => x.tomb === "y").length} texts`) : t(`马王堆三号墓（1973）· ${D.tombs.items.filter((x) => x.tomb === "m").length} 种`, `Mawangdui Tomb 3 (1973) · ${D.tombs.items.filter((x) => x.tomb === "m").length} texts`)}</summary>
+          <ul class="items">
+            {D.tombs.items.filter((x) => x.tomb === tomb).map((x) => (
+              <li>
+                <span class="nm">{zh ? x.zh : x.en}<small>{zh ? x.why : x.whyEn}</small></span>
+                <span class="seg" role="group" aria-label={zh ? x.zh : x.en}>
+                  {(["yes", "maybe", "no"] as const).map((v) => <button type="button" data-v={v} aria-pressed={x.m === v ? "true" : "false"}>{v === "yes" ? t("在", "Yes") : v === "maybe" ? "?" : t("不在", "No")}</button>)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </div>
+    <Fragment slot="note">{t("Chapman 修正的 Lincoln–Petersen 估计：N = (书单 + 1)(出土 + 1) / (重合 + 1) − 1。两次“抓取”并不独立，结果只说明方向。[3]", "Chapman’s form of Lincoln–Petersen: N = (list + 1)(tombs + 1) / (overlap + 1) − 1. The two catches are not independent; read the direction, not the number.[3]")}</Fragment>
+  </Plate>
+)}
+
+{id === "even" && (
+  <Plate id="fig-even" title={t("同样多的抄本，分得越偏，活下来的作品越少", "Same number of manuscripts: the more lopsided the shares, the fewer works survive")} sub={t("以法语为例：原有约 415 部作品、2.7 万件抄本，每件活到今天的概率 5.4%。拖动滑块改变抄本在作品间的分配。", "Take French: about 415 works in 27,000 manuscripts, each surviving with probability 5.4%. Slide to change how the copies are shared.")}>
+    <div class="even" data-fig="even">
+      <script type="application/json" set:html={JSON.stringify(data)} />
+      <label class="sl"><span class="lab">{t("分配的偏斜程度", "How lopsided the shares are")}</span><input type="range" min="0" max="220" value="0" step="1" data-skew /><span class="ends"><span>{t("人人一样多", "Equal")}</span><span>{t("名作占去大半", "Famous works take most")}</span></span></label>
+      <div class="out2">
+        <div><span class="lab">{t("至少留下一件的作品", "Works keeping at least one copy")}</span><span class="num" data-surv aria-live="polite">97%</span></div>
+        <div><span class="lab">{t("抄得最多的一部 / 最少的一部", "Most / least copied work")}</span><span class="num" data-range>65 / 65</span></div>
+      </div>
+      <p class="lab">{t("一格一部作品，从抄得最多的排到最少的；颜色越深，至少留下一件的把握越大", "One square a work, from most copied to least; the darker, the likelier at least one copy survives")}</p>
+      <div class="shares" data-bars role="img" aria-label={t("各部作品能留下一件的把握", "Each work’s chance of keeping a copy")} />
+      <p class="lab">{t("法语实际估计：53.5%。把滑块拖到这一数值附近，看看需要多不均匀。", "The actual French estimate is 53.5%. Slide until you reach it and see how lopsided that is.")} <button type="button" data-actual>{t("跳到实际值", "Jump to it")}</button></p>
+    </div>
+    <Fragment slot="note">{t("情景推演：抄本数按幂律分配，总数固定。估计数字来自本研究复算[7]。", "A scenario: copies shared by a power law, total fixed. Figures from the recomputation[7].")}</Fragment>
+  </Plate>
+)}
+
+{id === "copies" && (
+  <Plate id="fig-copies" title={t("抄多少、放几处、有没有人接着抄：一千年后还剩什么", "How much is copied, where, and whether anyone goes on: what is left after a thousand years")} sub={t("200 部书，每百年结算一次：每件复本可能损毁，大灾来时毁掉一座楼里的全部，有人重抄的书补回原来的份数。", "200 books, a century a step: each copy may perish, a great fire destroys everything in one hall, and recopied books get their copies back.")}>
+    <div class="sim" data-fig="copies">
+      <div class="knobs">
+        <label><span class="lab">{t("每部书起初几件", "Copies of each book at first")} <output data-o="c">6</output></span><input type="range" min="1" max="30" value="6" data-k="c" /></label>
+        <label><span class="lab">{t("每百年每件损毁的概率", "Chance a copy perishes per century")} <output data-o="l">35%</output></span><input type="range" min="5" max="80" value="35" step="5" data-k="l" /></label>
+        <label><span class="lab">{t("大灾间隔（年）", "Years between great fires")} <output data-o="f">200</output></span><input type="range" min="0" max="500" value="200" step="100" data-k="f" /></label>
+        <label><span class="lab">{t("藏在几座楼里", "Number of halls")} <output data-o="h">4</output></span><input type="range" min="1" max="8" value="4" data-k="h" /></label>
+        <label><span class="lab">{t("每百年有多少书被重抄", "Share of books recopied per century")} <output data-o="r">30%</output></span><input type="range" min="0" max="100" value="30" step="5" data-k="r" /></label>
+      </div>
+      <p class="ctl"><button type="button" class="go" data-run>{t("再跑一次", "Run again")}</button></p>
+      <div class="out2"><div><span class="lab">{t("一千年后还有书可读（40 次平均）", "Books left after 1,000 years (mean of 40 runs)")}</span><span class="num" data-res aria-live="polite">—</span></div></div>
+      <div data-plot />
+      <p class="lab">{t("其中一次的结果：亮格是一千年后还在的书", "One of the runs: lit squares are books still there after a thousand years")}</p>
+      <p class="net" data-net aria-hidden="true" />
+    </div>
+    <Fragment slot="note">{t("情景推演，参数不代表任何历史时期。它用来看机制：复本、分散和重抄分别起多大作用。", "A scenario; the settings stand for no period. It shows how copies, halls and recopying each act.")}</Fragment>
+  </Plate>
+)}
+
+{id === "pavilion" && (
+  <Plate id="fig-pavilion" title={t("替乾隆做一次决定：七部书放哪儿", "Decide for Qianlong: where should seven sets go?")} sub={t("点地点把一部书放进去，可以重复放。然后按设定的风险推演 250 年，跑 4000 次。", "Click a place to put a set there; several may share one. Then run 250 years of the stated risks, 4,000 times.")}>
+    <div class="pav" data-fig="pavilion" data-lang={lang}>
+      <div class="places" data-places />
+      <p class="ctl">
+        <button type="button" data-preset="history">{t("照乾隆的放法", "As Qianlong did")}</button>
+        <button type="button" data-preset="one">{t("全放紫禁城", "All in the Forbidden City")}</button>
+        <button type="button" data-preset="south">{t("全放江南", "All in the south")}</button>
+        <button type="button" data-preset="clear">{t("清空", "Clear")}</button>
+      </p>
+      <p class="ctl"><button type="button" class="go" data-run>{t("推演 250 年", "Run 250 years")}</button><span data-left class="lab" /></p>
+      <div class="out2" aria-live="polite">
+        <div><span class="lab">{t("至少留下一部", "At least one set survives")}</span><span class="num" data-any>—</span></div>
+        <div><span class="lab">{t("平均留下几部", "Sets surviving on average")}</span><span class="num" data-mean>—</span></div>
+      </div>
+      <div class="hist" data-hist aria-hidden="true" />
+      <ol class="story" data-story />
+      <p class="lab">{t("真实历史：三部完好（文渊、文津、文溯），一部散失后补抄（文澜），三部全毁（文源、文宗、文汇）。[10]", "What happened: three came through (Wenyuan, Wenjin, Wensu), one was scattered and recopied (Wenlan), three were destroyed.[10]")}</p>
+    </div>
+    <Fragment slot="note">{t("情景推演。每 50 年：各楼单独失火或盗毁 6%；地区兵祸京师 18%、江南 22%、关外 10%、塞外 8%，兵祸中该地区每座楼有七成毁掉。这些数字是为演示设定的。", "A scenario. Every 50 years: each hall burns or is looted with 6%; war strikes the capital with 18%, the south 22%, Manchuria 10%, the frontier 8%, and destroys each hall there with 70%. These rates are set for illustration.")}</Fragment>
+  </Plate>
+)}
+
+{id === "drawweb" && (
+  <Plate id="fig-drawweb" title={t("画一条你认为的曲线：网页过几年还打得开？", "Draw your own curve: how long does a web page keep loading?")} sub={t("从左上角（刚发布，100%）开始，按住往右拖。键盘：左右选年份，上下改数值。", "Start at the top left (new, 100%) and drag to the right. Keys: left and right pick a year, up and down change it.")}>
+    <div class="dw" data-fig="drawweb" data-lang={lang}>
+      <script type="application/json" set:html={JSON.stringify(data)} />
+      <div data-plot />
+      <p class="ctl"><button type="button" class="go" data-reveal disabled>{t("和实测比一比", "Compare with the data")}</button><button type="button" data-reset>{t("重画", "Redraw")}</button></p>
+      <p class="verdict" data-verdict aria-live="polite" />
+    </div>
+    <Fragment slot="note">{t("圆点是皮尤 2023 年 10 月的实测，实线是威布尔拟合。[16] 注意各点是不同年份抽出的不同网页。", "Dots: Pew’s measurements of October 2023; line: the Weibull fit.[16] Each dot is a different sample of pages.")}</Fragment>
+  </Plate>
+)}
+
+<script>
+  import { initPlay } from "../../scripts/lost/figures";
+  initPlay(document);
+</script>
+
+<style>
+  .guess label { display: grid; grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) 3.4em; gap: 12px; align-items: center; margin-bottom: 6px; }
+  .nm small { display: block; font-size: 11.5px; color: var(--ink-3); }
+  .slot { position: relative; display: block; }
+  .truth { position: absolute; top: 4px; bottom: 4px; left: calc(var(--v) * 1% + (8px - var(--v) * 0.16px)); width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--rust); opacity: 0; transform: scaleY(0.2); transition: opacity 400ms, transform 400ms; }
+  .guess[data-shown] .truth { opacity: 1; transform: scaleY(1.4); }
+  .guess output { font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
+  .verdict { min-height: 1.6em; font-size: 15px; }
+
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin-bottom: 14px !important; }
+  @media (min-width: 640px) { .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .stats dd b { font-family: var(--font-serif); font-size: 30px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .stats dd small { font-size: 12px; color: var(--ink-3); }
+  .stats .est dd b { color: var(--keep); }
+  .net { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 12px !important; min-height: 12px; }
+  .net :global(i) { width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--keep) 38%, var(--ground)); }
+  .net :global(i.k2) { background: color-mix(in srgb, var(--keep) 68%, var(--ground)); }
+  .net :global(i.k3) { background: var(--keep); }
+  .net :global(i.off) { background: var(--gone); opacity: 0.55; }
+  .net :global(i.new) { outline: 2px solid var(--ink); }
+  .last { min-height: 1.6em; margin-top: 10px !important; font-size: 13px; color: var(--ink-3); }
+
+  .sum { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
+  .sum .num { display: block; }
+  .maybe { display: flex; gap: 8px; align-items: center; font-size: 13.5px; min-height: 40px; }
+  .whole { display: flex; height: 26px; gap: 2px; margin: 14px 0 10px; border-radius: 4px; overflow: hidden; }
+  .whole i { transition: flex-grow 400ms; flex-basis: 0; min-width: 2px; }
+  .w-only { background: var(--keep-2); }
+  .w-both { background: var(--keep); }
+  .w-tomb { background: var(--web); }
+  .w-never { background: var(--gone); }
+  .key i:is(.w-only, .w-both, .w-tomb, .w-never) { display: inline-block; }
+  .fh { margin: 18px 0 6px !important; font-weight: 700; font-size: 13.5px; }
+  summary.fh { min-height: 32px; cursor: pointer; }
+  .items { display: grid; gap: 2px 22px; }
+  @media (min-width: 860px) { .items { grid-template-columns: 1fr 1fr; } }
+  .items li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--hair); }
+  .items .nm { font-size: 13.5px; }
+  .items .nm small { line-height: 1.35; }
+  .seg { display: flex; }
+  .seg button { min-height: 32px !important; min-width: 38px; padding: 2px 8px !important; border-radius: 0 !important; font-size: 12.5px !important; }
+  .seg button:first-child { border-radius: 6px 0 0 6px !important; }
+  .seg button:last-child { border-radius: 0 6px 6px 0 !important; }
+  .seg button + button { border-left: 0 !important; }
+
+  .sl { display: block; }
+  .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+  .out2 { display: flex; flex-wrap: wrap; gap: 12px 44px; margin: 14px 0; }
+  .out2 .num { display: block; }
+  .shares { display: grid; grid-template-columns: repeat(auto-fill, minmax(11px, 1fr)); gap: 2px; margin: 8px 0 16px; }
+  .shares :global(i) { aspect-ratio: 1; border-radius: 2px; background: color-mix(in srgb, var(--keep) calc(var(--a) * 100%), var(--gone)); }
+
+  .knobs { display: grid; gap: 10px 28px; margin-bottom: 14px; }
+  @media (min-width: 720px) { .knobs { grid-template-columns: 1fr 1fr; } }
+  .knobs output { float: right; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  @media (min-width: 560px) { .places { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 960px) { .places { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+  .places :global(button) { display: grid; gap: 4px; justify-items: start; min-height: 76px; padding: 9px 11px; border-radius: 8px; text-align: left; }
+  .places :global(button span) { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+  .places :global(button em) { display: flex; gap: 3px; min-height: 12px; font-style: normal; }
+  .places :global(button em i) { width: 9px; height: 13px; border-radius: 2px; background: var(--keep); }
+  .hist { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; align-items: end; height: 110px; margin-bottom: 6px; }
+  .hist :global(div) { display: grid; align-content: end; justify-items: center; gap: 2px; height: 100%; font-size: 11.5px; color: var(--ink-3); }
+  .hist :global(i) { width: 100%; border-radius: 3px 3px 0 0; background: var(--keep-2); }
+  .hist :global(div:first-child i) { background: var(--rust); }
+  .story { display: grid; gap: 3px; margin: 10px 0 !important; font-size: 13px; color: var(--ink-2); }
+
+  .dw [data-plot] { touch-action: none; cursor: crosshair; }
+</style>
