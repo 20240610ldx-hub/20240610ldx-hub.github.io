@@ -31,7 +31,7 @@ export const waterDownload: DownloadInfo = {
       path: `${base}/water-regions.csv`, format: "CSV", title: t("八个电网区的三种换算", "Eight grid regions, three rules"),
       about: t("本文按 Lee 等 2018 的表换算。", "Our recalculation from Lee et al. 2018."),
       fields: [
-        ["region, name_zh", t("区域代号与中文名；US 为全美。", "Region code and Chinese name; US is the national grid.")],
+        ["region, name_zh, name_en", t("区域代号与中英文名；US 为全美。", "Region code and names in Chinese and English; US is the national grid.")],
         ["none_…, shared_…, all_L_per_kWh", t("水库蒸发不记、按用途分摊、全记时的电网系数（升/度）。", "Grid factor with none, shared or all reservoir evaporation charged (L/kWh).")],
         ["hydro_share_pct", t("水电占该区发电量的百分比。", "Hydro's share of generation in the region, %.")],
       ],

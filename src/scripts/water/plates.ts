@@ -1,17 +1,18 @@
-/** Path-traced sets. tools/water/film/ renders a shot as a few keyframes, each a picture and a grid of depths. Here the
- *  grid is stood up in the world and looked at from the reader's own camera, so that between keyframes near things still
- *  move against far ones. Frames are fetched as they are needed, nearest first. */
+/** Path-traced sets. tools/water/film/ renders a shot as a few keyframes, each a picture and its depth. The engine stands
+ *  each up in the world and looks at it from the reader's own camera, so that between keyframes near things still move
+ *  against far ones. Frames are fetched as they are needed, nearest first. */
+import type { Renderer } from "./engine";
 import type { V3 } from "./geo";
 
-export interface PlateKey { p: number; pos: V3; r: V3; u: V3; f: V3; tx: number; ty: number; near: number; far: number; grid: [number, number]; mask?: number }
+export interface PlateKey { p: number; pos: V3; r: V3; u: V3; f: V3; tx: number; ty: number; near: number; far: number; mask?: number }
 export interface PathKey { p: number; at: V3; to: V3; tx: number; ty: number }
 export interface PlateShot { w: number; h: number; overscan: number; keys: PlateKey[]; path: PathKey[] }
 export interface PlateDoc { shots: Record<string, PlateShot>; emitters?: { steam: number[][]; stack: number[][]; devil: number[][] }; lines?: number[]; sun?: V3 }
-export interface Frame { key: PlateKey; vao: WebGLVertexArrayObject; vbo: WebGLBuffer; ibo: WebGLBuffer; tex: WebGLTexture; halo: WebGLTexture; mask: WebGLTexture | null; plain: number; front: number; back: number; used: number }
+export interface Frame { key: PlateKey; tex: WebGLTexture; depth: WebGLTexture; mask: WebGLTexture | null; w: number; h: number; used: number }
 
 const BASE = "/water/plates/";
 // frames held on the graphics card at once: fewer on a phone, whose memory is shared and small
-const MOST = matchMedia("(max-width: 760px)").matches ? 20 : 34;
+const MOST = matchMedia("(max-width: 760px)").matches ? 16 : 26;
 const TRIES = 3; // and then a frame or a set that will not come is left alone
 
 const docs = new Map<string, Promise<PlateDoc>>();
@@ -26,22 +27,6 @@ const bytes = async (url: string) => {
   return r.blob();
 };
 const picture = async (url: string) => createImageBitmap(await bytes(url), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
-/** the grids of disparities (near, then near minus far), each packed as zigzagged second differences across and down;
- *  returned in 65535ths of the nearest thing's */
-async function depths(url: string, w: number, h: number) {
-  const blob = await bytes(url);
-  const raw = new Uint16Array(await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-  const q = new Uint16Array(raw.length);
-  for (let i = 0, row = 0; i < raw.length; i++) {
-    const x = i % w, y = ((i / w) | 0) % h;
-    if (!x) row = 0;
-    row += (raw[i] >>> 1) ^ -(raw[i] & 1);
-    q[i] = row + (y ? q[i - w] : 0);
-  }
-  for (let i = 0; i < q.length; i++) q[i] *= 16;
-  return q;
-}
-
 interface Job { stage: PlateStage; i: number; rank: number }
 let queue: Job[] = [];
 let busy = 0;
@@ -95,7 +80,10 @@ export class PlateStage {
   private ranked = 0;
   private at = -1;
 
-  constructor(public gl: WebGL2RenderingContext, public set: string, public name: string, public tall: boolean, private changed: () => void) {}
+  constructor(public R: Renderer, public set: string, public name: string, public tall: boolean, private changed: () => void) {}
+  private get gl() {
+    return this.R.gl;
+  }
 
   private async open() {
     if (this.asked) return;
@@ -131,13 +119,13 @@ export class PlateStage {
     pump();
   }
 
-  private texture(src: TexImageSource, exact = false) {
+  private texture(src: TexImageSource) {
     const gl = this.gl, t = gl.createTexture()!;
     gl.activeTexture(gl.TEXTURE7);
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, exact ? gl.NEAREST : gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, exact ? gl.NEAREST : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
@@ -145,83 +133,14 @@ export class PlateStage {
 
   async load(i: number) {
     const key = this.shot!.keys[i], tag = `${this.name}${this.tall && this.doc!.shots[`${this.name}-tall`] ? "-tall" : ""}-${i}`;
-    const [gx, gy] = key.grid;
-    const [pic, raw, halo, mask] = await Promise.all([
+    const [pic, depth, mask] = await Promise.all([
       picture(`${BASE}${tag}.avif`),
-      depths(`${BASE}${tag}.bin`, gx + 1, gy + 1),
-      picture(`${BASE}${tag}-h.png`),
+      picture(`${BASE}${tag}-z.avif`),
       key.mask ? picture(`${BASE}${tag}-m.avif`) : Promise.resolve(null),
     ]);
-    const gl = this.gl;
-    // The grid stood up: each corner along its ray, as far as its disparity says. A corner beside a silhouette has two,
-    // the near surface's and, `drop` below it, the background's. A cell with two at all four corners is drawn twice, the
-    // near sheet showing its own pixels and the far sheet the rest (the map says which is which), so that an edge is cut
-    // where the picture has it and nothing is stretched across it.
-    const n = (gx + 1) * (gy + 1), W = gx + 1, S = 5;
-    const q = raw.subarray(0, n), drop = raw.subarray(n);
-    const verts = new Float32Array(n * S), extra: number[] = [];
-    const stand = (k: number, d: number, out: number[] | Float32Array, o: number) => {
-      const x = k % W, j = (k / W) | 0;
-      const nx = (2 * x) / gx - 1, ny = 1 - (2 * j) / gy;
-      const z = d ? Math.min(18000, (key.near * 65535) / d) : 18000;
-      for (let a = 0; a < 3; a++) out[o + a] = key.pos[a] + (key.f[a] + key.r[a] * nx * key.tx + key.u[a] * ny * key.ty) * z;
-      out[o + 3] = x / gx;
-      out[o + 4] = j / gy;
-    };
-    for (let k = 0; k < n; k++) stand(k, q[k], verts, k * S);
-    const two = (k: number) => drop[k] > 2 + 0.04 * q[k];
-    const behind = new Map<number, number>();
-    const far = (k: number) => {
-      let i = behind.get(k);
-      if (i === undefined) {
-        i = n + extra.length / S;
-        const o = extra.length;
-        extra.length += S;
-        stand(k, q[k] - drop[k], extra, o);
-        behind.set(k, i);
-      }
-      return i;
-    };
-    const plain: number[] = [], front: number[] = [], back: number[] = [];
-    const quad = (list: number[], a: number, b: number, c: number, d: number) => list.push(a, c, d, a, d, b);
-    for (let j = 0; j < gy; j++)
-      for (let x = 0; x < gx; x++) {
-        const a = j * W + x, b = a + 1, c = a + W, d = c + 1;
-        const twos = +two(a) + +two(b) + +two(c) + +two(d);
-        if (!twos) quad(plain, a, b, c, d);
-        else if (twos === 4) {
-          quad(front, a, b, c, d);
-          quad(back, far(a), far(b), far(c), far(d));
-        } else {
-          // beside an edge, not across it: every corner takes the side that its single neighbours are on
-          const ref = [a, b, c, d].reduce((sum, k) => sum + (two(k) ? 0 : q[k]), 0) / (4 - twos);
-          const side = (k: number) => (two(k) && Math.abs(q[k] - drop[k] - ref) < Math.abs(q[k] - ref) ? far(k) : k);
-          quad(plain, side(a), side(b), side(c), side(d));
-        }
-      }
-    const all = new Float32Array(verts.length + extra.length);
-    all.set(verts);
-    all.set(extra, verts.length);
-    const index = new Uint32Array(plain.length + front.length + back.length);
-    index.set(plain);
-    index.set(front, plain.length);
-    index.set(back, plain.length + front.length);
-    const vao = gl.createVertexArray()!;
-    gl.bindVertexArray(vao);
-    const vbo = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
-    const ibo = gl.createBuffer()!;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
-    gl.bindVertexArray(null);
-    const f: Frame = { key, vao, vbo, ibo, tex: this.texture(pic), halo: this.texture(halo, true), mask: mask ? this.texture(mask) : null, plain: plain.length, front: front.length, back: back.length, used: performance.now() };
+    const f: Frame = { key, tex: this.texture(pic), depth: this.R.plateDepth(depth), mask: mask ? this.texture(mask) : null, w: depth.width, h: depth.height, used: performance.now() };
     pic.close();
-    halo.close();
+    depth.close();
     mask?.close();
     this.frames[i] = f;
     held.push(f);
@@ -238,11 +157,8 @@ export class PlateStage {
       if (at < 0) return;
       const [f] = held.splice(at, 1);
       gl.deleteTexture(f.tex);
-      gl.deleteTexture(f.halo);
+      gl.deleteTexture(f.depth);
       if (f.mask) gl.deleteTexture(f.mask);
-      gl.deleteBuffer(f.vbo);
-      gl.deleteBuffer(f.ibo);
-      gl.deleteVertexArray(f.vao);
       f.used = -1;
     }
   }

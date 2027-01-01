@@ -2,7 +2,7 @@
     world, water, light and vapour; then shade in the corners, glow, soft focus and shafts; and between two sets, the
     change from one into the other. */
 import { ahead, camera, mul, program, sunView, type Prog } from "../gl";
-import { AO_F, DEPTH_F, DEVELOP_F, DOF_F, DOWN_F, EVAP_F, EVAP_V, FINAL_F, FLOW_F, GLASS_F, LINE_F, LINE_V, PDEV_F, PLATE_F, PLATE_V, PMIX_F, POST_V, PUFF_F, PUFF_V, RAYS_F, SKY_F, SKY_V, SOLID_F, SOLID_V, UP_F, WATER_F } from "./glsl";
+import { AO_F, DEPTH_F, DEVELOP_F, DOF_F, DOWN_F, EVAP_F, EVAP_V, FINAL_F, FLOW_F, GLASS_F, LINE_F, LINE_V, PDEV_F, PLATE_F, PLATE_V, PMIX_F, PREP_F, POST_V, PUFF_F, PUFF_V, RAYS_F, SKY_F, SKY_V, SOLID_F, SOLID_V, UP_F, WATER_F } from "./glsl";
 import { Geo, INST, STRIDE, crossv, norm, place, rng, sub, type V3 } from "./geo";
 import type { Frame, PlateStage } from "./plates";
 
@@ -97,7 +97,7 @@ export class Renderer {
     await ahead(gl, [
       [SOLID_V, SOLID_F, loc], [SOLID_V, DEPTH_F, loc], [SOLID_V, GLASS_F, loc], [SOLID_V, WATER_F, loc], [SOLID_V, FLOW_F, loc],
       [SKY_V, SKY_F], [PUFF_V, PUFF_F, ["c", "a0", "a1", "a2", "a3"]], [POST_V, AO_F], [POST_V, DOWN_F], [POST_V, UP_F], [POST_V, DOF_F],
-      [POST_V, RAYS_F], [POST_V, DEVELOP_F], [POST_V, FINAL_F], [EVAP_V, EVAP_F, ["c"]], [PLATE_V, PLATE_F, ["p", "uv"]], [LINE_V, LINE_F, ["c", "a", "b", "r", "tint"]], [POST_V, PDEV_F], [POST_V, PMIX_F],
+      [POST_V, RAYS_F], [POST_V, DEVELOP_F], [POST_V, FINAL_F], [EVAP_V, EVAP_F, ["c"]], [PLATE_V, PLATE_F], [LINE_V, LINE_F, ["c", "a", "b", "r", "tint"]], [POST_V, PDEV_F], [POST_V, PMIX_F], [POST_V, PREP_F],
     ]);
     return new Renderer(canvas, art());
   }
@@ -125,7 +125,8 @@ export class Renderer {
     P.dev = program(gl, POST_V, DEVELOP_F);
     P.fin = program(gl, POST_V, FINAL_F);
     P.evap = program(gl, EVAP_V, EVAP_F, ["c"]);
-    P.plate = program(gl, PLATE_V, PLATE_F, ["p", "uv"]);
+    P.plate = program(gl, PLATE_V, PLATE_F);
+    P.prep = program(gl, POST_V, PREP_F);
     P.line = program(gl, LINE_V, LINE_F, ["c", "a", "b", "r", "tint"]);
     P.pdev = program(gl, POST_V, PDEV_F);
     P.pmix = program(gl, POST_V, PMIX_F);
@@ -247,6 +248,51 @@ export class Renderer {
     });
     gl.bindVertexArray(null);
     w.lines = { vao, n: data.length / 8 };
+  }
+
+  /** a depth picture of a path-traced frame, made ready for drawing (see PREP_F) */
+  plateDepth(src: ImageBitmap): WebGLTexture {
+    const gl = this.gl;
+    const out = this.float ? this.tex(src.width, src.height, gl.RG16F, gl.RG, gl.HALF_FLOAT, gl.NEAREST) : this.tex(src.width, src.height, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.NEAREST);
+    const raw = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D, raw);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out.fb);
+    gl.viewport(0, 0, out.w, out.h);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.useProgram(this.P.prep.p);
+    gl.uniform1i(this.P.prep.u.uSrc, 7);
+    gl.bindVertexArray(this.quad);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    gl.deleteTexture(raw);
+    gl.deleteFramebuffer(out.fb);
+    return out.t;
+  }
+
+  /** the indices of a sheet of w by h vertices, strip under strip; one for each size of depth picture */
+  private sheets = new Map<string, { vao: WebGLVertexArrayObject; n: number }>();
+  private sheet(w: number, h: number) {
+    const gl = this.gl, k = `${w}x${h}`;
+    let s = this.sheets.get(k);
+    if (!s) {
+      const ix = new Uint32Array((h - 1) * (2 * w + 1));
+      for (let y = 0, i = 0; y < h - 1; y++) {
+        for (let x = 0; x < w; x++) (ix[i++] = y * w + x), (ix[i++] = (y + 1) * w + x);
+        ix[i++] = 0xffffffff;
+      }
+      const vao = gl.createVertexArray()!;
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()!);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+      this.sheets.set(k, (s = { vao, n: ix.length }));
+    }
+    return s;
   }
 
   // ---------------------------------------------------------------- the surfaces drawn on
@@ -430,6 +476,7 @@ export class Renderer {
     const M = camera(cam.eye, cam.at, cam.fov, T.w / T.h, 0, 0, cam.near, cam.far) as Float32Array;
     this.M[slot] = M;
     const got = stage.pick(stage.p);
+    (window as any).__pick = got && [stage.name, stage.p, got.a.key.p, got.b?.key.p, got.s, stage.frames.filter(Boolean).length, stage.shot?.keys.length];
     const p = this.P.plate;
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms);
     gl.viewport(0, 0, T.w, T.h);
@@ -471,7 +518,7 @@ export class Renderer {
     gl.uniformMatrix4fv(p.u.uVP, false, M);
     gl.uniform1i(p.u.uTex, 2);
     gl.uniform1i(p.u.uMask, 3);
-    gl.uniform1i(p.u.uHalo, 4);
+    gl.uniform1i(p.u.uZ, 4);
     gl.uniform1f(p.u.uDusk, w.dusk);
     /** one keyframe into its layer */
     const paint = (f: Frame, layer: Layer) => {
@@ -483,15 +530,17 @@ export class Renderer {
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, f.mask ?? f.tex);
       gl.activeTexture(gl.TEXTURE4);
-      gl.bindTexture(gl.TEXTURE_2D, f.halo);
+      gl.bindTexture(gl.TEXTURE_2D, f.depth);
       gl.uniform4f(p.u.uPaint, w.paint[0], w.paint[1], w.paint[2], f.mask ? 1 : 0);
-      gl.bindVertexArray(f.vao);
-      let from = 0;
-      [f.plain, f.front, f.back].forEach((n, side) => {
-        gl.uniform1f(p.u.uSide, side);
-        if (n) gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, from * 4);
-        from += n;
-      });
+      const k = f.key;
+      gl.uniform3fv(p.u.uPos, k.pos);
+      gl.uniform3fv(p.u.uR, k.r);
+      gl.uniform3fv(p.u.uU, k.u);
+      gl.uniform3fv(p.u.uF, k.f);
+      gl.uniform3f(p.u.uLens, k.tx, k.ty, k.near);
+      const s = this.sheet(f.w, f.h);
+      gl.bindVertexArray(s.vao);
+      gl.drawElements(gl.TRIANGLE_STRIP, s.n, gl.UNSIGNED_INT, 0);
     };
     paint(two || !b || along < 0.5 ? a : b, T.layers[0]);
     if (two) paint(b!, T.layers[1]);

@@ -22,9 +22,9 @@ def main():
 
     with (OUT / "water-regions.csv").open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["region", "name_zh", "none_L_per_kWh", "shared_L_per_kWh", "all_L_per_kWh", "hydro_share_pct"])
+        w.writerow(["region", "name_zh", "name_en", "none_L_per_kWh", "shared_L_per_kWh", "all_L_per_kWh", "hydro_share_pct"])
         for r in DATA["grid"]["regions"]:
-            w.writerow([r["id"], r.get("zh", "全美国"), r["none"], r["split"], r["all"], r["hydroShare"]])
+            w.writerow([r["id"], r.get("zh", "全美国"), r.get("en", "United States"), r["none"], r["split"], r["all"], r["hydroShare"]])
 
     d = DATA["duel"]
     with (OUT / "water-halls.csv").open("w", newline="", encoding="utf-8-sig") as f:

@@ -100,8 +100,8 @@ const COLD: V3 = [0.42, 0.78, 1.0], WARM: V3 = [1.0, 0.5, 0.3], MAIN: V3 = [0.72
 function roomFlow(r: Renderer, w: World) {
   const R = rng(5), list: Puff[] = [];
   for (const s of [-1, 1]) {
-    runs(list, [[s * 1.35, 2.965, -35.5], [s * 1.35, 2.965, -1]], COLD, 2.4, 2.2, 0.022, R);
-    runs(list, [[s * 1.78, 2.965, -1], [s * 1.78, 2.965, -35.5]], WARM, 2.4, 2.2, 0.022, R);
+    runs(list, [[s * 0.84, 2.188, -32.9], [s * 0.84, 2.188, -2.8]], COLD, 2.4, 2.2, 0.014, R);
+    runs(list, [[s * 0.66, 2.188, -2.8], [s * 0.66, 2.188, -32.9]], WARM, 2.4, 2.2, 0.014, R);
   }
   r.puffs(w, list, "flow");
 }
@@ -127,7 +127,7 @@ function plate(id: string, o: Options): Scene {
   let dressed = false;
   const stage = (isTall: boolean) => {
     const make = () => {
-      const s: PlateStage = new PlateStage(renderer.gl, o.set, id, isTall, () => {
+      const s: PlateStage = new PlateStage(renderer, o.set, id, isTall, () => {
         if (!dressed && s.doc) {
           dressed = true;
           const doc = s.doc as PlateDoc & { marks?: Record<string, V3> };
@@ -178,7 +178,7 @@ export const grid: Scene = { ...campus("grid", { line: [-262, 40, 40], station: 
 export const dry: Scene = { ...campus("dry", { desert: [0, 18, -80], dry: [20, 17, -152] }), wipe: 6, edge: [0.9, 1.3, 2.0] };
 
 export const room: Scene = {
-  ...plate("room", { set: "hall", air: INDOOR, dress: roomFlow, marks: { rack: [1.0, 1.4, -9], loop: [1.35, 3.1, -13], return: [-1.78, 3.1, -12], unit: [0, 1.9, -37.4], pumps: [-1.85, 0.7, -37.3] } }),
+  ...plate("room", { set: "hall", air: INDOOR, dress: roomFlow, marks: { rack: [1.0, 1.4, -9], loop: [0.84, 2.22, -13], return: [-0.66, 2.22, -12], unit: [0, 1.9, -37.4], pumps: [-1.85, 0.7, -37.3] } }),
   wipe: 1,
   focus: { mark: "unit", of: "from" },
   edge: [0.5, 1.2, 2.4],

@@ -746,8 +746,9 @@ float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
   return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
 float grain(uvec2 p, uint t){ uint n = p.x*1597334673u + p.y*3812015801u + t*2798796415u; n = (n ^ (n >> 16u))*2246822519u; n ^= n >> 13u; return float(n >> 8u) / 16777215.0; }
-vec3 A(vec2 uv){ return texture(uA, uv).rgb; }
-vec3 B(vec2 uv){ return texture(uB, uv).rgb; }
+vec2 mir(vec2 u){ return 1.0 - abs(1.0 - mod(u, 2.0)); }
+vec3 A(vec2 uv){ return texture(uA, mir(uv)).rgb; }
+vec3 B(vec2 uv){ return texture(uB, mir(uv)).rgb; }
 void main(){
   vec2 uv = v*0.5+0.5;
   float asp = uAspect;
@@ -785,7 +786,7 @@ void main(){
     float front = mix(-0.45, 1.45, m*m*(3.0-2.0*m));
     float d = uv.x + (uv.y - 0.5)*0.35 - front + sag;
     float k = smoothstep(0.004, -0.004, d);
-    c = mix(A(uv + vec2(m*0.12, 0.0)), B(uv - vec2((1.0-m)*0.12, 0.0)), k);
+    c = mix(A(0.5 + (uv - 0.5)*(1.0 - 0.24*m) + vec2(m*0.12, 0.0)), B(0.5 + (uv - 0.5)*(0.76 + 0.24*m) - vec2((1.0-m)*0.12, 0.0)), k);
     float spark = exp(-pow((uv.y - (0.12 + 0.76*fract(uTime*0.5)))*9.0, 2.0));
     float jag = vnoise(vec2(uv.y*60.0, uTime*18.0)) - 0.5;
     float dj = d + jag*0.012*spark;
@@ -910,30 +911,69 @@ void main(){
 }
 `;
 
-/** a keyframe's grid stood up in the world and seen from the reader's camera */
+/** a keyframe stood up in the world, a vertex to every pixel of its depth, and seen from the reader's camera */
 export const PLATE_V = /* glsl */ `#version 300 es
 precision highp float;
-layout(location=0) in vec3 p;
-layout(location=1) in vec2 uv;
+precision highp int;
+uniform highp sampler2D uZ;      // r: root of the disparity (1 at the nearest thing); g: which side of an edge
 uniform mat4 uVP;
-out vec2 vUv; out vec3 vW;
+uniform vec3 uPos, uR, uU, uF;   // where the frame was taken from and which way it looked
+uniform vec3 uLens;              // half width and height at unit distance, the nearest distance
+out vec2 vUv; out vec3 vW; out vec2 vJump;
 void main(){
-  vUv = uv; vW = p;
-  gl_Position = uVP * vec4(p, 1.0);
+  ivec2 size = textureSize(uZ, 0);
+  ivec2 q = ivec2(gl_VertexID % size.x, gl_VertexID / size.x);
+  vec4 t = texelFetch(uZ, q, 0);
+  vec2 uv = (vec2(q) + 0.5)/vec2(size);
+  // the rim of the sheet reaches the edge of the picture
+  uv = mix(uv, step(0.5, uv), vec2(float(q.x == 0 || q.x == size.x - 1), float(q.y == 0 || q.y == size.y - 1)));
+  float z = min(18000.0, uLens.z / max(t.r*t.r, 1e-5));
+  vec2 n = vec2(uv.x*2.0 - 1.0, 1.0 - uv.y*2.0);
+  vec3 w = uPos + (uF + uR*(n.x*uLens.x) + uU*(n.y*uLens.y))*z;
+  int code = int(t.g*4.0 + 0.5);
+  vJump = vec2(float(code & 1), float(code >> 1));
+  vUv = uv; vW = w;
+  gl_Position = uVP*vec4(w, 1.0);
+}
+`;
+
+/** a depth picture made ready: its eight-bit steps smoothed away on surfaces, and the two sides of every edge marked */
+export const PREP_F = /* glsl */ `#version 300 es
+precision highp float;
+precision highp int;
+uniform highp sampler2D uSrc;
+out vec4 o;
+float D(ivec2 p){ float s = texelFetch(uSrc, clamp(p, ivec2(0), textureSize(uSrc, 0) - 1), 0).r; return s*s; }
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy), last = textureSize(uSrc, 0) - 1;
+  float s0 = texelFetch(uSrc, p, 0).r, d0 = s0*s0, sum = 0.0, n = 0.0;
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+    float s = texelFetch(uSrc, clamp(p + ivec2(i, j), ivec2(0), last), 0).r;
+    if (abs(s - s0) < 0.0095) { sum += s*s; n += 1.0; }
+  }
+  // an edge: a step to the next pixel far larger than the steps on either side of it (a slope steps evenly)
+  float front = 0.0, back = 0.0;
+  for (int k = 0; k < 4; k++) {
+    ivec2 e = k == 0 ? ivec2(1, 0) : k == 1 ? ivec2(-1, 0) : k == 2 ? ivec2(0, 1) : ivec2(0, -1);
+    float a = D(p + e), jump = abs(d0 - a);
+    if (jump > 0.002 + 0.03*max(d0, a) && jump > 2.5*min(abs(a - D(p + 2*e)), abs(d0 - D(p - e))) + 0.001) {
+      if (d0 > a) front = 1.0; else back = 1.0;
+    }
+  }
+  o = vec4(sqrt(sum/n), (front + 2.0*back)/4.0, 0.0, 1.0);
 }
 `;
 export const PLATE_F = /* glsl */ `#version 300 es
 precision highp float;
-in vec2 vUv; in vec3 vW;
-uniform sampler2D uTex, uMask, uHalo;
-uniform float uDusk, uSide;   // side: 0 take all, 1 the near sheet, 2 the far sheet
+in vec2 vUv; in vec3 vW; in vec2 vJump;
+uniform sampler2D uTex, uMask;
+uniform float uDusk;
 uniform vec4 uPaint;   // share charged, strength, cell size, has mask
 out vec4 o;
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main(){
-  // the map of silhouettes: 1 belongs on the far sheet, 0.5 the mixed ring just outside the edge
-  float at = uSide > 0.5 ? texture(uHalo, vUv).r : 0.0;
-  if (uSide > 1.5 ? at < 0.75 : at > 0.75) discard;
+  // a triangle stretched from the near side of an edge to the far side shows nothing real
+  if (vJump.x > 0.0 && vJump.y > 0.0) discard;
   vec3 c = texture(uTex, vUv).rgb;
   if (uPaint.w > 0.5 && uPaint.y > 0.0) {
     float m = smoothstep(0.35, 0.65, texture(uMask, vUv).r);
@@ -957,7 +997,7 @@ void main(){
     c = mix(c, d, uDusk);
   }
   float e = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
-  o = vec4(c, uSide < 1.5 && at > 0.25 ? 0.3 : 0.5 + 0.5*smoothstep(0.0, 0.045, e));
+  o = vec4(c, 0.5 + 0.5*smoothstep(0.0, 0.045, e));
 }
 `;
 
@@ -1085,7 +1125,6 @@ void main(){
     d = w > 0.5 ? db : da;
   } else if (a.a > 0.4) { w = 0.0; c = a.rgb; d = da; }
   else if (b.a > 0.4) { w = 1.0; c = b.rgb; d = db; }
-  else if (max(a.a, b.a) > 0.1) { bool first = a.a >= b.a; w = first ? 0.0 : 1.0; c = first ? a.rgb : b.rgb; d = first ? da : db; }
   else {
     // neither saw behind here: borrow from whatever stands farthest close by
     vec2 px = 1.0/vec2(textureSize(uA, 0));
@@ -1096,8 +1135,8 @@ void main(){
         float g = float(k)*0.7854 + float(r)*0.4;
         vec2 q = uv + vec2(cos(g), sin(g))*float(r*r)*px;
         vec4 s = texture(uA, q); float z = texture(uDA, q).r;
-        if (s.a > 0.1 && z > best) { best = z; c = s.rgb; d = z; }
-        if (uCam.w > 0.5) { s = texture(uB, q); z = texture(uDB, q).r; if (s.a > 0.1 && z > best) { best = z; c = s.rgb; d = z; } }
+        if (s.a > 0.4 && z > best) { best = z; c = s.rgb; d = z; }
+        if (uCam.w > 0.5) { s = texture(uB, q); z = texture(uDB, q).r; if (s.a > 0.4 && z > best) { best = z; c = s.rgb; d = z; } }
       }
     }
   }

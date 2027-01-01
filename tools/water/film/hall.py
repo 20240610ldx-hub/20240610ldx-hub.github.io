@@ -139,7 +139,7 @@ def hall_materials():
         extinguisher=pbr("extinguisher", srgb("#b8231b"), 0.28, coat=0.6),
         glass_thin=thin_glass(),
         strip=emissive("strip", (1.0, 0.96, 0.9), 14.0),
-        aisle_strip=emissive("aisle-strip", (0.9, 0.95, 1.0), 6.0),
+        aisle_strip=emissive("aisle-strip", (0.9, 0.95, 1.0), 3.5),
         floor_line=emissive("floor-line", (0.12, 0.45, 1.0), 9.0),
         lcd=emissive("lcd", (0.35, 0.95, 0.75), 1.6),
         led_g=emissive("led-green", (0.1, 1.0, 0.35), 14.0),
@@ -258,58 +258,41 @@ def drawn_tray(b, y):
         b.box((x, yy, z + 0.008), (x + 0.012, yy + 0.008, z + 0.015), M["chip"])
 
 
-def overhead(b, rng):
+def containment(b):
+    """the cold aisle shut in: a flat roof on the rack tops, pipes and lights flush under it. Nothing hangs free near the
+    camera, so the browser can move between two frames without uncovering anything. The hall overhead stays far and plain"""
     M = F.M
-    y0, y1 = 1.0, 35.5
+    y0, y1, Z = 2.66, 33.0, 2.298
+    b.box((-1.0, y0, Z), (1.0, y1, 2.37), M["panel"])
+    for y in np.arange(y0, y1 - 0.5, 1.24):
+        b.box((-0.99, y, Z - 0.004), (0.99, y + 0.02, Z), M["band"])
+        b.box((-0.2, y + 0.14, Z - 0.007), (0.2, y + 1.1, Z), M["aisle_strip"])
     for s in (-1, 1):
-        for x, mat, z in ((s * 1.35, M["pipe_cold"], 3.06), (s * 1.78, M["pipe_hot"], 3.06)):
-            F.path(b, [(x, y0, z), (x, y1, z)], 0.085, mat, 16)
-            for y in np.arange(y0 + 0.5, y1, 3.1):
-                b.tube((x, y, z), (x, y + 0.09, z), 0.115, 0.115, M["steel"], 16)
-                F.rod(b, (x, y + 1.2, z + 0.08), (x, y + 1.2, 4.9), 0.012, M["steel"], 6)
-                b.box((x - 0.12, y + 1.16, z - 0.115), (x + 0.12, y + 1.24, z - 0.085), M["steel"])
+        # cold supply (blue, by the racks) and warm return (red) in each corner, clipped to the roof
+        for x, mat in ((s * 0.84, M["pipe_cold"]), (s * 0.66, M["pipe_hot"])):
+            F.path(b, [(x, y0 + 0.1, 2.243), (x, y1, 2.243)], 0.048, mat, 20)
+            for y in np.arange(y0 + 0.45, y1 - 0.2, 1.24):
+                b.box((x - 0.058, y, 2.19), (x + 0.058, y + 0.035, Z), M["steel"])
         for y in ROW_Y:
-            for x, mat, dy in ((s * 1.35, M["pipe_cold"], -0.12), (s * 1.78, M["pipe_hot"], 0.12)):
-                F.path(b, [(x, y + dy, 2.98), (x, y + dy, 2.82), (s * 1.95, y + dy * 1.6, 2.55), (s * 2.0, y + dy * 1.6, 2.32)], 0.021, M["hose"], 8)
-                b.tube((x, y + dy, 2.995), (x, y + dy, 2.93), 0.035, 0.035, M["steel"], 10)
-                b.tube((x, y + dy, 2.91), (x, y + dy, 2.86), 0.028, 0.028, mat, 10)
-        # fibre trays and busway
-        x = s * 1.15
-        b.box((x - 0.2, y0, 2.58), (x + 0.2, y1, 2.6), M["tray"])
-        for e in (-0.2, 0.19):
-            b.box((x + e, y0, 2.6), (x + e + 0.012, y1, 2.68), M["tray"])
-        for k in range(7):
-            yy = np.linspace(y0, y1, 90)
-            xx = x - 0.14 + k * 0.046 + 0.012 * np.sin(yy * 2.3 + k)
-            F.path(b, [(float(a), float(c), 2.615 + 0.004 * k % 0.02) for a, c in zip(xx, yy)][::3], 0.008, M["hose" if k % 3 else "pipe_cold"], 5)
-        b.box((s * 2.35 - 0.09, y0, 3.42), (s * 2.35 + 0.09, y1, 3.56), M["busway"])
-        for y in ROW_Y[::3]:
-            b.box((s * 2.35 - 0.11, y - 0.14, 3.3), (s * 2.35 + 0.11, y + 0.14, 3.44), M["handle"])
-            F.path(b, [(s * 2.35, y, 3.3), (s * 2.1, y, 2.7), (s * 2.0, y, 2.32)], 0.016, M["hose"], 6)
-    for x in (-0.9, 0.9):
-        for y in np.arange(2.8, 32.0, 2.48):
-            b.box((x - 0.022, y + 0.05, 2.292), (x + 0.022, y + 1.98, 2.32), M["aisle_strip"])
-        b.box((x - 0.006, 2.7, 0.012), (x + 0.006, 32.8, 0.024), M["floor_line"])
-    # the glazed roof of the cold aisle and its doors at the far end
-    panes = Build()  # apart, so that the depth pass can leave them out and what flows above stays in sight
-    for y in np.arange(3.0 - 0.31, 33.0, 1.24):
-        panes.add([(-0.95, y + 0.02, 2.34), (0.95, y + 0.02, 2.34), (0.95, y + 1.22, 2.34), (-0.95, y + 1.22, 2.34)], [[0, 1, 2, 3]], M["glass_thin"])
-        b.box((-0.97, y, 2.32), (0.97, y + 0.03, 2.37), M["rack"])
-    for x in (-0.95, 0.95):
-        b.box((x - 0.025, 33.0, 0), (x + 0.025, 33.06, 2.36), M["rack"])
-    b.box((-0.97, 33.0, 2.3), (0.97, 33.06, 2.38), M["rack"])
-    # roof structure, strip lights, ducts
+            if y0 + 0.2 < y < y1 - 0.3:
+                F.path(b, [(s * 0.84, y - 0.08, 2.22), (s * 0.87, y - 0.08, 2.17), (s * 1.02, y - 0.08, 2.15)], 0.012, M["hose"], 6)
+                F.path(b, [(s * 0.66, y + 0.08, 2.22), (s * 0.7, y + 0.08, 2.13), (s * 1.02, y + 0.08, 2.11)], 0.012, M["hose"], 6)
+        b.box((s * 0.9 - 0.006, y0, 0.012), (s * 0.9 + 0.006, y1 - 0.2, 0.024), M["floor_line"])
+    # a frame and its sign at the way in, a frame at the way out
+    for y in (y0 - 0.04, y1):
+        for x in (-0.99, 0.99):
+            b.box((x - 0.032, y, 0.0), (x + 0.032, y + 0.06, 2.37), M["band"])
+        b.box((-1.022, y, Z), (1.022, y + 0.06, 2.47), M["band"])
+    lettering("COLD AISLE   A07 / B07", (0.0, y0 - 0.0415, 2.385), 0.085, M["label"])
+    # the hall above, seen from the door: beams, long lamps, two ducts
     for y in np.arange(0.0, 41.0, 4.0):
-        F.lattice_beam(b, (-9.0, y, 4.95), (9.0, y, 4.95), 0.42, M["busway"], 0.9, 0.018)
-    for x in (-7.2, -2.6, 2.6, 7.2):
-        b.box((x - 0.05, -0.5, 5.2), (x + 0.05, 40, 5.3), M["deck"])
+        b.box((-9.0, y - 0.08, 4.8), (9.0, y + 0.08, 5.08), M["busway"])
     for x in (0.0, -2.75, 2.75):
         for y in np.arange(2.0, 37.0, 3.0):
             b.box((x - 0.09, y, 4.5), (x + 0.09, y + 2.2, 4.56), M["rack"])
             b.box((x - 0.06, y + 0.04, 4.49), (x + 0.06, y + 2.16, 4.505), M["strip"])
             for yy in (y + 0.2, y + 2.0):
-                F.rod(b, (x, yy, 4.56), (x, yy, 5.2), 0.006, M["steel"], 4)
-    put(panes.mesh("panes", ()), "panes")["volume"] = 1
+                b.box((x - 0.05, yy - 0.05, 4.56), (x + 0.05, yy + 0.05, 5.6), M["rack"])
     F.path(b, [(-5.2, -0.5, 4.3), (-5.2, 36, 4.3)], 0.36, M["face2"], 20)
     F.path(b, [(5.2, -0.5, 4.3), (5.2, 36, 4.3)], 0.36, M["face2"], 20)
 
@@ -450,9 +433,11 @@ def exchanger_unit(b):
     for x, z, mat, turn, out in ((-0.67, 1.55, "hot", 0.62, 0.42), (-0.67, 0.65, "cold", 0.35, 0.82), (0.55, 1.55, "hot", 0.5, 0.42), (0.55, 0.65, "cold", 0.3, 0.82)):
         s_ = -1 if x < 0 else 1
         vx, y, col = x + s_ * out, cy - 0.12, M["pipe_" + mat]
-        far = s_ * (1.35 if mat == "cold" else 1.78)
+        far = s_ * (0.84 if mat == "cold" else 0.66)
         top = 3.06 if mat == "cold" else 3.34
-        F.path(b, [(x, y, z), (vx, y, z), (vx, y, top), (far, y, top), (far, y, 3.06), (far, 35.5, 3.06)], 0.085, col, 24, weld=True)
+        drop = 34.1 if mat == "cold" else 34.5
+        F.path(b, [(x, y, z), (vx, y, z), (vx, y, top), (far, y, top), (far, drop, top), (far, drop, 2.243), (far, 33.25, 2.243)], 0.085, col, 24, weld=True)
+        b.tube((far, 33.25, 2.243), (far, 33.0, 2.243), 0.085, 0.048, col, 24)
         F.path(b, [(vx, y, 2.96), (vx, y, top), (vx + (far - vx) * 0.92, y, top)], 0.118, M["clad"], 28)
         for zz in np.arange(3.0, top - 0.1, 0.17):
             b.tube((vx, y, zz), (vx, y, zz + 0.012), 0.1215, 0.1215, M["clad"], 28)
@@ -478,7 +463,7 @@ def exchanger_unit(b):
     pump(b, (-1.85, cy - 0.1, 0.12))
     pump(b, (1.85, cy - 0.1, 0.12))
     # each pump's outlet joins the riser on its own side
-    for x, (vx, y), z, mat in ((-1.85, ports[0], 1.42, "pipe_hot"), (1.85, ports[3], 1.3, "pipe_cold")):
+    for x, (vx, y), z, mat in ((-1.85, ports[0], 1.78, "pipe_hot"), (1.85, ports[3], 1.3, "pipe_cold")):
         F.path(b, [(x, cy + 0.18, 1.12), (x, cy + 0.18, z), (vx, cy + 0.18, z), (vx, y, z)], 0.07, M[mat], 24, weld=True)
         flange(b, (x, cy + 0.18, z - 0.14), 2, 0.12, M["face2"])
     # expansion tank and control cabinet
@@ -525,6 +510,7 @@ def back_wall(b, rng):
         b.box((x0 + 0.22, Y - 0.135, 1.35), (x0 + 0.74, Y - 0.12, 1.95), M["band"])
         b.box((x0 + 0.1, Y - 0.17, 1.02), (x0 + 0.86, Y - 0.12, 1.07), M["handle"])
     b.box((3.0, Y - 0.14, 2.55), (3.9, Y - 0.1, 2.86), M["exit"])
+    lettering("EXIT", (3.45, Y - 0.1415, 2.705), 0.17, M["ink"])
     # floor: a painted safety line round the unit, a drain channel
     cy = 37.4
     for a_, c_ in (((-2.95, cy - 1.75), (2.95, cy - 1.67)), ((-2.95, cy + 1.95), (2.95, cy + 2.03)), ((-2.95, cy - 1.67), (-2.87, cy + 1.95)), ((2.87, cy - 1.67), (2.95, cy + 1.95))):
@@ -655,7 +641,6 @@ def far_campus(b, meshes, rng):
 
 
 def people(meshes):
-    put(meshes[3], "person", (-0.08, float(ROW_Y[14]) + 0.04, 0), (0, 0, 0.06))
     for x, y, yaw, i in ((-3.2, 36.85, pi / 2 + 0.2, 3), (3.35, 38.6, 3.7, 0), (-6.6, 33.0, 1.3, 1), (-7.0, 20.0, 1.0, 2)):
         put(meshes[i], "person", (x, y, 0), (0, 0, yaw))
 
@@ -855,15 +840,13 @@ def yard(meshes, rng):
 
 
 def lights():
-    for x in (-0.78, 0.78):
-        for y in np.arange(2.8, 32.0, 2.48):
-            l = bpy.data.lights.new("aisle", "AREA")
-            l.shape, l.size, l.size_y = "RECTANGLE", 0.08, 2.0
-            l.energy, l.color = 9.0, (0.93, 0.97, 1.0)
-            o = bpy.data.objects.new("aisle", l)
-            o.location = (x, y + 1.0, 2.27)
-            o.rotation_euler = (0, radians(24 if x > 0 else -24), 0)
-            bpy.context.scene.collection.objects.link(o)
+    for y in np.arange(2.66, 31.6, 2.48):
+        l = bpy.data.lights.new("aisle", "AREA")
+        l.shape, l.size, l.size_y = "RECTANGLE", 0.4, 0.96
+        l.energy, l.color = 11.0, (0.93, 0.97, 1.0)
+        o = bpy.data.objects.new("aisle", l)
+        o.location = (0.0, y + 0.62, 2.28)
+        bpy.context.scene.collection.objects.link(o)
     def spot(at, to, energy, color, size=0.25, angle=62, blend=0.7):
         l = bpy.data.lights.new("spot", "SPOT")
         l.energy, l.color, l.spot_size, l.spot_blend, l.shadow_soft_size = energy, color, radians(angle), blend, size
@@ -912,7 +895,7 @@ def build():
     b = Build()
     drawn_tray(b, float(ROW_Y[14]))
     shell(b)
-    overhead(b, rng)
+    containment(b)
     exchanger_unit(b)
     back_wall(b, rng)
     row_ends(b)
@@ -929,7 +912,7 @@ def build():
     sun = [sin(radians(256)) * cos(radians(13)), sin(radians(13)), -cos(radians(256)) * cos(radians(13))]
     steam = [[round(cx, 2), 8.0, -4.0, 1.0] for cx in (YARD + 3.0, YARD + 13.4)]
     marks = {
-        "rack": [1.0, 1.4, -9.0], "loop": [1.35, 3.1, -13.0], "return": [-1.78, 3.1, -12.0], "unit": [0.0, 1.9, -37.4], "pumps": [-1.85, 0.7, -37.3],
+        "rack": [1.0, 1.4, -9.0], "loop": [0.84, 2.22, -13.0], "return": [-0.66, 2.22, -12.0], "unit": [0.0, 1.9, -37.4], "pumps": [-1.85, 0.7, -37.3],
         "intake": [YARD - 8.0, 1.55, 6.0], "drain": [YARD + 1.2, 1.4, 9.4], "plume": [YARD + 3.0, 13.0, -4.0], "towers": [YARD + 8.0, 7.0, -4.0],
     }
     return {"sun": sun, "marks": marks, "emitters": {"steam": steam, "stack": [], "devil": []}}
@@ -937,12 +920,12 @@ def build():
 
 SHOTS = {
     # down the cold aisle to the exchanger
-    "room": dict(exposure=(0.75, 0.8), near=0.6, far=9000, n=6, most=18, holes=0.045, keys=[
+    "room": dict(exposure=(0.35, 0.8), near=0.6, far=9000, n=6, most=18, holes=0.015, keys=[
         (0.0, (0.02, -0.6, 1.72), (0.02, 14, 1.66), 21.0),
-        (0.3, (0.0, 9.0, 1.82), (0.05, 24, 1.8), 21.0),
-        (0.55, (0.0, 20.0, 2.0), (0.15, 34, 1.8), 22.0),
-        (0.74, (0.0, 29.0, 2.0), (0.15, 38, 1.45), 24.0),
-        (0.87, (0.25, 33.1, 1.82), (-0.1, 38, 1.3), 24.0),
+        (0.3, (0.0, 9.0, 1.68), (0.05, 24, 1.72), 21.0),
+        (0.55, (0.0, 20.0, 1.68), (0.15, 34, 1.62), 22.0),
+        (0.74, (0.0, 29.0, 1.72), (0.15, 38, 1.38), 24.0),
+        (0.87, (0.25, 33.1, 1.68), (-0.1, 38, 1.26), 24.0),
         (1.0, (2.05, 34.45, 1.74), (-0.55, 37.7, 1.12), 26.0),
     ]),
     # from the meter where water comes in, back to the towers where it goes up
