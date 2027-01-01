@@ -111,8 +111,10 @@ export async function initBirth(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>("[data-field]")!;
   const json = root.querySelector("[data-birth-json]")?.textContent;
   const gl = canvas?.getContext("webgl2", { antialias: true, premultipliedAlpha: true });
+  // without WebGL the stage is not driven: the opening lies flat, a still of the week over its lines (Opening.astro)
   const none = () => {
     root.setAttribute("data-nogl", "");
+    root.setAttribute("data-flat", "");
     root.setAttribute("data-drawn", "");
   };
   if (!json || !gl) return none();
@@ -268,8 +270,8 @@ export async function initBirth(root: HTMLElement) {
 
   let W = 1, H = 1;
   const size = (s: Stage) => {
-    W = s.vw;
-    H = s.vh;
+    W = canvas.clientWidth || s.vw;
+    H = canvas.clientHeight || s.vh;
     const dpr = Math.min(devicePixelRatio || 1, small ? 2 : 1.5, Math.sqrt((small ? 1.3e6 : 1.7e6) / Math.max(1, W * H))) * s.fine;
     canvas.width = Math.max(1, Math.round(W * dpr));
     canvas.height = Math.max(1, Math.round(H * dpr));
@@ -399,7 +401,7 @@ export async function initBirth(root: HTMLElement) {
       last = stamp;
       const moving = !s.still && !s.slow;
       if (moving) clock += dt;
-      const at = s.still ? 0 : rawAt;
+      const at = s.still ? 1.92 : rawAt;
       const step = Math.min(4, Math.max(0, Math.floor(at)));
       if (step !== scene) {
         scene = step;
@@ -411,7 +413,7 @@ export async function initBirth(root: HTMLElement) {
       // the week: real at the start, level as nature would have it, real again
       const scripted = at < 1 ? 1 - smooth(0.06, 0.7, at) : smooth(1.1, 1.82, at);
       const goal = override ?? scripted;
-      morph = override === null ? scripted : morph + (goal - morph) * (1 - Math.exp(-dt / 0.25));
+      morph = override === null ? scripted : s.still ? override : morph + (goal - morph) * (1 - Math.exp(-dt / 0.25));
       level += Math.max(-dt / 3.4, Math.min(dt / 3.4, levelGoal - level));
       const panels = smooth(3.02, 3.72, at), top = smooth(3.88, 4.5, at);
       calm = top;
@@ -424,7 +426,7 @@ export async function initBirth(root: HTMLElement) {
       // the eye gives a little to the pointer, which is what tells near from far
       sx += (px - sx) * (1 - Math.exp(-dt / 0.3));
       sy += (py - sy) * (1 - Math.exp(-dt / 0.3));
-      key = { ...key, azim: key.azim + sx * 0.05 * (1 - top), elev: key.elev + sy * 0.025 * (1 - top) };
+      if (moving) key = { ...key, azim: key.azim + sx * 0.05 * (1 - top), elev: key.elev + sy * 0.025 * (1 - top) };
       if (moving && at < 0.1) key.azim += Math.sin(clock * 0.09) * 0.03;
 
       const origin = new Float32Array(8), alpha = new Float32Array(4);
@@ -605,7 +607,8 @@ export async function initBirth(root: HTMLElement) {
       el.textContent = tall ? D.daysShort[d] : D.days[d];
       const x = four ? shown.origin[0] : ox, z = four ? shown.origin[1] : oz;
       const q = project(M, tall ? [x + d - 3, TALL, z - 12.6] : [x - 12.7, TALL, z + d - 3]);
-      put(el, q, four ? (d === 0 || d >= 5 ? four : 0) : on(q, ground));
+      // on a phone "Monday" would sit on the first hour: the weekend pair alone gives the direction
+      put(el, q, four ? (d >= 5 || (d === 0 && !tall) ? four : 0) : on(q, ground));
     });
     hourL.forEach(({ h: hour, el }) => {
       const x = four ? shown.origin[0] : ox, z = four ? shown.origin[1] : oz;
@@ -716,6 +719,6 @@ export async function initBirth(root: HTMLElement) {
   });
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
-    root.setAttribute("data-nogl", "");
+    none();
   });
 }

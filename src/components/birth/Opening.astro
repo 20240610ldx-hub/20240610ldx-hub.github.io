@@ -64,8 +64,13 @@ const label = zh
 <Opening lang={lang} study={study} kind="birth" lines={lines}>
   <div slot="art" class="art">
     <canvas data-field role="img" aria-label={label}></canvas>
-    <div class="stills" aria-hidden="true">
-      {[1, 2].map((i) => <img data-still={i} data-src={`/birth/still-${i}.avif`} width="1440" height="900" alt="" />)}
+    <div class="stills">
+      {(["day", "night"] as const).map((mode) => (
+        <picture class={mode}>
+          <source media="(max-width: 767px)" data-srcset={`/birth/still-${lang}-tall${mode === "night" ? "-night" : ""}.avif`} />
+          <img data-src={`/birth/still-${lang}-wide${mode === "night" ? "-night" : ""}.avif`} width="1100" height="903" loading="lazy" decoding="async" alt={label} />
+        </picture>
+      ))}
     </div>
     <div class="labels" data-labels aria-hidden="true"></div>
     <div class="readout" data-readout hidden aria-live="polite"></div>
@@ -111,7 +116,10 @@ const label = zh
   document.querySelectorAll<HTMLElement>('[data-opening="birth"]').forEach((root) => {
     initBirth(root);
     // the stills are fetched only where they are needed
-    const fill = () => root.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((i) => (i.src = i.dataset.src!));
+    const fill = () => {
+      root.querySelectorAll<HTMLSourceElement>("source[data-srcset]").forEach((i) => (i.srcset = i.dataset.srcset!));
+      root.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((i) => (i.src = i.dataset.src!));
+    };
     new MutationObserver((_, o) => root.hasAttribute("data-nogl") && (o.disconnect(), fill())).observe(root, { attributes: true, attributeFilter: ["data-nogl"] });
     if (root.hasAttribute("data-nogl")) fill();
   });
@@ -135,22 +143,44 @@ const label = zh
   :global([data-drawn]) canvas {
     opacity: 1;
   }
-  .stills img {
+  .stills picture {
     display: none;
   }
   :global([data-nogl]) canvas {
     display: none;
   }
-  :global([data-nogl]) .stills img[data-still="1"] {
-    display: block;
+  :global([data-nogl]) .stills picture.day {
+    display: contents;
+  }
+  :global(html[data-mode="dark"] [data-nogl]) .stills picture.day {
+    display: none;
+  }
+  :global(html[data-mode="dark"] [data-nogl]) .stills picture.night {
+    display: contents;
+  }
+  .stills img {
     position: absolute;
     right: 0;
-    bottom: 8%;
-    width: min(66vw, 1100px);
+    bottom: 4%;
+    width: min(64vw, 1000px);
     height: auto;
+    max-height: 86%;
+    object-fit: contain;
+    object-position: right bottom;
+  }
+  @media (max-width: 767px) {
+    .stills img {
+      width: 100%;
+      max-height: 56%;
+      bottom: 6%;
+    }
   }
   :global([data-nogl]) .controls,
   :global([data-nogl]) .meter {
+    display: none;
+  }
+  /* the still needs no veil over it */
+  :global(.opening[data-opening="birth"][data-nogl] .stage::before) {
     display: none;
   }
   .labels {
@@ -369,6 +399,37 @@ const label = zh
     fill: currentColor;
     opacity: clamp(0.12, calc(var(--p, 0) * 24 - var(--i)), 0.85);
   }
+  /* without motion the picture keeps to the first screen and fades into the paper; the lines follow on plain ground */
+  /* the stage begins 60px down, under the study bar: the picture ends where the first screen does */
+  :global(.opening[data-opening="birth"][data-flat]) .art {
+    bottom: auto;
+    height: calc(100svh - 60px);
+  }
+  :global(section.opening[data-opening="birth"][data-flat] .stage) .meter {
+    top: 104px;
+  }
+  /* flat, the stage is taller than the screen and the veil would stretch over the picture */
+  :global(section.opening[data-opening="birth"][data-flat] .stage::before) {
+    display: none;
+  }
+  :global(.opening[data-opening="birth"][data-flat]) canvas {
+    mask-image: linear-gradient(#000 82%, transparent);
+  }
+  :global(section.opening[data-opening="birth"][data-flat] .stage .title) {
+    min-height: 68svh;
+  }
+  /* on a phone the words stand at the top, as they do when the stage moves; the picture has the rest of the screen */
+  @media (max-width: 767px) {
+    :global(section.opening[data-opening="birth"][data-flat] .stage .words) {
+      padding-top: 104px;
+    }
+    :global(section.opening[data-opening="birth"][data-flat] .stage .title) {
+      min-height: calc(100svh - 164px);
+    }
+    :global(section.opening[data-opening="birth"][data-flat] .stage) .meter {
+      top: 43%;
+    }
+  }
   @media (max-width: 767px) {
     .controls {
       right: 10px;
@@ -389,8 +450,7 @@ const label = zh
       display: none;
     }
     .meter {
-      top: auto;
-      bottom: 170px;
+      top: 43%;
       right: 14px;
     }
     .meter b {
@@ -399,6 +459,10 @@ const label = zh
     .labels :global(.day),
     .labels :global(.hour) {
       font-size: 10px;
+    }
+    .labels :global(.day) {
+      padding: 0 1px;
+      background: none;
     }
     .labels :global(.panel) {
       flex-direction: column;
