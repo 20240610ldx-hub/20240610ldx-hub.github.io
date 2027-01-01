@@ -24,6 +24,10 @@ export const supplyChain: Study = {
   topic: "politics",
   date: "2027-01-01",
   cover: { scene: "gv-rules", tone: "gray" },
+  coverLabel: {
+    zh: "一只黑白网点的阀门手轮，轮心伸出一道红线，穿过白色细环伸向黑色色块。",
+    en: "A halftone valve handwheel, a red stroke running from its hub through a white loop into a black field.",
+  },
   pages: ["overview", "download"],
   title: {
     zh: "海峡关上以后：哪些货补得回来",
