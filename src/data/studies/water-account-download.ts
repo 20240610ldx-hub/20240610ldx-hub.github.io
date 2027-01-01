@@ -41,7 +41,7 @@ export const waterDownload: DownloadInfo = {
       about: t("1 兆瓦 IT 负载、全年运行；甲 PUE 1.35、现场 0.02 升/度，乙 1.20、0.70。", "1 MW of IT all year; A: PUE 1.35, 0.02 L/kWh on site; B: 1.20, 0.70."),
       fields: [
         ["power_factor_L_per_kWh, case", t("发电端系数及其出处标签。", "Power factor and which figure it is.")],
-        ["A_site_km3 … B_total_km3", t("甲、乙一年现场、发电端与合计耗水（千立方米）。", "A and B: yearly water on site, at generation and in total (thousand m³).")],
+        ["A_site_thousand_m3 … B_total_thousand_m3", t("甲、乙一年现场、发电端与合计耗水（千立方米）。", "A and B: yearly water on site, at generation and in total (thousand m³).")],
         ["A_minus_B_m3", t("甲减乙（立方米）；负数表示甲更省水。", "A minus B (m³); negative means A consumes less.")],
       ],
     },
@@ -59,7 +59,7 @@ export const waterDownload: DownloadInfo = {
   ],
   left: [
     t("中国数据中心与水库的数据没有纳入，因为没有找到可逐项核对的公开序列。", "Chinese data centres and reservoirs are left out for lack of public series that can be checked line by line."),
-    t("报纸的邮件估计与国际能源署 2026 年总量只读到二手资料，已在出处中标明。", "The newspaper email estimate and the IEA's 2026 totals were read second-hand, as the sources say."),
+    t("报纸的邮件估计、国际能源署 2026 年总量、USGS 的人均用水和达尔斯的市政年水量只读到二手资料，已在出处中标明。", "The newspaper email estimate, the IEA's 2026 totals, the USGS per-person figure and The Dalles' yearly city records were read second-hand, as the sources say."),
   ],
   version: t("2026 年 12 月 · 第三版（重写）", "December 2026 · Third edition (rebuilt)"),
   bibtex: `@misc{lee2026water,\n  author = {Lee, Dongxu},\n  title = {A bottle or five drops: whose water is it when AI answers},\n  year = {2026},\n  url = {https://20240610ldx-hub.github.io/en/research/ai-water-energy/}\n}`,

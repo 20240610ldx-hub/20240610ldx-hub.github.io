@@ -94,7 +94,7 @@
   "egrid2023": [
     { "id": "NWPP", "zh": "西北电力池", "en": "Northwest Power Pool", "hydro": 38.7, "gas": 24.8, "coal": 16.4, "wind": 11.6, "nuclear": 3.1 },
     { "id": "ERCT", "zh": "得州电网", "en": "Texas (ERCOT)", "hydro": 0.1, "gas": 49.6, "coal": 12.7, "wind": 22.6, "nuclear": 8.5 },
-    { "id": "SRVC", "zh": "弗吉尼亚和卡罗来纳", "en": "Virginia and Carolinas", "hydro": 1.4, "gas": 39.3, "coal": 10.5, "wind": 0, "nuclear": 39.9 },
+    { "id": "SRVC", "zh": "弗吉尼亚和卡罗来纳", "en": "Virginia and Carolinas", "hydro": 1.4, "gas": 39.3, "coal": 10.5, "wind": 0.5, "nuclear": 39.9 },
     { "id": "US", "zh": "全美国", "en": "United States", "hydro": 5.7, "gas": 43.2, "coal": 16.1, "wind": 10.0, "nuclear": 18.5 }
   ],
   "meta": {

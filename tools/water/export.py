@@ -29,7 +29,7 @@ def main():
     d = DATA["duel"]
     with (OUT / "water-halls.csv").open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["power_factor_L_per_kWh", "case", "A_site_km3", "A_power_km3", "A_total_km3", "B_site_km3", "B_power_km3", "B_total_km3", "A_minus_B_m3"])
+        w.writerow(["power_factor_L_per_kWh", "case", "A_site_thousand_m3", "A_power_thousand_m3", "A_total_thousand_m3", "B_site_thousand_m3", "B_power_thousand_m3", "B_total_thousand_m3", "A_minus_B_m3"])
         cases = [(0.78, "gas margin"), (1.12, "US, none charged"), (2.18, "US, shared"), (4.52, "US data centres"), (5.15, "US, all charged"), (0.81, "West, none"), (9.28, "West, all charged")]
         for g, name in cases:
             a, b = year(d["a"]["pue"], d["a"]["wue"], g), year(d["b"]["pue"], d["b"]["wue"], g)

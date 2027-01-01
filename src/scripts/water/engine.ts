@@ -30,6 +30,8 @@ export interface PuffBatch { vao: WebGLVertexArrayObject; n: number; visible: bo
  *  3 dust turning about a, as high as c.y */
 export interface Puff { a: V3; b: V3; c: V3; col: V3; phase: number; size: number; speed: number; kind: 0 | 1 | 2 | 3 }
 
+/** how a picture is drawn while the page is being scrolled, from full to coarsest: scale and multisampling */
+export const STEPS: readonly (readonly [number, number])[] = [[1, 4], [0.82, 2], [0.68, 0], [0.55, 0], [0.45, 0]];
 const CONTEXT: WebGLContextAttributes = { antialias: false, alpha: false, depth: false, powerPreference: "high-performance" };
 let ids = 0;
 export class World {
@@ -71,7 +73,6 @@ interface Target {
   ms: WebGLFramebuffer; msC: WebGLRenderbuffer; msD: WebGLRenderbuffer;
   col: Tex; dep: Tex; occ: Tex; mips: Tex[]; dof: Tex; rays: Tex; out: Tex;
   refl: Tex; reflD: WebGLRenderbuffer;
-  shadow: Tex; shadowFor: string;
 }
 export interface Change { mix: number; wipe: number; at: [number, number, number, number]; edge: V3 }
 
@@ -86,6 +87,7 @@ export class Renderer {
   W = 1; H = 1;
   shadowSize = 2048;
   samples = 4;
+  most = 4;
   lost = false;
   M: Float32Array[] = [new Float32Array(16), new Float32Array(16)];
 
@@ -107,7 +109,7 @@ export class Renderer {
     if (!gl) throw new Error("no webgl2");
     this.gl = gl;
     this.float = !!gl.getExtension("EXT_color_buffer_float");
-    this.samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
+    this.samples = this.most = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
     const loc = ["p", "n", "col", "me", "m0", "m1", "m2", "tint", "par"];
     const P = this.P;
     P.solid = program(gl, SOLID_V, SOLID_F, loc);
@@ -295,6 +297,29 @@ export class Renderer {
     return s;
   }
 
+  /** draw the path-traced pipeline once, unseen, so that the driver does not stop to finish it in mid-scroll */
+  async warmPlates() {
+    const c = new OffscreenCanvas(8, 8);
+    c.getContext("2d")!.fillRect(0, 0, 8, 8);
+    const pic = await createImageBitmap(c);
+    const depth = this.plateDepth(pic);
+    const gl = this.gl, tex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, pic);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    const key = { p: 0, pos: [0, 0, 0] as V3, r: [1, 0, 0] as V3, u: [0, 1, 0] as V3, f: [0, 0, -1] as V3, tx: 1, ty: 1, near: 1, far: 10 };
+    const frame = { key, tex, depth, mask: null, w: 8, h: 8, used: 0 };
+    const w = new World();
+    w.plate = { p: 0.5, pick: () => ({ a: frame, b: frame, s: 0.5 }), still: null } as unknown as PlateStage;
+    this.lines(w, [0, 0, -3, 1, 0, -3, 0.01, 0]);
+    const look: Look = { sun: [0, 1, 0], sunCol: [1, 1, 1], sky: [0.5, 0.5, 0.5], gnd: [0.3, 0.3, 0.3], fog: [0.5, 0.5, 0.5], fogP: [0, 0, 0, 0], stars: 0, clouds: 0, dark: 0, box: 0, exposure: 1, glow: 0, thresh: 9, ao: [0, 1], vignette: 0, rays: 0, lift: [0, 0, 0], gain: [1, 1, 1], sat: 1, contrast: 1 };
+    this.render(1, w, look, { eye: [0, 0, 0], at: [0, 0, -1], fov: 1, near: 0.1, far: 100, ox: 0, oy: 0, focus: 0, blur: 0 }, 0);
+    gl.deleteTexture(tex);
+    gl.deleteTexture(depth);
+    pic.close();
+  }
+
   // ---------------------------------------------------------------- the surfaces drawn on
   private tex(w: number, h: number, internal: number, format: number, type: number, filter: number): Tex {
     const gl = this.gl;
@@ -326,12 +351,37 @@ export class Renderer {
     return r;
   }
 
-  resize(w: number, h: number) {
-    if (w === this.W && h === this.H && this.T.length) return;
+  /** while the reader scrolls on a machine that cannot keep up: shadows of moving parts are redrawn less often */
+  coarse = false;
+  private frameNo = 0;
+  private sets = new Map<string, Target[]>();
+  /** one shadow map to each slot, whatever size the picture is drawn: redrawn only when the set or its sun changes */
+  private shade: { map: Tex; for: string }[] = [];
+
+  resize(w: number, h: number, samples = this.most) {
+    if (w === this.W && h === this.H && samples === this.samples && this.T.length) return;
+    this.samples = samples;
     this.W = this.canvas.width = w;
     this.H = this.canvas.height = h;
-    this.drop();
-    this.T = [0, 1].map(() => this.target(w, h));
+    const key = `${w}x${h}x${samples}`;
+    let set = this.sets.get(key);
+    if (set) this.sets.delete(key);
+    else set = [0, 1].map(() => this.target(w, h));
+    this.sets.set(key, set);
+    while (this.sets.size > STEPS.length) {
+      const [oldest, gone] = this.sets.entries().next().value as [string, Target[]];
+      this.sets.delete(oldest);
+      this.drop(gone);
+    }
+    this.T = set;
+  }
+
+  private shadowMap() {
+    const gl = this.gl, t = this.tex(this.shadowSize, this.shadowSize, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.LINEAR);
+    gl.bindTexture(gl.TEXTURE_2D, t.t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+    return { map: t, for: "" };
   }
 
   private target(w: number, h: number): Target {
@@ -345,10 +395,6 @@ export class Renderer {
     const refl = this.hdr(W2, H2), reflD = this.rbuf(W2, H2, gl.DEPTH_COMPONENT24, 1);
     gl.bindFramebuffer(gl.FRAMEBUFFER, refl.fb);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, reflD);
-    const shadow = this.tex(this.shadowSize, this.shadowSize, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.LINEAR);
-    gl.bindTexture(gl.TEXTURE_2D, shadow.t);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
     return {
       w, h, ms, msC, msD,
       col: this.hdr(w, h),
@@ -358,7 +404,7 @@ export class Renderer {
       dof: this.hdr(W2, H2),
       rays: this.hdr(w >> 2, h >> 2),
       out: this.hdr(w, h),
-      refl, reflD, shadow, shadowFor: "",
+      refl, reflD,
     };
   }
 
@@ -371,15 +417,14 @@ export class Renderer {
     return { col, dep };
   }
 
-  private drop() {
+  private drop(set: Target[]) {
     const gl = this.gl;
-    for (const t of this.T) {
+    for (const t of set) {
       for (const l of t.layers ?? []) for (const x of [l.col, l.dep]) { gl.deleteFramebuffer(x.fb); gl.deleteTexture(x.t); }
       gl.deleteFramebuffer(t.ms);
       for (const r of [t.msC, t.msD, t.reflD]) gl.deleteRenderbuffer(r);
-      for (const x of [t.col, t.dep, t.occ, t.dof, t.rays, t.out, t.refl, t.shadow, ...t.mips]) { gl.deleteFramebuffer(x.fb); gl.deleteTexture(x.t); }
+      for (const x of [t.col, t.dep, t.occ, t.dof, t.rays, t.out, t.refl, ...t.mips]) { gl.deleteFramebuffer(x.fb); gl.deleteTexture(x.t); }
     }
-    this.T = [];
   }
 
   // ---------------------------------------------------------------- drawing
@@ -409,7 +454,7 @@ export class Renderer {
     gl.bindVertexArray(null);
   }
 
-  private solidPass(w: World, L: Look, eye: V3, M: Float32Array, sunVP: Float32Array, T: Target, time: number, clipY: number, mirror: boolean) {
+  private solidPass(w: World, L: Look, eye: V3, M: Float32Array, sunVP: Float32Array, shadow: Tex, time: number, clipY: number, mirror: boolean) {
     const gl = this.gl, p = this.P.solid;
     this.common(p, L, eye, time);
     const span = Math.max(w.hi[0] - w.lo[0], w.hi[2] - w.lo[2]);
@@ -417,7 +462,7 @@ export class Renderer {
     gl.uniformMatrix4fv(p.u.uSunVP, false, sunVP);
     gl.uniform3f(p.u.uShadowTexel, 1 / this.shadowSize, (span / this.shadowSize) * 0.9, w.soft);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, T.shadow.t);
+    gl.bindTexture(gl.TEXTURE_2D, shadow.t);
     gl.uniform1i(p.u.uShadow, 0);
     gl.uniform1i(p.u.uBoard, 9);
     gl.uniform1i(p.u.uDie, 10);
@@ -616,8 +661,10 @@ export class Renderer {
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    if (w.dirty || T.shadowFor !== key) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, T.shadow.fb);
+    this.frameNo++;
+    const S = (this.shade[slot] ??= this.shadowMap());
+    if ((w.dirty && (!this.coarse || this.frameNo % 4 === 0)) || S.for !== key) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, S.map.fb);
       gl.viewport(0, 0, this.shadowSize, this.shadowSize);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL);
@@ -626,21 +673,23 @@ export class Renderer {
       gl.uniformMatrix4fv(this.P.depth.u.uVP, false, sunVP);
       this.draw(w, "solid", true);
       gl.disable(gl.POLYGON_OFFSET_FILL);
-      T.shadowFor = key;
-      if (w.dirty) for (const o of this.T) if (o !== T && o.shadowFor.startsWith(`${w.id}:`)) o.shadowFor = "";
+      S.for = key;
+      const other = this.shade[1 - slot];
+      if (w.dirty && other?.for.startsWith(`${w.id}:`)) other.for = "";
       w.dirty = false;
     }
 
     // what the water will mirror
     const mirrored = w.mirrorY !== null && cam.eye[1] > w.mirrorY;
-    if (mirrored) {
+    // while coarse the floor's reflection is kept for a few frames, and corner shade and soft focus wait for the stop
+    if (mirrored && (!this.coarse || this.frameNo % 3 === 0)) {
       const h = w.mirrorY!;
       const Mr = mul(M, [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 2 * h, 0, 1]) as Float32Array;
       const eye: V3 = [cam.eye[0], 2 * h - cam.eye[1], cam.eye[2]];
       gl.bindFramebuffer(gl.FRAMEBUFFER, T.refl.fb);
       gl.viewport(0, 0, T.refl.w, T.refl.h);
       gl.clear(gl.DEPTH_BUFFER_BIT);
-      this.solidPass(w, L, eye, Mr, sunVP, T, time, h + 0.05, true);
+      this.solidPass(w, L, eye, Mr, sunVP, S.map, time, h + 0.05, true);
       this.skyPass(L, cam, time, aspect, true);
     }
 
@@ -648,7 +697,7 @@ export class Renderer {
     gl.viewport(0, 0, T.w, T.h);
     gl.clearBufferfv(gl.DEPTH, 0, [1]);
     gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1]);
-    this.solidPass(w, L, cam.eye, M, sunVP, T, time, -1e9, false);
+    this.solidPass(w, L, cam.eye, M, sunVP, S.map, time, -1e9, false);
     gl.depthMask(false);
     this.skyPass(L, cam, time, aspect, false);
     gl.depthMask(true);
@@ -668,7 +717,7 @@ export class Renderer {
       gl.uniformMatrix4fv(p.u.uSunVP, false, sunVP);
       gl.uniform3f(p.u.uShadowTexel, 1 / this.shadowSize, (Math.max(w.hi[0] - w.lo[0], w.hi[2] - w.lo[2]) / this.shadowSize) * 0.9, w.soft);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, T.shadow.t);
+      gl.bindTexture(gl.TEXTURE_2D, S.map.t);
       gl.uniform1i(p.u.uShadow, 0);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, T.dep.t);
@@ -723,7 +772,7 @@ export class Renderer {
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     const tanY = Math.tan(cam.fov / 2), tanX = tanY * (T.w / T.h);
-    if (L.ao[0] > 0) {
+    if (L.ao[0] > 0 && !this.coarse) {
       gl.useProgram(P.ao.p);
       gl.uniform4f(P.ao.u.uCam, cam.near, cam.far, L.ao[1], 0);
       gl.uniform4f(P.ao.u.uProj, tanX, tanY, cam.ox, cam.oy);
@@ -739,7 +788,7 @@ export class Renderer {
     gl.blendFunc(gl.ONE, gl.ONE);
     for (let i = T.mips.length - 2; i >= 0; i--) this.pass(P.up, T.mips[i], [["uTex", T.mips[i + 1], 2]]);
     gl.disable(gl.BLEND);
-    if (cam.blur > 0.001) {
+    if (cam.blur > 0.001 && !this.coarse) {
       gl.useProgram(P.dof.p);
       gl.uniform4f(P.dof.u.uCam, cam.near, cam.far, cam.focus, cam.blur);
       this.pass(P.dof, T.dof, [["uTex", T.col, 2], ["uDepth", T.dep, 1]]);
@@ -759,8 +808,8 @@ export class Renderer {
     const d = P.dev;
     gl.useProgram(d.p);
     this.grade(d, L);
-    gl.uniform4f(d.u.uCam, cam.near, cam.far, cam.focus, cam.blur > 0.001 ? cam.blur : 0);
-    gl.uniform3f(d.u.uMixes, L.ao[0], L.glow, shafts);
+    gl.uniform4f(d.u.uCam, cam.near, cam.far, cam.focus, cam.blur > 0.001 && !this.coarse ? cam.blur : 0);
+    gl.uniform3f(d.u.uMixes, this.coarse ? 0 : L.ao[0], L.glow, shafts);
     this.pass(d, T.out, [["uTex", T.col, 2], ["uGlow", T.mips[0], 3], ["uDof", T.dof, 4], ["uOcc", T.occ, 5], ["uRays", T.rays, 6], ["uDepth", T.dep, 1]]);
   }
 

@@ -11,7 +11,7 @@ const h = (v: number) => (v <= 0.001 ? 0 : Math.min(1, (Math.log10(v) + 3) / 5))
 const show = (v: number) => (v === 0 ? "≈0" : v < 0.01 ? v.toFixed(3) : v < 1 ? v.toFixed(2) : v.toFixed(1));
 ---
 
-<Fig id="fuels" n={7} lang={lang} wide kinds={["e"]} title={zh ? "每发一度电耗多少水：水电比其他电源高出一个数量级" : "Water per kilowatt-hour by source: hydro stands a whole order above"}>
+<Fig id="fuels" n={7} lang={lang} wide kinds={["e"]} title={zh ? "每发一度电耗多少水：水电约是冷却塔煤电、核电的 6.5 倍" : "Water per kilowatt-hour by source: hydro is about 6.5 times coal or nuclear with towers"}>
   <div class="tubes">
     <div class="axis" aria-hidden="true">{[0.01, 0.1, 1, 10, 100].map((v) => <span style={`--y:${h(v)}`}>{v} L</span>)}</div>
     {W.fuels.map((f, i) => {

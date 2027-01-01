@@ -1,6 +1,6 @@
 /** The scroll of the water study's opening. The page's scroll is a place on a line of beats; each beat is a stretch of
  *  one set's camera move. Where one set gives way to another, both are drawn and one is changed into the other. */
-import { Renderer, type Look, type World } from "./engine";
+import { Renderer, STEPS, type Look, type World } from "./engine";
 import { boardTexture, dieTexture } from "./textures";
 import { initial, type Scene, type State } from "./world/kit";
 import { gate, wires, chip } from "./world/micro";
@@ -102,14 +102,25 @@ export async function initWater(root: HTMLElement) {
   }
 
   // ------------------------------------------------ drawing
-  let W = 0, H = 0, scale = 1, raf = 0, seen = true, last = 0, slow = 0, quick = 0, shownBeat = -1;
+  let W = 0, H = 0, coarse = false, scale = 1, raf = 0, seen = true, last = 0, slow = 0, quick = 0, shownBeat = -1;
+  // While the page is being scrolled, a machine that cannot keep up draws smaller and without multisampling, step by
+  // step until it can; when the scroll stops, the picture is drawn sharp again. A fast machine never leaves the first step
+  let step = 0, behind = 0, ahead = 0, movedAt = -1e9, lastY = 0;
+  const sized = (m: number) => {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    const k = Math.min(Math.min(window.devicePixelRatio || 1, 1.5), Math.sqrt(2.4e6 / Math.max(1, w * h))) * m;
+    return [Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))] as const;
+  };
   const size = () => {
     const w = stage.clientWidth, h = stage.clientHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const most = 2.4e6; // pixels, at most: enough for a sharp picture, few enough to move
-    const k = Math.min(dpr, Math.sqrt(most / Math.max(1, w * h))) * scale;
+    const moving = performance.now() - movedAt < 220;
+    const [m, samples] = moving ? STEPS[step] : STEPS[0];
+    const k = Math.min(dpr, Math.sqrt(most / Math.max(1, w * h))) * (moving ? Math.min(m, scale) : scale);
     const nw = Math.max(2, Math.round(w * k)), nh = Math.max(2, Math.round(h * k));
-    if (nw !== W || nh !== H) R.resize((W = nw), (H = nh));
+    R.coarse = moving && step > 0;
+    if (nw !== W || nh !== H || R.coarse !== coarse) R.resize((W = nw), (H = nh), Math.min(samples, R.most)), (coarse = R.coarse);
   };
   const night = () => document.documentElement.dataset.mode === "dark";
   function draw(slot: 0 | 1, id: string, p: number, t: number) {
@@ -131,8 +142,21 @@ export async function initWater(root: HTMLElement) {
     if (R.lost) return fail();
     const reduced = still.matches;
     const t = reduced ? 3.2 : now / 1000;
-    // where frames come late, draw smaller; where there is room, draw sharper again
-    if (!reduced && last) {
+    const at = where();
+    if (Math.abs(at - lastY) > 1e-4) (movedAt = performance.now()), (lastY = at);
+    const moving = performance.now() - movedAt < 220;
+    if (!reduced && last && moving) {
+      const gap = now - last;
+      if (gap < 300) {
+        behind = gap > 22 ? behind + 1 : Math.max(0, behind - 1);
+        ahead = gap < 14 ? ahead + 1 : 0;
+        // well behind, two steps at once
+        if (behind > 2 && step < STEPS.length - 1) (step = Math.min(STEPS.length - 1, step + (gap > 45 ? 2 : 1))), (behind = 0);
+        else if (ahead > 90 && step > 0) step--, (ahead = 0);
+      }
+    }
+    // standing still: where frames come late, draw smaller; where there is room, draw sharper again
+    if (!reduced && last && !moving) {
       const gap = now - last;
       if (gap < 500) {
         slow = gap > 34 ? slow + 1 : Math.max(0, slow - 1);
@@ -210,7 +234,7 @@ export async function initWater(root: HTMLElement) {
   const rules = all<HTMLButtonElement>("[data-rule]");
   const RULE = [
     { v: "5.15", s: zh ? "湖面记给发电：100%" : "Charged to power: 100%" },
-    { v: "2.18", s: zh ? "湖面记给发电：23%" : "Charged to power: 23%" },
+    { v: "2.18", s: zh ? "多用途水库记给发电 23%（全部发电水库 26%）" : "Charged to power: 23% of multipurpose lakes (26% of all)" },
     { v: "1.12", s: zh ? "湖面记给发电：0%" : "Charged to power: 0%" },
   ];
   rules.forEach((btn) =>
@@ -280,14 +304,41 @@ export async function initWater(root: HTMLElement) {
   reckon();
   kick();
 
-  // the sets still to come are built while the reader reads, one at a time
+  // the sets still to come are made ready at once behind the first frame, one to a turn: building one in mid-scroll
+  // stops the page for up to half a second. Each is drawn once, unseen, so that the driver finishes its programs too
   const later = [...new Set(beats.map((b) => b.scene))].slice(1);
-  const idle = (f: () => void) => ("requestIdleCallback" in window ? (window as Window).requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 200));
+  let warmed = false, rung = 1, card = 1;
   const next = () => {
+    if (R.lost) return;
+    if (rung < STEPS.length) {
+      const [m, samples] = STEPS[rung++];
+      const [nw, nh] = sized(Math.min(m, scale));
+      R.resize(nw, nh, Math.min(samples, R.most));
+      W = 0;
+      kick();
+      return void setTimeout(next, 60);
+    }
+    // the browser builds its own shaders the first time it paints a new kind of card: paint each once, all but unseen
+    if (card < says.length) {
+      says[card - 1]?.removeAttribute("data-warm");
+      says[card++].setAttribute("data-warm", "");
+      return void setTimeout(next, 40);
+    }
+    says[card - 1]?.removeAttribute("data-warm");
     const id = later.shift();
-    if (!id || R.lost) return;
-    world(id);
-    idle(next);
+    if (!warmed) {
+      warmed = true;
+      void R.warmPlates().catch((e) => console.warn(e));
+    }
+    if (!id) return root.setAttribute("data-ready", "");
+    const w = world(id);
+    if (!w.plate && W) {
+      const sc = SCENES[id];
+      sc.tick?.(R, w, 0.5, 0, state);
+      R.render(1, w, sc.look(night()), sc.cam(0.5, W / H, state, 0), 0);
+    }
+    setTimeout(next, 30);
   };
-  setTimeout(() => idle(next), 600);
+  const begin = () => (root.hasAttribute("data-full") ? next() : void setTimeout(begin, 100));
+  setTimeout(begin, 100);
 }

@@ -29,15 +29,15 @@ export const waterStudy: Study = {
   ],
   intro: {
     before: t("一项研究，", "One study, "),
-    count: "22",
+    count: "23",
     after: t(" 份材料", " sources"),
     tail: t("从晶体管到水库。", "From transistor to reservoir."),
   },
-  dots: { caption: t("资料来源", "Sources"), unit: "份", groups: [{ code: t("份资料", "sources"), n: 20, tone: "sky" }] },
+  dots: { caption: t("资料来源", "Sources"), unit: "份", groups: [{ code: t("份资料", "sources"), n: 23, tone: "sky" }] },
   findings: [
     { id: "rules", title: t("水库规则决定名次", "The reservoir rule sets the ranking"), deck: [], body: [t("美国电网每度电耗水按全记、分摊、不记分别是 5.15、2.18 和 1.12 升。", "US grid water per kWh: 5.15 all charged, 2.18 shared, 1.12 none.")] },
     { id: "duel", title: t("规则还能换掉胜负", "It can change the winner"), deck: [], body: [t("两座假想机房，全记时冷却塔省水，分摊时风冷省水。", "Of two hypothetical halls, the tower saves water if all is charged, air cooling if shared.")] },
-    { id: "marginal", title: t("决策要看多用的电", "Decisions need the extra power"), deck: [], body: [t("新增负荷短期内多由燃气满足，账面平均里的水电蒸发不会因此增加。", "In the short run new load is mostly met by gas; hydro evaporation in the average does not grow.")] },
+    { id: "marginal", title: t("决策要看多用的电", "Decisions need the extra power"), deck: [], body: [t("按本文的简化假定，新增负荷短期内由燃气满足，账面平均里的水电蒸发不会因此增加。", "On our simplifying assumption that new load is met by gas in the short run, hydro evaporation in the average does not grow.")] },
     { id: "label", title: t("水数字需要标签", "Water figures need labels"), deck: [], body: [t("任务、模型、是否算发电、地点时间、水库规则、平均或边际。", "Task, model, whether power counts, place and time, reservoir rule, average or marginal.")] },
   ],
   method: { lead: t("读原文、记口径、按公开表复算。", "Read the originals, record each boundary, recompute from published tables."), steps: [] },

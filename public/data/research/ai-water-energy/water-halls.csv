@@ -1,4 +1,4 @@
-﻿power_factor_L_per_kWh,case,A_site_km3,A_power_km3,A_total_km3,B_site_km3,B_power_km3,B_total_km3,A_minus_B_m3
+﻿power_factor_L_per_kWh,case,A_site_thousand_m3,A_power_thousand_m3,A_total_thousand_m3,B_site_thousand_m3,B_power_thousand_m3,B_total_thousand_m3,A_minus_B_m3
 0.78,gas margin,0.175,9.224,9.399,6.132,8.199,14.331,-4931.9
 1.12,"US, none charged",0.175,13.245,13.42,6.132,11.773,17.905,-4485.1
 2.18,"US, shared",0.175,25.781,25.956,6.132,22.916,29.048,-3092.3
