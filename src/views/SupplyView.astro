@@ -61,6 +61,35 @@ const s = STUDIES.find((x) => x.slug === slug) as Study;
 </Base>
 
 <style is:global>
+  /* The figures' room. Between the phone and the wide layout the report column is only six or eight of the twelve
+     columns, which left a chart 1,000 units wide with labels about 5 px high: let them out two columns a side. On the
+     widest layout the shared rule gives them a column and a half a side, which runs under the contents and the facts
+     columns below about 1,840 px: give them only what is free there. */
+  @media (min-width: 768px) {
+    .supply-study .report-col .out {
+      --col: calc((min(100vw, var(--grid-max)) - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+    }
+  }
+  @media (min-width: 768px) and (max-width: 1439px) {
+    html .supply-study .report-col .out {
+      margin-inline: calc(-2 * (var(--col) + var(--grid-gutter)));
+    }
+    html[data-focus] .supply-study .report-col .out {
+      margin-inline: 0;
+    }
+  }
+  @media (min-width: 1440px) {
+    html .supply-study .report-col .out {
+      margin-inline: calc(-1 * min(1.5 * (var(--col) + var(--grid-gutter)),
+        4 * var(--col) + 4.5 * var(--grid-gutter) - min(var(--reading-max), 6 * var(--col) + 5 * var(--grid-gutter)) / 2 - 16px));
+    }
+  }
+  /* two notes side by side would read as one number */
+  .supply-study sup.fn + sup.fn::before {
+    content: ",";
+    margin-inline: 1px;
+    font-size: 0.7em;
+  }
   /* over the film the header and the study's bar lie on the picture itself */
   body:has([data-supply-study]) .site-header,
   .supply-study .studybar {

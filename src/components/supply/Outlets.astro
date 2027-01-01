@@ -17,7 +17,7 @@ const zh = lang === "zh";
 const M = D.ports.monthly as Record<string, Record<string, number>>;
 const months = Object.keys(M).filter((m) => m <= "2026-11").sort();
 const get = (m: string, k: string) => (M[m][`${k}.export`] ?? 0) / 1e6;
-const W = 1000, H = 300, L = 40, R = 8, T = 16, B = 26;
+const W = 1000, H = 300, L = 60, R = 8, T = 16, B = 26;
 const x = linear(0, months.length - 1, L, W - R);
 const top = Math.max(...months.map((m) => get(m, "in") + get(m, "out") + get(m, "oman")));
 const y = linear(0, Math.ceil(top / 20) * 20, H - B, T);
@@ -68,7 +68,7 @@ const sideName = { in: zh ? "海峡内" : "inside", out: zh ? "海峡外" : "out
     <path class="in" d={band(L3, L2)} />
     <path class="edge" d={path(L3)} />
     <rect x={x(idx("2026-08") - 0.5)} y={T} width={x(idx("2026-11")) - x(idx("2026-08") - 0.5)} height={y(0) - T} fill="url(#sc-hatch)" />
-    <text x={x(idx("2026-08") - 0.4)} y={T + 12} class="note">{zh ? "应答器关闭" : "Signals off"}</text>
+    <text x={W - R} y={T + 12} class="note">{zh ? "应答器关闭" : "Signals off"}</text>
     <line x1={x(idx("2026-02") + 0.5)} x2={x(idx("2026-02") + 0.5)} y1={T} y2={y(0)} class="war" />
     <text x={x(idx("2026-02") + 0.5) - 5} y={T + 12} class="wart">{zh ? "开战" : "War"}</text>
     {["2024-01", "2025-01", "2026-01"].map((m) => <text x={x(idx(m))} y={H - 6} class="xl">{m.slice(0, 4)}</text>)}
@@ -138,6 +138,7 @@ const sideName = { in: zh ? "海峡内" : "inside", out: zh ? "海峡外" : "out
     opacity: 0.28;
   }
   .note {
+    text-anchor: end;
     font-size: 11.5px;
     fill: var(--sc-ink);
   }
@@ -235,7 +236,7 @@ const sideName = { in: zh ? "海峡内" : "inside", out: zh ? "海峡外" : "out
       display: none;
     }
     .stack text {
-      font-size: 22px;
+      font-size: 30px;
     }
   }
 </style>

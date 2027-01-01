@@ -28,10 +28,13 @@ const clip = (v: number) => Math.max(lo, Math.min(hi, v));
 const thin = (n: number) => n < 3;
 const by = (id: string) => rows.find((r) => r.id === id)!;
 const name = (id: string) => COMMODITY[id][lang];
-// said with the answer, whatever the guess
+// said with the answer, whatever the guess; the runner-up is left out for a reader who picked it
+const second = zh
+  ? `次席是${name(rows[1].id)}（少 ${pct(rows[1].short)}）。`
+  : `Next came ${name(rows[1].id).toLowerCase()} (${pct(rows[1].short)} less). `;
 const after = zh
-  ? `次席是${name(rows[1].id)}（少 ${pct(rows[1].short)}）。原油只少 ${pct(by("crude").short)}，尿素反而多收了 ${pct(-by("urea").short)}。`
-  : `Next came ${name(rows[1].id).toLowerCase()} (${pct(rows[1].short)} less). Crude oil fell only ${pct(by("crude").short)}, and urea rose ${pct(-by("urea").short)}.`;
+  ? `原油只少 ${pct(by("crude").short)}，尿素反而多收了 ${pct(-by("urea").short)}。`
+  : `Crude oil fell only ${pct(by("crude").short)}, and urea rose ${pct(-by("urea").short)}.`;
 ---
 
 <Plate
@@ -44,7 +47,7 @@ const after = zh
     {OPEN.choices.map((c) => <button type="button" data-guess-here={c.id} aria-pressed="false">{zh ? c.zh : c.en}</button>)}
     <button type="button" data-show class="quiet">{zh ? "直接看" : "Just show me"}</button>
   </div>
-  <p class="verdict" data-verdict aria-live="polite" data-after={after}></p>
+  <p class="verdict" data-verdict aria-live="polite" data-second={second} data-after={after}></p>
   <div class="bars" data-bars style={`--zero:${x(0)}%`}>
     <div class="row head" aria-hidden="true">
       <span></span>
@@ -100,12 +103,14 @@ const after = zh
       for (const r of rows) r.classList.toggle("picked", r.dataset.row === pick);
       const top = ranked[0], mine = ranked.find((r) => r.dataset.row === pick);
       const rank = mine ? ranked.indexOf(mine) + 1 : 0;
+      const fell = top.querySelector(".h-short")!.textContent!;
+      const most = zh ? `少收得最多的是${label(top)}，少了 ${fell}。` : `The largest shortfall was ${label(top)}, ${fell} short.`;
       const lead = !mine
-        ? zh ? `少收得最多的是${label(top)}。` : `The largest shortfall: ${label(top)}.`
+        ? most
         : rank === 1
-          ? zh ? `你猜对了：${label(top)}。` : `You were right: ${label(top)}.`
-          : zh ? `你猜的是${label(mine)}，它排第 ${rank}。少收得最多的是${label(top)}。` : `You guessed ${label(mine)}, which ranks ${rank}. The largest shortfall was ${label(top)}.`;
-      verdict.textContent = lead + (zh ? "" : " ") + verdict.dataset.after;
+          ? zh ? `你猜对了：${label(top)}，少了 ${fell}。` : `You were right: ${label(top)}, ${fell} short.`
+          : (zh ? `你猜的是${label(mine)}，它排第 ${rank}。` : `You guessed ${label(mine)}, which ranks ${rank}. `) + most;
+      verdict.textContent = lead + (zh ? "" : " ") + (rank === 2 ? "" : verdict.dataset.second) + verdict.dataset.after;
     };
     hide();
     picks.forEach((b) => b.addEventListener("click", () => show(b.dataset.guessHere!)));

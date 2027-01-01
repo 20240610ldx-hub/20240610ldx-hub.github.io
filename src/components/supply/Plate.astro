@@ -75,6 +75,7 @@ const { id, title, sub, layer, narrow = false } = Astro.props;
     text-wrap: pretty;
   }
   .art {
+    container: plate / inline-size;
     margin-top: var(--space-24);
     font-size: 13.5px;
     line-height: 1.45;
@@ -96,6 +97,12 @@ const { id, title, sub, layer, narrow = false } = Astro.props;
   }
   .art :global(svg text) {
     font-family: var(--font-sans);
+  }
+  /* the charts drawn 1,000 units wide, when the plate is narrower than that but wider than a phone */
+  @container plate (min-width: 561px) and (max-width: 900px) {
+    .art :global(svg[viewBox^="0 0 1000"] text) {
+      font-size: 15px !important;
+    }
   }
   .art :global(.ctl) {
     display: flex;

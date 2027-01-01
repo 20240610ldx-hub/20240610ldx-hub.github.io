@@ -150,6 +150,7 @@ const moversTable = (zh: boolean): Block => {
       rows: show.map((m) => [PARTNER[m.q]?.[zh ? "zh" : "en"] ?? m.q, `${m.net > 0 ? "+" : "−"}${f1(Math.abs(m.net))}`, top(m.v, m.net > 0 ? 1 : -1)]),
       caption: zh ? "表 1. 样本从海湾以外多进得最多和少进得最多的国家，4—7 月对上年同期，按净重合计。" : "Table 1. The suppliers outside the Gulf whose shipments to the sample rose or fell most, April–July against a year before, summed by weight.",
       num: [1],
+      stack: true,
     },
   };
 };
@@ -190,6 +191,7 @@ const calTable = (zh: boolean): Block => {
       ],
       caption: zh ? "表 3. 两把尺子对账：4—7 月对上年同期的变化。后三行没有 2026 年海关月度数据。" : "Table 3. Two measures set side by side: April–July against a year before. The last three have no 2026 customs months.",
       num: [1, 2],
+      stack: true,
     },
   };
 };
@@ -197,7 +199,7 @@ const calTable = (zh: boolean): Block => {
 const pct = (x: number) => `${Math.round(Math.abs(x) * 100)}%`;
 const f0 = (x: number) => Math.round(x).toLocaleString("en-US");
 const f1 = (x: number) => x.toFixed(1);
-const f2 = (x: number) => x.toFixed(2);
+const f2 = (x: number) => x.toFixed(2).replace("-", "−");
 const sh = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
 const wanT = (mt: number) => `${(Math.abs(mt) * 100).toFixed(0)} 万吨`;
 
@@ -221,8 +223,9 @@ const notes = [
   `ECHEMI，${a("https://www.echemi.com/cms/2963218.html", "市场快讯")}，2026 年 4 月 15 日：中国自 3 月 1 日至 8 月 31 日暂停磷酸一铵、磷酸二铵出口审批。`,
   `路透社（经 The Western Producer 转载），${a("https://www.producer.com/daily/moroccan-fertilizer-maker-ocp-expects-output-to-drop-30-per-cent-in-q2-sources-say/", "Moroccan fertilizer maker OCP expects output to drop 30 per cent in Q2")}，2026 年 4 月 7 日。`,
   `世界银行，${a("https://www.worldbank.org/en/research/commodity-markets", "Commodity Price Data（Pink Sheet）")}，月度均价，读取日 2026 年 12 月 31 日。`,
-  `FAO GIEWS，${a("https://www.fao.org/giews/countrybrief/country/PHL/pdf_archive/PHL_Archive.pdf", "Country Brief: The Philippines（存档）")}，2014 年 5 月 7 日期。`,
-  `FAO GIEWS，${a("https://www.fao.org/giews/countrybrief/country/IND/pdf_archive/IND_Archive.pdf", "Country Brief: India（存档）")}，2022 年 5 月 27 日期。`,
+  `FAO GIEWS，${a("https://www.fao.org/giews/countrybrief/country/PHL/pdf_archive/PHL_Archive.pdf", "Country Brief: The Philippines（存档）")}，2014 年 5 月 7 日期，存档 PDF 第 45 页。`,
+  `FAO GIEWS，${a("https://www.fao.org/giews/countrybrief/country/IND/pdf_archive/IND_Archive.pdf", "Country Brief: India（存档）")}，2022 年 5 月 27 日期，存档 PDF 第 15 页。`,
+  `The National，${a("https://www.thenationalnews.com/business/energy/2026/09/22/saudi-arabia-restarts-east-west-pipeline-for-crude-exports/", "Saudi Arabia restarts East-West pipeline for crude exports")}，2026 年 9 月 22 日。停运日期各家报道略有出入（9 月 11 日或 13 日）。`,
 ];
 const notesEn = [
   `Congressional Research Service, ${a("https://crsreports.congress.gov/product/pdf/R/R45281", "R45281")}, <i>The Strait of Hormuz: Security Developments and Impacts on Oil, Gas, and Other Commodities</i>, updated 7 August 2026. Timeline on pp. 3–6; escorts and insurance on pp. 7 and 15–17; shares by commodity on pp. 1, 10 and 13–14.`,
@@ -240,8 +243,9 @@ const notesEn = [
   `ECHEMI, ${a("https://www.echemi.com/cms/2963218.html", "market flash")}, 15 April 2026: China stopped approving MAP and DAP exports from 1 March to 31 August.`,
   `Reuters via The Western Producer, ${a("https://www.producer.com/daily/moroccan-fertilizer-maker-ocp-expects-output-to-drop-30-per-cent-in-q2-sources-say/", "Moroccan fertilizer maker OCP expects output to drop 30 per cent in Q2")}, 7 April 2026.`,
   `World Bank, ${a("https://www.worldbank.org/en/research/commodity-markets", "Commodity Price Data (the Pink Sheet)")}, monthly averages, read 31 December 2026.`,
-  `FAO GIEWS, ${a("https://www.fao.org/giews/countrybrief/country/PHL/pdf_archive/PHL_Archive.pdf", "Country Brief: The Philippines (archive)")}, issue of 7 May 2014.`,
-  `FAO GIEWS, ${a("https://www.fao.org/giews/countrybrief/country/IND/pdf_archive/IND_Archive.pdf", "Country Brief: India (archive)")}, issue of 27 May 2022.`,
+  `FAO GIEWS, ${a("https://www.fao.org/giews/countrybrief/country/PHL/pdf_archive/PHL_Archive.pdf", "Country Brief: The Philippines (archive)")}, issue of 7 May 2014, p. 45 of the archive PDF.`,
+  `FAO GIEWS, ${a("https://www.fao.org/giews/countrybrief/country/IND/pdf_archive/IND_Archive.pdf", "Country Brief: India (archive)")}, issue of 27 May 2022, p. 15 of the archive PDF.`,
+  `The National, ${a("https://www.thenationalnews.com/business/energy/2026/09/22/saudi-arabia-restarts-east-west-pipeline-for-crude-exports/", "Saudi Arabia restarts East-West pipeline for crude exports")}, 22 September 2026. Reports differ on the day of the shutdown (11 or 13 September).`,
 ];
 
 // ---------------------------------------------------------------- tables
@@ -313,19 +317,19 @@ const zh: Analysis = {
     `备忘录之后有过一次回升：6 月日均 ${f1(m.hormuz["2026-06"])} 艘，7 月 ${f1(m.hormuz["2026-07"])} 艘，8 月以后回到每天三到五艘。`,
     { slot: "transits" },
     `和 2023 年底开始的红海危机放在一起看，差别很清楚。胡塞开始袭击商船以后，曼德海峡的日均过船从 2023 年前十个月的 ${f0(BAB23)} 艘降到 2024 年的 ${f0(BAB24)} 艘，好望角从 ${f0(CAPE23)} 艘增到 ${f0(CAPE24)} 艘，两处合计从 ${f0(BAB23 + CAPE23)} 艘到 ${f0(BAB24 + CAPE24)} 艘，几乎没变。船绕路走了，路长了，货还到得了。霍尔木兹没有这样的好望角：3 月以后日均 ${f1(after)} 艘，比 2025 年少 ${pct(1 - after / avg2025)}，别处没有一条水道多出相应的船。海上没有第二条路，能绕开的只有少数几条管道。后面反复碰到这一点：缺口大小首先看有没有别的门（判断）。`,
-    `别的水道没有同样的断崖。马六甲海峡从 2025 年平均每天约 ${f0(mean(Object.entries(m.malacca).filter(([k]) => k.startsWith("2025")).map(([, v]) => v)))} 艘降到 2026 年 11 月的 ${f0(m.malacca["2026-11"])} 艘，苏伊士运河 11 月还略多于上年平均。这说明霍尔木兹的下降不是全球航运一起放缓。`,
+    `别的水道没有同样的断崖。马六甲海峡从 2025 年平均每天约 ${f0(mean(Object.entries(m.malacca).filter(([k]) => k.startsWith("2025")).map(([, v]) => v)))} 艘降到 2026 年 11 月的 ${f0(m.malacca["2026-11"])} 艘，苏伊士运河 11 月还高于上年平均。这说明霍尔木兹的下降不是全球航运一起放缓。`,
     "不同机构数出来的绝对值差别很大。据引用 Kpler 数据的报道，3 月 1 日至 12 月 27 日日均 24.3 艘，比 2 月少 81%[^8]；PortWatch 同一段时间只有 5 艘多。两家统计的船型和补漏办法不同，方向一致。读任何一个过船数，都要先问它数的是什么、漏掉了什么。",
 
     { h: "护航和保险，为什么没把海峡撑开", id: "escort" },
     "这不是海峡第一次成为战场。两伊战争末期的“油轮战”里，伊朗在海湾（包括霍尔木兹）布雷，两伊互相袭击对方和第三国的油轮。美国从 1987 年 7 月起给改挂美国旗的科威特油轮护航，第一批护航船队里就有一艘触雷；1988 年 4 月又打击伊朗的石油平台。当时护航起了作用：伊朗不愿和美国直接对抗，军舰在旁就能吓住它。国会研究服务部认为这条经验这次未必管用，因为这次交战的一方正是美国[^1]。5 月 3 日开始护航的“自由计划”，两天后就暂停了。",
-    "保险这条路也走过。3 月 3 日特朗普宣布由美国国际开发金融公司（DFC）为过海湾的船提供政治风险保险，后来和私营保险商一起把再保险额度加到 400 亿美元。据 CRS 引述的报道，到 5 月这笔额度一单业务都没做成：承保方说护航没有落实，额度启动不了；航运界则说，拦住船的是遇袭风险和船员安全，不是保费。也有分析认为战争险市场从未关闭，只是变贵了[^1]。",
+    "保险这条路也走过。3 月 3 日特朗普宣布由美国国际开发金融公司（DFC）为过海湾的船提供政治风险保险，后来和私营保险商一起把再保险额度加到 400 亿美元。据 CRS 引述的新闻报道，到它 8 月成文时，这笔额度还没有承保过一单：承保方说护航没有落实，额度启动不了；航运界起初也说，拦住船的是遇袭风险和船员安全，不是保费。也有分析认为战争险市场从未关闭，只是变贵了[^1]。",
     "对这项研究来说，这意味着海峡开不开主要由安全决定，钱和保单改变不了多少。缺口能补多少，就更要看海峡以外有没有别的门（判断）。",
 
     { h: "看不见的船", id: "dark" },
     "船舶定位信号有一个缺陷：船可以把应答器关掉。2026 年的海湾，关应答器成了常事。EIA 写明，自 2 月底起霍尔木兹的 AIS 数据“尤其不可靠”，它改用装货港、卸货港等其他信息把过峡的货追出来[^3]。",
     `两种读法差得很远。第三季度，PortWatch 看到的过峡油轮只有上年同期的 ${pct(ais("3Q26"))}，EIA 估计的石油通过量是上年同期的 ${pct(eiaOil("3Q26"))}（9.1 对 21.4 百万桶/日）。第二季度是 ${pct(ais("2Q26"))} 对 ${pct(eiaOil("2Q26"))}。`,
     { slot: "readings" },
-    `把两种读数相除，可以估一估看不见的部分有多大。假如单船载量没有大变，第二季度过峡的石油里约 ${pct(1 - ais("2Q26") / eiaOil("2Q26"))}、第三季度约 ${pct(1 - ais("3Q26") / eiaOil("3Q26"))} 走的是定位信号看不到的船（估算）。开场里的“暗船”就按这个比例补画。`,
+    `把两种读数相除，可以估一估看不见的部分有多大。假如单船载量没有大变，第二季度过峡的石油里约 ${pct(1 - ais("2Q26") / eiaOil("2Q26"))}、第三季度约 ${pct(1 - ais("3Q26") / eiaOil("3Q26"))} 走的是定位信号看不到的船（估算）。开场里的“暗船”按同样的思路补画（那里按全部船型计）。`,
     `红海这一侧一样。路透社 8 月 12 日报道：7 月 23 日以来，从沙特延布装出的原油，没有一船全程开着应答器[^6]。在本研究用的 PortWatch 装船数据里，延布从 6 月的 ${f0(outlet("yanbu", "2026-06"))} 万吨跌到 8 月的 ${f0(outlet("yanbu", "2026-08"))} 万吨。这是观测失明，不是停运：EIA 的估计显示，延布 3—11 月平均仍在大量装船[^4]。`,
     { side: "对做分析的人，这是今年最容易踩的坑：把“看到的下降”当成“实际的下降”。凡是只靠船舶信号得出的数，本文只当下限用。", title: "边注 · 观测和事实" },
 
@@ -335,7 +339,7 @@ const zh: Analysis = {
     { slot: "outlets" },
     "石油是例外，因为沙特和阿联酋早就修了绕开海峡的管道。战前（2025 年 6 月）EIA 估计，两国管道能腾出的余量约 260 万桶/日[^5]。实际走得更多：2026 年 3—11 月，延布、富查伊拉和杰伊汉装船平均约 550 万桶/日，比 2025 年的 240 万多出 310 万；其中延布从 130 万升到 360 万[^4]。",
     `按产油国拆开，这扇后门几乎只属于沙特。4—7 月，沙特在海峡内各港的装船从 ${f0(SAUin[0] * 100)} 万吨降到 ${f0(SAUin[1] * 100)} 万吨，延布等红海港口从 ${f0(SAUout[0] * 100)} 万吨增到 ${f0(SAUout[1] * 100)} 万吨，补回了海峡内损失的 ${pct(saudiBack)}。阿联酋海峡内少了 ${f0((AREin[0] - AREin[1]) * 100)} 万吨，海峡外的富查伊拉按 PortWatch 反而少了（上面说过可能漏记）。伊拉克少了 ${f0((IRQ[0] - IRQ[1]) * 100)} 万吨，经土耳其杰伊汉只多出 ${f0((CEY[1] - CEY[0]) * 100)} 万吨。科威特和卡塔尔几乎没有别的出口，装船只剩上年的 ${pct(KWT[1] / KWT[0])} 和 ${pct(QAT[1] / QAT[0])}。伊朗在美国封锁下从 ${f0(IRN[0] * 100)} 万吨降到 ${f0(IRN[1] * 100)} 万吨。同一场中断，各产油国受的打击差出几倍，差别主要在几十年前有没有修那条管道（判断）。`,
-    "550 万仍远低于原来的 2000 万。这条路也不安全：胡塞武装袭击沙特油轮，9 月 11 日东西管道遭无人机袭击，停了十来天，22 日才重启[^7][^4]。下面可以自己试一次调度。",
+    "即便按 EIA 的数，绕行出去的约 550 万桶/日也远低于原来经海峡的约 2000 万。管道这条路也不安全：胡塞武装袭击沙特油轮，9 月 11 日东西管道遭无人机袭击，22 日才恢复低量输送[^7][^18]。下面可以自己试一次调度。",
     { slot: "dispatch" },
     "液化天然气没有管道可绕。卡塔尔能源公司 3 月初停止液化生产并宣布不可抗力[^1]。也没有战略天然气储备可放，海湾以外的液化装置大多已接近满负荷[^1]。干散货同样没有像样的另一个出口。",
 
@@ -345,7 +349,7 @@ const zh: Analysis = {
     `挪一个月最贴合：两条线的相关系数从 ${f2(FIT0.r)} 升到 ${f2(FIT1.r)}，开战以后的平均差距从 ${Math.round(FIT0.gap * 100)} 个点缩到 ${Math.round(FIT1.gap * 100)} 个点。本研究用 4—7 月的到货，对应的装船大体在 3—6 月，正是海峡中断最严重的几个月。`,
     `3 到 7 月，海湾装船只有 2025 年月均的 ${pct(loadLow[0])}—${pct(loadLow[1])}；晚一个月的 4 到 8 月，到货还有 ${pct(gotLow[0])}—${pct(gotLow[1])}。到货按原产国记，经延布、富查伊拉绕出的货仍算海湾货；PortWatch 漏掉关应答器的装船，也会让装船线偏低（判断）。样本的总到货从未低于 2025 年月均的 ${pct(everyLow[0])}：海湾货原来占样本进口的 ${pct(totals.gulf0 / totals.w0)}，4—7 月少了 ${pct(totals.gulf / totals.gulf0)}，别处补回其中的 ${pct(totals.other / totals.gulf)}，总量于是只少了 ${pct(totals.total / totals.w0)}。`,
 
-    { h: "进口国少收的，远少于海湾少装的", id: "imports" },
+    { h: `进口总量只少了 ${pct(totals.total / totals.w0)}`, id: "imports" },
     `海关记录讲的是另一回事。样本 16 方合计，原油进口从 ${f0(world("crude")[0])} 百万吨降到 ${f0(world("crude")[1])} 百万吨，只少 ${pct(1 - world("crude")[1] / world("crude")[0])}。从海湾少进了 ${f0(-chg("crude", "gulf"))} 百万吨，从委内瑞拉、美国、巴西、俄罗斯分别多进 ${f0(chg("crude", "862"))}、${f0(chg("crude", "842"))}、${f0(chg("crude", "76"))}、${f0(chg("crude", "643"))} 百万吨。液化天然气几乎持平（${f1(world("lng")[0])} 对 ${f1(world("lng")[1])} 百万吨）：卡塔尔少 ${f1(-chg("lng", "634"))} 百万吨，美国多 ${f1(chg("lng", "842"))} 百万吨，挪威、阿曼、加拿大也多了一点。尿素的总量没有变（${f1(world("urea")[0])} 百万吨），来源从海湾和俄罗斯换到土库曼斯坦、尼日利亚、埃及。`,
     { slot: "matrix" },
     `大买家的换法各不相同。日本原油九成以上原本来自海湾，4—7 月仍少进 ${pct(cell("JPN", "crude").short)}；来自美国的从 ${f1(flowOf("JPN|crude", 842)[1] / 1e9)} 百万吨增到 ${f1(flowOf("JPN|crude", 842)[2] / 1e9)} 百万吨。印度少进 ${pct(cell("IND", "crude").short)}，从伊拉克少了 ${f1((flowOf("IND|crude", 368)[1] - flowOf("IND|crude", 368)[2]) / 1e9)} 百万吨，委内瑞拉和俄罗斯补了一部分。欧盟的成品油少了 ${pct(cell("EUR", "products").short)}，少掉的来自科威特、沙特，还有印度（印度同期原油进口也少了一成多，两者可能有关）。`,
@@ -393,15 +397,15 @@ const zh: Analysis = {
     { h: "账单：多付的钱从哪来", id: "bill" },
     `把单价和数量合起来看一笔账。这些进口方 4—7 月为表中货类（稀有气体除外）付了 ${yi(bill.v1)} 亿美元，上年同期是 ${yi(bill.v0)} 亿美元，多了 ${yi(bill.v1 - bill.v0)} 亿。拆开看，单价上涨让账单多出 ${yi(bill.price)} 亿，少买的货省下 ${yi(bill.qty)} 亿。按去年的单价算，货少了 ${pct(-bill.qty / bill.v0)}，钱却多花了 ${pct((bill.v1 - bill.v0) / bill.v0)}。`,
     { slot: "bill" },
-    `原油占大头：账单多了 ${yi(paid(byCommodity, "crude").v1 - paid(byCommodity, "crude").v0)} 亿美元，其中单价多出 ${yi(paid(byCommodity, "crude").price)} 亿。成品油多 ${yi(paid(byCommodity, "products").v1 - paid(byCommodity, "products").v0)} 亿，单价多出 ${yi(paid(byCommodity, "products").price)} 亿，可是少买省下了 ${yi(paid(byCommodity, "products").qty)} 亿。硫磺的账单从 ${yi(paid(byCommodity, "sulphur").v0)} 亿涨到 ${yi(paid(byCommodity, "sulphur").v1)} 亿，量少了 ${pct(com.sulphur.short)}，钱翻了一倍多。`,
+    `原油占大头：账单多了 ${yi(paid(byCommodity, "crude").v1 - paid(byCommodity, "crude").v0)} 亿美元，其中单价多出 ${yi(paid(byCommodity, "crude").price)} 亿。成品油多 ${yi(paid(byCommodity, "products").v1 - paid(byCommodity, "products").v0)} 亿，单价多出 ${yi(paid(byCommodity, "products").price)} 亿，可是少买省下了 ${yi(paid(byCommodity, "products").qty)} 亿。硫磺的账单从 ${yi(paid(byCommodity, "sulphur").v0)} 亿涨到 ${yi(paid(byCommodity, "sulphur").v1)} 亿，进表格子的量少了 ${pct(com.sulphur.short)}，钱翻了一倍多。`,
     `按进口方看，欧盟多付 ${yi(paid(byImporter, "EUR").v1 - paid(byImporter, "EUR").v0)} 亿美元，印度 ${yi(paid(byImporter, "IND").v1 - paid(byImporter, "IND").v0)} 亿。日本的账单几乎没涨（多 ${yi(paid(byImporter, "JPN").v1 - paid(byImporter, "JPN").v0)} 亿），可那是少买压下来的：单价让它多出 ${yi(paid(byImporter, "JPN").price)} 亿，数量少了省下 ${yi(paid(byImporter, "JPN").qty)} 亿。对日本这样缺口大的国家，账单看着平稳，缺的那部分才是代价（判断）。`,
     "价格里混着两件事：海峡中断的溢价，和开战前就有的普涨。上一节的基准价说明原油、气和尿素的涨价多数发生在开战以后；这张账单不再细分两者，读它时应把它当作这一年进口账单变了多少，而不是海峡让各国多付了多少。",
 
     { h: "逐类看：同样是缺，补法不同", id: "goods" },
     "前面的数把 16 个进口方合在一起。分开看，补法差别很大。",
     { h3: "原油与成品油：换卖家，付溢价" },
-    `印度从伊拉克少进原油 ${wanT(flow("IND|crude", 368))}，委内瑞拉和巴西合计多供 ${wanT(flow("IND|crude", 862) + flow("IND|crude", 76))}，同时从美国少买 ${wanT(flow("IND|crude", 842))}，总量比上年少 ${pct(cell("IND", "crude").short)}。日本的原油 ${pct(cell("JPN", "crude").share)} 原来自海湾，从阿联酋和沙特各少进约 700 万吨，美国只补上 ${wanT(flow("JPN|crude", 842))}。欧盟从伊拉克和尼日利亚少进的货，由美国和巴西多供的 ${wanT(flow("EUR|crude", 842) + flow("EUR|crude", 76))} 补了回来，总量反而多了 ${pct(cell("EUR", "crude").short)}。埃及的原油进口是上年的 ${f1(cell("EGY", "crude").w1 / cell("EGY", "crude").w0)} 倍，增量大部分来自俄罗斯。`,
-    `成品油缺得更深。欧盟少 ${pct(cell("EUR", "products").short)}，来自科威特和印度的货分别少了 ${wanT(flow("EUR|products", 414))} 和 ${wanT(flow("EUR|products", 699))}，美国、尼日利亚只补回一小部分。日本少 ${pct(cell("JPN", "products").short)}，阿联酋和卡塔尔少掉的货，阿尔及利亚和美国各补了约 ${wanT(flow("JPN|products", 842))}。美国少 ${pct(cell("USA", "products").short)}，减量主要来自荷兰等海湾以外的来源。`,
+    `印度从伊拉克少进原油 ${wanT(flow("IND|crude", 368))}，委内瑞拉和巴西合计多供 ${wanT(flow("IND|crude", 862) + flow("IND|crude", 76))}，同时从美国少买 ${wanT(flow("IND|crude", 842))}，总量比上年少 ${pct(cell("IND", "crude").short)}。日本的原油 ${pct(cell("JPN", "crude").share)} 原来自海湾，从阿联酋和沙特各少进约 700 万吨，美国只补上 ${wanT(flow("JPN|crude", 842))}。欧盟从伊拉克和尼日利亚少进的货，由美国和巴西多供的 ${wanT(flow("EUR|crude", 842) + flow("EUR|crude", 76))}补了回来，总量反而多了 ${pct(cell("EUR", "crude").short)}。埃及的原油进口按金额是上年的 ${f1(cell("EGY", "crude").w1 / cell("EGY", "crude").w0)} 倍，增量大部分来自俄罗斯。`,
+    `成品油缺得更深。欧盟少 ${pct(cell("EUR", "products").short)}，来自科威特和印度的货分别少了 ${wanT(flow("EUR|products", 414))}和 ${wanT(flow("EUR|products", 699))}，美国、尼日利亚只补回一小部分。日本少 ${pct(cell("JPN", "products").short)}，阿联酋和卡塔尔少掉的货，阿尔及利亚和美国各补了约 ${wanT(flow("JPN|products", 842))}。美国少 ${pct(cell("USA", "products").short)}，减量主要来自荷兰等海湾以外的来源。`,
     { h3: "气：卡塔尔的缺口，美国接了大半" },
     `卡塔尔停产以后，印度从卡塔尔少进液化天然气 ${wanT(flow("IND|lng", 634))}，美国多供 ${wanT(flow("IND|lng", 842))}、尼日利亚多供 ${wanT(flow("IND|lng", 566))}，进口总量反而多了 ${pct(cell("IND", "lng").short)}，单价涨 ${pct(cell("IND", "lng").price ?? 0)}。液化石油气更依赖海湾：印度 ${pct(cell("IND", "lpg").share)} 的进口来自海湾，从阿联酋和卡塔尔少进 ${wanT(flow("IND|lpg", 784) + flow("IND|lpg", 634))}，美国多供 ${wanT(flow("IND|lpg", 842))}，缺口仍有 ${pct(cell("IND", "lpg").short)}。印尼和菲律宾靠美国货，进口反而多了。`,
     { h3: "化肥原料：付得起的买到了" },
@@ -430,7 +434,7 @@ const zh: Analysis = {
     `一条原先以为会成立的假设被否了：<b>补回来的货并没有普遍换成更集中的依赖。</b>在补回缺口四分之一以上的 ${replaced} 个格子里，只有 ${V.h6!.up} 个的来源比上年更集中。样本进口国多半是分头找货，没有全部转向某一个新卖家。`,
 
     { h: "怀疑者会怎么说", id: "doubts" },
-    `<b>“份额不等于缺口，这本来就是常识。”</b>是常识。但两者的关系弱到什么程度、弱在哪里，要看账：13 类货里秩相关是 ${sh(V.h5.rho ?? 0)}，方向是反的。原因能逐类拆开：有的货补得回（液化天然气、尿素、乙二醇），有的货缺口本来就在别处（磷酸铵肥、成品油、原铝）。`,
+    `<b>“份额不等于缺口，这本来就是常识。”</b>是常识。但两者的关系弱到什么程度、弱在哪里，要看账：主量法下 13 类货的秩相关是 ${sh(V.h5.rho ?? 0)}，方向还是反的。原因能逐类拆开：有的货补得回（液化天然气、尿素、乙二醇），有的货缺口本来就在别处（磷酸铵肥、成品油、原铝）。`,
     `<b>“样本里没有中国和韩国，结论不完整。”</b>是的。我试过用 PortWatch 的油轮到港量替它们估算：4—7 月，中国比上年同期少 ${pct(shipsChange("CHN").now)}（上一年同期是 ${plus(shipsChange("CHN").before)}），韩国 ${plus(shipsChange("KOR").now)}，中国台湾 ${plus(shipsChange("TWN").now)}[^2]。但这把尺子在能对账的 ${CAL.rows.length} 个进口方上不够准：两者变化的秩相关只有 ${f2(CAL.rho)}，中位偏差 ${Math.round(CAL.mae * 100)} 个百分点（见附录表 3）。中国少收的方向大概可信，幅度和货类都不知道，所以这个数不进任何结论。`,
     `<b>“价格涨得比数量跌得多，短缺比数字显示的严重。”</b>单价里混着运费、保险、品种和全年大宗商品的普涨（铜 +${pct(bench("copper"))}）。数量和价格要分开读，本文只把单价大涨、到货又大减的格子读作买不到。`,
     "<b>“四个月的窗口太短。”</b>海关数据到得慢。换成 3—7 月，或到各方报到的最新月份，经海峡份额排不出缺口、副产品更难补这两条基本不变；缺口看货不看国、有买不到也有不买了这两条会翻面，所以本文不拿它们下结论。",
@@ -459,7 +463,7 @@ const zh: Analysis = {
 
     { h: "问题、数据与指标", id: "method" },
     "进口量按 HS 6 位编码取 UN Comtrade 月度数据[^9]。海湾来货指原产沙特、阿联酋、卡塔尔、科威特、伊拉克、伊朗、巴林的进口；阿曼港口在海峡外，不计入。报告方为欧盟 27 国（按对外进口）、印度、日本、美国、巴西、印尼、土耳其、埃及、澳大利亚、马来西亚、菲律宾、英国、加拿大、智利、墨西哥、新西兰。",
-    { eq: "S=1-\\frac{M_1}{M_0},\\qquad R=\\frac{(M_1-G_1)-(M_0-G_0)}{G_0-G_1},\\qquad P=\\frac{v_1/M_1}{v_0/M_0}-1", n: "1" },
+    { eq: "\\begin{gathered}S=1-\\frac{M_1}{M_0}\\\\[6pt] R=\\frac{(M_1-G_1)-(M_0-G_0)}{G_0-G_1}\\\\[6pt] P=\\frac{v_1/M_1}{v_0/M_0}-1\\end{gathered}", n: "1" },
     "$M$ 是总进口净重，$G$ 是其中来自海湾的部分，$v$ 是进口金额，下标 0、1 是 2025 年与 2026 年 4—7 月。$S$ 是缺口，$R$ 是替代率（非海湾来货的增量除以海湾来货的减量），$P$ 是单价变化。进表条件：基期海湾份额不低于 10%，基期总进口不少于 1 万吨（稀有气体不少于 100 万美元）。",
     "为什么拿 2026 年 4—7 月和 2025 年同月比，而不是和开战前几个月比：进口有季节性，同一季节相比，才不会把季节当成缺口。为什么用净重不用金额：这一年价格涨得快，按金额算会把涨价当成多买；稀有气体没有可比的重量，只能按金额，它的缺口因此要打折看。为什么取 4—7 月：开战后头一个月到的货多是战前装的，8 月以后各方报到的月份不齐。",
     "“平常的起伏”用同样的 $S$ 算 2025 年对 2024 年，取第 95 百分位。替代之后来源是否更集中，用点名供应方的赫芬达尔指数。敏感性检验改四样：窗口（4—7 月、3—7 月、4 月到各方最新月）、计量（重量或金额）、海湾份额门槛（5%、10%、20%）、百分位（90、95、99），共 54 种组合。",
@@ -497,19 +501,19 @@ const en: Analysis = {
     `The memorandum brought a brief recovery: ${f1(m.hormuz["2026-06"])} a day in June, ${f1(m.hormuz["2026-07"])} in July, then three to five from August.`,
     { slot: "transits" },
     `Set beside the Red Sea crisis that began in late 2023, the difference is plain. After the Houthis began attacking shipping, daily transits of Bab el-Mandeb fell from ${f0(BAB23)} (January–October 2023) to ${f0(BAB24)} in 2024, while the Cape of Good Hope rose from ${f0(CAPE23)} to ${f0(CAPE24)}: together ${f0(BAB23 + CAPE23)} and then ${f0(BAB24 + CAPE24)}, nearly unchanged. Ships took the long way round; the cargo still arrived. Hormuz has no Cape: from March 2026 it averaged ${f1(after)} a day, ${pct(1 - after / avg2025)} fewer than in 2025, and no other waterway gained ships to match. By sea there is no second route; only a few pipelines go around. The point returns throughout: the size of a gap depends first on whether there is another door (judgment).`,
-    `No other waterway fell off a cliff. Malacca went from about ${f0(mean(Object.entries(m.malacca).filter(([k]) => k.startsWith("2025")).map(([, v]) => v)))} a day in 2025 to ${f0(m.malacca["2026-11"])} in November 2026, and Suez in November ran slightly above its 2025 mean. The fall at Hormuz is not a general slowdown in shipping.`,
+    `No other waterway fell off a cliff. Malacca went from about ${f0(mean(Object.entries(m.malacca).filter(([k]) => k.startsWith("2025")).map(([, v]) => v)))} a day in 2025 to ${f0(m.malacca["2026-11"])} in November 2026, and Suez in November ran above its 2025 mean. The fall at Hormuz is not a general slowdown in shipping.`,
     "Counts differ widely between trackers. One report using Kpler data puts the 1 March to 27 December average at 24.3 vessels a day, 81% below February[^8]; PortWatch has just over five for the same period. They count different ships and fill gaps differently, and point the same way. Before reading any transit count, ask what it counts and what it misses.",
 
     { h: "Why escorts and insurance did not hold the strait open", id: "escort" },
     "This is not the strait’s first war. In the “tanker war” at the end of the Iran–Iraq war, Iran laid mines across the Gulf, Hormuz included, and both sides attacked tankers, third countries’ among them. From July 1987 the United States escorted Kuwaiti tankers re-flagged as American, and one struck a mine on the first convoy; in April 1988 it hit Iranian oil platforms. Escorts worked then: Iran did not want a direct fight with the United States, and warships alongside deterred it. The Congressional Research Service doubts the lesson carries over, since this time the United States is a party to the war[^1]. The escort begun on 3 May, “Project Freedom”, was paused after two days.",
-    "Insurance was tried too. On 3 March President Trump ordered the US International Development Finance Corporation (DFC) to offer political-risk insurance to ships in the Gulf, and with private insurers the reinsurance facility grew to &#36;40 billion. Reports cited by CRS have it writing no business by May: the underwriter said the promised escorts had not appeared, and the shipping industry said that what kept ships away was the attacks and the crews’ safety, not premiums. One analysis held that the war-risk market never closed, it only got expensive[^1].",
+    "Insurance was tried too. On 3 March President Trump ordered the US International Development Finance Corporation (DFC) to offer political-risk insurance to ships in the Gulf, and with private insurers the reinsurance facility grew to &#36;40 billion. News accounts cited by CRS had it writing no business by the time that report appeared in August: the underwriter said the promised escorts had not appeared, and the shipping industry’s first answer was that what kept ships away was the attacks and the crews’ safety, not premiums. One analysis held that the war-risk market never closed, it only got expensive[^1].",
     "For this study it means that whether the strait is open turns mainly on security, which money and policies can do little about. How much of a gap gets filled then depends all the more on whether there is a door elsewhere (judgment).",
 
     { h: "Ships you cannot see", id: "dark" },
     "Position signals have a flaw: a ship can switch its transponder off, and in the Gulf in 2026 many did. EIA writes that AIS data at Hormuz have been “especially unreliable” since the end of February, and it traces cargoes through loading and discharge ports and other information instead[^3].",
     `The two readings are far apart. In the third quarter PortWatch saw ${pct(ais("3Q26"))} as many tankers as a year before; EIA estimates ${pct(eiaOil("3Q26"))} as much oil went through (9.1 against 21.4 million barrels a day). In the second quarter it was ${pct(ais("2Q26"))} against ${pct(eiaOil("2Q26"))}.`,
     { slot: "readings" },
-    `Dividing one reading by the other gives a rough size for the unseen. If the load per ship did not change much, about ${pct(1 - ais("2Q26") / eiaOil("2Q26"))} of the oil through the strait in the second quarter, and ${pct(1 - ais("3Q26") / eiaOil("3Q26"))} in the third, went in ships no receiver saw (estimate). The dark ships in the opening are added in this proportion.`,
+    `Dividing one reading by the other gives a rough size for the unseen. If the load per ship did not change much, about ${pct(1 - ais("2Q26") / eiaOil("2Q26"))} of the oil through the strait in the second quarter, and ${pct(1 - ais("3Q26") / eiaOil("3Q26"))} in the third, went in ships no receiver saw (estimate). The dark ships in the opening are added on the same reasoning (there for all ship types).`,
     `The Red Sea side is the same. Reuters reported on 12 August that no crude loaded at Yanbu since 23 July had sailed with its transponder on throughout[^6]. In the PortWatch loadings used here Yanbu falls from ${f1(outlet("yanbu", "2026-06") / 100)} million tonnes in June to ${f1(outlet("yanbu", "2026-08") / 100)} in August. That is blindness, not a stoppage: EIA’s estimate has Yanbu loading heavily on average from March to November[^4].`,
     { side: "For anyone doing analysis, this was the year’s easiest trap: reading an observed fall as a real one. Where a figure rests on ship signals alone, we treat it as a lower bound.", title: "Margin note · Observation and fact" },
 
@@ -519,7 +523,7 @@ const en: Analysis = {
     { slot: "outlets" },
     "Oil was the exception because Saudi Arabia and the Emirates had long since built lines around the strait. Before the war (June 2025) EIA put their spare capacity at about 2.6 million barrels a day[^5]. More actually went: from March to November 2026 Yanbu, Fujairah and Ceyhan loaded about 5.5 million barrels a day against 2.4 million in 2025, Yanbu alone rising from 1.3 to 3.6 million[^4].",
     `Split by producer, the back door belongs almost entirely to Saudi Arabia. In April–July its ports inside the strait loaded ${f1(SAUin[1])} million tonnes against ${f1(SAUin[0])} a year before, while Yanbu and other Red Sea ports rose from ${f1(SAUout[0])} to ${f1(SAUout[1])}, winning back ${pct(saudiBack)} of the loss inside. The Emirates lost ${f0(AREin[0] - AREin[1])} million inside, and PortWatch shows Fujairah falling too (likely undercounted, as above). Iraq lost ${f0(IRQ[0] - IRQ[1])} million and gained ${f1(CEY[1] - CEY[0])} million through Ceyhan in Türkiye. Kuwait and Qatar had almost no other outlet: they loaded ${pct(KWT[1] / KWT[0])} and ${pct(QAT[1] / QAT[0])} of the year before. Iran, under an American blockade, fell from ${f0(IRN[0])} to ${f0(IRN[1])} million. One disruption hit producers several times harder or lighter, mostly according to whether a pipeline had been built decades ago (judgment).`,
-    "5.5 million is still far short of 20 million, and the route was not safe: the Houthis attacked Saudi tankers, and a drone attack on 11 September shut the East–West line until the 22nd[^7][^4]. You can try the dispatching yourself.",
+    "Even on EIA’s count, the 5.5 million barrels a day going round is far short of the 20 million that used to pass the strait, and the pipeline route was not safe: the Houthis attacked Saudi tankers, and a drone attack around 11 September shut the East–West line, which restarted at a low rate only on the 22nd[^7][^18]. You can try the dispatching yourself.",
     { slot: "dispatch" },
     "Gas had no pipeline around. QatarEnergy stopped liquefaction in early March and declared force majeure[^1]. Nor is there a strategic gas reserve to release, and most liquefaction plants outside the Gulf already run near capacity[^1]. Dry bulk had no real second outlet either.",
 
@@ -529,7 +533,7 @@ const en: Analysis = {
     `One month fits best: the correlation rises from ${f2(FIT0.r)} to ${f2(FIT1.r)} and the mean gap since the war shrinks from ${Math.round(FIT0.gap * 100)} to ${Math.round(FIT1.gap * 100)} points. The April–July arrivals used here were loaded roughly from March to June, the worst months of the closure.`,
     `From March to July Gulf loadings ran at ${pct(loadLow[0])}–${pct(loadLow[1])} of their 2025 monthly mean; arrivals a month later, April to August, were still ${pct(gotLow[0])}–${pct(gotLow[1])}. Arrivals are counted by country of origin, so cargo leaving by Yanbu or Fujairah still counts as Gulf cargo, and PortWatch misses loadings with transponders off, which pulls its line down (judgment). The sample’s total arrivals never fell below ${pct(everyLow[0])} of the 2025 mean: Gulf goods had been ${pct(totals.gulf0 / totals.w0)} of its imports, fell ${pct(totals.gulf / totals.gulf0)} in April–July, and others made up ${pct(totals.other / totals.gulf)} of that, leaving the total only ${pct(totals.total / totals.w0)} lower.`,
 
-    { h: "Importers lost far less than Gulf ports did", id: "imports" },
+    { h: `Total imports fell only ${pct(totals.total / totals.w0)}`, id: "imports" },
     `Customs records tell a different story. The sample’s crude imports went from ${f0(world("crude")[0])} to ${f0(world("crude")[1])} million tonnes, down only ${pct(1 - world("crude")[1] / world("crude")[0])}. From the Gulf it took ${f0(-chg("crude", "gulf"))} million tonnes less; Venezuela, the United States, Brazil and Russia added ${f0(chg("crude", "862"))}, ${f0(chg("crude", "842"))}, ${f0(chg("crude", "76"))} and ${f0(chg("crude", "643"))} million. LNG was about flat (${f1(world("lng")[0])} against ${f1(world("lng")[1])} million tonnes): Qatar ${f1(-chg("lng", "634"))} million less, the United States ${f1(chg("lng", "842"))} million more, with a little from Norway, Oman and Canada. Urea held at ${f1(world("urea")[0])} million tonnes, its sources moving from the Gulf and Russia to Turkmenistan, Nigeria and Egypt.`,
     { slot: "matrix" },
     `The large buyers switched in different ways. Over nine tenths of Japan’s crude had come from the Gulf, and it still took ${pct(cell("JPN", "crude").short)} less in April–July; from the United States it went from ${f1(flowOf("JPN|crude", 842)[1] / 1e9)} to ${f1(flowOf("JPN|crude", 842)[2] / 1e9)} million tonnes. India took ${pct(cell("IND", "crude").short)} less, ${f1((flowOf("IND|crude", 368)[1] - flowOf("IND|crude", 368)[2]) / 1e9)} million tonnes less from Iraq, partly made up from Venezuela and Russia. The EU’s oil products fell ${pct(cell("EUR", "products").short)}, the loss coming from Kuwait, Saudi Arabia and also India (whose own crude imports fell, which may be connected).`,
@@ -577,14 +581,14 @@ const en: Analysis = {
     { h: "The bill: where the extra money went", id: "bill" },
     `Take price and quantity together. In April–July these importers paid &#36;${bn(bill.v1)} billion for the goods in the table (rare gases aside), against &#36;${bn(bill.v0)} billion a year before, &#36;${bn(bill.v1 - bill.v0)} billion more. Split, dearer cargo added &#36;${bn(bill.price)} billion and buying less saved &#36;${bn(bill.qty)} billion. At last year’s unit values the goods were ${pct(-bill.qty / bill.v0)} fewer; the bill was ${pct((bill.v1 - bill.v0) / bill.v0)} higher.`,
     { slot: "bill" },
-    `Crude dominates: its bill rose &#36;${bn(paid(byCommodity, "crude").v1 - paid(byCommodity, "crude").v0)} billion, &#36;${bn(paid(byCommodity, "crude").price)} billion of it price. Oil products rose &#36;${bn(paid(byCommodity, "products").v1 - paid(byCommodity, "products").v0)} billion: price added &#36;${bn(paid(byCommodity, "products").price)} billion, buying less took off &#36;${bn(paid(byCommodity, "products").qty)} billion. Sulphur went from &#36;${bn(paid(byCommodity, "sulphur").v0)} to &#36;${bn(paid(byCommodity, "sulphur").v1)} billion, the money more than doubled on ${pct(com.sulphur.short)} less sulphur.`,
+    `Crude dominates: its bill rose &#36;${bn(paid(byCommodity, "crude").v1 - paid(byCommodity, "crude").v0)} billion, &#36;${bn(paid(byCommodity, "crude").price)} billion of it price. Oil products rose &#36;${bn(paid(byCommodity, "products").v1 - paid(byCommodity, "products").v0)} billion: price added &#36;${bn(paid(byCommodity, "products").price)} billion, buying less took off &#36;${bn(paid(byCommodity, "products").qty)} billion. Sulphur went from &#36;${bn(paid(byCommodity, "sulphur").v0)} to &#36;${bn(paid(byCommodity, "sulphur").v1)} billion, in the cells of the table the money more than doubled on ${pct(com.sulphur.short)} less sulphur.`,
     `By importer, the EU paid &#36;${bn(paid(byImporter, "EUR").v1 - paid(byImporter, "EUR").v0)} billion more and India &#36;${bn(paid(byImporter, "IND").v1 - paid(byImporter, "IND").v0)} billion. Japan’s bill barely rose (&#36;${bn(paid(byImporter, "JPN").v1 - paid(byImporter, "JPN").v0)} billion), but only because it bought less: price added &#36;${bn(paid(byImporter, "JPN").price)} billion and less cargo took off &#36;${bn(paid(byImporter, "JPN").qty)} billion. For a country with a large gap a steady bill can hide the cost, which sits in what did not arrive (judgment).`,
     "Two things are mixed in the price: the premium of the closed strait and rises under way before the war. The benchmarks above show that most of the rise in crude, gas and urea came after the war began; this bill does not split them further, so read it as how much the year’s import bill changed, not how much the strait made anyone pay.",
 
     { h: "Good by good: the same gap, filled differently", id: "goods" },
     "The figures so far add up sixteen importers. Apart, they filled their gaps very differently.",
     { h3: "Crude and products: new sellers at a premium" },
-    `India took ${f1(-flow("IND|crude", 368))} million tonnes less crude from Iraq; Venezuela and Brazil together added ${f1(flow("IND|crude", 862) + flow("IND|crude", 76))}, while India also bought ${f1(-flow("IND|crude", 842))} million less from the United States, leaving the total ${pct(cell("IND", "crude").short)} lower. ${pct(cell("JPN", "crude").share)} of Japan’s crude had come from the Gulf; about 7 million tonnes less arrived from each of the Emirates and Saudi Arabia, and the United States made up only ${f1(flow("JPN|crude", 842))} million. The EU replaced lost Iraqi and Nigerian crude with ${f1(flow("EUR|crude", 842) + flow("EUR|crude", 76))} million more from the United States and Brazil, and ended ${pct(cell("EUR", "crude").short)} higher. Egypt imported ${f1(cell("EGY", "crude").w1 / cell("EGY", "crude").w0)} times as much crude as a year before, most of the increase from Russia.`,
+    `India took ${f1(-flow("IND|crude", 368))} million tonnes less crude from Iraq; Venezuela and Brazil together added ${f1(flow("IND|crude", 862) + flow("IND|crude", 76))}, while India also bought ${f1(-flow("IND|crude", 842))} million less from the United States, leaving the total ${pct(cell("IND", "crude").short)} lower. ${pct(cell("JPN", "crude").share)} of Japan’s crude had come from the Gulf; about 7 million tonnes less arrived from each of the Emirates and Saudi Arabia, and the United States made up only ${f1(flow("JPN|crude", 842))} million. The EU replaced lost Iraqi and Nigerian crude with ${f1(flow("EUR|crude", 842) + flow("EUR|crude", 76))} million more from the United States and Brazil, and ended ${pct(cell("EUR", "crude").short)} higher. By value (its weights are worked out from values), Egypt imported ${f1(cell("EGY", "crude").w1 / cell("EGY", "crude").w0)} times as much crude as a year before, most of the increase from Russia.`,
     `Oil products fell further. The EU’s were down ${pct(cell("EUR", "products").short)}, with ${f1(-flow("EUR|products", 414))} million tonnes less from Kuwait and ${f1(-flow("EUR|products", 699))} million less from India, and only a little made up by the United States and Nigeria. Japan’s were down ${pct(cell("JPN", "products").short)}; Algeria and the United States each made up about ${f1(flow("JPN|products", 842))} million of the lost Emirati and Qatari cargo. The United States took ${pct(cell("USA", "products").short)} less, mostly from outside the Gulf, the Netherlands above all.`,
     { h3: "Gas: America took over much of Qatar’s share" },
     `With Qatar shut in, India received ${f1(-flow("IND|lng", 634))} million tonnes less LNG from it, ${f1(flow("IND|lng", 842))} million more from the United States and ${f1(flow("IND|lng", 566))} million more from Nigeria: ${pct(cell("IND", "lng").short)} more in all, at ${pct(cell("IND", "lng").price ?? 0)} more a tonne. LPG leaned harder on the Gulf: ${pct(cell("IND", "lpg").share)} of India’s came from there; it received ${f1(-(flow("IND|lpg", 784) + flow("IND|lpg", 634)))} million tonnes less from the Emirates and Qatar, ${f1(flow("IND|lpg", 842))} million more from the United States, and still ${pct(cell("IND", "lpg").short)} less in total. Indonesia and the Philippines, on American cargo, took more.`,
@@ -614,7 +618,7 @@ const en: Analysis = {
     `One hypothesis we expected to hold did not: <b>replacement did not generally concentrate dependence elsewhere.</b> Of the ${replaced} cells that replaced a quarter or more of their gap, only ${V.h6!.up} got their cargo from a more concentrated set of suppliers than before. Buyers mostly scattered their searches rather than all turning to one new seller.`,
 
     { h: "What a sceptic would say", id: "doubts" },
-    `<b>“Of course a share is not a shortfall.”</b> Of course. How weak the link is, and where it breaks, takes an account: across thirteen goods the rank correlation is ${sh(V.h5.rho ?? 0)}, the wrong sign. The reasons come apart good by good: some were replaced (LNG, urea, glycol), and some gaps lie elsewhere (ammonium phosphates, oil products, aluminium).`,
+    `<b>“Of course a share is not a shortfall.”</b> Of course. How weak the link is, and where it breaks, takes an account: under the main measure the rank correlation across thirteen goods is ${sh(V.h5.rho ?? 0)}, the wrong sign. The reasons come apart good by good: some were replaced (LNG, urea, glycol), and some gaps lie elsewhere (ammonium phosphates, oil products, aluminium).`,
     `<b>“Without China and Korea the picture is incomplete.”</b> It is. I tried to estimate them from PortWatch’s tanker cargo landed: April–July, China was down ${pct(shipsChange("CHN").now)} on a year before (it had been ${plus(shipsChange("CHN").before)} the year before), South Korea ${plus(shipsChange("KOR").now)}, Taiwan ${plus(shipsChange("TWN").now)}[^2]. But across the ${CAL.rows.length} importers where both measures exist, the ruler is not good enough: rank correlation ${f2(CAL.rho)}, median miss ${Math.round(CAL.mae * 100)} points (Table 3). That China received less is probably right; how much less, and of what, is unknown, so the figure enters no conclusion.`,
     `<b>“Prices rose more than quantities fell, so the shortage was worse than it looks.”</b> Unit values mix freight, insurance, grade and a year of rising commodities (copper +${pct(bench("copper"))}). Quantity and price have to be read apart; only cells with both a jump in unit value and a large fall in arrivals are read here as cargo that could not be had.`,
     "<b>“Four months is a short window.”</b> Customs data come late. With March–July, or each reporter’s latest month, the share still does not rank the gaps and by-products are still harder to replace; “the good, not the country” and “some could not buy, some did not” flip, so no conclusion rests on them.",
@@ -643,7 +647,7 @@ const en: Analysis = {
 
     { h: "Question, data and measures", id: "method" },
     "Imports by six-digit HS code from UN Comtrade monthly data[^9]. Gulf cargo means imports originating in Saudi Arabia, the Emirates, Qatar, Kuwait, Iraq, Iran and Bahrain; Oman’s ports lie outside the strait and are not counted. Reporters: the EU of 27 (extra-EU imports), India, Japan, the United States, Brazil, Indonesia, Türkiye, Egypt, Australia, Malaysia, the Philippines, the United Kingdom, Canada, Chile, Mexico and New Zealand.",
-    { eq: "S=1-\\frac{M_1}{M_0},\\qquad R=\\frac{(M_1-G_1)-(M_0-G_0)}{G_0-G_1},\\qquad P=\\frac{v_1/M_1}{v_0/M_0}-1", n: "1" },
+    { eq: "\\begin{gathered}S=1-\\frac{M_1}{M_0}\\\\[6pt] R=\\frac{(M_1-G_1)-(M_0-G_0)}{G_0-G_1}\\\\[6pt] P=\\frac{v_1/M_1}{v_0/M_0}-1\\end{gathered}", n: "1" },
     "$M$ is total import net weight, $G$ its Gulf part, $v$ import value; subscripts 0 and 1 are April–July 2025 and 2026. $S$ is the shortfall, $R$ the replacement ratio (rise in non-Gulf arrivals over fall in Gulf arrivals), $P$ the change in unit value. A cell enters if its base Gulf share is 10% or more and its base imports 10,000 tonnes or more ($1 million for rare gases).",
     "Why compare April–July 2026 with the same months of 2025 rather than the months before the war: imports are seasonal, and comparing like with like keeps a season from passing as a gap. Why weight rather than value: prices moved fast this year, and value would count dearer cargo as more of it; rare gases lack comparable weights and are measured by value, so their shortfall should be discounted. Why April–July: cargo landing in the first month of the war mostly loaded before it, and after August reporters’ months run out unevenly.",
     "The ordinary range is the 95th percentile of the same $S$ for 2025 against 2024. Whether replacement concentrated dependence is judged by the Herfindahl index over named suppliers. Sensitivity varies the window (April–July, March–July, April to each reporter’s latest), measure (weight or value), Gulf-share floor (5, 10, 20%) and percentile (90, 95, 99): 54 combinations.",
@@ -676,7 +680,7 @@ export const supplyChainLayout: Record<Lang, AnalysisLayout> = {
     patterns: [
       "<b>海峡几乎空了，可是能看见的船远少于实际。</b>第三季度定位信号上的油轮只有上年同期的百分之几，EIA 估计石油还过了四成多。",
       "<b>只有石油有别的门。</b>管道和红海、阿曼湾的港口补回一部分石油；化肥、硫磺、铝几乎没有另一个出口。",
-      "<b>进口国少收的远少于海湾少装的。</b>样本靠换卖家、放储备补上大半，但中国、韩国不在样本里。",
+      `<b>进口总量掉得比装船浅得多。</b>海湾货原来只占样本进口的 ${pct(totals.gulf0 / totals.w0)}，少了 ${pct(totals.gulf / totals.gulf0)}，别处又补回其中的 ${pct(totals.other / totals.gulf)}；中国、韩国还不在样本里。`,
       "<b>份额排不出缺口，副产品补得最少。</b>硫磺的缺口和涨价最突出，顺链传到镍。",
     ],
     setupPlacement: "back",
@@ -687,7 +691,7 @@ export const supplyChainLayout: Record<Lang, AnalysisLayout> = {
       { id: "dark", h: "能看见的船少了九成多，石油没有少九成多", kicker: "观测" },
       { id: "doors", h: "只有石油有别的门，而且开得比战前估计的大", kicker: "出口" },
       { id: "timing", h: "装船先停，到货晚一个月才停", kicker: "时间" },
-      { id: "imports", h: "进口国少收的，远少于海湾少装的", kicker: "到货" },
+      { id: "imports", h: `进口总量只少了 ${pct(totals.total / totals.w0)}，远没有装船跌得深`, kicker: "到货" },
       { id: "from", h: "缺口从哪里来：有的货，别处也在缩", kicker: "来源" },
       { id: "ordinary", h: "多大的缺口才算超出平常", kicker: "尺度" },
       { id: "share", h: "经海峡的份额，排不出缺口的次序", kicker: "份额" },
@@ -713,7 +717,7 @@ export const supplyChainLayout: Record<Lang, AnalysisLayout> = {
     patterns: [
       "<b>The strait emptied, but far more went through than could be seen.</b> In the third quarter signals showed a few per cent of last year’s tankers; EIA estimates over two fifths of the oil.",
       "<b>Only oil had another door.</b> Pipelines and ports on the Red Sea and Gulf of Oman won back part of the oil; fertiliser, sulphur and aluminium had almost none.",
-      "<b>Importers lost far less than Gulf ports did.</b> The sample changed sellers and drew reserves, but China and Korea are not in it.",
+      `<b>Total imports fell much less than loadings.</b> The Gulf had supplied only ${pct(totals.gulf0 / totals.w0)} of the sample’s imports; it lost ${pct(totals.gulf / totals.gulf0)} of that, and others made up ${pct(totals.other / totals.gulf)} of the loss. China and Korea are not in the sample.`,
       "<b>The share does not rank the gaps, and by-products were hardest to replace.</b> Sulphur stands out in gap and price, and carried down to nickel.",
     ],
     setupPlacement: "back",
@@ -724,7 +728,7 @@ export const supplyChainLayout: Record<Lang, AnalysisLayout> = {
       { id: "dark", h: "Visible ships fell over ninety per cent; oil did not", kicker: "Observation" },
       { id: "doors", h: "Only oil had another door, and it opened wider than expected", kicker: "Outlets" },
       { id: "timing", h: "Arrivals stopped a month after loadings", kicker: "Timing" },
-      { id: "imports", h: "Importers lost far less than Gulf ports did", kicker: "Arrivals" },
+      { id: "imports", h: `Total imports fell only ${pct(totals.total / totals.w0)}, far less than loadings`, kicker: "Arrivals" },
       { id: "from", h: "Where the gaps came from: some shrank elsewhere too", kicker: "Sources" },
       { id: "ordinary", h: "How large a gap is unusual", kicker: "Scale" },
       { id: "share", h: "The share through the strait does not rank the gaps", kicker: "Shares" },

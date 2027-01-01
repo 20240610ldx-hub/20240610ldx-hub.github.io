@@ -108,11 +108,11 @@ export const supplyDownload: DownloadInfo = {
     { zh: "暗船只用 EIA 的季度石油通量，不自行估计。", en: "Dark ships are taken only from EIA’s quarterly oil flows, not estimated here." },
   ],
   version: { zh: "2026-12-31 版", en: "Version of 31 December 2026" },
-  bibtex: `@misc{lee2026strait,
+  bibtex: `@misc{lee2027strait,
   author = {Dongxu Lee},
   title = {After the strait shut: which cargoes were replaced},
-  year = {2026},
-  month = dec,
+  year = {2027},
+  month = jan,
   url = {https://20240610ldx-hub.github.io/en/research/supply-chain}
 }`,
 };
