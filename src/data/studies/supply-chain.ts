@@ -2,7 +2,7 @@
  * "After the strait shut": which of the goods that used to leave through the Strait of Hormuz were replaced, and
  * which were not. Every number is read from supply-chain-data.json, written by tools/supply/analyse.py from IMF
  * PortWatch and UN Comtrade records, or from EIA's tables (tools/supply/eia.json); the rules were written before the
- * trade figures were downloaded (tools/supply/rule.md).
+ * full download of the trade figures (tools/supply/rule.md).
  */
 import type { DotGroup, Study, Tone } from "../research";
 import D from "./supply-chain-data.json";
@@ -41,8 +41,8 @@ export const supplyChain: Study = {
   hero: [
     { text: { zh: `海湾少装的货，只有 ${back}% 经别的出口走了。`, en: `Only ${back}% of what Gulf ports stopped loading left by another door.` }, from: { zh: "发现 03 · 出口", en: "Finding 03 · Outlets" } },
     { text: { zh: "能看见的过峡油轮不到一成，石油还过了四成多。", en: "Visible tankers fell below a tenth; over two fifths of the oil still went through." }, from: { zh: "发现 02 · 观测", en: "Finding 02 · Observation" } },
-    { text: { zh: `经海峡的份额和缺口几乎没有关系：秩相关 ${rho}。`, en: `The share through the strait hardly relates to the shortfall: rank correlation ${rho}.` }, from: { zh: "发现 06 · 份额", en: "Finding 06 · Shares" } },
-    { text: { zh: "最难补的是副产品：硫磺少了，涨价，又传到镍。", en: "By-products were hardest to replace: sulphur fell, jumped in price and passed the gap on to nickel." }, from: { zh: "发现 08 · 传导", en: "Finding 08 · Transmission" } },
+    { text: { zh: `海湾份额排不出缺口次序：秩相关 ${rho}，样本小。`, en: `The Gulf share does not rank the shortfalls: rank correlation ${rho}, on a small sample.` }, from: { zh: "发现 06 · 份额", en: "Finding 06 · Shares" } },
+    { text: { zh: "硫磺涨价，印尼部分镍厂减产。", en: "Sulphur jumped in price, and some Indonesian nickel plants cut output." }, from: { zh: "发现 08 · 传导", en: "Finding 08 · Transmission" } },
     { text: { zh: `${cells.length} 个“进口方×货类”里，${big} 个缺口超出平常。`, en: `Of ${cells.length} importer-commodity cells, ${big} fell beyond the ordinary.` }, from: { zh: "发现 05 · 尺度", en: "Finding 05 · Scale" } },
   ],
   intro: {
@@ -64,12 +64,12 @@ export const supplyChain: Study = {
   },
   findings: [
     { id: "doors", more: "doors", title: { zh: "只有石油有别的门", en: "Only oil had another door" }, deck: [], body: [{ zh: `4—7 月海湾里的港口比上年少装 ${Math.round((D.h1.export.in0 - D.h1.export.in1) / 1e6)} 百万吨，海峡外只多装 ${Math.round((D.h1.export.out1 - D.h1.export.out0) / 1e6)} 百万吨。`, en: `In April–July Gulf ports inside the strait loaded ${Math.round((D.h1.export.in0 - D.h1.export.in1) / 1e6)} million tonnes less; ports outside only ${Math.round((D.h1.export.out1 - D.h1.export.out0) / 1e6)} million more.` }] },
-    { id: "share", more: "share", title: { zh: "经海峡的份额排不出缺口", en: "The share does not rank the gaps" }, deck: [], body: [{ zh: `13 类货里，海湾份额与缺口的秩相关是 ${rho}。`, en: `Across 13 commodities the rank correlation of Gulf share and shortfall is ${rho}.` }] },
-    { id: "byproduct", more: "byproduct", title: { zh: "副产品最难补", en: "By-products were hardest to replace" }, deck: [], body: [{ zh: "硫磺和氦跟着主产品走，价格再高也难单独增产。", en: "Sulphur and helium follow their main products; no price makes much more of them alone." }] },
-    { id: "robust", more: "robust", title: { zh: "两条结论经得起换量法，两条会翻", en: "Two findings survive other measures; two flip" }, deck: [], body: [{ zh: "54 种量法逐一重判。", en: "Each hypothesis judged again under 54 measures." }] },
+    { id: "share", more: "share", title: { zh: "海湾份额排不出缺口次序", en: "The Gulf share does not rank the gaps" }, deck: [], body: [{ zh: `13 类货里，海湾份额与缺口的秩相关是 ${rho}。`, en: `Across 13 commodities the rank correlation of Gulf share and shortfall is ${rho}.` }] },
+    { id: "byproduct", more: "byproduct", title: { zh: "副产品补回的比例更低", en: "By-products were replaced less" }, deck: [], body: [{ zh: `按格子中位数，副产品补回比例低于主产品（${pct(D.verdicts.h3.byproduct ?? 0)}% 对 ${pct(D.verdicts.h3.main ?? 0)}%）。`, en: `In the median cell by-products were replaced less than main products (${pct(D.verdicts.h3.byproduct ?? 0)}% against ${pct(D.verdicts.h3.main ?? 0)}%).` }] },
+    { id: "robust", more: "robust", title: { zh: "两条结论经得起换量法，三条会翻", en: "Two findings survive other measures; three flip" }, deck: [], body: [{ zh: "54 种量法逐一重判。", en: "Each hypothesis judged again under 54 measures." }] },
   ],
   method: {
-    lead: { zh: "先把问题、指标和否定条件写下来，再下载海关记录。", en: "The question, measures and failing conditions were written down before the customs records were downloaded." },
+    lead: { zh: "规则写在全量下载之前；当时已看过各国报了哪些月份、试查过一格、几条未核原文的搜索摘要。", en: "The rules were written before the full download; by then I had seen which months each country had filed, queried one cell as a trial and read a few unchecked search summaries." },
     steps: [
       { title: { zh: "三层账", en: "Three ledgers" }, body: [{ zh: "装船量和过船数用 IMF PortWatch 的船舶信号估计，只当下限；到货量用 UN Comtrade 的月度海关记录；暗船只用 EIA 的估计。", en: "Loadings and transits come from IMF PortWatch’s ship-signal estimates, read as lower bounds; arrivals from UN Comtrade’s monthly customs records; dark ships only from EIA’s estimates." }] },
       { title: { zh: "两个年份对照", en: "Two years compared" }, body: [{ zh: "同样的算法先用在海峡开着的一年，划出平常的起伏。", en: "The same arithmetic on the year with the strait open draws the ordinary range." }] },

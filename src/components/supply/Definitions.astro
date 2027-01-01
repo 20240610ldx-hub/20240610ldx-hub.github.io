@@ -26,7 +26,7 @@ const hyp = [
   { id: "h2", zh: "缺口看货，不看是哪国", en: "The shortfall depends on the good, not the country" },
   { id: "h3", zh: "副产品（硫、稀有气体）更难补", en: "By-products (sulphur, rare gases) are harder to replace" },
   { id: "h4", zh: "有“买不到”也有“不买了”", en: "Some could not buy; some did not" },
-  { id: "h5", zh: "“经海峡份额”排不出缺口次序", en: "The Gulf share does not rank the shortfalls" },
+  { id: "h5", zh: "“海湾份额”排不出缺口次序", en: "The Gulf share does not rank the shortfalls" },
   { id: "h6", zh: "补回来的货换了对象，依赖更集中", en: "Replacement concentrates dependence elsewhere" },
 ];
 const count = (id: string) => variants.filter((v) => (v as any)[id]?.at(-1) === true).length;
@@ -43,7 +43,7 @@ const chosen: Record<string, string> = { w: "apr-jul", m: "kg", s: "0.1", p: "95
 <Plate
   id="definitions"
   title={zh ? "换一种量法，结论翻不翻" : "Measure it another way: what survives"}
-  sub={zh ? "下面的开关改变量法。五条假设写在看到数据之前；每换一次，重新判一次。右边的条是 54 种组合里它成立的次数。" : "The switches change how things are measured. All five hypotheses were written before the data; each is judged again at every change. The bars count how many of the 54 combinations it holds in."}
+  sub={zh ? "下面的开关改变量法。五条假设都写在算出结果之前；每换一次，重新判一次。右边的条是 54 种组合里它成立的次数。" : "The switches change how things are measured. All five hypotheses were written before any result was computed; each is judged again at every change. The bars count how many of the 54 combinations it holds in."}
   layer={zh ? "稳健性" : "Robustness"}
 >
   {groups.map((g) => (

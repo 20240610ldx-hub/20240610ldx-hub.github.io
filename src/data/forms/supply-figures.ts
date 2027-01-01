@@ -58,7 +58,7 @@ export const OPEN = {
           `2026 年 2 月 28 日\n开战。${day("2026-03-02", true)}，定位系统上只剩 ${N.march2} 艘船。`,
           "另一扇门\n沙特把原油改经东西管道送到红海边的延布，阿联酋从富查伊拉出海。",
           `4 至 7 月\n多数货没有别的门。海湾里的港口少装了 ${(N.lostMt / 100).toFixed(1)} 亿吨，海峡外的港口只多装了 ${(N.gainedMt / 100).toFixed(1)} 亿吨。`,
-          `看不见的船\nEIA 估计第三季度过峡的石油是上年同期的 ${pct(N.eiaQ3)}%，定位信号只看到 ${pct(N.aisQ3)}%。`,
+          `看不见的船\nEIA 估计第三季度过峡的石油是上年同期的 ${pct(N.eiaQ3)}%，定位信号记录到的过峡船只（全部船型）只有 ${pct(N.aisQ3)}%。`,
           "进口国的账本\n那么，进口国最后少收了什么？",
         ]
       : [
@@ -68,7 +68,7 @@ export const OPEN = {
           `28 February 2026\nWar. On ${day("2026-03-02", false)} ship receivers saw ${N.march2}.`,
           "Other doors\nSaudi Arabia sent crude down its East–West line to Yanbu on the Red Sea; the Emirates loaded at Fujairah.",
           `April to July\nMost cargoes had no other door. Gulf ports loaded ${Math.round(N.lostMt)} million tonnes less; ports outside the strait loaded ${Math.round(N.gainedMt)} million more.`,
-          `The ships you cannot see\nEIA puts third-quarter oil through the strait at ${pct(N.eiaQ3)}% of a year earlier; the visible ships were ${pct(N.aisQ3)}%.`,
+          `The ships you cannot see\nEIA puts third-quarter oil through the strait at ${pct(N.eiaQ3)}% of a year earlier; ships of all types that signalled were ${pct(N.aisQ3)}%.`,
           "The importers’ books\nSo what did the importing countries finally go without?",
         ],
   notes: (zh: boolean) =>
