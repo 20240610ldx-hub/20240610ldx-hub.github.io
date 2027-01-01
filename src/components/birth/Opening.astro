@@ -188,6 +188,8 @@ const label = zh
     inset: 0;
     pointer-events: none;
     z-index: 2;
+    /* a label at the far end of the grid must not widen the page */
+    overflow: clip;
   }
   .labels :global(.l) {
     position: absolute;
