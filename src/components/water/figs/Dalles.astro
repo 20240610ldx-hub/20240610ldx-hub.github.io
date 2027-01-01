@@ -13,7 +13,7 @@ const towers = [
 ];
 ---
 
-<Fig id="dalles" n={17} lang={lang} kinds={["f"]} title={zh ? "达尔斯：谷歌数据中心占城市供水的份额" : "The Dalles: the data centres' share of the town's water"}>
+<Fig id="dalles" n={17} lang={lang} title={zh ? "达尔斯：谷歌数据中心占城市供水的份额" : "The Dalles: the data centres' share of the town's water"}>
   <div class="towns">
     {towers.map((t) => (
       <div class="town">
@@ -30,7 +30,7 @@ const towers = [
       <p class="sub">{zh ? "即每天一百万加仑" : "a million gallons a day"}</p>
     </div>
   </div>
-  <Fragment slot="note">{zh ? "份额与每日用量：OPB，2026-01-15。年总量（百万加仑）为当地媒体和 WaterWatch 转引的市政记录，属二手资料。水塔不按比例示意整座城市的储水。" : "Shares and daily use: OPB, 15 January 2026. Annual totals (million gallons) are city records quoted by local media and WaterWatch, second-hand. The towers illustrate shares, not the town's storage."}</Fragment>
+  <Fragment slot="note">{zh ? "份额与每日用量：OPB，2026-01-15。年总量（百万加仑）为当地媒体和 WaterWatch 转引的市政记录，属二手资料，未说明是取水还是耗水；谷歌《2025 Environmental Report》p.110 列出它 2024 年在达尔斯取水 461.1、耗水 361.4 百万加仑。水塔不按比例示意整座城市的储水。" : "Shares and daily use: OPB, 15 January 2026. Annual totals (million gallons) are city records quoted by local media and WaterWatch, second-hand and not said to be withdrawal or consumption; Google's 2025 Environmental Report (p. 110) lists 461.1 withdrawn and 361.4 consumed there in 2024. The towers illustrate shares, not the town's storage."}</Fragment>
 </Fig>
 
 <style>

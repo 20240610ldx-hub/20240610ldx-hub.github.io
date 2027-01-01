@@ -75,11 +75,11 @@ const beats: Beat[] = [
     body: T("分母是兆瓦，不是用水量。这批数据不知道各处用什么冷却，推不出蒸发了多少水。", "The denominator is megawatts, not litres. The data do not say how each site is cooled, so they cannot say how much evaporated."),
     src: T("IEA《Powering Artificial Intelligence》2026，p.31。", "IEA, Powering Artificial Intelligence, 2026, p. 31.") },
   { scene: "dry", p: [0, 1], run: 1.2, still: 0.5, scale: 2e2, act: act.choose, h: T("沙漠：省下水，多用电", "In the desert: less water, more power"),
-    body: T("微软称亚利桑那西谷最新的 AI 数据中心冷却不用水。热改由风扇和压缩机排走，天越热越费电。", "Microsoft says its newest AI data centres in Arizona's West Valley use no water for cooling. Fans and compressors shed the heat instead, and draw more power the hotter it gets."),
+    body: T("微软称亚利桑那西谷最新的 AI 数据中心冷却将不用水。热改由风扇和压缩机排走，天越热越费电。", "Microsoft says its newest AI data centres in Arizona's West Valley will use no water for cooling. Fans and compressors shed the heat instead, and draw more power the hotter it gets."),
     src: T("微软 West Valley 社区说明（运营商声明，无取水序列）。", "Microsoft's West Valley community page (an operator's claim; no withdrawal series).") },
   { scene: "twins", p: [0.45, 1], run: 1.25, still: 0.62, scale: 2e2, act: act.choose, h: T("海边：借海水散热，把余热送出去", "By the sea: cool with seawater, send the heat on"),
-    body: T("谷歌哈米纳机房抽芬兰湾的海水冷却，并向当地供热。海水进出不算淡水消耗，也不等于没有环境影响。两家都没公布能直接对比的水量。", "Google's Hamina site cools with water from the Gulf of Finland and supplies heat to the town. Seawater in and out is not freshwater consumed, nor is it no impact. Neither company publishes volumes that can be compared."),
-    src: T("Google Data Centers, Hamina。", "Google Data Centers, Hamina.") },
+    body: T("谷歌哈米纳机房抽芬兰湾的海水冷却，并向当地供热。海水进出不算淡水消耗，也不等于没有环境影响。谷歌环境报告列出它 2024 年取水 300 万、耗水 30 万加仑（不含海水）；所引微软页面没有可比的数字。", "Google's Hamina site cools with water from the Gulf of Finland and supplies heat to the town. Seawater in and out is not freshwater consumed, nor is it no impact. Google's environmental report lists 3.0 million gallons withdrawn and 0.3 million consumed there in 2024, seawater excluded; the Microsoft page cited has no figure to set beside it."),
+    src: T("Google Data Centers, Hamina；Google《2025 Environmental Report》p.110。", "Google Data Centers, Hamina; Google, 2025 Environmental Report, p. 110.") },
   { scene: "duel", p: [0, 0.45], run: 1.3, still: 0.3, scale: 2e1, act: act.choose, fig: "duel", h: T("一兆瓦，两种冷却，水位齐平", "One megawatt, two coolers, level water"),
     body: T("甲用风冷：PUE 1.35，现场每度 IT 电耗水 0.02 升。乙用冷却塔：PUE 1.20，现场 0.70 升。电按 4.52 升算，两只水柜几乎一样高。", "A cools with air: PUE 1.35, 0.02 litres on site per IT kWh. B uses a tower: PUE 1.20, 0.70 litres. At 4.52 litres for the power, the two tanks stand almost level."),
     src: T("假想机房，全年满载；不是实测。", "Hypothetical halls at full load all year; not measurements.") },
@@ -176,7 +176,7 @@ const L = W.lbnl, G = W.grid;
                   {[[0, T("全记给发电", "All to power")], [1, T("按用途分摊", "Shared by use")], [2, T("一滴不记", "None to power")]].map(([k, t]) => (
                     <button type="button" data-rule={k} aria-pressed={k === 1 ? "true" : "false"}>{t}</button>
                   ))}
-                  <p class="readout" aria-live="polite"><span>{zh ? "每度电耗水" : "Water per kWh"}</span><b data-out="ruleValue">{n(G.rules[1])}</b><em>L</em><small data-out="ruleShare">{zh ? "湖面记给发电：23%" : "Charged to power: 23%"}</small></p>
+                  <p class="readout" aria-live="polite"><span>{zh ? "每度电耗水" : "Water per kWh"}</span><b data-out="ruleValue">{n(G.rules[1])}</b><em>L</em><small data-out="ruleShare">{zh ? "多用途水库记给发电 23%（全部发电水库 26%）" : "Charged to power: 23% of multipurpose lakes (26% of all)"}</small></p>
                 </div>
               )}
               {b.fig === "growth" && (

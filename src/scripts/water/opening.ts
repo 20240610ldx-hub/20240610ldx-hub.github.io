@@ -234,7 +234,7 @@ export async function initWater(root: HTMLElement) {
   const rules = all<HTMLButtonElement>("[data-rule]");
   const RULE = [
     { v: "5.15", s: zh ? "湖面记给发电：100%" : "Charged to power: 100%" },
-    { v: "2.18", s: zh ? "湖面记给发电：23%" : "Charged to power: 23%" },
+    { v: "2.18", s: zh ? "多用途水库记给发电 23%（全部发电水库 26%）" : "Charged to power: 23% of multipurpose lakes (26% of all)" },
     { v: "1.12", s: zh ? "湖面记给发电：0%" : "Charged to power: 0%" },
   ];
   rules.forEach((btn) =>
