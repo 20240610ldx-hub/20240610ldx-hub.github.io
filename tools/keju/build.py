@@ -33,6 +33,9 @@ HONOR = re.compile(r"^(壽官|義官|賜冠帶|冠帶|義民|鄉飲|鄉賢|鄉�
 PRESTIGE = re.compile(r"(大夫|太夫|郎$|散官$|資治尹|贊治尹|資治少尹|正治卿|正治上卿|柱國|將軍$|校尉$)")
 REAL_POSTS_ENDING_IN_LANG = ("侍郎", "郎中", "員外郎", "給事中", "中郎")
 ROSTER = re.compile(r"登科錄|序齒錄|同年總錄")
+# Clerks and subofficials. They are counted with the honorary titles above, but Ho Ping-ti (Ladder, pp. 40-41) puts them
+# in the official class, so the count by Ho's boundary needs them told apart.
+SUBOFFICIAL = re.compile(r"^(吏員|司吏|承差|知印|戶部書算|省祭官|省察官)")
 
 
 def office_class(o):
@@ -129,6 +132,13 @@ def humble(f, combo):
         gens.append("B")
     count = {"office"} | ({"deg"} if combo & 2 else set()) | ({"sheng"} if combo & 4 else set()) | ({"honor"} if combo & 8 else set())
     return not any(f.get(g, {}).get("cats", set()) & count for g in gens)
+
+
+def official_by_ho(f):
+    """Ho's official class over three generations: officials, subofficials, jinshi, juren, gongsheng and jiansheng;
+    shengyuan and honorary titles leave a family a commoner one"""
+    return any(f.get(g, {}).get("cats", set()) & {"office", "deg"}
+               or any(SUBOFFICIAL.match(o) for q in f.get(g, {}).get("people", []) for o in q["posts"]) for g in GENS)
 
 
 BASE = 1  # three generations, posts only
@@ -364,7 +374,7 @@ def build(path):
     exams_raw = rosters(D)
     first = ming_first(D)
     exams, people = [], []
-    pooled, pooled_n = collections.Counter(), 0
+    pooled, pooled_n, by_ho = collections.Counter(), 0, 0
     ages, jia = collections.defaultdict(list), collections.defaultdict(collections.Counter)
     hh = collections.Counter()
     for year, src, ps in exams_raw:
@@ -377,6 +387,7 @@ def build(path):
         if 1430 <= year <= 1610:
             pooled.update(count)
             pooled_n += n
+            by_ho += sum(official_by_ho(fam[p]) for p in ps)
             for p in ps:
                 g = "humble" if humble(fam[p], BASE) else "office"
                 hh[D["hh"].get(D["person"][p][2]) or "未詳"] += 1
@@ -474,6 +485,7 @@ def build(path):
         "allJinshi": sum(e["n"] for e in exams),
         "exams": exams,
         "pooled": [pct(pooled[c], pooled_n) for c in COMBOS],
+        "ho": pct(pooled_n - by_ho, pooled_n),
         "stock": {"k": k, "rmse": round(rmse, 1), "rows": stock, "drop": drop},
         "lineage": lineage,
         "age": {g: {"n": len(v), "median": median(v), "mean": round(sum(v) / len(v), 1)} for g, v in ages.items()},

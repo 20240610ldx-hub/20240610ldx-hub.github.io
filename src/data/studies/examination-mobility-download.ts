@@ -92,7 +92,7 @@ export const examinationMobilityDownload: DownloadInfo = {
   left: [
     { zh: "CBDB 数据库本身。请从它的官方发布处下载。", en: "The CBDB database itself; get it from its official releases." },
     { zh: "高考与高校招生数。请直接引国家统计局年鉴。", en: "Gaokao and enrolment figures; cite the statistical yearbook." },
-    { zh: "《无声的革命》等未读到全文的研究的数字。", en: "Figures from studies not read in full, such as A Silent Revolution." },
+    { zh: "《无声的革命》与潘光旦、费孝通文章里的表。请引原书原文。", en: "The tables of A Silent Revolution and of Pan and Fei’s article; cite the originals." },
   ],
   licence: {
     text: {

@@ -1,0 +1,149 @@
+---
+/** Pan Guangdan and Fei Xiaotong's 915 Qing examination papers as 915 squares: how many had no degree in the family by the
+ *  number of generations one looks back, and by where the family lived. */
+import Fig from "./Fig.astro";
+import { PAN_FEI, PAN_FEI_HOME } from "../../data/forms/keju";
+import type { Lang } from "../../i18n/ui";
+
+const { lang, n } = Astro.props as { lang: Lang; n: number };
+const zh = lang === "zh";
+const gens = zh ? ["只看父亲", "到祖父", "到曾祖", "到高祖", "满五代"] : ["Father", "Two generations", "Three", "Four", "Five"];
+const names = zh ? { city: "城里", town: "镇上", village: "乡下", unknown: "住处不明" } : { city: "City", town: "Market town", village: "Village", unknown: "Unrecorded" };
+const pct = (a: number, b: number) => `${((100 * a) / b).toFixed(1)}%`;
+// where each group stands under the squares (the script lays them out in columns of fifteen, one column apart)
+const cols = PAN_FEI_HOME.map(([, all]) => Math.ceil(all / 15));
+const width = cols.reduce((a, b) => a + b, 0) + cols.length - 1;
+const short = zh ? { city: "城里", town: "镇上", village: "乡下", unknown: "不明" } : { city: "City", town: "Town", village: "Village", unknown: "Unknown" };
+const marks = PAN_FEI_HOME.map(([k], i) => ({ k, mid: (100 * (cols.slice(0, i).reduce((a, b) => a + b + 1, 0) + cols[i] / 2)) / width }));
+const known = PAN_FEI_HOME.filter(([k]) => k !== "unknown").reduce((s, [, k]) => s + k, 0);
+const village = PAN_FEI_HOME.find(([k]) => k === "village")![1];
+const bars = [
+  { k: zh ? "当时的人口（作者引调查）" : "People at the time (a survey the authors cite)", v: 90 },
+  { k: zh ? `朱墨卷（住处可辨的 ${known} 份）` : `The papers (${known} with an address)`, v: (100 * village) / known },
+];
+---
+
+<Fig lang={lang} n={n} name="panfei" wide title={zh ? "915 份朱墨卷：往上多查一代，寒门就少一截" : "915 examination papers: each generation traced leaves fewer newcomers"}>
+  <div data-kj="panfei" data-lang={lang}>
+    <script type="application/json" data-json set:html={JSON.stringify({ papers: PAN_FEI.papers, none: PAN_FEI.none, home: PAN_FEI_HOME.map(([, a, b]) => [a, b]) })} />
+    <div class="kf-row">
+      <button type="button" data-view="gen" aria-pressed="true">{zh ? "按往上查几代" : "By generations traced"}</button>
+      <button type="button" data-view="home" aria-pressed="false">{zh ? "按家住哪里" : "By where the family lived"}</button>
+    </div>
+    <div class="kf-row" data-gens>
+      {gens.map((g, i) => <button type="button" data-gen={i} aria-pressed={i === 0 ? "true" : "false"}>{g}</button>)}
+    </div>
+    <p class="say" data-say aria-live="polite"></p>
+    <div class="units" data-units role="img" aria-label={zh ? "915 个方格，蓝色表示没有功名" : "915 squares, blue for no degree"}></div>
+    <div class="marks" data-pane="home" aria-hidden="true" hidden>{marks.map((m) => <span style={`left:${m.mid.toFixed(2)}%`}>{short[m.k]}</span>)}</div>
+
+    <div data-pane="gen">
+      <table>
+        <thead><tr><th scope="col">{zh ? "往上查" : "Traced"}</th><th scope="col">{zh ? "没有任何功名" : "No degree"}</th><th scope="col">{zh ? `占 ${PAN_FEI.papers} 份` : `Of ${PAN_FEI.papers}`}</th></tr></thead>
+        <tbody>
+          {PAN_FEI.none.map((v, i) => <tr data-row={i}><th scope="row">{gens[i]}</th><td>{v}</td><td>{pct(v, PAN_FEI.papers)}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+    <div data-pane="home" hidden>
+      <table>
+        <thead><tr><th scope="col">{zh ? "世居" : "Home"}</th><th scope="col">{zh ? "卷数" : "Papers"}</th><th scope="col">{zh ? "父亲没有功名" : "Father without a degree"}</th></tr></thead>
+        <tbody>
+          {PAN_FEI_HOME.map(([k, all, none]) => <tr><th scope="row">{names[k]}</th><td>{all}</td><td>{none}（{pct(none, all)}）</td></tr>)}
+        </tbody>
+      </table>
+      <div class="pop">
+        {bars.map((b) => (
+          <div>
+            <p class="kf-note">{b.k}</p>
+            <div class="split"><span class="town" style={`flex-basis:${(100 - b.v).toFixed(1)}%`}>{zh ? "城镇" : "Towns"} {(100 - b.v).toFixed(0)}%</span><span class="land" style={`flex-basis:${b.v.toFixed(1)}%`}>{zh ? "乡村" : "Country"} {b.v.toFixed(0)}%</span></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+  <Fragment slot="cap">
+    {zh
+      ? "每格一份朱墨卷。按代数看时，蓝色表示所查的几代直系祖先里没有任何功名（含生员）；按住处看时，蓝色表示父亲没有功名。潘光旦、费孝通，《社会科学》4(1)，1947 年，第 8、11—13 页。样本是当时在北平收集到的刻本。"
+      : "One square is one printed paper. By generations, blue means no degree (licentiate included) among the direct forebears traced; by home, blue means the father had none. Pan Guangdan and Fei Xiaotong, Social Sciences 4(1), 1947, pp. 8 and 11–13. The sample is what could be collected in Beiping."}
+  </Fragment>
+</Fig>
+
+<style>
+  [data-kj="panfei"] {
+    display: grid;
+    gap: 12px;
+  }
+  .say {
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 3.2em;
+  }
+  .units :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  [data-gens][hidden] {
+    display: none;
+  }
+  .marks {
+    position: relative;
+    height: 16px;
+    margin-top: -8px;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .marks span {
+    position: absolute;
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    padding: 5px 8px 5px 0;
+    border-bottom: 1px solid var(--hair);
+    text-align: left;
+    font-weight: 400;
+  }
+  thead th {
+    color: var(--ink-3);
+    font-size: 12px;
+  }
+  tr[aria-current="true"] > * {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .pop {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .split {
+    display: flex;
+    gap: 2px;
+    height: 26px;
+    font-size: 12px;
+    line-height: 26px;
+    white-space: nowrap;
+  }
+  .split span {
+    min-width: 5.6em;
+    padding-inline: 6px;
+    border-radius: 2px;
+    color: var(--ground);
+    overflow: hidden;
+  }
+  .split .town {
+    background: var(--zhu);
+  }
+  .split .land {
+    background: var(--han);
+  }
+</style>

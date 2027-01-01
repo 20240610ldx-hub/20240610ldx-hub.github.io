@@ -94,7 +94,7 @@ export const examinationMobility: Study = {
       more: "today",
       title: { zh: "门开大了，差距换了地方", en: "The gate widened; the gap moved" },
       deck: [],
-      body: [{ zh: "2003 年贫困县农村青年上“211”的机会是城市青年的十一分之一。", en: "In 2003 rural youth from poor counties were eleven times less likely than urban youth to reach a Project 211 university." }],
+      body: [{ zh: "按《无声的革命》的数字，1995—1999 年北大单位负责人子女和农民子女的入学机会相差几十倍。", en: "By the figures of A Silent Revolution, the chances of the children of heads of organisations and of farmers entering Peking University differed tens of times in 1995–1999." }],
     },
     {
       id: "next",

@@ -17,3 +17,29 @@ export const INTAKE: [number, number][] = [
 
 /** years between a parent's and a child's arrival at university age, as the scenario takes it */
 export const GENERATION = 27;
+
+/** Pan Guangdan and Fei Xiaotong, 科举与社会流动, 社会科学 4(1), 1947: 915 printed papers of Qing tribute students, provincial and
+ *  metropolitan graduates. `none[i]`: how many had no degree (生员 included) in the nearest i+1 generations, pp. 11-12. */
+export const PAN_FEI = { papers: 915, none: [306, 192, 152, 129, 122] };
+
+/** the same papers by where the family had lived, p. 13: [key, papers, of which the father had no degree] */
+export const PAN_FEI_HOME: ["city" | "town" | "village" | "unknown", number, number][] = [
+  ["city", 398, 128],
+  ["town", 48, 17],
+  ["village", 312, 113],
+  ["unknown", 157, 48],
+];
+
+/** Liang Chen, James Lee and others, 无声的革命 (2013), table 3-2, pp. 114-115: parents' occupation at Peking University (either
+ *  parent) and Soochow University (father), against the occupations of the country or of Jiangsu in the censuses of 1990 and
+ *  2000. Rows: heads of organisations, professionals, commerce and services, farming, production and transport. */
+export const CAREERS = {
+  pku: {
+    early: { pop: [1.8, 5.3, 5.4, 70.6, 15.2], stu: [31.3, 47.9, 2.8, 21.4, 15.8] },
+    late: { pop: [1.7, 5.7, 9.2, 64.3, 15.9], stu: [39.2, 39.2, 4.2, 15.0, 20.8] },
+  },
+  soochow: {
+    early: { pop: [2.8, 5.3, 6.6, 58.2, 25.6], stu: [27.3, 23.5, 1.9, 24.7, 13.0] },
+    late: { pop: [2.6, 5.8, 11.0, 52.3, 25.3], stu: [29.3, 9.2, 4.4, 26.8, 21.0] },
+  },
+};

@@ -10,17 +10,17 @@ const head = zh ? ["比什么", "明清科举", "高考时代", "能不能比"] 
 const rows = zh
   ? [
       ["门宽", "约 1850 年：童生到进士约 0.015%", "1977 年录取约 4.8%；2024 年毛入学率 60.8%", "只比数量级：应考者年龄和身份不同"],
-      ["寒门占比", `明代进士三代无官约 ${D.pooled[1]}%（本研究）；清代祖上三代为平民的约 37.6%（何炳棣）`, "缺全国性的同类名单", "不能直接比"],
-      ["相对机会", "官宦子弟约为平民子弟的十几倍以上（作者估计）", "2003 年：贫困县农村青年上大学为城市青年的 1/7，上 211 为 1/11", "分组不同，只能看方向"],
+      ["榜上的寒门", `明代进士三代无官 ${D.pooled[1]}%（按何炳棣的界线 ${D.ho}%）；清代朱墨卷父亲无功名 33%，五代无功名 13%`, "父亲是工农的学生：北大约四分之一（1981 年起），苏大 47.8%（1995—99）", "不能直接比：一边问功名，一边问职业"],
+      ["相对机会", "官宦与平民子弟相差十几倍以上（作者估计）；清代城乡人均相差十倍以上（按 1947 年数据换算）", "单位负责人与农民子女的辈出率之比：北大约一百倍，苏大约二十倍（1995—99；书中“负责人”口径很宽，偏高）；2003 年贫困县农村青年上大学为城市青年的 1/7", "分组不同，只能看量级"],
       ["地域名额", "明代南北中卷；清代分省取中", "分省招生计划；专项计划（2021 年 13.1 万人）", "都是在统一考试之外划名额"],
-      ["门槛在哪", "童试之前：能否读书识字", "高中入口：贫困县学生约六成参加中考（宁夏）", "位置相似，内容不同"],
+      ["门槛在哪", "童试之前：能否读书识字", "高中入口：贫困县学生约六成参加中考（宁夏）；北大前 15% 的来源中学送出七成多学生", "位置相似，内容不同"],
     ]
   : [
       ["Width of the gate", "c. 1850: candidate to jinshi about 0.015%", "1977: about 4.8% admitted; 2024 enrolment ratio 60.8%", "Orders of magnitude only: candidates differ"],
-      ["Share of newcomers", `Ming graduates with no office in three generations about ${D.pooled[1]}% (here); Qing about 37.6% of commoner status for three generations (Ho)`, "No national roster of the same kind", "Not directly"],
-      ["Relative chance", "Officials’ sons ten or more times likelier (my estimate)", "2003: rural youth from poor counties 1/7 as likely to reach college, 1/11 a Project 211 one", "Groups differ; direction only"],
+      ["Newcomers on the list", `Ming: ${D.pooled[1]}% with no office in three generations (${D.ho}% by Ho’s line); Qing papers: 33% with no degree for the father, 13% over five generations`, "Students whose fathers were workers or farmers: about a quarter at Peking University (from 1981), 47.8% at Soochow (1995–99)", "Not directly: one asks degrees, the other occupation"],
+      ["Relative chance", "Officials’ and commoners’ sons ten or more times apart (my estimate); Qing towns and country more than tenfold per head (from the 1947 figures)", "Rate for heads’ over farmers’ children: about 100 at Peking University, 20 at Soochow (1995–99; the book codes “heads” broadly, so high); 2003: rural youth from poor counties 1/7 as likely to reach college", "Groups differ; orders of magnitude only"],
       ["Places by region", "Ming three rolls; Qing provincial quotas", "Provincial admission plans; special plans (131,000 in 2021)", "Both set places aside beside one exam"],
-      ["Where the fork is", "Before the first exam: whether a child could read", "At high school: about six in ten in poor counties sat the entrance exam (Ningxia)", "Similar place, different substance"],
+      ["Where the fork is", "Before the first exam: whether a child could read", "At high school: about six in ten in poor counties sat the entrance exam (Ningxia); the top 15% of feeder schools sent over 70% of Peking University students", "Similar place, different substance"],
     ];
 ---
 

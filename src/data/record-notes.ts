@@ -415,8 +415,8 @@ export const recordNotes: Record<string, {
   },
   'examination-mobility': {
     source: {
-      zh: '计数取自中国历代人物传记资料库里的明代登科录与同年录，名额与人口取自《明史》《清史稿》，当代数字取自国家统计局年鉴和公开研究。',
-      en: 'Counts come from the Ming examination and cohort rosters in the China Biographical Database, quotas and population from the histories of the Ming and Qing, and modern figures from the statistical yearbook and published studies.',
+      zh: '计数取自中国历代人物传记资料库里的明代登科录与同年录，名额与人口取自《明史》《清史稿》；清代朱墨卷引潘光旦、费孝通（1947），两所大学学籍引《无声的革命》，当代数字取自国家统计局年鉴和公开研究。',
+      en: 'Counts come from the Ming examination and cohort rosters in the China Biographical Database, quotas and population from the histories of the Ming and Qing; the Qing examination papers are counted by Pan and Fei (1947), the two universities’ files by A Silent Revolution, and modern figures come from the statistical yearbook and published studies.',
     },
     method: {
       zh: '一个进士的父、祖、曾祖和兄弟只取同一份录里的记载，官职、功名、荣衔、兄弟分开设开关，逐种定义计算寒门比例，再与按进士存量推算的模型比较。',

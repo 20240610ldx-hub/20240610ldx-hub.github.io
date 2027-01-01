@@ -369,6 +369,157 @@ function intake(root: HTMLElement) {
   line($(root, "[data-chart2]"), d.ger, 70, [0, 20, 40, 60], (v) => `${v}%`, "var(--zhu)");
 }
 
+// ───────── the 1947 count of Qing examination papers ─────────
+function panfei(root: HTMLElement) {
+  const d = data<{ papers: number; none: number[]; home: [number, number][] }>(root);
+  const zh = zhOf(root);
+  const ROWS = 15;
+  const cols = d.home.map(([all]) => Math.ceil(all / ROWS));
+  const width = cols.reduce((a, b) => a + b, 0) + cols.length - 1;
+  const offset = (width - Math.ceil(d.papers / ROWS)) / 2;
+  // By generations the squares stand in order, so the first none[k] are those with no degree k+1 generations back. By
+  // home, the first none[0] of them (fathers without a degree) take the places of that kind in each group.
+  const bare: [number, number][] = [], degree: [number, number][] = [];
+  let at = 0;
+  d.home.forEach(([all, without], g) => {
+    for (let j = 0; j < all; j++) (j < without ? bare : degree).push([at + Math.floor(j / ROWS), j % ROWS]);
+    at += cols[g] + 1;
+  });
+  const home = [...bare, ...degree];
+
+  // One canvas: as many SVG nodes all moving at once cost whole frames on a weak GPU.
+  const box = $(root, "[data-units]"), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d")!;
+  canvas.width = 0; // so that the first measure always sizes it
+  box.style.aspectRatio = `${width} / ${ROWS}`;
+  box.append(canvas);
+  const N = home.length, MS = 700;
+  const from = new Float32Array(N * 2), to = new Float32Array(N * 2), now = new Float32Array(N * 2), delay = new Float32Array(N);
+  const was = new Uint8Array(N), is = new Uint8Array(N);
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let start = 0, frame = 0, placed = false;
+  const paint = (at: number) => {
+    frame = 0;
+    const cell = canvas.width / width;
+    if (!cell) return;
+    const css = getComputedStyle(root), lit = new Path2D(), rest = new Path2D();
+    let moving = false;
+    for (let i = 0; i < N; i++) {
+      const t = Math.max(0, Math.min(1, (at - start - delay[i]) / MS)), e = 1 - (1 - t) ** 3;
+      moving ||= t < 1;
+      const x = (now[i * 2] = from[i * 2] + (to[i * 2] - from[i * 2]) * e), y = (now[i * 2 + 1] = from[i * 2 + 1] + (to[i * 2 + 1] - from[i * 2 + 1]) * e);
+      ((t > 0 ? is[i] : was[i]) ? lit : rest).rect((x + 0.1) * cell, (y + 0.1) * cell, cell * 0.8, cell * 0.8);
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = css.getPropertyValue("--hair");
+    ctx.fill(rest);
+    ctx.fillStyle = css.getPropertyValue("--han");
+    ctx.fill(lit);
+    if (moving) frame = requestAnimationFrame(paint);
+  };
+  const repaint = () => (frame ||= requestAnimationFrame(paint));
+  new ResizeObserver(() => {
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(box.clientWidth * dpr);
+    if (!w || w === canvas.width) return;
+    canvas.width = w;
+    canvas.height = Math.round((w * ROWS) / width);
+    repaint();
+  }).observe(box);
+  new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
+
+  const say = $(root, "[data-say]");
+  const views = $$<HTMLButtonElement>(root, "button[data-view]"), gens = $$<HTMLButtonElement>(root, "button[data-gen]");
+  let view = "gen", gen = 0;
+  const update = () => {
+    const lit = d.none[view === "gen" ? gen : 0];
+    for (let i = 0; i < N; i++) {
+      const [c, row] = view === "gen" ? [offset + Math.floor(i / ROWS), i % ROWS] : home[i];
+      // the first placing, and every one under reduced motion, is at once
+      const jump = !placed || still.matches;
+      from[i * 2] = jump ? c : now[i * 2];
+      from[i * 2 + 1] = jump ? row : now[i * 2 + 1];
+      to[i * 2] = c;
+      to[i * 2 + 1] = row;
+      was[i] = jump ? Number(i < lit) : is[i];
+      is[i] = Number(i < lit);
+      delay[i] = jump ? -MS : c * 5;
+    }
+    placed = true;
+    start = performance.now();
+    repaint();
+    views.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    gens.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.gen) === gen)));
+    $(root, "[data-gens]").hidden = view !== "gen";
+    $$(root, "[data-pane]").forEach((pane) => (pane.hidden = pane.dataset.pane !== view));
+    $$(root, "[data-row]").forEach((t) => t.setAttribute("aria-current", String(Number(t.dataset.row) === gen)));
+    const share = `${((100 * lit) / d.papers).toFixed(1)}%`;
+    say.textContent =
+      view === "home"
+        ? zh
+          ? "住城里、住镇上、住乡下，父亲没有功名的都在三分之一上下。可是九成人住在乡下，出的卷子只占四成。"
+          : "Town or country, about a third of fathers had no degree. But nine in ten people lived in the country, and only four in ten of the papers came from there."
+        : gen === 0
+          ? zh
+            ? `只看父亲：${lit} 份卷子没有功名，占 ${share}。再往上查一代试试。`
+            : `Father only: ${lit} papers with no degree, ${share}. Now trace one generation further.`
+          : zh
+            ? `${gens[gen].textContent}：${lit} 份没有任何功名，占 ${share}，比只看父亲少了 ${d.none[0] - lit} 份。`
+            : `${gens[gen].textContent} generations: ${lit} with no degree, ${share}, ${d.none[0] - lit} fewer than by the father alone.`;
+  };
+  views.forEach((b) => b.addEventListener("click", () => ((view = b.dataset.view!), update())));
+  gens.forEach((b) => b.addEventListener("click", () => ((gen = Number(b.dataset.gen)), update())));
+  update();
+}
+
+// ───────── make-up and chance at two universities ─────────
+function careers(root: HTMLElement) {
+  type Span = { pop: number[]; stu: number[] };
+  const d = data<{ c: Record<string, { early: Span; late: Span }>; schools: Record<string, string> }>(root);
+  const zh = zhOf(root);
+  const box = $(root, ".cr-box"), say = $(root, "[data-say]"), rows = $$(root, ".cr");
+  const buttons = $$<HTMLButtonElement>(root, "button");
+  let school = "pku", period: "early" | "late" = "late", view = "stu";
+  const LO = 0.1, HI = 40;
+  const logx = (v: number) => (100 * Math.log10(v / LO)) / Math.log10(HI / LO);
+  const times = (v: number) => (v >= 10 ? String(Math.round(v)) : v >= 1 ? v.toFixed(1) : v.toFixed(2));
+  box.style.setProperty("--one", `${logx(1)}%`);
+  const update = () => {
+    const t = d.c[school][period];
+    const rate = t.stu.map((v, i) => v / t.pop[i]);
+    const vals = view === "stu" ? t.stu : view === "pop" ? t.pop : rate;
+    box.dataset.view = view;
+    rows.forEach((row, i) => {
+      const from = view === "rate" ? logx(1) : 0, to = view === "rate" ? logx(Math.max(LO, vals[i])) : vals[i] / 0.8;
+      const bar = $(row, "i");
+      bar.style.left = `${Math.min(from, to)}%`;
+      bar.style.width = `${Math.abs(to - from)}%`;
+      $(row, "b").textContent = view === "rate" ? `${times(vals[i])}×` : `${vals[i].toFixed(1)}%`;
+    });
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.school === school || b.dataset.period === period || b.dataset.view === view));
+    const name = d.schools[school], gap = Math.round(rate[0] / rate[3]);
+    const where = school === "pku" ? (zh ? "全国" : "the country") : zh ? "江苏" : "Jiangsu";
+    say.textContent =
+      view === "stu"
+        ? zh
+          ? `${name}的学生里，农民子女占 ${t.stu[3].toFixed(1)}%，单位负责人子女占 ${t.stu[0].toFixed(1)}%。这个差距算大吗？先看看两类人在人口里各占多少。`
+          : `At ${name}, ${t.stu[3].toFixed(1)}% of students were farmers’ children and ${t.stu[0].toFixed(1)}% children of heads of organisations. Is that a large gap? Look first at how many of each there were.`
+        : view === "pop"
+          ? zh
+            ? `同期${where}在业人口里，农民占 ${t.pop[3].toFixed(1)}%，单位负责人只占 ${t.pop[0].toFixed(1)}%。`
+            : `In the working population of ${where}, farmers were ${t.pop[3].toFixed(1)}% and heads of organisations ${t.pop[0].toFixed(1)}%.`
+          : zh
+            ? `两者相除：负责人子女 ${times(rate[0])}，农民子女 ${times(rate[3])}，进${name}的机会相差约 ${gap} 倍。竖线处是和人口比例一样。书里的“负责人”口径很宽，这个倍数偏高。`
+            : `One over the other: ${times(rate[0])} for heads’ children and ${times(rate[3])} for farmers’, about ${gap} times apart in the chance of getting into ${name}. The upright line marks parity. The book codes “heads” broadly, so the multiple is high.`;
+  };
+  for (const b of buttons)
+    b.addEventListener("click", () => {
+      school = b.dataset.school ?? school;
+      period = (b.dataset.period as "early" | "late" | undefined) ?? period;
+      view = b.dataset.view ?? view;
+      update();
+    });
+  update();
+}
+
 // ───────── 13 next generation ─────────
 function next(root: HTMLElement) {
   const d = data<{ ger: [number, number][]; gap: number }>(root);
@@ -518,7 +669,7 @@ function who(root: HTMLElement) {
   }
 }
 
-const KINDS: Record<string, (root: HTMLElement) => void> = { guess, who, lab, draw, trend, levers, shares, examiner, intake, next, walk };
+const KINDS: Record<string, (root: HTMLElement) => void> = { guess, who, lab, draw, panfei, trend, levers, shares, examiner, intake, careers, next, walk };
 
 export function initFigures(report: Element) {
   // draw listens for the switches, so it is set up before them
