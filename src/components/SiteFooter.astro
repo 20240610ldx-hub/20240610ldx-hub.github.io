@@ -163,6 +163,15 @@ const chevron = icon("chevron-down");
         }
       </ul>
       <p class="colophon">{tr("footer.colophon")}</p>
+      {
+        site.icp && (
+          <p class="icp">
+            <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+              {site.icp}
+            </a>
+          </p>
+        )
+      }
     </div>
   </div>
 </footer>
@@ -325,9 +334,13 @@ const chevron = icon("chevron-down");
     align-content: end;
   }
   .copy,
-  .colophon {
+  .colophon,
+  .icp {
     font-size: var(--fs-caption);
     color: var(--fg-3);
+  }
+  .icp a:hover {
+    color: var(--fg-2);
   }
   .icons {
     list-style: none;

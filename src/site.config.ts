@@ -7,4 +7,6 @@ export const site = {
   /** Public contact address chosen by the owner (2026-12-18). Empty hides it everywhere. */
   email: "20240610ldx@gmail.com",
   github: "https://github.com/20240610ldx-hub",
+  /** ICP filing number shown in the footer once approved (e.g. "鄂ICP备XXXXXXXX号-1"). Empty hides it. */
+  icp: "",
 } as const;

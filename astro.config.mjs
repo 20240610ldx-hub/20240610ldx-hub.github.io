@@ -18,7 +18,8 @@ const cjkSans = ["Noto Sans SC Variable", "PingFang SC", "Hiragino Sans GB", "Mi
 const cjkSerif = ["Noto Serif SC Variable", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "serif"];
 
 export default defineConfig({
-  site: "https://20240610ldx-hub.github.io",
+  site: process.env.SITE_URL || "https://20240610ldx-hub.github.io",
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   trailingSlash: "ignore",
   i18n: {
     defaultLocale: "zh",
